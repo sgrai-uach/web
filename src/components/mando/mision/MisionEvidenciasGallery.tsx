@@ -9,10 +9,12 @@ import styles from '@/styles/mision-detalle.module.css';
 
 interface MisionEvidenciasGalleryProps {
   adjuntos: AdjuntoEvidencia[];
+  preparadaParaH43?: boolean;
 }
 
 export const MisionEvidenciasGallery: React.FC<MisionEvidenciasGalleryProps> = ({
   adjuntos,
+  preparadaParaH43 = false,
 }) => {
   const [adjuntoSeleccionado, setAdjuntoSeleccionado] = useState<AdjuntoEvidencia | null>(null);
 
@@ -32,6 +34,11 @@ export const MisionEvidenciasGallery: React.FC<MisionEvidenciasGalleryProps> = (
         <p style={{ margin: 0, fontSize: '13px', color: 'var(--color-text-muted, #5F676E)', fontStyle: 'italic' }}>
           Sin evidencias multimedia adjuntas
         </p>
+        {preparadaParaH43 && (
+          <p style={{ margin: '4px 0 0 0', fontSize: '12px', color: 'var(--color-text-muted, #5F676E)' }}>
+            Sección de galería preparada para adjuntos fotográficos en terreno (HU-43).
+          </p>
+        )}
       </div>
     );
   }
@@ -46,9 +53,9 @@ export const MisionEvidenciasGallery: React.FC<MisionEvidenciasGalleryProps> = (
       <div className={styles.galeriaGrid}>
         {adjuntos.map((adj) => {
           const mediaUrl = resolverUrlEvidencia(adj.url);
-          const esImagen = adj.tipoMime.startsWith('image/');
-          const esVideo = adj.tipoMime.startsWith('video/');
-          const esPdf = adj.tipoMime === 'application/pdf';
+          const esImagen = Boolean(mediaUrl) && adj.tipoMime.startsWith('image/');
+          const esVideo = Boolean(mediaUrl) && adj.tipoMime.startsWith('video/');
+          const esPdf = Boolean(mediaUrl) && adj.tipoMime === 'application/pdf';
 
           return (
             <div

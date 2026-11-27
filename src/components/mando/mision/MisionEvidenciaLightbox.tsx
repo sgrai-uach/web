@@ -40,9 +40,9 @@ export const MisionEvidenciaLightbox: React.FC<MisionEvidenciaLightboxProps> = (
     return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
   };
 
-  const esImagen = adjunto.tipoMime.startsWith('image/');
-  const esVideo = adjunto.tipoMime.startsWith('video/');
-  const esPdf = adjunto.tipoMime === 'application/pdf';
+  const esImagen = Boolean(mediaUrl) && adjunto.tipoMime.startsWith('image/');
+  const esVideo = Boolean(mediaUrl) && adjunto.tipoMime.startsWith('video/');
+  const esPdf = Boolean(mediaUrl) && adjunto.tipoMime === 'application/pdf';
 
   return (
     <div
@@ -131,17 +131,19 @@ export const MisionEvidenciaLightbox: React.FC<MisionEvidenciaLightboxProps> = (
           >
             <FileText size={48} />
             <p style={{ margin: 0, fontSize: '1rem' }}>{adjunto.nombreArchivo}</p>
-            <Button
-              variant="primary"
-              size="md"
-              href={mediaUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              download={adjunto.nombreArchivo}
-              icon={<Download size={16} />}
-            >
-              <span>Descargar Archivo</span>
-            </Button>
+            {mediaUrl ? (
+              <Button
+                variant="primary"
+                size="md"
+                href={mediaUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                download={adjunto.nombreArchivo}
+                icon={<Download size={16} />}
+              >
+                <span>Descargar Archivo</span>
+              </Button>
+            ) : null}
           </div>
         )}
       </div>
