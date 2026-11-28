@@ -1397,6 +1397,10 @@ describe('Componente IncidenteDetalleDrawer e integración HU-17', () => {
       'notificacion:trazabilidad_actualizada',
       expect.any(Function)
     );
+    expect(mockSocket.off).toHaveBeenCalledWith(
+      'adjunto:creado',
+      expect.any(Function)
+    );
     expect(mockSocket.emit).not.toHaveBeenCalledWith('salir', 'sala:encargados');
   });
 
@@ -1476,6 +1480,70 @@ describe('Componente IncidenteDetalleDrawer e integración HU-17', () => {
     });
 
     expect(screen.queryByText('INC-2026-0042')).toBeNull();
+  });
+
+  it('HU-43: debe recargar el incidente y mostrar la galería al recibir adjunto:creado para el incidenteId abierto', async () => {
+    const detalleConAdjunto = {
+      ...mockDetalleIncidente,
+      adjuntos: [
+        {
+          id: 'adj-inc-001',
+          nombreArchivo: 'foto_dano.webp',
+          url: '/uploads/evidencia/foto_dano.webp',
+          tipoMime: 'image/webp',
+          tamanoBytes: 120000,
+          creadoEn: '2026-10-02T15:30:00.000Z',
+        },
+      ],
+    };
+
+    const spyDetalle = vi
+      .spyOn(incidentesService, 'obtenerDetalleIncidente')
+      .mockResolvedValueOnce({
+        exito: true,
+        datos: mockDetalleIncidente,
+        mensaje: 'OK',
+      })
+      .mockResolvedValueOnce({
+        exito: true,
+        datos: detalleConAdjunto,
+        mensaje: 'OK',
+      });
+
+    render(
+      <IncidenteDetalleDrawer
+        incidenteId={mockDetalleIncidente.id}
+        userId="user-test"
+        onCerrar={vi.fn()}
+      />
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('INC-2026-0042')).toBeDefined();
+    });
+    expect(screen.queryByTestId('incidente-evidencias-section')).toBeNull();
+
+    const handler = socketListeners['adjunto:creado']?.[0];
+    expect(handler).toBeDefined();
+
+    act(() => {
+      handler?.({
+        id: 'adj-inc-001',
+        nombreArchivo: 'foto_dano.webp',
+        url: '/uploads/evidencia/foto_dano.webp',
+        tipoMime: 'image/webp',
+        tamanoBytes: 120000,
+        incidenteId: mockDetalleIncidente.id,
+        reporteTerrenoId: null,
+        creadoEn: '2026-10-02T15:30:00.000Z',
+      });
+    });
+
+    await waitFor(() => {
+      expect(spyDetalle).toHaveBeenCalledTimes(2);
+      expect(screen.getByTestId('incidente-evidencias-section')).toBeDefined();
+      expect(screen.getByText('foto_dano.webp')).toBeDefined();
+    });
   });
 
   it('BUG-H41-WEB-02: ante mision:rechazada refresca silenciosamente sin ocultar detalle ni resetear el formulario de ModalAsignarCuadrilla', async () => {
@@ -1650,6 +1718,147 @@ describe('Componente IncidenteDetalleDrawer e integración HU-17', () => {
     expect(screen.getByTestId('aviso-rechazo-cuadrilla-reasignacion').textContent).toContain(
       'Encargado autorizado'
     );
+  });
+
+  it('BUG-H43-WEB-01: inserta adjunto:creado optimistamente, recarga en segundo plano sin skeleton y consolida sin duplicados', async () => {
+    const adjuntoExistente = {
+      id: 'adj-rep-1',
+      nombreArchivo: 'reporte-foto.jpg',
+      url: '/uploads/evidencia/reporte-foto.jpg',
+      tipoMime: 'image/jpeg',
+      tamanoBytes: 1200,
+      creadoEn: '2026-10-02T14:15:00Z',
+    };
+
+    const detalleConReporte = {
+      ...mockDetalleIncidente,
+      adjuntos: [adjuntoExistente],
+      reportesEvaluacionTerreno: [
+        {
+          id: 'rep-1',
+          misionId: mockMisionDetalle.id,
+          evaluador: {
+            id: 'u-pat-1',
+            nombre: 'Patrulla Alfa',
+            email: 'patrulla@valdivia.cl',
+          },
+          condicionAcceso: null,
+          riesgosPresentes: [],
+          necesidadesDetectadas: [],
+          personasAfectadas: 0,
+          danosEstimados: null,
+          observaciones: null,
+          tipoReporte: 'PRELIMINAR' as const,
+          dictamen: null,
+          motivoNoAbordable: null,
+          requiereAsistenciaSocial: false,
+          resumenTecnico: null,
+          estadoTerreno: null,
+          adjuntos: [adjuntoExistente],
+          creadoEn: '2026-10-02T14:15:00Z',
+        },
+      ],
+    };
+
+    const nuevoAdjunto = {
+      id: 'adj-ws-1',
+      incidenteId: mockDetalleIncidente.id,
+      reporteTerrenoId: null,
+      misionId: mockMisionDetalle.id,
+      nombreArchivo: 'nueva-evidencia-ws.jpg',
+      url: '/uploads/evidencia/nueva-evidencia-ws.jpg',
+      tipoMime: 'image/jpeg',
+      tamanoBytes: 2400,
+      creadoEn: '2026-10-02T14:30:00Z',
+    };
+
+    vi.spyOn(incidentesService, 'obtenerDetalleIncidente')
+      .mockResolvedValueOnce({
+        exito: true,
+        datos: detalleConReporte,
+        mensaje: 'OK',
+      })
+      .mockResolvedValueOnce({
+        exito: true,
+        datos: {
+          ...detalleConReporte,
+          adjuntos: [nuevoAdjunto, adjuntoExistente],
+        },
+        mensaje: 'OK',
+      });
+
+    render(
+      <IncidenteDetalleDrawer
+        incidenteId={mockDetalleIncidente.id}
+        userId="u1"
+        onCerrar={vi.fn()}
+      />
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('INC-2026-0042')).toBeDefined();
+    });
+
+    expect(screen.getAllByText('reporte-foto.jpg')).toHaveLength(1);
+
+    await act(async () => {
+      socketListeners['adjunto:creado']?.forEach((cb) => cb({ datos: nuevoAdjunto }));
+    });
+
+    await waitFor(() => {
+      expect(screen.getByText('nueva-evidencia-ws.jpg')).toBeDefined();
+    });
+    expect(screen.queryByTestId('drawer-skeleton')).toBeNull();
+  });
+
+  it('BUG-H43-WEB-04: presionar Escape con el Lightbox abierto cierra el visor sin cerrar el Drawer', async () => {
+    const onCerrar = vi.fn();
+    vi.spyOn(incidentesService, 'obtenerDetalleIncidente').mockResolvedValueOnce({
+      exito: true,
+      datos: {
+        ...mockDetalleIncidente,
+        adjuntos: [
+          {
+            id: 'adj-esc-1',
+            nombreArchivo: 'evidencia-esc.jpg',
+            url: '/uploads/evidencia/evidencia-esc.jpg',
+            tipoMime: 'image/jpeg',
+            tamanoBytes: 1800,
+            creadoEn: '2026-10-02T14:20:00Z',
+          },
+        ],
+      },
+      mensaje: 'OK',
+    });
+
+    render(
+      <IncidenteDetalleDrawer
+        incidenteId={mockDetalleIncidente.id}
+        userId="u1"
+        onCerrar={onCerrar}
+      />
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('evidencia-esc.jpg')).toBeDefined();
+    });
+
+    fireEvent.click(screen.getByTitle(/Ver archivo evidencia-esc\.jpg/i));
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole('dialog', { name: /Visor de evidencia: evidencia-esc\.jpg/i })
+      ).toBeDefined();
+    });
+
+    fireEvent.keyDown(window, { key: 'Escape' });
+
+    await waitFor(() => {
+      expect(
+        screen.queryByRole('dialog', { name: /Visor de evidencia: evidencia-esc\.jpg/i })
+      ).toBeNull();
+    });
+    expect(onCerrar).not.toHaveBeenCalled();
   });
 
   it('BUG-INT-34: descarta respuesta tardía del incidente A si el usuario ya cambió al incidente B', async () => {

@@ -49,7 +49,7 @@ La tabla presenta la nómina completa de eventos preventivos con los siguientes 
 
 La barra superior de herramientas (`EventosPrevencionFiltros`) permite filtrar en tiempo real el listado conforme al estándar unificado de filtros H34:
 
-![Barra de Filtros y Búsqueda H34](assets/H76-listar-eventos-prevencion/filtros-estandar.png)
+![Barra de Filtros y Búsqueda H34](assets/H76-listar-eventos-prevencion/filtros-estandar-h34.png)
 
 1. **Búsqueda por Texto Libre:**
    - Escriba en la caja de búsqueda términos como el código del evento (`PREV-2026-0001`), sector (`Angachilla`, `Collico`) o nombre del punto crítico (`Puente Calle Calle`).

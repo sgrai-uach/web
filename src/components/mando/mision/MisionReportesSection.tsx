@@ -878,8 +878,8 @@ export const MisionReportesSection: React.FC<MisionReportesSectionProps> = ({
                         </div>
                       )}
 
-                      {/* Galería de Evidencias (preparada para HU-43) */}
-                      <MisionEvidenciasGallery adjuntos={reporte.adjuntos} preparadaParaH43={true} />
+                      {/* Galería de Evidencias */}
+                      <MisionEvidenciasGallery adjuntos={reporte.adjuntos} />
                     </>
                   ) : (
                     <>

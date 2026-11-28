@@ -452,7 +452,6 @@ describe('useEncargadoKanbanSocket', () => {
 
     act(() => {
       const trigger = (socket as unknown as { _trigger: (ev: string, p: unknown) => void })._trigger;
-      // mision:actualizada COMPLETADA no debe disparar payload sintético que pise estados
       trigger('mision:actualizada', {
         incidenteId: 'inc-cierre-1',
         estado: 'COMPLETADA',

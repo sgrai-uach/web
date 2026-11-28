@@ -21,6 +21,7 @@ let capturedCuadrillasMapa: CuadrillaItem[] = [];
 
 vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(),
+  usePathname: () => '/gestion/centro-incidentes',
 }));
 
 vi.mock('@/components/ui/Toast', () => ({
@@ -115,6 +116,12 @@ vi.mock('@/hooks/usePuedeAsignarMision', () => ({
 
 vi.mock('@/hooks/usePuedeCrearEventoAtp', () => ({
   usePuedeCrearEventoAtp: () => false,
+}));
+
+vi.mock('@/hooks/usePermisosMando', () => ({
+  usePuedeVerKanban: () => true,
+  usePuedeLeerRecuperacion: () => true,
+  usePuedeLeerPrevencion: () => true,
 }));
 
 vi.mock('@/services/cuadrillasService', () => ({

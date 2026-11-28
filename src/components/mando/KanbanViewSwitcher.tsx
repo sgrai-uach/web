@@ -2,9 +2,9 @@
 
 import React from 'react';
 import Button from '@/components/ui/Button';
-import { Kanban, MapPin, ShieldAlert } from 'lucide-react';
+import { Kanban, MapPin, ShieldAlert, PackageCheck } from 'lucide-react';
 
-export type VistaCentroIncidentes = 'kanban' | 'mapa' | 'prevencion';
+export type VistaCentroIncidentes = 'kanban' | 'mapa' | 'prevencion' | 'recuperacion';
 
 interface KanbanViewSwitcherProps {
   vistaActiva: VistaCentroIncidentes;
@@ -105,6 +105,29 @@ export const KanbanViewSwitcher: React.FC<KanbanViewSwitcherProps> = ({
         >
           <ShieldAlert size={14} style={{ marginRight: '6px' }} />
           <span>Eventos Preventivos</span>
+        </Button>
+
+        <Button
+          type="button"
+          variant={vistaActiva === 'recuperacion' ? 'secondary' : 'ghost'}
+          size="sm"
+          onClick={() => onCambiarVista('recuperacion')}
+          aria-pressed={vistaActiva === 'recuperacion'}
+          style={{
+            backgroundColor:
+              vistaActiva === 'recuperacion'
+                ? 'var(--color-charcoal, #3B3F45)'
+                : 'transparent',
+            color:
+              vistaActiva === 'recuperacion'
+                ? '#FFFFFF'
+                : 'var(--color-charcoal, #3B3F45)',
+            borderRadius: 0,
+            border: 'none',
+          }}
+        >
+          <PackageCheck size={14} style={{ marginRight: '6px' }} />
+          <span>Recuperación</span>
         </Button>
       </div>
     </div>

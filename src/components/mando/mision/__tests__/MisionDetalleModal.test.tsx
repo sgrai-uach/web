@@ -7,9 +7,33 @@ import * as misionesService from '@/services/misionesService';
 import * as socketClient from '@/lib/socket/client';
 import type { MisionDetalleCompleto } from '@/types/misiones';
 
+let socketListeners: Record<string, ((...args: unknown[]) => void)[]> = {};
+
+const mockSocket = {
+  connected: true,
+  connect: vi.fn(),
+  emit: vi.fn(),
+  on: vi.fn((event: string, handler: (...args: unknown[]) => void) => {
+    if (!socketListeners[event]) socketListeners[event] = [];
+    socketListeners[event].push(handler);
+  }),
+  off: vi.fn((event: string, handler: (...args: unknown[]) => void) => {
+    if (socketListeners[event]) {
+      socketListeners[event] = socketListeners[event].filter((h) => h !== handler);
+    }
+  }),
+};
+
+vi.mock('@/lib/socket/client', () => ({
+  getSocket: vi.fn(() => mockSocket),
+}));
+
 describe('Componente MisionDetalleModal (HU-17)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    socketListeners = {};
+    mockSocket.connected = true;
+    vi.mocked(socketClient.getSocket).mockReturnValue(mockSocket as never);
   });
 
   const mockMision: MisionDetalleCompleto = {
@@ -277,7 +301,7 @@ describe('Componente MisionDetalleModal (HU-17)', () => {
 
     await waitFor(() => {
       expect(
-        screen.getByText('Sin evidencias fotográficas adjuntas')
+        screen.getByText('Sin evidencias multimedia adjuntas')
       ).toBeDefined();
     });
   });
@@ -917,7 +941,9 @@ describe('Componente MisionDetalleModal (HU-17)', () => {
     expect(screen.getByTestId('chip-fibe-verificacion-cierre').textContent).toContain(
       'Requiere Ficha FIBE'
     );
-    expect(screen.getByTestId('seccion-evidencias-h43').textContent).toContain('HU-43');
+    expect(screen.getByTestId('seccion-evidencias-h43').textContent).toContain(
+      'Sin evidencias multimedia adjuntas'
+    );
   });
 
   it('distingue reporte VERIFICACION_CIERRE con dictamen NO_ABORDABLE mostrando motivoNoAbordable y personas rescatadas sin cambios (H39)', async () => {
@@ -1062,6 +1088,107 @@ describe('Componente MisionDetalleModal (HU-17)', () => {
     ).toBeDefined();
   });
 
+  it('HU-43: debe actualizar la galería inmediatamente al recibir evento WebSocket adjunto:creado', async () => {
+    vi.spyOn(misionesService, 'obtenerDetalleMision').mockResolvedValueOnce({
+      exito: true,
+      datos: mockMision,
+      mensaje: 'Detalle obtenido.',
+    });
+
+    render(
+      <MisionDetalleModal
+        misionId="m1000000-0000-4000-8000-000000000001"
+        onCerrar={vi.fn()}
+      />
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('evidencia_1.jpg')).toBeDefined();
+    });
+
+    const handler = socketListeners['adjunto:creado']?.[0];
+    expect(handler).toBeDefined();
+
+    act(() => {
+      handler?.({
+        id: 'adj-ws-001',
+        nombreArchivo: 'acta_terreno.pdf',
+        url: '/uploads/evidencia/acta_terreno.pdf',
+        tipoMime: 'application/pdf',
+        tamanoBytes: 512000,
+        incidenteId: 'i001',
+        reporteTerrenoId: 'rep001',
+        creadoEn: '2026-10-02T15:10:00.000Z',
+      });
+    });
+
+    await waitFor(() => {
+      expect(screen.getByText('acta_terreno.pdf')).toBeDefined();
+    });
+    expect(screen.getByText('PDF')).toBeDefined();
+  });
+
+  it('HU-43: debe renderizar visor de video (<video>) y vista previa PDF (<iframe>) en el lightbox', async () => {
+    const misionConMultimedia: MisionDetalleCompleto = {
+      ...mockMision,
+      reportesTerreno: [
+        {
+          ...mockMision.reportesTerreno[0],
+          adjuntos: [
+            {
+              id: 'adj-vid-1',
+              nombreArchivo: 'inspeccion.mp4',
+              url: '/uploads/evidencia/inspeccion.mp4',
+              tipoMime: 'video/mp4',
+              tamanoBytes: 2097152,
+              creadoEn: '2026-10-02T14:50:00.000Z',
+            },
+            {
+              id: 'adj-pdf-1',
+              nombreArchivo: 'informe.pdf',
+              url: '/uploads/evidencia/informe.pdf',
+              tipoMime: 'application/pdf',
+              tamanoBytes: 102400,
+              creadoEn: '2026-10-02T14:55:00.000Z',
+            },
+          ],
+        },
+      ],
+    };
+
+    vi.spyOn(misionesService, 'obtenerDetalleMision').mockResolvedValueOnce({
+      exito: true,
+      datos: misionConMultimedia,
+      mensaje: 'Detalle obtenido.',
+    });
+
+    render(
+      <MisionDetalleModal
+        misionId="m1000000-0000-4000-8000-000000000001"
+        onCerrar={vi.fn()}
+      />
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('inspeccion.mp4')).toBeDefined();
+      expect(screen.getByText('informe.pdf')).toBeDefined();
+    });
+
+    expect(screen.getByText('VIDEO')).toBeDefined();
+    expect(screen.getByText('PDF')).toBeDefined();
+
+    fireEvent.click(screen.getByTitle(/Ver archivo inspeccion\.mp4/i));
+    const videoEl = screen.getByLabelText('inspeccion.mp4');
+    expect(videoEl.tagName).toBe('VIDEO');
+    expect(videoEl.getAttribute('controls')).not.toBeNull();
+
+    fireEvent.click(screen.getByLabelText('Cerrar visor de evidencia'));
+    fireEvent.click(screen.getByTitle(/Ver archivo informe\.pdf/i));
+    const iframeEl = screen.getByTitle('informe.pdf');
+    expect(iframeEl.tagName).toBe('IFRAME');
+    expect(screen.getByText('Descargar PDF')).toBeDefined();
+  });
+
   it('BUG-H37-WEB-05: selecciona el hito TIPOLOGIA_RECLASIFICADA más reciente y extrae justificaciones multilínea con saltos de línea', async () => {
     const mockMisionDosReclasificaciones: MisionDetalleCompleto = {
       ...mockMision,
@@ -1157,9 +1284,7 @@ describe('Componente MisionDetalleModal (HU-17)', () => {
       }),
       emit: vi.fn(),
     };
-    const spySocket = vi
-      .spyOn(socketClient, 'getSocket')
-      .mockReturnValue(mockSocketLocal as never);
+    vi.mocked(socketClient.getSocket).mockReturnValue(mockSocketLocal as never);
 
     const misionRechazadaActualizada: MisionDetalleCompleto = {
       ...mockMision,
@@ -1198,8 +1323,100 @@ describe('Componente MisionDetalleModal (HU-17)', () => {
       expect(screen.getByText('Falla hidráulica crítica en ruta.')).toBeDefined();
     });
     expect(screen.queryByTestId('mision-skeleton-loader')).toBeNull();
+  });
 
-    spySocket.mockRestore();
+  it('BUG-H43-WEB-01: al recibir adjunto:creado con incidenteId coincidente sin reporteTerrenoId recarga y muestra adjuntos directos', async () => {
+    const nuevoAdjuntoDirecto = {
+      id: 'adj-directo-1',
+      incidenteId: mockMision.incidente?.id ?? 'i001',
+      reporteTerrenoId: null,
+      misionId: mockMision.id,
+      nombreArchivo: 'evidencia-directa-mision.jpg',
+      url: '/uploads/evidencia/evidencia-directa-mision.jpg',
+      tipoMime: 'image/jpeg',
+      tamanoBytes: 3100,
+      creadoEn: '2026-10-02T15:10:00.000Z',
+    };
+
+    const obtenerSpy = vi
+      .spyOn(misionesService, 'obtenerDetalleMision')
+      .mockResolvedValueOnce({
+        exito: true,
+        datos: mockMision,
+        mensaje: 'OK',
+      })
+      .mockResolvedValueOnce({
+        exito: true,
+        datos: {
+          ...mockMision,
+          adjuntos: [nuevoAdjuntoDirecto],
+        },
+        mensaje: 'OK',
+      });
+
+    render(<MisionDetalleModal misionId={mockMision.id} onCerrar={vi.fn()} />);
+
+    await waitFor(() => {
+      expect(screen.getByText('MIS-2026-0001')).toBeDefined();
+    });
+
+    await act(async () => {
+      socketListeners['adjunto:creado']?.forEach((cb) =>
+        cb({ datos: nuevoAdjuntoDirecto })
+      );
+    });
+
+    await waitFor(() => {
+      expect(screen.getByText('evidencia-directa-mision.jpg')).toBeDefined();
+    });
+    expect(obtenerSpy).toHaveBeenCalledTimes(2);
+    expect(
+      screen.getByLabelText('Evidencias directas de la misión')
+    ).toBeDefined();
+  });
+
+  it('BUG-H43-WEB-04: presionar Escape con el Lightbox abierto cierra solo el Lightbox y mantiene abierto el Modal', async () => {
+    const onCerrar = vi.fn();
+    vi.spyOn(misionesService, 'obtenerDetalleMision').mockResolvedValueOnce({
+      exito: true,
+      datos: {
+        ...mockMision,
+        adjuntos: [
+          {
+            id: 'adj-modal-esc',
+            nombreArchivo: 'foto-modal-esc.jpg',
+            url: '/uploads/evidencia/foto-modal-esc.jpg',
+            tipoMime: 'image/jpeg',
+            tamanoBytes: 1500,
+            creadoEn: '2026-10-02T15:15:00.000Z',
+          },
+        ],
+      },
+      mensaje: 'OK',
+    });
+
+    render(<MisionDetalleModal misionId={mockMision.id} onCerrar={onCerrar} />);
+
+    await waitFor(() => {
+      expect(screen.getByText('foto-modal-esc.jpg')).toBeDefined();
+    });
+
+    fireEvent.click(screen.getByTitle(/Ver archivo foto-modal-esc\.jpg/i));
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole('dialog', { name: /Visor de evidencia: foto-modal-esc\.jpg/i })
+      ).toBeDefined();
+    });
+
+    fireEvent.keyDown(window, { key: 'Escape' });
+
+    await waitFor(() => {
+      expect(
+        screen.queryByRole('dialog', { name: /Visor de evidencia: foto-modal-esc\.jpg/i })
+      ).toBeNull();
+    });
+    expect(onCerrar).not.toHaveBeenCalled();
   });
 
   it('BUG-INT-34: descarta respuesta obsoleta de mision:actualizada si el usuario cambió de misión antes de resolverse', async () => {
@@ -1219,7 +1436,7 @@ describe('Componente MisionDetalleModal (HU-17)', () => {
       }),
       emit: vi.fn(),
     };
-    const spySocket = vi
+    vi
       .spyOn(socketClient, 'getSocket')
       .mockReturnValue(mockSocketLocal as never);
 
@@ -1291,8 +1508,6 @@ describe('Componente MisionDetalleModal (HU-17)', () => {
 
     expect(screen.getByText('MIS-2026-0002')).toBeDefined();
     expect(screen.queryByText('Título Obsoleto Misión A')).toBeNull();
-
-    spySocket.mockRestore();
   });
 
   it('BUG-INT-35: resuelve URLs relativas /uploads sin hardcodear localhost:3000 y bloquea esquemas inseguros', async () => {

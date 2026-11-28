@@ -104,6 +104,9 @@ function obtenerPermisosFallback(rol: string, esAdmin: boolean): Set<string> {
       'asistencia_social:crear',
       'asistencia_social:leer',
       'prevencion:eventos:leer',
+      'recuperacion:leer',
+      'recuperacion:crear',
+      'recuperacion:editar',
     ]);
   }
 
@@ -124,6 +127,9 @@ function obtenerPermisosFallback(rol: string, esAdmin: boolean): Set<string> {
       'asistencia_social:crear',
       'asistencia_social:leer',
       'prevencion:eventos:leer',
+      'recuperacion:leer',
+      'recuperacion:crear',
+      'recuperacion:editar',
     ]);
   }
 
@@ -135,6 +141,7 @@ function obtenerPermisosFallback(rol: string, esAdmin: boolean): Set<string> {
     return new Set([
       'recursos:leer',
       'prevencion:eventos:leer',
+      'recuperacion:leer',
     ]);
   }
 

@@ -10,7 +10,7 @@ import type {
   DelegacionOpcion,
 } from '@/types/incidentesKpis';
 import { DELEGACIONES_VALDIVIA_DEFAULT } from '@/types/incidentesKpis';
-import type { DictamenAtencionTerreno } from '@/types/misiones';
+import type { AdjuntoEvidencia, DictamenAtencionTerreno } from '@/types/misiones';
 
 export const DEFAULT_ENCARGADO_ID = '00000000-0000-4000-8000-000000000003';
 
@@ -61,6 +61,7 @@ export type IncidenteDetalle = Omit<
   cambioPrioridadMotivo?: string | null;
   reportesEvaluacionTerreno?: ReporteEvaluacionTerreno[];
   ultimoReporte?: UltimoReporteIncidenteResumen | null;
+  adjuntos?: AdjuntoEvidencia[];
 };
 export type PaginacionMeta = ListarIncidentesResponse['paginacion'];
 export type EstadoIncidente = IncidenteResumen['estado'];
