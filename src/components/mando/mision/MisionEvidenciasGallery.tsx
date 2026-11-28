@@ -1,10 +1,10 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Image as ImageIcon, FileText } from 'lucide-react';
+import { Image as ImageIcon, FileText, Film } from 'lucide-react';
 import type { AdjuntoEvidencia } from '@/types/misiones';
+import { resolverUrlEvidencia } from '@/lib/utils/mediaUrl';
 import { MisionEvidenciaLightbox } from './MisionEvidenciaLightbox';
-import { resolverUrlEvidencia } from './evidenciaUrl';
 import styles from '@/styles/mision-detalle.module.css';
 
 interface MisionEvidenciasGalleryProps {
@@ -32,7 +32,7 @@ export const MisionEvidenciasGallery: React.FC<MisionEvidenciasGalleryProps> = (
           <span>Evidencia Adjunta:</span>
         </span>
         <p style={{ margin: 0, fontSize: '13px', color: 'var(--color-text-muted, #5F676E)', fontStyle: 'italic' }}>
-          Sin evidencias fotográficas adjuntas
+          Sin evidencias multimedia adjuntas
         </p>
         {preparadaParaH43 && (
           <p style={{ margin: '4px 0 0 0', fontSize: '12px', color: 'var(--color-text-muted, #5F676E)' }}>
@@ -54,6 +54,8 @@ export const MisionEvidenciasGallery: React.FC<MisionEvidenciasGalleryProps> = (
         {adjuntos.map((adj) => {
           const mediaUrl = resolverUrlEvidencia(adj.url);
           const esImagen = Boolean(mediaUrl) && adj.tipoMime.startsWith('image/');
+          const esVideo = Boolean(mediaUrl) && adj.tipoMime.startsWith('video/');
+          const esPdf = Boolean(mediaUrl) && adj.tipoMime === 'application/pdf';
 
           return (
             <div
@@ -79,8 +81,16 @@ export const MisionEvidenciasGallery: React.FC<MisionEvidenciasGalleryProps> = (
                     className={styles.miniaturaImg}
                     loading="lazy"
                   />
+                ) : esVideo ? (
+                  <>
+                    <Film size={32} color="var(--color-charcoal, #3B3F45)" />
+                    <span className={styles.miniaturaTipoBadge}>VIDEO</span>
+                  </>
                 ) : (
-                  <FileText size={32} color="var(--color-charcoal, #3B3F45)" />
+                  <>
+                    <FileText size={32} color="var(--color-charcoal, #3B3F45)" />
+                    {esPdf && <span className={styles.miniaturaTipoBadge}>PDF</span>}
+                  </>
                 )}
               </div>
 

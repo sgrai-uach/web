@@ -13,6 +13,7 @@ import { IncidenteUbicacionSection } from './drawer/IncidenteUbicacionSection';
 import { IncidenteInformanteSection } from './drawer/IncidenteInformanteSection';
 import { IncidenteMisionesSection } from './drawer/IncidenteMisionesSection';
 import { IncidenteRecursosSection } from './drawer/IncidenteRecursosSection';
+import { IncidenteEvidenciasSection } from './drawer/IncidenteEvidenciasSection';
 import { MisionDetalleModal } from './mision/MisionDetalleModal';
 import { ModalAsignarCuadrilla } from './ModalAsignarCuadrilla';
 import { AsignarPatrullaModal } from './patrullas/AsignarPatrullaModal';
@@ -39,10 +40,12 @@ import {
 } from '@/lib/socket/trazabilidadConfig';
 import { TrazabilidadIcon } from './TrazabilidadIcon';
 import InlineNotice from '@/components/ui/InlineNotice';
-import type {
-  DespacharCuadrillaResponse,
-  DespacharPatrullaResponseData,
-  DictamenAtencionTerreno,
+import {
+  esPayloadAdjuntoCreadoValido,
+  type AdjuntoEvidencia,
+  type DespacharCuadrillaResponse,
+  type DespacharPatrullaResponseData,
+  type DictamenAtencionTerreno,
 } from '@/types/misiones';
 import type { EstadoIncidente } from '@/services/incidentesService';
 import { HardHat, CheckCircle2, Ban } from 'lucide-react';
@@ -481,10 +484,42 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
       }
     };
 
+    const handleAdjuntoCreado = (rawPayload: unknown) => {
+      const p = rawPayload as Record<string, unknown> | null | undefined;
+      const candidato = (p?.datos || p?.data || rawPayload) as unknown;
+      if (!esPayloadAdjuntoCreadoValido(candidato)) return;
+
+      if (candidato.incidenteId === incidenteId) {
+        const nuevoAdjunto: AdjuntoEvidencia = {
+          id: candidato.id,
+          nombreArchivo: candidato.nombreArchivo,
+          url: candidato.url,
+          tipoMime: candidato.tipoMime,
+          tamanoBytes: candidato.tamanoBytes,
+          creadoEn: candidato.creadoEn,
+        };
+
+        setDetalle((prev) => {
+          if (!prev || prev.id !== incidenteId) return prev;
+          const actuales = prev.adjuntos ?? [];
+          if (actuales.some((item) => item.id === nuevoAdjunto.id)) {
+            return prev;
+          }
+          return {
+            ...prev,
+            adjuntos: [nuevoAdjunto, ...actuales],
+          };
+        });
+
+        void cargarDetalle(true);
+      }
+    };
+
     socket.on('connect', asegurarSalasEncargado);
     socket.on('incidente:actualizado', handleActualizadoSocket);
     socket.on('notificacion:trazabilidad_actualizada', handleTrazabilidad);
     socket.on('mision:rechazada', handleMisionRechazada);
+    socket.on('adjunto:creado', handleAdjuntoCreado);
 
     return () => {
       if (refrescoTimer) {
@@ -494,6 +529,7 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
       socket.off('incidente:actualizado', handleActualizadoSocket);
       socket.off('notificacion:trazabilidad_actualizada', handleTrazabilidad);
       socket.off('mision:rechazada', handleMisionRechazada);
+      socket.off('adjunto:creado', handleAdjuntoCreado);
     };
   }, [incidenteId, cargarDetalle]);
 
@@ -533,6 +569,21 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
     // Mantener en estado REPORTADO hasta que la patrulla acepte en terreno
     onIncidenteActualizado?.(data.incidente.id, 'REPORTADO');
   };
+
+  const adjuntosConsolidados = useMemo<AdjuntoEvidencia[]>(() => {
+    if (!detalle) return [];
+    const directos = detalle.adjuntos ?? [];
+    const deReportes = (detalle.reportesEvaluacionTerreno ?? []).flatMap(
+      (rep) => rep.adjuntos ?? []
+    );
+    const mapa = new Map<string, AdjuntoEvidencia>();
+    for (const item of [...directos, ...deReportes]) {
+      if (item?.id && !mapa.has(item.id)) {
+        mapa.set(item.id, item);
+      }
+    }
+    return Array.from(mapa.values());
+  }, [detalle]);
 
   if (!incidenteId) return null;
 
@@ -783,6 +834,7 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
                   onAsignarPatrulla={() => setModalAsignarPatrullaAbierto(true)}
                   puedeAsignar={tienePermisoAsignar}
                 />
+                <IncidenteEvidenciasSection adjuntos={adjuntosConsolidados} />
                 <IncidenteRecursosSection recursos={detalle.recursosAsociados} />
               </>
             )}

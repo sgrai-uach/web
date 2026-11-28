@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useEffect, useState, useRef } from 'react';
-import { AlertTriangle, ShieldAlert, FileQuestion } from 'lucide-react';
+import React, { useEffect, useState, useRef, useMemo } from 'react';
+import { AlertTriangle, ShieldAlert, FileQuestion, Paperclip } from 'lucide-react';
 import Button from '@/components/ui/Button';
 import Heading from '@/components/ui/Heading';
 import { getSocket } from '@/lib/socket/client';
@@ -9,11 +9,12 @@ import {
   obtenerDetalleMision,
   DEFAULT_ENCARGADO_ID,
 } from '@/services/misionesService';
-import type {
-  AdjuntoEvidencia,
-  DictamenAtencionTerreno,
-  MisionDetalleCompleto,
-  ReporteTerrenoDetalle,
+import {
+  esPayloadAdjuntoCreadoValido,
+  type AdjuntoEvidencia,
+  type DictamenAtencionTerreno,
+  type MisionDetalleCompleto,
+  type ReporteTerrenoDetalle,
 } from '@/types/misiones';
 import { esReporteVerificacionCierre } from '@/lib/utils/estadoUtils';
 import { MisionSkeletonLoader } from './MisionSkeletonLoader';
@@ -22,6 +23,7 @@ import { MisionContextoSection } from './MisionContextoSection';
 import { MisionEquipoSection } from './MisionEquipoSection';
 import { MisionBitacoraSection } from './MisionBitacoraSection';
 import { MisionReportesSection } from './MisionReportesSection';
+import { MisionEvidenciasGallery } from './MisionEvidenciasGallery';
 import styles from '@/styles/mision-detalle.module.css';
 
 interface MisionDetalleModalProps {
@@ -44,6 +46,11 @@ export const MisionDetalleModal: React.FC<MisionDetalleModalProps> = ({
   const [error, setError] = useState<string | null>(null);
   const [codigoError, setCodigoError] = useState<number | undefined>(undefined);
   const seccionReportesRef = useRef<HTMLDivElement | null>(null);
+  const misionRef = useRef<MisionDetalleCompleto | null>(null);
+
+  useEffect(() => {
+    misionRef.current = mision;
+  }, [mision]);
 
   useEffect(() => {
     let activo = true;
@@ -102,12 +109,94 @@ export const MisionDetalleModal: React.FC<MisionDetalleModalProps> = ({
     }
   }, [cargando, mision, enfocarReportes, reporteDestacadoId]);
 
-  // Sincronización en tiempo real de nuevos reportes, rectificaciones o rechazo de la misión abierta
+  // Sincronización en tiempo real de nuevos reportes, rectificaciones, rechazo y adjuntos de la misión abierta
   useEffect(() => {
     if (!misionId) return;
 
     let activo = true;
     const socket = getSocket();
+
+    const asegurarSalasEncargado = () => {
+      socket.emit('join', 'encargado');
+      socket.emit('unirse', 'sala:encargados');
+    };
+
+    if (!socket.connected && typeof socket.connect === 'function') {
+      socket.connect();
+    }
+    if (socket.connected) {
+      asegurarSalasEncargado();
+    }
+
+    const handleAdjuntoCreado = (rawPayload: unknown) => {
+      const p = rawPayload as Record<string, unknown> | null | undefined;
+      const candidato = (p?.datos || p?.data || rawPayload) as unknown;
+      if (!esPayloadAdjuntoCreadoValido(candidato)) return;
+
+      const misionActual = misionRef.current;
+      if (!misionActual || misionActual.id !== misionId) return;
+
+      const nuevoAdjunto: AdjuntoEvidencia = {
+        id: candidato.id,
+        nombreArchivo: candidato.nombreArchivo,
+        url: candidato.url,
+        tipoMime: candidato.tipoMime,
+        tamanoBytes: candidato.tamanoBytes,
+        creadoEn: candidato.creadoEn,
+      };
+
+      const pertenecePorReporte = Boolean(
+        candidato.reporteTerrenoId &&
+          (misionActual.reportesTerreno || []).some(
+            (r) => r.id === candidato.reporteTerrenoId
+          )
+      );
+      const pertenecePorIncidente = Boolean(
+        candidato.incidenteId && misionActual.incidente?.id === candidato.incidenteId
+      );
+      const pertenecePorMision = Boolean(
+        candidato.misionId && candidato.misionId === misionActual.id
+      );
+
+      if (pertenecePorReporte) {
+        setMision((prev) => {
+          if (!prev || prev.id !== misionId) return prev;
+          return {
+            ...prev,
+            reportesTerreno: prev.reportesTerreno.map((rep) => {
+              if (rep.id !== candidato.reporteTerrenoId) return rep;
+              if (rep.adjuntos.some((a) => a.id === nuevoAdjunto.id)) return rep;
+              return {
+                ...rep,
+                adjuntos: [...rep.adjuntos, nuevoAdjunto],
+              };
+            }),
+          };
+        });
+        return;
+      }
+
+      if (pertenecePorIncidente || pertenecePorMision) {
+        setMision((prev) => {
+          if (!prev || prev.id !== misionId) return prev;
+          const directos = prev.adjuntos ?? [];
+          if (directos.some((a) => a.id === nuevoAdjunto.id)) return prev;
+          return {
+            ...prev,
+            adjuntos: [nuevoAdjunto, ...directos],
+          };
+        });
+      }
+
+      if (candidato.reporteTerrenoId || pertenecePorIncidente || pertenecePorMision) {
+        void obtenerDetalleMision(misionId, userId).then((res) => {
+          if (activo && res.exito && res.datos) {
+            setMision(res.datos);
+          }
+        });
+      }
+    };
+
     const handleIncidenteActualizado = (payload: unknown) => {
       const p = payload as Record<string, unknown> | null | undefined;
       const rawDatos = (p?.datos || p?.data || p) as Record<string, unknown> | null | undefined;
@@ -374,11 +463,15 @@ export const MisionDetalleModal: React.FC<MisionDetalleModalProps> = ({
       });
     };
 
+    socket.on('connect', asegurarSalasEncargado);
+    socket.on('adjunto:creado', handleAdjuntoCreado);
     socket.on('incidente:actualizado', handleIncidenteActualizado);
     socket.on('mision:actualizada', handleMisionActualizada);
     socket.on('mision:rechazada', handleMisionRechazada);
     return () => {
       activo = false;
+      socket.off('connect', asegurarSalasEncargado);
+      socket.off('adjunto:creado', handleAdjuntoCreado);
       socket.off('incidente:actualizado', handleIncidenteActualizado);
       socket.off('mision:actualizada', handleMisionActualizada);
       socket.off('mision:rechazada', handleMisionRechazada);
@@ -396,6 +489,16 @@ export const MisionDetalleModal: React.FC<MisionDetalleModalProps> = ({
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [onCerrar]);
+
+  const adjuntosDirectos = useMemo<AdjuntoEvidencia[]>(() => {
+    if (!mision) return [];
+    const idsEnReportes = new Set(
+      (mision.reportesTerreno ?? []).flatMap((rep) =>
+        (rep.adjuntos ?? []).map((adj) => adj.id)
+      )
+    );
+    return (mision.adjuntos ?? []).filter((adj) => !idsEnReportes.has(adj.id));
+  }, [mision]);
 
   if (!misionId) return null;
 
@@ -499,6 +602,22 @@ export const MisionDetalleModal: React.FC<MisionDetalleModalProps> = ({
                 reporteDestacadoId={reporteDestacadoId}
                 seccionRef={seccionReportesRef}
               />
+
+              {adjuntosDirectos.length > 0 && (
+                <section className={styles.seccionBloque} aria-label="Evidencias directas de la misión">
+                  <div className={styles.seccionHeader}>
+                    <div className={styles.seccionTituloGroup}>
+                      <Paperclip size={18} color="var(--color-primary-teal, #1B6F7D)" />
+                      <Heading as="h3" variant="h4" color="teal" noMargin>
+                        Evidencias de la Misión / Incidente ({adjuntosDirectos.length})
+                      </Heading>
+                    </div>
+                  </div>
+                  <div className={styles.seccionBody}>
+                    <MisionEvidenciasGallery adjuntos={adjuntosDirectos} />
+                  </div>
+                </section>
+              )}
             </div>
 
             <footer className={styles.modalFooter}>
