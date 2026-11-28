@@ -92,12 +92,6 @@ export interface CuadrillaPrevencionResumenDTO {
   estado: string;
 }
 
-export interface RecursoAsignadoPrevencionDTO {
-  recursoId: string;
-  nombre: string;
-  cantidadAsignada: number;
-}
-
 export interface EventoPrevencionListItemDTO {
   id: string;
   codigo: string;

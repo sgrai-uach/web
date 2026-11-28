@@ -14,7 +14,8 @@
 }
 
 /* Panel superior de filtros (Estándar H34) */
-.filtrosCard {
+.filtrosCard,
+.filtrosBar {
   background-color: var(--color-white, #FFFFFF);
   border: 1px solid var(--border-color-neutral, #DFE3E8);
   padding: var(--space-4, 16px) var(--space-5, 20px);
@@ -24,7 +25,8 @@
   border-radius: 0;
 }
 
-.filtrosRow {
+.filtrosRow,
+.filtrosHeader {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -189,6 +191,7 @@
   font-weight: 700;
   padding: 3px 8px;
   border-radius: 0;
+  border: 1px solid transparent;
   text-transform: uppercase;
   letter-spacing: 0.4px;
 }

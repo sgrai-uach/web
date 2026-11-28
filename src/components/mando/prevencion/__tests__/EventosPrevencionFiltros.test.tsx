@@ -11,7 +11,7 @@ describe('EventosPrevencionFiltros (HU-76)', () => {
   ];
 
   it('debe renderizar inputs de búsqueda, selector de delegación y selector de estados', () => {
-    render(
+    const { container } = render(
       <EventosPrevencionFiltros
         busqueda=""
         delegaciones={mockDelegaciones}
@@ -22,6 +22,7 @@ describe('EventosPrevencionFiltros (HU-76)', () => {
       />
     );
 
+    expect(container.firstChild).not.toHaveClass('undefined');
     expect(screen.getByPlaceholderText(/Buscar por código, sector o punto crítico/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/Filtrar por delegación municipal/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/Filtrar por estado del evento preventivo/i)).toBeInTheDocument();

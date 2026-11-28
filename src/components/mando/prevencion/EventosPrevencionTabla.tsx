@@ -3,6 +3,8 @@
 import React from 'react';
 import { ShieldAlert, MapPin, Eye, Calendar } from 'lucide-react';
 import Button from '@/components/ui/Button';
+import { Chip } from '@/components/ui/Chip';
+import { obtenerVarianteChipEstadoPrevencion } from '@/lib/utils/chipVariants';
 import type { EventoPrevencionListItemDTO } from '@/types/evento-prevencion';
 import { ESTADOS_PREVENCION } from '@/types/evento-prevencion';
 import styles from './EventosPrevencion.module.css';
@@ -157,21 +159,12 @@ export const EventosPrevencionTabla: React.FC<EventosPrevencionTablaProps> = ({
 
                 {/* Estado operativo con badge */}
                 <td>
-                  <span
-                    className={styles.badgeEstado}
-                    style={{
-                      color: estadoCfg.color,
-                      backgroundColor: estadoCfg.bg,
-                      borderColor: estadoCfg.color,
-                    }}
+                  <Chip
+                    variant={obtenerVarianteChipEstadoPrevencion(ev.estado)}
+                    size="sm"
                   >
-                    <span
-                      className={styles.badgeDot}
-                      style={{ backgroundColor: estadoCfg.color }}
-                      aria-hidden="true"
-                    />
-                    <span>{estadoCfg.label}</span>
-                  </span>
+                    {estadoCfg.label}
+                  </Chip>
                 </td>
 
                 {/* Unidad Operativa a Cargo */}

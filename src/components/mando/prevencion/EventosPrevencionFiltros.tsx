@@ -39,8 +39,8 @@ export const EventosPrevencionFiltros: React.FC<EventosPrevencionFiltrosProps> =
   const delegacionSeleccionada = delegaciones.find((d) => d.id === delegacionId);
 
   return (
-    <div className={styles.filtrosBar}>
-      <div className={styles.filtrosHeader}>
+    <div className={styles.filtrosCard}>
+      <div className={styles.filtrosRow}>
         <div className={styles.filtrosInputs}>
           {/* Buscador textual con debounce */}
           <div className={styles.busquedaWrapper}>

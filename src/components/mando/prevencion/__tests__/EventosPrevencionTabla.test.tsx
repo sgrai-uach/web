@@ -78,10 +78,12 @@ describe('EventosPrevencionTabla (HU-76)', () => {
     expect(screen.getByText('Cruce Férreo Collico')).toBeInTheDocument();
     expect(screen.getByText('Calle Calle')).toBeInTheDocument();
     expect(screen.getByText('Patrulla Centro-Sur')).toBeInTheDocument();
+    expect(screen.getByText('En Ejecución')).toBeInTheDocument();
 
     expect(screen.getByText('PREV-2026-0002')).toBeInTheDocument();
     expect(screen.getByText('Coordenadas libres')).toBeInTheDocument();
     expect(screen.getByText('Cuadrilla Costa')).toBeInTheDocument();
+    expect(screen.getByText('Planificada')).toBeInTheDocument();
   });
 
   it('debe disparar onSeleccionarEvento al hacer clic en una fila o en el botón Detalle', () => {

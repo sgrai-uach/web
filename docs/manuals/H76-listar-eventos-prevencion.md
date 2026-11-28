@@ -49,7 +49,7 @@ La tabla presenta la nómina completa de eventos preventivos con los siguientes 
 
 La barra superior de herramientas (`EventosPrevencionFiltros`) permite filtrar en tiempo real el listado conforme al estándar unificado de filtros H34:
 
-![Barra de Filtros y Búsqueda H34](assets/H76-listar-eventos-prevencion/filtros-estandar-h34.png)
+![Barra de Filtros y Búsqueda H34](assets/H76-listar-eventos-prevencion/filtros-estandar.png)
 
 1. **Búsqueda por Texto Libre:**
    - Escriba en la caja de búsqueda términos como el código del evento (`PREV-2026-0001`), sector (`Angachilla`, `Collico`) o nombre del punto crítico (`Puente Calle Calle`).
@@ -129,4 +129,4 @@ Al hacer clic en cualquier fila de la tabla o en el botón `"Detalle"`, se abre 
   - Las operaciones preventivas listadas provienen de las creadas mediante `POST /api/eventos-atp/prevencion` (HU-30).
   - El borrado lógico de eventos (`activo = false`) implementado en la migración `046` de `sgrai-api` es respetado por el listado, mostrando exclusivamente registros activos.
 - **`sgrai-pwa` (Aplicación de Terreno):**
-  - Las cuadrillas y patrullas operativas asignadas a misiones preventivas reportan avances, estados y bitácoras fotográficas a través de la PWA móvil en terreno (`sgrai-pwa`), cuyos cambios impactan en vivo este tablero mediante notificaciones WebSocket (`evento_prevencion:actualizado`).
+  - Las cuadrillas y patrullas operativas asignadas a misiones preventivas reportan avances, estados y bitácoras fotográficas a través de la PWA móvil en terreno (`sgrai-pwa`), cuyos cambios impactan en vivo este tablero mediante notificaciones WebSocket (`prevencion:creada`).
