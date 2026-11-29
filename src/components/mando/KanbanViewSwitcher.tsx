@@ -10,12 +10,18 @@ export type VistaCentroIncidentes = 'kanban' | 'mapa' | 'recuperacion';
 interface KanbanViewSwitcherProps {
   vistaActiva: VistaCentroIncidentes;
   onCambiarVista: (vista: VistaCentroIncidentes) => void;
+  mostrarKanban?: boolean;
+  mostrarMapa?: boolean;
+  mostrarRecuperacion?: boolean;
   className?: string;
 }
 
 export const KanbanViewSwitcher: React.FC<KanbanViewSwitcherProps> = ({
   vistaActiva,
   onCambiarVista,
+  mostrarKanban = true,
+  mostrarMapa = true,
+  mostrarRecuperacion = true,
   className = '',
 }) => {
   return (
@@ -25,44 +31,48 @@ export const KanbanViewSwitcher: React.FC<KanbanViewSwitcherProps> = ({
         aria-label="Selector de visualización táctica"
         className={styles.group}
       >
-        <Button
-          type="button"
-          variant={vistaActiva === 'kanban' ? 'secondary' : 'ghost'}
-          size="sm"
-          icon={<Kanban size={14} />}
-          onClick={() => onCambiarVista('kanban')}
-          aria-pressed={vistaActiva === 'kanban'}
-          className={`${styles.tabButton} ${vistaActiva === 'kanban' ? styles.tabButtonActive : ''}`.trim()}
-        >
-          Tablero Kanban
-        </Button>
+        {mostrarKanban && (
+          <Button
+            type="button"
+            variant={vistaActiva === 'kanban' ? 'secondary' : 'ghost'}
+            size="sm"
+            icon={<Kanban size={14} />}
+            onClick={() => onCambiarVista('kanban')}
+            aria-pressed={vistaActiva === 'kanban'}
+            className={`${styles.tabButton} ${vistaActiva === 'kanban' ? styles.tabButtonActive : ''}`.trim()}
+          >
+            Tablero Kanban
+          </Button>
+        )}
 
-        <Button
-          type="button"
-          variant={vistaActiva === 'mapa' ? 'secondary' : 'ghost'}
-          size="sm"
-          icon={<MapPin size={14} />}
-          onClick={() => onCambiarVista('mapa')}
-          aria-pressed={vistaActiva === 'mapa'}
-          className={`${styles.tabButton} ${vistaActiva === 'mapa' ? styles.tabButtonActive : ''}`.trim()}
-        >
-          Mapa Operativo
-        </Button>
+        {mostrarMapa && (
+          <Button
+            type="button"
+            variant={vistaActiva === 'mapa' ? 'secondary' : 'ghost'}
+            size="sm"
+            icon={<MapPin size={14} />}
+            onClick={() => onCambiarVista('mapa')}
+            aria-pressed={vistaActiva === 'mapa'}
+            className={`${styles.tabButton} ${vistaActiva === 'mapa' ? styles.tabButtonActive : ''}`.trim()}
+          >
+            Mapa Operativo
+          </Button>
+        )}
 
-        <Button
-          type="button"
-          variant={vistaActiva === 'recuperacion' ? 'secondary' : 'ghost'}
-          size="sm"
-          icon={<PackageCheck size={14} />}
-          onClick={() => onCambiarVista('recuperacion')}
-          aria-pressed={vistaActiva === 'recuperacion'}
-          className={`${styles.tabButton} ${vistaActiva === 'recuperacion' ? styles.tabButtonActive : ''}`.trim()}
-        >
-          Recuperación
-        </Button>
+        {mostrarRecuperacion && (
+          <Button
+            type="button"
+            variant={vistaActiva === 'recuperacion' ? 'secondary' : 'ghost'}
+            size="sm"
+            icon={<PackageCheck size={14} />}
+            onClick={() => onCambiarVista('recuperacion')}
+            aria-pressed={vistaActiva === 'recuperacion'}
+            className={`${styles.tabButton} ${vistaActiva === 'recuperacion' ? styles.tabButtonActive : ''}`.trim()}
+          >
+            Recuperación
+          </Button>
+        )}
       </div>
     </div>
   );
 };
-
-export default KanbanViewSwitcher;

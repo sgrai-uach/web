@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { ArrowUpDown, ArrowUp, ArrowDown, Eye } from 'lucide-react';
+import { ArrowUpDown, ArrowUp, ArrowDown, Eye, Pencil } from 'lucide-react';
 import Button from '@/components/ui/Button';
 import { Chip } from '@/components/ui/Chip';
 import { obtenerVarianteChipPrioridad } from '@/lib/utils/chipVariants';
@@ -25,6 +25,9 @@ export interface OperativosRecuperacionTablaProps {
   orden: DireccionOrdenRecuperacion;
   onToggleOrden: (campo: OrdenarPorRecuperacion) => void;
   onSelectOperativo: (id: string) => void;
+  puedeEditar?: boolean;
+  cargandoEdicionId?: string | null;
+  onEditarOperativo?: (id: string) => void;
 }
 
 export const OperativosRecuperacionTabla: React.FC<OperativosRecuperacionTablaProps> = ({
@@ -34,6 +37,9 @@ export const OperativosRecuperacionTabla: React.FC<OperativosRecuperacionTablaPr
   orden,
   onToggleOrden,
   onSelectOperativo,
+  puedeEditar = false,
+  cargandoEdicionId = null,
+  onEditarOperativo,
 }) => {
   const renderSortIcon = (campo: OrdenarPorRecuperacion) => {
     if (ordenarPor !== campo) {
@@ -147,16 +153,41 @@ export const OperativosRecuperacionTabla: React.FC<OperativosRecuperacionTablaPr
                   className={styles.td}
                   onClick={(e) => e.stopPropagation()}
                 >
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    icon={<Eye size={14} />}
-                    onClick={() => onSelectOperativo(item.id)}
-                    aria-label={`Ver detalle de ${item.codigo}`}
-                  >
-                    Detalle
-                  </Button>
+                  <div className={styles.accionesGroup}>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      icon={<Eye size={14} />}
+                      onClick={() => onSelectOperativo(item.id)}
+                      aria-label={`Ver detalle de ${item.codigo}`}
+                    >
+                      Detalle
+                    </Button>
+
+                    {puedeEditar && onEditarOperativo && (
+                      <Button
+                        type="button"
+                        variant="teal"
+                        size="sm"
+                        disabled={
+                          item.estado === 'COMPLETADA' ||
+                          item.estado === 'CANCELADA' ||
+                          Boolean(cargandoEdicionId)
+                        }
+                        title={
+                          item.estado === 'COMPLETADA' || item.estado === 'CANCELADA'
+                            ? 'No se permite editar operativos en estado COMPLETADA o CANCELADA.'
+                            : `Editar ${item.codigo}`
+                        }
+                        onClick={() => onEditarOperativo(item.id)}
+                        aria-label={`Editar ${item.codigo}`}
+                        icon={<Pencil size={13} aria-hidden="true" />}
+                      >
+                        {cargandoEdicionId === item.id ? 'Cargando...' : 'Editar'}
+                      </Button>
+                    )}
+                  </div>
                 </td>
               </tr>
             );

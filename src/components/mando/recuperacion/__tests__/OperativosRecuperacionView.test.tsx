@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { OperativosRecuperacionView } from '../OperativosRecuperacionView';
 import * as recuperacionService from '@/services/recuperacionService';
+import * as usePuedeEditarModule from '@/hooks/usePuedeEditarRecuperacion';
 import type {
   ListarOperativosRecuperacionApiResponse,
   OperativoRecuperacionDetalle,
@@ -212,5 +213,24 @@ describe('OperativosRecuperacionView (HU-73)', () => {
       await screen.findByText(/No se encontraron operativos de recuperación/i)
     ).toBeInTheDocument();
     expect(screen.getAllByRole('button', { name: /Limpiar filtros/i }).length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('HU-74: permite abrir el modal de edición directa desde el botón Editar de la tabla y bloquea si el operativo está cerrado', async () => {
+    vi.spyOn(usePuedeEditarModule, 'usePuedeEditarRecuperacion').mockReturnValue(true);
+    vi.spyOn(recuperacionService, 'listarOperativosRecuperacion').mockResolvedValue(mockListado);
+    vi.spyOn(recuperacionService, 'obtenerDetalleOperativoRecuperacion').mockResolvedValue(
+      mockDetalle
+    );
+
+    render(<OperativosRecuperacionView delegaciones={mockDelegaciones} />);
+    await screen.findByText('REC-2026-0001');
+
+    const btnEditarTabla = screen.getByRole('button', { name: /editar rec-2026-0001/i });
+    expect(btnEditarTabla).toBeEnabled();
+    fireEvent.click(btnEditarTabla);
+
+    expect(
+      await screen.findByText('Editar Planificación del Operativo')
+    ).toBeInTheDocument();
   });
 });

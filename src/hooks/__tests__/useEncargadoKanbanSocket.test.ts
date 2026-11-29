@@ -289,6 +289,7 @@ describe('useEncargadoKanbanSocket', () => {
     expect(socket.off).toHaveBeenCalledWith('incidente:creado', expect.any(Function));
     expect(socket.off).toHaveBeenCalledWith('incidente:actualizado', expect.any(Function));
     expect(socket.off).toHaveBeenCalledWith('mision:rechazada', expect.any(Function));
+    expect(socket.off).toHaveBeenCalledWith('cuadrilla:actualizada', expect.any(Function));
     expect(socket.off).toHaveBeenCalledWith('notificacion:trazabilidad_actualizada', expect.any(Function));
     expect(socket.emit).toHaveBeenCalledWith('leave', 'encargado');
     expect(socket.emit).toHaveBeenCalledWith('salir', 'sala:encargados');
@@ -396,6 +397,114 @@ describe('useEncargadoKanbanSocket', () => {
     expect(result.current.ultimoEvento).toContain('Tipología confirmada sin cambios: INC-948888-846 (Deslizamiento');
   });
 
+  it('debe normalizar incidente:actualizado con dictamen NO_ABORDABLE, motivoNoAbordable y fechaCierre (H39)', () => {
+    const socket = getSocket();
+    const onIncidenteActualizado = vi.fn();
+
+    const { result } = renderHook(() =>
+      useEncargadoKanbanSocket({
+        onIncidenteActualizado,
+      })
+    );
+
+    act(() => {
+      const trigger = (socket as unknown as { _trigger: (ev: string, p: unknown) => void })._trigger;
+      trigger('incidente:actualizado', {
+        evento: 'incidente:actualizado',
+        datos: {
+          id: 'inc-noab-1',
+          codigo: 'INC-2026-860',
+          nuevoEstado: 'NO_ABORDABLE',
+          prioridad: 'BAJA',
+          dictamen: 'NO_ABORDABLE',
+          motivoNoAbordable: 'Predio privado cerrado sin acceso vehicular ni riesgo externo.',
+          fechaCierre: '2026-11-15T14:20:00Z',
+          verificado: true,
+          actualizadoEn: '2026-11-15T14:20:00Z',
+        },
+      });
+    });
+
+    expect(onIncidenteActualizado).toHaveBeenCalledWith(
+      expect.objectContaining({
+        datos: expect.objectContaining({
+          id: 'inc-noab-1',
+          nuevoEstado: 'NO_ABORDABLE',
+          dictamen: 'NO_ABORDABLE',
+          motivoNoAbordable: 'Predio privado cerrado sin acceso vehicular ni riesgo externo.',
+          fechaCierre: '2026-11-15T14:20:00Z',
+          verificado: true,
+        }),
+      })
+    );
+    expect(result.current.ultimoEvento).toContain('declarado No Abordable en terreno');
+  });
+
+  it('debe normalizar informe de cierre REQUIERE_CUADRILLA con FIBE y NO sintetizar evento para mision COMPLETADA (H39)', () => {
+    const socket = getSocket();
+    const onIncidenteActualizado = vi.fn();
+
+    const { result } = renderHook(() =>
+      useEncargadoKanbanSocket({
+        onIncidenteActualizado,
+      })
+    );
+
+    act(() => {
+      const trigger = (socket as unknown as { _trigger: (ev: string, p: unknown) => void })._trigger;
+      trigger('mision:actualizada', {
+        incidenteId: 'inc-cierre-1',
+        estado: 'COMPLETADA',
+        tipoMision: 'VERIFICACION',
+        codigo: 'MIS-2026-039',
+      });
+    });
+
+    expect(onIncidenteActualizado).not.toHaveBeenCalled();
+
+    act(() => {
+      const trigger = (socket as unknown as { _trigger: (ev: string, p: unknown) => void })._trigger;
+      trigger('incidente:actualizado', {
+        evento: 'incidente:actualizado',
+        datos: {
+          id: 'inc-cierre-1',
+          codigo: 'INC-2026-039',
+          nuevoEstado: 'VERIFICANDO',
+          prioridad: 'ALTA',
+          verificado: true,
+          requiereAsistenciaSocial: true,
+          dictamen: 'REQUIERE_CUADRILLA',
+          reporteTerreno: {
+            id: 'rep-cierre-1',
+            misionId: 'mis-039',
+            tipoReporte: 'VERIFICACION_CIERRE',
+            dictamen: 'REQUIERE_CUADRILLA',
+            etiquetaReporte: 'Informe de Verificación y Cierre',
+            requiereAsistenciaSocial: true,
+            personasAfectadas: 4,
+            estadoTerreno: 'CRITICO',
+            resumenTecnico: 'Árbol obstruye calzada y compromete acceso a vivienda.',
+          },
+          actualizadoEn: '2026-11-15T15:00:00Z',
+        },
+      });
+    });
+
+    expect(onIncidenteActualizado).toHaveBeenCalledTimes(1);
+    expect(onIncidenteActualizado).toHaveBeenCalledWith(
+      expect.objectContaining({
+        datos: expect.objectContaining({
+          id: 'inc-cierre-1',
+          nuevoEstado: 'VERIFICANDO',
+          verificado: true,
+          requiereAsistenciaSocial: true,
+          dictamen: 'REQUIERE_CUADRILLA',
+        }),
+      })
+    );
+    expect(result.current.ultimoEvento).toContain('Verificación finalizada en INC-2026-039: Requiere Cuadrilla');
+  });
+
   it('BUG-H35-WEB-07: ignora payloads malformados o con estado inválido en notificacion:trazabilidad_actualizada', () => {
     const socket = getSocket();
     const onNotificacionTrazabilidadActualizada = vi.fn();
@@ -420,5 +529,107 @@ describe('useEncargadoKanbanSocket', () => {
     expect(onNotificacionTrazabilidadActualizada).not.toHaveBeenCalled();
     expect(result.current.ultimoEvento).toBeNull();
     expect(getTrazabilidadEstado('mis-invalido')).toBeUndefined();
+  });
+
+  it('HU-41: escucha mision:rechazada de cuadrilla, normaliza payload y deduplica emisiones concurrentes', () => {
+    const socket = getSocket();
+    const onMisionRechazada = vi.fn();
+
+    const { result } = renderHook(() =>
+      useEncargadoKanbanSocket({
+        onMisionRechazada,
+      })
+    );
+
+    const payload = {
+      misionId: '70000000-0000-4000-8000-000000000001',
+      codigo: 'MIS-2026-0005',
+      tipoMision: 'ATENCION_CUADRILLA',
+      motivo: 'Camión tolva presenta falla hidráulica en ruta de salida desde base.',
+      justificacionRechazo: 'Camión tolva presenta falla hidráulica en ruta de salida desde base.',
+      cuadrillaId: '50000000-0000-4000-8000-000000000001',
+      cuadrillaNombre: 'Cuadrilla Vías y Canales 1',
+      patrullaId: null,
+      patrullaNombre: null,
+      incidenteId: '30000000-0000-4000-8000-000000000001',
+      incidenteCodigo: 'INC-2026-0001',
+      rechazadoPorId: 'd0000000-0000-4000-8000-000000000001',
+      rechazadoEn: '2026-11-16T23:15:00.000Z',
+    };
+
+    act(() => {
+      const trigger = (socket as unknown as { _trigger: (ev: string, p: unknown) => void })._trigger;
+      trigger('mision:rechazada', payload);
+      trigger('mision:rechazada', payload);
+    });
+
+    expect(onMisionRechazada).toHaveBeenCalledTimes(1);
+    expect(onMisionRechazada).toHaveBeenCalledWith(payload);
+    expect(result.current.ultimoEvento).toBe('Misión rechazada: MIS-2026-0005');
+  });
+
+  it('BUG-H41-WEB-04: ignora payloads null o vacíos en mision:rechazada y normaliza fallback tipo_mision', () => {
+    const socket = getSocket();
+    const onMisionRechazada = vi.fn();
+
+    const { result } = renderHook(() =>
+      useEncargadoKanbanSocket({
+        onMisionRechazada,
+      })
+    );
+
+    const trigger = (socket as unknown as { _trigger: (ev: string, p: unknown) => void })._trigger;
+
+    act(() => {
+      trigger('mision:rechazada', null);
+      trigger('mision:rechazada', {});
+    });
+
+    expect(onMisionRechazada).not.toHaveBeenCalled();
+    expect(result.current.ultimoEvento).toBeNull();
+
+    act(() => {
+      trigger('mision:rechazada', {
+        misionId: 'mis-snake-1',
+        codigo: 'MIS-2026-0099',
+        tipo_mision: 'ATENCION_CUADRILLA',
+        motivo: 'Corte de camino',
+        incidenteId: 'inc-99',
+      });
+    });
+
+    expect(onMisionRechazada).toHaveBeenCalledWith(
+      expect.objectContaining({
+        misionId: 'mis-snake-1',
+        tipoMision: 'ATENCION_CUADRILLA',
+      })
+    );
+  });
+
+  it('HU-41: escucha cuadrilla:actualizada e invoca onCuadrillaActualizada cuando la cuadrilla vuelve a DISPONIBLE', () => {
+    const socket = getSocket();
+    const onCuadrillaActualizada = vi.fn();
+
+    renderHook(() =>
+      useEncargadoKanbanSocket({
+        onCuadrillaActualizada,
+      })
+    );
+
+    const payload = {
+      id: '50000000-0000-4000-8000-000000000001',
+      nombre: 'Cuadrilla Vías y Canales 1',
+      estado: 'DISPONIBLE',
+      delegacionId: '30000000-0000-4000-8000-000000000001',
+    };
+
+    act(() => {
+      (socket as unknown as { _trigger: (ev: string, p: unknown) => void })._trigger(
+        'cuadrilla:actualizada',
+        payload
+      );
+    });
+
+    expect(onCuadrillaActualizada).toHaveBeenCalledWith(payload);
   });
 });

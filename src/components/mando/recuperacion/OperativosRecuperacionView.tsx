@@ -1,18 +1,25 @@
 'use client';
 
-import React, { useState, useCallback } from 'react';
+import React, { useCallback, useContext, useRef, useState } from 'react';
 import { PackagePlus, RefreshCw, Loader2, Package, RotateCcw } from 'lucide-react';
 import Heading from '@/components/ui/Heading';
 import Button from '@/components/ui/Button';
 import InlineNotice from '@/components/ui/InlineNotice';
+import { useOptionalToast } from '@/components/ui/Toast';
+import { AuthContext } from '@/context/AuthContext';
+import { SimulatedSessionContext } from '@/context/SimulatedSessionContext';
 import AccesoDenegadoState from '@/components/common/AccesoDenegadoState';
 import EmptyState from '@/components/common/EmptyState';
 import Pagination from '@/components/common/Pagination';
 import { useOperativosRecuperacion } from '@/hooks/useOperativosRecuperacion';
+import { usePuedeEditarRecuperacion } from '@/hooks/usePuedeEditarRecuperacion';
+import { obtenerDetalleOperativoRecuperacion } from '@/services/recuperacionService';
+import type { OperativoRecuperacionDetalle } from '@/types/recuperacion';
 import type { DelegacionOpcion } from '@/types/incidentesKpis';
 import { OperativosRecuperacionFiltros } from './OperativosRecuperacionFiltros';
 import { OperativosRecuperacionTabla } from './OperativosRecuperacionTabla';
 import { OperativoRecuperacionDrawer } from './OperativoRecuperacionDrawer';
+import { ModalEditarOperativoRecuperacion } from './ModalEditarOperativoRecuperacion';
 import styles from './OperativosRecuperacion.module.css';
 
 export interface OperativosRecuperacionViewProps {
@@ -45,11 +52,50 @@ export const OperativosRecuperacionView: React.FC<OperativosRecuperacionViewProp
     recargar,
   } = useOperativosRecuperacion({ enabled: true, refreshSignal });
 
+  const toast = useOptionalToast();
+  const auth = useContext(AuthContext);
+  const simulated = useContext(SimulatedSessionContext);
+  const activeUserId = auth?.estaAutenticado
+    ? auth.usuario?.id
+    : simulated?.usuarioActivo?.id;
+  const puedeEditar = usePuedeEditarRecuperacion();
   const [operativoSeleccionadoId, setOperativoSeleccionadoId] = useState<string | null>(null);
+  const [operativoEditando, setOperativoEditando] =
+    useState<OperativoRecuperacionDetalle | null>(null);
+  const [cargandoEdicionId, setCargandoEdicionId] = useState<string | null>(null);
+  const edicionRequestSeqRef = useRef<number>(0);
 
   const handleCerrarDrawer = useCallback(() => {
     setOperativoSeleccionadoId(null);
   }, []);
+
+  const handleAbrirEdicionDirecta = async (id: string) => {
+    const requestSeq = ++edicionRequestSeqRef.current;
+    setCargandoEdicionId(id);
+    try {
+      const detalle = await obtenerDetalleOperativoRecuperacion(id);
+      if (requestSeq !== edicionRequestSeqRef.current) return;
+      if (detalle.estado === 'COMPLETADA' || detalle.estado === 'CANCELADA') {
+        toast?.showError(
+          'No se permite editar un operativo en estado COMPLETADA o CANCELADA.'
+        );
+        recargar();
+        return;
+      }
+      setOperativoEditando(detalle);
+    } catch (err: unknown) {
+      if (requestSeq !== edicionRequestSeqRef.current) return;
+      toast?.showError(
+        err instanceof Error
+          ? err.message
+          : 'No fue posible cargar el operativo para editar.'
+      );
+    } finally {
+      if (requestSeq === edicionRequestSeqRef.current) {
+        setCargandoEdicionId(null);
+      }
+    }
+  };
 
   const hayFiltrosActivos = Boolean(
     filtros.delegacionId ||
@@ -183,6 +229,9 @@ export const OperativosRecuperacionView: React.FC<OperativosRecuperacionViewProp
             orden={orden}
             onToggleOrden={toggleOrden}
             onSelectOperativo={(id) => setOperativoSeleccionadoId(id)}
+            puedeEditar={puedeEditar}
+            cargandoEdicionId={cargandoEdicionId}
+            onEditarOperativo={handleAbrirEdicionDirecta}
           />
 
           <Pagination
@@ -201,7 +250,21 @@ export const OperativosRecuperacionView: React.FC<OperativosRecuperacionViewProp
       <OperativoRecuperacionDrawer
         operativoId={operativoSeleccionadoId}
         onCerrar={handleCerrarDrawer}
+        onOperativoActualizado={recargar}
       />
+
+      {operativoEditando && (
+        <ModalEditarOperativoRecuperacion
+          isOpen={true}
+          operativo={operativoEditando}
+          userId={activeUserId}
+          onClose={() => setOperativoEditando(null)}
+          onSuccess={() => {
+            setOperativoEditando(null);
+            recargar();
+          }}
+        />
+      )}
     </section>
   );
 };
