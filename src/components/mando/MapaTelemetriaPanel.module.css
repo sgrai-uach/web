@@ -1,0 +1,112 @@
+.telemetryBar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3, 12px);
+  padding: var(--space-2, 8px) var(--space-4, 16px);
+  background-color: var(--color-white, #FFFFFF);
+  border-bottom: 1px solid var(--border-color-neutral, #DFE3E8);
+  font-size: var(--font-size-sm, 0.8125rem);
+}
+
+.leftGroup {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3, 12px);
+}
+
+.rightGroup {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2, 8px);
+}
+
+.sectionLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: var(--font-weight-bold, 700);
+  color: var(--color-primary-teal-dark, #14505A);
+}
+
+.filterGroup {
+  display: inline-flex;
+  border: 1px solid var(--border-color-neutral-dark, #CCD2D9);
+  background-color: var(--color-white, #FFFFFF);
+}
+
+.filterBtn {
+  border: none !important;
+  border-radius: var(--radius-none, 0px) !important;
+  gap: 5px;
+}
+
+.filterBtnActive {
+  background-color: var(--color-charcoal, #3B3F45) !important;
+  color: var(--color-white, #FFFFFF) !important;
+}
+
+.unitDot {
+  width: 9px;
+  height: 9px;
+  border-radius: var(--radius-round, 9999px);
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.dotPatrulla {
+  background-color: var(--color-primary-teal-dark, #14505A);
+  border: 1.5px solid var(--color-accent-mint, #4FAE9B);
+}
+
+.dotCuadrilla {
+  background-color: var(--color-charcoal, #3B3F45);
+  border: 1.5px solid var(--color-warning, #E65100);
+}
+
+.liveDot {
+  width: 7px;
+  height: 7px;
+  border-radius: var(--radius-round, 9999px);
+  background-color: var(--color-success, #2E7D32);
+  display: inline-block;
+}
+
+.precisionToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  color: var(--color-text-dark, #2B2B2B);
+  font-size: var(--font-size-xs, 0.75rem);
+  font-weight: var(--font-weight-semibold, 600);
+  user-select: none;
+}
+
+.centerControls {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.unitSelect {
+  height: 28px;
+  padding: 0 var(--space-2, 8px);
+  border: 1px solid var(--border-color-neutral-dark, #CCD2D9);
+  border-radius: var(--radius-none, 0px);
+  background-color: var(--color-white, #FFFFFF);
+  color: var(--color-text-dark, #2B2B2B);
+  font-family: inherit;
+  font-size: var(--font-size-xs, 0.75rem);
+  min-width: 170px;
+  max-width: 240px;
+}
+
+.unitSelect:focus-visible {
+  outline: var(--focus-ring, 2px solid #1B6F7D);
+  outline-offset: 1px;
+}
+

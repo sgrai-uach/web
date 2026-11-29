@@ -7,29 +7,36 @@ import type { IncidenteResumen } from '@/services/incidentesService';
 import type { EventoPrevencionDTO } from '@/types/evento-prevencion';
 import type { EventoRecuperacionResponse, DetalleEventoRecuperacionResponse } from '@/types/recuperacion';
 import type { CuadrillaItem } from '@/types/cuadrilla';
+import type { UnidadTelemetriaEnriquecida } from '@/types/telemetria';
+import {
+  escapeHtml,
+  createUnidadTelemetriaIconHtml,
+  createUnidadTelemetriaPopupHtml,
+  obtenerEstiloCirculoPrecision,
+} from './mapaTelemetriaHelpers';
 
-interface MapaOperativoMandoInnerProps {
+export interface SolicitudCentrarUnidad {
+  clave: string;
+  seq: number;
+}
+
+export interface MapaOperativoMandoInnerProps {
   incidentes?: IncidenteResumen[];
   eventosPrevencion?: EventoPrevencionDTO[];
   eventosRecuperacion?: (EventoRecuperacionResponse | DetalleEventoRecuperacionResponse)[];
   cuadrillas?: CuadrillaItem[];
+  unidadesTelemetria?: UnidadTelemetriaEnriquecida[];
 
   onSelectIncidente?: (id: string) => void;
   onSelectCuadrilla?: (cuadrillaId: string) => void;
+  onSelectUnidadTelemetria?: (clave: string | null) => void;
   mostrarIncidentes?: boolean;
   mostrarPrevenciones?: boolean;
   mostrarRecuperaciones?: boolean;
-}
-
-// Función utilitaria para escapar entidades HTML y prevenir inyección en popups
-function escapeHtml(str?: string | null): string {
-  if (!str) return '';
-  return String(str)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
+  mostrarPrecisionTodas?: boolean;
+  unidadSeleccionadaClave?: string | null;
+  unidadCentrarSolicitud?: SolicitudCentrarUnidad | null;
+  ahoraTickMs?: number;
 }
 
 // SVG de marcador para Incidentes
@@ -79,15 +86,36 @@ export default function MapaOperativoMandoInner({
   eventosPrevencion = [],
   eventosRecuperacion = [],
   cuadrillas = [],
+  unidadesTelemetria = [],
   onSelectIncidente,
   onSelectCuadrilla,
+  onSelectUnidadTelemetria,
   mostrarIncidentes = true,
   mostrarPrevenciones = true,
   mostrarRecuperaciones = true,
+  mostrarPrecisionTodas = false,
+  unidadSeleccionadaClave = null,
+  unidadCentrarSolicitud = null,
+  ahoraTickMs,
 }: MapaOperativoMandoInnerProps) {
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<L.Map | null>(null);
   const markersLayerRef = useRef<L.LayerGroup | null>(null);
+  const precisionLayerRef = useRef<L.LayerGroup | null>(null);
+  const telemetriaLayerRef = useRef<L.LayerGroup | null>(null);
+  const telemetriaMarkersRef = useRef<Map<string, L.Marker>>(new Map());
+  const precisionCirclesRef = useRef<Map<string, L.Circle>>(new Map());
+  const unidadesPorClaveRef = useRef<Map<string, UnidadTelemetriaEnriquecida>>(new Map());
+  const onSelectUnidadRef = useRef(onSelectUnidadTelemetria);
+  const onSelectCuadrillaRef = useRef(onSelectCuadrilla);
+
+  useEffect(() => {
+    onSelectUnidadRef.current = onSelectUnidadTelemetria;
+  }, [onSelectUnidadTelemetria]);
+
+  useEffect(() => {
+    onSelectCuadrillaRef.current = onSelectCuadrilla;
+  }, [onSelectCuadrilla]);
 
   // Inicialización del mapa de Valdivia
   useEffect(() => {
@@ -115,15 +143,30 @@ export default function MapaOperativoMandoInner({
     const markersLayer = L.layerGroup().addTo(map);
     markersLayerRef.current = markersLayer;
 
+    // Capa inferior para círculos de precisión GPS (no bloquea clics sobre marcadores)
+    const precisionLayer = L.layerGroup().addTo(map);
+    precisionLayerRef.current = precisionLayer;
+
+    // Capa dedicada para unidades GPS en tiempo real (evita parpadeo al actualizar incidentes)
+    const telemetriaLayer = L.layerGroup().addTo(map);
+    telemetriaLayerRef.current = telemetriaLayer;
+
     const resizeTimeout = setTimeout(() => {
       map.invalidateSize();
     }, 200);
 
+    const markersMap = telemetriaMarkersRef.current;
+    const circlesMap = precisionCirclesRef.current;
+
     return () => {
       clearTimeout(resizeTimeout);
+      markersMap.clear();
+      circlesMap.clear();
       map.remove();
       mapInstanceRef.current = null;
       markersLayerRef.current = null;
+      precisionLayerRef.current = null;
+      telemetriaLayerRef.current = null;
     };
   }, []);
 
@@ -354,6 +397,174 @@ export default function MapaOperativoMandoInner({
       });
     }
   }, [incidentes, eventosPrevencion, eventosRecuperacion, cuadrillas, mostrarIncidentes, mostrarPrevenciones, mostrarRecuperaciones, onSelectIncidente, onSelectCuadrilla]);
+
+  // Reconciliación incremental de unidades en tiempo real (HU-70) y sus círculos de precisión
+  useEffect(() => {
+    const telemetriaLayer = telemetriaLayerRef.current;
+    const precisionLayer = precisionLayerRef.current;
+    if (!telemetriaLayer || !precisionLayer) return;
+
+    const markersMap = telemetriaMarkersRef.current;
+    const circlesMap = precisionCirclesRef.current;
+    const clavesActivas = new Set<string>();
+    const nuevoMapaUnidades = new Map<string, UnidadTelemetriaEnriquecida>();
+
+    for (const unidad of unidadesTelemetria) {
+      clavesActivas.add(unidad.clave);
+      nuevoMapaUnidades.set(unidad.clave, unidad);
+    }
+    unidadesPorClaveRef.current = nuevoMapaUnidades;
+
+    // 1. Retirar inmediatamente marcadores y círculos que ya no están activos o filtrados
+    for (const [clave, marker] of Array.from(markersMap.entries())) {
+      if (!clavesActivas.has(clave)) {
+        if (typeof telemetriaLayer.removeLayer === 'function') {
+          telemetriaLayer.removeLayer(marker);
+        } else if (typeof marker.remove === 'function') {
+          marker.remove();
+        }
+        markersMap.delete(clave);
+      }
+    }
+
+    for (const [clave, circle] of Array.from(circlesMap.entries())) {
+      const unidad = nuevoMapaUnidades.get(clave);
+      const debeMostrarCirculo =
+        Boolean(unidad) &&
+        (mostrarPrecisionTodas || unidadSeleccionadaClave === clave) &&
+        typeof unidad?.precision === 'number' &&
+        Number.isFinite(unidad.precision) &&
+        unidad.precision > 0;
+
+      if (!debeMostrarCirculo) {
+        if (typeof precisionLayer.removeLayer === 'function') {
+          precisionLayer.removeLayer(circle);
+        } else if (typeof circle.remove === 'function') {
+          circle.remove();
+        }
+        circlesMap.delete(clave);
+      }
+    }
+
+    const ahoraRef = ahoraTickMs ?? Date.now();
+    const puedeVerFichaCuadrilla = Boolean(onSelectCuadrillaRef.current);
+
+    // 2. Crear o actualizar cada unidad activa
+    for (const unidad of unidadesTelemetria) {
+      const esSeleccionada = unidadSeleccionadaClave === unidad.clave;
+      const iconHtml = createUnidadTelemetriaIconHtml(unidad, esSeleccionada);
+      const icon = L.divIcon({
+        html: iconHtml,
+        className: `marcador-telemetria marcador-telemetria-${unidad.tipoUnidad.toLowerCase()}`,
+        iconSize: [44, 44],
+        iconAnchor: [22, 22],
+        popupAnchor: [0, -22],
+      });
+
+      const popupHtml = createUnidadTelemetriaPopupHtml(unidad, {
+        ahoraMs: ahoraRef,
+        puedeVerFichaCuadrilla,
+      });
+
+      const existingMarker = markersMap.get(unidad.clave);
+      if (existingMarker) {
+        if (typeof existingMarker.setLatLng === 'function') {
+          existingMarker.setLatLng([unidad.lat, unidad.lng]);
+        }
+        if (typeof existingMarker.setIcon === 'function') {
+          existingMarker.setIcon(icon);
+        }
+        if (typeof existingMarker.setPopupContent === 'function') {
+          existingMarker.setPopupContent(popupHtml);
+        } else {
+          existingMarker.bindPopup(popupHtml);
+        }
+      } else {
+        const marker = L.marker([unidad.lat, unidad.lng], {
+          icon,
+          zIndexOffset: 600,
+        }).addTo(telemetriaLayer);
+        marker.bindPopup(popupHtml);
+
+        marker.on('click', () => {
+          onSelectUnidadRef.current?.(unidad.clave);
+        });
+
+        marker.on('popupopen', () => {
+          onSelectUnidadRef.current?.(unidad.clave);
+          const btnCuadrilla = document.getElementById(
+            `btn-ver-telemetria-cuadrilla-${unidad.unidadId}`
+          );
+          if (btnCuadrilla) {
+            btnCuadrilla.onclick = () => {
+              onSelectCuadrillaRef.current?.(unidad.unidadId);
+            };
+          }
+        });
+
+        markersMap.set(unidad.clave, marker);
+      }
+
+      // 3. Dibujar o actualizar círculo de precisión GPS si está activo
+      const precisionValida =
+        typeof unidad.precision === 'number' &&
+        Number.isFinite(unidad.precision) &&
+        unidad.precision > 0;
+
+      if (
+        precisionValida &&
+        (mostrarPrecisionTodas || esSeleccionada) &&
+        typeof L.circle === 'function'
+      ) {
+        const existingCircle = circlesMap.get(unidad.clave);
+        if (existingCircle) {
+          if (typeof existingCircle.setLatLng === 'function') {
+            existingCircle.setLatLng([unidad.lat, unidad.lng]);
+          }
+          if (typeof existingCircle.setRadius === 'function') {
+            existingCircle.setRadius(unidad.precision as number);
+          }
+        } else {
+          const estilo = obtenerEstiloCirculoPrecision(unidad.tipoUnidad);
+          const circle = L.circle([unidad.lat, unidad.lng], {
+            radius: unidad.precision as number,
+            interactive: false,
+            ...estilo,
+          }).addTo(precisionLayer);
+          circlesMap.set(unidad.clave, circle);
+        }
+      }
+    }
+  }, [
+    unidadesTelemetria,
+    mostrarPrecisionTodas,
+    unidadSeleccionadaClave,
+    ahoraTickMs,
+  ]);
+
+  // Centrar mapa en la unidad solicitada desde los controles de telemetría
+  useEffect(() => {
+    if (!unidadCentrarSolicitud) return;
+    const map = mapInstanceRef.current;
+    const unidad = unidadesPorClaveRef.current.get(unidadCentrarSolicitud.clave);
+    if (!map || !unidad) return;
+
+    const zoomDestino = Math.max(
+      typeof map.getZoom === 'function' ? map.getZoom() : 15,
+      15
+    );
+
+    if (typeof map.flyTo === 'function') {
+      map.flyTo([unidad.lat, unidad.lng], zoomDestino, { duration: 0.6 });
+    } else if (typeof map.setView === 'function') {
+      map.setView([unidad.lat, unidad.lng], zoomDestino);
+    }
+
+    const marker = telemetriaMarkersRef.current.get(unidad.clave);
+    if (marker && typeof marker.openPopup === 'function') {
+      marker.openPopup();
+    }
+  }, [unidadCentrarSolicitud]);
 
   return (
     <div
