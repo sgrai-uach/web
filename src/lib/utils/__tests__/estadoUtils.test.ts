@@ -360,4 +360,40 @@ describe('H68: utilidades para cierre de misión de cuadrilla (REPORTE_CUADRILLA
       'Misión cerrada por la Cuadrilla Norte. Estado terreno: Requiere seguimiento. Cuadrilla pasa a Disponible.'
     );
   });
+
+  it('BUG-H68-WEB-01: no clasifica EVALUACION_PRIORIDAD o VERIFICACION_CIERRE ni arreglos vacíos [] como REPORTE_CUADRILLA', () => {
+    expect(
+      esReporteCierreCuadrilla({
+        tipoReporte: 'EVALUACION_PRIORIDAD',
+        materialesConsumidos: [],
+      })
+    ).toBe(false);
+
+    expect(
+      esReporteCierreCuadrilla({
+        tipoReporte: 'EVALUACION_PRIORIDAD',
+        horasHombre: 3,
+        materialesConsumidos: [{ recursoId: 'rec-1', cantidad: 2 }],
+      })
+    ).toBe(false);
+
+    expect(
+      esReporteCierreCuadrilla({
+        tipoReporte: 'VERIFICACION_CIERRE',
+        materialesConsumidos: [],
+      })
+    ).toBe(false);
+
+    expect(
+      esReporteCierreCuadrilla({
+        materialesConsumidos: [],
+      })
+    ).toBe(false);
+
+    expect(
+      esReporteCierreCuadrilla({
+        materialesConsumidos: [{ recursoId: 'rec-1', cantidad: 2 }],
+      })
+    ).toBe(true);
+  });
 });

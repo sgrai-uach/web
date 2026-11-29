@@ -450,11 +450,8 @@ export function esReporteCierreCuadrilla(
   } | null
 ): boolean {
   if (!reporte) return false;
-  if (
-    typeof reporte.tipoReporte === 'string' &&
-    reporte.tipoReporte.trim().toUpperCase() === 'REPORTE_CUADRILLA'
-  ) {
-    return true;
+  if (typeof reporte.tipoReporte === 'string' && reporte.tipoReporte.trim() !== '') {
+    return reporte.tipoReporte.trim().toUpperCase() === 'REPORTE_CUADRILLA';
   }
   if (esReporteVerificacionCierre(reporte)) {
     return false;
@@ -465,7 +462,10 @@ export function esReporteCierreCuadrilla(
   ) {
     return true;
   }
-  if (typeof reporte.horasHombre === 'number' || Array.isArray(reporte.materialesConsumidos)) {
+  if (
+    typeof reporte.horasHombre === 'number' ||
+    (Array.isArray(reporte.materialesConsumidos) && reporte.materialesConsumidos.length > 0)
+  ) {
     return true;
   }
   return false;

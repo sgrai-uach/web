@@ -55,11 +55,7 @@ export type UltimoReporteIncidenteResumen = Omit<
   NonNullable<IncidenteDetalleResponse['data']['ultimoReporte']>,
   'materialesConsumidos'
 > & {
-  estadoTerreno?: string | null;
-  etiquetaReporte?: string | null;
   requiereAsistenciaSocial?: boolean;
-  requiereApoyoAdicional?: boolean;
-  horasHombre?: number | null;
   materialesConsumidos?: MaterialConsumidoDetalle[] | null;
   personasAfectadas?: number | null;
   personasAfectadasPrevias?: number | null;
@@ -126,8 +122,8 @@ export const incidentesService = {
     query: ListarIncidentesQuery = {},
     userId: string = DEFAULT_ENCARGADO_ID
   ): Promise<ResultadoListadoIncidentes> {
-  // El API ahora autentica con Authorization Bearer (JWT): el identificador de usuario
-  // se conserva por compatibilidad de firma y ya no se envía como cabecera x-user-id.
+    // El API ahora autentica con Authorization Bearer (JWT): el identificador de usuario
+    // se conserva por compatibilidad de firma y ya no se envía como cabecera x-user-id.
     void userId;
     try {
       const { data, error, response } = await apiClient.GET('/api/incidentes', {
@@ -169,13 +165,13 @@ export const incidentesService = {
         const metaRaw = (data as unknown as { meta?: { total: number; page: number; limit: number; totalPages: number; hasNext: boolean; hasPrev: boolean } }).meta;
         const paginacionEstandar = metaRaw
           ? {
-              total: metaRaw.total,
-              pagina: metaRaw.page,
-              limite: metaRaw.limit,
-              totalPaginas: metaRaw.totalPages,
-              tieneSiguiente: metaRaw.hasNext,
-              tieneAnterior: metaRaw.hasPrev,
-            }
+            total: metaRaw.total,
+            pagina: metaRaw.page,
+            limite: metaRaw.limit,
+            totalPaginas: metaRaw.totalPages,
+            tieneSiguiente: metaRaw.hasNext,
+            tieneAnterior: metaRaw.hasPrev,
+          }
           : data.paginacion;
 
         return {
@@ -209,8 +205,8 @@ export const incidentesService = {
     id: string,
     userId: string = DEFAULT_ENCARGADO_ID
   ): Promise<ResultadoDetalleIncidente> {
-  // El API ahora autentica con Authorization Bearer (JWT): el identificador de usuario
-  // se conserva por compatibilidad de firma y ya no se envía como cabecera x-user-id.
+    // El API ahora autentica con Authorization Bearer (JWT): el identificador de usuario
+    // se conserva por compatibilidad de firma y ya no se envía como cabecera x-user-id.
     void userId;
     if (!id || !id.trim()) {
       return {

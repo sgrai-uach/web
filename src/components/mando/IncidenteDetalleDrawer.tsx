@@ -31,6 +31,7 @@ import { obtenerVarianteChipEstadoTerreno } from '@/lib/utils/chipVariants';
 import Chip from '@/components/ui/Chip';
 import Button from '@/components/ui/Button';
 import { getSocket } from '@/lib/socket/client';
+import { suscribirSalasSocket } from '@/lib/socket/roomManager';
 import {
   getTrazabilidadEstado,
   setTrazabilidadEstado,
@@ -102,9 +103,9 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
   // Verificación de permisos RBAC ('misiones:asignar'), priorizando AuthContext cuando hay usuario autenticado real
   const tienePermisoAsignar = auth?.usuario
     ? auth.tienePermiso('misiones:asignar') ||
-      auth.usuario.rolCodigo === 'ENCARGADO' ||
-      auth.usuario.rolCodigo === 'ADMINISTRADOR' ||
-      auth.usuario.rolCodigo === 'ADMIN'
+    auth.usuario.rolCodigo === 'ENCARGADO' ||
+    auth.usuario.rolCodigo === 'ADMINISTRADOR' ||
+    auth.usuario.rolCodigo === 'ADMIN'
     : puedeAsignar;
 
   const cargarDetalle = useCallback(
@@ -252,13 +253,13 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
 
   const mostrarBannerFaenasCompletadas = Boolean(
     detalle &&
-      detalle.estado === 'EN_ATENCION' &&
-      (misionCuadrillaCompletada || ultimoReporteCuadrilla) &&
-      !detalle.misiones.some(
-        (m) =>
-          (m.tipoMision === 'ATENCION_CUADRILLA' || Boolean(m.cuadrilla)) &&
-          ['PLANIFICADA', 'DESPACHADA', 'EN_CURSO'].includes(m.estado)
-      )
+    detalle.estado === 'EN_ATENCION' &&
+    (misionCuadrillaCompletada || ultimoReporteCuadrilla) &&
+    !detalle.misiones.some(
+      (m) =>
+        (m.tipoMision === 'ATENCION_CUADRILLA' || Boolean(m.cuadrilla)) &&
+        ['PLANIFICADA', 'DESPACHADA', 'EN_CURSO'].includes(m.estado)
+    )
   );
 
   const handleDespachoExitoso = (resultado: DespacharCuadrillaResponse['data']) => {
@@ -294,17 +295,13 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
 
     const socket = getSocket();
 
-    const asegurarSalasEncargado = () => {
-      socket.emit('join', 'encargado');
-      socket.emit('unirse', 'sala:encargados');
-    };
-
     if (!socket.connected && typeof socket.connect === 'function') {
       socket.connect();
     }
-    if (socket.connected) {
-      asegurarSalasEncargado();
-    }
+    const desuscribirSalas = suscribirSalasSocket(socket, [
+      { sala: 'encargado' },
+      { sala: 'sala:encargados' },
+    ]);
 
     const handleActualizadoSocket = (payload: unknown) => {
       const p = payload as Record<string, unknown> | null | undefined;
@@ -355,7 +352,7 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
               : prev.justificacionReclasificacion;
           const huboCambioPrioridad = Boolean(
             (rawDatos?.prioridad && rawDatos.prioridad !== prev.prioridad) ||
-              (prioridadSugerida && nuevaPrioridad !== prioridadSugerida)
+            (prioridadSugerida && nuevaPrioridad !== prioridadSugerida)
           );
 
           let nuevosReportes = prev.reportesEvaluacionTerreno || [];
@@ -402,7 +399,7 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
             typeof rawDatos?.dictamen === 'string'
               ? (rawDatos.dictamen as DictamenAtencionTerreno)
               : (reporteEntrante?.dictamen as DictamenAtencionTerreno | undefined) ??
-                prev.dictamenTerreno;
+              prev.dictamenTerreno;
 
           const motivoNoAbordableEntrante =
             typeof rawDatos?.motivoNoAbordable === 'string'
@@ -504,13 +501,13 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
             ultimoReporte: nuevoUltimoReporte,
             reclasificadoEnTerreno: Boolean(
               fueTipologiaModificada(prev.tipoAfectacion, nuevoTipo) ||
-                prev.reclasificadoEnTerreno
+              prev.reclasificadoEnTerreno
             ),
             justificacionReclasificacion: justificacion,
             cambioPrioridadMotivo: huboCambioPrioridad
               ? justificacionPrioridad ||
-                justificacion ||
-                'Ajustada tras verificación presencial en terreno'
+              justificacion ||
+              'Ajustada tras verificación presencial en terreno'
               : prev.cambioPrioridadMotivo,
             actualizadoEn:
               typeof rawDatos?.actualizadoEn === 'string'
@@ -585,7 +582,13 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
         incId === incidenteId ||
         (misId && detalleRef.current?.misiones.some((m) => m.id === misId));
       if (pertenece) {
-        cargarDetalle();
+        if (refrescoTimer) {
+          clearTimeout(refrescoTimer);
+        }
+        refrescoTimer = setTimeout(() => {
+          refrescoTimer = null;
+          cargarDetalle(true);
+        }, 80);
       }
     };
 
@@ -631,7 +634,6 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
       }
     };
 
-    socket.on('connect', asegurarSalasEncargado);
     socket.on('incidente:actualizado', handleActualizadoSocket);
     socket.on('notificacion:trazabilidad_actualizada', handleTrazabilidad);
     socket.on('mision:actualizada', handleMisionActualizada);
@@ -642,7 +644,7 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
       if (refrescoTimer) {
         clearTimeout(refrescoTimer);
       }
-      socket.off('connect', asegurarSalasEncargado);
+      desuscribirSalas();
       socket.off('incidente:actualizado', handleActualizadoSocket);
       socket.off('notificacion:trazabilidad_actualizada', handleTrazabilidad);
       socket.off('mision:actualizada', handleMisionActualizada);
@@ -1057,12 +1059,12 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
         incidente={
           detalle
             ? {
-                id: detalle.id,
-                codigo: detalle.codigo,
-                tipoAfectacion: detalle.tipoAfectacion,
-                direccion: detalle.direccion,
-                prioridad: detalle.prioridad,
-              }
+              id: detalle.id,
+              codigo: detalle.codigo,
+              tipoAfectacion: detalle.tipoAfectacion,
+              direccion: detalle.direccion,
+              prioridad: detalle.prioridad,
+            }
             : null
         }
         userId={userId}

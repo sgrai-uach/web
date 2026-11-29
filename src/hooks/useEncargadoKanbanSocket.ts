@@ -234,6 +234,96 @@ export function useEncargadoKanbanSocket({
       return false;
     };
 
+    const normalizarReporteTerrenoSocket = (
+      rawReporteObj: Record<string, unknown>
+    ): ReporteEvaluacionTerreno => {
+      const tieneMateriales =
+        rawReporteObj.materialesConsumidos !== undefined ||
+        rawReporteObj.materiales_consumidos !== undefined;
+      const tipoReporte =
+        typeof rawReporteObj.tipoReporte === 'string'
+          ? rawReporteObj.tipoReporte
+          : typeof rawReporteObj.tipo_reporte === 'string'
+            ? rawReporteObj.tipo_reporte
+            : undefined;
+      const estadoTerreno =
+        typeof rawReporteObj.estadoTerreno === 'string'
+          ? rawReporteObj.estadoTerreno
+          : typeof rawReporteObj.estado_terreno === 'string'
+            ? rawReporteObj.estado_terreno
+            : undefined;
+      const etiquetaReporte =
+        typeof rawReporteObj.etiquetaReporte === 'string'
+          ? rawReporteObj.etiquetaReporte
+          : typeof rawReporteObj.etiqueta_reporte === 'string'
+            ? rawReporteObj.etiqueta_reporte
+            : (rawReporteObj as unknown as ReporteEvaluacionTerreno).etiquetaReporte;
+      const requiereApoyoAdicional =
+        typeof rawReporteObj.requiereApoyoAdicional === 'boolean'
+          ? rawReporteObj.requiereApoyoAdicional
+          : typeof rawReporteObj.requiere_apoyo_adicional === 'boolean'
+            ? rawReporteObj.requiere_apoyo_adicional
+            : (rawReporteObj as unknown as ReporteEvaluacionTerreno).requiereApoyoAdicional;
+      const requiereAsistenciaSocial =
+        typeof rawReporteObj.requiereAsistenciaSocial === 'boolean'
+          ? rawReporteObj.requiereAsistenciaSocial
+          : typeof rawReporteObj.requiere_asistencia_social === 'boolean'
+            ? rawReporteObj.requiere_asistencia_social
+            : (rawReporteObj as unknown as ReporteEvaluacionTerreno).requiereAsistenciaSocial;
+      const versionReporte =
+        typeof rawReporteObj.versionReporte === 'number'
+          ? rawReporteObj.versionReporte
+          : typeof rawReporteObj.version_reporte === 'number'
+            ? rawReporteObj.version_reporte
+            : (rawReporteObj as unknown as ReporteEvaluacionTerreno).versionReporte;
+      const esRectificacion =
+        typeof rawReporteObj.esRectificacion === 'boolean'
+          ? rawReporteObj.esRectificacion
+          : typeof rawReporteObj.es_rectificacion === 'boolean'
+            ? rawReporteObj.es_rectificacion
+            : (rawReporteObj as unknown as ReporteEvaluacionTerreno).esRectificacion;
+
+      const normalizado: ReporteEvaluacionTerreno = {
+        ...(rawReporteObj as unknown as ReporteEvaluacionTerreno),
+        ...(tipoReporte !== undefined ? { tipoReporte } : {}),
+        ...(estadoTerreno !== undefined ? { estadoTerreno } : {}),
+        ...(requiereApoyoAdicional !== undefined ? { requiereApoyoAdicional } : {}),
+        ...(requiereAsistenciaSocial !== undefined ? { requiereAsistenciaSocial } : {}),
+        ...(versionReporte !== undefined ? { versionReporte } : {}),
+        ...(esRectificacion !== undefined ? { esRectificacion } : {}),
+        resumenTecnico:
+          typeof rawReporteObj.resumenTecnico === 'string'
+            ? rawReporteObj.resumenTecnico
+            : typeof rawReporteObj.resumen_tecnico === 'string'
+              ? rawReporteObj.resumen_tecnico
+              : typeof rawReporteObj.resumenFaenas === 'string'
+                ? rawReporteObj.resumenFaenas
+                : typeof rawReporteObj.resumen_faenas === 'string'
+                  ? rawReporteObj.resumen_faenas
+                  : '',
+        resumenFaenas:
+          typeof rawReporteObj.resumenFaenas === 'string'
+            ? rawReporteObj.resumenFaenas
+            : typeof rawReporteObj.resumen_faenas === 'string'
+              ? rawReporteObj.resumen_faenas
+              : undefined,
+        horasHombre:
+          typeof rawReporteObj.horasHombre === 'number'
+            ? rawReporteObj.horasHombre
+            : typeof rawReporteObj.horas_hombre === 'number'
+              ? rawReporteObj.horas_hombre
+              : undefined,
+        materialesConsumidos: tieneMateriales
+          ? normalizarMaterialesConsumidos(
+              rawReporteObj.materialesConsumidos ?? rawReporteObj.materiales_consumidos
+            )
+          : undefined,
+        etiquetaReporte,
+      };
+
+      return normalizado;
+    };
+
     const handleCreado = (payload: IncidenteCreadoPayload) => {
       const incId = payload?.datos?.id || payload?.datos?.codigo;
       if (incId && esEventoDuplicado(`inc-creado:${incId}`)) {
@@ -268,36 +358,7 @@ export function useEncargadoKanbanSocket({
           : undefined;
 
       const rawReporte: ReporteEvaluacionTerreno | undefined = rawReporteObj
-        ? ({
-            ...(rawReporteObj as unknown as ReporteEvaluacionTerreno),
-            resumenTecnico:
-              typeof rawReporteObj.resumenTecnico === 'string'
-                ? rawReporteObj.resumenTecnico
-                : typeof rawReporteObj.resumenFaenas === 'string'
-                  ? rawReporteObj.resumenFaenas
-                  : typeof rawReporteObj.resumen_faenas === 'string'
-                    ? rawReporteObj.resumen_faenas
-                    : '',
-            resumenFaenas:
-              typeof rawReporteObj.resumenFaenas === 'string'
-                ? rawReporteObj.resumenFaenas
-                : typeof rawReporteObj.resumen_faenas === 'string'
-                  ? rawReporteObj.resumen_faenas
-                  : undefined,
-            horasHombre:
-              typeof rawReporteObj.horasHombre === 'number'
-                ? rawReporteObj.horasHombre
-                : typeof rawReporteObj.horas_hombre === 'number'
-                  ? rawReporteObj.horas_hombre
-                  : undefined,
-            materialesConsumidos: normalizarMaterialesConsumidos(
-              rawReporteObj.materialesConsumidos ?? rawReporteObj.materiales_consumidos
-            ),
-            etiquetaReporte:
-              typeof rawReporteObj.etiquetaReporte === 'string'
-                ? rawReporteObj.etiquetaReporte
-                : (rawReporteObj as unknown as ReporteEvaluacionTerreno).etiquetaReporte,
-          })
+        ? normalizarReporteTerrenoSocket(rawReporteObj)
         : undefined;
 
       const dictamenRaw =
@@ -546,10 +607,15 @@ export function useEncargadoKanbanSocket({
         if (claveComp && esEventoDuplicado(`mision-comp:${claveComp}:${estadoMision}`)) {
           return;
         }
-        const repRaw =
+        const repObjRaw =
           raw?.reporteTerreno && typeof raw.reporteTerreno === 'object'
-            ? (raw.reporteTerreno as ReporteEvaluacionTerreno)
-            : null;
+            ? (raw.reporteTerreno as Record<string, unknown>)
+            : raw?.reporte_terreno && typeof raw.reporte_terreno === 'object'
+              ? (raw.reporte_terreno as Record<string, unknown>)
+              : null;
+        const repRaw: ReporteEvaluacionTerreno | null = repObjRaw
+          ? normalizarReporteTerrenoSocket(repObjRaw)
+          : null;
         const misionPayload: MisionActualizadaPayload = {
           id: misionId || codigoMision,
           misionId: misionId || codigoMision,

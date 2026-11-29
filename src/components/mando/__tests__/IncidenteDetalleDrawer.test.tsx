@@ -1359,13 +1359,19 @@ describe('Componente IncidenteDetalleDrawer e integración HU-17', () => {
     );
   });
 
-  it('BUG-H35-WEB-07: asegura conexión del socket y suscripción a sala:encargados en montaje aislado sin emitir salir al cerrar', async () => {
+  it('BUG-H35-WEB-07 y BUG-H68-WEB-04: asegura conexión del socket y suscripción vía roomManager sin expulsar sala:encargados mientras exista otro suscriptor', async () => {
     mockSocket.connected = false;
     vi.spyOn(incidentesService, 'obtenerDetalleIncidente').mockResolvedValueOnce({
       exito: true,
       datos: mockDetalleIncidente,
       mensaje: 'OK',
     });
+
+    const { suscribirSalasSocket } = await import('@/lib/socket/roomManager');
+    const liberarKanban = suscribirSalasSocket(mockSocket as never, [
+      { sala: 'encargado' },
+      { sala: 'sala:encargados' },
+    ]);
 
     const { unmount } = render(
       <IncidenteDetalleDrawer
@@ -1402,6 +1408,9 @@ describe('Componente IncidenteDetalleDrawer e integración HU-17', () => {
       expect.any(Function)
     );
     expect(mockSocket.emit).not.toHaveBeenCalledWith('salir', 'sala:encargados');
+
+    liberarKanban();
+    expect(mockSocket.emit).toHaveBeenCalledWith('salir', 'sala:encargados');
   });
 
   it('BUG-H38-WEB-05: no muestra etiqueta Reclasificado cuando reclasificacionTipologia es null y la glosa es solo de prioridad', async () => {
@@ -1539,7 +1548,7 @@ describe('Componente IncidenteDetalleDrawer e integración HU-17', () => {
       });
     });
 
-      await waitFor(() => {
+    await waitFor(() => {
       expect(spyDetalle).toHaveBeenCalledTimes(2);
       expect(screen.getByTestId('incidente-evidencias-section')).toBeDefined();
       expect(screen.getByText('foto_dano.webp')).toBeDefined();
@@ -2080,5 +2089,69 @@ describe('Componente IncidenteDetalleDrawer e integración HU-17', () => {
 
     expect(screen.getByText('INC-2026-0099')).toBeDefined();
     expect(screen.queryByText('INC-2026-0042')).toBeNull();
+  });
+
+  it('BUG-H68-WEB-03: mision:actualizada dispara recarga silenciosa debounced sin desmontar el cuerpo del drawer', async () => {
+    let resolverRefetch!: (val: {
+      exito: true;
+      datos: incidentesService.IncidenteDetalle;
+      mensaje: string;
+    }) => void;
+    const promesaRefetch = new Promise<{
+      exito: true;
+      datos: incidentesService.IncidenteDetalle;
+      mensaje: string;
+    }>((resolve) => {
+      resolverRefetch = resolve;
+    });
+
+    const spyDetalle = vi
+      .spyOn(incidentesService, 'obtenerDetalleIncidente')
+      .mockResolvedValueOnce({
+        exito: true,
+        datos: mockDetalleIncidente,
+        mensaje: 'OK',
+      })
+      .mockImplementationOnce(() => promesaRefetch);
+
+    render(
+      <IncidenteDetalleDrawer
+        incidenteId={mockDetalleIncidente.id}
+        userId="user-test"
+        onCerrar={vi.fn()}
+      />
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('INC-2026-0042')).toBeDefined();
+    });
+
+    act(() => {
+      const handler = socketListeners['mision:actualizada']?.[0];
+      handler?.({
+        evento: 'mision:actualizada',
+        datos: {
+          misionId: 'm1000000-0000-4000-8000-000000000001',
+          incidenteId: mockDetalleIncidente.id,
+          estado: 'COMPLETADA',
+        },
+      });
+    });
+
+    await waitFor(() => {
+      expect(spyDetalle).toHaveBeenCalledTimes(2);
+    });
+
+    // El contenido del drawer permanece montado mientras el refetch silencioso está en vuelo
+    expect(screen.getByText('INC-2026-0042')).toBeDefined();
+
+    await act(async () => {
+      resolverRefetch({
+        exito: true,
+        datos: mockDetalleIncidente,
+        mensaje: 'OK',
+      });
+      await Promise.resolve();
+    });
   });
 });

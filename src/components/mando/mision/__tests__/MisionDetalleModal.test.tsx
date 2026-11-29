@@ -1739,4 +1739,153 @@ describe('Componente MisionDetalleModal (HU-17)', () => {
     expect(resolverUrlEvidencia('javascript:alert(1)')).toBe('');
     expect(resolverUrlEvidencia('data:text/html,<script>alert(1)</script>')).toBe('');
   });
+
+  it('BUG-H68-WEB-01: un evento incidente:actualizado con EVALUACION_PRIORIDAD no debe cerrar una misión de verificación activa', async () => {
+    const misionVerifActiva: MisionDetalleCompleto = {
+      ...mockMision,
+      id: 'm-verif-hu38',
+      tipoMision: 'VERIFICACION',
+      estado: 'EN_CURSO',
+      fechaCierre: null,
+      reportesTerreno: [],
+    };
+    vi.spyOn(misionesService, 'obtenerDetalleMision').mockResolvedValueOnce({
+      exito: true,
+      datos: misionVerifActiva,
+      mensaje: 'OK',
+    });
+
+    render(<MisionDetalleModal misionId={misionVerifActiva.id} onCerrar={vi.fn()} />);
+
+    await waitFor(() => {
+      expect(screen.getByText('En curso')).toBeDefined();
+    });
+
+    act(() => {
+      socketListeners['incidente:actualizado']?.forEach((cb) =>
+        cb({
+          evento: 'incidente:actualizado',
+          datos: {
+            id: 'inc-hu38',
+            nuevoEstado: 'VERIFICANDO',
+            prioridad: 'ALTA',
+            reporteTerreno: {
+              id: 'rep-eval-prio-1',
+              misionId: misionVerifActiva.id,
+              tipoReporte: 'EVALUACION_PRIORIDAD',
+              versionReporte: 1,
+              esRectificacion: false,
+              resumenTecnico: 'Evaluación inicial en terreno sin cierre.',
+              personasAfectadas: 3,
+              evaluador: { id: 'u-p', nombre: 'Patrulla 1', email: '' },
+              creadoEn: '2026-11-18T15:00:00.000Z',
+            },
+          },
+        })
+      );
+    });
+
+    await waitFor(() => {
+      expect(screen.getByText('Evaluación inicial en terreno sin cierre.')).toBeDefined();
+    });
+    expect(screen.getByText('En curso')).toBeDefined();
+    expect(screen.queryByText('Completada')).toBeNull();
+    expect(screen.queryByTestId('reporte-cierre-cuadrilla-rep-eval-prio-1')).toBeNull();
+  });
+
+  it('BUG-H68-WEB-03 y BUG-H68-WEB-04: protege la recarga post-cierre al desmontar y usa roomManager sin expulsar salas compartidas', async () => {
+    const mockSocketCompartido = {
+      connected: true,
+      on: vi.fn((event: string, cb: (...args: unknown[]) => void) => {
+        if (!socketListeners[event]) socketListeners[event] = [];
+        socketListeners[event].push(cb);
+        return mockSocketCompartido;
+      }),
+      off: vi.fn((event: string, cb: (...args: unknown[]) => void) => {
+        if (socketListeners[event]) {
+          socketListeners[event] = socketListeners[event].filter((h) => h !== cb);
+        }
+        return mockSocketCompartido;
+      }),
+      emit: vi.fn(),
+    };
+    vi.spyOn(socketClient, 'getSocket').mockReturnValue(mockSocketCompartido as never);
+
+    let resolverRecarga!: (val: {
+      exito: true;
+      datos: MisionDetalleCompleto;
+      mensaje: string;
+    }) => void;
+    const promesaRecarga = new Promise<{
+      exito: true;
+      datos: MisionDetalleCompleto;
+      mensaje: string;
+    }>((resolve) => {
+      resolverRecarga = resolve;
+    });
+
+    vi.spyOn(misionesService, 'obtenerDetalleMision')
+      .mockResolvedValueOnce({
+        exito: true,
+        datos: { ...mockMision, tipoMision: 'ATENCION_CUADRILLA', estado: 'EN_CURSO' },
+        mensaje: 'OK',
+      })
+      .mockImplementationOnce(() => promesaRecarga);
+
+    const { suscribirSalasSocket } = await import('@/lib/socket/roomManager');
+    const liberarExterno = suscribirSalasSocket(mockSocketCompartido as never, [
+      { sala: 'encargado' },
+      { sala: 'sala:encargados' },
+    ]);
+
+    const { unmount } = render(
+      <MisionDetalleModal misionId={mockMision.id} onCerrar={vi.fn()} />
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('MIS-2026-0001')).toBeDefined();
+    });
+
+    act(() => {
+      socketListeners['incidente:actualizado']?.forEach((cb) =>
+        cb({
+          evento: 'incidente:actualizado',
+          datos: {
+            id: 'inc-1',
+            nuevoEstado: 'EN_ATENCION',
+            reporteTerreno: {
+              id: 'rep-cuad-unmount',
+              misionId: mockMision.id,
+              tipoReporte: 'REPORTE_CUADRILLA',
+              estadoTerreno: 'CONTROLADO',
+              horasHombre: 4,
+              resumenFaenas: 'Faena terminada antes de desmontar.',
+              materialesConsumidos: [],
+              evaluador: { id: 'u-c', nombre: 'Cuadrilla 1', email: '' },
+              creadoEn: '2026-11-18T18:00:00.000Z',
+            },
+          },
+        })
+      );
+    });
+
+    unmount();
+
+    // No debe emitir leave/salir porque el suscriptor externo sigue activo
+    expect(mockSocketCompartido.emit).not.toHaveBeenCalledWith('leave', 'encargado');
+    expect(mockSocketCompartido.emit).not.toHaveBeenCalledWith('salir', 'sala:encargados');
+
+    // Resolver recarga tardía tras desmontar no debe fallar
+    await act(async () => {
+      resolverRecarga({
+        exito: true,
+        datos: { ...mockMision, estado: 'COMPLETADA' },
+        mensaje: 'OK',
+      });
+      await Promise.resolve();
+    });
+
+    liberarExterno();
+    expect(mockSocketCompartido.emit).toHaveBeenCalledWith('leave', 'encargado');
+  });
 });

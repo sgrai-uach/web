@@ -40,7 +40,7 @@ Si un usuario no autorizado intenta consultar la misión, el sistema despliega u
 ### Paso 2: Presionar el Botón "Ver Detalles" en la Misión
 1. En el panel lateral, desplázate a la sección **"Misiones y Equipos en Terreno"**.
 2. Cada tarjeta de misión cuenta con un botón en la esquina inferior derecha:
-   - **`[ 👁 Ver Detalles ]`**
+   - **`[ Ver Detalles ]`**
 3. Haz clic sobre el botón de la misión que deseas auditar.
 
 ### Paso 3: Exploración de las Secciones Estructuradas en el Modal
