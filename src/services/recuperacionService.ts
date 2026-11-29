@@ -60,10 +60,8 @@ export async function crearEventoRecuperacion(
 ): Promise<EventoRecuperacionResponse> {
   try {
     const { data, error, response } = await apiClient.POST('/api/eventos-atp/recuperacion', {
-      params: {
-        header: {
-          'x-user-id': userId,
-        },
+      headers: {
+        'x-user-id': userId,
       },
       body: input,
     });

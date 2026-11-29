@@ -9,12 +9,18 @@ export type VistaCentroIncidentes = 'kanban' | 'mapa' | 'recuperacion';
 interface KanbanViewSwitcherProps {
   vistaActiva: VistaCentroIncidentes;
   onCambiarVista: (vista: VistaCentroIncidentes) => void;
+  mostrarKanban?: boolean;
+  mostrarMapa?: boolean;
+  mostrarRecuperacion?: boolean;
   className?: string;
 }
 
 export const KanbanViewSwitcher: React.FC<KanbanViewSwitcherProps> = ({
   vistaActiva,
   onCambiarVista,
+  mostrarKanban = true,
+  mostrarMapa = true,
+  mostrarRecuperacion = true,
   className,
 }) => {
   return (
@@ -38,74 +44,80 @@ export const KanbanViewSwitcher: React.FC<KanbanViewSwitcherProps> = ({
           boxShadow: 'var(--shadow-sm, 0 1px 3px rgba(0, 0, 0, 0.08))',
         }}
       >
-        <Button
-          type="button"
-          variant={vistaActiva === 'kanban' ? 'secondary' : 'ghost'}
-          size="sm"
-          onClick={() => onCambiarVista('kanban')}
-          aria-pressed={vistaActiva === 'kanban'}
-          style={{
-            backgroundColor:
-              vistaActiva === 'kanban'
-                ? 'var(--color-charcoal, #3B3F45)'
-                : 'transparent',
-            color:
-              vistaActiva === 'kanban'
-                ? '#FFFFFF'
-                : 'var(--color-charcoal, #3B3F45)',
-            borderRadius: 0,
-            border: 'none',
-          }}
-        >
-          <Kanban size={14} style={{ marginRight: '6px' }} />
-          <span>Tablero Kanban</span>
-        </Button>
+        {mostrarKanban && (
+          <Button
+            type="button"
+            variant={vistaActiva === 'kanban' ? 'secondary' : 'ghost'}
+            size="sm"
+            onClick={() => onCambiarVista('kanban')}
+            aria-pressed={vistaActiva === 'kanban'}
+            style={{
+              backgroundColor:
+                vistaActiva === 'kanban'
+                  ? 'var(--color-charcoal, #3B3F45)'
+                  : 'transparent',
+              color:
+                vistaActiva === 'kanban'
+                  ? '#FFFFFF'
+                  : 'var(--color-charcoal, #3B3F45)',
+              borderRadius: 0,
+              border: 'none',
+            }}
+          >
+            <Kanban size={14} style={{ marginRight: '6px' }} />
+            <span>Tablero Kanban</span>
+          </Button>
+        )}
 
-        <Button
-          type="button"
-          variant={vistaActiva === 'mapa' ? 'secondary' : 'ghost'}
-          size="sm"
-          onClick={() => onCambiarVista('mapa')}
-          aria-pressed={vistaActiva === 'mapa'}
-          style={{
-            backgroundColor:
-              vistaActiva === 'mapa'
-                ? 'var(--color-charcoal, #3B3F45)'
-                : 'transparent',
-            color:
-              vistaActiva === 'mapa'
-                ? '#FFFFFF'
-                : 'var(--color-charcoal, #3B3F45)',
-            borderRadius: 0,
-            border: 'none',
-          }}
-        >
-          <MapPin size={14} style={{ marginRight: '6px' }} />
-          <span>Mapa Operativo</span>
-        </Button>
+        {mostrarMapa && (
+          <Button
+            type="button"
+            variant={vistaActiva === 'mapa' ? 'secondary' : 'ghost'}
+            size="sm"
+            onClick={() => onCambiarVista('mapa')}
+            aria-pressed={vistaActiva === 'mapa'}
+            style={{
+              backgroundColor:
+                vistaActiva === 'mapa'
+                  ? 'var(--color-charcoal, #3B3F45)'
+                  : 'transparent',
+              color:
+                vistaActiva === 'mapa'
+                  ? '#FFFFFF'
+                  : 'var(--color-charcoal, #3B3F45)',
+              borderRadius: 0,
+              border: 'none',
+            }}
+          >
+            <MapPin size={14} style={{ marginRight: '6px' }} />
+            <span>Mapa Operativo</span>
+          </Button>
+        )}
 
-        <Button
-          type="button"
-          variant={vistaActiva === 'recuperacion' ? 'secondary' : 'ghost'}
-          size="sm"
-          onClick={() => onCambiarVista('recuperacion')}
-          aria-pressed={vistaActiva === 'recuperacion'}
-          style={{
-            backgroundColor:
-              vistaActiva === 'recuperacion'
-                ? 'var(--color-charcoal, #3B3F45)'
-                : 'transparent',
-            color:
-              vistaActiva === 'recuperacion'
-                ? '#FFFFFF'
-                : 'var(--color-charcoal, #3B3F45)',
-            borderRadius: 0,
-            border: 'none',
-          }}
-        >
-          <PackageCheck size={14} style={{ marginRight: '6px' }} />
-          <span>Recuperación</span>
-        </Button>
+        {mostrarRecuperacion && (
+          <Button
+            type="button"
+            variant={vistaActiva === 'recuperacion' ? 'secondary' : 'ghost'}
+            size="sm"
+            onClick={() => onCambiarVista('recuperacion')}
+            aria-pressed={vistaActiva === 'recuperacion'}
+            style={{
+              backgroundColor:
+                vistaActiva === 'recuperacion'
+                  ? 'var(--color-charcoal, #3B3F45)'
+                  : 'transparent',
+              color:
+                vistaActiva === 'recuperacion'
+                  ? '#FFFFFF'
+                  : 'var(--color-charcoal, #3B3F45)',
+              borderRadius: 0,
+              border: 'none',
+            }}
+          >
+            <PackageCheck size={14} style={{ marginRight: '6px' }} />
+            <span>Recuperación</span>
+          </Button>
+        )}
       </div>
     </div>
   );

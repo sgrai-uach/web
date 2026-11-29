@@ -42,3 +42,37 @@ export function formatearTiempoEspera(minutos: number): string {
   }
   return `${dias} d ${horasRestantes} h`;
 }
+
+/**
+ * Formatea una marca de tiempo ISO 8601 a una etiqueta relativa legible para
+ * telemetría en tiempo real (ej. "Ahora", "Hace 15 s", "Hace 2 min").
+ *
+ * @param isoString Fecha/hora en formato ISO 8601
+ * @param ahoraMs Timestamp actual en ms (inyectable para pruebas deterministas)
+ */
+export function formatearTiempoRelativo(
+  isoString?: string | null,
+  ahoraMs: number = Date.now()
+): string {
+  if (!isoString) return 'Sin registro';
+
+  const fechaMs = Date.parse(isoString);
+  if (Number.isNaN(fechaMs)) return 'Sin registro';
+
+  const diffSeg = Math.max(0, Math.floor((ahoraMs - fechaMs) / 1000));
+
+  if (diffSeg < 5) {
+    return 'Ahora';
+  }
+  if (diffSeg < 60) {
+    return `Hace ${diffSeg} s`;
+  }
+
+  const diffMin = Math.floor(diffSeg / 60);
+  if (diffMin < 60) {
+    return `Hace ${diffMin} min`;
+  }
+
+  const diffHoras = Math.floor(diffMin / 60);
+  return `Hace ${diffHoras} h`;
+}
