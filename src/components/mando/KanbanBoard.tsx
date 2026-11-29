@@ -49,14 +49,17 @@ import EventosPrevencionView from './prevencion/EventosPrevencionView';
 import { OperativosRecuperacionView } from './recuperacion/OperativosRecuperacionView';
 import CuadrillaDetalleDrawer from '@/components/admin/cuadrillas/CuadrillaDetalleDrawer';
 import { cuadrillasService } from '@/services/cuadrillasService';
+import { patrullasService } from '@/services/patrullasService';
 import { listarEventosRecuperacion } from '@/services/recuperacionService';
 import type { CuadrillaItem } from '@/types/cuadrilla';
+import type { PatrullaVerificadoraDTO } from '@/types/patrullas';
 import { usePuedeAsignarMision } from '@/hooks/usePuedeAsignarMision';
 import { usePuedeCrearEventoAtp } from '@/hooks/usePuedeCrearEventoAtp';
 import {
   usePuedeVerKanban,
   usePuedeLeerRecuperacion,
   usePuedeLeerPrevencion,
+  usePuedeLeerTelemetria,
 } from '@/hooks/usePermisosMando';
 import { extraerEstadoInicialNotificacion } from '@/lib/socket/trazabilidadConfig';
 import { setTrazabilidadEstado } from '@/lib/socket/trazabilidadStore';
@@ -88,34 +91,49 @@ export const KanbanBoard: React.FC = () => {
   const [vistaActiva, setVistaActiva] = useState<VistaCentroIncidentes>(tabInicial);
   const [refreshKeyPrevencion, setRefreshKeyPrevencion] = useState<number>(0);
 
-  const handleCambiarVista = useCallback(
+  const cambiarVistaActiva = useCallback(
     (nuevaVista: VistaCentroIncidentes) => {
+      const saliendoDePrevencion = vistaActiva === 'prevencion';
       setVistaActiva(nuevaVista);
-      if (typeof window !== 'undefined') {
-        const params = new URLSearchParams(window.location.search);
-        if (nuevaVista === 'prevencion') {
-          params.set('tab', 'prevencion');
+      if (typeof window === 'undefined') return;
+
+      const params = new URLSearchParams(window.location.search);
+
+      if (nuevaVista === 'prevencion') {
+        params.set('tab', 'prevencion');
+        params.delete('vista');
+      } else {
+        params.delete('tab');
+        if (nuevaVista === 'kanban') {
           params.delete('vista');
         } else {
-          params.delete('tab');
-          params.delete('q');
-          params.delete('delegacionId');
-          params.delete('estado');
-          params.delete('page');
-          params.delete('limit');
-          if (nuevaVista === 'recuperacion' || nuevaVista === 'mapa') {
-            params.set('vista', nuevaVista);
-          } else {
-            params.delete('vista');
-          }
+          params.set('vista', nuevaVista);
         }
-        const qs = params.toString();
-        const nuevaUrl = qs ? `${pathname}?${qs}` : pathname;
-        window.history.replaceState(null, '', nuevaUrl);
       }
+
+      if (nuevaVista !== 'recuperacion' || saliendoDePrevencion) {
+        [
+          'page',
+          'limit',
+          'delegacionId',
+          'estado',
+          'prioridad',
+          'busqueda',
+          'q',
+          'fechaDesde',
+          'fechaHasta',
+          'ordenarPor',
+          'orden',
+        ].forEach((k) => params.delete(k));
+      }
+
+      const qs = params.toString();
+      const nuevaUrl = qs ? `${pathname}?${qs}` : pathname;
+      window.history.replaceState(null, '', nuevaUrl);
     },
-    [pathname]
+    [pathname, vistaActiva]
   );
+  const [recuperacionRefreshSignal, setRecuperacionRefreshSignal] = useState(0);
   const [misionesModalAbierto, setMisionesModalAbierto] = useState(false);
   const [patrullasModalAbierto, setPatrullasModalAbierto] = useState(false);
   const [misionSeleccionadaId, setMisionSeleccionadaId] = useState<string | null>(null);
@@ -127,26 +145,55 @@ export const KanbanBoard: React.FC = () => {
   >([]);
   const [cuadrillaSeleccionadaId, setCuadrillaSeleccionadaId] = useState<string | null>(null);
   const [cuadrillasOperativas, setCuadrillasOperativas] = useState<CuadrillaItem[]>([]);
+  const [patrullasOperativas, setPatrullasOperativas] = useState<PatrullaVerificadoraDTO[]>([]);
   const [incidenteParaAsignar, setIncidenteParaAsignar] = useState<IncidenteResumen | null>(null);
   const puedeAsignar = usePuedeAsignarMision();
   const puedeCrearEventoAtp = usePuedeCrearEventoAtp();
   const puedeVerKanban = usePuedeVerKanban();
   const puedeLeerRecuperacion = usePuedeLeerRecuperacion();
   const puedeLeerPrevencion = usePuedeLeerPrevencion();
+  const puedeLeerTelemetria = usePuedeLeerTelemetria();
+  const puedeVerMapa = puedeVerKanban || puedeLeerTelemetria;
 
   useEffect(() => {
-    if (
-      !puedeVerKanban &&
-      vistaActiva !== 'recuperacion' &&
-      vistaActiva !== 'prevencion'
-    ) {
-      if (puedeLeerRecuperacion) {
-        queueMicrotask(() => setVistaActiva('recuperacion'));
-      } else if (puedeLeerPrevencion) {
-        queueMicrotask(() => setVistaActiva('prevencion'));
+    const puedeVerVista = (vista: VistaCentroIncidentes): boolean => {
+      switch (vista) {
+        case 'kanban':
+          return puedeVerKanban;
+        case 'mapa':
+          return puedeVerMapa;
+        case 'recuperacion':
+          return puedeLeerRecuperacion;
+        case 'prevencion':
+          return puedeLeerPrevencion;
+        default:
+          return false;
       }
+    };
+
+    if (puedeVerVista(vistaActiva)) return;
+
+    const vistaFallback: VistaCentroIncidentes | null = puedeVerKanban
+      ? 'kanban'
+      : puedeVerMapa
+      ? 'mapa'
+      : puedeLeerRecuperacion
+      ? 'recuperacion'
+      : puedeLeerPrevencion
+      ? 'prevencion'
+      : null;
+
+    if (vistaFallback) {
+      queueMicrotask(() => cambiarVistaActiva(vistaFallback));
     }
-  }, [puedeVerKanban, puedeLeerRecuperacion, puedeLeerPrevencion, vistaActiva]);
+  }, [
+    puedeVerKanban,
+    puedeVerMapa,
+    puedeLeerRecuperacion,
+    puedeLeerPrevencion,
+    vistaActiva,
+    cambiarVistaActiva,
+  ]);
 
   const [estadoEnfocado, setEstadoEnfocado] = useState<EstadoIncidente | null>(null);
   const refrescarKpisRef = React.useRef<((mostrarCargando?: boolean) => void) | null>(null);
@@ -154,6 +201,7 @@ export const KanbanBoard: React.FC = () => {
 
   const ultimosToastsRechazoRef = React.useRef<Map<string, number>>(new Map());
   const ultimaCargaCuadrillasRef = React.useRef<number>(0);
+  const ultimaCargaPatrullasRef = React.useRef<number>(0);
 
   const ultimosToastsReporteRef = React.useRef<Map<string, number>>(new Map());
 
@@ -471,6 +519,27 @@ export const KanbanBoard: React.FC = () => {
     };
   }, []);
 
+  const cargarPatrullas = useCallback((usuarioId?: string) => {
+    const ahora = Date.now();
+    if (ahora - ultimaCargaPatrullasRef.current < 300) {
+      return () => {};
+    }
+    ultimaCargaPatrullasRef.current = ahora;
+
+    let isMounted = true;
+    patrullasService
+      .listar({ page: 1, limit: 100 }, usuarioId)
+      .then((res) => {
+        if (isMounted && res.exito && Array.isArray(res.data)) {
+          setPatrullasOperativas(res.data);
+        }
+      })
+      .catch(() => { });
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
   const cargarEventosRecuperacion = useCallback(() => {
     let isMounted = true;
     listarEventosRecuperacion({ limite: 100 })
@@ -484,16 +553,6 @@ export const KanbanBoard: React.FC = () => {
       isMounted = false;
     };
   }, []);
-
-  useEffect(() => {
-    if (!puedeVerKanban) return;
-    const cancelCuadrillas = cargarCuadrillas();
-    const cancelRecuperacion = cargarEventosRecuperacion();
-    return () => {
-      cancelCuadrillas?.();
-      cancelRecuperacion?.();
-    };
-  }, [puedeVerKanban, cargarCuadrillas, cargarEventosRecuperacion]);
 
   const handleMisionRechazadaSocket = React.useCallback(
     (payload: MisionRechazadaPayload) => {
@@ -608,6 +667,27 @@ export const KanbanBoard: React.FC = () => {
   useEffect(() => {
     setIncidenteSeleccionadoIdRef.current = setIncidenteSeleccionadoId;
   }, [setIncidenteSeleccionadoId]);
+
+  useEffect(() => {
+    if (!puedeVerMapa) return;
+    const cancelCuadrillas = cargarCuadrillas();
+    const cancelPatrullas = cargarPatrullas(userId);
+    const cancelRecuperacion =
+      puedeVerKanban || puedeLeerRecuperacion ? cargarEventosRecuperacion() : undefined;
+    return () => {
+      cancelCuadrillas?.();
+      cancelPatrullas?.();
+      cancelRecuperacion?.();
+    };
+  }, [
+    puedeVerMapa,
+    puedeVerKanban,
+    puedeLeerRecuperacion,
+    userId,
+    cargarCuadrillas,
+    cargarPatrullas,
+    cargarEventosRecuperacion,
+  ]);
 
   // CA-5 (BUG-H22-WEB-03): Abrir incidente automáticamente si se accede con ?incidenteId=...
   const incidenteIdParam = searchParams?.get('incidenteId');
@@ -771,6 +851,7 @@ export const KanbanBoard: React.FC = () => {
     refrescarKpis(true);
     recargar();
     cargarCuadrillas();
+    cargarPatrullas(userId);
     cargarEventosRecuperacion();
     setRefreshKeyPrevencion((k) => k + 1);
   };
@@ -800,9 +881,9 @@ export const KanbanBoard: React.FC = () => {
       />
 
       {esForbidden &&
-      vistaActiva !== 'recuperacion' &&
-      vistaActiva !== 'prevencion' &&
+      vistaActiva === 'kanban' &&
       !puedeLeerRecuperacion &&
+      !puedeVerMapa &&
       !puedeLeerPrevencion ? (
         <AccesoDenegado />
       ) : (
@@ -838,7 +919,11 @@ export const KanbanBoard: React.FC = () => {
           {/* Selector de visualización entre filtros y tablero */}
           <KanbanViewSwitcher
             vistaActiva={vistaActiva}
-            onCambiarVista={handleCambiarVista}
+            onCambiarVista={cambiarVistaActiva}
+            mostrarKanban={puedeVerKanban}
+            mostrarMapa={puedeVerMapa}
+            mostrarPrevencion={puedeLeerPrevencion}
+            mostrarRecuperacion={puedeVerKanban || puedeLeerRecuperacion}
           />
 
           {error && !esForbidden && vistaActiva !== 'recuperacion' && vistaActiva !== 'prevencion' && (
@@ -853,21 +938,50 @@ export const KanbanBoard: React.FC = () => {
             <main style={{ marginTop: 'var(--space-4, 16px)' }}>
               <OperativosRecuperacionView
                 delegaciones={delegaciones}
+                refreshSignal={recuperacionRefreshSignal}
                 onCrearRecuperacion={
                   puedeCrearEventoAtp ? () => setModalRecuperacionAbierto(true) : undefined
                 }
               />
             </main>
           ) : vistaActiva === 'prevencion' ? (
-            <main style={{ marginTop: 'var(--space-4, 16px)' }}>
-              <EventosPrevencionView
-                onAbrirCrearPrevencion={() => setModalPrevencionAbierto(true)}
-                refreshKey={refreshKeyPrevencion}
-              />
-            </main>
+            puedeLeerPrevencion ? (
+              <main style={{ marginTop: 'var(--space-4, 16px)' }}>
+                <EventosPrevencionView
+                  onAbrirCrearPrevencion={() => setModalPrevencionAbierto(true)}
+                  refreshKey={refreshKeyPrevencion}
+                />
+              </main>
+            ) : (
+              <AccesoDenegado />
+            )
+          ) : vistaActiva === 'mapa' ? (
+            puedeVerMapa ? (
+              <main style={{ marginTop: 'var(--space-4, 16px)' }}>
+                <MapaOperativoMando
+                  incidentes={todosLosIncidentes}
+                  eventosPrevencion={eventosPrevencion}
+                  eventosRecuperacion={eventosRecuperacion}
+                  cuadrillas={cuadrillasOperativas}
+                  patrullas={patrullasOperativas}
+                  onSelectIncidente={
+                    puedeVerKanban ? (incId) => setIncidenteSeleccionadoId(incId) : undefined
+                  }
+                  onSelectCuadrilla={(cuadrillaId) => setCuadrillaSeleccionadaId(cuadrillaId)}
+                  onCrearPrevencion={
+                    puedeVerKanban ? () => setModalPrevencionAbierto(true) : undefined
+                  }
+                  onCrearRecuperacion={
+                    puedeVerKanban ? () => setModalRecuperacionAbierto(true) : undefined
+                  }
+                />
+              </main>
+            ) : (
+              <AccesoDenegado />
+            )
           ) : esForbidden || !puedeVerKanban ? (
             <AccesoDenegado />
-          ) : vistaActiva === 'kanban' ? (
+          ) : (
             <main className={styles.kanbanArea}>
               <div className={styles.kanbanBoard}>
                 {estadosVisibles.map((estado) => (
@@ -888,19 +1002,6 @@ export const KanbanBoard: React.FC = () => {
                   />
                 ))}
               </div>
-            </main>
-          ) : (
-            <main style={{ marginTop: 'var(--space-4, 16px)' }}>
-              <MapaOperativoMando
-                incidentes={todosLosIncidentes}
-                eventosPrevencion={eventosPrevencion}
-                eventosRecuperacion={eventosRecuperacion}
-                cuadrillas={cuadrillasOperativas}
-                onSelectIncidente={(incId) => setIncidenteSeleccionadoId(incId)}
-                onSelectCuadrilla={(cuadrillaId) => setCuadrillaSeleccionadaId(cuadrillaId)}
-                onCrearPrevencion={() => setModalPrevencionAbierto(true)}
-                onCrearRecuperacion={() => setModalRecuperacionAbierto(true)}
-              />
             </main>
           )}
 
@@ -984,7 +1085,10 @@ export const KanbanBoard: React.FC = () => {
             userId={userId}
             onSuccess={(eventoCreado) => {
               setEventosRecuperacion((prev) => [eventoCreado, ...prev]);
-              setVistaActiva('mapa');
+              setRecuperacionRefreshSignal((prev) => prev + 1);
+              if (vistaActiva !== 'recuperacion') {
+                cambiarVistaActiva('mapa');
+              }
               handleRefrescoCompleto();
             }}
           />

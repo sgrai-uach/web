@@ -61,4 +61,24 @@ describe('KanbanViewSwitcher', () => {
     fireEvent.click(btnRecuperacion);
     expect(onCambiarVista).toHaveBeenCalledWith('recuperacion');
   });
+
+  it('BUG-H70-WEB-03: oculta Tablero Kanban cuando mostrarKanban es false para perfil Supervisor', () => {
+    const onCambiarVista = vi.fn();
+    render(
+      <KanbanViewSwitcher
+        vistaActiva="mapa"
+        onCambiarVista={onCambiarVista}
+        mostrarKanban={false}
+        mostrarMapa={true}
+        mostrarRecuperacion={true}
+      />
+    );
+
+    expect(screen.queryByRole('button', { name: /Tablero Kanban/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Mapa Operativo/i })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
+    expect(screen.getByRole('button', { name: /Recuperación/i })).toBeInTheDocument();
+  });
 });

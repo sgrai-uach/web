@@ -244,7 +244,7 @@ describe('listarEventosPrevencion (HU-76)', () => {
     sector: 'Angachilla',
     direccionTexto: 'Av. Simpson 1234',
     prioridad: 'ALTA',
-    estado: 'EN_CURSO',
+    estado: 'EN_EJECUCION',
     latitud: -39.8456,
     longitud: -73.2389,
     ubicacionGeoJson: {
@@ -313,7 +313,7 @@ describe('listarEventosPrevencion (HU-76)', () => {
       page: 1,
       limit: 20,
       delegacionId: 'del-sur',
-      estado: 'EN_CURSO',
+      estado: 'EN_EJECUCION',
       busqueda: 'Angachilla',
     });
 
@@ -323,7 +323,7 @@ describe('listarEventosPrevencion (HU-76)', () => {
           page: 1,
           limit: 20,
           delegacionId: 'del-sur',
-          estado: 'EN_CURSO',
+          estado: 'EN_EJECUCION',
           busqueda: 'Angachilla',
         },
       },

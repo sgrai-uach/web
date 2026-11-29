@@ -66,7 +66,7 @@ describe('EventosPrevencionFiltros (HU-76)', () => {
     expect(onDelegacionChange).toHaveBeenCalledWith('del-2');
   });
 
-  it('debe disparar onEstadoChange con EN_CURSO al seleccionar En Ejecución', () => {
+  it('debe disparar onEstadoChange con EN_EJECUCION al seleccionar En Ejecución', () => {
     const onEstadoChange = vi.fn();
     render(
       <EventosPrevencionFiltros
@@ -80,9 +80,9 @@ describe('EventosPrevencionFiltros (HU-76)', () => {
     );
 
     const select = screen.getByLabelText(/Filtrar por estado del evento preventivo/i);
-    fireEvent.change(select, { target: { value: 'EN_CURSO' } });
+    fireEvent.change(select, { target: { value: 'EN_EJECUCION' } });
 
-    expect(onEstadoChange).toHaveBeenCalledWith('EN_CURSO');
+    expect(onEstadoChange).toHaveBeenCalledWith('EN_EJECUCION');
   });
 
   it('debe mostrar botón y chips de filtros activos cuando hay filtros aplicados', () => {
@@ -91,7 +91,7 @@ describe('EventosPrevencionFiltros (HU-76)', () => {
       <EventosPrevencionFiltros
         busqueda="sumidero"
         delegacionId="del-1"
-        estado="EN_CURSO"
+        estado="EN_EJECUCION"
         delegaciones={mockDelegaciones}
         onBusquedaChange={vi.fn()}
         onDelegacionChange={vi.fn()}

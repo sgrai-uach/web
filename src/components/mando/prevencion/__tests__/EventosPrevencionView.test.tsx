@@ -63,7 +63,7 @@ describe('EventosPrevencionView (HU-76)', () => {
         sector: 'Collico',
         direccionTexto: 'Av. Balmaceda 100',
         prioridad: 'ALTA',
-        estado: 'EN_CURSO',
+        estado: 'EN_EJECUCION',
         latitud: -39.81,
         longitud: -73.24,
         ubicacionGeoJson: null,

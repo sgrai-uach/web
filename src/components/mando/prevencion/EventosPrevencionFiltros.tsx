@@ -113,7 +113,7 @@ export const EventosPrevencionFiltros: React.FC<EventosPrevencionFiltrosProps> =
           >
             <option value="">Todos los estados</option>
             <option value="PLANIFICADA">Planificada</option>
-            <option value="EN_CURSO">En Ejecución</option>
+            <option value="EN_EJECUCION">En Ejecución</option>
             <option value="COMPLETADA">Completada</option>
             <option value="CANCELADA">Cancelada</option>
           </select>
@@ -190,7 +190,7 @@ export const EventosPrevencionFiltros: React.FC<EventosPrevencionFiltrosProps> =
 
           {estado && (
             <span className={styles.chipFiltro}>
-              Estado: {estado === 'EN_CURSO' ? 'En Ejecución' : estado}
+              Estado: {estado === 'EN_EJECUCION' ? 'En Ejecución' : estado}
               <Button
                 variant="ghost"
                 size="sm"

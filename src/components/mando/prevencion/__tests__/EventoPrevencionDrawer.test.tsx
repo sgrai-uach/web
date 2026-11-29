@@ -17,7 +17,7 @@ describe('EventoPrevencionDrawer (HU-76)', () => {
     sector: 'Angachilla',
     direccionTexto: 'Av. Simpson 1200',
     prioridad: 'ALTA',
-    estado: 'EN_CURSO',
+    estado: 'EN_EJECUCION',
     latitud: -39.8456,
     longitud: -73.2389,
     ubicacionGeoJson: { type: 'Point', coordinates: [-73.2389, -39.8456] },

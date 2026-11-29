@@ -60,10 +60,8 @@ export async function crearEventoRecuperacion(
 ): Promise<EventoRecuperacionResponse> {
   try {
     const { data, error, response } = await apiClient.POST('/api/eventos-atp/recuperacion', {
-      params: {
-        header: {
-          'x-user-id': userId,
-        },
+      headers: {
+        'x-user-id': userId,
       },
       body: input,
     });
@@ -363,10 +361,7 @@ interface RawListadoRecuperacionItem extends OperativoRecuperacionListadoItem {
   recursos?: Array<{ recursoId: string; nombre: string; cantidadAsignada: number }>;
 }
 
-interface RawDetalleRecuperacionItem extends DetalleEventoRecuperacionDTO {
-  recursosAsignados?: RecursoAsignadoItem[];
-  misiones?: MisionRecuperacionItem[];
-}
+type RawDetalleRecuperacionItem = DetalleEventoRecuperacionDTO;
 
 /**
  * Lista los eventos u operativos de recuperación comunal registrados (HU-73 / HU-32).

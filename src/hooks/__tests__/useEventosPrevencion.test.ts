@@ -35,7 +35,7 @@ describe('useEventosPrevencion (HU-76)', () => {
         sector: 'Collico',
         direccionTexto: 'Av. Balmaceda',
         prioridad: 'ALTA',
-        estado: 'EN_CURSO',
+        estado: 'EN_EJECUCION',
         latitud: -39.81,
         longitud: -73.24,
         ubicacionGeoJson: null,
@@ -87,7 +87,7 @@ describe('useEventosPrevencion (HU-76)', () => {
 
     await act(async () => {
       result.current.cambiarDelegacion('del-1');
-      result.current.cambiarEstado('EN_CURSO');
+      result.current.cambiarEstado('EN_EJECUCION');
     });
 
     await waitFor(() => {
@@ -95,7 +95,7 @@ describe('useEventosPrevencion (HU-76)', () => {
     });
 
     expect(result.current.filtros.delegacionId).toBe('del-1');
-    expect(result.current.filtros.estado).toBe('EN_CURSO');
+    expect(result.current.filtros.estado).toBe('EN_EJECUCION');
     expect(result.current.filtros.pagina).toBe(1);
     expect(result.current.hayFiltrosActivos).toBe(true);
   });
@@ -125,7 +125,7 @@ describe('useEventosPrevencion (HU-76)', () => {
 
     const { result } = renderHook(() =>
       useEventosPrevencion({
-        initialFiltros: { busqueda: 'sumidero', delegacionId: 'del-1', estado: 'EN_CURSO', pagina: 2 },
+        initialFiltros: { busqueda: 'sumidero', delegacionId: 'del-1', estado: 'EN_EJECUCION', pagina: 2 },
       })
     );
 

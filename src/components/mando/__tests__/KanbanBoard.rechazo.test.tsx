@@ -122,11 +122,18 @@ vi.mock('@/hooks/usePermisosMando', () => ({
   usePuedeVerKanban: () => true,
   usePuedeLeerRecuperacion: () => true,
   usePuedeLeerPrevencion: () => true,
+  usePuedeLeerTelemetria: () => true,
 }));
 
 vi.mock('@/services/cuadrillasService', () => ({
   cuadrillasService: {
     obtenerCuadrillas: vi.fn(),
+  },
+}));
+
+vi.mock('@/services/patrullasService', () => ({
+  patrullasService: {
+    listar: vi.fn().mockResolvedValue({ exito: true, data: [] }),
   },
 }));
 

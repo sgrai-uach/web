@@ -38,7 +38,7 @@ La tabla presenta la nómina completa de eventos preventivos con los siguientes 
 | **Código** | Identificador alfanumérico único oficial del evento preventivo (ej. `PREV-2026-0001`) y nombre de la obra. | Texto en negrita en verde petróleo (`#1B6F7D`) con ícono de escudo preventivo. Al hacer clic abre el drawer de detalle. |
 | **Punto Crítico** | Punto crítico preexistente en el inventario municipal asociado a la obra de mitigación. | Nombre oficial y código del punto crítico (ej. `PC-ANG-01`). Si el evento fue registrado con coordenadas libres, se visualiza el badge `"Coordenadas libres"`. |
 | **Delegación** | Delegación municipal territorial correspondiente (*Norte*, *Sur*, *Costa*, *Calle Calle*). | Nombre formal canónico de la delegación. |
-| **Estado** | Condición operativa del evento preventivo en el Sistema de Comando de Incidentes. | Badge rectangular plano con punto indicador: *Planificada* (ámbar), *En Ejecución* (verde petróleo `#1B6F7D`), *Completada* (verde `#2E7D32`), *Cancelada* (rojo `#D32F2F`). |
+| **Estado** | Condición operativa del evento preventivo en el Sistema de Comando de Incidentes. | Badge rectangular plano: *Planificada* (neutro `#ECEFF3`), *En Ejecución* (ámbar `#E65100`), *Completada* (verde `#2E7D32`), *Cancelada* (rojo `#D32F2F`). |
 | **Unidad a Cargo** | Patrulla verificadora o cuadrilla operativa municipal despachada al terreno. | Nombre de la unidad y su tipo (*Patrulla* o *Cuadrilla*). Si no se ha asignado personal, muestra *"Sin asignar"*. |
 | **Fechas** | Registro temporal de creación del evento y fecha de inicio de la misión en terreno. | Marcas de tiempo formateadas (ej. `19 nov. 2026, 08:30`). |
 | **Acciones** | Acceso directo a la ficha técnica del evento. | Botón rectangular plano `"Detalle"` con ícono `Eye` que despliega el panel lateral. |
@@ -68,7 +68,7 @@ La barra superior de herramientas (`EventosPrevencionFiltros`) permite filtrar e
    - Seleccione en el menú de estados:
      - *Todos los estados*
      - *Planificada* (`PLANIFICADA`)
-     - *En Ejecución* (`EN_CURSO`)
+     - *En Ejecución* (`EN_EJECUCION`)
      - *Completada* (`COMPLETADA`)
      - *Cancelada* (`CANCELADA`)
 
