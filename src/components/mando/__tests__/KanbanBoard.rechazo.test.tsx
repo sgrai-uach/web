@@ -117,9 +117,21 @@ vi.mock('@/hooks/usePuedeCrearEventoAtp', () => ({
   usePuedeCrearEventoAtp: () => false,
 }));
 
+vi.mock('@/hooks/usePermisosMando', () => ({
+  usePuedeVerKanban: () => true,
+  usePuedeLeerRecuperacion: () => true,
+  usePuedeLeerTelemetria: () => true,
+}));
+
 vi.mock('@/services/cuadrillasService', () => ({
   cuadrillasService: {
     obtenerCuadrillas: vi.fn(),
+  },
+}));
+
+vi.mock('@/services/patrullasService', () => ({
+  patrullasService: {
+    listar: vi.fn().mockResolvedValue({ exito: true, data: [] }),
   },
 }));
 

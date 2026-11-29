@@ -382,4 +382,65 @@ describe('MapaOperativoMandoInner — Capa de Telemetría GPS en Tiempo Real (HU
     expect(popupHtml).not.toContain('<img src=x onerror=alert(1)>');
     expect(popupHtml).toContain('&lt;script&gt;alert(&quot;xss&quot;)&lt;/script&gt;Cuadrilla Norte');
   });
+
+  it('BUG-H70-WEB-02: re-vincula el botón "Ver Ficha de Cuadrilla" tras setPopupContent y limpia selección en popupclose', () => {
+    const onSelectCuadrilla = vi.fn();
+    const onSelectUnidad = vi.fn();
+    const cuadrillaActiva: UnidadTelemetriaEnriquecida = {
+      ...patrullaActiva,
+      clave: 'CUADRILLA:cuad-99',
+      unidadId: 'cuad-99',
+      tipoUnidad: 'CUADRILLA',
+      nombreUnidad: 'Cuadrilla Norte 99',
+    };
+
+    // Simular botón renderizado en DOM del popup abierto
+    const btnDom = document.createElement('button');
+    btnDom.id = 'btn-ver-telemetria-cuadrilla-cuad-99';
+    document.body.appendChild(btnDom);
+
+    try {
+      const { rerender } = render(
+        <MapaOperativoMandoInner
+          unidadesTelemetria={[cuadrillaActiva]}
+          onSelectCuadrilla={onSelectCuadrilla}
+          onSelectUnidadTelemetria={onSelectUnidad}
+          mostrarIncidentes={false}
+          mostrarPrevenciones={false}
+          mostrarRecuperaciones={false}
+          ahoraTickMs={ahoraMs}
+        />
+      );
+
+      const markerInst = markerMock.mock.results[0].value as {
+        on: ReturnType<typeof vi.fn>;
+      };
+
+      // Verificar que popupclose está registrado y libera la selección (para retirar el círculo L.circle)
+      const popupCloseCall = markerInst.on.mock.calls.find(
+        (call: unknown[]) => call[0] === 'popupclose'
+      );
+      expect(popupCloseCall).toBeDefined();
+      (popupCloseCall?.[1] as () => void)();
+      expect(onSelectUnidad).toHaveBeenCalledWith(null);
+
+      // Re-render simulando tick de 5 segundos (setPopupContent reemplaza DOM sin re-disparar popupopen)
+      rerender(
+        <MapaOperativoMandoInner
+          unidadesTelemetria={[cuadrillaActiva]}
+          onSelectCuadrilla={onSelectCuadrilla}
+          onSelectUnidadTelemetria={onSelectUnidad}
+          mostrarIncidentes={false}
+          mostrarPrevenciones={false}
+          mostrarRecuperaciones={false}
+          ahoraTickMs={ahoraMs + 5000}
+        />
+      );
+
+      btnDom.click();
+      expect(onSelectCuadrilla).toHaveBeenCalledWith('cuad-99');
+    } finally {
+      btnDom.remove();
+    }
+  });
 });

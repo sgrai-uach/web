@@ -435,7 +435,7 @@ export const KanbanBoard: React.FC = () => {
     };
   }, []);
 
-  const cargarPatrullas = useCallback(() => {
+  const cargarPatrullas = useCallback((usuarioId?: string) => {
     const ahora = Date.now();
     if (ahora - ultimaCargaPatrullasRef.current < 300) {
       return () => {};
@@ -444,7 +444,7 @@ export const KanbanBoard: React.FC = () => {
 
     let isMounted = true;
     patrullasService
-      .listar({ page: 1, limit: 100 })
+      .listar({ page: 1, limit: 100 }, usuarioId)
       .then((res) => {
         if (isMounted && res.exito && Array.isArray(res.data)) {
           setPatrullasOperativas(res.data);
@@ -469,26 +469,6 @@ export const KanbanBoard: React.FC = () => {
       isMounted = false;
     };
   }, []);
-
-  useEffect(() => {
-    if (!puedeVerMapa) return;
-    const cancelCuadrillas = cargarCuadrillas();
-    const cancelPatrullas = cargarPatrullas();
-    const cancelRecuperacion =
-      puedeVerKanban || puedeLeerRecuperacion ? cargarEventosRecuperacion() : undefined;
-    return () => {
-      cancelCuadrillas?.();
-      cancelPatrullas?.();
-      cancelRecuperacion?.();
-    };
-  }, [
-    puedeVerMapa,
-    puedeVerKanban,
-    puedeLeerRecuperacion,
-    cargarCuadrillas,
-    cargarPatrullas,
-    cargarEventosRecuperacion,
-  ]);
 
   const handleMisionRechazadaSocket = React.useCallback(
     (payload: MisionRechazadaPayload) => {
@@ -603,6 +583,27 @@ export const KanbanBoard: React.FC = () => {
   useEffect(() => {
     setIncidenteSeleccionadoIdRef.current = setIncidenteSeleccionadoId;
   }, [setIncidenteSeleccionadoId]);
+
+  useEffect(() => {
+    if (!puedeVerMapa) return;
+    const cancelCuadrillas = cargarCuadrillas();
+    const cancelPatrullas = cargarPatrullas(userId);
+    const cancelRecuperacion =
+      puedeVerKanban || puedeLeerRecuperacion ? cargarEventosRecuperacion() : undefined;
+    return () => {
+      cancelCuadrillas?.();
+      cancelPatrullas?.();
+      cancelRecuperacion?.();
+    };
+  }, [
+    puedeVerMapa,
+    puedeVerKanban,
+    puedeLeerRecuperacion,
+    userId,
+    cargarCuadrillas,
+    cargarPatrullas,
+    cargarEventosRecuperacion,
+  ]);
 
   // CA-5 (BUG-H22-WEB-03): Abrir incidente automáticamente si se accede con ?incidenteId=...
   const incidenteIdParam = searchParams?.get('incidenteId');
@@ -766,7 +767,7 @@ export const KanbanBoard: React.FC = () => {
     refrescarKpis(true);
     recargar();
     cargarCuadrillas();
-    cargarPatrullas();
+    cargarPatrullas(userId);
     cargarEventosRecuperacion();
   };
 
@@ -827,6 +828,9 @@ export const KanbanBoard: React.FC = () => {
           <KanbanViewSwitcher
             vistaActiva={vistaActiva}
             onCambiarVista={setVistaActiva}
+            mostrarKanban={puedeVerKanban}
+            mostrarMapa={puedeVerMapa}
+            mostrarRecuperacion={puedeVerKanban || puedeLeerRecuperacion}
           />
 
           {error && !esForbidden && (

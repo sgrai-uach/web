@@ -21,7 +21,12 @@ vi.mock('socket.io-client', () => ({
   io: ioMock,
 }));
 
-import { getSocket, refreshSocketAuth, __resetSocketForTests } from '../client';
+import {
+  getSocket,
+  refreshSocketAuth,
+  resolveSocketUrl,
+  __resetSocketForTests,
+} from '../client';
 
 describe('Socket.io client — autenticación JWT en handshake (HU-70)', () => {
   beforeEach(() => {
@@ -86,5 +91,23 @@ describe('Socket.io client — autenticación JWT en handshake (HU-70)', () => {
 
     expect(mockSocket.disconnect).toHaveBeenCalledTimes(1);
     expect(mockSocket.connect).not.toHaveBeenCalled();
+  });
+
+  it('BUG-H70-WEB-04: resolveSocketUrl retorna undefined (mismo origen Caddy) en navegador fuera de test sin URL pública', () => {
+    const prevSocketUrl = process.env.NEXT_PUBLIC_SOCKET_URL;
+    const prevApiUrl = process.env.NEXT_PUBLIC_API_URL;
+    const prevNodeEnv = process.env.NODE_ENV;
+
+    delete process.env.NEXT_PUBLIC_SOCKET_URL;
+    delete process.env.NEXT_PUBLIC_API_URL;
+    vi.stubEnv('NODE_ENV', 'production');
+
+    try {
+      expect(resolveSocketUrl()).toBeUndefined();
+    } finally {
+      if (prevSocketUrl !== undefined) process.env.NEXT_PUBLIC_SOCKET_URL = prevSocketUrl;
+      if (prevApiUrl !== undefined) process.env.NEXT_PUBLIC_API_URL = prevApiUrl;
+      vi.stubEnv('NODE_ENV', prevNodeEnv || 'test');
+    }
   });
 });

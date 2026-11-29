@@ -27,16 +27,33 @@ export function esPosicionUnidadValida(item: unknown): item is PosicionUnidadAct
   const candidate = item as Record<string, unknown>;
   const tipoValido =
     candidate.tipoUnidad === 'PATRULLA' || candidate.tipoUnidad === 'CUADRILLA';
+  const latValida =
+    typeof candidate.lat === 'number' &&
+    Number.isFinite(candidate.lat) &&
+    candidate.lat >= -90 &&
+    candidate.lat <= 90;
+  const lngValida =
+    typeof candidate.lng === 'number' &&
+    Number.isFinite(candidate.lng) &&
+    candidate.lng >= -180 &&
+    candidate.lng <= 180;
+  const timestampValido =
+    typeof candidate.timestamp === 'string' &&
+    candidate.timestamp.trim().length > 0 &&
+    !Number.isNaN(Date.parse(candidate.timestamp));
+  const recibidoEnValido =
+    typeof candidate.recibidoEn === 'string' &&
+    candidate.recibidoEn.trim().length > 0 &&
+    !Number.isNaN(Date.parse(candidate.recibidoEn));
+
   return (
     typeof candidate.unidadId === 'string' &&
     candidate.unidadId.trim().length > 0 &&
     tipoValido &&
-    typeof candidate.lat === 'number' &&
-    Number.isFinite(candidate.lat) &&
-    typeof candidate.lng === 'number' &&
-    Number.isFinite(candidate.lng) &&
-    typeof candidate.timestamp === 'string' &&
-    typeof candidate.recibidoEn === 'string'
+    latValida &&
+    lngValida &&
+    timestampValido &&
+    recibidoEnValido
   );
 }
 

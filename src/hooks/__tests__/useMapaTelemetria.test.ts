@@ -82,6 +82,7 @@ describe('useMapaTelemetria (HU-70)', () => {
     vi.useFakeTimers();
     vi.setSystemTime(ahoraBase);
     vi.clearAllMocks();
+    vi.mocked(geolocalizacionService.obtenerPosicionesActivas).mockReset();
     mockSocket._clear();
     mockSocket.connected = true;
     mockSocket.emit.mockImplementation((event: string, ...args: unknown[]) => {
@@ -307,6 +308,104 @@ describe('useMapaTelemetria (HU-70)', () => {
 
     expect(result.current.sinPermiso).toBe(true);
     expect(result.current.estadoConexion).toBe('sin_permiso');
+  });
+
+  it('BUG-H70-WEB-01: emite leave("mapa") de inmediato si REST retorna 403 tras join exitoso', async () => {
+    vi.mocked(geolocalizacionService.obtenerPosicionesActivas).mockResolvedValueOnce({
+      exito: false,
+      data: [],
+      codigoError: 403,
+      esForbidden: true,
+      mensaje: 'Permiso misiones:leer requerido',
+    });
+
+    const { result } = renderHook(() => useMapaTelemetria({ enabled: true }));
+    await flushMicrotasks();
+
+    expect(result.current.sinPermiso).toBe(true);
+    expect(mockSocket.emit).toHaveBeenCalledWith('leave', 'mapa');
+  });
+
+  it('BUG-H70-WEB-01: impide resurrección de marcador tras telemetria:inactiva durante fetch REST en vuelo y mantiene monotonicidad temporal', async () => {
+    let resolverRest!: (value: Awaited<ReturnType<typeof geolocalizacionService.obtenerPosicionesActivas>>) => void;
+    vi.mocked(geolocalizacionService.obtenerPosicionesActivas).mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolverRest = resolve;
+        })
+    );
+
+    const { result } = renderHook(() => useMapaTelemetria({ enabled: true }));
+    await flushMicrotasks();
+
+    // Mientras REST está en vuelo, llega telemetria:inactiva de posicionPatrullaBase
+    act(() => {
+      mockSocket._trigger('telemetria:inactiva', {
+        unidadId: posicionPatrullaBase.unidadId,
+        tipoUnidad: 'PATRULLA',
+        motivo: 'UNIDAD_DISPONIBLE',
+        detenidoEn: '2026-11-28T15:00:00.000Z',
+      });
+    });
+
+    // Ahora resuelve REST con la snapshot antigua que aún contenía a posicionPatrullaBase
+    await act(async () => {
+      resolverRest({
+        exito: true,
+        data: [posicionPatrullaBase],
+        mensaje: 'OK',
+      });
+      await Promise.resolve();
+    });
+
+    // No debe resucitar el marcador fantasma
+    expect(result.current.posiciones).toHaveLength(0);
+
+    // Probar monotonicidad: llega trama más nueva (15:00:00) y luego una atrasada (14:59:30)
+    const cuadrillaNueva: PosicionUnidadActivaDTO = {
+      unidadId: 'c2000000-0000-4000-8000-000000000002',
+      tipoUnidad: 'CUADRILLA',
+      lat: -39.83,
+      lng: -73.25,
+      timestamp: '2026-11-28T15:00:00.000Z',
+      recibidoEn: '2026-11-28T15:00:00.000Z',
+    };
+    const cuadrillaAtrasada: PosicionUnidadActivaDTO = {
+      ...cuadrillaNueva,
+      lat: -39.81,
+      timestamp: '2026-11-28T14:59:30.000Z',
+      recibidoEn: '2026-11-28T14:59:31.000Z',
+    };
+
+    act(() => {
+      mockSocket._trigger('telemetria:posicion', cuadrillaNueva);
+      mockSocket._trigger('telemetria:posicion', cuadrillaAtrasada);
+    });
+
+    expect(result.current.posiciones).toHaveLength(1);
+    expect(result.current.posiciones[0].lat).toBe(-39.83);
+  });
+
+  it('BUG-H70-WEB-04: degrada a sin_permiso ante connect_error por token JWT expirado en handshake', async () => {
+    vi.mocked(geolocalizacionService.obtenerPosicionesActivas).mockResolvedValueOnce({
+      exito: true,
+      data: [],
+      mensaje: 'OK',
+    });
+
+    const { result } = renderHook(() => useMapaTelemetria({ enabled: true }));
+    await flushMicrotasks();
+
+    act(() => {
+      mockSocket._trigger(
+        'connect_error',
+        new Error('Autenticación inválida: token no válido o expirado')
+      );
+    });
+
+    expect(result.current.sinPermiso).toBe(true);
+    expect(result.current.estadoConexion).toBe('sin_permiso');
+    expect(mockSocket.emit).toHaveBeenCalledWith('leave', 'mapa');
   });
 });
 

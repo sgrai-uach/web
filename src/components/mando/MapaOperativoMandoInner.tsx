@@ -449,6 +449,22 @@ export default function MapaOperativoMandoInner({
     const ahoraRef = ahoraTickMs ?? Date.now();
     const puedeVerFichaCuadrilla = Boolean(onSelectCuadrillaRef.current);
 
+    const vincularBotonFichaCuadrilla = (unidadId: string, popupEl?: HTMLElement | null) => {
+      const btnPorPopup = popupEl?.querySelector(
+        '[data-action="ver-cuadrilla"]'
+      ) as HTMLButtonElement | null;
+      const btnCuadrilla =
+        btnPorPopup ||
+        (document.getElementById(
+          `btn-ver-telemetria-cuadrilla-${unidadId}`
+        ) as HTMLButtonElement | null);
+      if (btnCuadrilla) {
+        btnCuadrilla.onclick = () => {
+          onSelectCuadrillaRef.current?.(unidadId);
+        };
+      }
+    };
+
     // 2. Crear o actualizar cada unidad activa
     for (const unidad of unidadesTelemetria) {
       const esSeleccionada = unidadSeleccionadaClave === unidad.clave;
@@ -479,6 +495,14 @@ export default function MapaOperativoMandoInner({
         } else {
           existingMarker.bindPopup(popupHtml);
         }
+        // Re-vincular botón de ficha si el popup está abierto (setPopupContent reemplaza su DOM sin re-emitir popupopen)
+        if (unidad.tipoUnidad === 'CUADRILLA' && puedeVerFichaCuadrilla) {
+          const popupEl =
+            typeof existingMarker.getPopup === 'function'
+              ? existingMarker.getPopup()?.getElement()
+              : null;
+          vincularBotonFichaCuadrilla(unidad.unidadId, popupEl);
+        }
       } else {
         const marker = L.marker([unidad.lat, unidad.lng], {
           icon,
@@ -490,16 +514,15 @@ export default function MapaOperativoMandoInner({
           onSelectUnidadRef.current?.(unidad.clave);
         });
 
-        marker.on('popupopen', () => {
+        marker.on('popupopen', (e: L.PopupEvent) => {
           onSelectUnidadRef.current?.(unidad.clave);
-          const btnCuadrilla = document.getElementById(
-            `btn-ver-telemetria-cuadrilla-${unidad.unidadId}`
-          );
-          if (btnCuadrilla) {
-            btnCuadrilla.onclick = () => {
-              onSelectCuadrillaRef.current?.(unidad.unidadId);
-            };
+          if (unidad.tipoUnidad === 'CUADRILLA') {
+            vincularBotonFichaCuadrilla(unidad.unidadId, e?.popup?.getElement?.());
           }
+        });
+
+        marker.on('popupclose', () => {
+          onSelectUnidadRef.current?.(null);
         });
 
         markersMap.set(unidad.clave, marker);

@@ -98,6 +98,7 @@ export const MapaOperativoMando: React.FC<MapaOperativoMandoProps> = ({
 
   const {
     posiciones,
+    cargandoInicial,
     estadoConexion,
     sinPermiso,
     errorNoBloqueante,
@@ -149,6 +150,13 @@ export const MapaOperativoMando: React.FC<MapaOperativoMandoProps> = ({
     }
     return unidadesFiltradas[0].clave;
   }, [unidadesFiltradas, unidadSelectManual]);
+
+  const handleSelectUnidadDesdeMapa = useCallback((clave: string | null) => {
+    setUnidadSeleccionadaClave(clave);
+    if (clave) {
+      setUnidadSelectManual(clave);
+    }
+  }, []);
 
   const handleCentrarUnidad = useCallback(() => {
     if (!unidadObjetivoCentrar) return;
@@ -301,7 +309,16 @@ export const MapaOperativoMando: React.FC<MapaOperativoMandoProps> = ({
               <span>Unidades en Terreno:</span>
             </div>
 
-            {estadoConexion === 'en_vivo' ? (
+            {cargandoInicial ? (
+              <Chip
+                variant="info"
+                size="sm"
+                icon={<Radio size={12} />}
+                data-testid="telemetria-estado-chip"
+              >
+                Sincronizando...
+              </Chip>
+            ) : estadoConexion === 'en_vivo' ? (
               <Chip
                 variant="success"
                 size="sm"
@@ -438,7 +455,7 @@ export const MapaOperativoMando: React.FC<MapaOperativoMandoProps> = ({
           unidadesTelemetria={mostrarControlesTelemetria ? unidadesFiltradas : []}
           onSelectIncidente={onSelectIncidente}
           onSelectCuadrilla={onSelectCuadrilla}
-          onSelectUnidadTelemetria={setUnidadSeleccionadaClave}
+          onSelectUnidadTelemetria={handleSelectUnidadDesdeMapa}
           mostrarIncidentes={mostrarIncidentes}
           mostrarPrevenciones={mostrarPrevenciones}
           mostrarRecuperaciones={mostrarRecuperaciones}

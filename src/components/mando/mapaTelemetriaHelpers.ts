@@ -265,6 +265,8 @@ export function createUnidadTelemetriaPopupHtml(
     !esPatrulla && puedeVerFichaCuadrilla
       ? `<button
           id="btn-ver-telemetria-cuadrilla-${escapeHtml(unidad.unidadId)}"
+          data-action="ver-cuadrilla"
+          data-cuadrilla-id="${escapeHtml(unidad.unidadId)}"
           type="button"
           style="width: 100%; margin-top: 8px; background-color: #14505A; color: #FFFFFF; border: none; padding: 6px 8px; font-size: 12px; font-weight: 700; cursor: pointer; text-align: center;"
         >

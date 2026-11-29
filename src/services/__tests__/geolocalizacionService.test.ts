@@ -105,5 +105,54 @@ describe('geolocalizacionService (HU-70)', () => {
     expect(res.exito).toBe(false);
     expect(res.cancelado).toBe(true);
   });
+
+  it('BUG-H70-WEB-01: descarta coordenadas WGS84 fuera de rango o timestamps no parseables', async () => {
+    fetchMock.mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        message: 'OK',
+        data: [
+          {
+            unidadId: 'u-lat-mala',
+            tipoUnidad: 'PATRULLA',
+            lat: 95.5,
+            lng: -73.24,
+            timestamp: '2026-11-28T15:00:00.000Z',
+            recibidoEn: '2026-11-28T15:00:01.000Z',
+          },
+          {
+            unidadId: 'u-lng-mala',
+            tipoUnidad: 'CUADRILLA',
+            lat: -39.81,
+            lng: -181.2,
+            timestamp: '2026-11-28T15:00:00.000Z',
+            recibidoEn: '2026-11-28T15:00:01.000Z',
+          },
+          {
+            unidadId: 'u-fecha-mala',
+            tipoUnidad: 'PATRULLA',
+            lat: -39.81,
+            lng: -73.24,
+            timestamp: 'fecha-corrupta',
+            recibidoEn: '2026-11-28T15:00:01.000Z',
+          },
+          {
+            unidadId: 'u-valida',
+            tipoUnidad: 'PATRULLA',
+            lat: -39.8142,
+            lng: -73.2459,
+            timestamp: '2026-11-28T15:00:00.000Z',
+            recibidoEn: '2026-11-28T15:00:01.000Z',
+          },
+        ],
+      }),
+    });
+
+    const res = await geolocalizacionService.obtenerPosicionesActivas();
+    expect(res.exito).toBe(true);
+    expect(res.data).toHaveLength(1);
+    expect(res.data[0].unidadId).toBe('u-valida');
+  });
 });
 

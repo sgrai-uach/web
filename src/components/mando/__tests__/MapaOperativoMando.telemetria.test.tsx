@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, act } from '@testing-library/react';
 import { MapaOperativoMando } from '../MapaOperativoMando';
 import type { MapaOperativoMandoInnerProps } from '../MapaOperativoMandoInner';
 import type { PosicionUnidadActivaDTO, EstadoConexionTelemetria } from '@/types/telemetria';
@@ -87,6 +87,7 @@ describe('MapaOperativoMando — Controles de Telemetría GPS en Vivo (HU-70)', 
 
   function setupTelemetria(overrides: {
     posiciones?: PosicionUnidadActivaDTO[];
+    cargandoInicial?: boolean;
     estadoConexion?: EstadoConexionTelemetria;
     sinPermiso?: boolean;
     errorNoBloqueante?: string | null;
@@ -94,7 +95,7 @@ describe('MapaOperativoMando — Controles de Telemetría GPS en Vivo (HU-70)', 
     mockUseMapaTelemetria.mockReturnValue({
       posiciones: overrides.posiciones ?? posicionesMock,
       posicionesPorClave: {},
-      cargandoInicial: false,
+      cargandoInicial: overrides.cargandoInicial ?? false,
       estadoConexion: overrides.estadoConexion ?? 'en_vivo',
       sinPermiso: overrides.sinPermiso ?? false,
       errorNoBloqueante: overrides.errorNoBloqueante ?? null,
@@ -188,6 +189,40 @@ describe('MapaOperativoMando — Controles de Telemetría GPS en Vivo (HU-70)', 
     expect(screen.queryByTestId('barra-telemetria-mapa')).not.toBeInTheDocument();
     expect(screen.getByTestId('mapa-inner-mock')).toBeInTheDocument();
     expect(screen.getByTestId('mapa-inner-mock')).toHaveAttribute('data-unidades-count', '0');
+  });
+
+  it('BUG-H70-WEB-05: muestra "Sincronizando..." en carga inicial y sincroniza el selector de centrado al seleccionar unidad en el mapa', () => {
+    setupTelemetria({ cargandoInicial: true });
+
+    const { rerender } = render(
+      <MapaOperativoMando
+        patrullas={patrullasMock}
+        cuadrillas={cuadrillasMock}
+      />
+    );
+
+    expect(screen.getByTestId('telemetria-estado-chip')).toHaveTextContent('Sincronizando...');
+
+    setupTelemetria({ cargandoInicial: false });
+    rerender(
+      <MapaOperativoMando
+        patrullas={patrullasMock}
+        cuadrillas={cuadrillasMock}
+      />
+    );
+
+    // Simular clic directo en el marcador de la cuadrilla dentro del mapa
+    fireEvent.click(screen.getByRole('button', { name: /Todas \(2\)/i }));
+    act(() => {
+      innerPropsCapture.current?.onSelectUnidadTelemetria?.('CUADRILLA:cuad-1');
+    });
+
+    // Al hacer clic en Centrar sin cambiar el select manualmente, debe centrar sobre CUADRILLA:cuad-1
+    fireEvent.click(screen.getByRole('button', { name: /Centrar/i }));
+    expect(screen.getByTestId('mapa-inner-mock')).toHaveAttribute(
+      'data-centrar-clave',
+      'CUADRILLA:cuad-1'
+    );
   });
 });
 

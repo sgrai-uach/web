@@ -1,10 +1,23 @@
 import { io, Socket } from 'socket.io-client';
 import { getAuthCookie } from '@/lib/utils/cookieUtils';
 
-const SOCKET_URL =
-  process.env.NEXT_PUBLIC_SOCKET_URL ||
-  process.env.NEXT_PUBLIC_API_URL ||
-  'http://localhost:3001';
+/**
+ * Resuelve la URL del servidor Socket.io respetando despliegues mismo origen detrás de Caddy.
+ * Si no se define NEXT_PUBLIC_SOCKET_URL ni NEXT_PUBLIC_API_URL en navegador, retorna undefined
+ * para conectar contra window.location.origin (HTTPS mismo origen).
+ */
+export function resolveSocketUrl(): string | undefined {
+  const configured =
+    process.env.NEXT_PUBLIC_SOCKET_URL?.trim() ||
+    process.env.NEXT_PUBLIC_API_URL?.trim();
+  if (configured) {
+    return configured;
+  }
+  if (typeof window !== 'undefined' && process.env.NODE_ENV !== 'test') {
+    return undefined;
+  }
+  return 'http://localhost:3001';
+}
 
 let socket: Socket | null = null;
 let lastHandshakeToken: string | null = null;
@@ -16,7 +29,8 @@ function readCurrentToken(): string | null {
 
 export function getSocket(): Socket {
   if (!socket) {
-    socket = io(SOCKET_URL, {
+    const socketUrl = resolveSocketUrl();
+    const options = {
       path: '/socket.io/',
       transports: ['websocket', 'polling'],
       autoConnect: true,
@@ -25,12 +39,13 @@ export function getSocket(): Socket {
       reconnectionDelay: 1000,
       reconnectionDelayMax: 5000,
       withCredentials: true,
-      auth: (cb) => {
+      auth: (cb: (data: object) => void) => {
         const token = readCurrentToken();
         lastHandshakeToken = token;
         cb(token ? { token } : {});
       },
-    });
+    };
+    socket = socketUrl ? io(socketUrl, options) : io(options);
   } else {
     const currentToken = readCurrentToken();
     if (currentToken && currentToken !== lastHandshakeToken) {
