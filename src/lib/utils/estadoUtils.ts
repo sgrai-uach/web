@@ -692,13 +692,10 @@ export function limpiarDescripcionBitacora(desc?: string | null): string {
     .replace(/\bDISPONIBLE\b/g, 'Disponible')
     // Prioridades exactas en mayúsculas dentro de frases técnicas
     .replace(
-      /\b(a|Sugerida:|Prioridad:|Prioridad sugerida:|Prioridad asignada:)\s+(BAJA|MEDIA|ALTA|CRITICA)\b/g,
+      /\b(a|de|Sugerida:|Prioridad:|Prioridad sugerida:|Prioridad asignada:)\s+(BAJA|MEDIA|ALTA|CRITICA)\b/g,
       (_match, prefijo: string, prio: string) => `${prefijo} ${mapaPrioridades[prio] || prio}`
     )
     // Evitar redundancias "a la patrulla Patrulla X" / "cuadrilla Cuadrilla X"
     .replace(/\bpatrulla\s+Patrulla\b/gi, 'Patrulla')
     .replace(/\bcuadrilla\s+Cuadrilla\b/gi, 'Cuadrilla');
 }
-
-
-

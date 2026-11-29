@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useEffect, useState, useRef } from 'react';
-import { AlertTriangle, ShieldAlert, FileQuestion } from 'lucide-react';
+import React, { useEffect, useState, useRef, useMemo } from 'react';
+import { AlertTriangle, ShieldAlert, FileQuestion, Paperclip } from 'lucide-react';
 import Button from '@/components/ui/Button';
 import Heading from '@/components/ui/Heading';
 import { getSocket } from '@/lib/socket/client';
@@ -50,6 +50,11 @@ export const MisionDetalleModal: React.FC<MisionDetalleModalProps> = ({
   const [error, setError] = useState<string | null>(null);
   const [codigoError, setCodigoError] = useState<number | undefined>(undefined);
   const seccionReportesRef = useRef<HTMLDivElement | null>(null);
+  const misionRef = useRef<MisionDetalleCompleto | null>(null);
+
+  useEffect(() => {
+    misionRef.current = mision;
+  }, [mision]);
 
   useEffect(() => {
     let activo = true;
@@ -108,10 +113,11 @@ export const MisionDetalleModal: React.FC<MisionDetalleModalProps> = ({
     }
   }, [cargando, mision, enfocarReportes, reporteDestacadoId]);
 
-  // Sincronización en tiempo real de nuevos reportes, rectificaciones y adjuntos en la misión abierta
+  // Sincronización en tiempo real de nuevos reportes, rectificaciones, rechazo y adjuntos de la misión abierta
   useEffect(() => {
     if (!misionId) return;
 
+    let activo = true;
     const socket = getSocket();
 
     const asegurarSalasEncargado = () => {
@@ -131,6 +137,9 @@ export const MisionDetalleModal: React.FC<MisionDetalleModalProps> = ({
       const candidato = (p?.datos || p?.data || rawPayload) as unknown;
       if (!esPayloadAdjuntoCreadoValido(candidato)) return;
 
+      const misionActual = misionRef.current;
+      if (!misionActual || misionActual.id !== misionId) return;
+
       const nuevoAdjunto: AdjuntoEvidencia = {
         id: candidato.id,
         nombreArchivo: candidato.nombreArchivo,
@@ -140,48 +149,52 @@ export const MisionDetalleModal: React.FC<MisionDetalleModalProps> = ({
         creadoEn: candidato.creadoEn,
       };
 
-      let requiereRecarga = false;
-
-      setMision((prev) => {
-        if (!prev || prev.id !== misionId) return prev;
-
-        if (candidato.reporteTerrenoId) {
-          const existeReporte = (prev.reportesTerreno || []).some(
+      const pertenecePorReporte = Boolean(
+        candidato.reporteTerrenoId &&
+          (misionActual.reportesTerreno || []).some(
             (r) => r.id === candidato.reporteTerrenoId
-          );
-          if (existeReporte) {
-            return {
-              ...prev,
-              reportesTerreno: prev.reportesTerreno.map((rep) => {
-                if (rep.id !== candidato.reporteTerrenoId) return rep;
-                if (rep.adjuntos.some((a) => a.id === nuevoAdjunto.id)) return rep;
-                return {
-                  ...rep,
-                  adjuntos: [...rep.adjuntos, nuevoAdjunto],
-                };
-              }),
-            };
-          }
-          requiereRecarga = true;
-          return prev;
-        }
+          )
+      );
+      const pertenecePorIncidente = Boolean(
+        candidato.incidenteId && misionActual.incidente?.id === candidato.incidenteId
+      );
+      const pertenecePorMision = Boolean(
+        candidato.misionId && candidato.misionId === misionActual.id
+      );
 
-        if (candidato.incidenteId && prev.incidente?.id === candidato.incidenteId) {
-          requiereRecarga = true;
-          const actuales = Array.isArray(prev.adjuntos) ? prev.adjuntos : [];
-          if (!actuales.some((a) => a.id === nuevoAdjunto.id)) {
-            return {
-              ...prev,
-              adjuntos: [...actuales, nuevoAdjunto],
-            };
-          }
-        }
-        return prev;
-      });
+      if (pertenecePorReporte) {
+        setMision((prev) => {
+          if (!prev || prev.id !== misionId) return prev;
+          return {
+            ...prev,
+            reportesTerreno: prev.reportesTerreno.map((rep) => {
+              if (rep.id !== candidato.reporteTerrenoId) return rep;
+              if (rep.adjuntos.some((a) => a.id === nuevoAdjunto.id)) return rep;
+              return {
+                ...rep,
+                adjuntos: [...rep.adjuntos, nuevoAdjunto],
+              };
+            }),
+          };
+        });
+        return;
+      }
 
-      if (requiereRecarga) {
+      if (pertenecePorIncidente || pertenecePorMision) {
+        setMision((prev) => {
+          if (!prev || prev.id !== misionId) return prev;
+          const directos = prev.adjuntos ?? [];
+          if (directos.some((a) => a.id === nuevoAdjunto.id)) return prev;
+          return {
+            ...prev,
+            adjuntos: [nuevoAdjunto, ...directos],
+          };
+        });
+      }
+
+      if (candidato.reporteTerrenoId || pertenecePorIncidente || pertenecePorMision) {
         void obtenerDetalleMision(misionId, userId).then((res) => {
-          if (res.exito && res.datos) {
+          if (activo && res.exito && res.datos) {
             setMision(res.datos);
           }
         });
@@ -234,9 +247,11 @@ export const MisionDetalleModal: React.FC<MisionDetalleModalProps> = ({
               ? repRaw.justificacionPrioridad
               : null,
           detallesEvaluacion:
-            repRaw.evaluacion && typeof repRaw.evaluacion === 'object'
-              ? (repRaw.evaluacion as ReporteTerrenoDetalle['detallesEvaluacion'])
-              : undefined,
+            repRaw.detallesEvaluacion && typeof repRaw.detallesEvaluacion === 'object'
+              ? (repRaw.detallesEvaluacion as ReporteTerrenoDetalle['detallesEvaluacion'])
+              : repRaw.evaluacion && typeof repRaw.evaluacion === 'object'
+                ? (repRaw.evaluacion as ReporteTerrenoDetalle['detallesEvaluacion'])
+                : undefined,
           evaluador:
             repRaw.evaluador && typeof repRaw.evaluador === 'object'
               ? {
@@ -307,15 +322,32 @@ export const MisionDetalleModal: React.FC<MisionDetalleModalProps> = ({
           requiereRecargaPorCierreCuadrilla = true;
         }
 
+        const fechaCierreEntrante =
+          typeof rawDatos?.fechaCierre === 'string'
+            ? rawDatos.fechaCierre
+            : typeof rawDatos?.fecha_cierre === 'string'
+              ? rawDatos.fecha_cierre
+              : undefined;
+        const motivoNoAbordableEntrante =
+          typeof rawDatos?.motivoNoAbordable === 'string'
+            ? rawDatos.motivoNoAbordable
+            : typeof rawDatos?.motivo_no_abordable === 'string'
+              ? rawDatos.motivo_no_abordable
+              : nuevoReporte.motivoNoAbordable ?? undefined;
+
         return {
           ...prev,
           estado: esCierre ? 'COMPLETADA' : prev.estado,
           fechaCierre:
-            esCierre && typeof rawDatos?.fechaCierre === 'string'
-              ? rawDatos.fechaCierre
+            esCierre && fechaCierreEntrante
+              ? fechaCierreEntrante
               : esCierre && !prev.fechaCierre
                 ? new Date().toISOString()
                 : prev.fechaCierre,
+          patrulla:
+            esCierre && prev.patrulla
+              ? { ...prev.patrulla, estado: 'DISPONIBLE' }
+              : prev.patrulla,
           prioridad:
             typeof rawDatos?.prioridad === 'string'
               ? (rawDatos.prioridad as MisionDetalleCompleto['prioridad'])
@@ -324,13 +356,29 @@ export const MisionDetalleModal: React.FC<MisionDetalleModalProps> = ({
             esCierreCuadrilla && prev.cuadrilla
               ? { ...prev.cuadrilla, estado: 'DISPONIBLE' }
               : prev.cuadrilla,
-          evaluaciones: esCierreCuadrilla
+          evaluaciones: prev.evaluaciones
             ? {
-                ...(prev.evaluaciones || {}),
-                reporteCuadrillaEnviado: true,
-                reporteCuadrillaEnviadoEn: nuevoReporte.creadoEn,
+                ...prev.evaluaciones,
+                ...(esCierreCuadrilla
+                  ? {
+                      reporteCuadrillaEnviado: true,
+                      reporteCuadrillaEnviadoEn: nuevoReporte.creadoEn,
+                    }
+                  : {}),
+                ...(esCierre
+                  ? {
+                      reporteVerificacionEnviado: true,
+                      dictamenVerificacion:
+                        nuevoReporte.dictamen ?? prev.evaluaciones.dictamenVerificacion,
+                    }
+                  : {}),
               }
-            : prev.evaluaciones,
+            : esCierreCuadrilla
+              ? {
+                  reporteCuadrillaEnviado: true,
+                  reporteCuadrillaEnviadoEn: nuevoReporte.creadoEn,
+                }
+              : prev.evaluaciones,
           incidente: prev.incidente
             ? {
                 ...prev.incidente,
@@ -349,13 +397,25 @@ export const MisionDetalleModal: React.FC<MisionDetalleModalProps> = ({
                     ? rawDatos.prioridad
                     : prev.incidente.prioridad,
                 prioridadSugerida:
-                  typeof rawDatos?.prioridadSugerida === 'string'
-                    ? rawDatos.prioridadSugerida
-                    : prev.incidente.prioridadSugerida,
+                  rawDatos?.prioridadSugerida === null
+                    ? null
+                    : typeof rawDatos?.prioridadSugerida === 'string'
+                      ? rawDatos.prioridadSugerida
+                      : prev.incidente.prioridadSugerida,
                 justificacionPrioridad:
-                  typeof rawDatos?.justificacionPrioridad === 'string'
-                    ? rawDatos.justificacionPrioridad
-                    : prev.incidente.justificacionPrioridad,
+                  rawDatos?.justificacionPrioridad === null
+                    ? null
+                    : typeof rawDatos?.justificacionPrioridad === 'string'
+                      ? rawDatos.justificacionPrioridad
+                      : prev.incidente.justificacionPrioridad,
+                motivoNoAbordable:
+                  motivoNoAbordableEntrante !== undefined
+                    ? motivoNoAbordableEntrante
+                    : prev.incidente.motivoNoAbordable,
+                fechaCierre:
+                  esCierre && rawDatos?.nuevoEstado === 'NO_ABORDABLE'
+                    ? fechaCierreEntrante ?? prev.incidente.fechaCierre ?? new Date().toISOString()
+                    : prev.incidente.fechaCierre,
               }
             : null,
           reportesTerreno: nuevosReportes,
@@ -371,35 +431,109 @@ export const MisionDetalleModal: React.FC<MisionDetalleModalProps> = ({
       }
     };
 
-    const handleMisionActualizada = (rawPayload: unknown) => {
-      const p = rawPayload as Record<string, unknown> | null | undefined;
-      const raw = (p?.datos || p?.data || rawPayload) as Record<string, unknown> | null | undefined;
-      if (!raw || typeof raw !== 'object') return;
-      const evMisionId =
-        typeof raw.misionId === 'string'
-          ? raw.misionId
-          : typeof raw.id === 'string'
-            ? raw.id
-            : '';
-      const evEstado = typeof raw.estado === 'string' ? raw.estado.toUpperCase() : '';
-      if (evMisionId === misionId && evEstado === 'COMPLETADA') {
-        void obtenerDetalleMision(misionId, userId).then((res) => {
-          if (res.exito && res.datos) {
+    const handleMisionActualizada = (payload: unknown) => {
+      const p = payload as Record<string, unknown> | null | undefined;
+      const rawDatos = (p?.datos || p?.data || p) as Record<string, unknown> | null | undefined;
+      if (!rawDatos || typeof rawDatos !== 'object') return;
+      const idEvento = String(
+        rawDatos.misionId ??
+          rawDatos.id ??
+          (rawDatos.mision as Record<string, unknown> | undefined)?.id ??
+          ''
+      );
+      if (!idEvento || idEvento !== misionId) return;
+
+      const evEstado = typeof rawDatos.estado === 'string' ? rawDatos.estado.toUpperCase() : '';
+      const hitoRaw = rawDatos.hito as Record<string, unknown> | undefined;
+      if (evEstado !== 'COMPLETADA' && hitoRaw && typeof hitoRaw === 'object') {
+        setMision((prev) => {
+          if (!prev) return prev;
+          const hitoId = String(hitoRaw.id || `hito-${Date.now()}`);
+          const yaExiste = prev.bitacoraTiempos.some((h) => h.id === hitoId);
+          const tsIso =
+            typeof hitoRaw.timestamp === 'string'
+              ? hitoRaw.timestamp
+              : typeof hitoRaw.creadoEn === 'string'
+                ? hitoRaw.creadoEn
+                : new Date().toISOString();
+          const fechaObj = new Date(tsIso);
+          const fechaStr =
+            typeof hitoRaw.fecha === 'string'
+              ? hitoRaw.fecha
+              : fechaObj.toISOString().slice(0, 10);
+          const horaStr =
+            typeof hitoRaw.hora === 'string'
+              ? hitoRaw.hora
+              : fechaObj.toISOString().slice(11, 19);
+          const nuevoHito: MisionDetalleCompleto['bitacoraTiempos'][number] = {
+            id: hitoId,
+            hito: String(hitoRaw.hito || 'ACTUALIZACION'),
+            descripcion:
+              typeof hitoRaw.descripcion === 'string' ? hitoRaw.descripcion : '',
+            fecha: fechaStr,
+            hora: horaStr,
+            timestamp: tsIso,
+            metadatos:
+              hitoRaw.metadatos && typeof hitoRaw.metadatos === 'object'
+                ? (hitoRaw.metadatos as Record<string, unknown>)
+                : null,
+          };
+          const nuevoEstado =
+            typeof rawDatos.estado === 'string'
+              ? (rawDatos.estado as MisionDetalleCompleto['estado'])
+              : prev.estado;
+          return {
+            ...prev,
+            estado: nuevoEstado,
+            patrulla:
+              nuevoEstado === 'COMPLETADA' && prev.patrulla
+                ? { ...prev.patrulla, estado: 'DISPONIBLE' }
+                : prev.patrulla,
+            bitacoraTiempos: yaExiste
+              ? prev.bitacoraTiempos
+              : [...prev.bitacoraTiempos, nuevoHito],
+          };
+        });
+      } else {
+        void (async () => {
+          const res = await obtenerDetalleMision(misionId, userId);
+          if (activo && res.exito && res.datos) {
             setMision(res.datos);
           }
-        });
+        })();
       }
+    };
+
+    const handleMisionRechazada = (payload: unknown) => {
+      const p = payload as Record<string, unknown> | null | undefined;
+      const raw = (p?.datos || p?.data || p) as Record<string, unknown> | null | undefined;
+      const idPayload =
+        typeof raw?.misionId === 'string'
+          ? raw.misionId
+          : typeof raw?.id === 'string'
+            ? raw.id
+            : undefined;
+      if (idPayload !== misionId) return;
+
+      void obtenerDetalleMision(misionId, userId).then((res) => {
+        if (activo && res.exito && res.datos) {
+          setMision(res.datos);
+        }
+      });
     };
 
     socket.on('connect', asegurarSalasEncargado);
     socket.on('adjunto:creado', handleAdjuntoCreado);
     socket.on('incidente:actualizado', handleIncidenteActualizado);
     socket.on('mision:actualizada', handleMisionActualizada);
+    socket.on('mision:rechazada', handleMisionRechazada);
     return () => {
+      activo = false;
       socket.off('connect', asegurarSalasEncargado);
       socket.off('adjunto:creado', handleAdjuntoCreado);
       socket.off('incidente:actualizado', handleIncidenteActualizado);
       socket.off('mision:actualizada', handleMisionActualizada);
+      socket.off('mision:rechazada', handleMisionRechazada);
     };
   }, [misionId, userId]);
 
@@ -414,6 +548,16 @@ export const MisionDetalleModal: React.FC<MisionDetalleModalProps> = ({
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [onCerrar]);
+
+  const adjuntosDirectos = useMemo<AdjuntoEvidencia[]>(() => {
+    if (!mision) return [];
+    const idsEnReportes = new Set(
+      (mision.reportesTerreno ?? []).flatMap((rep) =>
+        (rep.adjuntos ?? []).map((adj) => adj.id)
+      )
+    );
+    return (mision.adjuntos ?? []).filter((adj) => !idsEnReportes.has(adj.id));
+  }, [mision]);
 
   if (!misionId) return null;
 
@@ -519,29 +663,21 @@ export const MisionDetalleModal: React.FC<MisionDetalleModalProps> = ({
                 seccionRef={seccionReportesRef}
               />
 
-              {/* Evidencia multimedia preliminar (cargada durante la misión en curso antes de consolidarse en un informe) */}
-              {(() => {
-                const idsEnReportes = new Set(
-                  (mision.reportesTerreno || []).flatMap((r) =>
-                    (r.adjuntos || []).map((a) => a.id)
-                  )
-                );
-                const adjuntosPreliminares = (mision.adjuntos || []).filter(
-                  (a) => !idsEnReportes.has(a.id)
-                );
-                if (adjuntosPreliminares.length === 0) return null;
-                return (
-                  <div
-                    style={{
-                      padding: '12px 16px',
-                      backgroundColor: 'var(--color-bg-light, #ECEFF3)',
-                      border: '1px solid var(--border-color-neutral-dark, #CCD2D9)',
-                    }}
-                  >
-                    <MisionEvidenciasGallery adjuntos={adjuntosPreliminares} />
+              {adjuntosDirectos.length > 0 && (
+                <section className={styles.seccionBloque} aria-label="Evidencias directas de la misión">
+                  <div className={styles.seccionHeader}>
+                    <div className={styles.seccionTituloGroup}>
+                      <Paperclip size={18} color="var(--color-primary-teal, #1B6F7D)" />
+                      <Heading as="h3" variant="h4" color="teal" noMargin>
+                        Evidencias de la Misión / Incidente ({adjuntosDirectos.length})
+                      </Heading>
+                    </div>
                   </div>
-                );
-              })()}
+                  <div className={styles.seccionBody}>
+                    <MisionEvidenciasGallery adjuntos={adjuntosDirectos} />
+                  </div>
+                </section>
+              )}
             </div>
 
             <footer className={styles.modalFooter}>

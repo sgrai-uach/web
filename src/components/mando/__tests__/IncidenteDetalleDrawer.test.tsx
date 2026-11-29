@@ -1,9 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import React from 'react';
-import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, act, within } from '@testing-library/react';
 import { IncidenteDetalleDrawer } from '../IncidenteDetalleDrawer';
 import * as incidentesService from '@/services/incidentesService';
 import * as misionesService from '@/services/misionesService';
+import { cuadrillasService } from '@/services/cuadrillasService';
+import { AuthContext } from '@/context/AuthContext';
 import type { IncidenteDetalle } from '@/services/incidentesService';
 import type { MisionDetalleCompleto } from '@/types/misiones';
 import {
@@ -34,6 +36,10 @@ const mockSocket = {
 
 vi.mock('@/lib/socket/client', () => ({
   getSocket: () => mockSocket,
+}));
+
+vi.mock('@/hooks/usePuedeAsignarMision', () => ({
+  usePuedeAsignarMision: () => true,
 }));
 
 vi.mock('@/components/ui/Toast', () => {
@@ -410,7 +416,7 @@ describe('Componente IncidenteDetalleDrawer e integración HU-17', () => {
     expect(btnDespachar).toBeNull();
   });
 
-  it('renderiza estados y prioridades legibles sin mostrar el antiguo recuadro de reclasificación técnica (reemplazado por Último Reporte e ícono de afectación)', async () => {
+  it('renderiza estados y prioridades legibles y muestra bloque de justificación de reclasificación técnica (H37)', async () => {
     const mockIncidenteReclasificado: IncidenteDetalle = {
       ...mockDetalleIncidente,
       tipoAfectacion: 'Inundación Mayor',
@@ -442,9 +448,12 @@ describe('Componente IncidenteDetalleDrawer e integración HU-17', () => {
     expect(screen.getByText('Estado: En atención')).toBeDefined();
     expect(screen.getByText('Prioridad: Crítica')).toBeDefined();
 
-    // El antiguo recuadro de reclasificación en el resumen ya no se renderiza
-    expect(screen.queryByTestId('bloque-reclasificacion-terreno')).toBeNull();
-    // Se muestra el botón clickeable de cambio de afectación y la sección Último Reporte de Terreno
+    // Validar bloque informativo de reclasificación técnica en terreno
+    const bloque = screen.getByTestId('bloque-reclasificacion-terreno');
+    expect(bloque).toBeDefined();
+    expect(within(bloque).getByText(/Reclasificación Técnica en Terreno/i)).toBeDefined();
+    expect(within(bloque).getByText(/Inundación Mayor/i)).toBeDefined();
+    expect(within(bloque).getByText(/Desborde de río constatado con riesgo inminente a personas/i)).toBeDefined();
     expect(screen.getByTestId('btn-ver-cambio-afectacion')).toBeDefined();
     expect(screen.getByTestId('incidente-ultimo-reporte-section')).toBeDefined();
   });
@@ -923,8 +932,114 @@ describe('Componente IncidenteDetalleDrawer e integración HU-17', () => {
     const seccionUltimo = screen.getByTestId('incidente-ultimo-reporte-section');
     expect(seccionUltimo.textContent).toContain('Dictamen: Requiere Cuadrilla');
     expect(seccionUltimo.textContent).toContain('Requiere Ficha FIBE');
+    expect(seccionUltimo.textContent).toContain('Crítico');
     expect(seccionUltimo.textContent).toContain('6 personas (Modificado; antes: 4)');
     expect(screen.getByText('Despachar Cuadrilla')).toBeDefined();
+  });
+
+  it('al recibir VERIFICACION_CIERRE por socket actualiza ultimoReporte, libera patrulla y preserva misiones históricas RECHAZADA (BUG-H39-WEB-02/06)', async () => {
+    const detalleConHistorica: IncidenteDetalle = {
+      ...mockDetalleIncidente,
+      estado: 'VERIFICANDO',
+      ultimoReporte: {
+        origen: 'REPORTE_TERRENO',
+        reporteId: 'rep-h38-previo',
+        misionId: 'm-activa-1',
+        misionCodigo: 'MIS-2026-0102',
+        evaluadorNombre: 'Patrulla Previa',
+        creadoEn: '2026-11-15T13:00:00Z',
+        resumen: 'Evaluación previa H38',
+        prioridadAsignada: 'ALTA',
+        versionReporte: 1,
+        esRectificacion: false,
+      },
+      misiones: [
+        {
+          id: 'm-rechazada-hist',
+          codigo: 'MIS-2026-0101',
+          titulo: 'Verificación previa rechazada',
+          tipoMision: 'VERIFICACION',
+          estado: 'RECHAZADA',
+          prioridad: 'ALTA',
+          creadoEn: '2026-11-15T12:00:00Z',
+          fechaCierre: '2026-11-15T12:10:00Z',
+          motivoRechazo: 'Unidad en otra emergencia',
+          patrulla: { id: 'pat-old', nombre: 'Patrulla Histórica', estado: 'DISPONIBLE' },
+          cuadrilla: null,
+        },
+        {
+          id: 'm-activa-1',
+          codigo: 'MIS-2026-0102',
+          titulo: 'Verificación en curso',
+          tipoMision: 'VERIFICACION',
+          estado: 'EN_CURSO',
+          prioridad: 'ALTA',
+          creadoEn: '2026-11-15T12:30:00Z',
+          fechaCierre: null,
+          motivoRechazo: null,
+          patrulla: { id: 'pat-1', nombre: 'Patrulla Activa', estado: 'EN_VERIFICACION' },
+          cuadrilla: null,
+        },
+      ],
+    };
+
+    vi.spyOn(incidentesService, 'obtenerDetalleIncidente').mockResolvedValueOnce({
+      exito: true,
+      datos: detalleConHistorica,
+      mensaje: 'OK',
+    });
+
+    render(
+      <IncidenteDetalleDrawer
+        incidenteId="i1000000-0000-4000-8000-000000000001"
+        incidenteCodigo="INC-2026-0042"
+        userId="user-test"
+        onCerrar={vi.fn()}
+      />
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('INC-2026-0042')).toBeDefined();
+    });
+
+    act(() => {
+      const handler = socketListeners['incidente:actualizado']?.[0];
+      handler?.({
+        evento: 'incidente:actualizado',
+        datos: {
+          id: 'i1000000-0000-4000-8000-000000000001',
+          nuevoEstado: 'VERIFICANDO',
+          dictamen: 'REQUIERE_CUADRILLA',
+          requiereAsistenciaSocial: true,
+          fechaCierre: '2026-11-15T14:30:00Z',
+          reporteTerreno: {
+            id: 'rep-cierre-socket',
+            misionId: 'm-activa-1',
+            tipoReporte: 'VERIFICACION_CIERRE',
+            dictamen: 'REQUIERE_CUADRILLA',
+            estadoTerreno: 'CRITICO',
+            requiereAsistenciaSocial: true,
+            versionReporte: 2,
+            esRectificacion: false,
+            resumenTecnico: 'Cierre en vivo con requerimiento de cuadrilla.',
+            personasAfectadas: 5,
+            evaluador: { id: 'u-p', nombre: 'Patrullero Socket' },
+            creadoEn: '2026-11-15T14:30:00Z',
+          },
+        },
+      });
+    });
+
+    await waitFor(() => {
+      const seccionUltimo = screen.getByTestId('incidente-ultimo-reporte-section');
+      expect(seccionUltimo.textContent).toContain('Dictamen: Requiere Cuadrilla');
+      expect(seccionUltimo.textContent).toContain('Crítico');
+    });
+
+    // La misión histórica rechazada conserva su estado y no se sobrescribe a Completada
+    expect(screen.getByLabelText('Desplegar misiones rechazadas (1)')).toBeDefined();
+    // El badge de Verificación Completada aparece estandarizado
+    expect(screen.getByText('Verificación Completada')).toBeDefined();
   });
 
   it('muestra banner de cierre No Abordable y motivo técnico cuando dictamen es NO_ABORDABLE (H39)', async () => {
@@ -1289,6 +1404,84 @@ describe('Componente IncidenteDetalleDrawer e integración HU-17', () => {
     expect(mockSocket.emit).not.toHaveBeenCalledWith('salir', 'sala:encargados');
   });
 
+  it('BUG-H38-WEB-05: no muestra etiqueta Reclasificado cuando reclasificacionTipologia es null y la glosa es solo de prioridad', async () => {
+    const casosSoloPrioridad: Array<string | null> = [
+      'Reporte de evaluación #1: Prioridad asignada en terreno a CRITICA (Sugerida: ALTA).',
+      'Reporte de evaluación #4 (Rectificación): Prioridad actualizada en terreno de BAJA a CRITICA (Sugerida: ALTA).',
+      null,
+    ];
+
+    for (const justificacionReclasificacion of casosSoloPrioridad) {
+      const mockSoloPrioridad: incidentesService.IncidenteDetalle = {
+        ...mockDetalleIncidente,
+        reclasificadoEnTerreno: true,
+        reclasificacionTipologia: null,
+        justificacionReclasificacion,
+      };
+
+      vi.spyOn(incidentesService, 'obtenerDetalleIncidente').mockResolvedValueOnce({
+        exito: true,
+        datos: mockSoloPrioridad,
+        mensaje: 'OK',
+      });
+
+      const { unmount } = render(
+        <IncidenteDetalleDrawer
+          incidenteId={mockDetalleIncidente.id}
+          userId="user-test"
+          onCerrar={vi.fn()}
+        />
+      );
+
+      await waitFor(() => {
+        expect(screen.getByText('INC-2026-0042')).toBeDefined();
+      });
+
+      expect(screen.queryByTestId('btn-ver-cambio-afectacion')).toBeNull();
+      unmount();
+    }
+  });
+
+  it('BUG-H37-WEB-05: limpia el detalle previo cuando se cambia a otro incidente cuya consulta retorna error 403', async () => {
+    vi.spyOn(incidentesService, 'obtenerDetalleIncidente')
+      .mockResolvedValueOnce({
+        exito: true,
+        datos: mockDetalleIncidente,
+        mensaje: 'OK',
+      })
+      .mockResolvedValueOnce({
+        exito: false,
+        codigoError: 403,
+        mensaje: 'Acceso denegado al incidente B.',
+      });
+
+    const { rerender } = render(
+      <IncidenteDetalleDrawer
+        incidenteId="i1000000-0000-4000-8000-000000000001"
+        userId="user-test"
+        onCerrar={vi.fn()}
+      />
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('INC-2026-0042')).toBeDefined();
+    });
+
+    rerender(
+      <IncidenteDetalleDrawer
+        incidenteId="i2000000-0000-4000-8000-000000000002"
+        userId="user-test"
+        onCerrar={vi.fn()}
+      />
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('Acceso denegado al incidente B.')).toBeDefined();
+    });
+
+    expect(screen.queryByText('INC-2026-0042')).toBeNull();
+  });
+
   it('HU-43: debe recargar el incidente y mostrar la galería al recibir adjunto:creado para el incidenteId abierto', async () => {
     const detalleConAdjunto = {
       ...mockDetalleIncidente,
@@ -1503,5 +1696,389 @@ describe('Componente IncidenteDetalleDrawer e integración HU-17', () => {
     await waitFor(() => {
       expect(spyDetalle).toHaveBeenCalledTimes(2);
     });
+  });
+
+  it('BUG-H41-WEB-02: ante mision:rechazada refresca silenciosamente sin ocultar detalle ni resetear el formulario de ModalAsignarCuadrilla', async () => {
+    vi.spyOn(cuadrillasService, 'obtenerCuadrillas').mockResolvedValue({
+      cuadrillas: [],
+      meta: { total: 0, pagina: 1, limite: 100, paginasTotales: 0 },
+    } as never);
+
+    const detalleVerificando: incidentesService.IncidenteDetalle = {
+      ...mockDetalleIncidente,
+      estado: 'VERIFICANDO',
+      misiones: [
+        {
+          id: 'm-verif-1',
+          codigo: 'MIS-2026-0010',
+          titulo: 'Verificación',
+          descripcion: null,
+          tipoMision: 'VERIFICACION',
+          estado: 'COMPLETADA',
+          prioridad: 'ALTA',
+          justificacionRechazo: null,
+          patrulla: { id: 'pat-1', nombre: 'Patrulla 1', estado: 'DISPONIBLE' },
+          cuadrilla: null,
+          fechaInicio: null,
+          fechaCierre: null,
+          creadoEn: '2026-10-02T13:00:00Z',
+        },
+      ],
+    };
+
+    const detalleActualizadoTrasRechazo: incidentesService.IncidenteDetalle = {
+      ...detalleVerificando,
+      misiones: [
+        ...detalleVerificando.misiones,
+        {
+          id: 'm-rech-2',
+          codigo: 'MIS-2026-0011',
+          titulo: 'Atención',
+          descripcion: null,
+          tipoMision: 'ATENCION_CUADRILLA',
+          estado: 'RECHAZADA',
+          prioridad: 'ALTA',
+          justificacionRechazo: 'Falla hidráulica en camión tolva',
+          patrulla: null,
+          cuadrilla: { id: 'c1', nombre: 'Cuadrilla Alfa 1', estado: 'DISPONIBLE' },
+          fechaInicio: null,
+          fechaCierre: '2026-10-02T15:00:00Z',
+          creadoEn: '2026-10-02T14:30:00Z',
+        },
+      ],
+    };
+
+    vi.spyOn(incidentesService, 'obtenerDetalleIncidente')
+      .mockResolvedValueOnce({
+        exito: true,
+        datos: detalleVerificando,
+        mensaje: 'OK',
+      })
+      .mockResolvedValueOnce({
+        exito: true,
+        datos: detalleActualizadoTrasRechazo,
+        mensaje: 'OK',
+      });
+
+    render(
+      <IncidenteDetalleDrawer
+        incidenteId={detalleVerificando.id}
+        userId="user-test"
+        onCerrar={vi.fn()}
+      />
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('INC-2026-0042')).toBeDefined();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /Despachar Cuadrilla Operativa/i }));
+
+    await waitFor(() => {
+      expect(
+        screen.getByLabelText(/Instrucciones Específicas para la Cuadrilla/i)
+      ).toBeDefined();
+    });
+
+    const inputInstrucciones = screen.getByLabelText(
+      /Instrucciones Específicas para la Cuadrilla/i
+    ) as HTMLTextAreaElement;
+    fireEvent.change(inputInstrucciones, { target: { value: 'Instrucción en progreso' } });
+    expect(inputInstrucciones.value).toBe('Instrucción en progreso');
+
+    await act(async () => {
+      socketListeners['mision:rechazada']?.forEach((cb) =>
+        cb({
+          misionId: 'm-rech-2',
+          codigo: 'MIS-2026-0011',
+          incidenteId: detalleVerificando.id,
+        })
+      );
+      await new Promise((r) => setTimeout(r, 150));
+    });
+
+    await waitFor(() => {
+      expect(screen.getByTestId('aviso-rechazo-cuadrilla-reasignacion')).toBeDefined();
+    });
+
+    // No parpadeó ni reinició la descripción del modal hijo
+    expect(screen.queryByText('Cargando información detallada del incidente...')).toBeNull();
+    expect(
+      (
+        screen.getByLabelText(
+          /Instrucciones Específicas para la Cuadrilla/i
+        ) as HTMLTextAreaElement
+      ).value
+    ).toBe('Instrucción en progreso');
+  });
+
+  it('BUG-H41-WEB-05: prioriza los permisos de AuthContext autenticado sobre usePuedeAsignarMision', async () => {
+    vi.spyOn(incidentesService, 'obtenerDetalleIncidente').mockResolvedValueOnce({
+      exito: true,
+      datos: {
+        ...mockDetalleIncidente,
+        estado: 'VERIFICANDO',
+        misiones: [
+          {
+            ...mockDetalleIncidente.misiones[0],
+            estado: 'RECHAZADA',
+            justificacionRechazo: 'Falla mecánica',
+          },
+        ],
+      },
+      mensaje: 'OK',
+    });
+
+    render(
+      <AuthContext.Provider
+        value={{
+          usuario: {
+            id: 'u-callcenter',
+            nombre: 'Operador Call Center',
+            email: 'cc@valdivia.cl',
+            rut: '11.111.111-1',
+            rolId: 'r-cc',
+            rolNombre: 'Call Center',
+            rolCodigo: 'CALL_CENTER',
+            permisos: ['incidentes:leer'],
+            delegacionId: null,
+            delegacionNombre: null,
+          },
+          token: 'jwt',
+          cargando: false,
+          estaAutenticado: true,
+          tienePermiso: () => false,
+          tieneAlgunPermiso: () => false,
+          login: vi.fn(),
+          logout: vi.fn(),
+          refrescarPerfil: vi.fn(),
+        }}
+      >
+        <IncidenteDetalleDrawer
+          incidenteId={mockDetalleIncidente.id}
+          userId="u-callcenter"
+          onCerrar={vi.fn()}
+        />
+      </AuthContext.Provider>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('INC-2026-0042')).toBeDefined();
+    });
+
+    expect(screen.queryByRole('button', { name: /Despachar Cuadrilla Operativa/i })).toBeNull();
+    expect(screen.getByTestId('aviso-rechazo-cuadrilla-reasignacion').textContent).toContain(
+      'Encargado autorizado'
+    );
+  });
+
+  it('BUG-H43-WEB-01: inserta adjunto:creado optimistamente, recarga en segundo plano sin skeleton y consolida sin duplicados', async () => {
+    const adjuntoExistente = {
+      id: 'adj-rep-1',
+      nombreArchivo: 'reporte-foto.jpg',
+      url: '/uploads/evidencia/reporte-foto.jpg',
+      tipoMime: 'image/jpeg',
+      tamanoBytes: 1200,
+      creadoEn: '2026-10-02T14:15:00Z',
+    };
+
+    const detalleConReporte = {
+      ...mockDetalleIncidente,
+      adjuntos: [adjuntoExistente],
+      reportesEvaluacionTerreno: [
+        {
+          id: 'rep-1',
+          misionId: mockMisionDetalle.id,
+          evaluador: {
+            id: 'u-pat-1',
+            nombre: 'Patrulla Alfa',
+            email: 'patrulla@valdivia.cl',
+          },
+          condicionAcceso: null,
+          riesgosPresentes: [],
+          necesidadesDetectadas: [],
+          personasAfectadas: 0,
+          danosEstimados: null,
+          observaciones: null,
+          tipoReporte: 'PRELIMINAR' as const,
+          dictamen: null,
+          motivoNoAbordable: null,
+          requiereAsistenciaSocial: false,
+          resumenTecnico: null,
+          estadoTerreno: null,
+          adjuntos: [adjuntoExistente],
+          creadoEn: '2026-10-02T14:15:00Z',
+        },
+      ],
+    };
+
+    const nuevoAdjunto = {
+      id: 'adj-ws-1',
+      incidenteId: mockDetalleIncidente.id,
+      reporteTerrenoId: null,
+      misionId: mockMisionDetalle.id,
+      nombreArchivo: 'nueva-evidencia-ws.jpg',
+      url: '/uploads/evidencia/nueva-evidencia-ws.jpg',
+      tipoMime: 'image/jpeg',
+      tamanoBytes: 2400,
+      creadoEn: '2026-10-02T14:30:00Z',
+    };
+
+    vi.spyOn(incidentesService, 'obtenerDetalleIncidente')
+      .mockResolvedValueOnce({
+        exito: true,
+        datos: detalleConReporte,
+        mensaje: 'OK',
+      })
+      .mockResolvedValueOnce({
+        exito: true,
+        datos: {
+          ...detalleConReporte,
+          adjuntos: [nuevoAdjunto, adjuntoExistente],
+        },
+        mensaje: 'OK',
+      });
+
+    render(
+      <IncidenteDetalleDrawer
+        incidenteId={mockDetalleIncidente.id}
+        userId="u1"
+        onCerrar={vi.fn()}
+      />
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('INC-2026-0042')).toBeDefined();
+    });
+
+    expect(screen.getAllByText('reporte-foto.jpg')).toHaveLength(1);
+
+    await act(async () => {
+      socketListeners['adjunto:creado']?.forEach((cb) => cb({ datos: nuevoAdjunto }));
+    });
+
+    await waitFor(() => {
+      expect(screen.getByText('nueva-evidencia-ws.jpg')).toBeDefined();
+    });
+    expect(screen.queryByTestId('drawer-skeleton')).toBeNull();
+  });
+
+  it('BUG-H43-WEB-04: presionar Escape con el Lightbox abierto cierra el visor sin cerrar el Drawer', async () => {
+    const onCerrar = vi.fn();
+    vi.spyOn(incidentesService, 'obtenerDetalleIncidente').mockResolvedValueOnce({
+      exito: true,
+      datos: {
+        ...mockDetalleIncidente,
+        adjuntos: [
+          {
+            id: 'adj-esc-1',
+            nombreArchivo: 'evidencia-esc.jpg',
+            url: '/uploads/evidencia/evidencia-esc.jpg',
+            tipoMime: 'image/jpeg',
+            tamanoBytes: 1800,
+            creadoEn: '2026-10-02T14:20:00Z',
+          },
+        ],
+      },
+      mensaje: 'OK',
+    });
+
+    render(
+      <IncidenteDetalleDrawer
+        incidenteId={mockDetalleIncidente.id}
+        userId="u1"
+        onCerrar={onCerrar}
+      />
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('evidencia-esc.jpg')).toBeDefined();
+    });
+
+    fireEvent.click(screen.getByTitle(/Ver archivo evidencia-esc\.jpg/i));
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole('dialog', { name: /Visor de evidencia: evidencia-esc\.jpg/i })
+      ).toBeDefined();
+    });
+
+    fireEvent.keyDown(window, { key: 'Escape' });
+
+    await waitFor(() => {
+      expect(
+        screen.queryByRole('dialog', { name: /Visor de evidencia: evidencia-esc\.jpg/i })
+      ).toBeNull();
+    });
+    expect(onCerrar).not.toHaveBeenCalled();
+  });
+
+  it('BUG-INT-34: descarta respuesta tardía del incidente A si el usuario ya cambió al incidente B', async () => {
+    const incidenteB: incidentesService.IncidenteDetalle = {
+      ...mockDetalleIncidente,
+      id: 'i2000000-0000-4000-8000-000000000002',
+      codigo: 'INC-2026-0099',
+      tipoAfectacion: 'Deslizamiento de tierra',
+    };
+
+    let resolverIncidenteA!: (val: {
+      exito: true;
+      datos: incidentesService.IncidenteDetalle;
+      mensaje: string;
+    }) => void;
+    const promesaIncidenteA = new Promise<{
+      exito: true;
+      datos: incidentesService.IncidenteDetalle;
+      mensaje: string;
+    }>((resolve) => {
+      resolverIncidenteA = resolve;
+    });
+
+    vi.spyOn(incidentesService, 'obtenerDetalleIncidente')
+      .mockImplementationOnce(() => promesaIncidenteA)
+      .mockResolvedValueOnce({
+        exito: true,
+        datos: incidenteB,
+        mensaje: 'OK',
+      });
+
+    const { rerender } = render(
+      <IncidenteDetalleDrawer
+        incidenteId={mockDetalleIncidente.id}
+        userId="user-test"
+        onCerrar={vi.fn()}
+      />
+    );
+
+    // Esperar a que microtask dispare la consulta A antes de cambiar a B
+    await waitFor(() => {
+      expect(incidentesService.obtenerDetalleIncidente).toHaveBeenCalledTimes(1);
+    });
+
+    rerender(
+      <IncidenteDetalleDrawer
+        incidenteId={incidenteB.id}
+        userId="user-test"
+        onCerrar={vi.fn()}
+      />
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('INC-2026-0099')).toBeDefined();
+      expect(screen.getByText('Deslizamiento de tierra')).toBeDefined();
+    });
+
+    // Ahora llega tardíamente la respuesta del incidente A: NO debe sobrescribir el incidente B
+    await act(async () => {
+      resolverIncidenteA({
+        exito: true,
+        datos: mockDetalleIncidente,
+        mensaje: 'OK',
+      });
+      await Promise.resolve();
+    });
+
+    expect(screen.getByText('INC-2026-0099')).toBeDefined();
+    expect(screen.queryByText('INC-2026-0042')).toBeNull();
   });
 });

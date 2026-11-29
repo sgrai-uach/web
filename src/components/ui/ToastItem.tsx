@@ -192,7 +192,7 @@ export default function ToastItem({ toast, onRemove }: ToastItemProps) {
             )}
             {toast.priorityBadge && (
               <Chip variant={obtenerVarianteChipPrioridad(toast.priorityBadge)} size="sm">
-                {formatearPrioridad(toast.priorityBadge)}
+                {formatearPrioridad(toast.priorityBadge, toast.priorityBadge)}
               </Chip>
             )}
           </div>
