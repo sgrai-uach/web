@@ -37,6 +37,14 @@ export function usePuedeLeerRecuperacion(): boolean {
 }
 
 /**
+/**
+ * Evalúa si el usuario activo cuenta con permiso para consultar eventos de prevención (HU-76).
+ */
+export function usePuedeLeerPrevencion(): boolean {
+  return useTieneAlgunPermiso(['prevencion:eventos:leer']);
+}
+
+/**
  * Evalúa si el usuario activo puede monitorear telemetría GPS en tiempo real en el mapa (HU-70).
  * Requiere permiso 'misiones:leer' (Encargado, Supervisor) o rol 'ADMIN'.
  */

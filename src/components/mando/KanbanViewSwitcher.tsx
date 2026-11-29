@@ -2,16 +2,17 @@
 
 import React from 'react';
 import Button from '@/components/ui/Button';
-import { Kanban, MapPin, PackageCheck } from 'lucide-react';
+import { Kanban, MapPin, ShieldAlert, PackageCheck } from 'lucide-react';
 import styles from './KanbanViewSwitcher.module.css';
 
-export type VistaCentroIncidentes = 'kanban' | 'mapa' | 'recuperacion';
+export type VistaCentroIncidentes = 'kanban' | 'mapa' | 'prevencion' | 'recuperacion';
 
 interface KanbanViewSwitcherProps {
   vistaActiva: VistaCentroIncidentes;
   onCambiarVista: (vista: VistaCentroIncidentes) => void;
   mostrarKanban?: boolean;
   mostrarMapa?: boolean;
+  mostrarPrevencion?: boolean;
   mostrarRecuperacion?: boolean;
   className?: string;
 }
@@ -21,6 +22,7 @@ export const KanbanViewSwitcher: React.FC<KanbanViewSwitcherProps> = ({
   onCambiarVista,
   mostrarKanban = true,
   mostrarMapa = true,
+  mostrarPrevencion = true,
   mostrarRecuperacion = true,
   className = '',
 }) => {
@@ -56,6 +58,20 @@ export const KanbanViewSwitcher: React.FC<KanbanViewSwitcherProps> = ({
             className={`${styles.tabButton} ${vistaActiva === 'mapa' ? styles.tabButtonActive : ''}`.trim()}
           >
             Mapa Operativo
+          </Button>
+        )}
+
+        {mostrarPrevencion && (
+          <Button
+            type="button"
+            variant={vistaActiva === 'prevencion' ? 'secondary' : 'ghost'}
+            size="sm"
+            icon={<ShieldAlert size={14} />}
+            onClick={() => onCambiarVista('prevencion')}
+            aria-pressed={vistaActiva === 'prevencion'}
+            className={`${styles.tabButton} ${vistaActiva === 'prevencion' ? styles.tabButtonActive : ''}`.trim()}
+          >
+            Eventos Preventivos
           </Button>
         )}
 
