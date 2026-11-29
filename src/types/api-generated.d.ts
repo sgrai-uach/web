@@ -3017,10 +3017,7 @@ export interface paths {
         get: {
             parameters: {
                 query?: never;
-                header: {
-                    /** @description UUID del usuario administrador autenticado */
-                    "x-user-id": string;
-                };
+                header?: never;
                 path: {
                     /** @description UUID del recurso logístico */
                     id: string;
@@ -3082,7 +3079,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description No autenticado / cabecera X-User-Id ausente */
+                /** @description No autenticado / token Bearer ausente o inválido */
                 401: {
                     headers: {
                         [name: string]: unknown;
@@ -3119,10 +3116,7 @@ export interface paths {
         put: {
             parameters: {
                 query?: never;
-                header: {
-                    /** @description UUID del usuario administrador autenticado */
-                    "x-user-id": string;
-                };
+                header?: never;
                 path: {
                     /** @description UUID del recurso logístico */
                     id: string;
@@ -3244,7 +3238,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description No autenticado / cabecera X-User-Id ausente */
+                /** @description No autenticado / token Bearer ausente o inválido */
                 401: {
                     headers: {
                         [name: string]: unknown;
@@ -3282,12 +3276,7 @@ export interface paths {
         delete: {
             parameters: {
                 query?: never;
-                header: {
-                    /** @description Token Bearer JWT de sesión */
-                    authorization?: string;
-                    /** @description UUID del usuario administrador autenticado */
-                    "x-user-id": string;
-                };
+                header?: never;
                 path: {
                     /** @description UUID del recurso logístico */
                     id: string;
@@ -3329,7 +3318,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description No autenticado / cabecera X-User-Id ausente */
+                /** @description No autenticado / token Bearer ausente o inválido */
                 401: {
                     headers: {
                         [name: string]: unknown;
@@ -4146,7 +4135,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description No cuenta con ninguno de los permisos requeridos: misiones:leer, misiones:terreno:verificar o reportes:crear */
+                /** @description No cuenta con ninguno de los permisos requeridos: misiones:leer, misiones:terreno:verificar, misiones:terreno:ejecutar o reportes:crear */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -4196,10 +4185,7 @@ export interface paths {
                     /** @description UUID opcional de la delegación territorial para filtrar contadores específicos */
                     delegacionId?: string;
                 };
-                header: {
-                    /** @description UUID del usuario autenticado (Encargado o Admin) */
-                    "x-user-id": string;
-                };
+                header?: never;
                 path?: never;
                 cookie?: never;
             };
@@ -4280,7 +4266,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description No autenticado / cabecera X-User-Id ausente */
+                /** @description No autenticado / token Bearer ausente o inválido */
                 401: {
                     headers: {
                         [name: string]: unknown;
@@ -4338,10 +4324,7 @@ export interface paths {
                     /** @description Búsqueda textual insensible a mayúsculas por código, nombre, tipo de riesgo o descripción */
                     busqueda?: string;
                 };
-                header: {
-                    /** @description UUID del usuario administrador autenticado */
-                    "x-user-id": string;
-                };
+                header?: never;
                 path?: never;
                 cookie?: never;
             };
@@ -4477,10 +4460,7 @@ export interface paths {
         post: {
             parameters: {
                 query?: never;
-                header: {
-                    /** @description UUID del usuario administrador autenticado */
-                    "x-user-id": string;
-                };
+                header?: never;
                 path?: never;
                 cookie?: never;
             };
@@ -4681,10 +4661,7 @@ export interface paths {
         get: {
             parameters: {
                 query?: never;
-                header: {
-                    /** @description UUID del usuario administrador autenticado */
-                    "x-user-id": string;
-                };
+                header?: never;
                 path: {
                     /** @description UUID del punto crítico */
                     id: string;
@@ -4833,10 +4810,7 @@ export interface paths {
         put: {
             parameters: {
                 query?: never;
-                header: {
-                    /** @description UUID del usuario administrador autenticado */
-                    "x-user-id": string;
-                };
+                header?: never;
                 path: {
                     /** @description UUID del punto crítico */
                     id: string;
@@ -5325,10 +5299,7 @@ export interface paths {
         post: {
             parameters: {
                 query?: never;
-                header: {
-                    /** @description UUID del usuario autenticado (Encargado o Administrador) */
-                    "x-user-id": string;
-                };
+                header?: never;
                 path?: never;
                 cookie?: never;
             };
@@ -5541,7 +5512,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description No autenticado / cabecera X-User-Id ausente o inválida */
+                /** @description No autenticado / token Bearer ausente o inválido */
                 401: {
                     headers: {
                         [name: string]: unknown;
@@ -10445,6 +10416,107 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/geolocalizacion/posiciones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Obtener posiciones GPS activas de unidades en terreno (HU-70)
+         * @description Retorna la lista de últimas posiciones GPS conocidas de todas las unidades operativas (patrullas y cuadrillas) vigentes en la caché de telemetría de Redis (TTL 300s). Requiere permiso 'misiones:leer' o perfil Administrador. Permite hidratar de forma instantánea el mapa interactivo del Centro de Mando en sgrai-web.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Filtrar posiciones activas por tipo de unidad (PATRULLA o CUADRILLA) */
+                    tipoUnidad?: "PATRULLA" | "CUADRILLA";
+                    /** @description Filtrar posición activa por UUID específico de unidad */
+                    unidadId?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Posiciones activas obtenidas exitosamente */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @example Posiciones activas obtenidas exitosamente. */
+                            message: string;
+                            data: {
+                                /**
+                                 * Format: uuid
+                                 * @description UUID de la unidad
+                                 */
+                                unidadId: string;
+                                /**
+                                 * @description Tipo de unidad
+                                 * @enum {string}
+                                 */
+                                tipoUnidad: "PATRULLA" | "CUADRILLA";
+                                /** @description Latitud actual */
+                                lat: number;
+                                /** @description Longitud actual */
+                                lng: number;
+                                /** @description Timestamp reportado por el dispositivo */
+                                timestamp: string;
+                                /** @description Rumbo en grados */
+                                rumbo?: number | null;
+                                /** @description Precisión en metros */
+                                precision?: number | null;
+                                /** @description Velocidad en m/s */
+                                velocidad?: number | null;
+                                /** @description Fecha y hora en que la API persistió la telemetría */
+                                recibidoEn: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Parámetros de consulta inválidos (tipoUnidad o unidadId) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No autenticado, token inválido/expirado o usuario inactivo */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Acceso denegado. Se requiere permiso 'misiones:leer' o perfil Administrador. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Error interno del servidor al consultar posiciones activas */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -14932,6 +15004,129 @@ export interface components {
             /** Format: uuid */
             misionPreviaId?: string | null;
         } | null;
+        /** @description Payload de coordenadas GPS emitido periódicamente por la PWA de terreno */
+        TelemetriaPosicionPayload: {
+            /**
+             * Format: uuid
+             * @description UUID de la patrulla verificadora o cuadrilla operativa en terreno
+             * @example f1000000-0000-4000-8000-000000000001
+             */
+            unidadId: string;
+            /**
+             * @description Tipo de unidad operativa
+             * @example PATRULLA
+             * @enum {string}
+             */
+            tipoUnidad: "PATRULLA" | "CUADRILLA";
+            /**
+             * @description Latitud en formato estándar WGS84
+             * @example -39.81422
+             */
+            lat: number;
+            /**
+             * @description Longitud en formato estándar WGS84
+             * @example -73.24589
+             */
+            lng: number;
+            /**
+             * @description Marca temporal del reporte GPS (ISO 8601 o epoch en milisegundos)
+             * @example 2026-11-24T15:00:00.000Z
+             */
+            timestamp: string | number;
+            /**
+             * @description Rumbo / orientación de desplazamiento en grados sexagesimales (0-360)
+             * @example 180.5
+             */
+            rumbo?: number | null;
+            /**
+             * @description Radio de precisión o exactitud satelital en metros (GeolocationCoordinates.accuracy)
+             * @example 10.5
+             */
+            precision?: number | null;
+            /**
+             * @description Velocidad de desplazamiento instantánea en metros por segundo (m/s)
+             * @example 5.2
+             */
+            velocidad?: number | null;
+        };
+        TelemetriaInactivaPayload: {
+            /** Format: uuid */
+            unidadId: string;
+            /** @enum {string} */
+            tipoUnidad: "PATRULLA" | "CUADRILLA";
+            motivo: string;
+            detenidoEn: string;
+        };
+        ListarPosicionesQuery: {
+            /**
+             * @description Filtrar posiciones activas por tipo de unidad (PATRULLA o CUADRILLA)
+             * @example PATRULLA
+             * @enum {string}
+             */
+            tipoUnidad?: "PATRULLA" | "CUADRILLA";
+            /**
+             * Format: uuid
+             * @description Filtrar posición activa por UUID específico de unidad
+             * @example f1000000-0000-4000-8000-000000000001
+             */
+            unidadId?: string;
+        };
+        PosicionUnidadActiva: {
+            /**
+             * Format: uuid
+             * @description UUID de la unidad
+             */
+            unidadId: string;
+            /**
+             * @description Tipo de unidad
+             * @enum {string}
+             */
+            tipoUnidad: "PATRULLA" | "CUADRILLA";
+            /** @description Latitud actual */
+            lat: number;
+            /** @description Longitud actual */
+            lng: number;
+            /** @description Timestamp reportado por el dispositivo */
+            timestamp: string;
+            /** @description Rumbo en grados */
+            rumbo?: number | null;
+            /** @description Precisión en metros */
+            precision?: number | null;
+            /** @description Velocidad en m/s */
+            velocidad?: number | null;
+            /** @description Fecha y hora en que la API persistió la telemetría */
+            recibidoEn: string;
+        };
+        PosicionesActivasResponse: {
+            /** @example Posiciones activas obtenidas exitosamente. */
+            message: string;
+            data: {
+                /**
+                 * Format: uuid
+                 * @description UUID de la unidad
+                 */
+                unidadId: string;
+                /**
+                 * @description Tipo de unidad
+                 * @enum {string}
+                 */
+                tipoUnidad: "PATRULLA" | "CUADRILLA";
+                /** @description Latitud actual */
+                lat: number;
+                /** @description Longitud actual */
+                lng: number;
+                /** @description Timestamp reportado por el dispositivo */
+                timestamp: string;
+                /** @description Rumbo en grados */
+                rumbo?: number | null;
+                /** @description Precisión en metros */
+                precision?: number | null;
+                /** @description Velocidad en m/s */
+                velocidad?: number | null;
+                /** @description Fecha y hora en que la API persistió la telemetría */
+                recibidoEn: string;
+            }[];
+        };
         TipoIncidenteCatalogoItem: {
             /**
              * Format: uuid

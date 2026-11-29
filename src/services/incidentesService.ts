@@ -281,7 +281,6 @@ export const incidentesService = {
       const { data, error, response } = await apiClient.GET('/api/incidentes/kpis', {
         params: {
           query: queryParams,
-          header: { 'x-user-id': userId },
         },
         headers: { 'x-user-id': userId },
       });

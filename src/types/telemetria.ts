@@ -1,27 +1,24 @@
 /**
  * Contratos tipados para telemetría GPS en tiempo real (HU-70).
- * Alineados 1:1 con sgrai-api OpenAPI 0.13.0 (GET /api/geolocalizacion/posiciones
- * y eventos Socket.io en sala 'mapa').
+ * Los contratos REST se derivan directamente del spec OpenAPI 0.13.0 generado
+ * en src/types/api-generated.d.ts (sin duplicar definiciones a mano).
  */
 
-export type TipoUnidadTelemetria = 'PATRULLA' | 'CUADRILLA';
+import type { paths } from '@/types/api-generated';
 
-export interface PosicionUnidadActivaDTO {
-  unidadId: string;
-  tipoUnidad: TipoUnidadTelemetria;
-  lat: number;
-  lng: number;
-  /** ISO 8601 de captura GPS en terreno */
-  timestamp: string;
-  /** Grados 0-360 (0° = Norte) para rotar el indicador */
-  rumbo?: number | null;
-  /** Radio de exactitud en metros (GeolocationCoordinates.accuracy) */
-  precision?: number | null;
-  /** Velocidad en m/s */
-  velocidad?: number | null;
-  /** ISO 8601 de persistencia en servidor (referencia TTL Redis 300 s) */
-  recibidoEn: string;
-}
+type PosicionesGetOp = paths['/api/geolocalizacion/posiciones']['get'];
+
+export type ObtenerPosicionesActivasQuery = NonNullable<
+  PosicionesGetOp['parameters']['query']
+>;
+
+export type ObtenerPosicionesActivasResponse =
+  PosicionesGetOp['responses'][200]['content']['application/json'];
+
+export type PosicionUnidadActivaDTO =
+  ObtenerPosicionesActivasResponse['data'][number];
+
+export type TipoUnidadTelemetria = PosicionUnidadActivaDTO['tipoUnidad'];
 
 export interface TelemetriaInactivaDTO {
   unidadId: string;
@@ -30,16 +27,6 @@ export interface TelemetriaInactivaDTO {
   motivo: string;
   /** ISO 8601 de detención */
   detenidoEn: string;
-}
-
-export interface ObtenerPosicionesActivasQuery {
-  tipoUnidad?: TipoUnidadTelemetria;
-  unidadId?: string;
-}
-
-export interface ObtenerPosicionesActivasResponse {
-  message: string;
-  data: PosicionUnidadActivaDTO[];
 }
 
 export interface JoinMapaAck {
@@ -80,4 +67,3 @@ export function construirClaveUnidadTelemetria(
 ): string {
   return `${tipoUnidad}:${unidadId}`;
 }
-

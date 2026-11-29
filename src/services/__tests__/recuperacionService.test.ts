@@ -108,9 +108,7 @@ describe('recuperacionService (HU-29)', () => {
     const resultado = await crearEventoRecuperacion(mockInput, DEFAULT_ENCARGADO_ID);
 
     expect(apiClient.POST).toHaveBeenCalledWith('/api/eventos-atp/recuperacion', {
-      params: {
-        header: { 'x-user-id': DEFAULT_ENCARGADO_ID },
-      },
+      headers: { 'x-user-id': DEFAULT_ENCARGADO_ID },
       body: mockInput,
     });
     expect(resultado).toEqual(mockResponseData);
