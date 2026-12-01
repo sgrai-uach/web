@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import React from 'react';
-import { render, screen, fireEvent, waitFor, within, act } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, act, within } from '@testing-library/react';
 import { IncidenteDetalleDrawer } from '../IncidenteDetalleDrawer';
 import * as incidentesService from '@/services/incidentesService';
 import * as misionesService from '@/services/misionesService';
@@ -932,7 +932,7 @@ describe('Componente IncidenteDetalleDrawer e integración HU-17', () => {
     const seccionUltimo = screen.getByTestId('incidente-ultimo-reporte-section');
     expect(seccionUltimo.textContent).toContain('Dictamen: Requiere Cuadrilla');
     expect(seccionUltimo.textContent).toContain('Requiere Ficha FIBE');
-    expect(seccionUltimo.textContent).toContain('Critico');
+    expect(seccionUltimo.textContent).toContain('Crítico');
     expect(seccionUltimo.textContent).toContain('6 personas (Modificado; antes: 4)');
     expect(screen.getByText('Despachar Cuadrilla')).toBeDefined();
   });
@@ -1033,7 +1033,7 @@ describe('Componente IncidenteDetalleDrawer e integración HU-17', () => {
     await waitFor(() => {
       const seccionUltimo = screen.getByTestId('incidente-ultimo-reporte-section');
       expect(seccionUltimo.textContent).toContain('Dictamen: Requiere Cuadrilla');
-      expect(seccionUltimo.textContent).toContain('Critico');
+      expect(seccionUltimo.textContent).toContain('Crítico');
     });
 
     // La misión histórica rechazada conserva su estado y no se sobrescribe a Completada
@@ -1359,13 +1359,19 @@ describe('Componente IncidenteDetalleDrawer e integración HU-17', () => {
     );
   });
 
-  it('BUG-H35-WEB-07: asegura conexión del socket y suscripción a sala:encargados en montaje aislado sin emitir salir al cerrar', async () => {
+  it('BUG-H35-WEB-07 y BUG-H68-WEB-04: asegura conexión del socket y suscripción vía roomManager sin expulsar sala:encargados mientras exista otro suscriptor', async () => {
     mockSocket.connected = false;
     vi.spyOn(incidentesService, 'obtenerDetalleIncidente').mockResolvedValueOnce({
       exito: true,
       datos: mockDetalleIncidente,
       mensaje: 'OK',
     });
+
+    const { suscribirSalasSocket } = await import('@/lib/socket/roomManager');
+    const liberarKanban = suscribirSalasSocket(mockSocket as never, [
+      { sala: 'encargado' },
+      { sala: 'sala:encargados' },
+    ]);
 
     const { unmount } = render(
       <IncidenteDetalleDrawer
@@ -1402,6 +1408,9 @@ describe('Componente IncidenteDetalleDrawer e integración HU-17', () => {
       expect.any(Function)
     );
     expect(mockSocket.emit).not.toHaveBeenCalledWith('salir', 'sala:encargados');
+
+    liberarKanban();
+    expect(mockSocket.emit).toHaveBeenCalledWith('salir', 'sala:encargados');
   });
 
   it('BUG-H38-WEB-05: no muestra etiqueta Reclasificado cuando reclasificacionTipologia es null y la glosa es solo de prioridad', async () => {
@@ -1543,6 +1552,158 @@ describe('Componente IncidenteDetalleDrawer e integración HU-17', () => {
       expect(spyDetalle).toHaveBeenCalledTimes(2);
       expect(screen.getByTestId('incidente-evidencias-section')).toBeDefined();
       expect(screen.getByText('foto_dano.webp')).toBeDefined();
+    });
+  });
+
+  it('HU-68: muestra banner de faenas finalizadas (espera H86), prioriza REPORTE_CUADRILLA con materiales/horas y oculta despacho de cuadrilla', async () => {
+    const mockIncidenteH68: IncidenteDetalle = {
+      ...mockDetalleIncidente,
+      estado: 'EN_ATENCION',
+      misiones: [
+        {
+          id: 'mis-verif-1',
+          codigo: 'MIS-2026-0040',
+          titulo: 'Verificación previa',
+          descripcion: null,
+          tipoMision: 'VERIFICACION',
+          estado: 'COMPLETADA',
+          prioridad: 'ALTA',
+          justificacionRechazo: null,
+          patrulla: { id: 'pat-1', nombre: 'Patrulla Norte', estado: 'DISPONIBLE' },
+          cuadrilla: null,
+          fechaInicio: '2026-11-18T10:00:00Z',
+          fechaCierre: '2026-11-18T11:00:00Z',
+          creadoEn: '2026-11-18T09:30:00Z',
+        },
+        {
+          id: 'mis-cuad-68',
+          codigo: 'MIS-2026-0068',
+          titulo: 'Despeje de calzada y contención',
+          descripcion: 'Mitigación por cuadrilla',
+          tipoMision: 'ATENCION_CUADRILLA',
+          estado: 'COMPLETADA',
+          prioridad: 'ALTA',
+          justificacionRechazo: null,
+          patrulla: null,
+          cuadrilla: { id: 'cuad-1', nombre: 'Cuadrilla Vías y Canales 1', estado: 'DISPONIBLE' },
+          fechaInicio: '2026-11-18T12:00:00Z',
+          fechaCierre: '2026-11-18T17:30:00Z',
+          creadoEn: '2026-11-18T11:30:00Z',
+        },
+      ],
+      reportesEvaluacionTerreno: [
+        {
+          id: 'rep-verif-previo',
+          misionId: 'mis-verif-1',
+          tipoReporte: 'VERIFICACION_CIERRE',
+          dictamen: 'REQUIERE_CUADRILLA',
+          versionReporte: 1,
+          esRectificacion: false,
+          etiquetaReporte: 'Informe de Verificación y Cierre',
+          prioridadSugerida: null,
+          prioridadAsignada: null,
+          justificacionPrioridad: null,
+          resumenTecnico: 'Requiere retiro de árbol y contención.',
+          accionesRealizadas: null,
+          danosEstimados: null,
+          observaciones: null,
+          personasAfectadas: 4,
+          requiereApoyoAdicional: false,
+          evaluacion: {},
+          evaluador: { id: 'u-p', nombre: 'Patrulla Norte' },
+          creadoEn: '2026-11-18T11:00:00Z',
+        },
+        {
+          id: 'rep-cuad-final',
+          misionId: 'mis-cuad-68',
+          tipoReporte: 'REPORTE_CUADRILLA',
+          estadoTerreno: 'CONTROLADO',
+          etiquetaReporte: 'Informe Técnico Final de Cuadrilla (Cierre de Misión)',
+          horasHombre: 5.5,
+          materialesConsumidos: [
+            { recursoId: 'rec-sacos', nombre: 'Sacos de arena', cantidad: 25, unidad: 'sacos' },
+          ],
+          versionReporte: 1,
+          esRectificacion: false,
+          prioridadSugerida: null,
+          prioridadAsignada: null,
+          justificacionPrioridad: null,
+          resumenTecnico: 'Se ejecutó despeje completo de calzada y contención perimetral.',
+          accionesRealizadas: null,
+          danosEstimados: 'Solera dañada en 4 metros',
+          observaciones: 'Sector queda habilitado al tránsito.',
+          personasAfectadas: 0,
+          requiereApoyoAdicional: false,
+          evaluacion: {},
+          evaluador: { id: 'u-del', nombre: 'Carlos Delegado' },
+          creadoEn: '2026-11-18T17:30:00Z',
+        },
+      ],
+    };
+
+    const spyDetalle = vi
+      .spyOn(incidentesService, 'obtenerDetalleIncidente')
+      .mockResolvedValueOnce({
+        exito: true,
+        datos: mockIncidenteH68,
+        mensaje: 'OK',
+      })
+      .mockResolvedValueOnce({
+        exito: true,
+        datos: mockIncidenteH68,
+        mensaje: 'OK',
+      });
+
+    render(
+      <IncidenteDetalleDrawer
+        incidenteId="i1000000-0000-4000-8000-000000000001"
+        incidenteCodigo="INC-2026-0042"
+        userId="user-test"
+        onCerrar={vi.fn()}
+      />
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('banner-faenas-cuadrilla-completadas')).toBeDefined();
+    });
+
+    const banner = screen.getByTestId('banner-faenas-cuadrilla-completadas');
+    expect(banner.textContent).toContain('Faenas de cuadrilla finalizadas — Cuadrilla liberada');
+    expect(banner.textContent).toContain('H86');
+    expect(screen.queryByText('Despachar Cuadrilla')).toBeNull();
+
+    const ultimoReporte = screen.getByTestId('incidente-ultimo-reporte-section');
+    expect(ultimoReporte.textContent).toContain('Informe Técnico Final de Cuadrilla (Cierre de Misión)');
+    expect(screen.getByTestId('ultimo-reporte-badge-estado-terreno').textContent).toContain(
+      'Terreno: Controlado'
+    );
+    expect(screen.getByTestId('ultimo-reporte-badge-horas-hombre').textContent).toContain(
+      '5,5 horas hombre'
+    );
+    expect(screen.getByTestId('ultimo-reporte-materiales-resumen').textContent).toContain(
+      'Sacos de arena: 25 sacos'
+    );
+    expect(ultimoReporte.textContent).toContain(
+      'Se ejecutó despeje completo de calzada y contención perimetral.'
+    );
+
+    // Recarga ante adjunto:creado vinculado únicamente por reporteTerrenoId (HU-43 + HU-68)
+    const adjuntoHandler = socketListeners['adjunto:creado']?.[0];
+    act(() => {
+      adjuntoHandler?.({
+        id: 'adj-cuad-tardio',
+        nombreArchivo: 'cierre_cuadrilla.jpg',
+        url: '/uploads/evidencia/cierre_cuadrilla.jpg',
+        tipoMime: 'image/jpeg',
+        tamanoBytes: 98000,
+        incidenteId: null,
+        reporteTerrenoId: 'rep-cuad-final',
+        creadoEn: '2026-11-18T17:35:00Z',
+      });
+    });
+
+    await waitFor(() => {
+      expect(spyDetalle).toHaveBeenCalledTimes(2);
     });
   });
 
@@ -1928,5 +2089,69 @@ describe('Componente IncidenteDetalleDrawer e integración HU-17', () => {
 
     expect(screen.getByText('INC-2026-0099')).toBeDefined();
     expect(screen.queryByText('INC-2026-0042')).toBeNull();
+  });
+
+  it('BUG-H68-WEB-03: mision:actualizada dispara recarga silenciosa debounced sin desmontar el cuerpo del drawer', async () => {
+    let resolverRefetch!: (val: {
+      exito: true;
+      datos: incidentesService.IncidenteDetalle;
+      mensaje: string;
+    }) => void;
+    const promesaRefetch = new Promise<{
+      exito: true;
+      datos: incidentesService.IncidenteDetalle;
+      mensaje: string;
+    }>((resolve) => {
+      resolverRefetch = resolve;
+    });
+
+    const spyDetalle = vi
+      .spyOn(incidentesService, 'obtenerDetalleIncidente')
+      .mockResolvedValueOnce({
+        exito: true,
+        datos: mockDetalleIncidente,
+        mensaje: 'OK',
+      })
+      .mockImplementationOnce(() => promesaRefetch);
+
+    render(
+      <IncidenteDetalleDrawer
+        incidenteId={mockDetalleIncidente.id}
+        userId="user-test"
+        onCerrar={vi.fn()}
+      />
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('INC-2026-0042')).toBeDefined();
+    });
+
+    act(() => {
+      const handler = socketListeners['mision:actualizada']?.[0];
+      handler?.({
+        evento: 'mision:actualizada',
+        datos: {
+          misionId: 'm1000000-0000-4000-8000-000000000001',
+          incidenteId: mockDetalleIncidente.id,
+          estado: 'COMPLETADA',
+        },
+      });
+    });
+
+    await waitFor(() => {
+      expect(spyDetalle).toHaveBeenCalledTimes(2);
+    });
+
+    // El contenido del drawer permanece montado mientras el refetch silencioso está en vuelo
+    expect(screen.getByText('INC-2026-0042')).toBeDefined();
+
+    await act(async () => {
+      resolverRefetch({
+        exito: true,
+        datos: mockDetalleIncidente,
+        mensaje: 'OK',
+      });
+      await Promise.resolve();
+    });
   });
 });
