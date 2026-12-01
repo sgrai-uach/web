@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
-import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Breadcrumbs } from '@/components/common/Breadcrumbs';
 import PageTitleCard from '@/components/common/PageTitleCard';
@@ -9,8 +8,11 @@ import CommonAccesoDenegadoState from '@/components/common/AccesoDenegadoState';
 import Button from '@/components/ui/Button';
 import InlineNotice from '@/components/ui/InlineNotice';
 import Select from '@/components/ui/Select';
+import Input from '@/components/ui/Input';
 import { useSimulatedSession } from '@/context/SimulatedSessionContext';
 import { DEFAULT_ADMIN_USER_ID } from '@/lib/api/client';
+import { usePuedeVincularEventoAtp } from '@/hooks/usePuedeVincularEventoAtp';
+import { usePuedeCrearEventoAtp } from '@/hooks/usePuedeCrearEventoAtp';
 import { listarEventosAtp } from '@/services/eventosAtpService';
 import type {
   EstadoEventoAtp,
@@ -26,7 +28,9 @@ import {
 
 export default function EventosAtpPage() {
   const pathname = usePathname() || '';
-  const { usuarioActivo, hasPermission } = useSimulatedSession();
+  const { usuarioActivo } = useSimulatedSession();
+  const puedeVincular = usePuedeVincularEventoAtp();
+  const puedeCrear = usePuedeCrearEventoAtp();
   const panelPath = pathname.startsWith('/gestion')
     ? '/gestion/admin'
     : '/admin';
@@ -35,11 +39,11 @@ export default function EventosAtpPage() {
     : '/admin/eventos-atp';
 
   const puedeVer =
+    puedeVincular ||
+    puedeCrear ||
     usuarioActivo.rol === 'Administrador' ||
     Boolean(usuarioActivo.esAdmin) ||
-    usuarioActivo.id === DEFAULT_ADMIN_USER_ID ||
-    hasPermission('eventos_atp:vincular') ||
-    hasPermission('eventos_atp:crear');
+    usuarioActivo.id === DEFAULT_ADMIN_USER_ID;
 
   const [eventos, setEventos] = useState<EventoAtpResumen[]>([]);
   const [cargando, setCargando] = useState(true);
@@ -74,10 +78,14 @@ export default function EventosAtpPage() {
   }, [pagina, estado, busqueda]);
 
   useEffect(() => {
+    if (!puedeVer) {
+      queueMicrotask(() => setCargando(false));
+      return;
+    }
     queueMicrotask(() => {
       void cargar();
     });
-  }, [cargar]);
+  }, [cargar, puedeVer]);
 
   if (!puedeVer) {
     return (
@@ -135,14 +143,9 @@ export default function EventosAtpPage() {
         />
 
         <div style={{ minWidth: '280px', flex: 1 }}>
-          <label
-            htmlFor="busqueda-eventos-atp"
-            style={{ display: 'block', fontSize: '13px', fontWeight: 600, marginBottom: '6px' }}
-          >
-            Búsqueda
-          </label>
-          <input
+          <Input
             id="busqueda-eventos-atp"
+            label="Búsqueda"
             type="search"
             value={busqueda}
             onChange={(event) => {
@@ -150,13 +153,14 @@ export default function EventosAtpPage() {
               setBusqueda(event.target.value);
             }}
             placeholder="Código o nombre del evento..."
-            style={{ width: '100%', height: '38px', padding: '0 12px', boxSizing: 'border-box' }}
           />
         </div>
 
-        <Button href={`${basePath}/nuevo`} variant="primary">
-          + Nuevo Evento ATP
-        </Button>
+        {puedeCrear && (
+          <Button href={`${basePath}/nuevo`} variant="primary">
+            + Nuevo Evento ATP
+          </Button>
+        )}
       </div>
 
       {error && <InlineNotice variant="error">{error}</InlineNotice>}
@@ -191,7 +195,9 @@ export default function EventosAtpPage() {
                   <td style={{ padding: '10px 12px' }}>{ESTADO_EVENTO_ATP_LABEL[evento.estado]}</td>
                   <td style={{ padding: '10px 12px' }}>{evento.totalVinculados}</td>
                   <td style={{ padding: '10px 12px' }}>
-                    <Link href={`${basePath}/${evento.id}`}>Ver detalle</Link>
+                    <Button href={`${basePath}/${evento.id}`} variant="ghost" size="sm">
+                      Ver detalle
+                    </Button>
                   </td>
                 </tr>
               ))}

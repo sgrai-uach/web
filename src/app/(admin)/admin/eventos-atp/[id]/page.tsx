@@ -1,14 +1,17 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import Link from 'next/link';
 import { useParams, usePathname } from 'next/navigation';
 import { Breadcrumbs } from '@/components/common/Breadcrumbs';
 import PageTitleCard from '@/components/common/PageTitleCard';
 import Button from '@/components/ui/Button';
+import Heading from '@/components/ui/Heading';
 import InlineNotice from '@/components/ui/InlineNotice';
+import { useToast } from '@/components/ui/Toast';
 import { useSimulatedSession } from '@/context/SimulatedSessionContext';
 import { DEFAULT_ADMIN_USER_ID } from '@/lib/api/client';
+import { usePuedeVincularEventoAtp } from '@/hooks/usePuedeVincularEventoAtp';
+import { usePuedeCrearEventoAtp } from '@/hooks/usePuedeCrearEventoAtp';
 import {
   desvincularEntidadesEventoAtp,
   obtenerEventoAtp,
@@ -65,17 +68,20 @@ export default function DetalleEventoAtpPage() {
   const params = useParams<{ id: string }>();
   const eventoAtpId = params?.id;
   const pathname = usePathname() || '';
-  const { usuarioActivo, hasPermission } = useSimulatedSession();
+  const { usuarioActivo } = useSimulatedSession();
+  const puedeVincular = usePuedeVincularEventoAtp();
+  const puedeCrear = usePuedeCrearEventoAtp();
+  const toast = useToast();
   const basePath = pathname.startsWith('/gestion')
     ? '/gestion/admin/eventos-atp'
     : '/admin/eventos-atp';
 
   const puedeVer =
+    puedeVincular ||
+    puedeCrear ||
     usuarioActivo.rol === 'Administrador' ||
     Boolean(usuarioActivo.esAdmin) ||
-    usuarioActivo.id === DEFAULT_ADMIN_USER_ID ||
-    hasPermission('eventos_atp:vincular') ||
-    hasPermission('eventos_atp:crear');
+    usuarioActivo.id === DEFAULT_ADMIN_USER_ID;
 
   const [detalle, setDetalle] = useState<EventoAtpDetalleCompleto | null>(null);
   const [candidatos, setCandidatos] = useState<Record<string, Candidato[]>>({});
@@ -86,7 +92,7 @@ export default function DetalleEventoAtpPage() {
   const [mensaje, setMensaje] = useState<string | null>(null);
 
   const cargar = useCallback(async () => {
-    if (!eventoAtpId) return;
+    if (!eventoAtpId || !puedeVer) return;
 
     setCargando(true);
     setError(null);
@@ -137,13 +143,17 @@ export default function DetalleEventoAtpPage() {
     });
 
     setCargando(false);
-  }, [eventoAtpId, usuarioActivo.id]);
+  }, [eventoAtpId, usuarioActivo.id, puedeVer]);
 
   useEffect(() => {
+    if (!puedeVer) {
+      queueMicrotask(() => setCargando(false));
+      return;
+    }
     queueMicrotask(() => {
       void cargar();
     });
-  }, [cargar]);
+  }, [cargar, puedeVer]);
 
   const toggleSeleccion = (clave: string, id: string) => {
     setSeleccion((prev) => {
@@ -184,13 +194,15 @@ export default function DetalleEventoAtpPage() {
 
     try {
       const resultado = await vincularEntidadesEventoAtp(eventoAtpId, construirInput());
-      setMensaje(
-        `Se vincularon entidades correctamente. Reasignadas: ${resultado.reasignadas.length}. No encontradas: ${resultado.noEncontradas.length}.`
-      );
+      const mensaje = `Se vincularon entidades correctamente. Reasignadas: ${resultado.reasignadas.length}. No encontradas: ${resultado.noEncontradas.length}.`;
+      setMensaje(mensaje);
+      toast.showSuccess(mensaje);
       setSeleccion({});
       await cargar();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'No fue posible vincular las entidades.');
+      const mensaje = err instanceof Error ? err.message : 'No fue posible vincular las entidades.';
+      setError(mensaje);
+      toast.showError(mensaje);
     } finally {
       setProcesando(false);
     }
@@ -204,13 +216,15 @@ export default function DetalleEventoAtpPage() {
 
     try {
       const resultado = await desvincularEntidadesEventoAtp(eventoAtpId, construirInput());
-      setMensaje(
-        `Se desvincularon entidades correctamente. No desvinculadas: ${resultado.noDesvinculadas.length}.`
-      );
+      const mensaje = `Se desvincularon entidades correctamente. No desvinculadas: ${resultado.noDesvinculadas.length}.`;
+      setMensaje(mensaje);
+      toast.showSuccess(mensaje);
       setSeleccion({});
       await cargar();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'No fue posible desvincular las entidades.');
+      const mensaje = err instanceof Error ? err.message : 'No fue posible desvincular las entidades.';
+      setError(mensaje);
+      toast.showError(mensaje);
     } finally {
       setProcesando(false);
     }
@@ -247,6 +261,12 @@ export default function DetalleEventoAtpPage() {
 
       {error && <InlineNotice variant="error">{error}</InlineNotice>}
       {mensaje && <InlineNotice variant="success">{mensaje}</InlineNotice>}
+      {detalle && detalle.estado !== 'ACTIVO' && (
+        <InlineNotice variant="warning">
+          El Evento ATP está {detalle.estado} y no admite nuevas vinculaciones. Solo es
+          posible desvincular entidades existentes.
+        </InlineNotice>
+      )}
 
       {cargando ? (
         <p>Cargando detalle del Evento ATP...</p>
@@ -256,7 +276,11 @@ export default function DetalleEventoAtpPage() {
             <Button
               variant="primary"
               onClick={handleVincular}
-              disabled={totalSeleccionados === 0 || procesando}
+              disabled={
+                totalSeleccionados === 0 ||
+                procesando ||
+                detalle?.estado !== 'ACTIVO'
+              }
             >
               Vincular seleccionados ({totalSeleccionados})
             </Button>
@@ -285,9 +309,9 @@ export default function DetalleEventoAtpPage() {
                   backgroundColor: '#FFFFFF',
                 }}
               >
-                <h2 style={{ margin: '0 0 12px', fontSize: '16px' }}>
+                <Heading as="h2" variant="h4" color="teal" noMargin>
                   {grupo.titulo} ({vinculadas.length} vinculadas)
-                </h2>
+                </Heading>
 
                 {vinculadas.length === 0 && disponibles.length === 0 ? (
                   <p style={{ margin: 0, fontSize: '13px', color: '#5F676E' }}>
@@ -332,7 +356,9 @@ export default function DetalleEventoAtpPage() {
         </>
       )}
 
-      <Link href={basePath}>← Volver al listado de Eventos ATP</Link>
+      <Button href={basePath} variant="ghost" size="sm">
+        ← Volver al listado de Eventos ATP
+      </Button>
     </div>
   );
 }
