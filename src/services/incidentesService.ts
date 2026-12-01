@@ -10,7 +10,11 @@ import type {
   DelegacionOpcion,
 } from '@/types/incidentesKpis';
 import { DELEGACIONES_VALDIVIA_DEFAULT } from '@/types/incidentesKpis';
-import type { AdjuntoEvidencia, DictamenAtencionTerreno } from '@/types/misiones';
+import type {
+  AdjuntoEvidencia,
+  DictamenAtencionTerreno,
+  MaterialConsumidoDetalle,
+} from '@/types/misiones';
 
 export const DEFAULT_ENCARGADO_ID = '00000000-0000-4000-8000-000000000003';
 
@@ -33,25 +37,31 @@ export type MisionDetalle = IncidenteDetalleResponse['data']['misiones'][number]
 export type EstadoTrazabilidadNotificacion = NonNullable<
   MisionDetalle['trazabilidadNotificacion']
 >;
-export type ReporteEvaluacionTerreno = NonNullable<
-  IncidenteDetalleResponse['data']['reportesEvaluacionTerreno']
->[number] & {
+export type ReporteEvaluacionTerreno = Omit<
+  NonNullable<IncidenteDetalleResponse['data']['reportesEvaluacionTerreno']>[number],
+  'materialesConsumidos'
+> & {
   personasAfectadasPrevias?: number | null;
   personasAfectadasModificadas?: boolean;
+  resumenFaenas?: string | null;
+  detallesAdicionales?: string | null;
+  materialesConsumidos?: MaterialConsumidoDetalle[] | null;
 };
 export type EvaluacionTerrenoDetalle = ReporteEvaluacionTerreno['evaluacion'];
 export type ReclasificacionTipologiaResumen = NonNullable<
   IncidenteDetalleResponse['data']['reclasificacionTipologia']
 >;
-export type UltimoReporteIncidenteResumen = NonNullable<
-  IncidenteDetalleResponse['data']['ultimoReporte']
+export type UltimoReporteIncidenteResumen = Omit<
+  NonNullable<IncidenteDetalleResponse['data']['ultimoReporte']>,
+  'materialesConsumidos'
 > & {
-  estadoTerreno?: string | null;
   requiereAsistenciaSocial?: boolean;
+  materialesConsumidos?: MaterialConsumidoDetalle[] | null;
   personasAfectadas?: number | null;
   personasAfectadasPrevias?: number | null;
   personasAfectadasModificadas?: boolean;
 };
+
 export type IncidenteDetalle = Omit<
   IncidenteDetalleResponse['data'],
   'reportesEvaluacionTerreno' | 'ultimoReporte'
@@ -112,8 +122,8 @@ export const incidentesService = {
     query: ListarIncidentesQuery = {},
     userId: string = DEFAULT_ENCARGADO_ID
   ): Promise<ResultadoListadoIncidentes> {
-  // El API ahora autentica con Authorization Bearer (JWT): el identificador de usuario
-  // se conserva por compatibilidad de firma y ya no se envía como cabecera x-user-id.
+    // El API ahora autentica con Authorization Bearer (JWT): el identificador de usuario
+    // se conserva por compatibilidad de firma y ya no se envía como cabecera x-user-id.
     void userId;
     try {
       const { data, error, response } = await apiClient.GET('/api/incidentes', {
@@ -155,13 +165,13 @@ export const incidentesService = {
         const metaRaw = (data as unknown as { meta?: { total: number; page: number; limit: number; totalPages: number; hasNext: boolean; hasPrev: boolean } }).meta;
         const paginacionEstandar = metaRaw
           ? {
-              total: metaRaw.total,
-              pagina: metaRaw.page,
-              limite: metaRaw.limit,
-              totalPaginas: metaRaw.totalPages,
-              tieneSiguiente: metaRaw.hasNext,
-              tieneAnterior: metaRaw.hasPrev,
-            }
+            total: metaRaw.total,
+            pagina: metaRaw.page,
+            limite: metaRaw.limit,
+            totalPaginas: metaRaw.totalPages,
+            tieneSiguiente: metaRaw.hasNext,
+            tieneAnterior: metaRaw.hasPrev,
+          }
           : data.paginacion;
 
         return {
@@ -195,8 +205,8 @@ export const incidentesService = {
     id: string,
     userId: string = DEFAULT_ENCARGADO_ID
   ): Promise<ResultadoDetalleIncidente> {
-  // El API ahora autentica con Authorization Bearer (JWT): el identificador de usuario
-  // se conserva por compatibilidad de firma y ya no se envía como cabecera x-user-id.
+    // El API ahora autentica con Authorization Bearer (JWT): el identificador de usuario
+    // se conserva por compatibilidad de firma y ya no se envía como cabecera x-user-id.
     void userId;
     if (!id || !id.trim()) {
       return {

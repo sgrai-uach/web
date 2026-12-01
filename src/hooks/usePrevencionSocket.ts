@@ -1,12 +1,8 @@
 'use client';
 
 import { useEffect, useState, useRef } from 'react';
-import {
-  emitJoinSocketRooms,
-  getSocket,
-  releaseSocketRooms,
-  retainSocketRooms,
-} from '@/lib/socket/client';
+import { getSocket } from '@/lib/socket/client';
+import { suscribirSalasSocket } from '@/lib/socket/roomManager';
 import type { EventoPrevencionDTO } from '@/types/evento-prevencion';
 
 const SALAS_PREVENCION = ['encargado', 'sala:encargados', 'mapa'] as const;
@@ -77,23 +73,19 @@ export function usePrevencionSocket({
       socket.connect();
     }
 
-    retainSocketRooms(SALAS_PREVENCION);
-
-    const unirseSalas = (actualizarEstadoSincrono: boolean) => {
-      if (actualizarEstadoSincrono) {
-        setConectado(true);
-      } else {
-        queueMicrotask(() => {
-          if (activo) {
-            setConectado(true);
-          }
-        });
-      }
-      emitJoinSocketRooms(socket, SALAS_PREVENCION);
-    };
+    const desuscribirSalas = suscribirSalasSocket(
+      socket,
+      SALAS_PREVENCION.map((sala) => ({
+        sala,
+        eventosJoin: ['unirse', 'join'],
+        eventosLeave: ['salir', 'leave'],
+      }))
+    );
 
     const onConnect = () => {
-      unirseSalas(true);
+      if (activo) {
+        setConectado(true);
+      }
     };
 
     const onDisconnect = () => {
@@ -101,7 +93,11 @@ export function usePrevencionSocket({
     };
 
     if (yaConectadoAlMontar) {
-      unirseSalas(false);
+      queueMicrotask(() => {
+        if (activo) {
+          setConectado(true);
+        }
+      });
     }
 
     const handlePrevencionCreada = (payload: EventoPrevencionDTO | { data: EventoPrevencionDTO }) => {
@@ -184,7 +180,7 @@ export function usePrevencionSocket({
       socket.off('prevencion:actualizada', handlePrevencionActualizada);
       socket.off('recurso:actualizado', handleRecursoActualizado);
       socket.off('patrulla:actualizada', handlePatrullaActualizada);
-      releaseSocketRooms(socket, SALAS_PREVENCION);
+      desuscribirSalas();
     };
   }, [enabled, eventoId]);
 

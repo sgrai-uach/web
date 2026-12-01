@@ -114,7 +114,13 @@ export const IncidentesKpiCards: React.FC<IncidentesKpiCardsProps> = ({
   onSelectEstado,
   conectado,
 }) => {
-  const estaCargando = cargando;
+  const isMounted = React.useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false
+  );
+
+  const estaCargando = isMounted && cargando;
 
   const contadores = kpis?.contadores || {
     reportado: 0,

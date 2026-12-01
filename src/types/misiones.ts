@@ -103,14 +103,49 @@ export interface EvaluacionTerrenoMisionDetalle {
   [key: string]: unknown;
 }
 
-export type TipoReporteTerreno = 'EVALUACION_PRIORIDAD' | 'VERIFICACION_CIERRE' | string;
+export type TipoReporteTerreno =
+  | 'EVALUACION_PRIORIDAD'
+  | 'VERIFICACION_CIERRE'
+  | 'REPORTE_CUADRILLA'
+  | string;
 
 export type DictamenAtencionTerreno = 'REQUIERE_CUADRILLA' | 'NO_ABORDABLE';
 
-export type ReporteTerrenoDetalle = Omit<ReporteTerrenoOpenApi, 'detallesEvaluacion'> & {
+export type EstadoTerrenoCierreCuadrilla =
+  | 'CONTROLADO'
+  | 'ESTABLE'
+  | 'FINALIZADO'
+  | 'REQUIERE_SEGUIMIENTO'
+  | 'CRITICO'
+  | 'INACCESIBLE'
+  | string;
+
+export interface MaterialConsumidoDetalle {
+  recursoId: string;
+  nombre?: string | null;
+  cantidad: number;
+  unidad?: string | null;
+  observacion?: string | null;
+}
+
+export interface MisionEvaluacionesResumen {
+  tipologiaEvaluada?: boolean;
+  prioridadEvaluada?: boolean;
+  verificacionCerrada?: boolean;
+  reporteCuadrillaEnviado?: boolean;
+  reporteCuadrillaEnviadoEn?: string | null;
+  [key: string]: unknown;
+}
+
+export type ReporteTerrenoDetalle = Omit<
+  ReporteTerrenoOpenApi,
+  'detallesEvaluacion' | 'materialesConsumidos'
+> & {
   personasAfectadasPrevias?: number | null;
   personasAfectadasModificadas?: boolean;
   detallesEvaluacion?: EvaluacionTerrenoMisionDetalle;
+  resumenFaenas?: string | null;
+  materialesConsumidos?: MaterialConsumidoDetalle[] | null;
 };
 
 export type MisionBitacoraHito = MisionDetalleDataOpenApi['bitacoraTiempos'][number] & {
@@ -167,13 +202,14 @@ export interface ListarMisionesResponse {
 
 export type MisionDetalleCompleto = Omit<
   MisionDetalleDataOpenApi,
-  'incidente' | 'bitacoraTiempos' | 'reportesTerreno' | 'cuadrilla' | 'patrulla'
+  'incidente' | 'bitacoraTiempos' | 'reportesTerreno' | 'cuadrilla' | 'patrulla' | 'evaluaciones'
 > & {
   incidente: IncidenteMisionResumen | null;
   bitacoraTiempos: MisionBitacoraHito[];
   reportesTerreno: ReporteTerrenoDetalle[];
   cuadrilla: CuadrillaMisionDetalle | null;
   patrulla: PatrullaMisionDetalle | null;
+  evaluaciones?: MisionEvaluacionesResumen | null;
 };
 
 export type MisionDetalleResponse = Omit<MisionDetalle200, 'data'> & {

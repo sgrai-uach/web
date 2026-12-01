@@ -23,18 +23,25 @@ import type {
 } from '@/types/recuperacion';
 import {
   MisionRechazadaPayload,
+  MisionActualizadaPayload,
   CuadrillaActualizadaPayload,
+  RecursoActualizadoPayload,
   IncidenteActualizadoPayload,
   IncidenteCreadoPayload,
 } from '@/hooks/useEncargadoKanbanSocket';
 import {
   esJustificacionSinCambios,
+  esReporteCierreCuadrilla,
   esReporteVerificacionCierre,
+  formatearCantidadMaterial,
   formatearDictamenTerreno,
+  formatearEstadoTerreno,
+  formatearHorasHombre,
   formatearPrioridad,
   formatearCompromisoVivienda,
   formatearEstado,
   fueTipologiaModificada,
+  normalizarMaterialesConsumidos,
 } from '@/lib/utils/estadoUtils';
 import { KanbanHeader } from './KanbanHeader';
 import { KanbanFiltros } from './KanbanFiltros';
@@ -81,7 +88,7 @@ const TITULOS_COLUMNAS = {
 } as const;
 
 export const KanbanBoard: React.FC = () => {
-  const { showInfo, showWarning } = useToast();
+  const { showInfo, showWarning, showSuccess } = useToast();
   const searchParams = useSearchParams();
   const pathname = usePathname();
   const vistaParam = searchParams?.get('vista');
@@ -213,6 +220,120 @@ export const KanbanBoard: React.FC = () => {
 
   const ultimosToastsReporteRef = React.useRef<Map<string, number>>(new Map());
 
+  const cargarCuadrillas = useCallback(() => {
+    const ahora = Date.now();
+    if (ahora - ultimaCargaCuadrillasRef.current < 300) {
+      return () => {};
+    }
+    ultimaCargaCuadrillasRef.current = ahora;
+
+    let isMounted = true;
+    cuadrillasService
+      .obtenerCuadrillas({ pagina: 1, limite: 100 })
+      .then((res) => {
+        if (isMounted && res.cuadrillas) {
+          setCuadrillasOperativas(res.cuadrillas);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  const mostrarToastCierreCuadrilla = React.useCallback(
+    (params: {
+      incidenteId: string;
+      codigo?: string | null;
+      prioridad?: IncidenteResumen['prioridad'];
+      reporte?: IncidenteActualizadoPayload['datos']['reporteTerreno'];
+      misionId?: string;
+    }) => {
+      const { incidenteId, codigo, prioridad, reporte, misionId } = params;
+      const repId = reporte?.id || misionId || '1';
+      const ahora = Date.now();
+      const claveDedup = `cierre-cuadrilla:${incidenteId}:${repId}`;
+      const ultimaVez = ultimosToastsReporteRef.current.get(claveDedup);
+      if (ultimaVez && ahora - ultimaVez < 4000) {
+        return;
+      }
+      ultimosToastsReporteRef.current.set(claveDedup, ahora);
+
+      const materiales = normalizarMaterialesConsumidos(reporte?.materialesConsumidos);
+      const resumenMateriales =
+        materiales.length > 0
+          ? materiales
+              .slice(0, 2)
+              .map(
+                (m) =>
+                  `${m.nombre || 'Insumo'} (${formatearCantidadMaterial(m.cantidad, m.unidad)})`
+              )
+              .join(', ') +
+            (materiales.length > 2 ? ` y ${materiales.length - 2} más` : '')
+          : 'Sin consumo de insumos';
+
+      const estadoTerrenoNorm = (reporte?.estadoTerreno || '').trim().toUpperCase();
+      const requiereAlerta =
+        estadoTerrenoNorm === 'CRITICO' ||
+        estadoTerrenoNorm === 'INACCESIBLE' ||
+        estadoTerrenoNorm === 'REQUIERE_SEGUIMIENTO' ||
+        Boolean(reporte?.requiereApoyoAdicional) ||
+        prioridad === 'CRITICA';
+
+      const detallesCuadrilla: Array<{ label: string; value: string }> = [
+        {
+          label: 'Estado final del terreno',
+          value: formatearEstadoTerreno(reporte?.estadoTerreno),
+        },
+      ];
+      if (typeof reporte?.horasHombre === 'number') {
+        detallesCuadrilla.push({
+          label: 'Horas hombre',
+          value: formatearHorasHombre(reporte.horasHombre),
+        });
+      }
+      detallesCuadrilla.push({
+        label: 'Materiales consumidos',
+        value: resumenMateriales,
+      });
+      if (reporte?.requiereApoyoAdicional) {
+        detallesCuadrilla.push({
+          label: 'Apoyo adicional',
+          value: 'Solicitado en terreno',
+        });
+      }
+
+      const toastCuadrillaOptions = {
+        icon: 'cuadrilla' as const,
+        codeBadge: codigo || undefined,
+        priorityBadge: prioridad,
+        dedupKey: claveDedup,
+        details: detallesCuadrilla,
+        action: {
+          label: 'Ver incidente',
+          onClick: () => setIncidenteSeleccionadoIdRef.current?.(incidenteId),
+        },
+      };
+
+      const mensajeCuadrilla = `La cuadrilla completó la misión en ${codigo || 'el incidente'}. La unidad volvió a estado Disponible; el incidente permanece En Atención para evaluación final.`;
+
+      if (requiereAlerta) {
+        showWarning(
+          mensajeCuadrilla,
+          'Cierre de Cuadrilla — Atención Requerida',
+          toastCuadrillaOptions
+        );
+      } else {
+        showSuccess(
+          mensajeCuadrilla,
+          'Informe Final de Cuadrilla Recibido',
+          toastCuadrillaOptions
+        );
+      }
+    },
+    [showWarning, showSuccess]
+  );
+
   const handleReporteTerrenoRecibido = React.useCallback(
     (payload: IncidenteActualizadoPayload) => {
       const rep = payload.datos.reporteTerreno;
@@ -225,6 +346,21 @@ export const KanbanBoard: React.FC = () => {
         return;
       }
       ultimosToastsReporteRef.current.set(claveDedup, ahora);
+
+      const esCierreCuadrilla = esReporteCierreCuadrilla(rep);
+      if (esCierreCuadrilla) {
+        mostrarToastCierreCuadrilla({
+          incidenteId: payload.datos.id,
+          codigo: payload.datos.codigo,
+          prioridad: payload.datos.prioridad,
+          reporte: rep,
+          misionId: rep.misionId,
+        });
+
+        refrescarKpisRef.current?.(false);
+        cargarCuadrillas();
+        return;
+      }
 
       const numVersion = Number(rep.versionReporte || 1);
       const esRect = Boolean(rep.esRectificacion || numVersion > 1);
@@ -358,6 +494,7 @@ export const KanbanBoard: React.FC = () => {
         icon: 'reporte' as const,
         codeBadge: payload.datos.codigo,
         priorityBadge: payload.datos.prioridad,
+        dedupKey: `reporte-terreno:${payload.datos.id}:${rep.id || numVersion}`,
         details: detallesToast,
         action: {
           label: 'Ver incidente',
@@ -373,7 +510,7 @@ export const KanbanBoard: React.FC = () => {
 
       refrescarKpisRef.current?.(false);
     },
-    [showInfo, showWarning]
+    [cargarCuadrillas, mostrarToastCierreCuadrilla, showInfo, showWarning]
   );
 
   const ultimosToastsIncidenteRef = React.useRef<Map<string, number>>(new Map());
@@ -506,27 +643,6 @@ export const KanbanBoard: React.FC = () => {
     [showInfo, showWarning, esToastIncidenteDuplicado]
   );
 
-  const cargarCuadrillas = useCallback(() => {
-    const ahora = Date.now();
-    if (ahora - ultimaCargaCuadrillasRef.current < 300) {
-      return () => {};
-    }
-    ultimaCargaCuadrillasRef.current = ahora;
-
-    let isMounted = true;
-    cuadrillasService
-      .obtenerCuadrillas({ pagina: 1, limite: 100 })
-      .then((res) => {
-        if (isMounted && res.cuadrillas) {
-          setCuadrillasOperativas(res.cuadrillas);
-        }
-      })
-      .catch(() => { });
-    return () => {
-      isMounted = false;
-    };
-  }, []);
-
   const cargarEventosPrevencion = useCallback(() => {
     let isMounted = true;
     listarEventosPrevencion({ page: 1, limit: 100 })
@@ -540,7 +656,6 @@ export const KanbanBoard: React.FC = () => {
       isMounted = false;
     };
   }, []);
-
   const cargarPatrullas = useCallback((usuarioId?: string) => {
     const ahora = Date.now();
     if (ahora - ultimaCargaPatrullasRef.current < 300) {
@@ -610,19 +725,29 @@ export const KanbanBoard: React.FC = () => {
         esCuadrilla ? 'Misión Rechazada por Cuadrilla' : 'Misión Rechazada por Patrulla',
         {
           icon: 'rechazo',
-          codeBadge: payload.codigo,
+          codeBadge: payload.incidenteCodigo || payload.codigo,
+          dedupKey: `mision-rechazada:${payload.misionId || payload.codigo}`,
           details: [
+            {
+              label: esCuadrilla ? 'Cuadrilla' : 'Patrulla',
+              value:
+                (esCuadrilla ? payload.cuadrillaNombre : payload.patrullaNombre) ||
+                unidadTexto,
+            },
+            { label: 'Misión', value: payload.codigo },
             { label: 'Motivo de rechazo', value: motivoTexto },
             ...(payload.incidenteCodigo
               ? [{ label: 'Incidente', value: payload.incidenteCodigo }]
               : []),
           ],
-          action: payload.incidenteId
+          ...(payload.incidenteId
             ? {
-              label: 'Ver incidente',
-              onClick: () => setIncidenteSeleccionadoIdRef.current?.(payload.incidenteId!),
-            }
-            : undefined,
+                action: {
+                  label: 'Ver incidente',
+                  onClick: () => setIncidenteSeleccionadoIdRef.current?.(payload.incidenteId!),
+                },
+              }
+            : {}),
         }
       );
 
@@ -636,6 +761,7 @@ export const KanbanBoard: React.FC = () => {
 
   const handleCuadrillaActualizadaSocket = React.useCallback(
     (payload: CuadrillaActualizadaPayload) => {
+      const esDisponible = payload.estado.toUpperCase() === 'DISPONIBLE';
       setCuadrillasOperativas((prev) => {
         const existe = prev.some((c) => c.id === payload.id);
         if (!existe) return prev;
@@ -645,13 +771,65 @@ export const KanbanBoard: React.FC = () => {
                 ...c,
                 estado: payload.estado as CuadrillaItem['estado'],
                 nombre: payload.nombre || c.nombre,
-                ...(payload.estado === 'DISPONIBLE' ? { misionActiva: undefined } : {}),
+                misionActiva: esDisponible ? undefined : c.misionActiva,
               }
             : c
         );
       });
+      if (esDisponible) {
+        cargarCuadrillas();
+      }
     },
-    []
+    [cargarCuadrillas]
+  );
+
+  const handleMisionActualizadaSocket = React.useCallback(
+    (payload: MisionActualizadaPayload) => {
+      if (payload.estado.toUpperCase() === 'COMPLETADA') {
+        if (
+          payload.tipoMision === 'ATENCION_CUADRILLA' &&
+          payload.incidenteId &&
+          payload.reporteTerreno
+        ) {
+          mostrarToastCierreCuadrilla({
+            incidenteId: payload.incidenteId,
+            codigo: payload.incidenteCodigo,
+            reporte: payload.reporteTerreno,
+            misionId: payload.misionId || payload.id,
+          });
+        }
+        refrescarKpisRef.current?.(false);
+        cargarCuadrillas();
+      }
+    },
+    [cargarCuadrillas, mostrarToastCierreCuadrilla]
+  );
+
+  const handleRecursoActualizadoSocket = React.useCallback(
+    (payload: RecursoActualizadoPayload) => {
+      const estadoNorm = (payload.estado || '').toUpperCase();
+      if (estadoNorm === 'BAJO_STOCK' || estadoNorm === 'NO_DISPONIBLE') {
+        const nombreRecurso = payload.nombre || 'Recurso del inventario';
+        const detalleStock =
+          typeof payload.cantidadDisponible === 'number'
+            ? `${payload.cantidadDisponible} disponible(s)`
+            : `Estado: ${formatearEstado(estadoNorm)}`;
+
+        showWarning(
+          `El recurso "${nombreRecurso}" pasó a estado ${formatearEstado(estadoNorm)} tras consumo reportado en terreno.`,
+          estadoNorm === 'BAJO_STOCK' ? 'Alerta de Bajo Stock' : 'Recurso Sin Disponibilidad',
+          {
+            icon: 'inventario',
+            dedupKey: `recurso-alerta:${payload.id}:${estadoNorm}`,
+            details: [
+              { label: 'Recurso', value: nombreRecurso },
+              { label: 'Disponibilidad', value: detalleStock },
+            ],
+          }
+        );
+      }
+    },
+    [showWarning]
   );
 
   const {
@@ -680,7 +858,9 @@ export const KanbanBoard: React.FC = () => {
   } = useIncidentesKanban({
     enabled: puedeVerKanban,
     onMisionRechazada: handleMisionRechazadaSocket,
+    onMisionActualizada: handleMisionActualizadaSocket,
     onCuadrillaActualizada: handleCuadrillaActualizadaSocket,
+    onRecursoActualizado: handleRecursoActualizadoSocket,
     onReporteTerrenoRecibido: handleReporteTerrenoRecibido,
     onIncidenteCreadoSocket: handleIncidenteCreadoSocket,
     onIncidenteActualizadoSocket: handleIncidenteActualizadoSocket,
