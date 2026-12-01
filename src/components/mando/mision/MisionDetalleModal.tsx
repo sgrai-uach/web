@@ -12,6 +12,7 @@ import {
 import {
   esPayloadAdjuntoCreadoValido,
   type AdjuntoEvidencia,
+  type CoordenadaHitoMapa,
   type DictamenAtencionTerreno,
   type MisionDetalleCompleto,
   type ReporteTerrenoDetalle,
@@ -21,7 +22,7 @@ import { MisionSkeletonLoader } from './MisionSkeletonLoader';
 import { MisionDetalleHeader } from './MisionDetalleHeader';
 import { MisionContextoSection } from './MisionContextoSection';
 import { MisionEquipoSection } from './MisionEquipoSection';
-import { MisionBitacoraSection } from './MisionBitacoraSection';
+import { MisionTimeline } from './MisionTimeline';
 import { MisionReportesSection } from './MisionReportesSection';
 import { MisionEvidenciasGallery } from './MisionEvidenciasGallery';
 import styles from '@/styles/mision-detalle.module.css';
@@ -31,6 +32,7 @@ interface MisionDetalleModalProps {
   userId?: string;
   enfocarReportes?: boolean;
   reporteDestacadoId?: string | null;
+  onVerEnMapa?: (coordenada: CoordenadaHitoMapa) => void;
   onCerrar: () => void;
 }
 
@@ -39,6 +41,7 @@ export const MisionDetalleModal: React.FC<MisionDetalleModalProps> = ({
   userId = DEFAULT_ENCARGADO_ID,
   enfocarReportes = false,
   reporteDestacadoId = null,
+  onVerEnMapa,
   onCerrar,
 }) => {
   const [mision, setMision] = useState<MisionDetalleCompleto | null>(null);
@@ -589,8 +592,12 @@ export const MisionDetalleModal: React.FC<MisionDetalleModalProps> = ({
                 patrulla={mision.patrulla}
               />
 
-              {/* Bitácora de Tiempos */}
-              <MisionBitacoraSection bitacora={mision.bitacoraTiempos || []} />
+              {/* Línea de Tiempo Cronológica de Hitos (HU-23) */}
+              <MisionTimeline
+                misionId={mision.id}
+                userId={userId}
+                onVerEnMapa={onVerEnMapa}
+              />
 
               {/* Reportes de Terreno y Evidencia */}
               <MisionReportesSection

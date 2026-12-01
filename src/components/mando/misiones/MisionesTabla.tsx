@@ -12,7 +12,7 @@ import {
   subscribeTrazabilidad,
 } from '@/lib/socket/trazabilidadStore';
 import { TrazabilidadIcon } from '../TrazabilidadIcon';
-import { AlertTriangle, Users, ShieldAlert } from 'lucide-react';
+import { AlertTriangle, Users, ShieldAlert, Eye } from 'lucide-react';
 import Button from '@/components/ui/Button';
 
 interface MisionesTablaProps {
@@ -20,6 +20,7 @@ interface MisionesTablaProps {
   cargando: boolean;
   hayFiltrosActivos: boolean;
   onLimpiarFiltros: () => void;
+  onSelectMision?: (misionId: string) => void;
 }
 
 const BADGE_ESTADO: Record<string, { bg: string; color: string; label: string }> = {
@@ -43,6 +44,7 @@ export const MisionesTabla: React.FC<MisionesTablaProps> = ({
   cargando,
   hayFiltrosActivos,
   onLimpiarFiltros,
+  onSelectMision,
 }) => {
   const [trazabilidadMisiones, setTrazabilidadMisiones] = useState<
     Record<string, EstadoTrazabilidadNotificacion>
@@ -120,6 +122,11 @@ export const MisionesTabla: React.FC<MisionesTablaProps> = ({
             <th style={{ padding: '10px 12px', fontWeight: 700 }}>Delegación</th>
             <th style={{ padding: '10px 12px', fontWeight: 700 }}>Equipo Asignado</th>
             <th style={{ padding: '10px 12px', fontWeight: 700 }}>Estado</th>
+            {onSelectMision && (
+              <th style={{ padding: '10px 12px', fontWeight: 700, textAlign: 'right' }}>
+                Acciones
+              </th>
+            )}
           </tr>
         </thead>
         <tbody>
@@ -281,6 +288,21 @@ export const MisionesTabla: React.FC<MisionesTablaProps> = ({
                     </div>
                   )}
                 </td>
+
+                {onSelectMision && (
+                  <td style={{ padding: '10px 12px', textAlign: 'right', whiteSpace: 'nowrap' }}>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      icon={<Eye size={13} />}
+                      onClick={() => onSelectMision(mision.id)}
+                      aria-label={`Ver detalles de la misión ${mision.codigo}`}
+                    >
+                      Ver Detalles
+                    </Button>
+                  </td>
+                )}
               </tr>
             );
           })}

@@ -13,12 +13,14 @@ interface MisionesModalProps {
   isOpen: boolean;
   onClose: () => void;
   userId?: string;
+  onSelectMision?: (misionId: string) => void;
 }
 
 export const MisionesModal: React.FC<MisionesModalProps> = ({
   isOpen,
   onClose,
   userId,
+  onSelectMision,
 }) => {
   const {
     misiones,
@@ -139,6 +141,7 @@ export const MisionesModal: React.FC<MisionesModalProps> = ({
             cargando={cargando}
             hayFiltrosActivos={hayFiltrosActivos}
             onLimpiarFiltros={limpiarFiltros}
+            onSelectMision={onSelectMision}
           />
 
           {/* Paginación */}
