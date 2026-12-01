@@ -55,9 +55,7 @@ export const EventosPrevencionView: React.FC<EventosPrevencionViewProps> = ({
   );
 
   const puedeAsignarHook = usePuedeAsignarMision();
-  const puedeAsignar = Boolean(
-    isMounted && (puedeAsignarHook || hasPermission('misiones:asignar') || esAdmin)
-  );
+  const puedeAsignar = Boolean(isMounted && puedeAsignarHook);
 
   const [eventoAEditar, setEventoAEditar] = useState<EventoPrevencionListItemDTO | null>(null);
 

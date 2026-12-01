@@ -12,10 +12,10 @@ export function usePuedeAsignarMision(): boolean {
   const auth = useContext(AuthContext);
 
   if (auth) {
-    if (auth.cargando) return false;
-    if (auth.estaAutenticado) {
-      return auth.tienePermiso('misiones:asignar');
+    if (auth.cargando || !auth.estaAutenticado) {
+      return false;
     }
+    return auth.tienePermiso('misiones:asignar');
   }
 
   if (simulated) {

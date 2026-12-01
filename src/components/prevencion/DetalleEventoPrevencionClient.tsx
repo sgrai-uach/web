@@ -103,6 +103,8 @@ export const DetalleEventoPrevencionClient: React.FC<DetalleEventoPrevencionClie
 
   const recursoDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const ultimoEnvioPropioRef = useRef<number>(0);
+  const catalogosCargadosRef = useRef<boolean>(false);
+  const puedeAsignarRef = useRef<boolean>(puedeAsignar);
 
   // Carga/refresco del detalle del evento de prevención
   const cargarDetalleEvento = useCallback(async () => {
@@ -119,45 +121,51 @@ export const DetalleEventoPrevencionClient: React.FC<DetalleEventoPrevencionClie
     }
   }, [id]);
 
-  // Carga/refresco de patrullas disponibles e inventario logístico
+  // Carga/refresco de patrullas disponibles e inventario logístico (aislada con allSettled)
   const cargarCatalogosOperativos = useCallback(async () => {
-    try {
-      const [resPatrullas, resRecursos] = await Promise.all([
-        patrullasService.listar({ estado: 'DISPONIBLE', limit: 100 }, userId),
-        getRecursos({ limite: 100, pagina: 1 }, userId),
-      ]);
+    const [resPatrullasSettled, resRecursosSettled] = await Promise.allSettled([
+      patrullasService.listar({ estado: 'DISPONIBLE', limit: 100 }, userId),
+      getRecursos({ limite: 100, pagina: 1 }, userId),
+    ]);
 
+    if (resPatrullasSettled.status === 'fulfilled') {
+      const resPatrullas = resPatrullasSettled.value;
       if (resPatrullas && !resPatrullas.exito) {
-        showError(resPatrullas.mensaje || 'Error al consultar la disponibilidad de patrullas verificadoras.');
+        showError(
+          resPatrullas.mensaje || 'Error al consultar la disponibilidad de patrullas verificadoras.'
+        );
       }
-
       setPatrullas(resPatrullas?.data || []);
-      setInventario(resRecursos?.data || []);
-    } catch {
-      // Fallback silencioso para no bloquear la vista de lectura
+    }
+
+    if (resRecursosSettled.status === 'fulfilled') {
+      setInventario(resRecursosSettled.value?.data || []);
     }
   }, [userId, showError]);
 
+  const cargarCatalogosRef = useRef(cargarCatalogosOperativos);
+
+  useEffect(() => {
+    puedeAsignarRef.current = puedeAsignar;
+    cargarCatalogosRef.current = cargarCatalogosOperativos;
+  }, [puedeAsignar, cargarCatalogosOperativos]);
+
   useEffect(() => {
     let isMounted = true;
+    catalogosCargadosRef.current = false;
 
     const inicializar = async () => {
       try {
-        const [data, resPatrullas, resRecursos] = await Promise.all([
-          obtenerEventoPrevencion(id),
-          patrullasService.listar({ estado: 'DISPONIBLE', limit: 100 }, userId),
-          getRecursos({ limite: 100, pagina: 1 }, userId),
-        ]);
-
+        const data = await obtenerEventoPrevencion(id);
         if (!isMounted) return;
-        if (resPatrullas && !resPatrullas.exito) {
-          showError(resPatrullas.mensaje || 'Error al consultar la disponibilidad de patrullas verificadoras.');
-        }
-
         setEvento(data);
-        setPatrullas(resPatrullas?.data || []);
-        setInventario(resRecursos?.data || []);
         setErrorCarga(null);
+
+        const cerrado = data.estado === 'COMPLETADA' || data.estado === 'CANCELADA';
+        if (puedeAsignarRef.current && !cerrado) {
+          catalogosCargadosRef.current = true;
+          await cargarCatalogosRef.current();
+        }
       } catch (err: unknown) {
         if (!isMounted) return;
         if (err instanceof PrevencionServiceError) {
@@ -180,19 +188,35 @@ export const DetalleEventoPrevencionClient: React.FC<DetalleEventoPrevencionClie
         clearTimeout(recursoDebounceRef.current);
       }
     };
-  }, [id, userId, showError]);
+  }, [id]);
+
+  const eventoIdCargado = evento?.id;
+  const eventoEstadoCargado = evento?.estado;
+  const eventoEstaCerrado =
+    eventoEstadoCargado === 'COMPLETADA' || eventoEstadoCargado === 'CANCELADA';
+
+  useEffect(() => {
+    if (!eventoIdCargado || !puedeAsignar || eventoEstaCerrado || catalogosCargadosRef.current) {
+      return;
+    }
+    catalogosCargadosRef.current = true;
+    void cargarCatalogosOperativos();
+  }, [eventoIdCargado, puedeAsignar, eventoEstaCerrado, cargarCatalogosOperativos]);
 
   // Sincronización en tiempo real vía WebSockets (HU-33)
   usePrevencionSocket({
     eventoId: id,
     onPrevencionActualizada: () => {
       void cargarDetalleEvento();
-      void cargarCatalogosOperativos();
+      if (puedeAsignar && !eventoEstaCerrado) {
+        void cargarCatalogosOperativos();
+      }
       if (Date.now() - ultimoEnvioPropioRef.current > 2000) {
         showInfo('El evento de prevención fue actualizado en vivo con una nueva asignación.');
       }
     },
     onRecursoActualizado: () => {
+      if (!puedeAsignar || eventoEstaCerrado) return;
       if (recursoDebounceRef.current) {
         clearTimeout(recursoDebounceRef.current);
       }
@@ -201,6 +225,7 @@ export const DetalleEventoPrevencionClient: React.FC<DetalleEventoPrevencionClie
       }, 300);
     },
     onPatrullaActualizada: () => {
+      if (!puedeAsignar || eventoEstaCerrado) return;
       void cargarCatalogosOperativos();
     },
   });
@@ -299,22 +324,33 @@ export const DetalleEventoPrevencionClient: React.FC<DetalleEventoPrevencionClie
       const recursoInfo = inventarioMap.get(fila.recursoId);
       if (!recursoInfo) continue;
 
+      if (
+        recursoInfo.estado === 'EN_MANTENCION' ||
+        recursoInfo.estado === 'NO_DISPONIBLE'
+      ) {
+        return {
+          valido: false,
+          mensaje: `El recurso "${recursoInfo.nombre}" no se encuentra disponible o está en mantención`,
+        };
+      }
+
+      const stockVisible = recursoInfo.cantidadInventario - (recursoInfo.cantidadEnUso ?? 0);
+
       if (recursoInfo.esIndividual) {
         if (
-          recursoInfo.estado === 'EN_MANTENCION' ||
-          recursoInfo.estado === 'NO_DISPONIBLE' ||
-          recursoInfo.estado === 'ASIGNADO'
+          recursoInfo.estado === 'ASIGNADO' ||
+          (recursoInfo.cantidadEnUso ?? 0) >= 1 ||
+          stockVisible <= 0
         ) {
           return {
             valido: false,
-            mensaje: `El activo individual "${recursoInfo.nombre}" no está disponible, se encuentra asignado o en mantención`,
+            mensaje: `El activo individual "${recursoInfo.nombre}" no está disponible, se encuentra asignado o sin stock`,
           };
         }
         if (fila.cantidad !== 1) {
           return { valido: false, mensaje: 'Los activos individuales solo admiten 1 unidad' };
         }
       } else {
-        const stockVisible = recursoInfo.cantidadInventario - recursoInfo.cantidadEnUso;
         if (fila.cantidad > stockVisible) {
           return {
             valido: false,
@@ -369,22 +405,24 @@ export const DetalleEventoPrevencionClient: React.FC<DetalleEventoPrevencionClie
         if (err.statusCode === 409) {
           if (err.tipoConflicto === 'STOCK_INSUFICIENTE') {
             setBannerConflicto(
-              'El stock en bodega cambió concurrentemente. Por favor actualiza la lista de insumos.'
+              `${err.message} El stock en bodega cambió concurrentemente. Por favor actualiza la lista de insumos.`
             );
-            showError('Stock insuficiente en bodega para los insumos solicitados.');
+            showError(err.message);
           } else if (err.tipoConflicto === 'PATRULLA_OCUPADA') {
-            setBannerConflicto('La patrulla verificadora seleccionada ya no se encuentra disponible.');
-            showError('La patrulla fue tomada por otra misión en terreno.');
+            setBannerConflicto(
+              `${err.message} La patrulla verificadora seleccionada ya no se encuentra disponible.`
+            );
+            showError(err.message);
           } else if (err.tipoConflicto === 'ACTIVO_NO_DISPONIBLE') {
             setBannerConflicto(
-              'El activo individual seleccionado no está disponible, se encuentra asignado o en mantención.'
+              `${err.message} El activo individual seleccionado no está disponible, se encuentra asignado o en mantención.`
             );
-            showError('Activo individual no apto para despacho operativo.');
+            showError(err.message);
           } else if (err.tipoConflicto === 'EVENTO_CERRADO') {
             setBannerConflicto(
-              'No se pueden asignar misiones ni recursos a un evento de prevención cerrado o inactivo.'
+              `${err.message} No se pueden asignar misiones ni recursos a un evento de prevención cerrado o inactivo.`
             );
-            showError('Evento de prevención completado, cancelado o inactivo.');
+            showError(err.message);
             void cargarDetalleEvento();
           } else {
             setBannerConflicto(err.message);
@@ -444,6 +482,7 @@ export const DetalleEventoPrevencionClient: React.FC<DetalleEventoPrevencionClie
   const estadoCfg = ESTADOS_PREVENCION.find((e) => e.valor === evento.estado);
   const labelEstado = estadoCfg?.label || formatearEstado(evento.estado);
   const todosRecursos = evento.recursosAsignados || evento.recursos || [];
+  const recursosSinMision = todosRecursos.filter((rec) => !rec.misionId);
 
   return (
     <div className={styles.container}>
@@ -798,13 +837,29 @@ export const DetalleEventoPrevencionClient: React.FC<DetalleEventoPrevencionClie
             </span>
           </div>
 
-          {!evento.misiones || evento.misiones.length === 0 ? (
+          {(!evento.misiones || evento.misiones.length === 0) && recursosSinMision.length === 0 ? (
             <div className={styles.emptyHistory}>
               <Boxes size={32} style={{ margin: '0 auto 8px auto', display: 'block', opacity: 0.5 }} />
               No se han despachado patrullas ni asignado materiales preventivos previamente para este evento.
             </div>
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              {recursosSinMision.length > 0 && (
+                <div className={styles.misionItem} data-testid="recursos-sin-mision-block">
+                  <div className={styles.misionHeader}>
+                    <strong>Dotación logística previa (sin misión asociada)</strong>
+                  </div>
+                  <div className={styles.misionRecursosList}>
+                    {recursosSinMision.map((rec, i) => (
+                      <span key={`sin-mision-${rec.recursoId}-${i}`} className={styles.misionRecursoChip}>
+                        <Boxes size={12} color="var(--color-primary-teal, #1B6F7D)" />
+                        <strong>{rec.nombre}</strong>: {rec.cantidadAsignada} un.
+                        {rec.esIndividual && <span className={styles.recursoIndividualTag}>Activo</span>}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
               {(evento.misiones || []).map((mision: MisionPrevencionHistorialItem) => {
                 const recursosDeEstaMision = todosRecursos.filter((rec) => rec.misionId === mision.id);
                 const recursosAMostrar =

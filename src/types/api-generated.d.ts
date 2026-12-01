@@ -3768,6 +3768,11 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 prioridad: "BAJA" | "MEDIA" | "ALTA" | "CRITICA";
+                                /**
+                                 * Format: uuid
+                                 * @description UUID del evento de prevención asociado cuando tipoMision es PREVENCION
+                                 */
+                                eventoPrevencionId?: string | null;
                                 /** @description Motivo documentado en caso de rechazo por la cuadrilla */
                                 justificacionRechazo: string | null;
                                 /**
@@ -3885,8 +3890,12 @@ export interface paths {
                                         nombre: string;
                                         /** @description Categoría del recurso (HERRAMIENTA, VEHICULO, EQUIPO, etc.) */
                                         tipo: string;
-                                        /** @description Cantidad física asignada a la cuadrilla */
+                                        /** @description Cantidad física asignada a la unidad */
                                         cantidadAsignada: number;
+                                        /** @description Indica si es un activo individual o insumo a granel */
+                                        esIndividual?: boolean;
+                                        /** @description Estado actual del recurso en inventario */
+                                        estadoRecurso?: string | null;
                                     }[];
                                 } | null;
                                 /** @description Patrulla verificadora asignada (null si fue asignada una cuadrilla operativa) */
@@ -3921,8 +3930,12 @@ export interface paths {
                                         nombre: string;
                                         /** @description Categoría del recurso (HERRAMIENTA, VEHICULO, EQUIPO, etc.) */
                                         tipo: string;
-                                        /** @description Cantidad física asignada a la cuadrilla */
+                                        /** @description Cantidad física asignada a la unidad */
                                         cantidadAsignada: number;
+                                        /** @description Indica si es un activo individual o insumo a granel */
+                                        esIndividual?: boolean;
+                                        /** @description Estado actual del recurso en inventario */
+                                        estadoRecurso?: string | null;
                                     }[];
                                 } | null;
                                 /** @description Hitos cronológicos de tiempo de la misión para análisis táctico (HU-17) */
@@ -7258,7 +7271,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Acceso denegado. Se requiere permiso 'prevencion:eventos:leer', 'prevencion:eventos:crear', 'misiones:leer' o 'misiones:asignar' */
+                /** @description Acceso denegado. Se requiere permiso 'prevencion:eventos:leer', 'prevencion:eventos:crear', 'misiones:leer', 'misiones:asignar' o 'misiones:terreno:verificar' */
                 403: {
                     headers: {
                         [name: string]: unknown;

@@ -1,8 +1,15 @@
 'use client';
 
 import { useEffect, useState, useRef } from 'react';
-import { getSocket } from '@/lib/socket/client';
+import {
+  emitJoinSocketRooms,
+  getSocket,
+  releaseSocketRooms,
+  retainSocketRooms,
+} from '@/lib/socket/client';
 import type { EventoPrevencionDTO } from '@/types/evento-prevencion';
+
+const SALAS_PREVENCION = ['encargado', 'sala:encargados', 'mapa'] as const;
 
 export type PrevencionActualizadaPayload = EventoPrevencionDTO | Record<string, unknown>;
 
@@ -62,32 +69,39 @@ export function usePrevencionSocket({
   useEffect(() => {
     if (!enabled) return;
 
+    let activo = true;
     const socket = getSocket();
+    const yaConectadoAlMontar = socket.connected;
 
-    if (!socket.connected) {
+    if (!yaConectadoAlMontar) {
       socket.connect();
     }
 
-    const unirseSalas = () => {
-      setConectado(true);
-      socket.emit('unirse', 'encargado');
-      socket.emit('join', 'encargado');
-      socket.emit('unirse', 'sala:encargados');
-      socket.emit('join', 'sala:encargados');
-      socket.emit('unirse', 'mapa');
-      socket.emit('join', 'mapa');
+    retainSocketRooms(SALAS_PREVENCION);
+
+    const unirseSalas = (actualizarEstadoSincrono: boolean) => {
+      if (actualizarEstadoSincrono) {
+        setConectado(true);
+      } else {
+        queueMicrotask(() => {
+          if (activo) {
+            setConectado(true);
+          }
+        });
+      }
+      emitJoinSocketRooms(socket, SALAS_PREVENCION);
     };
 
     const onConnect = () => {
-      unirseSalas();
+      unirseSalas(true);
     };
 
     const onDisconnect = () => {
       setConectado(false);
     };
 
-    if (socket.connected) {
-      unirseSalas();
+    if (yaConectadoAlMontar) {
+      unirseSalas(false);
     }
 
     const handlePrevencionCreada = (payload: EventoPrevencionDTO | { data: EventoPrevencionDTO }) => {
@@ -163,18 +177,14 @@ export function usePrevencionSocket({
     socket.on('patrulla:actualizada', handlePatrullaActualizada);
 
     return () => {
+      activo = false;
       socket.off('connect', onConnect);
       socket.off('disconnect', onDisconnect);
       socket.off('prevencion:creada', handlePrevencionCreada);
       socket.off('prevencion:actualizada', handlePrevencionActualizada);
       socket.off('recurso:actualizado', handleRecursoActualizado);
       socket.off('patrulla:actualizada', handlePatrullaActualizada);
-      socket.emit('salir', 'encargado');
-      socket.emit('leave', 'encargado');
-      socket.emit('salir', 'sala:encargados');
-      socket.emit('leave', 'sala:encargados');
-      socket.emit('salir', 'mapa');
-      socket.emit('leave', 'mapa');
+      releaseSocketRooms(socket, SALAS_PREVENCION);
     };
   }, [enabled, eventoId]);
 

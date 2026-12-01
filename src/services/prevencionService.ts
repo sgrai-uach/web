@@ -727,6 +727,7 @@ export async function asignarRecursosPrevencion(
       if (
         lower.includes('completad') ||
         lower.includes('cancelad') ||
+        lower.includes('desactivad') ||
         lower.includes('inactivo') ||
         lower.includes('cerrad')
       ) {
