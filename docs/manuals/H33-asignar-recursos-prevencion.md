@@ -20,7 +20,7 @@ De acuerdo con la **Regla de Negocio §3.4**, las misiones preventivas se planif
 
 El Encargado puede ingresar a la ficha operativa `/eventos-atp/prevencion/[id]` desde cualquiera de estos accesos:
 
-1. **Tabla de Eventos Preventivos (`/gestion/centro-incidentes?tab=prevencion`):** Presionando el botón **"Asignar"** en la columna de acciones de cualquier evento activo (`PLANIFICADA` o `EN_CURSO`).
+1. **Tabla de Eventos Preventivos (`/gestion/centro-incidentes?tab=prevencion`):** Presionando el botón **"Asignar"** en la columna de acciones de cualquier evento activo (`PLANIFICADA` o `EN_EJECUCION`).
 2. **Panel Lateral PostGIS (Drawer de Prevención):** Presionando **"Asignar Patrulla y Recursos"** en la barra superior de acciones del panel lateral.
 3. **Mapa Operativo Táctico:** Haciendo clic sobre cualquier marcador ámbar de prevención y seleccionando **"Ver Detalle y Asignar Recursos →"** en el popup.
 
@@ -54,7 +54,7 @@ El Encargado puede ingresar a la ficha operativa `/eventos-atp/prevencion/[id]` 
 
 ## 4. Protocolo Paso a Paso de Movilización Preventiva
 
-1. Acceda a `/eventos-atp/prevencion/[id]` para el evento preventivo activo (`PLANIFICADA` o `EN_CURSO`).
+1. Acceda a `/eventos-atp/prevencion/[id]` para el evento preventivo activo (`PLANIFICADA` o `EN_EJECUCION`).
 2. Verifique en el panel izquierdo la ubicación en el mapa, el punto crítico asociado y las instrucciones de mitigación.
 3. En el panel **"Asignar Patrulla y Recursos Preventivos"**:
    - Seleccione una **Patrulla Verificadora Disponible** en el menú desplegable.

@@ -4,6 +4,7 @@ import React, { useState, useEffect, useMemo, useCallback, useContext, useRef } 
 import Link from 'next/link';
 import Heading from '@/components/ui/Heading';
 import Button from '@/components/ui/Button';
+import { Chip } from '@/components/ui/Chip';
 import Input from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
 import InlineNotice from '@/components/ui/InlineNotice';
@@ -21,7 +22,11 @@ import {
 } from '@/services/prevencionService';
 import { patrullasService, DEFAULT_ENCARGADO_ID } from '@/services/patrullasService';
 import { getRecursos } from '@/services/recursosService';
-import { formatearEstado, formatearTipoMision } from '@/lib/utils/estadoUtils';
+import { formatearEstado, formatearPrioridad, formatearTipoMision } from '@/lib/utils/estadoUtils';
+import {
+  obtenerVarianteChipEstadoPrevencion,
+  obtenerVarianteChipPrioridad,
+} from '@/lib/utils/chipVariants';
 import {
   ESTADOS_PREVENCION,
   type DetalleEventoPrevencionResponse,
@@ -495,17 +500,12 @@ export const DetalleEventoPrevencionClient: React.FC<DetalleEventoPrevencionClie
           <div>
             <div className={styles.badgesRow}>
               <span className={styles.codigoBadge}>{evento.codigo}</span>
-              <span className={`${styles.badgePrioridad} ${styles[`prioridad${evento.prioridad}`]}`}>
-                Prioridad {evento.prioridad}
-              </span>
-              <span className={`${styles.badgeEstado} ${styles[`estado${evento.estado}`]}`}>
-                <span
-                  className={styles.badgeDot}
-                  style={{ backgroundColor: estadoCfg?.color || 'currentColor' }}
-                  aria-hidden="true"
-                />
+              <Chip variant={obtenerVarianteChipPrioridad(evento.prioridad)} size="md">
+                Prioridad {formatearPrioridad(evento.prioridad)}
+              </Chip>
+              <Chip variant={obtenerVarianteChipEstadoPrevencion(evento.estado)} size="md">
                 {labelEstado}
-              </span>
+              </Chip>
             </div>
             <Heading as="h1" variant="h2" color="teal">
               {evento.nombre}
@@ -724,9 +724,8 @@ export const DetalleEventoPrevencionClient: React.FC<DetalleEventoPrevencionClie
                                   <span className={styles.recursoIndividualTag}>1 Activo</span>
                                 ) : (
                                   <span
-                                    className={`${styles.stockBadge} ${
-                                      stockVisible <= 5 ? styles.stockWarning : ''
-                                    }`}
+                                    className={`${styles.stockBadge} ${stockVisible <= 5 ? styles.stockWarning : ''
+                                      }`}
                                   >
                                     {stockVisible} disponibles
                                   </span>
@@ -762,16 +761,17 @@ export const DetalleEventoPrevencionClient: React.FC<DetalleEventoPrevencionClie
                               )}
                             </td>
                             <td>
-                              <button
+                              <Button
                                 type="button"
-                                className={styles.btnEliminarFila}
+                                variant="ghost"
+                                size="sm"
                                 onClick={() => handleEliminarFila(fila.idTemporal)}
                                 disabled={filasRecursos.length <= 1 || isSubmitting}
                                 title="Eliminar insumo"
                                 aria-label="Eliminar insumo"
-                              >
-                                <Trash2 size={16} />
-                              </button>
+                                icon={<Trash2 size={16} color="var(--color-danger, #D32F2F)" />}
+                                style={{ minWidth: 'auto', padding: '6px' }}
+                              />
                             </td>
                           </tr>
                         );

@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import Heading from '@/components/ui/Heading';
 import Button from '@/components/ui/Button';
+import { Chip } from '@/components/ui/Chip';
 import type { EventoPrevencionListItemDTO } from '@/types/evento-prevencion';
 import { ESTADOS_PREVENCION } from '@/types/evento-prevencion';
 import {
@@ -26,6 +27,10 @@ import {
   formatearTipoMision,
   formatearTipologia,
 } from '@/lib/utils/estadoUtils';
+import {
+  obtenerVarianteChipEstadoPrevencion,
+  obtenerVarianteChipPrioridad,
+} from '@/lib/utils/chipVariants';
 import styles from './EventoPrevencionDrawer.module.css';
 
 interface EventoPrevencionDrawerProps {
@@ -150,26 +155,19 @@ export const EventoPrevencionDrawer: React.FC<EventoPrevencionDrawerProps> = ({
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
+              gap: '8px',
+              flexWrap: 'wrap',
               padding: '12px 16px',
               backgroundColor: estadoCfg.bg,
               border: `1px solid ${estadoCfg.color}`,
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <span style={{ fontSize: '12px', fontWeight: 700, color: estadoCfg.color, textTransform: 'uppercase' }}>
-                Estado: {estadoCfg.label}
-              </span>
-            </div>
-            <span
-              style={{
-                fontSize: '12px',
-                fontWeight: 700,
-                color: 'var(--color-charcoal, #3B3F45)',
-                textTransform: 'uppercase',
-              }}
-            >
-              Prioridad: {evento.prioridad}
-            </span>
+            <Chip variant={obtenerVarianteChipEstadoPrevencion(evento.estado)} size="md">
+              Estado: {estadoCfg.label}
+            </Chip>
+            <Chip variant={obtenerVarianteChipPrioridad(evento.prioridad)} size="md">
+              Prioridad: {formatearPrioridad(evento.prioridad)}
+            </Chip>
           </div>
 
           {/* Barra de Acciones Operativas (H77 / HU-33) */}

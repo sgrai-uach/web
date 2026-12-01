@@ -228,4 +228,22 @@ describe('EventoPrevencionDrawer (HU-76)', () => {
     expect(screen.getByText('Pala punta de huevo')).toBeInTheDocument();
     expect(screen.getByText('1 unidad')).toBeInTheDocument();
   });
+
+  it('debe renderizar el estado EN_EJECUCION y prioridad mediante componentes Chip institucionales (BUG-H33-WEB-08)', () => {
+    render(
+      <EventoPrevencionDrawer
+        evento={mockEventoConPuntoCritico}
+        isOpen={true}
+        onClose={vi.fn()}
+      />
+    );
+
+    const chipEstado = screen.getByText('Estado: En Ejecución').closest('span[class]');
+    expect(chipEstado?.className).toMatch(/chip/);
+    expect(chipEstado?.className).toMatch(/warning/);
+
+    const chipPrioridad = screen.getByText('Prioridad: Alta').closest('span[class]');
+    expect(chipPrioridad?.className).toMatch(/chip/);
+    expect(chipPrioridad?.className).toMatch(/warning/);
+  });
 });

@@ -63,80 +63,6 @@
   border-radius: 0px;
 }
 
-.badgePrioridad {
-  display: inline-block;
-  padding: 4px 8px;
-  font-size: var(--font-size-xs, 12px);
-  font-weight: 700;
-  border-radius: 0px;
-  text-transform: uppercase;
-}
-
-.prioridadCRITICA {
-  background-color: var(--color-danger-bg, #FFEBEE);
-  color: var(--color-danger, #D32F2F);
-  border: 1px solid var(--color-danger, #D32F2F);
-}
-
-.prioridadALTA {
-  background-color: var(--color-warning-bg, #FFF3E0);
-  color: var(--color-warning, #E65100);
-  border: 1px solid var(--color-warning, #E65100);
-}
-
-.prioridadMEDIA {
-  background-color: #E0F2F1;
-  color: var(--color-primary-teal, #1B6F7D);
-  border: 1px solid var(--color-primary-teal, #1B6F7D);
-}
-
-.prioridadBAJA {
-  background-color: var(--color-bg-light, #ECEFF3);
-  color: var(--color-charcoal, #3B3F45);
-  border: 1px solid var(--border-color-neutral, #DFE3E8);
-}
-
-.badgeEstado {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 8px;
-  font-size: var(--font-size-xs, 12px);
-  font-weight: 700;
-  border-radius: 0px;
-  text-transform: uppercase;
-}
-
-.badgeDot {
-  width: 7px;
-  height: 7px;
-  border-radius: var(--radius-round, 9999px);
-}
-
-.estadoPLANIFICADA {
-  background-color: #FEF3C7;
-  color: #B45309;
-  border: 1px solid #B45309;
-}
-
-.estadoEN_CURSO {
-  background-color: #E0F2F1;
-  color: var(--color-primary-teal, #1B6F7D);
-  border: 1px solid var(--color-primary-teal, #1B6F7D);
-}
-
-.estadoCOMPLETADA {
-  background-color: var(--color-success-bg, #E8F5E9);
-  color: var(--color-success, #2E7D32);
-  border: 1px solid var(--color-success, #2E7D32);
-}
-
-.estadoCANCELADA {
-  background-color: var(--color-danger-bg, #FFEBEE);
-  color: var(--color-danger, #D32F2F);
-  border: 1px solid var(--color-danger, #D32F2F);
-}
-
 .mainGrid {
   display: grid;
   grid-template-columns: 1fr;
@@ -337,27 +263,6 @@
   color: #FFFFFF;
   text-transform: uppercase;
   border-radius: 0px;
-}
-
-.btnEliminarFila {
-  background: transparent;
-  border: none;
-  color: var(--color-danger, #D32F2F);
-  cursor: pointer;
-  padding: 6px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: opacity 0.15s ease-in-out;
-}
-
-.btnEliminarFila:hover {
-  opacity: 0.75;
-}
-
-.btnEliminarFila:disabled {
-  opacity: 0.3;
-  cursor: not-allowed;
 }
 
 .tableActionsRow {

@@ -616,4 +616,31 @@ describe('DetalleEventoPrevencionClient (HU-33)', () => {
       ).toBeInTheDocument();
     });
   });
+
+  it('15. debe renderizar estado EN_EJECUCION y prioridad con Chip institucional y acción eliminar fila con Button (BUG-H33-WEB-08)', async () => {
+    vi.mocked(obtenerEventoPrevencion).mockResolvedValueOnce({
+      ...mockDetalleEvento,
+      estado: 'EN_EJECUCION',
+      prioridad: 'ALTA',
+    });
+
+    render(<DetalleEventoPrevencionClient id="prev-1234" />);
+
+    await waitFor(() => {
+      expect(screen.getByText('En Ejecución')).toBeInTheDocument();
+    });
+
+    const chipEstado = screen.getByText('En Ejecución').closest('span[class]');
+    expect(chipEstado?.className).toMatch(/chip/);
+    expect(chipEstado?.className).toMatch(/warning/);
+    expect(chipEstado?.className).not.toContain('undefined');
+
+    const chipPrioridad = screen.getByText('Prioridad Alta').closest('span[class]');
+    expect(chipPrioridad?.className).toMatch(/chip/);
+    expect(chipPrioridad?.className).toMatch(/warning/);
+
+    const btnEliminar = screen.getByRole('button', { name: /Eliminar insumo/i });
+    expect(btnEliminar.className).toMatch(/button/);
+    expect(btnEliminar.className).toMatch(/ghost/);
+  });
 });
