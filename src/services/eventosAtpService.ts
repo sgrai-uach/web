@@ -304,7 +304,7 @@ export async function vincularEntidadesEventoAtp(
       '/api/eventos-atp/{id}/vinculos',
       {
         params: { path: { id: eventoAtpId } },
-        body: input as never,
+        body: input,
       }
     );
 
@@ -347,7 +347,7 @@ export async function desvincularEntidadesEventoAtp(
       '/api/eventos-atp/{id}/vinculos',
       {
         params: { path: { id: eventoAtpId } },
-        body: input as never,
+        body: input,
       }
     );
 
