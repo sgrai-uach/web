@@ -5,6 +5,7 @@ import {
   obtenerDetalleIncidente,
   type IncidenteDetalle,
   type ReporteEvaluacionTerreno,
+  type ResolucionIncidenteData,
 } from '@/services/incidentesService';
 import { IncidenteDetalleHeader } from './drawer/IncidenteDetalleHeader';
 import { IncidenteResumenSection } from './drawer/IncidenteResumenSection';
@@ -16,10 +17,12 @@ import { IncidenteRecursosSection } from './drawer/IncidenteRecursosSection';
 import { IncidenteEvidenciasSection } from './drawer/IncidenteEvidenciasSection';
 import { MisionDetalleModal } from './mision/MisionDetalleModal';
 import { ModalAsignarCuadrilla } from './ModalAsignarCuadrilla';
+import { ModalResolverIncidente } from './ModalResolverIncidente';
 import { AsignarPatrullaModal } from './patrullas/AsignarPatrullaModal';
 import { useOptionalAuth } from '@/context/AuthContext';
 import { useOptionalToast } from '@/components/ui/Toast';
 import { usePuedeAsignarMision } from '@/hooks/usePuedeAsignarMision';
+import { usePuedeResolverIncidente } from '@/hooks/usePermisosMando';
 import {
   esReporteCierreCuadrilla,
   esReporteVerificacionCierre,
@@ -84,7 +87,9 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
   const [reporteDestacadoId, setReporteDestacadoId] = useState<string | null>(null);
   const [modalCuadrillaAbierto, setModalCuadrillaAbierto] = useState<boolean>(false);
   const [modalAsignarPatrullaAbierto, setModalAsignarPatrullaAbierto] = useState<boolean>(false);
+  const [modalResolverAbierto, setModalResolverAbierto] = useState<boolean>(false);
   const puedeAsignar = usePuedeAsignarMision();
+  const puedeResolverPorPermiso = usePuedeResolverIncidente();
   const detalleRef = useRef<IncidenteDetalle | null>(null);
   const solicitudDetalleSeqRef = useRef<number>(0);
   const incidenteIdActualRef = useRef<string | null>(incidenteId);
@@ -107,6 +112,11 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
     auth.usuario.rolCodigo === 'ADMINISTRADOR' ||
     auth.usuario.rolCodigo === 'ADMIN'
     : puedeAsignar;
+
+  // HU-86: el cierre formal exige específicamente 'incidentes:kanban'
+  const tienePermisoResolver = auth?.usuario
+    ? auth.tienePermiso('incidentes:kanban')
+    : puedeResolverPorPermiso;
 
   const cargarDetalle = useCallback(
     (silencioso = false) => {
@@ -183,6 +193,7 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
         setError(null);
         setModalCuadrillaAbierto(false);
         setModalAsignarPatrullaAbierto(false);
+        setModalResolverAbierto(false);
         return;
       }
       cargarDetalle();
@@ -200,14 +211,21 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
         e.key === 'Escape' &&
         !misionSeleccionadaId &&
         !modalCuadrillaAbierto &&
-        !modalAsignarPatrullaAbierto
+        !modalAsignarPatrullaAbierto &&
+        !modalResolverAbierto
       ) {
         onCerrar();
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [onCerrar, misionSeleccionadaId, modalCuadrillaAbierto, modalAsignarPatrullaAbierto]);
+  }, [
+    onCerrar,
+    misionSeleccionadaId,
+    modalCuadrillaAbierto,
+    modalAsignarPatrullaAbierto,
+    modalResolverAbierto,
+  ]);
 
   // 1. Visibilidad: Mostrar acción táctica de despacho en estados VERIFICANDO y REPORTADO (CA-1 HU-21)
   const puedeDespacharCuadrilla = useMemo(() => {
@@ -261,6 +279,42 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
         ['PLANIFICADA', 'DESPACHADA', 'EN_CURSO'].includes(m.estado)
     )
   );
+
+  // HU-86: misiones tácticas que impiden la resolución formal
+  const misionesAbiertasDetalle = useMemo(() => {
+    if (!detalle?.misiones) return [];
+    return detalle.misiones.filter((mision) => {
+      const estado = String(mision.estado).toUpperCase();
+      return estado !== 'COMPLETADA' && estado !== 'CANCELADA';
+    });
+  }, [detalle]);
+
+  const mostrarAccionResolver = Boolean(
+    detalle && detalle.estado === 'EN_ATENCION' && tienePermisoResolver
+  );
+
+  const puedeResolverIncidente = Boolean(
+    mostrarAccionResolver && misionesAbiertasDetalle.length === 0
+  );
+
+  const handleResolucionExitosa = (data: ResolucionIncidenteData) => {
+    setDetalle((prev) =>
+      prev && prev.id === data.id
+        ? {
+            ...prev,
+            estado: 'RESUELTO',
+            fechaCierre: data.fechaCierre,
+            actualizadoEn: data.actualizadoEn,
+          }
+        : prev
+    );
+    setModalResolverAbierto(false);
+    onIncidenteActualizado?.(data.id, 'RESUELTO');
+  };
+
+  const handleResolucionConflicto = () => {
+    void cargarDetalle(true);
+  };
 
   const handleDespachoExitoso = (resultado: DespacharCuadrillaResponse['data']) => {
     const detallesDespacho: Array<{ label: string; value: string }> = [
@@ -852,6 +906,73 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
             </div>
           )}
 
+          {/* Barra de resolución formal del incidente (HU-86) */}
+          {mostrarAccionResolver && detalle && (
+            <div
+              data-testid="barra-resolver-incidente"
+              style={{
+                backgroundColor: 'var(--color-bg-light, #ECEFF3)',
+                padding: 'var(--space-3, 12px) var(--space-4, 16px)',
+                borderBottom: '2px solid var(--border-color-neutral, #DFE3E8)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                flexWrap: 'wrap',
+                gap: '0.75rem',
+              }}
+            >
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                <strong
+                  style={{
+                    fontSize: '0.875rem',
+                    color: 'var(--color-primary-teal-dark, #14505A)',
+                  }}
+                >
+                  Resolución formal del incidente
+                </strong>
+                <span
+                  style={{
+                    fontSize: '0.75rem',
+                    color: 'var(--color-text-muted, #5F676E)',
+                  }}
+                >
+                  {misionesAbiertasDetalle.length > 0
+                    ? `Existen ${misionesAbiertasDetalle.length} misión(es) abierta(s). Ciérralas o cancélalas antes de resolver.`
+                    : 'Todas las misiones tácticas están cerradas. Puedes declarar el incidente como Resuelto.'}
+                </span>
+                {misionesAbiertasDetalle.length > 0 && (
+                  <span
+                    style={{
+                      fontSize: '0.72rem',
+                      color: 'var(--color-warning, #E65100)',
+                      fontWeight: 600,
+                    }}
+                  >
+                    {misionesAbiertasDetalle
+                      .map((mision) => `${mision.codigo} (${mision.estado})`)
+                      .join(' · ')}
+                  </span>
+                )}
+              </div>
+              <Button
+                type="button"
+                variant="primary"
+                size="sm"
+                icon={<CheckCircle2 size={15} />}
+                onClick={() => setModalResolverAbierto(true)}
+                disabled={!puedeResolverIncidente}
+                title={
+                  puedeResolverIncidente
+                    ? 'Declarar formalmente el incidente como Resuelto'
+                    : 'Todas las misiones tácticas deben estar COMPLETADA o CANCELADA'
+                }
+                aria-label="Resolver incidente"
+              >
+                <span>Resolver incidente</span>
+              </Button>
+            </div>
+          )}
+
           {/* Barra táctica de despacho de cuadrilla operativa (HU-21 / Regla ICS §3.2) */}
           {puedeDespacharCuadrilla && detalle && (
             <div
@@ -1069,6 +1190,30 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
         }
         userId={userId}
         onAsignacionExitosa={handleAsignacionExitosa}
+      />
+
+      {/* Modal de Resolución Formal del Incidente (HU-86) */}
+      <ModalResolverIncidente
+        key={modalResolverAbierto ? `resolver-${detalle?.id ?? 'none'}` : 'resolver-cerrado'}
+        isOpen={modalResolverAbierto}
+        onClose={() => setModalResolverAbierto(false)}
+        incidente={
+          detalle
+            ? {
+              id: detalle.id,
+              codigo: detalle.codigo,
+              direccion: detalle.direccion,
+              misiones: detalle.misiones.map((mision) => ({
+                id: mision.id,
+                codigo: mision.codigo,
+                estado: mision.estado,
+                tipoMision: mision.tipoMision,
+              })),
+            }
+            : null
+        }
+        onSuccess={handleResolucionExitosa}
+        onConflicto={handleResolucionConflicto}
       />
     </>
   );

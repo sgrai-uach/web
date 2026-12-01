@@ -114,6 +114,29 @@ export interface ResultadoDetalleIncidente {
   codigoError?: number;
 }
 
+export interface MisionAbiertaResolucion {
+  id: string;
+  codigo: string;
+  estado: string;
+  tipoMision: string;
+}
+
+export interface ResolucionIncidenteData {
+  id: string;
+  codigo: string;
+  estado: 'RESUELTO';
+  fechaCierre: string;
+  actualizadoEn: string;
+}
+
+export interface ResultadoResolucionIncidente {
+  exito: boolean;
+  datos?: ResolucionIncidenteData;
+  mensaje: string;
+  codigoError?: number;
+  misionesAbiertas?: MisionAbiertaResolucion[];
+}
+
 export const incidentesService = {
   /**
    * Consulta el listado paginado y filtrado de incidentes para el tablero Kanban.
@@ -342,6 +365,136 @@ export const incidentesService = {
   },
 
   /**
+   * HU-86 - Declara formalmente un incidente como RESUELTO.
+   *
+   * El backend valida que el incidente esté en EN_ATENCION y que todas las
+   * misiones tácticas estén COMPLETADA o CANCELADA. Si existen misiones
+   * abiertas, retorna 409 con el detalle de las mismas.
+   */
+  async resolverIncidente(
+    id: string,
+    userId: string = DEFAULT_ENCARGADO_ID
+  ): Promise<ResultadoResolucionIncidente> {
+    // El API autentica con Authorization Bearer (JWT); se conserva userId por compatibilidad.
+    void userId;
+
+    if (!id || !id.trim()) {
+      return {
+        exito: false,
+        codigoError: 400,
+        mensaje: 'Identificador de incidente no válido.',
+      };
+    }
+
+    try {
+      const { data, error, response } = await apiClient.PATCH('/api/incidentes/{id}', {
+        params: {
+          path: { id: id.trim() },
+        },
+        body: {
+          estado: 'RESUELTO',
+        },
+      });
+
+      const status = response?.status ?? 500;
+      const errorData = (error || {}) as {
+        message?: string;
+        codigo?: string;
+        details?: {
+          misionesAbiertas?: MisionAbiertaResolucion[];
+        };
+      };
+
+      if (status === 409) {
+        const misionesAbiertas = (errorData.details?.misionesAbiertas ?? []).map(
+          (mision) => ({
+            ...mision,
+            estado: String(mision.estado || '').toUpperCase(),
+          })
+        );
+
+        return {
+          exito: false,
+          codigoError: 409,
+          mensaje:
+            errorData.message ||
+            'No es posible declarar el incidente como Resuelto: existen misiones tácticas abiertas.',
+          misionesAbiertas,
+        };
+      }
+
+      if (status === 403) {
+        return {
+          exito: false,
+          codigoError: 403,
+          mensaje:
+            errorData.message ||
+            'No posees el permiso incidentes:kanban para resolver incidentes.',
+        };
+      }
+
+      if (status === 401) {
+        return {
+          exito: false,
+          codigoError: 401,
+          mensaje: 'Sesión no válida o no autenticada.',
+        };
+      }
+
+      if (status === 404) {
+        return {
+          exito: false,
+          codigoError: 404,
+          mensaje:
+            errorData.message ||
+            'El incidente solicitado no existe o fue dado de baja.',
+        };
+      }
+
+      if (status === 400) {
+        return {
+          exito: false,
+          codigoError: 400,
+          mensaje:
+            errorData.message ||
+            'Datos inválidos para declarar el incidente como Resuelto.',
+        };
+      }
+
+      if (error || !response?.ok) {
+        return {
+          exito: false,
+          codigoError: status || 500,
+          mensaje:
+            errorData.message ||
+            'No fue posible declarar el incidente como Resuelto.',
+        };
+      }
+
+      if (data?.data) {
+        return {
+          exito: true,
+          datos: data.data,
+          mensaje:
+            data.message || 'Incidente declarado RESUELTO exitosamente.',
+        };
+      }
+
+      return {
+        exito: false,
+        codigoError: 500,
+        mensaje: 'Respuesta inesperada del servidor municipal.',
+      };
+    } catch {
+      return {
+        exito: false,
+        codigoError: 500,
+        mensaje: 'Error de conexión con el servidor al resolver el incidente.',
+      };
+    }
+  },
+
+  /**
    * Obtiene la lista de delegaciones desde el catálogo municipal con fallback.
    */
   async obtenerDelegaciones(): Promise<DelegacionOpcion[]> {
@@ -365,4 +518,5 @@ export const incidentesService = {
 export const listarIncidentes = incidentesService.listar;
 export const obtenerDetalleIncidente = incidentesService.obtenerDetalle;
 export const obtenerKpisIncidentes = incidentesService.obtenerKpis;
+export const resolverIncidente = incidentesService.resolverIncidente;
 export const obtenerDelegaciones = incidentesService.obtenerDelegaciones;

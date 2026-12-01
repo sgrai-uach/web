@@ -6,9 +6,6 @@ import * as misionesService from '@/services/misionesService';
 import {
   useEncargadoKanbanSocket,
   type UseEncargadoKanbanSocketOptions,
-  type IncidenteCreadoPayload,
-  type IncidenteActualizadoPayload,
-  type MisionRechazadaPayload,
 } from '../useEncargadoKanbanSocket';
 import {
   clearTrazabilidadCache,
@@ -1986,5 +1983,104 @@ describe('useIncidentesKanban - HU-20 y BUG-04', () => {
     expect(actualizado?.estadoTerrenoFinal).toBe('CRITICO');
     expect(actualizado?.horasHombreRegistradas).toBe(3);
     expect(actualizado?.totalReportesTerreno).toBe(1);
+  });
+
+  it('HU-86: mueve la tarjeta de EN_ATENCION a RESUELTO ante incidente:actualizado sin reporteTerreno', async () => {
+    const mockEnAtencion: incidentesService.IncidenteResumen = {
+      id: 'inc-h86-1',
+      codigo: 'INC-2026-0086',
+      codigoSeguimiento: '86000001',
+      tipoAfectacion: 'Anegamiento de calzada',
+      descripcion: 'Sumidero obstruido',
+      direccion: 'Av. Alemania 780',
+      latitud: -39.817,
+      longitud: -73.242,
+      estado: 'EN_ATENCION',
+      prioridad: 'ALTA',
+      requiereAsistenciaSocial: false,
+      fuenteOrigen: 'CHATBOT',
+      informanteNombre: 'Vecino',
+      delegacionNombre: 'Norte',
+      totalMisiones: 1,
+      tieneMisionDespachada: false,
+      tieneMisionEnCurso: false,
+      faenasCuadrillaCompletadas: true,
+      creadoEn: '2026-12-01T15:00:00Z',
+      actualizadoEn: '2026-12-01T16:00:00Z',
+    };
+
+    vi.mocked(incidentesService.listarIncidentes).mockImplementation(async (query) => {
+      if (query.estado === 'EN_ATENCION') {
+        return {
+          exito: true,
+          incidentes: [mockEnAtencion],
+          paginacion: {
+            total: 1,
+            pagina: 1,
+            limite: 20,
+            totalPaginas: 1,
+            tieneSiguiente: false,
+            tieneAnterior: false,
+          },
+          mensaje: 'OK',
+        };
+      }
+      return {
+        exito: true,
+        incidentes: [],
+        paginacion: {
+          total: 0,
+          pagina: 1,
+          limite: 20,
+          totalPaginas: 0,
+          tieneSiguiente: false,
+          tieneAnterior: false,
+        },
+        mensaje: 'OK',
+      };
+    });
+
+    let socketOptions: UseEncargadoKanbanSocketOptions | undefined;
+    vi.mocked(useEncargadoKanbanSocket).mockImplementation((opts) => {
+      socketOptions = opts;
+      return { conectado: true, ultimoEvento: null };
+    });
+
+    const onIncidenteActualizadoSocket = vi.fn();
+    const { result } = renderHook(() =>
+      useIncidentesKanban({ onIncidenteActualizadoSocket })
+    );
+
+    await waitFor(() => {
+      expect(result.current.columnas.EN_ATENCION.length).toBe(1);
+    });
+
+    expect(result.current.paginacionColumna.EN_ATENCION?.total).toBe(1);
+    expect(result.current.paginacionColumna.RESUELTO?.total).toBe(0);
+
+    act(() => {
+      socketOptions?.onIncidenteActualizado?.({
+        evento: 'incidente:actualizado',
+        emitidoEn: '2026-12-01T17:25:00Z',
+        datos: {
+          id: mockEnAtencion.id,
+          codigo: mockEnAtencion.codigo,
+          nuevoEstado: 'RESUELTO',
+          prioridad: 'ALTA',
+          fechaCierre: '2026-12-01T17:25:00Z',
+          actualizadoEn: '2026-12-01T17:25:00Z',
+        },
+      });
+    });
+
+    expect(result.current.columnas.EN_ATENCION.length).toBe(0);
+    expect(result.current.columnas.RESUELTO.length).toBe(1);
+    expect(result.current.columnas.RESUELTO[0].estado).toBe('RESUELTO');
+    expect(result.current.columnas.RESUELTO[0].fechaCierre).toBe(
+      '2026-12-01T17:25:00Z'
+    );
+    expect(result.current.paginacionColumna.EN_ATENCION?.total).toBe(0);
+    expect(result.current.paginacionColumna.RESUELTO?.total).toBe(1);
+    expect(onIncidenteActualizadoSocket).toHaveBeenCalledTimes(1);
   });
 });

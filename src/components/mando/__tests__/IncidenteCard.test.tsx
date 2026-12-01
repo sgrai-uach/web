@@ -427,4 +427,68 @@ describe('IncidenteCard', () => {
     expect(badgeReportes.textContent).toBe('3 reportes');
     expect(badgeReportes.textContent).not.toContain('Rectificado');
   });
+
+  describe('HU-86: acción de resolución formal', () => {
+    const incidenteEnAtencion: IncidenteResumen = {
+      ...mockIncidente,
+      estado: 'EN_ATENCION',
+      totalMisiones: 1,
+      tieneMisionDespachada: false,
+      tieneMisionEnCurso: false,
+      faenasCuadrillaCompletadas: true,
+    };
+
+    it('muestra "Resolver incidente" y llama onResolver sin propagar el clic a la tarjeta', () => {
+      const handleClick = vi.fn();
+      const handleResolver = vi.fn();
+
+      render(
+        <IncidenteCard
+          incidente={incidenteEnAtencion}
+          onClick={handleClick}
+          onResolver={handleResolver}
+          puedeResolver
+        />
+      );
+
+      const btnResolver = screen.getByRole('button', {
+        name: /Resolver incidente INC-58291045/i,
+      });
+      fireEvent.click(btnResolver);
+
+      expect(handleResolver).toHaveBeenCalledTimes(1);
+      expect(handleResolver).toHaveBeenCalledWith(incidenteEnAtencion);
+      expect(handleClick).not.toHaveBeenCalled();
+    });
+
+    it('no muestra la acción si el usuario no tiene permiso', () => {
+      render(
+        <IncidenteCard
+          incidente={incidenteEnAtencion}
+          onClick={vi.fn()}
+          onResolver={vi.fn()}
+          puedeResolver={false}
+        />
+      );
+
+      expect(
+        screen.queryByRole('button', { name: /Resolver incidente INC-58291045/i })
+      ).toBeNull();
+    });
+
+    it('no muestra la acción si existe una misión en curso', () => {
+      render(
+        <IncidenteCard
+          incidente={{ ...incidenteEnAtencion, tieneMisionEnCurso: true }}
+          onClick={vi.fn()}
+          onResolver={vi.fn()}
+          puedeResolver
+        />
+      );
+
+      expect(
+        screen.queryByRole('button', { name: /Resolver incidente INC-58291045/i })
+      ).toBeNull();
+    });
+  });
 });

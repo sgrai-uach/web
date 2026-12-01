@@ -25,6 +25,8 @@ interface KanbanColumnProps {
   onSeleccionarIncidente: (incidente: IncidenteResumen) => void;
   onAsignarPatrulla?: (incidente: IncidenteResumen) => void;
   puedeAsignarPatrulla?: boolean;
+  onResolver?: (incidente: IncidenteResumen) => void;
+  puedeResolver?: boolean;
   trazabilidadPorIncidente?: Record<string, EstadoTrazabilidadNotificacion>;
 }
 
@@ -40,6 +42,8 @@ export const KanbanColumn: React.FC<KanbanColumnProps> = ({
   onSeleccionarIncidente,
   onAsignarPatrulla,
   puedeAsignarPatrulla = true,
+  onResolver,
+  puedeResolver = false,
   trazabilidadPorIncidente,
 }) => {
   const getHeaderStyle = (est: EstadoIncidente) => {
@@ -88,6 +92,8 @@ export const KanbanColumn: React.FC<KanbanColumnProps> = ({
               onClick={onSeleccionarIncidente}
               onAsignarPatrulla={onAsignarPatrulla}
               puedeAsignarPatrulla={puedeAsignarPatrulla}
+              onResolver={onResolver}
+              puedeResolver={puedeResolver}
               trazabilidadNotificacion={seleccionarEstadoTrazabilidadMayor(
                 incidente.trazabilidadNotificacion,
                 trazabilidadPorIncidente?.[incidente.id]

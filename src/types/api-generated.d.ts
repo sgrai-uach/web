@@ -2158,7 +2158,82 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Declarar formalmente un incidente como RESUELTO (HU-86)
+         * @description Permite al Encargado del Centro de Mando declarar formalmente un incidente como RESUELTO, cerrando su ciclo operativo. Requiere que el incidente se encuentre en estado EN_ATENCION y que todas las misiones tácticas asignadas (patrullas y cuadrillas) estén en estado COMPLETADA o CANCELADA. Si existe alguna misión abierta (PLANIFICADA, DESPACHADA, EN_CURSO o RECHAZADA), responde 409 Conflict con el detalle de las misiones abiertas. Persiste atómicamente incidente.estado = 'RESUELTO' y fecha_cierre = CURRENT_TIMESTAMP, y emite el evento WebSocket 'incidente:actualizado' con nuevoEstado = 'RESUELTO' a las salas operativas del Centro de Mando. Requiere el permiso RBAC 'incidentes:kanban'.
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Identificador UUID del incidente */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            /** @description Estado terminal al que se desea transicionar el incidente */
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["ResolverIncidenteInput"];
+                };
+            };
+            responses: {
+                /** @description Incidente declarado RESUELTO exitosamente */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ResolverIncidenteResponse"];
+                    };
+                };
+                /** @description Identificador UUID o cuerpo de petición inválido */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No autenticado / token Bearer ausente o inválido */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No autorizado / falta permiso incidentes:kanban */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Incidente no encontrado */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Conflicto: el incidente no está EN_ATENCION, ya fue resuelto, o existen misiones tácticas abiertas */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ResolverIncidenteConflicto"];
+                    };
+                };
+                /** @description Error interno del servidor */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
         trace?: never;
     };
     "/api/incidentes/{id}/tipologia": {
@@ -15867,6 +15942,64 @@ export interface components {
             /** @example Catálogo oficial de tipos de incidente obtenido exitosamente. */
             message: string;
             data: components["schemas"]["TipoIncidenteCatalogoItem"][];
+        };
+        ResolverIncidenteInput: {
+            /**
+             * @description Estado terminal al que se desea transicionar el incidente.
+             * @example RESUELTO
+             * @enum {string}
+             */
+            estado: "RESUELTO";
+        };
+        ResolverIncidenteResponse: {
+            /** @example Incidente declarado RESUELTO exitosamente. */
+            message: string;
+            data: {
+                /**
+                 * Format: uuid
+                 * @description UUID del incidente resuelto
+                 */
+                id: string;
+                /** @description Código interno del incidente */
+                codigo: string;
+                /**
+                 * @description Estado terminal del incidente
+                 * @example RESUELTO
+                 * @enum {string}
+                 */
+                estado: "RESUELTO";
+                /**
+                 * @description Fecha y hora de cierre en formato ISO 8601
+                 * @example 2026-12-01T17:25:00.000Z
+                 */
+                fechaCierre: string;
+                /**
+                 * @description Última fecha y hora de actualización en formato ISO 8601
+                 * @example 2026-12-01T17:25:00.000Z
+                 */
+                actualizadoEn: string;
+            };
+        };
+        ResolverIncidenteConflicto: {
+            message: string;
+            /** @description Código de conflicto de dominio (ej. MISIONES_ABIERTAS) */
+            codigo?: string;
+            details?: {
+                misionesAbiertas: components["schemas"]["MisionResolucionEstado"][];
+            };
+        };
+        MisionResolucionEstado: {
+            /**
+             * Format: uuid
+             * @description UUID de la misión táctica
+             */
+            id: string;
+            /** @description Código oficial de la misión */
+            codigo: string;
+            /** @description Estado operativo actual de la misión */
+            estado: string;
+            /** @description Tipo de misión táctica */
+            tipoMision: string;
         };
         ReclasificarTipologiaInput: {
             /**

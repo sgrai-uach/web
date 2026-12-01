@@ -3,6 +3,7 @@ import {
   listarIncidentes,
   obtenerDetalleIncidente,
   obtenerKpisIncidentes,
+  resolverIncidente,
   DEFAULT_ENCARGADO_ID,
 } from '../incidentesService';
 import apiClient from '@/lib/api/client';
@@ -10,6 +11,7 @@ import apiClient from '@/lib/api/client';
 vi.mock('@/lib/api/client', () => ({
   default: {
     GET: vi.fn(),
+    PATCH: vi.fn(),
   },
 }));
 
@@ -300,6 +302,108 @@ describe('Servicio API Incidentes (Encargado)', () => {
       expect(res.exito).toBe(false);
       expect(res.codigoError).toBe(403);
       expect(res.mensaje).toContain('No posees permisos de Encargado');
+    });
+  });
+
+  describe('resolverIncidente (HU-86)', () => {
+    const incidenteId = 'a1e10000-0000-4000-8000-000000000004';
+
+    it('debe retornar 400 si el ID es vacío', async () => {
+      const res = await resolverIncidente('   ');
+
+      expect(res.exito).toBe(false);
+      expect(res.codigoError).toBe(400);
+      expect(apiClient.PATCH).not.toHaveBeenCalled();
+    });
+
+    it('debe enviar PATCH /api/incidentes/{id} con estado RESUELTO y retornar la fecha de cierre', async () => {
+      vi.mocked(apiClient.PATCH).mockResolvedValueOnce({
+        data: {
+          message: 'Incidente declarado RESUELTO exitosamente.',
+          data: {
+            id: incidenteId,
+            codigo: 'INC-EST-0004',
+            estado: 'RESUELTO',
+            fechaCierre: '2026-12-01T17:25:00.000Z',
+            actualizadoEn: '2026-12-01T17:25:00.000Z',
+          },
+        },
+        error: undefined,
+        response: { ok: true, status: 200 } as Response,
+      });
+
+      const res = await resolverIncidente(incidenteId);
+
+      expect(apiClient.PATCH).toHaveBeenCalledWith(
+        '/api/incidentes/{id}',
+        expect.objectContaining({
+          params: { path: { id: incidenteId } },
+          body: { estado: 'RESUELTO' },
+        })
+      );
+      expect(res.exito).toBe(true);
+      expect(res.datos?.estado).toBe('RESUELTO');
+      expect(res.datos?.fechaCierre).toBe('2026-12-01T17:25:00.000Z');
+    });
+
+    it('debe retornar 409 con el detalle de misiones abiertas', async () => {
+      vi.mocked(apiClient.PATCH).mockResolvedValueOnce({
+        data: undefined,
+        error: {
+          message:
+            'No es posible declarar el incidente como RESUELTO: existen misiones tácticas abiertas.',
+          codigo: 'MISIONES_ABIERTAS',
+          details: {
+            misionesAbiertas: [
+              {
+                id: 'd1e10000-0000-4000-8000-000000000002',
+                codigo: 'MIS-EST-0002',
+                estado: 'en_curso',
+                tipoMision: 'ATENCION_CUADRILLA',
+              },
+            ],
+          },
+        } as unknown as never,
+        response: { ok: false, status: 409 } as Response,
+      });
+
+      const res = await resolverIncidente(incidenteId);
+
+      expect(res.exito).toBe(false);
+      expect(res.codigoError).toBe(409);
+      expect(res.mensaje).toContain('misiones tácticas abiertas');
+      expect(res.misionesAbiertas).toEqual([
+        {
+          id: 'd1e10000-0000-4000-8000-000000000002',
+          codigo: 'MIS-EST-0002',
+          estado: 'EN_CURSO',
+          tipoMision: 'ATENCION_CUADRILLA',
+        },
+      ]);
+    });
+
+    it('debe retornar 403 cuando no posee el permiso incidentes:kanban', async () => {
+      vi.mocked(apiClient.PATCH).mockResolvedValueOnce({
+        data: undefined,
+        error: { message: 'No cuenta con el permiso requerido: incidentes:kanban' } as unknown as never,
+        response: { ok: false, status: 403 } as Response,
+      });
+
+      const res = await resolverIncidente(incidenteId);
+
+      expect(res.exito).toBe(false);
+      expect(res.codigoError).toBe(403);
+      expect(res.mensaje).toContain('incidentes:kanban');
+    });
+
+    it('debe manejar error de conexión capturado en el bloque catch', async () => {
+      vi.mocked(apiClient.PATCH).mockRejectedValueOnce(new Error('Network error'));
+
+      const res = await resolverIncidente(incidenteId);
+
+      expect(res.exito).toBe(false);
+      expect(res.codigoError).toBe(500);
+      expect(res.mensaje).toContain('Error de conexión');
     });
   });
 });

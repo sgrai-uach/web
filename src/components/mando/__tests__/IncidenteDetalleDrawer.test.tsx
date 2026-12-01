@@ -1881,6 +1881,186 @@ describe('Componente IncidenteDetalleDrawer e integración HU-17', () => {
     );
   });
 
+  describe('HU-86: resolución formal del incidente', () => {
+    const authValue = {
+      usuario: {
+        id: 'u-encargado',
+        nombre: 'Encargado de Operaciones',
+        email: 'encargado@valdivia.cl',
+        rut: '33.333.333-3',
+        rolId: 'r-enc',
+        rolNombre: 'Encargado',
+        rolCodigo: 'ENCARGADO',
+        permisos: ['incidentes:kanban', 'misiones:asignar'],
+        delegacionId: null,
+        delegacionNombre: null,
+      },
+      token: 'jwt',
+      cargando: false,
+      estaAutenticado: true,
+      tienePermiso: (permiso: string) => permiso === 'incidentes:kanban',
+      tieneAlgunPermiso: (permisos: string[]) => permisos.includes('incidentes:kanban'),
+      login: vi.fn(),
+      logout: vi.fn(),
+      refrescarPerfil: vi.fn(),
+    };
+
+    const detalleResoluble: IncidenteDetalle = {
+      ...mockDetalleIncidente,
+      misiones: mockDetalleIncidente.misiones.map((mision) => ({
+        ...mision,
+        estado: 'COMPLETADA',
+        fechaCierre: '2026-12-01T17:00:00.000Z',
+        cuadrilla: mision.cuadrilla
+          ? { ...mision.cuadrilla, estado: 'DISPONIBLE' }
+          : null,
+      })),
+    };
+
+    const detalleConMisionAbierta: IncidenteDetalle = {
+      ...mockDetalleIncidente,
+      misiones: mockDetalleIncidente.misiones.map((mision) => ({
+        ...mision,
+        estado: 'EN_CURSO',
+        fechaCierre: null,
+      })),
+    };
+
+    const renderConPermiso = (
+      detalle: IncidenteDetalle,
+      onIncidenteActualizado = vi.fn()
+    ) => {
+      vi.spyOn(incidentesService, 'obtenerDetalleIncidente').mockResolvedValue({
+        exito: true,
+        datos: detalle,
+        mensaje: 'OK',
+      });
+
+      render(
+        <AuthContext.Provider value={authValue}>
+          <IncidenteDetalleDrawer
+            incidenteId={detalle.id}
+            userId="u-encargado"
+            onCerrar={vi.fn()}
+            onIncidenteActualizado={onIncidenteActualizado}
+          />
+        </AuthContext.Provider>
+      );
+
+      return { onIncidenteActualizado };
+    };
+
+    it('muestra la acción "Resolver incidente" cuando el incidente está EN_ATENCION y todas las misiones están cerradas', async () => {
+      renderConPermiso(detalleResoluble);
+
+      await waitFor(() => {
+        expect(screen.getByTestId('barra-resolver-incidente')).toBeDefined();
+      });
+
+      const btnResolver = screen.getByRole('button', { name: 'Resolver incidente' });
+      expect(btnResolver).not.toBeDisabled();
+
+      fireEvent.click(btnResolver);
+
+      await waitFor(() => {
+        expect(screen.getByText('Declarar incidente como Resuelto')).toBeDefined();
+      });
+      expect(screen.getByRole('button', { name: /Confirmar y Resolver/i })).toBeDefined();
+    });
+
+    it('mantiene la acción deshabilitada y enumera las misiones abiertas', async () => {
+      renderConPermiso(detalleConMisionAbierta);
+
+      await waitFor(() => {
+        expect(screen.getByTestId('barra-resolver-incidente')).toBeDefined();
+      });
+
+      expect(screen.getByText(/1 misión\(es\) abierta\(s\)/i)).toBeDefined();
+      expect(screen.getByText(/MIS-2026-0001 \(EN_CURSO\)/i)).toBeDefined();
+
+      const btnResolver = screen.getByRole('button', { name: 'Resolver incidente' });
+      expect(btnResolver).toBeDisabled();
+    });
+
+    it('al confirmar, resuelve el incidente y notifica al tablero con estado RESUELTO', async () => {
+      vi.spyOn(incidentesService, 'resolverIncidente').mockResolvedValue({
+        exito: true,
+        datos: {
+          id: detalleResoluble.id,
+          codigo: detalleResoluble.codigo,
+          estado: 'RESUELTO',
+          fechaCierre: '2026-12-01T17:25:00.000Z',
+          actualizadoEn: '2026-12-01T17:25:00.000Z',
+        },
+        mensaje: 'Incidente declarado RESUELTO exitosamente.',
+      });
+
+      const { onIncidenteActualizado } = renderConPermiso(detalleResoluble);
+
+      await waitFor(() => {
+        expect(screen.getByTestId('barra-resolver-incidente')).toBeDefined();
+      });
+
+      fireEvent.click(screen.getByRole('button', { name: 'Resolver incidente' }));
+      await waitFor(() => {
+        expect(screen.getByRole('button', { name: /Confirmar y Resolver/i })).toBeDefined();
+      });
+      fireEvent.click(screen.getByRole('button', { name: /Confirmar y Resolver/i }));
+
+      await waitFor(() => {
+        expect(onIncidenteActualizado).toHaveBeenCalledWith(
+          detalleResoluble.id,
+          'RESUELTO'
+        );
+      });
+
+      await waitFor(() => {
+        expect(screen.queryByTestId('barra-resolver-incidente')).toBeNull();
+      });
+    });
+
+    it('ante un 409 muestra el mensaje del backend y refresca el detalle', async () => {
+      vi.spyOn(incidentesService, 'resolverIncidente').mockResolvedValue({
+        exito: false,
+        codigoError: 409,
+        mensaje:
+          'No es posible declarar el incidente como RESUELTO: existen misiones tácticas abiertas.',
+        misionesAbiertas: [
+          {
+            id: 'm1000000-0000-4000-8000-000000000001',
+            codigo: 'MIS-2026-0001',
+            estado: 'EN_CURSO',
+            tipoMision: 'ATENCION_CUADRILLA',
+          },
+        ],
+      });
+
+      renderConPermiso(detalleResoluble);
+
+      await waitFor(() => {
+        expect(screen.getByTestId('barra-resolver-incidente')).toBeDefined();
+      });
+
+      fireEvent.click(screen.getByRole('button', { name: 'Resolver incidente' }));
+      await waitFor(() => {
+        expect(screen.getByRole('button', { name: /Confirmar y Resolver/i })).toBeDefined();
+      });
+      fireEvent.click(screen.getByRole('button', { name: /Confirmar y Resolver/i }));
+
+      await waitFor(() => {
+        expect(
+          screen.getAllByText(/misiones tácticas abiertas/i).length
+        ).toBeGreaterThan(0);
+      });
+
+      await waitFor(() => {
+        expect(
+          vi.mocked(incidentesService.obtenerDetalleIncidente).mock.calls.length
+        ).toBeGreaterThanOrEqual(2);
+      });
+    });
+  });
+
   it('BUG-H43-WEB-01: inserta adjunto:creado optimistamente, recarga en segundo plano sin skeleton y consolida sin duplicados', async () => {
     const adjuntoExistente = {
       id: 'adj-rep-1',

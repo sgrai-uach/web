@@ -43,6 +43,7 @@ import { KanbanFiltros } from './KanbanFiltros';
 import { KanbanColumn } from './KanbanColumn';
 import { IncidentesKpiCards } from './IncidentesKpiCards';
 import { IncidenteDetalleDrawer } from './IncidenteDetalleDrawer';
+import { ModalResolverIncidente } from './ModalResolverIncidente';
 import { AccesoDenegado } from './AccesoDenegado';
 import { MisionesModal } from './misiones/MisionesModal';
 import { MisionDetalleModal } from './mision/MisionDetalleModal';
@@ -67,6 +68,7 @@ import {
   usePuedeLeerRecuperacion,
   usePuedeLeerPrevencion,
   usePuedeLeerTelemetria,
+  usePuedeResolverIncidente,
 } from '@/hooks/usePermisosMando';
 import { extraerEstadoInicialNotificacion } from '@/lib/socket/trazabilidadConfig';
 import { setTrazabilidadEstado } from '@/lib/socket/trazabilidadStore';
@@ -154,7 +156,9 @@ export const KanbanBoard: React.FC = () => {
   const [cuadrillasOperativas, setCuadrillasOperativas] = useState<CuadrillaItem[]>([]);
   const [patrullasOperativas, setPatrullasOperativas] = useState<PatrullaVerificadoraDTO[]>([]);
   const [incidenteParaAsignar, setIncidenteParaAsignar] = useState<IncidenteResumen | null>(null);
+  const [incidenteParaResolver, setIncidenteParaResolver] = useState<IncidenteResumen | null>(null);
   const puedeAsignar = usePuedeAsignarMision();
+  const puedeResolverIncidente = usePuedeResolverIncidente();
   const puedeCrearEventoAtp = usePuedeCrearEventoAtp();
   const puedeVerKanban = usePuedeVerKanban();
   const puedeLeerRecuperacion = usePuedeLeerRecuperacion();
@@ -1179,6 +1183,8 @@ export const KanbanBoard: React.FC = () => {
                     onSeleccionarIncidente={(inc) => setIncidenteSeleccionadoId(inc.id)}
                     onAsignarPatrulla={(inc) => setIncidenteParaAsignar(inc)}
                     puedeAsignarPatrulla={puedeAsignar}
+                    onResolver={(inc) => setIncidenteParaResolver(inc)}
+                    puedeResolver={puedeResolverIncidente}
                     trazabilidadPorIncidente={trazabilidadPorIncidente}
                   />
                 ))}
@@ -1222,6 +1228,33 @@ export const KanbanBoard: React.FC = () => {
               refrescarKpis();
               cargarCuadrillas();
               setIncidenteParaAsignar(null);
+            }}
+          />
+
+          {/* Modal de Resolución Formal del Incidente (HU-86) */}
+          <ModalResolverIncidente
+            key={incidenteParaResolver ? `resolver-${incidenteParaResolver.id}` : 'resolver-cerrado'}
+            isOpen={!!incidenteParaResolver}
+            onClose={() => setIncidenteParaResolver(null)}
+            incidente={
+              incidenteParaResolver
+                ? {
+                  id: incidenteParaResolver.id,
+                  codigo: incidenteParaResolver.codigo,
+                  direccion: incidenteParaResolver.direccion,
+                }
+                : null
+            }
+            onSuccess={(data) => {
+              moverIncidenteAEstado(data.id, 'RESUELTO');
+              setIncidenteParaResolver(null);
+              recargar();
+              refrescarKpis();
+              cargarCuadrillas();
+            }}
+            onConflicto={() => {
+              recargar();
+              refrescarKpis();
             }}
           />
 
