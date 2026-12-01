@@ -29,11 +29,11 @@ export async function crearRecurso(
   payload: CrearRecursoDTO,
   userId: string = DEFAULT_ADMIN_USER_ID
 ): Promise<RecursoCreado> {
+  // El API ahora autentica con Authorization Bearer (JWT): el identificador de usuario
+  // se conserva por compatibilidad de firma y ya no se envía como cabecera x-user-id.
+  void userId;
   try {
     const { data, error, response } = await apiClient.POST('/api/recursos', {
-      headers: {
-        'x-user-id': userId,
-      },
       body: payload,
     });
 
@@ -126,9 +126,9 @@ export async function getRecursoById(
     const { data, error, response } = await apiClient.GET('/api/recursos/{id}', {
       params: {
         path: { id },
-        header: {
-          'x-user-id': userId,
-        },
+      },
+      headers: {
+        'x-user-id': userId,
       },
       signal,
     });
@@ -170,9 +170,9 @@ export async function actualizarRecurso(
     const { data, error, response } = await apiClient.PUT('/api/recursos/{id}', {
       params: {
         path: { id },
-        header: {
-          'x-user-id': userId,
-        },
+      },
+      headers: {
+        'x-user-id': userId,
       },
       body: payload,
     });
@@ -214,9 +214,9 @@ export async function eliminarRecurso(
     const { data, error, response } = await apiClient.DELETE('/api/recursos/{id}', {
       params: {
         path: { id },
-        header: {
-          'x-user-id': userId,
-        },
+      },
+      headers: {
+        'x-user-id': userId,
       },
     });
 

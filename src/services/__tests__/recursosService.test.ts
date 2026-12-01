@@ -61,8 +61,8 @@ describe('recursosService (HU-8 y HU-9)', () => {
       expect(apiClient.GET).toHaveBeenCalledWith('/api/recursos/{id}', {
         params: {
           path: { id: '11111111-1111-4000-8000-111111111111' },
-          header: { 'x-user-id': DEFAULT_ADMIN_USER_ID },
         },
+        headers: { 'x-user-id': DEFAULT_ADMIN_USER_ID },
         signal: undefined,
       });
       expect(resultado).toEqual(mockRecurso);
@@ -133,8 +133,8 @@ describe('recursosService (HU-8 y HU-9)', () => {
       expect(apiClient.PUT).toHaveBeenCalledWith('/api/recursos/{id}', {
         params: {
           path: { id: mockRecurso.id },
-          header: { 'x-user-id': DEFAULT_ADMIN_USER_ID },
         },
+        headers: { 'x-user-id': DEFAULT_ADMIN_USER_ID },
         body: payloadEdicion,
       });
       expect(resultado).toEqual(recursoActualizado);
@@ -182,8 +182,8 @@ describe('recursosService (HU-8 y HU-9)', () => {
       expect(apiClient.DELETE).toHaveBeenCalledWith('/api/recursos/{id}', {
         params: {
           path: { id: mockRecursoId },
-          header: { 'x-user-id': mockAdminId },
         },
+        headers: { 'x-user-id': mockAdminId },
       });
       expect(resultado).toBeDefined();
       expect(resultado.id).toBe(mockRecursoId);

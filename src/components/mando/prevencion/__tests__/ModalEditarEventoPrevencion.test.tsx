@@ -34,7 +34,7 @@ describe('ModalEditarEventoPrevencion (H77)', () => {
     sector: 'Angachilla',
     direccionTexto: 'Av. Simpson 1200',
     prioridad: 'ALTA',
-    estado: 'EN_CURSO',
+    estado: 'EN_EJECUCION',
     latitud: -39.8456,
     longitud: -73.2389,
     delegacion: { id: 'del-sur', codigo: 'SUR', nombre: 'Delegación Sur' },

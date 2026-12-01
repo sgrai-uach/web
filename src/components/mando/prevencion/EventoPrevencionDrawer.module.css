@@ -177,3 +177,9 @@
   align-items: center;
   gap: 8px;
 }
+
+.sinAsignar {
+  color: var(--color-text-muted, #5F676E);
+  font-style: italic;
+  font-size: var(--font-size-xs, 12px);
+}

@@ -1,7 +1,8 @@
 'use client';
 
 import React from 'react';
-import Heading from '@/components/ui/Heading';
+import { Truck } from 'lucide-react';
+import { DrawerSectionHeader } from './DrawerSectionHeader';
 import styles from '@/styles/mando.module.css';
 
 export interface RecursoDesplegadoItem {
@@ -29,9 +30,10 @@ export const IncidenteRecursosSection: React.FC<IncidenteRecursosSectionProps> =
 }) => {
   return (
     <div className={styles.drawerSection}>
-      <Heading as="h3" variant="h4" color="teal" style={{ marginBottom: '0.75rem' }}>
-        {titulo} ({recursos.length})
-      </Heading>
+      <DrawerSectionHeader
+        icono={<Truck size={18} />}
+        titulo={`${titulo} (${recursos.length})`}
+      />
       {recursos.length === 0 ? (
         <p style={{ color: 'var(--color-text-muted, #5F676E)', fontSize: '0.85rem', margin: 0 }}>
           {mensajeVacio}

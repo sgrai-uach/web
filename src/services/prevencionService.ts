@@ -310,7 +310,7 @@ export async function listarEventosPrevencion(
         ubicacionGeoJson: ev.ubicacionGeoJson ?? null,
         recursos: ev.recursos ?? [],
         fechaEstimadaFin: ev.fechaEstimadaFin ?? null,
-        creadoPorId: ev.creadoPorId,
+        creadoPorId: ev.creadoPorId ?? undefined,
         actualizadoPorId: ev.actualizadoPorId ?? null,
       })) as EventoPrevencionListItemDTO[];
 
@@ -334,7 +334,7 @@ export async function listarEventosPrevencion(
     const errorData = (error || {}) as {
       message?: string;
       error?: string;
-      errors?: Record<string, string[]>;
+      errors?: Array<{ campo?: string; mensaje?: string }> | Record<string, string[]>;
     };
 
     const mensajeError =

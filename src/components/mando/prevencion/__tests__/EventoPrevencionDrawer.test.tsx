@@ -17,7 +17,7 @@ describe('EventoPrevencionDrawer (HU-76)', () => {
     sector: 'Angachilla',
     direccionTexto: 'Av. Simpson 1200',
     prioridad: 'ALTA',
-    estado: 'EN_CURSO',
+    estado: 'EN_EJECUCION',
     latitud: -39.8456,
     longitud: -73.2389,
     ubicacionGeoJson: { type: 'Point', coordinates: [-73.2389, -39.8456] },
@@ -203,5 +203,29 @@ describe('EventoPrevencionDrawer (HU-76)', () => {
 
     const linkFicha = screen.getByRole('link', { name: /Ver Ficha Completa/i });
     expect(linkFicha).toHaveAttribute('href', '/eventos-atp/prevencion/ev-1');
+  });
+
+  it('debe renderizar recursos logisticos asignados si estan presentes en el evento', () => {
+    const eventoConRecursos: EventoPrevencionListItemDTO = {
+      ...mockEventoConPuntoCritico,
+      recursos: [
+        { recursoId: 'rec-1', nombre: 'Sacos de arena', cantidadAsignada: 50 },
+        { recursoId: 'rec-2', nombre: 'Pala punta de huevo', cantidadAsignada: 1 },
+      ],
+    };
+
+    render(
+      <EventoPrevencionDrawer
+        evento={eventoConRecursos}
+        isOpen={true}
+        onClose={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText(/Recursos Asignados \(2\)/i)).toBeInTheDocument();
+    expect(screen.getByText('Sacos de arena')).toBeInTheDocument();
+    expect(screen.getByText('50 unidades')).toBeInTheDocument();
+    expect(screen.getByText('Pala punta de huevo')).toBeInTheDocument();
+    expect(screen.getByText('1 unidad')).toBeInTheDocument();
   });
 });

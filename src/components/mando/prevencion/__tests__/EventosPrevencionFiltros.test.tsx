@@ -11,7 +11,7 @@ describe('EventosPrevencionFiltros (HU-76)', () => {
   ];
 
   it('debe renderizar inputs de búsqueda, selector de delegación y selector de estados', () => {
-    render(
+    const { container } = render(
       <EventosPrevencionFiltros
         busqueda=""
         delegaciones={mockDelegaciones}
@@ -22,6 +22,7 @@ describe('EventosPrevencionFiltros (HU-76)', () => {
       />
     );
 
+    expect(container.firstChild).not.toHaveClass('undefined');
     expect(screen.getByPlaceholderText(/Buscar por código, sector o punto crítico/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/Filtrar por delegación municipal/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/Filtrar por estado del evento preventivo/i)).toBeInTheDocument();
@@ -65,7 +66,7 @@ describe('EventosPrevencionFiltros (HU-76)', () => {
     expect(onDelegacionChange).toHaveBeenCalledWith('del-2');
   });
 
-  it('debe disparar onEstadoChange con EN_CURSO al seleccionar En Ejecución', () => {
+  it('debe disparar onEstadoChange con EN_EJECUCION al seleccionar En Ejecución', () => {
     const onEstadoChange = vi.fn();
     render(
       <EventosPrevencionFiltros
@@ -79,9 +80,9 @@ describe('EventosPrevencionFiltros (HU-76)', () => {
     );
 
     const select = screen.getByLabelText(/Filtrar por estado del evento preventivo/i);
-    fireEvent.change(select, { target: { value: 'EN_CURSO' } });
+    fireEvent.change(select, { target: { value: 'EN_EJECUCION' } });
 
-    expect(onEstadoChange).toHaveBeenCalledWith('EN_CURSO');
+    expect(onEstadoChange).toHaveBeenCalledWith('EN_EJECUCION');
   });
 
   it('debe mostrar botón y chips de filtros activos cuando hay filtros aplicados', () => {
@@ -90,7 +91,7 @@ describe('EventosPrevencionFiltros (HU-76)', () => {
       <EventosPrevencionFiltros
         busqueda="sumidero"
         delegacionId="del-1"
-        estado="EN_CURSO"
+        estado="EN_EJECUCION"
         delegaciones={mockDelegaciones}
         onBusquedaChange={vi.fn()}
         onDelegacionChange={vi.fn()}
@@ -109,5 +110,25 @@ describe('EventosPrevencionFiltros (HU-76)', () => {
     fireEvent.click(btnLimpiar);
 
     expect(onLimpiar).toHaveBeenCalled();
+  });
+
+  it('debe renderizar botón de nuevo evento preventivo cuando se pasa onCrearNuevo', () => {
+    const onCrearNuevo = vi.fn();
+    render(
+      <EventosPrevencionFiltros
+        busqueda=""
+        delegaciones={mockDelegaciones}
+        onBusquedaChange={vi.fn()}
+        onDelegacionChange={vi.fn()}
+        onEstadoChange={vi.fn()}
+        onLimpiar={vi.fn()}
+        onCrearNuevo={onCrearNuevo}
+      />
+    );
+
+    const btnCrear = screen.getByRole('button', { name: /Nuevo Evento Preventivo/i });
+    expect(btnCrear).toBeInTheDocument();
+    fireEvent.click(btnCrear);
+    expect(onCrearNuevo).toHaveBeenCalled();
   });
 });

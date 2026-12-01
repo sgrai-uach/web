@@ -7,7 +7,7 @@ import type { paths } from '@/types/api-generated';
 
 export type PrioridadEventoPrevencion = 'BAJA' | 'MEDIA' | 'ALTA' | 'CRITICA';
 
-export type EstadoEventoPrevencion = 'PLANIFICADA' | 'EN_CURSO' | 'COMPLETADA' | 'CANCELADA';
+export type EstadoEventoPrevencion = 'PLANIFICADA' | 'EN_EJECUCION' | 'COMPLETADA' | 'CANCELADA';
 
 export interface ItemRecursoSolicitadoPrevencion {
   recursoId: string; // UUID
@@ -305,7 +305,7 @@ export const PRIORIDADES_PREVENCION: { valor: PrioridadEventoPrevencion; label: 
 
 export const ESTADOS_PREVENCION: { valor: EstadoEventoPrevencion; label: string; color: string; bg: string }[] = [
   { valor: 'PLANIFICADA', label: 'Planificada', color: '#B45309', bg: '#FEF3C7' },
-  { valor: 'EN_CURSO', label: 'En Ejecución', color: '#1B6F7D', bg: '#E0F2F1' },
+  { valor: 'EN_EJECUCION', label: 'En Ejecución', color: '#1B6F7D', bg: '#E0F2F1' },
   { valor: 'COMPLETADA', label: 'Completada', color: '#2E7D32', bg: '#E8F5E9' },
   { valor: 'CANCELADA', label: 'Cancelada', color: '#D32F2F', bg: '#FFEBEE' },
 ];

@@ -46,7 +46,7 @@ export const MisionEquipoSection: React.FC<MisionEquipoSectionProps> = ({
               <div className={styles.dataItem}>
                 <span className={styles.dataLabel}>Estado Operativo</span>
                 <span className={styles.dataValue} style={{ fontWeight: 600 }}>
-                  {cuadrilla.estado}
+                  {formatearEstado(cuadrilla.estado)}
                 </span>
               </div>
 

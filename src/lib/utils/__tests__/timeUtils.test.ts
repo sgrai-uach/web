@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { formatearTiempoEspera } from '../timeUtils';
+import { formatearTiempoEspera, formatearTiempoRelativo } from '../timeUtils';
 
 describe('formatearTiempoEspera', () => {
   it('debe retornar "Ahora" cuando los minutos son 0 o negativos', () => {
@@ -28,5 +28,26 @@ describe('formatearTiempoEspera', () => {
     expect(formatearTiempoEspera(1500)).toBe('1 d 1 h');
     expect(formatearTiempoEspera(2880)).toBe('2 d');
     expect(formatearTiempoEspera(3000)).toBe('2 d 2 h');
+  });
+});
+
+describe('formatearTiempoRelativo', () => {
+  const ahora = Date.parse('2026-11-28T15:00:00.000Z');
+
+  it('retorna "Sin registro" ante fechas vacías o inválidas', () => {
+    expect(formatearTiempoRelativo(null, ahora)).toBe('Sin registro');
+    expect(formatearTiempoRelativo('', ahora)).toBe('Sin registro');
+    expect(formatearTiempoRelativo('fecha-invalida', ahora)).toBe('Sin registro');
+  });
+
+  it('retorna "Ahora" cuando han pasado menos de 5 segundos', () => {
+    expect(formatearTiempoRelativo('2026-11-28T14:59:58.000Z', ahora)).toBe('Ahora');
+    expect(formatearTiempoRelativo('2026-11-28T15:00:05.000Z', ahora)).toBe('Ahora');
+  });
+
+  it('formatea segundos, minutos y horas transcurridas', () => {
+    expect(formatearTiempoRelativo('2026-11-28T14:59:45.000Z', ahora)).toBe('Hace 15 s');
+    expect(formatearTiempoRelativo('2026-11-28T14:57:30.000Z', ahora)).toBe('Hace 2 min');
+    expect(formatearTiempoRelativo('2026-11-28T13:00:00.000Z', ahora)).toBe('Hace 2 h');
   });
 });

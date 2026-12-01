@@ -10,18 +10,59 @@ import type {
   DelegacionOpcion,
 } from '@/types/incidentesKpis';
 import { DELEGACIONES_VALDIVIA_DEFAULT } from '@/types/incidentesKpis';
+import type { AdjuntoEvidencia, DictamenAtencionTerreno } from '@/types/misiones';
 
 export const DEFAULT_ENCARGADO_ID = '00000000-0000-4000-8000-000000000003';
 
 export type ListarIncidentesResponse = components['schemas']['ListarIncidentesResponse'];
 export type IncidenteDetalleResponse = components['schemas']['IncidenteDetalleResponse'];
-export type IncidenteResumen = ListarIncidentesResponse['data'][number];
+export type NivelCompromisoVivienda = 'SIN_DANO' | 'LEVE' | 'MODERADO' | 'GRAVE_INHABITABLE';
+
+export interface RiesgosActivosEvaluacion {
+  riesgoElectrico?: boolean;
+  riesgoEstructural?: boolean;
+  riesgoQuimicoSanitario?: boolean;
+  aislamientoVial?: boolean;
+}
+
+export type IncidenteResumen = ListarIncidentesResponse['data'][number] & {
+  tipoIncidenteId?: string | null;
+  cambioPrioridadMotivo?: string | null;
+};
 export type MisionDetalle = IncidenteDetalleResponse['data']['misiones'][number];
-export type IncidenteDetalle = IncidenteDetalleResponse['data'];
 export type EstadoTrazabilidadNotificacion = NonNullable<
   MisionDetalle['trazabilidadNotificacion']
 >;
-
+export type ReporteEvaluacionTerreno = NonNullable<
+  IncidenteDetalleResponse['data']['reportesEvaluacionTerreno']
+>[number] & {
+  personasAfectadasPrevias?: number | null;
+  personasAfectadasModificadas?: boolean;
+};
+export type EvaluacionTerrenoDetalle = ReporteEvaluacionTerreno['evaluacion'];
+export type ReclasificacionTipologiaResumen = NonNullable<
+  IncidenteDetalleResponse['data']['reclasificacionTipologia']
+>;
+export type UltimoReporteIncidenteResumen = NonNullable<
+  IncidenteDetalleResponse['data']['ultimoReporte']
+> & {
+  estadoTerreno?: string | null;
+  requiereAsistenciaSocial?: boolean;
+  personasAfectadas?: number | null;
+  personasAfectadasPrevias?: number | null;
+  personasAfectadasModificadas?: boolean;
+};
+export type IncidenteDetalle = Omit<
+  IncidenteDetalleResponse['data'],
+  'reportesEvaluacionTerreno' | 'ultimoReporte'
+> & {
+  tipoIncidenteId?: string | null;
+  dictamenTerreno?: DictamenAtencionTerreno | null;
+  cambioPrioridadMotivo?: string | null;
+  reportesEvaluacionTerreno?: ReporteEvaluacionTerreno[];
+  ultimoReporte?: UltimoReporteIncidenteResumen | null;
+  adjuntos?: AdjuntoEvidencia[];
+};
 export type PaginacionMeta = ListarIncidentesResponse['paginacion'];
 export type EstadoIncidente = IncidenteResumen['estado'];
 export type PrioridadIncidente = IncidenteResumen['prioridad'];
@@ -71,6 +112,9 @@ export const incidentesService = {
     query: ListarIncidentesQuery = {},
     userId: string = DEFAULT_ENCARGADO_ID
   ): Promise<ResultadoListadoIncidentes> {
+  // El API ahora autentica con Authorization Bearer (JWT): el identificador de usuario
+  // se conserva por compatibilidad de firma y ya no se envía como cabecera x-user-id.
+    void userId;
     try {
       const { data, error, response } = await apiClient.GET('/api/incidentes', {
         params: {
@@ -78,7 +122,6 @@ export const incidentesService = {
             paths['/api/incidentes']['get']['parameters']['query']
           >,
         },
-        headers: { 'x-user-id': userId },
       });
 
       if (response?.status === 403) {
@@ -152,6 +195,9 @@ export const incidentesService = {
     id: string,
     userId: string = DEFAULT_ENCARGADO_ID
   ): Promise<ResultadoDetalleIncidente> {
+  // El API ahora autentica con Authorization Bearer (JWT): el identificador de usuario
+  // se conserva por compatibilidad de firma y ya no se envía como cabecera x-user-id.
+    void userId;
     if (!id || !id.trim()) {
       return {
         exito: false,
@@ -165,7 +211,6 @@ export const incidentesService = {
         params: {
           path: { id: id.trim() },
         },
-        headers: { 'x-user-id': userId },
       });
 
       if (response?.status === 403) {
@@ -236,7 +281,6 @@ export const incidentesService = {
       const { data, error, response } = await apiClient.GET('/api/incidentes/kpis', {
         params: {
           query: queryParams,
-          header: { 'x-user-id': userId },
         },
         headers: { 'x-user-id': userId },
       });
