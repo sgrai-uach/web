@@ -59,6 +59,7 @@ export interface IncidenteDetalleDrawerProps {
   onCerrar: () => void;
   onSelectCuadrilla?: (cuadrillaId: string) => void;
   onIncidenteActualizado?: (incidenteId?: string, nuevoEstado?: EstadoIncidente) => void;
+  onEventoAtpCambiado?: () => void;
 }
 
 export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
@@ -68,6 +69,7 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
   onCerrar,
   onSelectCuadrilla,
   onIncidenteActualizado,
+  onEventoAtpCambiado,
 }) => {
   const toast = useOptionalToast();
   const auth = useOptionalAuth();
@@ -820,11 +822,12 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
                   tipoEntidad="INCIDENTE"
                   entidadId={detalle.id}
                   eventoAtpId={detalle.eventoAtpId}
-                  onCambio={(nuevoEventoAtpId) =>
+                  onCambio={(nuevoEventoAtpId) => {
                     setDetalle((prev) =>
                       prev ? { ...prev, eventoAtpId: nuevoEventoAtpId } : prev
-                    )
-                  }
+                    );
+                    onEventoAtpCambiado?.();
+                  }}
                 />
                 <IncidenteMisionesSection
                   key={detalle.id}

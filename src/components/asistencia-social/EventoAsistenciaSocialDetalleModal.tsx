@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   HeartHandshake,
   MapPin,
@@ -54,6 +54,7 @@ interface EventoAsistenciaSocialDetalleModalProps {
   esVistaPrevia?: boolean;
   onConfirmarGuardado?: () => void;
   guardando?: boolean;
+  onEventoAtpCambiado?: (eventoAtpId: string | null) => void;
 }
 
 const PRIORIDAD_STYLES: Record<string, { bg: string; color: string; border: string; label: string }> = {
@@ -90,8 +91,18 @@ export default function EventoAsistenciaSocialDetalleModal({
   esVistaPrevia = false,
   onConfirmarGuardado,
   guardando = false,
+  onEventoAtpCambiado,
 }: EventoAsistenciaSocialDetalleModalProps) {
   const [copiado, setCopiado] = useState(false);
+  const [eventoAtpIdActual, setEventoAtpIdActual] = useState<string | null>(
+    datos?.eventoAtpId ?? null
+  );
+
+  useEffect(() => {
+    queueMicrotask(() => {
+      setEventoAtpIdActual(datos?.eventoAtpId ?? null);
+    });
+  }, [datos?.id, datos?.eventoAtpId]);
 
   if (!isOpen || !datos) return null;
 
@@ -267,7 +278,11 @@ export default function EventoAsistenciaSocialDetalleModal({
             <VinculoEventoAtpPanel
               tipoEntidad="EVENTO_ASISTENCIA_SOCIAL"
               entidadId={datos.id}
-              eventoAtpId={datos.eventoAtpId ?? null}
+              eventoAtpId={eventoAtpIdActual}
+              onCambio={(nuevoEventoAtpId) => {
+                setEventoAtpIdActual(nuevoEventoAtpId);
+                onEventoAtpCambiado?.(nuevoEventoAtpId);
+              }}
             />
           </div>
         )}

@@ -1,12 +1,15 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Button from '@/components/ui/Button';
+import Heading from '@/components/ui/Heading';
 import InlineNotice from '@/components/ui/InlineNotice';
+import { useOptionalToast } from '@/components/ui/Toast';
 import SelectorEventoAtp from './SelectorEventoAtp';
 import {
   desvincularEntidadesEventoAtp,
   vincularEntidadesEventoAtp,
+  obtenerEventoAtp,
   EventoAtpServiceError,
 } from '@/services/eventosAtpService';
 import type {
@@ -48,6 +51,33 @@ export const VinculoEventoAtpPanel: React.FC<VinculoEventoAtpPanelProps> = ({
   const [procesando, setProcesando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [mensaje, setMensaje] = useState<string | null>(null);
+  const [codigoResuelto, setCodigoResuelto] = useState<{
+    id: string;
+    codigo: string;
+  } | null>(null);
+  const toast = useOptionalToast();
+
+  useEffect(() => {
+    if (!eventoAtpId || eventoAtpCodigo || !puedeVincular) return;
+
+    let activo = true;
+    obtenerEventoAtp(eventoAtpId).then((res) => {
+      if (activo && res.exito && res.datos) {
+        setCodigoResuelto({ id: eventoAtpId, codigo: res.datos.codigo });
+      }
+    });
+
+    return () => {
+      activo = false;
+    };
+  }, [eventoAtpId, eventoAtpCodigo, puedeVincular]);
+
+  const codigoMostrar =
+    eventoAtpCodigo ??
+    (codigoResuelto && codigoResuelto.id === eventoAtpId
+      ? codigoResuelto.codigo
+      : null) ??
+    eventoAtpId;
 
   const clave = CLAVE_POR_TIPO[tipoEntidad];
 
@@ -68,6 +98,7 @@ export const VinculoEventoAtpPanel: React.FC<VinculoEventoAtpPanelProps> = ({
         construirInput(entidadId)
       );
       setMensaje('Entidad vinculada al Evento ATP exitosamente.');
+      toast?.showSuccess?.('Entidad vinculada al Evento ATP exitosamente.');
       onCambio?.(seleccionado);
       setSeleccionado(null);
     } catch (err: unknown) {
@@ -94,6 +125,7 @@ export const VinculoEventoAtpPanel: React.FC<VinculoEventoAtpPanelProps> = ({
         construirInput(entidadId)
       );
       setMensaje('Entidad desvinculada del Evento ATP exitosamente.');
+      toast?.showSuccess?.('Entidad desvinculada del Evento ATP exitosamente.');
       onCambio?.(null);
     } catch (err: unknown) {
       setError(
@@ -111,7 +143,7 @@ export const VinculoEventoAtpPanel: React.FC<VinculoEventoAtpPanelProps> = ({
       <section aria-label="Evento ATP vinculado">
         <p style={{ margin: 0, fontSize: '13px', color: '#5F676E' }}>
           {eventoAtpId
-            ? `Vinculado al Evento ATP ${eventoAtpCodigo ?? eventoAtpId}.`
+            ? `Vinculado al Evento ATP ${codigoMostrar}.`
             : 'Sin Evento ATP vinculado.'}
         </p>
       </section>
@@ -120,9 +152,9 @@ export const VinculoEventoAtpPanel: React.FC<VinculoEventoAtpPanelProps> = ({
 
   return (
     <section aria-label="Vinculación a Evento ATP">
-      <h3 style={{ margin: '0 0 12px', fontSize: '16px' }}>
+      <Heading as="h3" variant="h4" color="teal" noMargin>
         Evento ATP
-      </h3>
+      </Heading>
 
       <div style={{ display: 'grid', gap: '12px' }}>
         <SelectorEventoAtp
@@ -157,7 +189,7 @@ export const VinculoEventoAtpPanel: React.FC<VinculoEventoAtpPanelProps> = ({
 
         <p style={{ margin: 0, fontSize: '13px', color: '#5F676E' }}>
           {eventoAtpId
-            ? `Actualmente vinculado a ${eventoAtpCodigo ?? eventoAtpId}.`
+            ? `Actualmente vinculado a ${codigoMostrar}.`
             : 'Sin Evento ATP vinculado.'}
         </p>
 
