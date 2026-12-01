@@ -12,8 +12,10 @@ import {
 } from 'lucide-react';
 import Heading from '@/components/ui/Heading';
 import Button from '@/components/ui/Button';
+import { Chip } from '@/components/ui/Chip';
 import InlineNotice from '@/components/ui/InlineNotice';
 import { useOptionalToast } from '@/components/ui/Toast';
+import { obtenerVarianteChipPrioridad } from '@/lib/utils/chipVariants';
 import { AuthContext } from '@/context/AuthContext';
 import { SimulatedSessionContext } from '@/context/SimulatedSessionContext';
 import { usePuedeEditarRecuperacion } from '@/hooks/usePuedeEditarRecuperacion';
@@ -30,6 +32,7 @@ import { ModalEditarOperativoRecuperacion } from './ModalEditarOperativoRecupera
 import {
   ETIQUETA_ESTADO_RECUPERACION,
   ETIQUETA_PRIORIDAD_RECUPERACION,
+  VARIANTE_ESTADO_RECUPERACION,
   formatearFechaChilena,
 } from './recuperacionLabels';
 import styles from './OperativoRecuperacionDrawer.module.css';
@@ -196,7 +199,7 @@ export const OperativoRecuperacionDrawer: React.FC<OperativoRecuperacionDrawerPr
             size="sm"
             onClick={handleCerrarDrawer}
             aria-label="Cerrar panel de detalle"
-            style={{ color: '#FFFFFF', borderColor: 'rgba(255,255,255,0.3)' }}
+            className={styles.closeBtn}
           >
             <X size={16} />
           </Button>
@@ -229,7 +232,7 @@ export const OperativoRecuperacionDrawer: React.FC<OperativoRecuperacionDrawerPr
 
         <div className={styles.body}>
           {cargando && (
-            <div className={styles.loadingCenter}>
+            <div className={styles.loadingCenter} role="status">
               <Loader2 size={28} className={styles.spinIcon} />
               <span>Cargando información del operativo...</span>
             </div>
@@ -257,15 +260,25 @@ export const OperativoRecuperacionDrawer: React.FC<OperativoRecuperacionDrawerPr
                 <div className={styles.infoGrid}>
                   <div className={styles.infoItem}>
                     <span className={styles.infoLabel}>Estado</span>
-                    <span className={styles.infoValue}>
-                      {ETIQUETA_ESTADO_RECUPERACION[detalle.estado] || detalle.estado}
-                    </span>
+                    <div className={styles.infoValue}>
+                      <Chip
+                        variant={VARIANTE_ESTADO_RECUPERACION[detalle.estado] || 'neutral'}
+                        size="md"
+                      >
+                        {ETIQUETA_ESTADO_RECUPERACION[detalle.estado] || detalle.estado}
+                      </Chip>
+                    </div>
                   </div>
                   <div className={styles.infoItem}>
                     <span className={styles.infoLabel}>Prioridad</span>
-                    <span className={styles.infoValue}>
-                      {ETIQUETA_PRIORIDAD_RECUPERACION[detalle.prioridad] || detalle.prioridad}
-                    </span>
+                    <div className={styles.infoValue}>
+                      <Chip
+                        variant={obtenerVarianteChipPrioridad(detalle.prioridad)}
+                        size="md"
+                      >
+                        {ETIQUETA_PRIORIDAD_RECUPERACION[detalle.prioridad] || detalle.prioridad}
+                      </Chip>
+                    </div>
                   </div>
                   <div className={styles.infoItem}>
                     <span className={styles.infoLabel}>Sector</span>

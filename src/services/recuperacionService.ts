@@ -361,10 +361,7 @@ interface RawListadoRecuperacionItem extends OperativoRecuperacionListadoItem {
   recursos?: Array<{ recursoId: string; nombre: string; cantidadAsignada: number }>;
 }
 
-interface RawDetalleRecuperacionItem extends DetalleEventoRecuperacionDTO {
-  recursosAsignados?: RecursoAsignadoItem[];
-  misiones?: MisionRecuperacionItem[];
-}
+type RawDetalleRecuperacionItem = DetalleEventoRecuperacionDTO;
 
 /**
  * Lista los eventos u operativos de recuperación comunal registrados (HU-73 / HU-32).
