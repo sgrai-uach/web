@@ -117,6 +117,34 @@ export type MisionBitacoraHito = MisionDetalleDataOpenApi['bitacoraTiempos'][num
   metadatos?: Record<string, unknown> | null;
 };
 
+/**
+ * Contratos de Línea de Tiempo de Hitos de Misión (HU-23) generados desde OpenAPI.
+ * Se corrige la nulabilidad de `registradoPor` derivada de `allOf + nullable` en OpenAPI 3.0.
+ */
+export type RegistradoPorHito = components['schemas']['RegistradoPorHito'];
+type MisionHitoTimelineItemOpenApi = components['schemas']['MisionHitoTimelineItem'];
+
+export type MisionHitoTimelineItem = Omit<MisionHitoTimelineItemOpenApi, 'registradoPor'> & {
+  registradoPor: RegistradoPorHito | null;
+};
+
+export type ListarHitosMisionResponse = Omit<
+  components['schemas']['ListarHitosMisionResponse'],
+  'data'
+> & {
+  data: MisionHitoTimelineItem[];
+};
+
+export interface CoordenadaHitoMapa {
+  hitoId: string;
+  misionId: string;
+  etiqueta: string;
+  descripcion?: string;
+  fechaHoraChile?: string;
+  latitud: number;
+  longitud: number;
+}
+
 export type IncidenteMisionResumen = NonNullable<MisionDetalleDataOpenApi['incidente']> & {
   prioridadSugerida?: string | null;
   justificacionPrioridad?: string | null;
