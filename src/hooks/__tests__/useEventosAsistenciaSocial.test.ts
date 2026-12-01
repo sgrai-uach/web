@@ -65,6 +65,7 @@ describe('useEventosAsistenciaSocial', () => {
     delegacionId: null,
     delegacionNombre: null,
     incidenteId: null,
+    eventoAtpId: null,
     asistenteSocialId: null,
     asistenteSocialNombre: null,
     creadoPor: { id: 'user-1', nombre: 'Encargado' },
@@ -91,6 +92,45 @@ describe('useEventosAsistenciaSocial', () => {
 
     expect(result.current.eventos).toHaveLength(1);
     expect(result.current.eventos[0].codigo).toBe('AS-2026-0001');
+  });
+
+  it('debe propagar el filtro eventoAtpId al servicio y recargar al cambiar', async () => {
+    const spy = vi
+      .spyOn(asistenciaSocialService, 'obtenerEventosAsistenciaSocial')
+      .mockResolvedValue({
+        data: [mockItem],
+        total: 1,
+        pagina: 1,
+        limite: 10,
+        totalPaginas: 1,
+      });
+
+    const { result, rerender } = renderHook(
+      ({ eventoAtpId }: { eventoAtpId?: string }) =>
+        useEventosAsistenciaSocial({
+          pagina: 1,
+          limite: 10,
+          estado: 'PENDIENTE',
+          eventoAtpId,
+        }),
+      { initialProps: { eventoAtpId: '50000000-0000-4000-8000-000000000001' } }
+    );
+
+    await waitFor(() => expect(result.current.cargando).toBe(false));
+
+    expect(spy).toHaveBeenLastCalledWith(
+      expect.objectContaining({ eventoAtpId: '50000000-0000-4000-8000-000000000001' }),
+      undefined
+    );
+
+    rerender({ eventoAtpId: '50000000-0000-4000-8000-000000000002' });
+
+    await waitFor(() =>
+      expect(spy).toHaveBeenLastCalledWith(
+        expect.objectContaining({ eventoAtpId: '50000000-0000-4000-8000-000000000002' }),
+        undefined
+      )
+    );
   });
 
   it('debe agregar reactivamente un nuevo evento cuando se recibe por Socket.io', async () => {

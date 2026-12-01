@@ -116,6 +116,10 @@ export function filtrarEventosMock(
     filtrados = filtrados.filter((e) => e.prioridad === filtros.prioridad);
   }
 
+  if (filtros.eventoAtpId) {
+    filtrados = filtrados.filter((e) => e.eventoAtpId === filtros.eventoAtpId);
+  }
+
   if (filtros.busqueda && filtros.busqueda.trim() !== '') {
     const q = filtros.busqueda.toLowerCase();
     filtrados = filtrados.filter(

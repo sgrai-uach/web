@@ -38,7 +38,7 @@ export function useEventosAsistenciaSocial(
   const [statusCode, setStatusCode] = useState<number | null>(null);
 
   const abortControllerRef = useRef<AbortController | null>(null);
-  const { pagina, limite, busqueda, delegacionId, prioridad, estado } = filtros;
+  const { pagina, limite, busqueda, delegacionId, prioridad, estado, eventoAtpId } = filtros;
 
   const fetchData = useCallback(async () => {
     if (abortControllerRef.current) {
@@ -53,7 +53,7 @@ export function useEventosAsistenciaSocial(
 
     try {
       const response = await obtenerEventosAsistenciaSocial(
-        { pagina, limite, busqueda, delegacionId, prioridad, estado },
+        { pagina, limite, busqueda, delegacionId, prioridad, estado, eventoAtpId },
         userId
       );
       setData(response);
@@ -68,7 +68,7 @@ export function useEventosAsistenciaSocial(
     } finally {
       setCargando(false);
     }
-  }, [pagina, limite, busqueda, delegacionId, prioridad, estado, userId]);
+  }, [pagina, limite, busqueda, delegacionId, prioridad, estado, eventoAtpId, userId]);
 
   useEffect(() => {
     let activo = true;
