@@ -226,7 +226,7 @@ describe('KanbanBoard — Reacción a rechazo de cuadrilla y liberación en mapa
       'Misión Rechazada por Cuadrilla',
       expect.objectContaining({
         icon: 'rechazo',
-        codeBadge: 'MIS-2026-0001',
+        codeBadge: 'INC-2026-0001',
       })
     );
 
