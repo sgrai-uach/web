@@ -61,6 +61,11 @@ describe('Componente IncidenteDetalleDrawer e integración HU-17', () => {
     clearTrazabilidadCache();
     socketListeners = {};
     mockSocket.connected = true;
+    vi.spyOn(misionesService, 'obtenerHitosMision').mockResolvedValue({
+      exito: true,
+      data: [],
+      mensaje: 'OK',
+    });
   });
 
   const mockDetalleIncidente: IncidenteDetalle = {

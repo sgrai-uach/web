@@ -163,4 +163,46 @@ describe('MisionesModal y MisionesFiltros', () => {
     expect(badgeActualizado.textContent).toContain('LEÍDA');
     expect(badgeActualizado.textContent).toContain('Leída por operador en terreno');
   });
+
+  it('muestra botón "Ver Detalles" en MisionesTabla cuando se provee onSelectMision', () => {
+    const onSelectMision = vi.fn();
+    const misionesMock: MisionItem[] = [
+      {
+        id: 'mis-tabla-btn',
+        codigo: 'MIS-2026-0888',
+        titulo: 'Despeje de colector',
+        descripcion: 'Limpieza preventiva',
+        tipoMision: 'ATENCION_CUADRILLA',
+        estado: 'EN_CURSO',
+        prioridad: 'ALTA',
+        delegacionNombre: 'Sur',
+        cuadrillaNombre: 'Cuadrilla Sur',
+        patrullaNombre: null,
+        incidenteId: 'inc-888',
+        incidenteCodigo: 'INC-2026-0888',
+        justificacionRechazo: null,
+        trazabilidadNotificacion: null,
+        fechaInicio: null,
+        fechaCierre: null,
+        creadoEn: '2026-11-12T10:00:00Z',
+        actualizadoEn: '2026-11-12T10:00:00Z',
+      },
+    ];
+
+    render(
+      <MisionesTabla
+        misiones={misionesMock}
+        cargando={false}
+        hayFiltrosActivos={false}
+        onLimpiarFiltros={vi.fn()}
+        onSelectMision={onSelectMision}
+      />
+    );
+
+    const btnDetalle = screen.getByRole('button', {
+      name: /Ver detalles de la misión MIS-2026-0888/i,
+    });
+    fireEvent.click(btnDetalle);
+    expect(onSelectMision).toHaveBeenCalledWith('mis-tabla-btn');
+  });
 });

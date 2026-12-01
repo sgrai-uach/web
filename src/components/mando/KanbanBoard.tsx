@@ -44,6 +44,8 @@ import { PanelPatrullasModal } from './patrullas/PanelPatrullasModal';
 import { ModalCrearEventoPrevencion } from './ModalCrearEventoPrevencion';
 import { ModalCrearEventoRecuperacion } from './ModalCrearEventoRecuperacion';
 import { MapaOperativoMando } from './MapaOperativoMando';
+import type { SolicitudCentrarCoordenada } from './MapaOperativoMandoInner';
+import type { CoordenadaHitoMapa } from '@/types/misiones';
 import { KanbanViewSwitcher, type VistaCentroIncidentes } from './KanbanViewSwitcher';
 import EventosPrevencionView from './prevencion/EventosPrevencionView';
 import { OperativosRecuperacionView } from './recuperacion/OperativosRecuperacionView';
@@ -137,6 +139,7 @@ export const KanbanBoard: React.FC = () => {
   const [misionesModalAbierto, setMisionesModalAbierto] = useState(false);
   const [patrullasModalAbierto, setPatrullasModalAbierto] = useState(false);
   const [misionSeleccionadaId, setMisionSeleccionadaId] = useState<string | null>(null);
+  const [hitoMapaCentrar, setHitoMapaCentrar] = useState<SolicitudCentrarCoordenada | null>(null);
   const [modalPrevencionAbierto, setModalPrevencionAbierto] = useState(false);
   const [modalRecuperacionAbierto, setModalRecuperacionAbierto] = useState(false);
   const [eventosPrevencion, setEventosPrevencion] = useState<EventoPrevencionDTO[]>([]);
@@ -856,6 +859,21 @@ export const KanbanBoard: React.FC = () => {
     setRefreshKeyPrevencion((k) => k + 1);
   };
 
+  const handleVerEnMapaHito = useCallback(
+    (coordenada: CoordenadaHitoMapa) => {
+      setMisionSeleccionadaId(null);
+      setMisionesModalAbierto(false);
+      setPatrullasModalAbierto(false);
+      setIncidenteSeleccionadoId(null);
+      setHitoMapaCentrar((prev) => ({
+        ...coordenada,
+        seq: (prev?.seq ?? 0) + 1,
+      }));
+      cambiarVistaActiva('mapa');
+    },
+    [cambiarVistaActiva, setIncidenteSeleccionadoId]
+  );
+
   const contadoresPorEstado = useMemo(() => {
     const mapa: Record<string, number> = {
       TODOS: totalIncidentesVisibles,
@@ -964,6 +982,8 @@ export const KanbanBoard: React.FC = () => {
                   eventosRecuperacion={eventosRecuperacion}
                   cuadrillas={cuadrillasOperativas}
                   patrullas={patrullasOperativas}
+                  coordenadaCentrarSolicitud={hitoMapaCentrar}
+                  onLimpiarCoordenadaCentrada={() => setHitoMapaCentrar(null)}
                   onSelectIncidente={
                     puedeVerKanban ? (incId) => setIncidenteSeleccionadoId(incId) : undefined
                   }
@@ -1013,6 +1033,7 @@ export const KanbanBoard: React.FC = () => {
             userId={userId}
             onCerrar={() => setIncidenteSeleccionadoId(null)}
             onSelectCuadrilla={(cuadrillaId) => setCuadrillaSeleccionadaId(cuadrillaId)}
+            onVerEnMapaHito={puedeVerMapa ? handleVerEnMapaHito : undefined}
             onIncidenteActualizado={(incId, nuevoEstado) => {
               if (incId && nuevoEstado) {
                 if (nuevoEstado === 'REPORTADO') {
@@ -1048,6 +1069,7 @@ export const KanbanBoard: React.FC = () => {
             isOpen={misionesModalAbierto}
             onClose={() => setMisionesModalAbierto(false)}
             userId={userId}
+            onSelectMision={(misionId) => setMisionSeleccionadaId(misionId)}
           />
 
           <PanelPatrullasModal
@@ -1056,7 +1078,6 @@ export const KanbanBoard: React.FC = () => {
             userId={userId}
             onSelectMision={(misionId) => {
               setMisionSeleccionadaId(misionId);
-              setMisionesModalAbierto(true);
             }}
             onSelectIncidente={(incidenteId) => {
               setIncidenteSeleccionadoId(incidenteId);
@@ -1065,6 +1086,7 @@ export const KanbanBoard: React.FC = () => {
 
           <MisionDetalleModal
             misionId={misionSeleccionadaId}
+            onVerEnMapa={puedeVerMapa ? handleVerEnMapaHito : undefined}
             onCerrar={() => setMisionSeleccionadaId(null)}
             userId={userId}
           />

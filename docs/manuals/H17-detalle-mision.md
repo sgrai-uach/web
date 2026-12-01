@@ -72,12 +72,11 @@ Si la cuadrilla en terreno rechazó la misión asignada, se exhibe un banner des
   - **Tabla de Recursos Asignados:** Consolidado de camionetas 4x4, camiones tolva, motobombas, motosierras y herramientas menores, con su cantidad asignada.
 - **Patrulla Verificadora:** Nombre de la patrulla, estado, líder de patrulla y delegación.
 
-#### 5. Bitácora Cronológica de Tiempos
-Línea de tiempo vertical con los hitos operativos registrados en la misión:
-- Creación y despacho desde el Centro de Mando.
-- Llegada al sitio del suceso e inicio de labores.
-- Últimas actualizaciones emitidas desde terreno.
-- Cada hito detalla fecha (`YYYY-MM-DD`), hora (`HH:MM:SS`) y glosa explicativa.
+#### 5. Línea de Tiempo Operativa de Hitos (HU-23)
+Línea de tiempo vertical conectada en vivo (`GET /api/misiones/{id}/hitos` y Socket.io `mision:hito_registrado`) con los hitos cronológicos persistidos de la misión en orden ascendente:
+- Planificación, despacho desde Centro de Mando, aceptación, llegada a terreno, reportes parciales, reclasificaciones y cierre de misión.
+- Cada hito exhibe su etiqueta legible en español, fecha y hora exacta en hora local chilena (`America/Santiago`, formato `DD-MM-YYYY HH:mm:ss`), funcionario responsable (o `"Sistema / Registro automático"` cuando corresponde), detalle descriptivo y botón **"Ver en mapa"** cuando registra coordenadas GPS válidas.
+- Consulta el detalle completo de lectura e interacción en el manual específico: [Manual HU-23: Línea de Tiempo Cronológica de Misión](./H23-timeline-mision-hitos.md).
 
 #### 6. Informes Técnicos y Reportes de Terreno
 Desglose cronológico de las evaluaciones emitidas por los funcionarios municipales en terreno:
