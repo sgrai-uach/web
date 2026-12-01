@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import Heading from '@/components/ui/Heading';
 import Button from '@/components/ui/Button';
+import { VinculoEventoAtpPanel } from '@/components/eventos-atp/VinculoEventoAtpPanel';
 import type { EventoPrevencionListItemDTO } from '@/types/evento-prevencion';
 import { ESTADOS_PREVENCION } from '@/types/evento-prevencion';
 import styles from './EventoPrevencionDrawer.module.css';
@@ -23,6 +24,7 @@ interface EventoPrevencionDrawerProps {
   evento: EventoPrevencionListItemDTO | null;
   isOpen: boolean;
   onClose: () => void;
+  onEventoAtpCambiado?: () => void;
 }
 
 function formatearFecha(fechaIso?: string | null): string {
@@ -45,6 +47,7 @@ export const EventoPrevencionDrawer: React.FC<EventoPrevencionDrawerProps> = ({
   evento,
   isOpen,
   onClose,
+  onEventoAtpCambiado,
 }) => {
   // Manejo de tecla Escape para cerrar
   useEffect(() => {
@@ -366,7 +369,19 @@ export const EventoPrevencionDrawer: React.FC<EventoPrevencionDrawerProps> = ({
             </section>
           )}
 
-          {/* Sección 5: Instrucciones y Trazabilidad */}
+          {/* Sección 5: Vinculación a Evento ATP */}
+          <section className={styles.section} aria-labelledby="section-evento-atp-title">
+            {evento.id && (
+              <VinculoEventoAtpPanel
+                tipoEntidad="EVENTO_PREVENCION"
+                entidadId={evento.id}
+                eventoAtpId={evento.eventoAtpId ?? null}
+                onCambio={() => onEventoAtpCambiado?.()}
+              />
+            )}
+          </section>
+
+          {/* Sección 6: Instrucciones y Trazabilidad */}
           <section className={styles.section} aria-labelledby="section-trazabilidad-title">
             <div className={styles.sectionHeader}>
               <Heading as="h3" variant="h5" color="teal" noMargin id="section-trazabilidad-title" className={styles.sectionTitle}>

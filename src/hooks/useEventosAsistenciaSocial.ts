@@ -134,10 +134,16 @@ export function useEventosAsistenciaSocial(
       }
     };
 
+    const handleEventoAtpVinculado = () => {
+      fetchData();
+    };
+
     socketInstance.on('asistencia_social:creada', handleAsistenciaSocialCreada);
+    socketInstance.on('evento_atp:vinculado', handleEventoAtpVinculado);
 
     return () => {
       socketInstance?.off('asistencia_social:creada', handleAsistenciaSocialCreada);
+      socketInstance?.off('evento_atp:vinculado', handleEventoAtpVinculado);
     };
   }, [agregarEventoLocalmente, fetchData]);
 

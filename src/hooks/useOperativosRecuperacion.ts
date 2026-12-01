@@ -22,6 +22,7 @@ export interface FiltrosOperativosRecuperacion {
   busqueda: string;
   fechaDesde: string;
   fechaHasta: string;
+  eventoAtpId?: string;
 }
 
 export const FILTROS_RECUPERACION_INICIALES: FiltrosOperativosRecuperacion = {
@@ -31,6 +32,7 @@ export const FILTROS_RECUPERACION_INICIALES: FiltrosOperativosRecuperacion = {
   busqueda: '',
   fechaDesde: '',
   fechaHasta: '',
+  eventoAtpId: undefined,
 };
 
 const META_INICIAL: PaginacionMetaH34 = {
@@ -96,6 +98,7 @@ function leerEstadoInicialDesdeUrl(): {
       busqueda: sp.get('busqueda') || '',
       fechaDesde: sp.get('fechaDesde') || '',
       fechaHasta: sp.get('fechaHasta') || '',
+      eventoAtpId: sp.get('eventoAtpId') || undefined,
     },
     page: Number.isInteger(pageRaw) && pageRaw >= 1 ? pageRaw : 1,
     limit: [10, 25, 50].includes(limitRaw) ? limitRaw : 10,
@@ -152,6 +155,7 @@ export function useOperativosRecuperacion({
     setOrDelete('busqueda', filtros.busqueda.trim());
     setOrDelete('fechaDesde', filtros.fechaDesde);
     setOrDelete('fechaHasta', filtros.fechaHasta);
+    setOrDelete('eventoAtpId', filtros.eventoAtpId);
     setOrDelete('ordenarPor', ordenarPor, 'creadoEn');
     setOrDelete('orden', orden, 'desc');
 
@@ -183,6 +187,7 @@ export function useOperativosRecuperacion({
           busqueda: filtros.busqueda.trim() || undefined,
           fechaDesde: filtros.fechaDesde || undefined,
           fechaHasta: filtros.fechaHasta || undefined,
+          eventoAtpId: filtros.eventoAtpId || undefined,
           ordenarPor,
           orden,
         });
@@ -221,6 +226,7 @@ export function useOperativosRecuperacion({
     filtros.busqueda,
     filtros.fechaDesde,
     filtros.fechaHasta,
+    filtros.eventoAtpId,
     ordenarPor,
     orden,
     refreshTrigger,
@@ -233,6 +239,9 @@ export function useOperativosRecuperacion({
       setRefreshTrigger((prev) => prev + 1);
     },
     onRecuperacionActualizada: () => {
+      setRefreshTrigger((prev) => prev + 1);
+    },
+    onEventoAtpVinculado: () => {
       setRefreshTrigger((prev) => prev + 1);
     },
   });

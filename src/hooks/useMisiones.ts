@@ -76,6 +76,7 @@ export function useMisiones(userId: string = DEFAULT_ENCARGADO_ID) {
         nuevos.tipoMision !== prev.tipoMision ||
         nuevos.prioridad !== prev.prioridad ||
         nuevos.delegacion !== prev.delegacion ||
+        nuevos.eventoAtpId !== prev.eventoAtpId ||
         nuevos.limit !== prev.limit
       ) {
         return { ...nuevos, page: 1 };
@@ -106,7 +107,8 @@ export function useMisiones(userId: string = DEFAULT_ENCARGADO_ID) {
       filtros.estado !== 'TODOS' ||
       filtros.tipoMision !== 'TODOS' ||
       Boolean(filtros.prioridad) ||
-      filtros.delegacion !== 'TODAS'
+      filtros.delegacion !== 'TODAS' ||
+      Boolean(filtros.eventoAtpId)
     );
   }, [filtros]);
 

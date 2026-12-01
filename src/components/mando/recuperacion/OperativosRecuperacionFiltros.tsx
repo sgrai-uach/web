@@ -10,6 +10,7 @@ import {
   type ActiveChipItem,
 } from '@/components/common/filters';
 import Button from '@/components/ui/Button';
+import { SelectorEventoAtp } from '@/components/eventos-atp/SelectorEventoAtp';
 import type { DelegacionOpcion } from '@/types/incidentesKpis';
 import type { FiltrosOperativosRecuperacion } from '@/hooks/useOperativosRecuperacion';
 import type { EstadoRecuperacion, PrioridadRecuperacion } from '@/types/recuperacion';
@@ -91,6 +92,15 @@ export const OperativosRecuperacionFiltros: React.FC<OperativosRecuperacionFiltr
       });
     }
 
+    if (filtros.eventoAtpId) {
+      chips.push({
+        id: 'eventoAtpId',
+        etiqueta: 'Evento ATP',
+        valorVisible: filtros.eventoAtpId,
+        onRemove: () => onFiltrosChange((prev) => ({ ...prev, eventoAtpId: undefined })),
+      });
+    }
+
     if (filtros.fechaHasta) {
       chips.push({
         id: 'fechaHasta',
@@ -135,6 +145,17 @@ export const OperativosRecuperacionFiltros: React.FC<OperativosRecuperacionFiltr
               onFiltrosChange((prev) => ({ ...prev, busqueda: nuevoValor }))
             }
           />
+
+          <div style={{ minWidth: '220px' }}>
+            <SelectorEventoAtp
+              id="recuperacion-evento-atp"
+              label="Evento ATP"
+              value={filtros.eventoAtpId ?? null}
+              onChange={(id) =>
+                onFiltrosChange((prev) => ({ ...prev, eventoAtpId: id ?? undefined }))
+              }
+            />
+          </div>
 
           <FilterSelect
             id="recuperacion-delegacion"

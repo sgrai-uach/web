@@ -59,6 +59,7 @@ export interface UseIncidentesKanbanOptions {
   onReporteTerrenoRecibido?: (payload: IncidenteActualizadoPayload) => void;
   onIncidenteCreadoSocket?: (payload: IncidenteCreadoPayload) => void;
   onIncidenteActualizadoSocket?: (payload: IncidenteActualizadoPayload) => void;
+  onEventoAtpVinculado?: (payload: unknown) => void;
 }
 
 /**
@@ -430,6 +431,14 @@ export function useIncidentesKanban(options?: UseIncidentesKanbanOptions | strin
       const { datos } = payload;
       if (!datos || !datos.id) return;
 
+      // Con un filtro de Evento ATP activo no se puede inferir el vínculo del
+      // payload de creación: se recarga el tablero filtrado desde la API.
+      if (filtros.eventoAtpId) {
+        cargarTablero();
+        optionsObj.onIncidenteCreadoSocket?.(payload);
+        return;
+      }
+
       // Resumen sintético para añadir a la columna REPORTADO
       const nuevoResumen: IncidenteResumen = {
         id: datos.id,
@@ -484,7 +493,7 @@ export function useIncidentesKanban(options?: UseIncidentesKanbanOptions | strin
 
       optionsObj.onIncidenteCreadoSocket?.(payload);
     },
-    [optionsObj]
+    [optionsObj, filtros.eventoAtpId, cargarTablero]
   );
 
   const handleIncidenteActualizado = useCallback(
@@ -980,6 +989,7 @@ export function useIncidentesKanban(options?: UseIncidentesKanbanOptions | strin
     onMisionRechazada: handleMisionRechazada,
     onCuadrillaActualizada: handleCuadrillaActualizada,
     onNotificacionTrazabilidadActualizada: handleTrazabilidadActualizada,
+    onEventoAtpVinculado: optionsObj.onEventoAtpVinculado,
     enabled: !esForbidden,
   });
 

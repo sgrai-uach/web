@@ -28,6 +28,7 @@ import type {
   EditarOperativoRecuperacionData,
   OperativoRecuperacionDetalle,
 } from '@/types/recuperacion';
+import { VinculoEventoAtpPanel } from '@/components/eventos-atp/VinculoEventoAtpPanel';
 import { ModalEditarOperativoRecuperacion } from './ModalEditarOperativoRecuperacion';
 import {
   ETIQUETA_ESTADO_RECUPERACION,
@@ -327,6 +328,20 @@ export const OperativoRecuperacionDrawer: React.FC<OperativoRecuperacionDrawerPr
                     <span className={styles.infoLabel}>Observaciones de cierre</span>
                     <span className={styles.infoValue}>{detalle.observacionesCierre}</span>
                   </div>
+                )}
+              </section>
+
+              <section className={styles.section}>
+                {detalle.id && (
+                  <VinculoEventoAtpPanel
+                    tipoEntidad="RECUPERACION"
+                    entidadId={detalle.id}
+                    eventoAtpId={detalle.eventoAtpId ?? null}
+                    onCambio={() => {
+                      setReloadNonce((prev) => prev + 1);
+                      onOperativoActualizado?.();
+                    }}
+                  />
                 )}
               </section>
 

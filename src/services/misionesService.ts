@@ -89,6 +89,10 @@ export const misionesService = {
       query.prioridad = filtros.prioridad as PrioridadMision;
     }
 
+    if (filtros.eventoAtpId) {
+      query.eventoAtpId = filtros.eventoAtpId;
+    }
+
     // Traducción transparente del nombre legible de delegación a UUID
     if (filtros.delegacion && filtros.delegacion !== 'TODAS') {
       const delegacionId = catalogosService.resolverDelegacionId(filtros.delegacion);

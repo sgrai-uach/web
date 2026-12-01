@@ -103,6 +103,7 @@ export interface UseEncargadoKanbanSocketOptions {
   onMisionRechazada?: (payload: MisionRechazadaPayload) => void;
   onCuadrillaActualizada?: (payload: CuadrillaActualizadaPayload) => void;
   onNotificacionTrazabilidadActualizada?: (payload: NotificacionTrazabilidadPayload) => void;
+  onEventoAtpVinculado?: (payload: unknown) => void;
   enabled?: boolean;
 }
 
@@ -117,6 +118,7 @@ export function useEncargadoKanbanSocket({
   onMisionRechazada,
   onCuadrillaActualizada,
   onNotificacionTrazabilidadActualizada,
+  onEventoAtpVinculado,
   enabled = true,
 }: UseEncargadoKanbanSocketOptions = {}) {
   const [conectado, setConectado] = useState(false);
@@ -127,6 +129,7 @@ export function useEncargadoKanbanSocket({
   const rechazadaRef = useRef(onMisionRechazada);
   const cuadrillaActualizadaRef = useRef(onCuadrillaActualizada);
   const trazabilidadRef = useRef(onNotificacionTrazabilidadActualizada);
+  const eventoAtpRef = useRef(onEventoAtpVinculado);
   const eventosProcesadosRef = useRef<Map<string, number>>(new Map());
 
   useEffect(() => {
@@ -148,6 +151,10 @@ export function useEncargadoKanbanSocket({
   useEffect(() => {
     trazabilidadRef.current = onNotificacionTrazabilidadActualizada;
   }, [onNotificacionTrazabilidadActualizada]);
+
+  useEffect(() => {
+    eventoAtpRef.current = onEventoAtpVinculado;
+  }, [onEventoAtpVinculado]);
 
   useEffect(() => {
     if (!enabled) return;
@@ -557,7 +564,13 @@ export function useEncargadoKanbanSocket({
     socket.on('mision:actualizada', handleMisionEvent);
     socket.on('mision:rechazada', handleMisionRechazada);
     socket.on('cuadrilla:actualizada', handleCuadrillaActualizada);
+    const handleEventoAtpVinculado = (payload: unknown) => {
+      setUltimoEvento('Evento ATP actualizado');
+      eventoAtpRef.current?.(payload);
+    };
+
     socket.on('notificacion:trazabilidad_actualizada', handleTrazabilidad);
+    socket.on('evento_atp:vinculado', handleEventoAtpVinculado);
 
     return () => {
       socket.off('connect', onConnect);
@@ -569,6 +582,7 @@ export function useEncargadoKanbanSocket({
       socket.off('mision:rechazada', handleMisionRechazada);
       socket.off('cuadrilla:actualizada', handleCuadrillaActualizada);
       socket.off('notificacion:trazabilidad_actualizada', handleTrazabilidad);
+      socket.off('evento_atp:vinculado', handleEventoAtpVinculado);
       socket.emit('leave', 'encargado');
       socket.emit('salir', 'sala:encargados');
       socket.emit('leave', 'mapa');

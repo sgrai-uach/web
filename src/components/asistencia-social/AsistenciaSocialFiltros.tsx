@@ -203,6 +203,7 @@ export default function AsistenciaSocialFiltros({
         <FilterSelect
           id="filtro-evento-atp-asistencia-social"
           label="Evento ATP:"
+          ariaLabel="Evento ATP"
           value={filtros.eventoAtpId || ''}
           options={opcionesEventoAtp}
           onChange={(val) => onCambiarEventoAtp(val || undefined)}

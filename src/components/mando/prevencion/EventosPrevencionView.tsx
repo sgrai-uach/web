@@ -98,6 +98,7 @@ export const EventosPrevencionView: React.FC<EventosPrevencionViewProps> = ({
     cambiarBusqueda,
     cambiarDelegacion,
     cambiarEstado,
+    cambiarEventoAtp,
     cambiarPagina,
     cambiarLimite,
     limpiarFiltros,
@@ -190,10 +191,12 @@ export const EventosPrevencionView: React.FC<EventosPrevencionViewProps> = ({
         busqueda={filtros.busqueda}
         delegacionId={filtros.delegacionId}
         estado={filtros.estado}
+        eventoAtpId={filtros.eventoAtpId}
         delegaciones={delegaciones}
         onBusquedaChange={cambiarBusqueda}
         onDelegacionChange={cambiarDelegacion}
         onEstadoChange={cambiarEstado}
+        onEventoAtpChange={cambiarEventoAtp}
         onLimpiar={limpiarFiltros}
         totalResultados={meta.total}
         onCrearNuevo={onAbrirCrearPrevencion}
@@ -255,6 +258,7 @@ export const EventosPrevencionView: React.FC<EventosPrevencionViewProps> = ({
         evento={eventoSeleccionado}
         isOpen={Boolean(eventoSeleccionado)}
         onClose={() => setEventoSeleccionado(null)}
+        onEventoAtpCambiado={() => void recargar()}
       />
     </div>
   );
