@@ -4,6 +4,8 @@ import { render, screen, fireEvent, waitFor, act, within } from '@testing-librar
 import { IncidenteDetalleDrawer } from '../IncidenteDetalleDrawer';
 import * as incidentesService from '@/services/incidentesService';
 import * as misionesService from '@/services/misionesService';
+import * as eventosAtpService from '@/services/eventosAtpService';
+import * as permisoEventoAtpHook from '@/hooks/usePuedeVincularEventoAtp';
 import { cuadrillasService } from '@/services/cuadrillasService';
 import { AuthContext } from '@/context/AuthContext';
 import type { IncidenteDetalle } from '@/services/incidentesService';
@@ -2152,6 +2154,80 @@ describe('Componente IncidenteDetalleDrawer e integración HU-17', () => {
         mensaje: 'OK',
       });
       await Promise.resolve();
+    });
+  });
+
+  it('H60: integra VinculoEventoAtpPanel para vincular un incidente a un Evento ATP activo', async () => {
+    const eventoAtpId = '50000000-0000-4000-8000-000000000001';
+    vi.spyOn(permisoEventoAtpHook, 'usePuedeVincularEventoAtp').mockReturnValue(true);
+    vi.spyOn(eventosAtpService, 'listarEventosAtp').mockResolvedValue({
+      exito: true,
+      eventos: [
+        {
+          id: eventoAtpId,
+          codigo: 'ATP-2026-0001',
+          nombre: 'Sistema Frontal Mayo 2026',
+          descripcion: 'Sistema frontal.',
+          tipoAmenaza: 'METEOROLOGICA',
+          nivelAlerta: 'AMARILLA',
+          fechaInicio: '2026-05-01T10:00:00.000Z',
+          fechaTermino: '2026-05-03T18:00:00.000Z',
+          estado: 'ACTIVO',
+          delegaciones: [],
+          creadoPorId: '00000000-0000-4000-8000-000000000003',
+          creadoEn: '2026-05-01T09:55:00.000Z',
+          actualizadoEn: '2026-05-01T09:55:00.000Z',
+          totalVinculados: 0,
+        },
+      ],
+      mensaje: 'ok',
+    });
+    const vincularSpy = vi
+      .spyOn(eventosAtpService, 'vincularEntidadesEventoAtp')
+      .mockResolvedValue({
+        eventoAtpId,
+        accion: 'VINCULADO',
+        entidades: {
+          incidentes: [],
+          eventosPrevencion: [],
+          recuperaciones: [],
+          eventosAsistenciaSocial: [],
+        },
+        reasignadas: [],
+        noEncontradas: [],
+        noDesvinculadas: [],
+        vinculadoPorId: '00000000-0000-4000-8000-000000000003',
+        ocurridoEn: '2026-05-01T10:00:00.000Z',
+      });
+    vi.spyOn(incidentesService, 'obtenerDetalleIncidente').mockResolvedValue({
+      exito: true,
+      datos: { ...mockDetalleIncidente, eventoAtpId: null },
+      mensaje: 'OK',
+    });
+    const onEventoAtpCambiado = vi.fn();
+
+    render(
+      <IncidenteDetalleDrawer
+        incidenteId={mockDetalleIncidente.id}
+        userId="user-test"
+        onCerrar={vi.fn()}
+        onEventoAtpCambiado={onEventoAtpCambiado}
+      />
+    );
+
+    const select = await screen.findByLabelText(/Vincular a Evento ATP activo/i);
+    await waitFor(() =>
+      expect(screen.getByText(/ATP-2026-0001 · Sistema Frontal/)).toBeDefined()
+    );
+
+    fireEvent.change(select, { target: { value: eventoAtpId } });
+    fireEvent.click(screen.getByRole('button', { name: /Vincular Evento ATP/i }));
+
+    await waitFor(() => {
+      expect(vincularSpy).toHaveBeenCalledWith(eventoAtpId, {
+        incidenteIds: [mockDetalleIncidente.id],
+      });
+      expect(onEventoAtpCambiado).toHaveBeenCalled();
     });
   });
 });

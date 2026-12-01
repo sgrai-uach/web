@@ -314,4 +314,26 @@ describe('useRecuperacionSocket (HU-29)', () => {
     expect(socket.emit).toHaveBeenCalledWith('salir', 'encargado');
     expect(socket.emit).toHaveBeenCalledWith('leave', 'mapa');
   });
+
+  it('H60: escucha evento_atp:vinculado, invoca onEventoAtpVinculado y limpia al desmontar', () => {
+    const socket = getSocket();
+    const onEventoAtpVinculado = vi.fn();
+
+    const { unmount } = renderHook(() =>
+      useRecuperacionSocket({ onEventoAtpVinculado })
+    );
+
+    const payload = { eventoAtpId: '50000000-0000-4000-8000-000000000001' };
+    act(() => {
+      (socket as unknown as { _trigger: (ev: string, p: unknown) => void })._trigger(
+        'evento_atp:vinculado',
+        payload
+      );
+    });
+
+    expect(onEventoAtpVinculado).toHaveBeenCalledWith(payload);
+
+    unmount();
+    expect(socket.off).toHaveBeenCalledWith('evento_atp:vinculado', expect.any(Function));
+  });
 });

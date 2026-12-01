@@ -81,7 +81,11 @@ La ficha del caso de asistencia social incorpora el mismo panel, permitiendo vin
 
 ### 4.3 Creación de prevención y recuperación
 
-Los formularios de **nuevo evento de prevención** y **nuevo operativo de recuperación** incluyen el selector opcional **Evento ATP**. Si se deja vacío, la entidad se crea sin vinculación.
+Los formularios de **nuevo evento de prevención** y **nuevo operativo de recuperación** incluyen el selector opcional **Evento ATP**. Si se deja vacío, la entidad se crea sin vinculación. Al finalizar el registro o cerrar el modal, la selección se reinicia automáticamente para el siguiente ingreso.
+
+### 4.4 Drawers de detalle de prevención y recuperación
+
+Los drawers laterales de **Evento de Prevención** y **Operativo de Recuperación** del Centro de Mando integran el panel **Evento ATP**, permitiendo vincular, reasignar o desvincular la operación sin perder sincronía con los filtros activos ni con las actualizaciones en tiempo real (`evento_atp:vinculado`).
 
 ---
 
@@ -100,7 +104,10 @@ Los formularios de **nuevo evento de prevención** y **nuevo operativo de recupe
 ## 6. Filtros por Evento ATP
 
 - **Kanban de incidentes:** filtro **Evento ATP** que restringe las columnas a los incidentes vinculados al evento seleccionado.
-- **Listado de asistencia social:** filtro **Evento ATP** con chip removible.
+- **Listado de misiones operativas:** filtro **Evento ATP** en el modal de misiones del Centro de Mando con actualización automática al recibir `evento_atp:vinculado`.
+- **Listado de eventos de prevención:** filtro **Evento ATP** con chip removible legible (`ATP-YYYY-XXXX · Nombre`) y sincronización del parámetro `eventoAtpId` en la URL.
+- **Listado de operativos de recuperación:** filtro **Evento ATP** con chip removible legible y botón **Limpiar filtros**.
+- **Listado de asistencia social:** filtro **Evento ATP** con chip removible y recarga automática en tiempo real.
 - Los filtros se envían como `eventoAtpId` a la API y se combinan con el resto de criterios.
 
 ---

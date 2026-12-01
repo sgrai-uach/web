@@ -169,4 +169,42 @@ describe('VinculoEventoAtpPanel (H60)', () => {
       screen.queryByRole('button', { name: /Vincular Evento ATP/i })
     ).not.toBeInTheDocument();
   });
+
+  it('reinicia selección y mensajes al cambiar de entidadId mientras permanece montado', async () => {
+    vi.spyOn(eventosAtpService, 'vincularEntidadesEventoAtp').mockResolvedValueOnce(resultado);
+
+    const { rerender } = render(
+      <VinculoEventoAtpPanel
+        tipoEntidad="INCIDENTE"
+        entidadId={entidadId}
+        eventoAtpId={null}
+      />
+    );
+
+    const select = (await screen.findByLabelText(/Vincular a Evento ATP activo/i)) as HTMLSelectElement;
+    await waitFor(() =>
+      expect(screen.getByText(/ATP-2026-0001 · Sistema Frontal/)).toBeInTheDocument()
+    );
+
+    fireEvent.change(select, { target: { value: eventoAtpId } });
+    fireEvent.click(screen.getByRole('button', { name: /Vincular Evento ATP/i }));
+    expect(
+      await screen.findByText(/Entidad vinculada al Evento ATP exitosamente/i)
+    ).toBeInTheDocument();
+
+    rerender(
+      <VinculoEventoAtpPanel
+        tipoEntidad="INCIDENTE"
+        entidadId="a0000000-0000-4000-8000-000000000002"
+        eventoAtpId={null}
+      />
+    );
+
+    await waitFor(() => {
+      expect(
+        screen.queryByText(/Entidad vinculada al Evento ATP exitosamente/i)
+      ).not.toBeInTheDocument();
+    });
+    expect(select.value).toBe('');
+  });
 });
