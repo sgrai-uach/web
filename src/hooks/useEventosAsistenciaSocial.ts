@@ -11,6 +11,7 @@ import {
   AsistenciaSocialServiceError,
 } from '@/services/asistenciaSocialService';
 import { getSocket } from '@/lib/socket/client';
+import { suscribirSalasSocket } from '@/lib/socket/roomManager';
 import type { Socket } from 'socket.io-client';
 
 export interface UseEventosAsistenciaSocialReturn {
@@ -124,7 +125,24 @@ export function useEventosAsistenciaSocial(
       return;
     }
 
-    if (!socketInstance) return;
+    if (!socketInstance || typeof socketInstance.on !== 'function') return;
+
+    if (!socketInstance.connected && typeof socketInstance.connect === 'function') {
+      socketInstance.connect();
+    }
+
+    const desuscribirSalas =
+      typeof socketInstance.emit === 'function'
+        ? suscribirSalasSocket(socketInstance, [
+            { sala: 'encargado', eventosJoin: ['join'], eventosLeave: ['leave'] },
+            { sala: 'sala:encargados', eventosJoin: ['unirse'], eventosLeave: ['salir'] },
+            {
+              sala: 'asistente_social',
+              eventosJoin: ['join', 'unirse'],
+              eventosLeave: ['leave', 'salir'],
+            },
+          ])
+        : () => {};
 
     const handleAsistenciaSocialCreada = (nuevoEvento: EventoAsistenciaSocialItem) => {
       if (nuevoEvento && nuevoEvento.id) {
@@ -144,6 +162,7 @@ export function useEventosAsistenciaSocial(
     return () => {
       socketInstance?.off('asistencia_social:creada', handleAsistenciaSocialCreada);
       socketInstance?.off('evento_atp:vinculado', handleEventoAtpVinculado);
+      desuscribirSalas();
     };
   }, [agregarEventoLocalmente, fetchData]);
 

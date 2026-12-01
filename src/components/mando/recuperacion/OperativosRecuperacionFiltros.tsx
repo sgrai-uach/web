@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { RotateCcw } from 'lucide-react';
 import {
   ActiveFilterChips,
@@ -12,6 +12,7 @@ import {
 import Button from '@/components/ui/Button';
 import { SelectorEventoAtp } from '@/components/eventos-atp/SelectorEventoAtp';
 import type { DelegacionOpcion } from '@/types/incidentesKpis';
+import type { EventoAtpResumen } from '@/types/eventoAtp';
 import type { FiltrosOperativosRecuperacion } from '@/hooks/useOperativosRecuperacion';
 import type { EstadoRecuperacion, PrioridadRecuperacion } from '@/types/recuperacion';
 import {
@@ -39,6 +40,8 @@ export const OperativosRecuperacionFiltros: React.FC<OperativosRecuperacionFiltr
   onFiltrosChange,
   onLimpiarFiltros,
 }) => {
+  const [eventosAtp, setEventosAtp] = useState<EventoAtpResumen[]>([]);
+
   const activeChips = useMemo<ActiveChipItem[]>(() => {
     const chips: ActiveChipItem[] = [];
 
@@ -93,10 +96,13 @@ export const OperativosRecuperacionFiltros: React.FC<OperativosRecuperacionFiltr
     }
 
     if (filtros.eventoAtpId) {
+      const eventoAtp = eventosAtp.find((item) => item.id === filtros.eventoAtpId);
       chips.push({
         id: 'eventoAtpId',
         etiqueta: 'Evento ATP',
-        valorVisible: filtros.eventoAtpId,
+        valorVisible: eventoAtp
+          ? `${eventoAtp.codigo} · ${eventoAtp.nombre}`
+          : filtros.eventoAtpId,
         onRemove: () => onFiltrosChange((prev) => ({ ...prev, eventoAtpId: undefined })),
       });
     }
@@ -111,7 +117,7 @@ export const OperativosRecuperacionFiltros: React.FC<OperativosRecuperacionFiltr
     }
 
     return chips;
-  }, [filtros, delegaciones, onFiltrosChange]);
+  }, [filtros, delegaciones, eventosAtp, onFiltrosChange]);
 
   return (
     <>
@@ -154,6 +160,7 @@ export const OperativosRecuperacionFiltros: React.FC<OperativosRecuperacionFiltr
               onChange={(id) =>
                 onFiltrosChange((prev) => ({ ...prev, eventoAtpId: id ?? undefined }))
               }
+              onEventosCargados={setEventosAtp}
             />
           </div>
 

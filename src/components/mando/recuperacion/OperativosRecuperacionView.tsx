@@ -101,6 +101,7 @@ export const OperativosRecuperacionView: React.FC<OperativosRecuperacionViewProp
     filtros.delegacionId ||
       filtros.estado ||
       filtros.prioridad ||
+      filtros.eventoAtpId ||
       filtros.busqueda.trim() ||
       filtros.fechaDesde ||
       filtros.fechaHasta

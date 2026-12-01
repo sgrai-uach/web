@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Button from '@/components/ui/Button';
 import Heading from '@/components/ui/Heading';
 import InlineNotice from '@/components/ui/InlineNotice';
@@ -56,6 +56,17 @@ export const VinculoEventoAtpPanel: React.FC<VinculoEventoAtpPanelProps> = ({
     codigo: string;
   } | null>(null);
   const toast = useOptionalToast();
+  const prevEntidadIdRef = useRef(entidadId);
+
+  useEffect(() => {
+    if (prevEntidadIdRef.current === entidadId) return;
+    prevEntidadIdRef.current = entidadId;
+    queueMicrotask(() => {
+      setSeleccionado(null);
+      setError(null);
+      setMensaje(null);
+    });
+  }, [entidadId]);
 
   useEffect(() => {
     if (!eventoAtpId || eventoAtpCodigo || !puedeVincular) return;

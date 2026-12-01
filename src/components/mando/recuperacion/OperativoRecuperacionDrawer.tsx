@@ -140,6 +140,9 @@ export const OperativoRecuperacionDrawer: React.FC<OperativoRecuperacionDrawerPr
       },
       [operativoId]
     ),
+    onEventoAtpVinculado: useCallback(() => {
+      setReloadNonce((prev) => prev + 1);
+    }, []),
   });
 
   useEffect(() => {

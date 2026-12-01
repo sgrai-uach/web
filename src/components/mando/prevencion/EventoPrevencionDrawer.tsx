@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import LocationPickerMap from '@/components/maps/LocationPickerMap';
 import {
   X,
@@ -24,7 +24,7 @@ interface EventoPrevencionDrawerProps {
   evento: EventoPrevencionListItemDTO | null;
   isOpen: boolean;
   onClose: () => void;
-  onEventoAtpCambiado?: () => void;
+  onEventoAtpCambiado?: (eventoAtpId: string | null) => void;
 }
 
 function formatearFecha(fechaIso?: string | null): string {
@@ -49,6 +49,12 @@ export const EventoPrevencionDrawer: React.FC<EventoPrevencionDrawerProps> = ({
   onClose,
   onEventoAtpCambiado,
 }) => {
+  const [eventoAtpOverride, setEventoAtpOverride] = useState<{
+    eventoId: string;
+    valor: string | null;
+    esperadoDesdeProp: string | null;
+  } | null>(null);
+
   // Manejo de tecla Escape para cerrar
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
@@ -89,6 +95,14 @@ export const EventoPrevencionDrawer: React.FC<EventoPrevencionDrawerProps> = ({
   const longitudFinal = evento.puntoCritico?.longitud ?? evento.longitud;
   const ubicacionGeoJsonFinal = evento.puntoCritico?.ubicacionGeoJson ?? evento.ubicacionGeoJson;
   const origenCoordenadas = evento.puntoCritico ? 'Punto Crítico' : 'Evento';
+
+  const eventoAtpDesdeProp = evento.eventoAtpId ?? null;
+  const eventoAtpIdActual =
+    eventoAtpOverride &&
+    eventoAtpOverride.eventoId === evento.id &&
+    eventoAtpOverride.esperadoDesdeProp === eventoAtpDesdeProp
+      ? eventoAtpOverride.valor
+      : eventoAtpDesdeProp;
 
   return (
     <div
@@ -375,8 +389,15 @@ export const EventoPrevencionDrawer: React.FC<EventoPrevencionDrawerProps> = ({
               <VinculoEventoAtpPanel
                 tipoEntidad="EVENTO_PREVENCION"
                 entidadId={evento.id}
-                eventoAtpId={evento.eventoAtpId ?? null}
-                onCambio={() => onEventoAtpCambiado?.()}
+                eventoAtpId={eventoAtpIdActual}
+                onCambio={(nuevoEventoAtpId) => {
+                  setEventoAtpOverride({
+                    eventoId: evento.id,
+                    valor: nuevoEventoAtpId,
+                    esperadoDesdeProp: eventoAtpDesdeProp,
+                  });
+                  onEventoAtpCambiado?.(nuevoEventoAtpId);
+                }}
               />
             )}
           </section>

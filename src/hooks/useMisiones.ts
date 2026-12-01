@@ -135,10 +135,16 @@ export function useMisiones(
         }
       };
 
+      const handleEventoAtpVinculado = () => {
+        void consultarRef.current(filtrosRef.current);
+      };
+
       socket.on('mision:actualizada', handleMisionActualizada);
+      socket.on('evento_atp:vinculado', handleEventoAtpVinculado);
 
       return () => {
         socket.off('mision:actualizada', handleMisionActualizada);
+        socket.off('evento_atp:vinculado', handleEventoAtpVinculado);
         desuscribirSalas();
       };
     } catch {

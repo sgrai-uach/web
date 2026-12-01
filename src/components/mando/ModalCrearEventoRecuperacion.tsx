@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import Modal from '@/components/common/Modal';
 import BuscadorRecursosSelect from '@/components/common/BuscadorRecursosSelect';
 import LocationPickerMap from '@/components/maps/LocationPickerMap';
@@ -113,6 +113,15 @@ export const ModalCrearEventoRecuperacion: React.FC<ModalCrearEventoRecuperacion
     if (!mostrarSoloDisponibles) return patrullas;
     return patrullas.filter((p) => p.estado === 'DISPONIBLE');
   }, [patrullas, mostrarSoloDisponibles]);
+
+  const prevIsOpenRef = useRef(isOpen);
+  useEffect(() => {
+    const estabaAbierto = prevIsOpenRef.current;
+    prevIsOpenRef.current = isOpen;
+    if (estabaAbierto && !isOpen) {
+      queueMicrotask(() => setEventoAtpId(null));
+    }
+  }, [isOpen]);
 
   // Carga asíncrona de catálogos, inventario y patrullas reales al abrir
   useEffect(() => {
@@ -367,6 +376,7 @@ export const ModalCrearEventoRecuperacion: React.FC<ModalCrearEventoRecuperacion
         onSuccess(eventoCreado);
       }
 
+      setEventoAtpId(null);
       onClose();
     } catch (err: unknown) {
       if (err instanceof RecuperacionServiceError) {

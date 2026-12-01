@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import Select from '@/components/ui/Select';
 import { listarEventosAtp } from '@/services/eventosAtpService';
 import type { EventoAtpResumen } from '@/types/eventoAtp';
@@ -10,6 +10,7 @@ export interface SelectorEventoAtpProps {
   label?: string;
   value?: string | null;
   onChange: (eventoAtpId: string | null) => void;
+  onEventosCargados?: (eventos: EventoAtpResumen[]) => void;
   disabled?: boolean;
   error?: string;
   helperText?: string;
@@ -28,6 +29,7 @@ export const SelectorEventoAtp: React.FC<SelectorEventoAtpProps> = ({
   label = 'Evento ATP',
   value,
   onChange,
+  onEventosCargados,
   disabled = false,
   error,
   helperText,
@@ -36,6 +38,11 @@ export const SelectorEventoAtp: React.FC<SelectorEventoAtpProps> = ({
 }) => {
   const [eventos, setEventos] = useState<EventoAtpResumen[]>([]);
   const [cargando, setCargando] = useState(false);
+  const onEventosCargadosRef = useRef(onEventosCargados);
+
+  useEffect(() => {
+    onEventosCargadosRef.current = onEventosCargados;
+  }, [onEventosCargados]);
 
   useEffect(() => {
     let activo = true;
@@ -46,7 +53,9 @@ export const SelectorEventoAtp: React.FC<SelectorEventoAtpProps> = ({
       listarEventosAtp({ estado: 'ACTIVO', limit: 100 })
         .then((res) => {
           if (!activo) return;
-          setEventos(res.exito ? res.eventos : []);
+          const lista = res.exito ? res.eventos : [];
+          setEventos(lista);
+          onEventosCargadosRef.current?.(lista);
         })
         .finally(() => {
           if (activo) setCargando(false);
