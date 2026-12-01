@@ -44,10 +44,11 @@ El Encargado puede ingresar a la ficha operativa `/eventos-atp/prevencion/[id]` 
   - El botón **"Agregar Otro Insumo"** permite incorporar múltiples materiales o herramientas en una sola misión preventiva.
 
 ### Bloque 3: Historial de Misiones Preventivas y Recursos Asignados (Panel Inferior)
-- Agrupa la **Dotación Logística Inicial / Previa** (cuando existen materiales vinculados directamente antes del despacho de misión) y todas las misiones tácticas creadas para el evento (`MIS-YYYY-XXXX`), indicando:
+- Muestra todas las misiones tácticas creadas para el evento (`MIS-YYYY-XXXX`), indicando:
   - Tipo de misión **`PREVENCION`** y estado actual (`Despachada`, `En curso`, `Completada`).
   - Unidad desplegada (Patrulla en estado **`En prevención`** o Cuadrilla asignada).
   - Lista de materiales y activos individuales trazados por `mision_id` en `evento_prevencion_recurso`.
+- Si existen registros históricos previos en `evento_prevencion_recurso` sin `mision_id` asociado, se muestra adicionalmente un bloque condicional de **Dotación logística previa (sin misión asociada)** para no perder visibilidad operativa.
 
 ---
 
@@ -85,6 +86,6 @@ El Encargado puede ingresar a la ficha operativa `/eventos-atp/prevencion/[id]` 
 
 - **`sgrai-api` (Backend):**
   - `GET /api/eventos-atp/prevencion/{id}` entrega el detalle completo con `puntoCritico`, `delegacion`, `misiones[]` y `recursosAsignados[]`.
-  - `POST /api/eventos-atp/prevencion/{id}/recursos` aplica bloqueo `SELECT FOR UPDATE` sobre `recurso`, valida `cantidad_inventario - cantidad_en_uso >= cantidad` sin descontar `cantidad_inventario` (actualiza `cantidad_en_uso` y `estado`), persiste en `evento_prevencion_recurso` con `mision_id`, crea la misión `PREVENCION` en estado `DESPACHADA`, cambia `patrulla_verificadora.estado` a `EN_PREVENCION`, cambia al líder de patrulla a `usuario.estado_operativo = 'en_mision'` / `personal.disponible_terreno = false`, y emite eventos WebSocket **`prevencion:actualizada`**, **`recurso:actualizado`** y **`patrulla:actualizada`** hacia las salas `encargado`, `sala:encargados`, `supervisor`, `mapa` y `patrulla:<patrullaId>`.
+  - `POST /api/eventos-atp/prevencion/{id}/recursos` aplica bloqueo `SELECT FOR UPDATE` sobre `recurso`, valida disponibilidad §3.6 (`cantidad_inventario - cantidad_en_uso >= cantidad`, bloqueando estados `EN_MANTENCION`, `NO_DISPONIBLE` y `ASIGNADO`), persiste en `evento_prevencion_recurso` con `mision_id`, crea la misión `PREVENCION` en estado `DESPACHADA`, cambia `patrulla_verificadora.estado` a `EN_PREVENCION`, cambia al líder e integrantes (`patrulla_personal`) a `usuario.estado_operativo = 'en_mision'` / `personal.disponible_terreno = false`, crea la notificación móvil y emite **`mision:asignada`**, **`prevencion:actualizada`**, **`recurso:actualizado`** (camelCase) y **`patrulla:actualizada`**.
 - **`sgrai-pwa` (Terreno):**
   - La patrulla verificadora asignada recibe en tiempo real la notificación de la nueva misión `PREVENCION` y su lista de materiales cargados (`evento_prevencion_recurso.mision_id`) a través de la sala `patrulla:<patrullaId>`.

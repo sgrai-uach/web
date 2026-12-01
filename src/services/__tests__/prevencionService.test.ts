@@ -696,6 +696,7 @@ describe('prevencionService - obtenerEventoPrevencion y asignarRecursosPrevencio
       { msg: 'La patrulla seleccionada no está disponible o está ocupada.', esperado: 'PATRULLA_OCUPADA' },
       { msg: 'El activo individual está en mantención o asignado a otra misión.', esperado: 'ACTIVO_NO_DISPONIBLE' },
       { msg: 'El evento de prevención está COMPLETADA y no admite nuevas asignaciones.', esperado: 'EVENTO_CERRADO' },
+      { msg: 'El evento se encuentra desactivado del sistema.', esperado: 'EVENTO_CERRADO' },
     ] as const;
 
     for (const caso of casos) {

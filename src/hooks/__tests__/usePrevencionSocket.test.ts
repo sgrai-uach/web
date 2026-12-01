@@ -1,16 +1,20 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { usePrevencionSocket } from '../usePrevencionSocket';
-import { getSocket } from '@/lib/socket/client';
+import { __resetSocketForTests, getSocket } from '@/lib/socket/client';
 import type { EventoPrevencionDTO } from '@/types/evento-prevencion';
 
-vi.mock('@/lib/socket/client', () => {
+vi.mock('@/lib/socket/client', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/socket/client')>();
   const listeners: Record<string, ((...args: unknown[]) => void)[]> = {};
 
   const mockSocket = {
     connected: false,
     connect: vi.fn(() => {
       mockSocket.connected = true;
+    }),
+    disconnect: vi.fn(() => {
+      mockSocket.connected = false;
     }),
     emit: vi.fn(),
     on: vi.fn((event: string, handler: (...args: unknown[]) => void) => {
@@ -35,6 +39,7 @@ vi.mock('@/lib/socket/client', () => {
   };
 
   return {
+    ...actual,
     getSocket: () => mockSocket,
   };
 });
@@ -42,6 +47,7 @@ vi.mock('@/lib/socket/client', () => {
 describe('usePrevencionSocket (HU-30)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    __resetSocketForTests();
     const socket = getSocket() as unknown as { _clear: () => void; connected: boolean };
     socket._clear();
     socket.connected = false;
@@ -238,5 +244,30 @@ describe('usePrevencionSocket (HU-30)', () => {
       estado: 'EN_PREVENCION',
       misionActivaId: 'mis-1',
     });
+  });
+
+  it('no debe expulsar de salas compartidas al desmontar un consumidor secundario mientras otro siga activo (BUG-H33-WEB-03)', async () => {
+    const socket = getSocket();
+    socket.connected = true;
+
+    const primario = renderHook(() => usePrevencionSocket());
+    const secundario = renderHook(() => usePrevencionSocket());
+
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    vi.mocked(socket.emit).mockClear();
+    secundario.unmount();
+
+    expect(socket.emit).not.toHaveBeenCalledWith('salir', 'encargado');
+    expect(socket.emit).not.toHaveBeenCalledWith('leave', 'encargado');
+    expect(socket.emit).not.toHaveBeenCalledWith('salir', 'sala:encargados');
+    expect(socket.emit).not.toHaveBeenCalledWith('salir', 'mapa');
+
+    primario.unmount();
+    expect(socket.emit).toHaveBeenCalledWith('salir', 'encargado');
+    expect(socket.emit).toHaveBeenCalledWith('salir', 'sala:encargados');
+    expect(socket.emit).toHaveBeenCalledWith('salir', 'mapa');
   });
 });

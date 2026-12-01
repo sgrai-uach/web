@@ -238,4 +238,56 @@ describe('BuscadorRecursosSelect', () => {
     fireEvent.change(input, { target: { value: 'Bomba Sumergible Honda' } });
     expect(handleChange).not.toHaveBeenCalled();
   });
+
+  it('debe bloquear individuales con cantidadEnUso >= 1 y recursos a granel en EN_MANTENCION o NO_DISPONIBLE (BUG-H33-WEB-05)', () => {
+    const handleChange = vi.fn();
+    const recursosRegla36: RecursoOpcionItem[] = [
+      {
+        id: 'rec-ind-en-uso',
+        nombre: 'Radio Portátil VHF',
+        cantidadDisponible: 0,
+        cantidadInventario: 1,
+        cantidadEnUso: 1,
+        esIndividual: true,
+        estado: 'DISPONIBLE',
+      },
+      {
+        id: 'rec-granel-mant',
+        nombre: 'Polietileno Rollo 50m',
+        cantidadDisponible: 10,
+        cantidadInventario: 10,
+        cantidadEnUso: 0,
+        esIndividual: false,
+        estado: 'EN_MANTENCION',
+      },
+      {
+        id: 'rec-granel-nodisp',
+        nombre: 'Sal Industrial',
+        cantidadDisponible: 25,
+        cantidadInventario: 25,
+        cantidadEnUso: 0,
+        esIndividual: false,
+        estado: 'NO_DISPONIBLE',
+      },
+    ];
+
+    render(
+      <BuscadorRecursosSelect
+        recursos={recursosRegla36}
+        value=""
+        onChange={handleChange}
+      />
+    );
+
+    const input = screen.getByRole('combobox');
+    fireEvent.focus(input);
+
+    fireEvent.click(screen.getByText(/Radio Portátil VHF/i));
+    fireEvent.click(screen.getByText(/Polietileno Rollo 50m/i));
+    fireEvent.click(screen.getByText(/Sal Industrial/i));
+    expect(handleChange).not.toHaveBeenCalled();
+    expect(screen.getByText('Asignado')).toBeInTheDocument();
+    expect(screen.getByText('En Mantención')).toBeInTheDocument();
+    expect(screen.getByText('No Disponible')).toBeInTheDocument();
+  });
 });

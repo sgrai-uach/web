@@ -548,4 +548,72 @@ describe('DetalleEventoPrevencionClient (HU-33)', () => {
       expect(patrullasService.listar.mock.calls.length).toBeGreaterThanOrEqual(2);
     });
   });
+
+  it('13. debe renderizar la ficha aunque getRecursos falle con 403/500 y omitir catálogos cuando !puedeAsignar o evento cerrado (BUG-H33-WEB-02)', async () => {
+    vi.mocked(getRecursos).mockRejectedValueOnce(new Error('403 Forbidden'));
+
+    render(<DetalleEventoPrevencionClient id="prev-1234" />);
+
+    await waitFor(() => {
+      expect(screen.getByText('PREV-2026-0001')).toBeInTheDocument();
+    });
+    expect(screen.queryByText(/No se pudo cargar el evento de prevención/i)).not.toBeInTheDocument();
+
+    vi.clearAllMocks();
+    mockPuedeAsignar = false;
+    vi.mocked(obtenerEventoPrevencion).mockResolvedValueOnce(mockDetalleEvento);
+    render(<DetalleEventoPrevencionClient id="prev-1234" />);
+
+    await waitFor(() => {
+      expect(obtenerEventoPrevencion).toHaveBeenCalledTimes(1);
+    });
+    expect(patrullasService.listar).not.toHaveBeenCalled();
+    expect(getRecursos).not.toHaveBeenCalled();
+  });
+
+  it('14. debe exhibir err.message exacto en conflictos 409 y renderizar recursosSinMision cuando misionId es null (BUG-H33-WEB-06 y BUG-H33-WEB-07)', async () => {
+    vi.mocked(obtenerEventoPrevencion).mockResolvedValueOnce({
+      ...mockDetalleEvento,
+      recursosAsignados: [
+        ...mockDetalleEvento.recursosAsignados,
+        {
+          id: 'epr-sin-mision',
+          recursoId: 'rec-sin-mis',
+          nombre: 'Generador Previo Legacy',
+          esIndividual: true,
+          cantidadAsignada: 1,
+          misionId: null,
+        },
+      ],
+    });
+    vi.mocked(asignarRecursosPrevencion).mockRejectedValueOnce(
+      new PrevencionServiceError('Stock insuficiente para "Sacos de Arena 25kg". Disponible: 3.', {
+        statusCode: 409,
+        tipoConflicto: 'STOCK_INSUFICIENTE',
+      })
+    );
+
+    render(<DetalleEventoPrevencionClient id="prev-1234" />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId('recursos-sin-mision-block')).toBeInTheDocument();
+      expect(screen.getByText(/Generador Previo Legacy/i)).toBeInTheDocument();
+    });
+
+    fireEvent.change(screen.getByLabelText(/Patrulla Verificadora Disponible/i), {
+      target: { value: 'pat-disponible-1' },
+    });
+    const buscador = screen.getAllByLabelText(/Buscar o seleccionar insumo del inventario/i)[0];
+    fireEvent.focus(buscador);
+    fireEvent.click(within(screen.getByRole('listbox')).getByText('Sacos de Arena 25kg'));
+    fireEvent.click(
+      screen.getByRole('button', { name: /Confirmar y Despachar Misión Preventiva/i })
+    );
+
+    await waitFor(() => {
+      expect(
+        screen.getByText(/Stock insuficiente para "Sacos de Arena 25kg"\. Disponible: 3\./i)
+      ).toBeInTheDocument();
+    });
+  });
 });

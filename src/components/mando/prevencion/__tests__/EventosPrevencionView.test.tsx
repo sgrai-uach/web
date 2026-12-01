@@ -3,7 +3,9 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { EventosPrevencionView } from '../EventosPrevencionView';
 import * as prevencionService from '@/services/prevencionService';
+import * as catalogosService from '@/services/catalogosService';
 import { useSimulatedSession } from '@/context/SimulatedSessionContext';
+import { usePuedeAsignarMision } from '@/hooks/usePuedeAsignarMision';
 import type { ListarEventosPrevencionResponse } from '@/types/evento-prevencion';
 
 vi.mock('@/context/SimulatedSessionContext', async (importOriginal) => {
@@ -42,6 +44,10 @@ vi.mock('@/hooks/usePrevencionSocket', () => ({
   usePrevencionSocket: vi.fn(),
 }));
 
+vi.mock('@/hooks/usePuedeAsignarMision', () => ({
+  usePuedeAsignarMision: vi.fn(() => true),
+}));
+
 vi.mock('@/components/maps/LocationPickerMap', () => ({
   default: () => <div data-testid="mock-location-picker-map" />,
 }));
@@ -54,6 +60,13 @@ vi.mock('next/navigation', () => ({
 describe('EventosPrevencionView (HU-76)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(usePuedeAsignarMision).mockReturnValue(true);
+    vi.mocked(catalogosService.getCatalogos).mockResolvedValue({
+      delegaciones: [
+        { id: 'del-1', codigo: 'NORTE', nombre: 'Norte' },
+        { id: 'del-2', codigo: 'SUR', nombre: 'Sur' },
+      ],
+    } as never);
   });
 
   const mockRespuesta: ListarEventosPrevencionResponse = {
@@ -203,6 +216,30 @@ describe('EventosPrevencionView (HU-76)', () => {
 
     await waitFor(() => {
       expect(screen.getByText('PREV-2026-0001')).toBeInTheDocument();
+      expect(catalogosService.getCatalogos).toHaveBeenCalled();
     });
+  });
+
+  it('debe respetar Fail-Closed de usePuedeAsignarMision aunque SimulatedSessionContext sea admin (BUG-H33-WEB-04)', async () => {
+    vi.mocked(usePuedeAsignarMision).mockReturnValue(false);
+    vi.mocked(useSimulatedSession).mockReturnValue({
+      usuarioActivo: { id: 'usr-1', nombre: 'Admin', rol: 'Administrador', esAdmin: true },
+      hasPermission: vi.fn(() => true),
+      isMounted: true,
+      perfilesSimulados: [],
+      cambiarPerfil: vi.fn(),
+    });
+    vi.mocked(prevencionService.listarEventosPrevencion).mockResolvedValue(mockRespuesta);
+
+    render(<EventosPrevencionView />);
+
+    await waitFor(() => {
+      expect(screen.getByText('PREV-2026-0001')).toBeInTheDocument();
+      expect(catalogosService.getCatalogos).toHaveBeenCalled();
+    });
+
+    expect(
+      screen.queryByRole('link', { name: /Asignar recursos a PREV-2026-0001/i })
+    ).not.toBeInTheDocument();
   });
 });
