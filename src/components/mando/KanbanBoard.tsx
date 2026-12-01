@@ -204,6 +204,7 @@ export const KanbanBoard: React.FC = () => {
 
   const [estadoEnfocado, setEstadoEnfocado] = useState<EstadoIncidente | null>(null);
   const refrescarKpisRef = React.useRef<((mostrarCargando?: boolean) => void) | null>(null);
+  const recargarRef = React.useRef<(() => void) | null>(null);
   const setIncidenteSeleccionadoIdRef = React.useRef<((id: string | null) => void) | null>(null);
 
   const ultimosToastsRechazoRef = React.useRef<Map<string, number>>(new Map());
@@ -843,7 +844,15 @@ export const KanbanBoard: React.FC = () => {
     onReporteTerrenoRecibido: handleReporteTerrenoRecibido,
     onIncidenteCreadoSocket: handleIncidenteCreadoSocket,
     onIncidenteActualizadoSocket: handleIncidenteActualizadoSocket,
+    onEventoAtpVinculado: () => {
+      recargarRef.current?.();
+      refrescarKpisRef.current?.(false);
+    },
   });
+
+  useEffect(() => {
+    recargarRef.current = recargar;
+  }, [recargar]);
 
   useEffect(() => {
     setIncidenteSeleccionadoIdRef.current = setIncidenteSeleccionadoId;
@@ -1194,6 +1203,10 @@ export const KanbanBoard: React.FC = () => {
             userId={userId}
             onCerrar={() => setIncidenteSeleccionadoId(null)}
             onSelectCuadrilla={(cuadrillaId) => setCuadrillaSeleccionadaId(cuadrillaId)}
+            onEventoAtpCambiado={() => {
+              recargar();
+              refrescarKpis();
+            }}
             onIncidenteActualizado={(incId, nuevoEstado) => {
               if (incId && nuevoEstado) {
                 if (nuevoEstado === 'REPORTADO') {

@@ -77,6 +77,7 @@ export async function crearEventoPrevencion(
       longitud: payload.longitud,
       patrullaId: payload.patrullaId,
       recursos: payload.recursos,
+      eventoAtpId: payload.eventoAtpId ?? null,
     };
 
     const { data, error, response } = await apiClient.POST('/api/eventos-atp/prevencion', {
@@ -212,6 +213,7 @@ export async function listarEventosPrevencion(
           delegacionId: params?.delegacionId,
           estado: params?.estado,
           busqueda: params?.busqueda,
+          eventoAtpId: params?.eventoAtpId,
         },
       },
       headers: {

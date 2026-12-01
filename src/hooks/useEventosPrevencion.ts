@@ -31,6 +31,7 @@ export function useEventosPrevencion(options: UseEventosPrevencionOptions = {}) 
     busqueda: initialFiltros?.busqueda ?? '',
     delegacionId: initialFiltros?.delegacionId,
     estado: initialFiltros?.estado,
+    eventoAtpId: initialFiltros?.eventoAtpId,
     pagina: initialFiltros?.pagina ?? 1,
     limite: initialFiltros?.limite ?? 20,
   });
@@ -70,7 +71,8 @@ export function useEventosPrevencion(options: UseEventosPrevencionOptions = {}) 
       lim: number,
       delId: string | undefined,
       est: EstadoEventoPrevencion | undefined,
-      searchTerm: string
+      searchTerm: string,
+      atpId?: string
     ) => {
       const currentRequestId = ++requestIdRef.current;
       setCargando(true);
@@ -82,6 +84,7 @@ export function useEventosPrevencion(options: UseEventosPrevencionOptions = {}) 
           delegacionId: delId,
           estado: est,
           busqueda: searchTerm.trim() ? searchTerm.trim() : undefined,
+          eventoAtpId: atpId,
         });
 
         if (currentRequestId !== requestIdRef.current) return;
@@ -124,23 +127,26 @@ export function useEventosPrevencion(options: UseEventosPrevencionOptions = {}) 
     []
   );
 
-  const { pagina, limite, delegacionId, estado } = filtros;
+  const { pagina, limite, delegacionId, estado, eventoAtpId } = filtros;
 
   useEffect(() => {
     if (!autoLoad) return;
 
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    cargarEventos(pagina, limite, delegacionId, estado, busquedaDebounced);
-  }, [autoLoad, cargarEventos, pagina, limite, delegacionId, estado, busquedaDebounced]);
+    cargarEventos(pagina, limite, delegacionId, estado, busquedaDebounced, eventoAtpId);
+  }, [autoLoad, cargarEventos, pagina, limite, delegacionId, estado, busquedaDebounced, eventoAtpId]);
 
   // Recarga manual
   const recargar = useCallback(async () => {
-    await cargarEventos(pagina, limite, delegacionId, estado, busquedaDebounced);
-  }, [cargarEventos, pagina, limite, delegacionId, estado, busquedaDebounced]);
+    await cargarEventos(pagina, limite, delegacionId, estado, busquedaDebounced, eventoAtpId);
+  }, [cargarEventos, pagina, limite, delegacionId, estado, busquedaDebounced, eventoAtpId]);
 
   // Soporte reactivo WebSocket
   usePrevencionSocket({
     onEventoCreado: () => {
+      recargar();
+    },
+    onEventoAtpVinculado: () => {
       recargar();
     },
     enabled: autoLoad,
@@ -171,6 +177,14 @@ export function useEventosPrevencion(options: UseEventosPrevencionOptions = {}) 
     }));
   }, []);
 
+  const cambiarEventoAtp = useCallback((eventoAtpId?: string) => {
+    setFiltros((prev) => ({
+      ...prev,
+      eventoAtpId: eventoAtpId || undefined,
+      pagina: 1,
+    }));
+  }, []);
+
   const cambiarPagina = useCallback((pagina: number) => {
     setFiltros((prev) => ({
       ...prev,
@@ -191,6 +205,7 @@ export function useEventosPrevencion(options: UseEventosPrevencionOptions = {}) 
       busqueda: '',
       delegacionId: undefined,
       estado: undefined,
+      eventoAtpId: undefined,
       pagina: 1,
       limite: 20,
     });
@@ -201,6 +216,7 @@ export function useEventosPrevencion(options: UseEventosPrevencionOptions = {}) 
       filtros.busqueda.trim() ||
         filtros.delegacionId ||
         filtros.estado ||
+        filtros.eventoAtpId ||
         filtros.pagina > 1
     );
   }, [filtros]);
@@ -218,6 +234,7 @@ export function useEventosPrevencion(options: UseEventosPrevencionOptions = {}) 
     cambiarBusqueda,
     cambiarDelegacion,
     cambiarEstado,
+    cambiarEventoAtp,
     cambiarPagina,
     cambiarLimite,
     limpiarFiltros,

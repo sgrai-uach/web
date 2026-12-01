@@ -28,6 +28,7 @@ export interface CrearEventoRecuperacionInput {
   patrullaId: string;
   familiasAfectadas?: number;
   recursos: ItemRecursoSolicitado[];
+  eventoAtpId?: string | null;
 }
 
 export interface RecursoAsignadoItem {
@@ -70,6 +71,7 @@ export interface EventoRecuperacionResponse {
     estado: string;
   } | null;
   recursos: RecursoAsignadoItem[];
+  eventoAtpId: string | null;
   recursosAsignados?: RecursoAsignadoItem[];
   creadoPorId?: string;
   creadoEn: string;
