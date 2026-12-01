@@ -19,6 +19,7 @@ import {
   getAuthCookie,
   removeAuthCookie,
 } from '@/lib/utils/cookieUtils';
+import { refreshSocketAuth } from '@/lib/socket/client';
 import { obtenerNombreDelegacion } from '@/lib/utils/delegacionUtils';
 import type {
   LoginRequest,
@@ -139,6 +140,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const respuesta = await loginUsuario(credenciales);
         setAuthCookie(respuesta.token, respuesta.expiraEn);
         setToken(respuesta.token);
+        refreshSocketAuth(respuesta.token);
 
         let usuarioFinal = respuesta.usuario;
         if (respuesta.usuario.rolId) {
@@ -167,6 +169,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const logout = useCallback(() => {
     removeAuthCookie();
+    refreshSocketAuth(null);
     setToken(null);
     setUsuario(null);
     try {
@@ -245,4 +248,8 @@ export function useAuth(): AuthContextValue {
     throw new Error('useAuth debe ser utilizado dentro de un <AuthProvider>');
   }
   return context;
+}
+
+export function useOptionalAuth(): AuthContextValue | null {
+  return useContext(AuthContext);
 }

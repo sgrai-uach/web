@@ -16,7 +16,7 @@ import {
 } from '@/services/eventosAtpService';
 import { listarIncidentes } from '@/services/incidentesService';
 import { listarEventosPrevencion } from '@/services/prevencionService';
-import { listarRecuperaciones } from '@/services/recuperacionService';
+import { listarOperativosRecuperacion } from '@/services/recuperacionService';
 import { obtenerEventosAsistenciaSocial } from '@/services/asistenciaSocialService';
 import {
   ESTADO_EVENTO_ATP_LABEL,
@@ -95,8 +95,8 @@ export default function DetalleEventoAtpPage() {
       await Promise.all([
         obtenerEventoAtp(eventoAtpId),
         listarIncidentes({ page: 1, limit: 100 }, usuarioActivo.id),
-        listarEventosPrevencion({ pagina: 1, limite: 100 }),
-        listarRecuperaciones({ pagina: 1, limite: 100 }),
+        listarEventosPrevencion({ page: 1, limit: 100 }),
+        listarOperativosRecuperacion({ page: 1, limit: 100 }),
         obtenerEventosAsistenciaSocial({ pagina: 1, limite: 100 }, usuarioActivo.id),
       ]);
 
@@ -116,17 +116,17 @@ export default function DetalleEventoAtpPage() {
         nombre: item.tipoAfectacion,
         eventoAtpId: item.eventoAtpId,
       })),
-      EVENTO_PREVENCION: prevencion.eventos.map((item) => ({
+      EVENTO_PREVENCION: prevencion.data.map((item) => ({
         id: item.id,
         codigo: item.codigo,
         nombre: item.nombre,
-        eventoAtpId: item.eventoAtpId,
+        eventoAtpId: item.eventoAtpId ?? null,
       })),
-      RECUPERACION: recuperaciones.operativos.map((item) => ({
+      RECUPERACION: recuperaciones.data.map((item) => ({
         id: item.id,
         codigo: item.codigo,
         nombre: item.nombre,
-        eventoAtpId: item.eventoAtpId,
+        eventoAtpId: item.eventoAtpId ?? null,
       })),
       EVENTO_ASISTENCIA_SOCIAL: asistencia.data.map((item) => ({
         id: item.id,
