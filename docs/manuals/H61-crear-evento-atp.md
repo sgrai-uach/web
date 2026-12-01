@@ -165,3 +165,12 @@ En la sección **4. Alcance territorial del evento**:
 - **Notificación en tiempo real (Socket.io):** al crear el evento, el backend emite `evento_atp:creado` exclusivamente a las salas `sala:encargados`, `encargado`, `supervisor`, `mapa`, `admin` y `administrador` (sin broadcast global ni entregas duplicadas). Los tableros operativos y el mapa comunal reciben el evento sin refrescar la página.
 - **Preparación para H60:** la migración deja columnas nullable `evento_atp_id` en `incidente`, `evento_prevencion`, `recuperacion` y `evento_asistencia_social`, de modo que las historias posteriores puedan vincular sus registros al evento ATP sin una nueva migración estructural.
 - **Contrato OpenAPI:** `POST /api/eventos-atp` queda publicado en `/openapi.json` con los esquemas `CrearEventoAtpInput`, `EventoAtpResponse` y `CrearEventoAtpResponse`.
+
+---
+
+## 6. Documentos Relacionados
+
+- [H60 — Vincular entidades a Eventos ATP](./H60-vincular-evento-atp.md)
+- [Casos de prueba QA H61](../qa/HU61_CREAR_EVENTO_ATP_CASOS_DE_PRUEBA.md)
+- Contrato de API: `api/docs/api/eventos-atp.md`
+
