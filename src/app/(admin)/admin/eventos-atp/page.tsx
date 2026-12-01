@@ -9,8 +9,7 @@ import Button from '@/components/ui/Button';
 import InlineNotice from '@/components/ui/InlineNotice';
 import Select from '@/components/ui/Select';
 import Input from '@/components/ui/Input';
-import { useSimulatedSession } from '@/context/SimulatedSessionContext';
-import { DEFAULT_ADMIN_USER_ID } from '@/lib/api/client';
+import { useEstadoSesionEventoAtp } from '@/hooks/usePermisoEventoAtp';
 import { usePuedeVincularEventoAtp } from '@/hooks/usePuedeVincularEventoAtp';
 import { usePuedeCrearEventoAtp } from '@/hooks/usePuedeCrearEventoAtp';
 import { listarEventosAtp } from '@/services/eventosAtpService';
@@ -28,7 +27,7 @@ import {
 
 export default function EventosAtpPage() {
   const pathname = usePathname() || '';
-  const { usuarioActivo } = useSimulatedSession();
+  const { cargandoSesion, rolUsuario } = useEstadoSesionEventoAtp();
   const puedeVincular = usePuedeVincularEventoAtp();
   const puedeCrear = usePuedeCrearEventoAtp();
   const panelPath = pathname.startsWith('/gestion')
@@ -38,12 +37,7 @@ export default function EventosAtpPage() {
     ? '/gestion/admin/eventos-atp'
     : '/admin/eventos-atp';
 
-  const puedeVer =
-    puedeVincular ||
-    puedeCrear ||
-    usuarioActivo.rol === 'Administrador' ||
-    Boolean(usuarioActivo.esAdmin) ||
-    usuarioActivo.id === DEFAULT_ADMIN_USER_ID;
+  const puedeVer = !cargandoSesion && (puedeVincular || puedeCrear);
 
   const [eventos, setEventos] = useState<EventoAtpResumen[]>([]);
   const [cargando, setCargando] = useState(true);
@@ -78,14 +72,15 @@ export default function EventosAtpPage() {
   }, [pagina, estado, busqueda]);
 
   useEffect(() => {
-    if (!puedeVer) {
-      queueMicrotask(() => setCargando(false));
-      return;
-    }
+    if (cargandoSesion || !puedeVer) return;
     queueMicrotask(() => {
       void cargar();
     });
-  }, [cargar, puedeVer]);
+  }, [cargar, cargandoSesion, puedeVer]);
+
+  if (cargandoSesion) {
+    return null;
+  }
 
   if (!puedeVer) {
     return (
@@ -98,7 +93,7 @@ export default function EventosAtpPage() {
           ]}
         />
         <CommonAccesoDenegadoState
-          rolUsuario={usuarioActivo.rol}
+          rolUsuario={rolUsuario}
           modulo="el Catálogo de Eventos ATP"
           mensajePersonalizado="Se requiere el permiso 'eventos_atp:vincular' para consultar y agrupar entidades bajo Eventos ATP."
           botonVolverHref={panelPath}

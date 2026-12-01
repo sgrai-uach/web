@@ -1,8 +1,6 @@
 'use client';
 
-import { useContext } from 'react';
-import { AuthContext } from '@/context/AuthContext';
-import { SimulatedSessionContext } from '@/context/SimulatedSessionContext';
+import { usePermisoEventoAtp } from './usePermisoEventoAtp';
 
 /**
  * Hook para evaluar si el usuario activo cuenta con el permiso institucional
@@ -14,24 +12,5 @@ import { SimulatedSessionContext } from '@/context/SimulatedSessionContext';
  * (`SimulatedSessionContext`) de los despliegues de demostración.
  */
 export function usePuedeVincularEventoAtp(): boolean {
-  const auth = useContext(AuthContext);
-  const session = useContext(SimulatedSessionContext);
-
-  if (!session?.isMounted || auth?.cargando || session?.cargandoPermisos) {
-    return false;
-  }
-
-  if (auth?.usuario) {
-    return (
-      auth.usuario.rolCodigo === 'ADMIN' ||
-      auth.tienePermiso('eventos_atp:vincular')
-    );
-  }
-
-  return Boolean(
-    session?.usuarioActivo &&
-      (session.usuarioActivo.rol === 'Administrador' ||
-        Boolean(session.usuarioActivo.esAdmin) ||
-        session.hasPermission('eventos_atp:vincular'))
-  );
+  return usePermisoEventoAtp('eventos_atp:vincular');
 }

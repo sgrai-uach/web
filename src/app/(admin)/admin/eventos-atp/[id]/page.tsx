@@ -3,13 +3,15 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams, usePathname } from 'next/navigation';
 import { Breadcrumbs } from '@/components/common/Breadcrumbs';
+import CommonAccesoDenegadoState from '@/components/common/AccesoDenegadoState';
 import PageTitleCard from '@/components/common/PageTitleCard';
 import Button from '@/components/ui/Button';
 import Heading from '@/components/ui/Heading';
 import InlineNotice from '@/components/ui/InlineNotice';
 import { useToast } from '@/components/ui/Toast';
-import { useSimulatedSession } from '@/context/SimulatedSessionContext';
-import { DEFAULT_ADMIN_USER_ID } from '@/lib/api/client';
+import { getSocket } from '@/lib/socket/client';
+import { suscribirSalasSocket } from '@/lib/socket/roomManager';
+import { useEstadoSesionEventoAtp } from '@/hooks/usePermisoEventoAtp';
 import { usePuedeVincularEventoAtp } from '@/hooks/usePuedeVincularEventoAtp';
 import { usePuedeCrearEventoAtp } from '@/hooks/usePuedeCrearEventoAtp';
 import {
@@ -68,7 +70,7 @@ export default function DetalleEventoAtpPage() {
   const params = useParams<{ id: string }>();
   const eventoAtpId = params?.id;
   const pathname = usePathname() || '';
-  const { usuarioActivo } = useSimulatedSession();
+  const { cargandoSesion, userId, rolUsuario } = useEstadoSesionEventoAtp();
   const puedeVincular = usePuedeVincularEventoAtp();
   const puedeCrear = usePuedeCrearEventoAtp();
   const toast = useToast();
@@ -76,12 +78,7 @@ export default function DetalleEventoAtpPage() {
     ? '/gestion/admin/eventos-atp'
     : '/admin/eventos-atp';
 
-  const puedeVer =
-    puedeVincular ||
-    puedeCrear ||
-    usuarioActivo.rol === 'Administrador' ||
-    Boolean(usuarioActivo.esAdmin) ||
-    usuarioActivo.id === DEFAULT_ADMIN_USER_ID;
+  const puedeVer = !cargandoSesion && (puedeVincular || puedeCrear);
 
   const [detalle, setDetalle] = useState<EventoAtpDetalleCompleto | null>(null);
   const [candidatos, setCandidatos] = useState<Record<string, Candidato[]>>({});
@@ -91,69 +88,122 @@ export default function DetalleEventoAtpPage() {
   const [error, setError] = useState<string | null>(null);
   const [mensaje, setMensaje] = useState<string | null>(null);
 
-  const cargar = useCallback(async () => {
-    if (!eventoAtpId || !puedeVer) return;
+  const cargar = useCallback(
+    async (silencioso = false) => {
+      if (!eventoAtpId || !puedeVer) return;
 
-    setCargando(true);
-    setError(null);
+      if (!silencioso) {
+        setCargando(true);
+      }
+      setError(null);
 
-    const [resDetalle, incidentes, prevencion, recuperaciones, asistencia] =
-      await Promise.all([
-        obtenerEventoAtp(eventoAtpId),
-        listarIncidentes({ page: 1, limit: 100 }, usuarioActivo.id),
-        listarEventosPrevencion({ page: 1, limit: 100 }),
-        listarOperativosRecuperacion({ page: 1, limit: 100 }),
-        obtenerEventosAsistenciaSocial({ pagina: 1, limite: 100 }, usuarioActivo.id),
-      ]);
+      const [resDetalle, resInc, resPrev, resRec, resAsis] =
+        await Promise.allSettled([
+          obtenerEventoAtp(eventoAtpId),
+          listarIncidentes({ page: 1, limit: 100 }, userId),
+          listarEventosPrevencion({ page: 1, limit: 100 }),
+          listarOperativosRecuperacion({ page: 1, limit: 100 }),
+          obtenerEventosAsistenciaSocial({ pagina: 1, limite: 100 }, userId),
+        ]);
 
-    if (!resDetalle.exito || !resDetalle.datos) {
-      setError(resDetalle.mensaje);
-      setDetalle(null);
+      if (
+        resDetalle.status !== 'fulfilled' ||
+        !resDetalle.value.exito ||
+        !resDetalle.value.datos
+      ) {
+        setError(
+          resDetalle.status === 'fulfilled'
+            ? resDetalle.value.mensaje
+            : 'No fue posible obtener el detalle del Evento ATP.'
+        );
+        setDetalle(null);
+        setCargando(false);
+        return;
+      }
+
+      setDetalle(resDetalle.value.datos);
+
+      setCandidatos({
+        INCIDENTE:
+          resInc.status === 'fulfilled'
+            ? resInc.value.incidentes.map((item) => ({
+                id: item.id,
+                codigo: item.codigo,
+                nombre: item.tipoAfectacion,
+                eventoAtpId: item.eventoAtpId,
+              }))
+            : [],
+        EVENTO_PREVENCION:
+          resPrev.status === 'fulfilled'
+            ? resPrev.value.data.map((item) => ({
+                id: item.id,
+                codigo: item.codigo,
+                nombre: item.nombre,
+                eventoAtpId: item.eventoAtpId ?? null,
+              }))
+            : [],
+        RECUPERACION:
+          resRec.status === 'fulfilled'
+            ? resRec.value.data.map((item) => ({
+                id: item.id,
+                codigo: item.codigo,
+                nombre: item.nombre,
+                eventoAtpId: item.eventoAtpId ?? null,
+              }))
+            : [],
+        EVENTO_ASISTENCIA_SOCIAL:
+          resAsis.status === 'fulfilled'
+            ? resAsis.value.data.map((item) => ({
+                id: item.id,
+                codigo: item.codigo,
+                nombre: item.descripcion,
+                eventoAtpId: item.eventoAtpId,
+              }))
+            : [],
+      });
+
       setCargando(false);
-      return;
-    }
-
-    setDetalle(resDetalle.datos);
-
-    setCandidatos({
-      INCIDENTE: incidentes.incidentes.map((item) => ({
-        id: item.id,
-        codigo: item.codigo,
-        nombre: item.tipoAfectacion,
-        eventoAtpId: item.eventoAtpId,
-      })),
-      EVENTO_PREVENCION: prevencion.data.map((item) => ({
-        id: item.id,
-        codigo: item.codigo,
-        nombre: item.nombre,
-        eventoAtpId: item.eventoAtpId ?? null,
-      })),
-      RECUPERACION: recuperaciones.data.map((item) => ({
-        id: item.id,
-        codigo: item.codigo,
-        nombre: item.nombre,
-        eventoAtpId: item.eventoAtpId ?? null,
-      })),
-      EVENTO_ASISTENCIA_SOCIAL: asistencia.data.map((item) => ({
-        id: item.id,
-        codigo: item.codigo,
-        nombre: item.descripcion,
-        eventoAtpId: item.eventoAtpId,
-      })),
-    });
-
-    setCargando(false);
-  }, [eventoAtpId, usuarioActivo.id, puedeVer]);
+    },
+    [eventoAtpId, userId, puedeVer]
+  );
 
   useEffect(() => {
-    if (!puedeVer) {
-      queueMicrotask(() => setCargando(false));
-      return;
-    }
+    if (cargandoSesion || !puedeVer) return;
     queueMicrotask(() => {
       void cargar();
     });
-  }, [cargar, puedeVer]);
+  }, [cargar, cargandoSesion, puedeVer]);
+
+  useEffect(() => {
+    if (!puedeVer || !eventoAtpId) return;
+
+    try {
+      const socket = getSocket();
+      if (!socket || typeof socket.on !== 'function') return;
+
+      if (!socket.connected && typeof socket.connect === 'function') {
+        socket.connect();
+      }
+
+      const desuscribirSalas = suscribirSalasSocket(socket, [
+        { sala: 'encargado', eventosJoin: ['join'], eventosLeave: ['leave'] },
+        { sala: 'sala:encargados', eventosJoin: ['unirse'], eventosLeave: ['salir'] },
+      ]);
+
+      const handleEventoAtpVinculado = () => {
+        void cargar(true);
+      };
+
+      socket.on('evento_atp:vinculado', handleEventoAtpVinculado);
+
+      return () => {
+        socket.off('evento_atp:vinculado', handleEventoAtpVinculado);
+        desuscribirSalas();
+      };
+    } catch {
+      // Ignorar si no hay socket disponible en pruebas unitarias aisladas
+    }
+  }, [puedeVer, eventoAtpId, cargar]);
 
   const toggleSeleccion = (clave: string, id: string) => {
     setSeleccion((prev) => {
@@ -230,15 +280,35 @@ export default function DetalleEventoAtpPage() {
     }
   };
 
+  if (cargandoSesion) {
+    return null;
+  }
+
   if (!puedeVer) {
     return (
-      <InlineNotice variant="error">
-        Se requiere el permiso eventos_atp:vincular para consultar este Evento ATP.
-      </InlineNotice>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6, 24px)' }}>
+        <Breadcrumbs
+          items={[
+            { label: 'Inicio', href: '/' },
+            { label: 'Administración' },
+            { label: 'Eventos ATP', href: basePath },
+            { label: 'Detalle' },
+          ]}
+        />
+        <CommonAccesoDenegadoState
+          rolUsuario={rolUsuario}
+          modulo="el Detalle de Evento ATP"
+          mensajePersonalizado="Se requiere el permiso 'eventos_atp:vincular' para consultar y agrupar entidades bajo Eventos ATP."
+          botonVolverHref={basePath}
+          botonVolverTexto="Volver al Catálogo de Eventos ATP"
+        />
+      </div>
     );
   }
 
   if (!eventoAtpId) return null;
+
+  const esAtpActivo = detalle?.estado === 'ACTIVO';
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6, 24px)' }}>
@@ -261,7 +331,7 @@ export default function DetalleEventoAtpPage() {
 
       {error && <InlineNotice variant="error">{error}</InlineNotice>}
       {mensaje && <InlineNotice variant="success">{mensaje}</InlineNotice>}
-      {detalle && detalle.estado !== 'ACTIVO' && (
+      {detalle && !esAtpActivo && (
         <InlineNotice variant="warning">
           El Evento ATP está {detalle.estado} y no admite nuevas vinculaciones. Solo es
           posible desvincular entidades existentes.
@@ -270,16 +340,17 @@ export default function DetalleEventoAtpPage() {
 
       {cargando ? (
         <p>Cargando detalle del Evento ATP...</p>
-      ) : (
+      ) : detalle ? (
         <>
           <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
             <Button
               variant="primary"
               onClick={handleVincular}
               disabled={
+                !puedeVincular ||
                 totalSeleccionados === 0 ||
                 procesando ||
-                detalle?.estado !== 'ACTIVO'
+                !esAtpActivo
               }
             >
               Vincular seleccionados ({totalSeleccionados})
@@ -287,14 +358,14 @@ export default function DetalleEventoAtpPage() {
             <Button
               variant="secondary"
               onClick={handleDesvincular}
-              disabled={totalSeleccionados === 0 || procesando}
+              disabled={!puedeVincular || totalSeleccionados === 0 || procesando}
             >
               Desvincular seleccionados
             </Button>
           </div>
 
           {GRUPOS.map((grupo) => {
-            const vinculadas = detalle?.vinculos[grupo.campoVinculos] ?? [];
+            const vinculadas = detalle.vinculos[grupo.campoVinculos] ?? [];
             const vinculadasIds = new Set(vinculadas.map((item) => item.id));
             const disponibles = (candidatos[grupo.tipo] ?? []).filter(
               (item) => !vinculadasIds.has(item.id)
@@ -325,6 +396,7 @@ export default function DetalleEventoAtpPage() {
                           type="checkbox"
                           checked={(seleccion[grupo.clave] ?? new Set()).has(item.id)}
                           onChange={() => toggleSeleccion(grupo.clave, item.id)}
+                          disabled={!puedeVincular || procesando}
                         />
                         <span>
                           <strong>{item.codigo}</strong> · {item.nombre ?? 'Sin nombre'}
@@ -339,6 +411,7 @@ export default function DetalleEventoAtpPage() {
                           type="checkbox"
                           checked={(seleccion[grupo.clave] ?? new Set()).has(item.id)}
                           onChange={() => toggleSeleccion(grupo.clave, item.id)}
+                          disabled={!puedeVincular || procesando || !esAtpActivo}
                         />
                         <span>
                           <strong>{item.codigo}</strong> · {item.nombre ?? 'Sin nombre'}
@@ -354,7 +427,7 @@ export default function DetalleEventoAtpPage() {
             );
           })}
         </>
-      )}
+      ) : null}
 
       <Button href={basePath} variant="ghost" size="sm">
         ← Volver al listado de Eventos ATP
