@@ -107,6 +107,8 @@ export function useEventosAsistenciaSocial(
     };
   }, [fetchData]);
 
+  const fetchDataRef = useRef(fetchData);
+
   const agregarEventoLocalmente = useCallback(
     (nuevoEvento: EventoAsistenciaSocialItem) => {
       const eventoNormalizado = normalizarEventoDesdeSocket(
@@ -146,37 +148,75 @@ export function useEventosAsistenciaSocial(
     [estado]
   );
 
-  const actualizarEventoLocalmente = useCallback((eventoActualizado: EventoAsistenciaSocialItem) => {
-    const payloadSocket = eventoActualizado as EventoSocialSocketPayload;
-    const traeDetallesEnPayload =
-      payloadSocket.detallesEvaluacion !== undefined ||
-      payloadSocket.detalles_evaluacion !== undefined;
-    const eventoNormalizado = normalizarEventoDesdeSocket(payloadSocket);
+  const actualizarEventoLocalmente = useCallback(
+    (eventoActualizado: EventoAsistenciaSocialItem) => {
+      const payloadSocket = eventoActualizado as EventoSocialSocketPayload;
+      const traeDetallesEnPayload =
+        payloadSocket.detallesEvaluacion !== undefined ||
+        payloadSocket.detalles_evaluacion !== undefined;
+      const eventoNormalizado = normalizarEventoDesdeSocket(payloadSocket);
 
-    setData((prev) => {
-      if (!prev) return prev;
-      const existe = prev.data.some(
-        (e) => e.id === eventoNormalizado.id || e.codigo === eventoNormalizado.codigo
-      );
-      if (!existe) return prev;
+      let debeRecargarDesdeServidor = false;
 
-      return {
-        ...prev,
-        data: prev.data.map((e) => {
-          if (e.id !== eventoNormalizado.id && e.codigo !== eventoNormalizado.codigo) {
-            return e;
+      setData((prev) => {
+        if (!prev) return prev;
+        const existe = prev.data.some(
+          (e) => e.id === eventoNormalizado.id || e.codigo === eventoNormalizado.codigo
+        );
+        if (!existe) {
+          const coincideEstado = !estado || eventoNormalizado.estado === estado;
+          if (!coincideEstado) {
+            return prev;
           }
-          return {
-            ...e,
-            ...eventoNormalizado,
-            detallesEvaluacion: traeDetallesEnPayload
-              ? eventoNormalizado.detallesEvaluacion
-              : e.detallesEvaluacion ?? null,
-          };
-        }),
-      };
-    });
-  }, []);
+          const sinFiltrosComplejos =
+            pagina === 1 &&
+            !busqueda &&
+            !delegacionId &&
+            !prioridad &&
+            !eventoAtpId;
+          if (sinFiltrosComplejos) {
+            return {
+              ...prev,
+              data: [eventoNormalizado, ...prev.data].slice(0, limite || prev.limite || 10),
+              total: prev.total + 1,
+            };
+          }
+          debeRecargarDesdeServidor = true;
+          return prev;
+        }
+
+        return {
+          ...prev,
+          data: prev.data.map((e) => {
+            if (e.id !== eventoNormalizado.id && e.codigo !== eventoNormalizado.codigo) {
+              return e;
+            }
+            return {
+              ...e,
+              ...eventoNormalizado,
+              detallesEvaluacion: traeDetallesEnPayload
+                ? eventoNormalizado.detallesEvaluacion
+                : e.detallesEvaluacion ?? null,
+            };
+          }),
+        };
+      });
+
+      if (debeRecargarDesdeServidor) {
+        void fetchDataRef.current();
+      }
+    },
+    [estado, pagina, limite, busqueda, delegacionId, prioridad, eventoAtpId]
+  );
+
+  const agregarEventoRef = useRef(agregarEventoLocalmente);
+  const actualizarEventoRef = useRef(actualizarEventoLocalmente);
+
+  useEffect(() => {
+    fetchDataRef.current = fetchData;
+    agregarEventoRef.current = agregarEventoLocalmente;
+    actualizarEventoRef.current = actualizarEventoLocalmente;
+  }, [fetchData, agregarEventoLocalmente, actualizarEventoLocalmente]);
 
   // Suscripción reactiva en tiempo real vía WebSockets (Socket.io)
   useEffect(() => {
@@ -205,54 +245,41 @@ export function useEventosAsistenciaSocial(
               eventosJoin: ['join', 'unirse'],
               eventosLeave: ['leave', 'salir'],
             },
+            { sala: 'centro_mando', eventosJoin: ['join', 'unirse'], eventosLeave: ['leave', 'salir'] },
           ])
         : () => {};
 
-    const unirseASalas = () => {
-      const salas = ['asistente_social', 'sala:encargados', 'encargado', 'centro_mando'];
-      salas.forEach((sala) => {
-        socketInstance?.emit('join', sala);
-        socketInstance?.emit('unirse', sala);
-      });
-    };
-
-    if (socketInstance.connected) {
-      unirseASalas();
-    }
-
     const handleAsistenciaSocialCreada = (nuevoEvento: EventoAsistenciaSocialItem) => {
       if (nuevoEvento && nuevoEvento.id) {
-        agregarEventoLocalmente(nuevoEvento);
+        agregarEventoRef.current(nuevoEvento);
       } else {
-        fetchData();
+        void fetchDataRef.current();
       }
     };
 
     const handleAsistenciaSocialActualizada = (eventoActualizado: EventoAsistenciaSocialItem) => {
       if (eventoActualizado && eventoActualizado.id) {
-        actualizarEventoLocalmente(eventoActualizado);
+        actualizarEventoRef.current(eventoActualizado);
       } else {
-        fetchData();
+        void fetchDataRef.current();
       }
     };
 
     const handleEventoAtpVinculado = () => {
-      fetchData();
+      void fetchDataRef.current();
     };
 
-    socketInstance.on('connect', unirseASalas);
     socketInstance.on('asistencia_social:creada', handleAsistenciaSocialCreada);
     socketInstance.on('asistencia_social:actualizada', handleAsistenciaSocialActualizada);
     socketInstance.on('evento_atp:vinculado', handleEventoAtpVinculado);
 
     return () => {
-      socketInstance?.off('connect', unirseASalas);
       socketInstance?.off('asistencia_social:creada', handleAsistenciaSocialCreada);
       socketInstance?.off('asistencia_social:actualizada', handleAsistenciaSocialActualizada);
       socketInstance?.off('evento_atp:vinculado', handleEventoAtpVinculado);
       desuscribirSalas();
     };
-  }, [agregarEventoLocalmente, actualizarEventoLocalmente, fetchData]);
+  }, []);
 
   return {
     eventos: data?.data ?? [],

@@ -189,6 +189,9 @@ describe('asistenciaSocialService', () => {
     );
 
     expect(spyPatch).toHaveBeenCalledTimes(1);
+    const patchOpts = spyPatch.mock.calls[0]?.[1] as { headers?: unknown; params?: { header?: unknown } };
+    expect(patchOpts?.headers).toBeUndefined();
+    expect(patchOpts?.params?.header).toBeUndefined();
     expect(resultado.estado).toBe('ASIGNADO');
     expect(resultado.asistenteSocialId).toBe('50000000-0000-4000-8000-000000000001');
     expect(resultado.asistenteSocialNombre).toBe('Camila Valenzuela Castro');
@@ -225,6 +228,20 @@ describe('asistenciaSocialService', () => {
       )
     ).rejects.toMatchObject({
       statusCode: 403,
+    });
+  });
+
+  it('BUG-H31-WEB-02: asignarAsistenteSocial debe lanzar AsistenciaSocialServiceError ante fallo de red en lugar de simular éxito', async () => {
+    vi.spyOn(apiClient, 'PATCH').mockRejectedValueOnce(new TypeError('Failed to fetch'));
+
+    await expect(
+      asignarAsistenteSocial(
+        '70000000-0000-4000-8000-000000000001',
+        '50000000-0000-4000-8000-000000000001'
+      )
+    ).rejects.toMatchObject({
+      statusCode: 0,
+      message: expect.stringContaining('No fue posible conectar con el servidor'),
     });
   });
 

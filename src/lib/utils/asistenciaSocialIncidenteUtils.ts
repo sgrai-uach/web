@@ -494,7 +494,14 @@ export function construirDetallesEvaluacionSocial(input: {
     ...(f.contactoRut?.trim() ? { contactoRut: f.contactoRut.trim() } : {}),
   }));
 
-  const compromiso = input.nivelCompromisoVivienda?.trim() || null;
+  const rawCompromiso = input.nivelCompromisoVivienda?.trim().toUpperCase() || '';
+  const compromiso: 'SIN_DANO' | 'LEVE' | 'MODERADO' | 'GRAVE_INHABITABLE' | null =
+    rawCompromiso === 'SIN_DANO' ||
+    rawCompromiso === 'LEVE' ||
+    rawCompromiso === 'MODERADO' ||
+    rawCompromiso === 'GRAVE_INHABITABLE'
+      ? rawCompromiso
+      : null;
   const danos = input.danosEstimados?.trim() || null;
 
   if (familiasLimpias.length === 0 && !compromiso && !danos) {

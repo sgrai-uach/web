@@ -1,16 +1,20 @@
 import apiClient from '@/lib/api/client';
 import { formatApiError } from '@/lib/utils/errorUtils';
 import { normalizarDetallesEvaluacionSocial } from '@/lib/utils/asistenciaSocialIncidenteUtils';
+import type { components } from '@/types/api-generated';
 import type {
   CrearEventoAsistenciaSocialDTO,
   EventoAsistenciaSocialItem,
   ListarEventosAsistenciaSocialResponse,
   FiltrosEventosAsistenciaSocialState,
   PrioridadEventoSocial,
+  EstadoEventoSocial,
 } from '@/types/asistenciaSocial';
 
+type EventoApiResponse = components['schemas']['EventoAsistenciaSocialResponse'];
+
 function normalizarEventoSocial(
-  item: EventoAsistenciaSocialItem & { detalles_evaluacion?: unknown }
+  item: (EventoApiResponse | EventoAsistenciaSocialItem) & { detalles_evaluacion?: unknown }
 ): EventoAsistenciaSocialItem {
   const detalles = normalizarDetallesEvaluacionSocial(
     item.detallesEvaluacion ?? item.detalles_evaluacion
@@ -212,24 +216,14 @@ export async function crearEventoAsistenciaSocial(
 
   try {
     const { data, error, response } = await apiClient.POST(
-      '/api/eventos-atp/asistencia-social' as unknown as Parameters<typeof apiClient.POST>[0],
+      '/api/eventos-atp/asistencia-social',
       {
-        params: {
-          header: {
-            ...(userId ? { 'x-user-id': userId } : {}),
-          },
-        },
-        headers: {
-          ...(userId ? { 'x-user-id': userId } : {}),
-        },
-        body: body as unknown as Parameters<typeof apiClient.POST>[1]['body'],
-      } as unknown as Parameters<typeof apiClient.POST>[1]
+        body,
+      }
     );
 
     if (response?.status === 201 && data) {
-      const rawData =
-        (data as { data?: EventoAsistenciaSocialItem }).data || (data as EventoAsistenciaSocialItem);
-      const respData = normalizarEventoSocial(rawData);
+      const respData = normalizarEventoSocial(data.data);
       // Actualizar memoria mock
       eventosSocialesMemoria = [respData, ...eventosSocialesMemoria];
       return respData;
@@ -337,9 +331,18 @@ export async function obtenerEventosAsistenciaSocial(
   filtros: FiltrosEventosAsistenciaSocialState,
   userId?: string
 ): Promise<ListarEventosAsistenciaSocialResponse> {
-  const queryParams: Record<string, string> = {
-    pagina: String(filtros.pagina || 1),
-    limite: String(filtros.limite || 10),
+  void userId;
+  const queryParams: {
+    pagina: number;
+    limite: number;
+    estado?: EstadoEventoSocial;
+    delegacionId?: string;
+    prioridad?: PrioridadEventoSocial;
+    busqueda?: string;
+    eventoAtpId?: string;
+  } = {
+    pagina: filtros.pagina || 1,
+    limite: filtros.limite || 10,
   };
 
   if (filtros.estado) queryParams.estado = filtros.estado;
@@ -350,34 +353,22 @@ export async function obtenerEventosAsistenciaSocial(
 
   try {
     const { data, response } = await apiClient.GET(
-      '/api/eventos-atp/asistencia-social' as unknown as Parameters<typeof apiClient.GET>[0],
+      '/api/eventos-atp/asistencia-social',
       {
         params: {
           query: queryParams,
-          header: {
-            ...(userId ? { 'x-user-id': userId } : {}),
-          },
         },
-      } as unknown as Parameters<typeof apiClient.GET>[1]
+      }
     );
 
-    if (response?.status === 200 && data) {
-      const respData = data as {
-        data?: EventoAsistenciaSocialItem[];
-        total?: number;
-        pagina?: number;
-        limite?: number;
-        totalPaginas?: number;
+    if (response?.status === 200 && data && Array.isArray(data.data)) {
+      return {
+        data: data.data.map((item) => normalizarEventoSocial(item)),
+        total: data.total ?? data.data.length,
+        pagina: data.pagina ?? filtros.pagina,
+        limite: data.limite ?? filtros.limite,
+        totalPaginas: data.totalPaginas ?? Math.ceil((data.total ?? 1) / filtros.limite),
       };
-      if (Array.isArray(respData.data)) {
-        return {
-          data: respData.data.map(normalizarEventoSocial),
-          total: respData.total ?? respData.data.length,
-          pagina: respData.pagina ?? filtros.pagina,
-          limite: respData.limite ?? filtros.limite,
-          totalPaginas: respData.totalPaginas ?? Math.ceil((respData.total ?? 1) / filtros.limite),
-        };
-      }
     }
 
     if (response?.status === 403) {
@@ -404,30 +395,22 @@ export async function asignarAsistenteSocial(
   asistenteSocialId: string,
   userId?: string
 ): Promise<EventoAsistenciaSocialItem> {
+  void userId;
   const body = { asistenteSocialId: asistenteSocialId.trim() };
 
   try {
     const { data, error, response } = await apiClient.PATCH(
-      '/api/eventos-atp/asistencia-social/{id}' as unknown as Parameters<typeof apiClient.PATCH>[0],
+      '/api/eventos-atp/asistencia-social/{id}',
       {
         params: {
           path: { id: eventoId },
-          header: {
-            ...(userId ? { 'x-user-id': userId } : {}),
-          },
         },
-        headers: {
-          ...(userId ? { 'x-user-id': userId } : {}),
-        },
-        body: body as unknown as Parameters<typeof apiClient.PATCH>[1]['body'],
-      } as unknown as Parameters<typeof apiClient.PATCH>[1]
+        body,
+      }
     );
 
     if (response?.status === 200 && data) {
-      const rawData =
-        (data as unknown as { data?: EventoAsistenciaSocialItem }).data ||
-        (data as unknown as EventoAsistenciaSocialItem);
-      const respData = normalizarEventoSocial(rawData);
+      const respData = normalizarEventoSocial(data.data);
       eventosSocialesMemoria = eventosSocialesMemoria.map((item) =>
         item.id === respData.id ? respData : item
       );
@@ -495,47 +478,10 @@ export async function asignarAsistenteSocial(
         err.message.includes('NetworkError'));
 
     if (isNetworkError) {
-      const existente = eventosSocialesMemoria.find((item) => item.id === eventoId);
-      const actualizado: EventoAsistenciaSocialItem = existente
-        ? {
-            ...existente,
-            estado: 'ASIGNADO',
-            asistenteSocialId: body.asistenteSocialId,
-            asistenteSocialNombre: existente.asistenteSocialNombre || 'Asistente Social Asignado',
-            actualizadoEn: new Date().toISOString(),
-          }
-        : {
-            id: eventoId,
-            codigo: 'AS-2026-0000',
-            descripcion: '',
-            tipoAfectacion: 'OTRO_EXCEPCIONAL',
-            personasAfectadas: 0,
-            familiasAfectadas: 0,
-            direccionTexto: '',
-            latitud: -39.814,
-            longitud: -73.245,
-            prioridad: 'MEDIA',
-            estado: 'ASIGNADO',
-            contactoNombre: null,
-            contactoTelefono: null,
-            contactoRut: null,
-            delegacionId: null,
-            delegacionNombre: null,
-            incidenteId: null,
-            asistenteSocialId: body.asistenteSocialId,
-            asistenteSocialNombre: 'Asistente Social Asignado',
-            creadoPor: {
-              id: userId || '00000000-0000-4000-8000-000000000003',
-              nombre: 'Encargado de Operaciones',
-            },
-            creadoEn: new Date().toISOString(),
-            actualizadoEn: new Date().toISOString(),
-          };
-
-      eventosSocialesMemoria = eventosSocialesMemoria.map((item) =>
-        item.id === eventoId ? actualizado : item
+      throw new AsistenciaSocialServiceError(
+        'No fue posible conectar con el servidor para confirmar la asignación. Verifique su conexión e intente nuevamente.',
+        { statusCode: 0 }
       );
-      return actualizado;
     }
 
     throw new AsistenciaSocialServiceError(

@@ -110,9 +110,13 @@ export default function AsistenciaSocialTabla({
   usuarioId,
   onEventoActualizado,
 }: AsistenciaSocialTablaProps) {
-  const [eventoSeleccionado, setEventoSeleccionado] = useState<EventoAsistenciaSocialItem | null>(null);
+  const [eventoSeleccionadoId, setEventoSeleccionadoId] = useState<string | null>(null);
   const [eventoParaAsignar, setEventoParaAsignar] = useState<EventoAsistenciaSocialItem | null>(null);
   const [confirmacionMensaje, setConfirmacionMensaje] = useState<string | null>(null);
+
+  const eventoSeleccionado = eventoSeleccionadoId
+    ? eventos.find((e) => e.id === eventoSeleccionadoId) ?? null
+    : null;
 
   const handleAsignacionExitosa = (actualizado: EventoAsistenciaSocialItem) => {
     setConfirmacionMensaje(
@@ -418,7 +422,7 @@ export default function AsistenciaSocialTabla({
                           type="button"
                           variant="ghost"
                           size="sm"
-                          onClick={() => setEventoSeleccionado(evento)}
+                          onClick={() => setEventoSeleccionadoId(evento.id)}
                           style={{
                             border: '1px solid var(--border-color-neutral, #DFE3E8)',
                             padding: '4px 10px',
@@ -468,7 +472,7 @@ export default function AsistenciaSocialTabla({
       {/* Modal Ficha Técnica del Evento Seleccionado */}
       <EventoAsistenciaSocialDetalleModal
         isOpen={Boolean(eventoSeleccionado)}
-        onClose={() => setEventoSeleccionado(null)}
+        onClose={() => setEventoSeleccionadoId(null)}
         datos={
           eventoSeleccionado
             ? {
@@ -489,6 +493,8 @@ export default function AsistenciaSocialTabla({
                 contactoTelefono: eventoSeleccionado.contactoTelefono,
                 contactoRut: eventoSeleccionado.contactoRut,
                 creadoPorNombre: eventoSeleccionado.creadoPor?.nombre,
+                asignadoPorNombre: eventoSeleccionado.asignadoPor?.nombre ?? null,
+                asignadoEn: eventoSeleccionado.asignadoEn ?? null,
                 creadoEn: eventoSeleccionado.creadoEn,
                 actualizadoEn: eventoSeleccionado.actualizadoEn,
                 estado: eventoSeleccionado.estado,
@@ -497,10 +503,7 @@ export default function AsistenciaSocialTabla({
               }
             : null
         }
-        onEventoAtpCambiado={(nuevoEventoAtpId) => {
-          setEventoSeleccionado((prev) =>
-            prev ? { ...prev, eventoAtpId: nuevoEventoAtpId } : prev
-          );
+        onEventoAtpCambiado={() => {
           onEventoActualizado?.();
         }}
       />

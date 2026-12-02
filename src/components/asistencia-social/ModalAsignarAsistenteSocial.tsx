@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   AlertCircle,
   MapPin,
@@ -37,26 +37,39 @@ export default function ModalAsignarAsistenteSocial({
   onAsignado,
 }: ModalAsignarAsistenteSocialProps) {
   const [busqueda, setBusqueda] = useState('');
+  const [busquedaDebounced, setBusquedaDebounced] = useState('');
   const [asistenteSeleccionadoId, setAsistenteSeleccionadoId] = useState('');
   const [guardando, setGuardando] = useState(false);
   const [errorMensaje, setErrorMensaje] = useState<string | null>(null);
 
-  const { asistentes, cargando, recargar } = useAsistentesSociales({
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setBusquedaDebounced(busqueda);
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [busqueda]);
+
+  const { asistentes, cargando, error, recargar } = useAsistentesSociales({
     pagina: 1,
     limite: 50,
     estadoOperativo: 'disponible',
-    busqueda,
+    busqueda: busquedaDebounced,
   });
 
-  if (!isOpen || !evento) return null;
-
   const disponibles = asistentes.filter((a) => a.estadoOperativo === 'disponible');
+  const seleccionValida = Boolean(
+    asistenteSeleccionadoId &&
+      disponibles.some((a) => a.usuarioId === asistenteSeleccionadoId)
+  );
+  const asistenteSeleccionadoVigente = seleccionValida ? asistenteSeleccionadoId : '';
+
+  if (!isOpen || !evento) return null;
 
   const handleConfirmar = async () => {
     setErrorMensaje(null);
 
     const validacion = asignarAsistenteSocialSchema.safeParse({
-      asistenteSocialId: asistenteSeleccionadoId,
+      asistenteSocialId: asistenteSeleccionadoVigente,
     });
 
     if (!validacion.success) {
@@ -112,7 +125,7 @@ export default function ModalAsignarAsistenteSocial({
             variant="primary"
             size="md"
             onClick={handleConfirmar}
-            disabled={guardando || !asistenteSeleccionadoId}
+            disabled={guardando || !seleccionValida}
           >
             <UserCheck size={16} />
             <span>{guardando ? 'Asignando...' : 'Confirmar Asignación'}</span>
@@ -171,13 +184,30 @@ export default function ModalAsignarAsistenteSocial({
           <div className={styles.estadoMensaje}>
             Cargando profesionales disponibles...
           </div>
+        ) : error ? (
+          <div className={styles.alertaError} role="alert" style={{ flexDirection: 'column', gap: '8px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <AlertCircle size={16} style={{ flexShrink: 0 }} />
+              <span>{error.message || 'No se pudo cargar la nómina de asistentes sociales.'}</span>
+            </div>
+            <div>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => void recargar()}
+              >
+                Reintentar
+              </Button>
+            </div>
+          </div>
         ) : disponibles.length === 0 ? (
           <div className={styles.estadoMensaje}>
             No hay asistentes sociales con estado disponible en este momento.
           </div>
         ) : (
           disponibles.map((asistente) => {
-            const seleccionado = asistenteSeleccionadoId === asistente.usuarioId;
+            const seleccionado = asistenteSeleccionadoVigente === asistente.usuarioId;
             return (
               <label
                 key={asistente.usuarioId}

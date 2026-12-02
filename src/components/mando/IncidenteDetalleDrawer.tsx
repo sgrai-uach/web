@@ -103,12 +103,12 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
     };
   }, [incidenteId]);
 
-  const puedeCrearEventoFibe = !auth
-    ? true
-    : auth.tienePermiso('asistencia_social:crear') ||
-      auth.usuario?.rolCodigo === 'ENCARGADO' ||
-      auth.usuario?.rolCodigo === 'ADMIN' ||
-      auth.usuario?.rolCodigo === 'ADMINISTRADOR';
+  const puedeCrearEventoFibe = Boolean(
+    auth &&
+      !auth.cargando &&
+      auth.estaAutenticado &&
+      auth.tienePermiso('asistencia_social:crear')
+  );
 
   // Verificación de permisos RBAC ('misiones:asignar'), priorizando AuthContext cuando hay usuario autenticado real
   const tienePermisoAsignar = auth?.usuario

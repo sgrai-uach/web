@@ -44,7 +44,7 @@ export interface FamiliaAfectadaSocialDTO {
   personasDiscapacitadas?: number;
   personasElectrodependientes?: number;
   mascotasAfectadas?: number;
-  nivelCompromisoVivienda?: NivelCompromisoViviendaSocial | string;
+  nivelCompromisoVivienda?: NivelCompromisoViviendaSocial | null;
   contactoNombre?: string | null;
   contactoTelefono?: string | null;
   contactoRut?: string | null;
@@ -59,7 +59,7 @@ export interface DetallesEvaluacionSocialDTO {
   personasDiscapacitadas?: number;
   personasElectrodependientes?: number;
   mascotasAfectadas?: number;
-  nivelCompromisoVivienda?: NivelCompromisoViviendaSocial | string | null;
+  nivelCompromisoVivienda?: NivelCompromisoViviendaSocial | null;
   danosEstimados?: string | null;
 }
 
@@ -147,6 +147,11 @@ export interface EventoAsistenciaSocialItem {
     id: string;
     nombre: string;
   };
+  asignadoPor?: {
+    id: string;
+    nombre: string;
+  } | null;
+  asignadoEn?: string | null;
   creadoEn: string;
   actualizadoEn: string;
 }

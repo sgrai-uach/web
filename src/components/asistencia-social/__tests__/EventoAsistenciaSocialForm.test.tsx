@@ -198,6 +198,7 @@ describe('EventoAsistenciaSocialForm', () => {
 
   it('debe inicializar todos los campos sin nada preseleccionado por defecto', async () => {
     render(<EventoAsistenciaSocialForm basePath="/gestion/asistente-social" />);
+    await screen.findByRole('option', { name: /Camila Valenzuela Castro/i });
 
     const tipoSelect = screen.getByLabelText(/Tipo de Afectación Social/i) as HTMLSelectElement;
     const prioridadSelect = screen.getByLabelText(/Prioridad de Atención/i) as HTMLSelectElement;
@@ -835,6 +836,7 @@ describe('EventoAsistenciaSocialForm', () => {
 
   it('descarta totalmente una aproximación previa al añadir familias, muestra anotación y limpia al volver al modo aproximado', async () => {
     render(<EventoAsistenciaSocialForm basePath="/gestion/asistente-social" />);
+    await screen.findByRole('option', { name: /Camila Valenzuela Castro/i });
 
     expect(screen.getByTestId('nota-descarte-aproximacion')).toBeDefined();
 
@@ -860,8 +862,9 @@ describe('EventoAsistenciaSocialForm', () => {
     expect(familiasInput.value).toBe('');
   });
 
-  it('muestra error de coherencia demográfica sin inflar total cuando niños supera el total de integrantes y separa contacto por familia', () => {
+  it('muestra error de coherencia demográfica sin inflar total cuando niños supera el total de integrantes y separa contacto por familia', async () => {
     render(<EventoAsistenciaSocialForm basePath="/gestion/asistente-social" />);
+    await screen.findByRole('option', { name: /Camila Valenzuela Castro/i });
 
     fireEvent.click(screen.getByRole('button', { name: /Añadir Familia \/ Hogar/i }));
     expect(screen.getByTestId('aviso-contacto-por-familia')).toBeDefined();

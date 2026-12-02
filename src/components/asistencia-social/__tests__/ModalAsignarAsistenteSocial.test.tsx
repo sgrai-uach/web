@@ -138,6 +138,76 @@ describe('ModalAsignarAsistenteSocial', () => {
     await waitFor(() => {
       expect(screen.getByRole('alert').textContent).toContain('ya no se encuentra disponible');
       expect(spyObtener.mock.calls.length).toBeGreaterThan(llamadasIniciales);
+      expect(screen.getByRole('button', { name: /Confirmar Asignación/i })).toBeDefined();
+    });
+  });
+
+  it('BUG-H31-WEB-03: muestra alerta con botón Reintentar si obtenerAsistentesSociales falla (403)', async () => {
+    const spyObtener = vi
+      .spyOn(asistentesSocialesService, 'obtenerAsistentesSociales')
+      .mockRejectedValueOnce(new Error('No autorizado para listar asistentes (403)'))
+      .mockResolvedValueOnce({
+        data: mockDisponibles,
+        meta: { total: 1, pagina: 1, limite: 50, totalPaginas: 1 },
+      });
+
+    render(
+      <ModalAsignarAsistenteSocial
+        isOpen={true}
+        onClose={vi.fn()}
+        evento={mockEvento}
+        onAsignado={vi.fn()}
+      />
+    );
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert').textContent).toContain('No autorizado');
+    });
+    expect(screen.queryByText(/No hay asistentes sociales con estado disponible/i)).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: /Reintentar/i }));
+
+    await waitFor(() => {
+      expect(spyObtener).toHaveBeenCalledTimes(2);
+      expect(screen.getByText('Camila Valenzuela Castro')).toBeDefined();
+    });
+  });
+
+  it('BUG-H31-WEB-03: invalida la selección y deshabilita Confirmar cuando el filtro vacía la lista', async () => {
+    vi.spyOn(asistentesSocialesService, 'obtenerAsistentesSociales')
+      .mockResolvedValueOnce({
+        data: mockDisponibles,
+        meta: { total: 1, pagina: 1, limite: 50, totalPaginas: 1 },
+      })
+      .mockResolvedValueOnce({
+        data: [],
+        meta: { total: 0, pagina: 1, limite: 50, totalPaginas: 1 },
+      });
+
+    render(
+      <ModalAsignarAsistenteSocial
+        isOpen={true}
+        onClose={vi.fn()}
+        evento={mockEvento}
+        onAsignado={vi.fn()}
+      />
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('Camila Valenzuela Castro')).toBeDefined();
+    });
+
+    fireEvent.click(screen.getByRole('radio'));
+    const confirmarBtn = screen.getByRole('button', { name: /Confirmar Asignación/i }) as HTMLButtonElement;
+    expect(confirmarBtn.disabled).toBe(false);
+
+    fireEvent.change(screen.getByLabelText(/Buscar asistente social disponible/i), {
+      target: { value: 'ZZZ' },
+    });
+
+    await waitFor(() => {
+      expect(screen.getByText(/No hay asistentes sociales con estado disponible/i)).toBeDefined();
+      expect(confirmarBtn.disabled).toBe(true);
     });
   });
 });

@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor, fireEvent } from '@testing-library/react';
+import { render, screen, waitFor, fireEvent, act } from '@testing-library/react';
 import AsistenciaSocialClient from '../AsistenciaSocialClient';
+import { AuthContext } from '@/context/AuthContext';
 import * as asistenciaSocialService from '@/services/asistenciaSocialService';
 import * as asistentesSocialesService from '@/services/asistentesSocialesService';
 import type { EventoAsistenciaSocialItem } from '@/types/asistenciaSocial';
@@ -14,21 +15,30 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => mockSearchParams,
 }));
 
-vi.mock('@/context/SimulatedSessionContext', () => ({
-  useSimulatedSession: () => ({
-    usuarioActivo: {
-      id: '00000000-0000-4000-8000-000000000003',
-      nombre: 'Encargado de Operaciones',
-      rol: mockRol,
-      esAdmin: false,
-    },
-    hasPermission: (perm: string) => mockHasPermission(perm),
-  }),
-}));
+vi.mock('@/context/SimulatedSessionContext', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/context/SimulatedSessionContext')>();
+  return {
+    ...actual,
+    useSimulatedSession: () => ({
+      usuarioActivo: {
+        id: '00000000-0000-4000-8000-000000000003',
+        nombre: 'Encargado de Operaciones',
+        rol: mockRol,
+        esAdmin: false,
+      },
+      hasPermission: (perm: string) => mockHasPermission(perm),
+    }),
+  };
+});
+
+const socketHandlers: Record<string, (payload: unknown) => void> = {};
 
 vi.mock('@/lib/socket/client', () => ({
   getSocket: () => ({
-    on: vi.fn(),
+    connected: true,
+    on: (ev: string, cb: (payload: unknown) => void) => {
+      socketHandlers[ev] = cb;
+    },
     off: vi.fn(),
     emit: vi.fn(),
   }),
@@ -218,5 +228,88 @@ describe('AsistenciaSocialClient', () => {
         '00000000-0000-4000-8000-000000000003'
       );
     });
+  });
+
+  it('BUG-H31-WEB-04: actualiza en vivo el modal de detalle abierto cuando llega asistencia_social:actualizada', async () => {
+    vi.spyOn(asistenciaSocialService, 'obtenerEventosAsistenciaSocial').mockResolvedValueOnce({
+      data: [mockItem],
+      total: 1,
+      pagina: 1,
+      limite: 10,
+      totalPaginas: 1,
+    });
+
+    render(<AsistenciaSocialClient basePath="/gestion/asistente-social" />);
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /Ver Detalle/i })).toBeDefined();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /Ver Detalle/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/Sin asignar \(Pendiente\)/i)).toBeDefined();
+    });
+
+    act(() => {
+      socketHandlers['asistencia_social:actualizada']?.({
+        ...mockItem,
+        estado: 'ASIGNADO',
+        asistenteSocialId: '50000000-0000-4000-8000-000000000001',
+        asistenteSocialNombre: 'Camila Valenzuela Castro',
+        asignadoPor: { id: 'u-1', nombre: 'Encargado de Operaciones' },
+      });
+    });
+
+    await waitFor(() => {
+      expect(screen.getAllByText('Camila Valenzuela Castro').length).toBeGreaterThanOrEqual(1);
+      expect(screen.queryByText(/Sin asignar \(Pendiente\)/i)).toBeNull();
+    });
+  });
+
+  it('BUG-H31-WEB-05: con AuthContext autenticado sin permiso asistencia_social:crear oculta Nuevo Evento Social y Asignar Asistente', async () => {
+    vi.spyOn(asistenciaSocialService, 'obtenerEventosAsistenciaSocial').mockResolvedValueOnce({
+      data: [mockItem],
+      total: 1,
+      pagina: 1,
+      limite: 10,
+      totalPaginas: 1,
+    });
+
+    render(
+      <AuthContext.Provider
+        value={{
+          usuario: {
+            id: 'u-encargado-rev',
+            nombre: 'Encargado Sin Crear',
+            email: 'enc@valdivia.cl',
+            rut: '11.111.111-1',
+            rolId: 'r-enc',
+            rolNombre: 'Encargado',
+            rolCodigo: 'ENCARGADO',
+            permisos: ['asistencia_social:leer'],
+            delegacionId: null,
+            delegacionNombre: null,
+          },
+          token: 'jwt',
+          cargando: false,
+          estaAutenticado: true,
+          tienePermiso: (p) => p === 'asistencia_social:leer',
+          tieneAlgunPermiso: (ps) => ps.includes('asistencia_social:leer'),
+          login: vi.fn(),
+          logout: vi.fn(),
+          refrescarPerfil: vi.fn(),
+        }}
+      >
+        <AsistenciaSocialClient basePath="/gestion/asistente-social" />
+      </AuthContext.Provider>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('AS-2026-0001')).toBeDefined();
+    });
+
+    expect(screen.queryByRole('link', { name: /Nuevo Evento Social/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Asignar Asistente/i })).toBeNull();
   });
 });
