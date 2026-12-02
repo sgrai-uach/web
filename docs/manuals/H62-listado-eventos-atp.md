@@ -42,6 +42,10 @@ Si un usuario navega directamente a la ruta sin permiso, el sistema muestra la p
 
 La API responde `401` sin autenticación y `403` sin permiso.
 
+### Ingreso desde el Centro de Mando
+
+En la cabecera del Centro de Mando, el botón **Eventos ATP** abre directamente este catálogo. La creación se realiza desde el botón **+ Nuevo Evento ATP** del listado o desde **Nuevo Evento → Nuevo Evento ATP** cuando el usuario posee `eventos_atp:crear`.
+
 ### Separación de permisos
 
 | Acción | Permiso |

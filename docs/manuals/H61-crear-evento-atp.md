@@ -49,12 +49,12 @@ Al guardar, el evento queda **ACTIVO** de forma inmediata, se persiste junto a s
 
 1. Inicie sesión con un usuario Administrador (o con el permiso `eventos_atp:crear`).
 2. Ingrese al formulario por cualquiera de estas vías:
-   - **Centro de Mando:** en la cabecera del tablero (`/gestion/centro-incidentes`), pulse el botón **“Evento ATP”**, disponible solo para Administradores o usuarios con el permiso `eventos_atp:crear`.
+   - **Centro de Mando:** en la cabecera del tablero (`/gestion/centro-incidentes`), pulse **“Eventos ATP”** para abrir el catálogo y luego **+ Nuevo Evento ATP**. También puede usar **Nuevo Evento → Nuevo Evento ATP** si dispone del permiso `eventos_atp:crear`.
    - **Ruta directa:** navegue a `/gestion/admin/eventos-atp/nuevo`.
    - También es válida la ruta corta `/admin/eventos-atp/nuevo`.
 3. Verifique el encabezado **“Crear Evento de Alerta Temprana Preventiva”** y el distintivo **“Evento ATP”**.
 
-> **Nota:** H61 no agrega una entrada de navegación permanente en el menú lateral ni un listado de eventos. El acceso se realiza desde el botón **“Evento ATP”** del Centro de Mando, por la ruta directa o desde futuras historias del módulo ATP.
+> **Nota:** desde H62 el botón **“Eventos ATP”** del Centro de Mando abre el catálogo y no directamente el formulario. La creación se inicia desde el catálogo con **+ Nuevo Evento ATP** o desde el menú **Nuevo Evento → Nuevo Evento ATP**.
 
 ### Paso 2: Identificación y Clasificación del Fenómeno
 
