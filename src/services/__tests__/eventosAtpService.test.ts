@@ -6,6 +6,7 @@ import {
   EventoAtpServiceError,
   listarEventosAtp,
   obtenerEventoAtp,
+  obtenerResumenEventoAtp,
   vincularEntidadesEventoAtp,
 } from '../eventosAtpService';
 import type { CrearEventoAtpInput, EventoAtpDetalle } from '@/types/eventoAtp';
@@ -262,7 +263,7 @@ describe('eventosAtpService (H60) - listado, detalle y vinculación', () => {
 
     expect(resultado.exito).toBe(false);
     expect(resultado.codigoError).toBe(403);
-    expect(resultado.mensaje).toMatch(/eventos_atp:vincular/);
+    expect(resultado.mensaje).toMatch(/eventos_atp:leer/);
   });
 
   it('obtiene el detalle de un Evento ATP', async () => {
@@ -289,6 +290,40 @@ describe('eventosAtpService (H60) - listado, detalle y vinculación', () => {
     });
     expect(resultado.exito).toBe(true);
     expect(resultado.datos?.vinculos.incidentes).toEqual([]);
+  });
+
+  it('obtiene el resumen y los contadores de un Evento ATP', async () => {
+    vi.spyOn(apiClient, 'GET').mockResolvedValueOnce({
+      data: {
+        message: 'Resumen de Evento ATP obtenido exitosamente.',
+        data: {
+          ...resumen,
+          contadores: {
+            incidentes: 8,
+            eventosPrevencion: 3,
+            recuperaciones: 2,
+            eventosAsistenciaSocial: 1,
+            total: 14,
+          },
+        },
+      },
+      response: { status: 200 } as Response,
+    } as never);
+
+    const resultado = await obtenerResumenEventoAtp(eventoAtpId);
+
+    expect(apiClient.GET).toHaveBeenCalledWith(
+      '/api/eventos-atp/{id}/resumen',
+      { params: { path: { id: eventoAtpId } } }
+    );
+    expect(resultado.exito).toBe(true);
+    expect(resultado.datos?.contadores).toEqual({
+      incidentes: 8,
+      eventosPrevencion: 3,
+      recuperaciones: 2,
+      eventosAsistenciaSocial: 1,
+      total: 14,
+    });
   });
 
   it('vincula entidades a un Evento ATP', async () => {

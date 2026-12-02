@@ -1,0 +1,163 @@
+import React from 'react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import '@testing-library/jest-dom/vitest';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import EventoAtpResumenDrawer from '../EventoAtpResumenDrawer';
+import * as eventosAtpService from '@/services/eventosAtpService';
+import type { EventoAtpResumen } from '@/types/eventoAtp';
+
+vi.mock('@/services/eventosAtpService', () => ({
+  obtenerResumenEventoAtp: vi.fn(),
+}));
+
+const evento: EventoAtpResumen = {
+  id: '50000000-0000-4000-8000-000000000001',
+  codigo: 'ATP-2026-0001',
+  nombre: 'Sistema Frontal Mayo 2026',
+  descripcion: 'Sistema frontal con precipitaciones intensas.',
+  tipoAmenaza: 'METEOROLOGICA',
+  nivelAlerta: 'AMARILLA',
+  fechaInicio: '2026-05-01T10:00:00.000Z',
+  fechaTermino: '2026-05-03T18:00:00.000Z',
+  estado: 'ACTIVO',
+  delegaciones: [],
+  creadoPorId: '00000000-0000-4000-8000-000000000001',
+  creadoEn: '2026-05-01T09:55:00.000Z',
+  actualizadoEn: '2026-05-01T09:55:00.000Z',
+  totalVinculados: 14,
+};
+
+describe('EventoAtpResumenDrawer (H62)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.spyOn(
+      eventosAtpService,
+      'obtenerResumenEventoAtp'
+    ).mockResolvedValue({
+      exito: true,
+      mensaje: 'ok',
+      datos: {
+        ...evento,
+        contadores: {
+          incidentes: 8,
+          eventosPrevencion: 3,
+          recuperaciones: 2,
+          eventosAsistenciaSocial: 1,
+          total: 14,
+        },
+      },
+    });
+  });
+
+  it('carga y muestra los contadores agregados del evento', async () => {
+    render(
+      <EventoAtpResumenDrawer
+        evento={evento}
+        isOpen
+        onClose={vi.fn()}
+        basePath="/gestion/admin/eventos-atp"
+      />
+    );
+
+    expect(
+      screen.getByRole('heading', { name: 'ATP-2026-0001' })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('Comunal centralizado')
+    ).toBeInTheDocument();
+
+    expect(await screen.findByTestId('contador-incidentes')).toHaveTextContent(
+      '8'
+    );
+    expect(await screen.findByTestId('contador-prevencion')).toHaveTextContent(
+      '3'
+    );
+    expect(
+      await screen.findByTestId('contador-recuperaciones')
+    ).toHaveTextContent('2');
+    expect(
+      await screen.findByTestId('contador-asistencia-social')
+    ).toHaveTextContent('1');
+    expect(await screen.findByTestId('contador-total')).toHaveTextContent('14');
+    expect(eventosAtpService.obtenerResumenEventoAtp).toHaveBeenCalledWith(
+      evento.id
+    );
+  });
+
+  it('conserva el enlace al detalle completo del Evento ATP', async () => {
+    render(
+      <EventoAtpResumenDrawer
+        evento={evento}
+        isOpen
+        onClose={vi.fn()}
+        basePath="/gestion/admin/eventos-atp"
+      />
+    );
+
+    const enlace = screen.getByRole('link', {
+      name: /Ver detalle completo/i,
+    });
+    expect(enlace).toHaveAttribute(
+      'href',
+      `/gestion/admin/eventos-atp/${evento.id}`
+    );
+  });
+
+  it('muestra el error y permite reintentar la carga del resumen', async () => {
+    vi.mocked(eventosAtpService.obtenerResumenEventoAtp)
+      .mockResolvedValueOnce({
+        exito: false,
+        mensaje: 'No fue posible obtener el resumen.',
+      })
+      .mockResolvedValueOnce({
+        exito: true,
+        mensaje: 'ok',
+        datos: {
+          ...evento,
+          contadores: {
+            incidentes: 0,
+            eventosPrevencion: 0,
+            recuperaciones: 0,
+            eventosAsistenciaSocial: 0,
+            total: 0,
+          },
+        },
+      });
+
+    render(
+      <EventoAtpResumenDrawer
+        evento={evento}
+        isOpen
+        onClose={vi.fn()}
+        basePath="/admin/eventos-atp"
+      />
+    );
+
+    expect(
+      await screen.findByText(/No fue posible obtener el resumen/i)
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Reintentar/i }));
+
+    await waitFor(() =>
+      expect(screen.getByTestId('contador-total')).toHaveTextContent('0')
+    );
+  });
+
+  it('cierra el drawer con Escape', async () => {
+    const onClose = vi.fn();
+
+    render(
+      <EventoAtpResumenDrawer
+        evento={evento}
+        isOpen
+        onClose={onClose}
+        basePath="/admin/eventos-atp"
+      />
+    );
+
+    fireEvent.keyDown(window, { key: 'Escape' });
+
+    expect(onClose).toHaveBeenCalled();
+  });
+});
