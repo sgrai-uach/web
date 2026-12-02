@@ -21,7 +21,7 @@ function formatearFecha(valor: string): string {
   try {
     return new Intl.DateTimeFormat('es-CL', {
       day: '2-digit',
-      month: 'short',
+      month: '2-digit',
       year: 'numeric',
       hour: '2-digit',
       minute: '2-digit',
@@ -53,72 +53,116 @@ export default function EventosAtpTabla({
         </caption>
         <thead>
           <tr>
-            <th scope="col">Código</th>
-            <th scope="col">Nombre del evento</th>
-            <th scope="col">Tipo de amenaza</th>
-            <th scope="col">Nivel de alerta</th>
-            <th scope="col">Inicio</th>
-            <th scope="col">Término</th>
+            <th scope="col">Evento</th>
+            <th scope="col">Clasificación</th>
+            <th scope="col">Vigencia</th>
             <th scope="col">Estado</th>
-            <th scope="col">Delegaciones afectadas</th>
+            <th scope="col">Delegaciones</th>
             <th scope="col">Entidades</th>
             <th scope="col">Acciones</th>
           </tr>
         </thead>
         <tbody>
-          {eventos.map((evento) => (
-            <tr
-              key={evento.id}
-              tabIndex={0}
-              role="button"
-              aria-label={`Ver resumen del Evento ATP ${evento.codigo}`}
-              onClick={() => onSeleccionar(evento)}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter' || event.key === ' ') {
-                  event.preventDefault();
-                  onSeleccionar(evento);
-                }
-              }}
-            >
-              <td className={styles.codigo}>{evento.codigo}</td>
-              <td className={styles.nombre}>{evento.nombre}</td>
-              <td>{obtenerEtiquetaTipoAmenaza(evento.tipoAmenaza)}</td>
-              <td>
-                <EventoAtpNivelBadge nivel={evento.nivelAlerta} />
-              </td>
-              <td className={styles.fechas}>
-                {formatearFecha(evento.fechaInicio)}
-              </td>
-              <td className={styles.fechas}>
-                {formatearFecha(evento.fechaTermino)}
-              </td>
-              <td>
-                <Chip variant={VARIANTE_ESTADO[evento.estado]} size="sm">
-                  {ESTADO_EVENTO_ATP_LABEL[evento.estado]}
-                </Chip>
-              </td>
-              <td className={styles.delegaciones}>
-                {evento.delegaciones.length > 0
-                  ? evento.delegaciones
-                      .map((delegacion) => delegacion.nombre)
-                      .join(', ')
-                  : 'Comunal centralizado'}
-              </td>
-              <td>{evento.totalVinculados}</td>
-              <td className={styles.acciones}>
-                <span onClick={(event) => event.stopPropagation()}>
-                  <Button
-                    href={`${basePath}/${evento.id}`}
-                    variant="ghost"
-                    size="sm"
-                    className={styles.tableLink}
+          {eventos.map((evento) => {
+            const nombreDelegaciones =
+              evento.delegaciones.length > 0
+                ? evento.delegaciones
+                    .map((delegacion) => delegacion.nombre)
+                    .join(', ')
+                : 'Comunal centralizado';
+
+            return (
+              <tr
+                key={evento.id}
+                tabIndex={0}
+                role="button"
+                aria-label={`Ver resumen del Evento ATP ${evento.codigo}`}
+                onClick={() => onSeleccionar(evento)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    onSeleccionar(evento);
+                  }
+                }}
+              >
+                <td
+                  data-label="Evento"
+                  data-col="evento"
+                  className={styles.eventoCell}
+                >
+                  <span className={styles.codigo}>{evento.codigo}</span>
+                  <span className={styles.nombre}>{evento.nombre}</span>
+                </td>
+                <td
+                  data-label="Clasificación"
+                  data-col="clasificacion"
+                  className={styles.clasificacionCell}
+                >
+                  <span className={styles.amenaza}>
+                    {obtenerEtiquetaTipoAmenaza(evento.tipoAmenaza)}
+                  </span>
+                  <EventoAtpNivelBadge nivel={evento.nivelAlerta} />
+                </td>
+                <td
+                  data-label="Vigencia"
+                  data-col="vigencia"
+                  className={styles.vigenciaCell}
+                >
+                  <span className={styles.fechaLinea}>
+                    <span className={styles.fechaLabel}>Inicio</span>
+                    {formatearFecha(evento.fechaInicio)}
+                  </span>
+                  <span className={styles.fechaLinea}>
+                    <span className={styles.fechaLabel}>Término</span>
+                    {formatearFecha(evento.fechaTermino)}
+                  </span>
+                </td>
+                <td data-label="Estado" data-col="estado">
+                  <Chip variant={VARIANTE_ESTADO[evento.estado]} size="sm">
+                    {ESTADO_EVENTO_ATP_LABEL[evento.estado]}
+                  </Chip>
+                </td>
+                <td
+                  data-label="Delegaciones"
+                  data-col="delegaciones"
+                  className={styles.delegaciones}
+                >
+                  <span
+                    className={styles.delegacionesTexto}
+                    title={nombreDelegaciones}
                   >
-                    Ver detalle completo
-                  </Button>
-                </span>
-              </td>
-            </tr>
-          ))}
+                    {nombreDelegaciones}
+                  </span>
+                </td>
+                <td
+                  data-label="Entidades"
+                  data-col="entidades"
+                  className={styles.entidades}
+                >
+                  <span title={`${evento.totalVinculados} entidades vinculadas`}>
+                    {evento.totalVinculados}
+                  </span>
+                </td>
+                <td
+                  data-label="Acciones"
+                  data-col="acciones"
+                  className={styles.acciones}
+                >
+                  <span onClick={(event) => event.stopPropagation()}>
+                    <Button
+                      href={`${basePath}/${evento.id}`}
+                      variant="ghost"
+                      size="sm"
+                      className={styles.tableLink}
+                      aria-label={`Ver detalle completo del Evento ATP ${evento.codigo}`}
+                    >
+                      Ver detalle
+                    </Button>
+                  </span>
+                </td>
+              </tr>
+            );
+          })}
         </tbody>
       </table>
     </div>
