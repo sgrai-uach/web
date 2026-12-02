@@ -383,5 +383,21 @@ describe('asistenciaSocialIncidenteUtils', () => {
     });
     expect(yaAsignado.elegible).toBe(true);
     expect(yaAsignado.yaDerivado).toBe(true);
+
+    // BUG-H25-WEB-01: lee eventoAsistenciaSocial directamente cuando no viene asistenciaSocial
+    const desdeEventoAsistenciaSocial = evaluarElegibilidadDerivacionSocial({
+      id: 'inc-7',
+      estado: 'RESUELTO',
+      personasAfectadas: 3,
+      eventoAsistenciaSocial: {
+        id: 'ev-7',
+        codigo: 'AS-2026-0007',
+        estado: 'EN_EVALUACION_FIBE',
+        asistenteSocialNombre: 'Claudia Rojas Vidal',
+      },
+    });
+    expect(desdeEventoAsistenciaSocial.elegible).toBe(true);
+    expect(desdeEventoAsistenciaSocial.yaDerivado).toBe(true);
+    expect(desdeEventoAsistenciaSocial.eventoSocial?.codigo).toBe('AS-2026-0007');
   });
 });

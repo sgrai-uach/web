@@ -715,6 +715,12 @@ export function useIncidentesKanban(options?: UseIncidentesKanbanOptions | strin
                 esTransicionAVerificando && !yaContabaMision
                   ? 1
                   : incActual.totalMisiones,
+              ...(datos.eventoAsistenciaSocial !== undefined
+                ? {
+                    eventoAsistenciaSocial: datos.eventoAsistenciaSocial,
+                    asistenciaSocial: datos.eventoAsistenciaSocial,
+                  }
+                : {}),
               actualizadoEn: datos.actualizadoEn || new Date().toISOString(),
             };
             break;
@@ -1123,6 +1129,10 @@ export function useIncidentesKanban(options?: UseIncidentesKanbanOptions | strin
                     ...inc,
                     asistenciaSocial: {
                       ...inc.asistenciaSocial,
+                      ...evento,
+                    },
+                    eventoAsistenciaSocial: {
+                      ...(inc.eventoAsistenciaSocial ?? inc.asistenciaSocial),
                       ...evento,
                     },
                     actualizadoEn: evento.actualizadoEn || new Date().toISOString(),

@@ -20,6 +20,7 @@ export interface IncidenteResumenCompatible {
   dictamenTerreno?: string | null;
   motivoNoAbordable?: string | null;
   asistenciaSocial?: ResumenAsistenciaSocialIncidente | null;
+  eventoAsistenciaSocial?: ResumenAsistenciaSocialIncidente | null;
   ultimoReporte?: {
     personasAfectadas?: number | null;
     requiereAsistenciaSocial?: boolean | null;
@@ -322,6 +323,7 @@ export function evaluarElegibilidadDerivacionSocial(
     personasAfectadas?: number | null;
     personas_afectadas?: number | null;
     asistenciaSocial?: ResumenAsistenciaSocialIncidente | null;
+    eventoAsistenciaSocial?: ResumenAsistenciaSocialIncidente | null;
     ultimoReporte?: {
       personasAfectadas?: number | null;
       requiereAsistenciaSocial?: boolean | null;
@@ -352,7 +354,7 @@ export function evaluarElegibilidadDerivacionSocial(
       incExt.ultimoReporte?.requiereAsistenciaSocial
   );
 
-  const eventoSocial = incExt.asistenciaSocial ?? null;
+  const eventoSocial = incExt.eventoAsistenciaSocial ?? incExt.asistenciaSocial ?? null;
   const estadoSocial = (eventoSocial?.estado || '').trim().toUpperCase();
   const tieneEventoPendiente = Boolean(eventoSocial && estadoSocial === 'PENDIENTE');
   const yaDerivado = Boolean(

@@ -30,7 +30,10 @@ export interface RiesgosActivosEvaluacion {
   aislamientoVial?: boolean;
 }
 
-export type IncidenteResumen = ListarIncidentesResponse['data'][number] & {
+export type IncidenteResumen = Omit<
+  ListarIncidentesResponse['data'][number],
+  'eventoAsistenciaSocial'
+> & {
   tipoIncidenteId?: string | null;
   prioridadSugerida?: 'BAJA' | 'MEDIA' | 'ALTA' | 'CRITICA' | null;
   justificacionPrioridad?: string | null;
@@ -83,7 +86,7 @@ export type UltimoReporteIncidenteResumen = Omit<
 
 export type IncidenteDetalle = Omit<
   IncidenteDetalleResponse['data'],
-  'reportesEvaluacionTerreno' | 'ultimoReporte'
+  'reportesEvaluacionTerreno' | 'ultimoReporte' | 'eventoAsistenciaSocial'
 > & {
   tipoIncidenteId?: string | null;
   dictamenTerreno?: DictamenAtencionTerreno | null;
@@ -136,6 +139,20 @@ export interface ResultadoDetalleIncidente {
   datos?: IncidenteDetalle;
   mensaje: string;
   codigoError?: number;
+}
+
+export function normalizarSocialIncidente<
+  T extends {
+    eventoAsistenciaSocial?: ResumenAsistenciaSocialIncidente | null;
+    asistenciaSocial?: ResumenAsistenciaSocialIncidente | null;
+  },
+>(incidente: T): T {
+  const social = incidente.eventoAsistenciaSocial ?? incidente.asistenciaSocial ?? null;
+  return {
+    ...incidente,
+    eventoAsistenciaSocial: social,
+    asistenciaSocial: social,
+  };
 }
 
 export const incidentesService = {
@@ -200,7 +217,7 @@ export const incidentesService = {
 
         return {
           exito: true,
-          incidentes: data.data,
+          incidentes: data.data.map(normalizarSocialIncidente),
           paginacion: paginacionEstandar,
           mensaje: data.message || 'Listado obtenido exitosamente.',
         };
@@ -274,7 +291,7 @@ export const incidentesService = {
       if (data?.data) {
         return {
           exito: true,
-          datos: data.data,
+          datos: normalizarSocialIncidente(data.data),
           mensaje: data.message || 'Detalle obtenido exitosamente.',
         };
       }

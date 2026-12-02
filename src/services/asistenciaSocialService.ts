@@ -618,49 +618,49 @@ export async function derivarIncidenteAAsistenciaSocial(
   };
 
   try {
+    void userId;
     const { data, error, response } = await apiClient.POST(
-      ENDPOINT_DERIVAR_INCIDENTE_SOCIAL as unknown as Parameters<typeof apiClient.POST>[0],
+      '/api/incidentes/{id}/asistencia-social',
       {
         params: {
           path: { id: incidenteId },
-          header: {
-            ...(userId ? { 'x-user-id': userId } : {}),
-          },
         },
-        headers: {
-          ...(userId ? { 'x-user-id': userId } : {}),
-        },
-        body: body as unknown as Parameters<typeof apiClient.POST>[1]['body'],
-      } as unknown as Parameters<typeof apiClient.POST>[1]
+        body,
+      }
     );
 
     if ((response?.status === 201 || response?.status === 200) && data) {
-      const envelope = data as unknown as {
-        data?: {
+      const envelope = data as {
+        message?: string;
+        accion?: 'CREADO' | 'ACTUALIZADO';
+        data?: EventoAsistenciaSocialItem & {
           evento?: EventoAsistenciaSocialItem;
           accion?: 'CREADO' | 'ACTUALIZADO';
           hitoRegistrado?: DerivarAsistenciaSocialResponse['hitoRegistrado'];
-        } & EventoAsistenciaSocialItem;
+        };
+        hito?: DerivarAsistenciaSocialResponse['hitoRegistrado'];
         evento?: EventoAsistenciaSocialItem;
-        accion?: 'CREADO' | 'ACTUALIZADO';
         hitoRegistrado?: DerivarAsistenciaSocialResponse['hitoRegistrado'];
       };
 
-      const inner = envelope.data ?? (envelope as unknown as EventoAsistenciaSocialItem & {
-        evento?: EventoAsistenciaSocialItem;
-        accion?: 'CREADO' | 'ACTUALIZADO';
-        hitoRegistrado?: DerivarAsistenciaSocialResponse['hitoRegistrado'];
-      });
-
+      const inner = envelope.data;
       const rawEvento =
-        (inner as { evento?: EventoAsistenciaSocialItem }).evento ??
-        (inner as EventoAsistenciaSocialItem);
+        (inner && 'evento' in inner && inner.evento ? inner.evento : inner) ??
+        envelope.evento ??
+        (envelope as unknown as EventoAsistenciaSocialItem);
 
       const eventoNormalizado = normalizarEventoSocial(rawEvento);
       const statusNum = (response as { status?: number } | undefined)?.status;
       const accion: 'CREADO' | 'ACTUALIZADO' =
-        (inner as { accion?: 'CREADO' | 'ACTUALIZADO' }).accion ??
+        envelope.accion ??
+        inner?.accion ??
         (statusNum === 200 ? 'ACTUALIZADO' : 'CREADO');
+
+      const hitoRegistrado =
+        envelope.hito ??
+        inner?.hitoRegistrado ??
+        envelope.hitoRegistrado ??
+        null;
 
       const existeEnMemoria = eventosSocialesMemoria.some((e) => e.id === eventoNormalizado.id);
       eventosSocialesMemoria = existeEnMemoria
@@ -670,9 +670,7 @@ export async function derivarIncidenteAAsistenciaSocial(
       return {
         evento: eventoNormalizado,
         accion,
-        hitoRegistrado:
-          (inner as { hitoRegistrado?: DerivarAsistenciaSocialResponse['hitoRegistrado'] })
-            .hitoRegistrado ?? null,
+        hitoRegistrado,
       };
     }
 

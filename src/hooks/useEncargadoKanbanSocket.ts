@@ -40,6 +40,8 @@ export interface IncidenteCreadoPayload {
   emitidoEn: string;
 }
 
+import type { ResumenAsistenciaSocialIncidente } from '@/types/asistenciaSocial';
+
 export interface IncidenteActualizadoPayload {
   evento: 'incidente:actualizado';
   /** Indica que el payload fue sintetizado desde mision:actualizada para sincronizar el tablero sin emitir toast duplicado */
@@ -52,6 +54,7 @@ export interface IncidenteActualizadoPayload {
     prioridadSugerida?: PrioridadIncidente | null;
     justificacionPrioridad?: string | null;
     requiereAsistenciaSocial?: boolean;
+    eventoAsistenciaSocial?: ResumenAsistenciaSocialIncidente | null;
     verificado?: boolean;
     dictamen?: DictamenAtencionTerreno | null;
     motivoNoAbordable?: string | null;
@@ -505,6 +508,12 @@ export function useEncargadoKanbanSocket({
               ? rawDatos.justificacion
               : justificacionPrioridad ?? undefined,
           reporteTerreno: rawReporte,
+          ...(rawDatos?.eventoAsistenciaSocial !== undefined
+            ? {
+                eventoAsistenciaSocial:
+                  rawDatos.eventoAsistenciaSocial as IncidenteActualizadoPayload['datos']['eventoAsistenciaSocial'],
+              }
+            : {}),
           actualizadoEn:
             typeof rawDatos?.actualizadoEn === 'string'
               ? rawDatos.actualizadoEn
