@@ -25,10 +25,11 @@ La vinculación es una relación **opcional** y **reversible**: una entidad pued
 
 1. **Permiso principal:** `eventos_atp:vincular`.
 2. **Permiso de creación:** `eventos_atp:crear` habilita el botón **“+ Nuevo Evento ATP”**. La creación se documenta en [H61 — Crear Evento ATP](./H61-crear-evento-atp.md).
-3. **Asignación:** la migración `073_evento_atp_vinculacion.ts` crea `eventos_atp:vincular` y lo asigna a los roles **Administrador** y **Encargado**. Desde **Roles y Permisos** puede concederse a otros roles sin modificar código.
-4. **Política *fail-closed*:** mientras la sesión o los permisos no estén resueltos, el sistema oculta los controles de vinculación. Fuera de un proveedor de sesión, el panel opera en modo solo lectura.
-5. **Acceso al catálogo:** un usuario puede consultar el listado si cuenta con `eventos_atp:vincular`, con `eventos_atp:crear` o si es Administrador. Las acciones de escritura siguen exigiendo `eventos_atp:vincular`.
-6. **Acceso denegado:** los endpoints responden `401` sin autenticación y `403` cuando falta el permiso requerido.
+3. **Permiso de lectura:** desde H62, el listado, el detalle y el resumen requieren `eventos_atp:leer` o el rol Administrador. La migración `076_evento_atp_lectura.ts` lo asigna al Administrador y al Encargado del Centro de Mando. Ver [H62 — Listado de Eventos ATP](./H62-listado-eventos-atp.md).
+4. **Asignación:** la migración `075_evento_atp_vinculacion.ts` crea `eventos_atp:vincular` y lo asigna a los roles **Administrador** y **Encargado**. Desde **Roles y Permisos** puede concederse a otros roles sin modificar código.
+5. **Política *fail-closed*:** mientras la sesión o los permisos no estén resueltos, el sistema oculta los controles de vinculación. Fuera de un proveedor de sesión, el panel opera en modo solo lectura.
+6. **Acceso al catálogo:** un usuario puede consultar el listado si cuenta con `eventos_atp:leer` o si es Administrador. Las acciones de escritura siguen exigiendo `eventos_atp:vincular`.
+7. **Acceso denegado:** los endpoints responden `401` sin autenticación y `403` cuando falta el permiso requerido.
 
 ---
 
@@ -165,6 +166,7 @@ Los filtros activos se muestran como chips removibles, permiten limpiar cada cri
 ## 10. Documentos Relacionados
 
 - [H61 — Crear Evento ATP](./H61-crear-evento-atp.md)
+- [H62 — Listado de Eventos ATP](./H62-listado-eventos-atp.md)
 - [Casos de prueba QA H60](../qa/HU60_VINCULAR_EVENTO_ATP_CASOS_DE_PRUEBA.md)
 - Contrato de API: `api/docs/api/eventos-atp.md`
-- Migraciones: `072_evento_atp_base.ts` y `073_evento_atp_vinculacion.ts`
+- Migraciones: `072_evento_atp_base.ts`, `075_evento_atp_vinculacion.ts` y `076_evento_atp_lectura.ts`
