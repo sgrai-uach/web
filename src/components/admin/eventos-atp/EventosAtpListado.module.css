@@ -79,20 +79,21 @@
   letter-spacing: 0.35px;
   color: var(--color-charcoal, #3b3f45);
   border-bottom: 1px solid var(--border-color-neutral, #dfe3e8);
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.25;
 }
 
 .table th:nth-child(1) {
-  width: 21%;
+  width: 22%;
 }
 
 .table th:nth-child(2) {
-  width: 17%;
+  width: 16%;
 }
 
 .table th:nth-child(3) {
-  width: 19%;
+  width: 18%;
 }
 
 .table th:nth-child(4) {
@@ -104,11 +105,11 @@
 }
 
 .table th:nth-child(6) {
-  width: 5%;
+  width: 7%;
 }
 
 .table th:nth-child(7) {
-  width: 12%;
+  width: 11%;
 }
 
 .table td {

@@ -84,7 +84,7 @@ export default function EventosAtpPage() {
   }
 
   return (
-    <div className={styles.page}>
+    <div className={styles.page} data-layout="wide">
       <Breadcrumbs
         items={[
           { label: 'Inicio', href: '/' },
