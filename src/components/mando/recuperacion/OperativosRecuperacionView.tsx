@@ -1,11 +1,13 @@
 'use client';
 
-import React, { useState } from 'react';
-import { PackagePlus, RefreshCw, Loader2, Package } from 'lucide-react';
+import React, { useCallback, useContext, useRef, useState } from 'react';
+import { PackagePlus, RefreshCw, Loader2, Package, RotateCcw } from 'lucide-react';
 import Heading from '@/components/ui/Heading';
 import Button from '@/components/ui/Button';
 import InlineNotice from '@/components/ui/InlineNotice';
 import { useOptionalToast } from '@/components/ui/Toast';
+import { AuthContext } from '@/context/AuthContext';
+import { SimulatedSessionContext } from '@/context/SimulatedSessionContext';
 import AccesoDenegadoState from '@/components/common/AccesoDenegadoState';
 import EmptyState from '@/components/common/EmptyState';
 import Pagination from '@/components/common/Pagination';
@@ -29,6 +31,7 @@ export interface OperativosRecuperacionViewProps {
 export const OperativosRecuperacionView: React.FC<OperativosRecuperacionViewProps> = ({
   delegaciones,
   onCrearRecuperacion,
+  refreshSignal = 0,
 }) => {
   const {
     operativos,
@@ -47,30 +50,62 @@ export const OperativosRecuperacionView: React.FC<OperativosRecuperacionViewProp
     error,
     esForbidden,
     recargar,
-  } = useOperativosRecuperacion({ enabled: true });
+  } = useOperativosRecuperacion({ enabled: true, refreshSignal });
 
   const toast = useOptionalToast();
+  const auth = useContext(AuthContext);
+  const simulated = useContext(SimulatedSessionContext);
+  const activeUserId = auth?.estaAutenticado
+    ? auth.usuario?.id
+    : simulated?.usuarioActivo?.id;
   const puedeEditar = usePuedeEditarRecuperacion();
   const [operativoSeleccionadoId, setOperativoSeleccionadoId] = useState<string | null>(null);
   const [operativoEditando, setOperativoEditando] =
     useState<OperativoRecuperacionDetalle | null>(null);
   const [cargandoEdicionId, setCargandoEdicionId] = useState<string | null>(null);
+  const edicionRequestSeqRef = useRef<number>(0);
+
+  const handleCerrarDrawer = useCallback(() => {
+    setOperativoSeleccionadoId(null);
+  }, []);
 
   const handleAbrirEdicionDirecta = async (id: string) => {
+    const requestSeq = ++edicionRequestSeqRef.current;
     setCargandoEdicionId(id);
     try {
       const detalle = await obtenerDetalleOperativoRecuperacion(id);
+      if (requestSeq !== edicionRequestSeqRef.current) return;
+      if (detalle.estado === 'COMPLETADA' || detalle.estado === 'CANCELADA') {
+        toast?.showError(
+          'No se permite editar un operativo en estado COMPLETADA o CANCELADA.'
+        );
+        recargar();
+        return;
+      }
       setOperativoEditando(detalle);
     } catch (err: unknown) {
+      if (requestSeq !== edicionRequestSeqRef.current) return;
       toast?.showError(
         err instanceof Error
           ? err.message
           : 'No fue posible cargar el operativo para editar.'
       );
     } finally {
-      setCargandoEdicionId(null);
+      if (requestSeq === edicionRequestSeqRef.current) {
+        setCargandoEdicionId(null);
+      }
     }
   };
+
+  const hayFiltrosActivos = Boolean(
+    filtros.delegacionId ||
+      filtros.estado ||
+      filtros.prioridad ||
+      filtros.eventoAtpId ||
+      filtros.busqueda.trim() ||
+      filtros.fechaDesde ||
+      filtros.fechaHasta
+  );
 
   if (esForbidden) {
     return (
@@ -97,15 +132,16 @@ export const OperativosRecuperacionView: React.FC<OperativosRecuperacionViewProp
             type="button"
             variant="outline"
             size="sm"
+            icon={
+              <RefreshCw
+                size={14}
+                className={cargando ? styles.spinIcon : undefined}
+              />
+            }
             onClick={recargar}
             disabled={cargando}
           >
-            <RefreshCw
-              size={14}
-              style={{ marginRight: '6px' }}
-              className={cargando ? styles.spinIcon : undefined}
-            />
-            <span>Actualizar</span>
+            Actualizar
           </Button>
 
           {onCrearRecuperacion && (
@@ -113,10 +149,10 @@ export const OperativosRecuperacionView: React.FC<OperativosRecuperacionViewProp
               type="button"
               variant="primary"
               size="sm"
+              icon={<PackagePlus size={14} />}
               onClick={onCrearRecuperacion}
             >
-              <PackagePlus size={14} style={{ marginRight: '6px' }} />
-              <span>Nuevo Operativo de Recuperación</span>
+              Nuevo Operativo de Recuperación
             </Button>
           )}
         </div>
@@ -129,32 +165,60 @@ export const OperativosRecuperacionView: React.FC<OperativosRecuperacionViewProp
         onLimpiarFiltros={limpiarFiltros}
       />
 
-      {error && !esForbidden && (
-        <InlineNotice variant="error">{error}</InlineNotice>
-      )}
-
       {cargando ? (
         <div className={styles.loadingState} role="status" aria-live="polite">
           <Loader2 size={28} className={styles.spinIcon} />
           <span>Cargando operativos de recuperación...</span>
         </div>
+      ) : error ? (
+        <div className={styles.errorState} role="alert">
+          <InlineNotice variant="error">{error}</InlineNotice>
+          <div className={styles.errorActions}>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              icon={<RefreshCw size={14} />}
+              onClick={recargar}
+            >
+              Reintentar
+            </Button>
+          </div>
+        </div>
       ) : operativos.length === 0 ? (
         <EmptyState
           icon={<Package size={32} />}
           title="No se encontraron operativos de recuperación"
-          description="No hay operativos registrados que coincidan con los filtros seleccionados."
+          description={
+            hayFiltrosActivos
+              ? 'No hay operativos registrados que coincidan con los filtros seleccionados.'
+              : 'Aún no se han registrado operativos de recuperación en el sistema.'
+          }
           action={
-            onCrearRecuperacion ? (
-              <Button
-                type="button"
-                variant="primary"
-                size="sm"
-                onClick={onCrearRecuperacion}
-              >
-                <PackagePlus size={14} style={{ marginRight: '6px' }} />
-                <span>Registrar Operativo de Recuperación</span>
-              </Button>
-            ) : undefined
+            <div className={styles.emptyActions}>
+              {hayFiltrosActivos && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  icon={<RotateCcw size={14} />}
+                  onClick={limpiarFiltros}
+                >
+                  Limpiar filtros
+                </Button>
+              )}
+              {onCrearRecuperacion && (
+                <Button
+                  type="button"
+                  variant="primary"
+                  size="sm"
+                  icon={<PackagePlus size={14} />}
+                  onClick={onCrearRecuperacion}
+                >
+                  Registrar Operativo de Recuperación
+                </Button>
+              )}
+            </div>
           }
         />
       ) : (
@@ -186,7 +250,7 @@ export const OperativosRecuperacionView: React.FC<OperativosRecuperacionViewProp
 
       <OperativoRecuperacionDrawer
         operativoId={operativoSeleccionadoId}
-        onCerrar={() => setOperativoSeleccionadoId(null)}
+        onCerrar={handleCerrarDrawer}
         onOperativoActualizado={recargar}
       />
 
@@ -194,6 +258,7 @@ export const OperativosRecuperacionView: React.FC<OperativosRecuperacionViewProp
         <ModalEditarOperativoRecuperacion
           isOpen={true}
           operativo={operativoEditando}
+          userId={activeUserId}
           onClose={() => setOperativoEditando(null)}
           onSuccess={() => {
             setOperativoEditando(null);

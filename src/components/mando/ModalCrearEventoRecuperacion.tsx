@@ -1,13 +1,15 @@
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import Modal from '@/components/common/Modal';
+import BuscadorRecursosSelect from '@/components/common/BuscadorRecursosSelect';
 import LocationPickerMap from '@/components/maps/LocationPickerMap';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
 import Select from '@/components/ui/Select';
 import Textarea from '@/components/ui/Textarea';
 import { useToast } from '@/components/ui/Toast';
+import { SelectorEventoAtp } from '@/components/eventos-atp/SelectorEventoAtp';
 import { getCatalogos } from '@/services/catalogosService';
 import { getRecursos } from '@/services/recursosService';
 import { patrullasService } from '@/services/patrullasService';
@@ -19,7 +21,6 @@ import {
   type TipoConflictoRecuperacion,
 } from '@/services/recuperacionService';
 import {
-  PATRULLAS_OFICIALES_SEED,
   type PatrullaVerificadoraItem,
   type PrioridadRecuperacion,
   type EventoRecuperacionResponse,
@@ -62,21 +63,6 @@ export const ModalCrearEventoRecuperacion: React.FC<ModalCrearEventoRecuperacion
 }) => {
   const { showSuccess, showError } = useToast();
 
-  // Catálogos e inventario
-  const [delegaciones, setDelegaciones] = useState<CatalogoItem[]>([]);
-  const [inventario, setInventario] = useState<RecursoItem[]>([]);
-  const [patrullasCargadas, setPatrullasCargadas] = useState<PatrullaVerificadoraItem[] | null>(null);
-  const [errorPatrullas, setErrorPatrullas] = useState<string | null>(null);
-  const [cargandoCatalogos, setCargandoCatalogos] = useState(false);
-  const [mostrarSoloDisponibles, setMostrarSoloDisponibles] = useState(true);
-
-  // Lista de patrullas a desplegar: prop explícita > API en vivo > seed de respaldo
-  const patrullas = useMemo(() => {
-    if (patrullasProp && patrullasProp.length > 0) return patrullasProp;
-    if (patrullasCargadas !== null) return patrullasCargadas;
-    return PATRULLAS_OFICIALES_SEED;
-  }, [patrullasProp, patrullasCargadas]);
-
   // Estados del formulario
   const [nombre, setNombre] = useState('');
   const [sector, setSector] = useState('');
@@ -88,6 +74,7 @@ export const ModalCrearEventoRecuperacion: React.FC<ModalCrearEventoRecuperacion
   const [familiasAfectadas, setFamiliasAfectadas] = useState<number>(0);
   const [delegacionId, setDelegacionId] = useState<string>('');
   const [patrullaId, setPatrullaId] = useState<string>('');
+  const [eventoAtpId, setEventoAtpId] = useState<string | null>(null);
   const [latitud, setLatitud] = useState<number>(-39.8142);
   const [longitud, setLongitud] = useState<number>(-73.2459);
 
@@ -96,6 +83,25 @@ export const ModalCrearEventoRecuperacion: React.FC<ModalCrearEventoRecuperacion
     { idTemporal: 'recurso-1', recursoId: '', cantidad: 1 },
   ]);
 
+  // Catálogos, inventario y patrullas en tiempo real
+  const [delegaciones, setDelegaciones] = useState<CatalogoItem[]>([]);
+  const [inventario, setInventario] = useState<RecursoItem[]>([]);
+  const [patrullasApi, setPatrullasApi] = useState<PatrullaVerificadoraItem[]>([]);
+  const [errorPatrullas, setErrorPatrullas] = useState<string | null>(null);
+  const [cargandoCatalogos, setCargandoCatalogos] = useState(false);
+  const [mostrarSoloDisponibles, setMostrarSoloDisponibles] = useState(true);
+
+  // Lista de patrullas a desplegar (prioriza prop externa o datos vivos de sgrai-api, deduplicadas por ID)
+  const patrullas = useMemo(() => {
+    const origen = patrullasProp && patrullasProp.length > 0 ? patrullasProp : patrullasApi;
+    const unicas = new Map<string, PatrullaVerificadoraItem>();
+    for (const p of origen) {
+      if (p?.id && !unicas.has(p.id)) {
+        unicas.set(p.id, p);
+      }
+    }
+    return Array.from(unicas.values());
+  }, [patrullasProp, patrullasApi]);
   // Errores y estado de envío
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [erroresCampos, setErroresCampos] = useState<Record<string, string>>({});
@@ -110,7 +116,16 @@ export const ModalCrearEventoRecuperacion: React.FC<ModalCrearEventoRecuperacion
     return patrullas.filter((p) => p.estado === 'DISPONIBLE');
   }, [patrullas, mostrarSoloDisponibles]);
 
-  // Carga asíncrona de catálogos, inventario y patrullas al abrir
+  const prevIsOpenRef = useRef(isOpen);
+  useEffect(() => {
+    const estabaAbierto = prevIsOpenRef.current;
+    prevIsOpenRef.current = isOpen;
+    if (estabaAbierto && !isOpen) {
+      queueMicrotask(() => setEventoAtpId(null));
+    }
+  }, [isOpen]);
+
+  // Carga asíncrona de catálogos, inventario y patrullas reales al abrir
   useEffect(() => {
     let activo = true;
 
@@ -118,18 +133,25 @@ export const ModalCrearEventoRecuperacion: React.FC<ModalCrearEventoRecuperacion
 
     queueMicrotask(() => {
       if (!activo) return;
+      setCargandoCatalogos(true);
       setErroresCampos({});
       setBannerConflicto(null);
       setErrorGeneral(null);
       setErrorPatrullas(null);
-      setCargandoCatalogos(true);
+
+      if (patrullasProp && patrullasProp.length > 0) {
+        const primeraDisponible = patrullasProp.find((p) => p.estado === 'DISPONIBLE');
+        if (primeraDisponible) {
+          setPatrullaId(primeraDisponible.id);
+        }
+      }
     });
 
     void (async () => {
       try {
         const [resCatalogos, resRecursos, resPatrullas] = await Promise.all([
           getCatalogos().catch(() => ({ delegaciones: [], roles: [], especialidades: [], cargos: [] })),
-          getRecursos({ pagina: 1, limite: 100, estado: 'DISPONIBLE' }, userId).catch(() => ({
+          getRecursos({ pagina: 1, limite: 100 }, userId).catch(() => ({
             data: [],
             meta: { total: 0, pagina: 1, limite: 100, totalPaginas: 1 },
           })),
@@ -148,15 +170,21 @@ export const ModalCrearEventoRecuperacion: React.FC<ModalCrearEventoRecuperacion
         }
         if (resPatrullas) {
           if (resPatrullas.exito && Array.isArray(resPatrullas.data)) {
-            setPatrullasCargadas(
-              resPatrullas.data.map((p) => ({
-                id: p.id,
-                nombre: p.nombre,
-                estado: p.estado,
-                delegacionId: p.delegacion?.id ?? null,
-                delegacionNombre: p.delegacion?.nombre ?? null,
-              }))
-            );
+            const mapeadas: PatrullaVerificadoraItem[] = resPatrullas.data.map((p) => ({
+              id: p.id,
+              nombre: p.nombre,
+              estado: p.estado,
+              delegacionId: p.delegacion?.id ?? null,
+              delegacionNombre: p.delegacion?.nombre ?? null,
+            }));
+            setPatrullasApi(mapeadas);
+
+            const primeraDisponible = mapeadas.find((p) => p.estado === 'DISPONIBLE');
+            setPatrullaId((prev) => {
+              const sigueDisponible = mapeadas.some((m) => m.id === prev && m.estado === 'DISPONIBLE');
+              if (sigueDisponible) return prev;
+              return primeraDisponible ? primeraDisponible.id : '';
+            });
           } else if (!resPatrullas.exito) {
             setErrorPatrullas(
               resPatrullas.mensaje || 'No fue posible consultar las patrullas disponibles.'
@@ -175,28 +203,24 @@ export const ModalCrearEventoRecuperacion: React.FC<ModalCrearEventoRecuperacion
     };
   }, [isOpen, patrullasProp, userId]);
 
-  // Mantener selección coherente: solo preseleccionar patrullas DISPONIBLE
-  useEffect(() => {
-    if (!isOpen) return;
-    queueMicrotask(() => {
-      setPatrullaId((prev) => {
-        if (prev) {
-          const actual = patrullas.find((p) => p.id === prev);
-          if (actual && actual.estado === 'DISPONIBLE') {
-            return prev;
-          }
-        }
-        const primeraDisponible = patrullas.find((p) => p.estado === 'DISPONIBLE');
-        return primeraDisponible ? primeraDisponible.id : '';
-      });
-    });
-  }, [isOpen, patrullas]);
-
   // Diccionario rápido de recursos para consultar stock
   const inventarioMap = useMemo(() => {
     const map = new Map<string, RecursoItem>();
     inventario.forEach((item) => map.set(item.id, item));
     return map;
+  }, [inventario]);
+
+  // Lista adaptada para el buscador predictivo en tiempo real
+  const recursosParaBuscador = useMemo(() => {
+    return inventario.map((item) => ({
+      id: item.id,
+      nombre: item.nombre,
+      cantidadDisponible: item.cantidadDisponible,
+      cantidadInventario: item.cantidadInventario,
+      cantidadEnUso: item.cantidadEnUso,
+      esIndividual: item.esIndividual,
+      estado: item.estado,
+    }));
   }, [inventario]);
 
   // Manejo de filas dinámicas de recursos
@@ -346,6 +370,7 @@ export const ModalCrearEventoRecuperacion: React.FC<ModalCrearEventoRecuperacion
       patrullaId,
       familiasAfectadas: familiasAfectadas >= 0 ? familiasAfectadas : 0,
       recursos: recursosLimpios,
+      eventoAtpId,
     };
 
     try {
@@ -360,21 +385,45 @@ export const ModalCrearEventoRecuperacion: React.FC<ModalCrearEventoRecuperacion
         onSuccess(eventoCreado);
       }
 
+      setEventoAtpId(null);
       onClose();
     } catch (err: unknown) {
       if (err instanceof RecuperacionServiceError) {
         if (err.tipoConflicto === 'PATRULLA_OCUPADA') {
           setBannerConflicto({
             tipo: 'PATRULLA_OCUPADA',
+            mensaje: err.message
+              ? `La patrulla seleccionada acaba de ser asignada a otra tarea o no se encuentra disponible. Detalle: ${err.message}`
+              : 'La patrulla seleccionada acaba de ser asignada a otra tarea o no se encuentra disponible. Seleccione otra patrulla disponible.',
+          });
+          if (!patrullasProp || patrullasProp.length === 0) {
+            void patrullasService.listar({ limit: 100 }, userId).then((res) => {
+              if (res && res.exito) {
+                setPatrullasApi(
+                  (res.data || []).map((p) => ({
+                    id: p.id,
+                    nombre: p.nombre,
+                    estado: p.estado,
+                    delegacionId: p.delegacion?.id ?? null,
+                    delegacionNombre: p.delegacion?.nombre ?? null,
+                  }))
+                );
+              }
+            }).catch(() => {});
+          }
+        } else if (err.tipoConflicto === 'ACTIVO_NO_DISPONIBLE') {
+          setBannerConflicto({
+            tipo: 'ACTIVO_NO_DISPONIBLE',
             mensaje:
-              'La patrulla seleccionada acaba de ser asignada a otra tarea o no se encuentra disponible. Seleccione otra patrulla disponible.',
+              err.message ||
+              'Uno de los activos individuales seleccionados se encuentra en mantención o no disponible.',
           });
           if (!patrullasProp || patrullasProp.length === 0) {
             void patrullasService
               .listar({ limit: 100 }, userId)
               .then((res) => {
                 if (res.exito && Array.isArray(res.data)) {
-                  setPatrullasCargadas(
+                  setPatrullasApi(
                     res.data.map((p) => ({
                       id: p.id,
                       nombre: p.nombre,
@@ -441,6 +490,8 @@ export const ModalCrearEventoRecuperacion: React.FC<ModalCrearEventoRecuperacion
               <strong>
                 {bannerConflicto.tipo === 'PATRULLA_OCUPADA'
                   ? 'Conflicto Operativo: Patrulla Ocupada'
+                  : bannerConflicto.tipo === 'ACTIVO_NO_DISPONIBLE'
+                  ? 'Conflicto de Inventario: Activo No Disponible'
                   : 'Conflicto de Inventario: Stock Insuficiente'}
               </strong>
               <p style={{ margin: '4px 0 0 0' }}>{bannerConflicto.mensaje}</p>
@@ -530,6 +581,16 @@ export const ModalCrearEventoRecuperacion: React.FC<ModalCrearEventoRecuperacion
               </option>
             ))}
           </Select>
+        </div>
+
+        <div>
+          <SelectorEventoAtp
+            id="recuperacion-evento-atp"
+            value={eventoAtpId}
+            onChange={setEventoAtpId}
+            disabled={isSubmitting}
+            helperText="Opcional. Agrupa este operativo bajo un Evento ATP activo (H60)."
+          />
         </div>
 
         <div className={styles.gridThreeCols}>
@@ -644,7 +705,7 @@ export const ModalCrearEventoRecuperacion: React.FC<ModalCrearEventoRecuperacion
             })}
           </Select>
 
-          {patrullasFiltradas.length === 0 && (
+          {!cargandoCatalogos && patrullasFiltradas.length === 0 && (
             <div style={{ fontSize: '12px', color: 'var(--color-warning, #E65100)' }}>
               No hay patrullas verificadoras en estado DISPONIBLE. Desmarque el filtro para ver todas las patrullas.
             </div>
@@ -674,38 +735,38 @@ export const ModalCrearEventoRecuperacion: React.FC<ModalCrearEventoRecuperacion
             {filasRecursos.map((fila, index) => {
               const recSeleccionado = inventarioMap.get(fila.recursoId);
               const disponible = recSeleccionado?.cantidadDisponible ?? null;
+              const esIndividual = Boolean(recSeleccionado?.esIndividual);
               const errorFila = erroresCampos[`recurso_${index}`];
               const errorCantidad = erroresCampos[`cantidad_${index}`];
 
               return (
                 <tr key={fila.idTemporal}>
                   <td>
-                    <select
-                      className={styles.select}
-                      style={{ width: '100%', padding: '6px 8px', fontSize: '13px' }}
+                    <BuscadorRecursosSelect
+                      recursos={recursosParaBuscador}
                       value={fila.recursoId}
-                      onChange={(e) => handleRecursoChange(fila.idTemporal, e.target.value)}
+                      onChange={(nuevoId) => handleRecursoChange(fila.idTemporal, nuevoId)}
                       disabled={isSubmitting || cargandoCatalogos}
-                      aria-label={`Seleccionar insumo para fila ${index + 1}`}
-                    >
-                      <option value="">Seleccionar insumo...</option>
-                      {inventario.map((item) => (
-                        <option key={item.id} value={item.id}>
-                          {item.nombre} (Disp: {item.cantidadDisponible})
-                        </option>
-                      ))}
-                    </select>
+                      ariaLabel={`Seleccionar insumo para fila ${index + 1}`}
+                      placeholder="Buscar por nombre o tipo..."
+                    />
                     {errorFila && <span className={styles.fieldError}>{errorFila}</span>}
                   </td>
                   <td>
                     {disponible !== null ? (
-                      <span
-                        className={`${styles.stockBadge} ${
-                          disponible > 0 ? styles.stockBadgeAvailable : styles.stockBadgeLow
-                        }`}
-                      >
-                        {disponible > 0 ? `${disponible} unidades disponibles` : 'Sin stock disponible'}
-                      </span>
+                      esIndividual ? (
+                        <span className={`${styles.stockBadge} ${styles.stockBadgeAvailable}`}>
+                          Activo Individual (1 unidad)
+                        </span>
+                      ) : (
+                        <span
+                          className={`${styles.stockBadge} ${
+                            disponible > 0 ? styles.stockBadgeAvailable : styles.stockBadgeLow
+                          }`}
+                        >
+                          {disponible > 0 ? `${disponible} unidades disponibles` : 'Sin stock disponible'}
+                        </span>
+                      )
                     ) : (
                       <span style={{ color: '#888', fontSize: '11px' }}>Seleccione recurso</span>
                     )}
@@ -714,14 +775,14 @@ export const ModalCrearEventoRecuperacion: React.FC<ModalCrearEventoRecuperacion
                     <input
                       type="number"
                       min={1}
-                      max={disponible ?? undefined}
+                      max={esIndividual ? 1 : (disponible ?? undefined)}
                       className={styles.input}
                       style={{ width: '100%', padding: '6px 8px', fontSize: '13px' }}
-                      value={fila.cantidad}
+                      value={esIndividual ? 1 : fila.cantidad}
                       onChange={(e) =>
                         handleCantidadChange(fila.idTemporal, parseInt(e.target.value, 10) || 0)
                       }
-                      disabled={isSubmitting || !fila.recursoId}
+                      disabled={isSubmitting || !fila.recursoId || esIndividual}
                       aria-label={`Cantidad a entregar para fila ${index + 1}`}
                     />
                     {errorCantidad && <span className={styles.fieldError}>{errorCantidad}</span>}

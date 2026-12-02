@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useContext, useEffect, useRef, useState } from 'react';
 import {
   X,
   Info,
@@ -13,8 +13,12 @@ import {
 } from 'lucide-react';
 import Heading from '@/components/ui/Heading';
 import Button from '@/components/ui/Button';
+import { Chip } from '@/components/ui/Chip';
 import InlineNotice from '@/components/ui/InlineNotice';
 import { useOptionalToast } from '@/components/ui/Toast';
+import { obtenerVarianteChipPrioridad } from '@/lib/utils/chipVariants';
+import { AuthContext } from '@/context/AuthContext';
+import { SimulatedSessionContext } from '@/context/SimulatedSessionContext';
 import { usePuedeEditarRecuperacion } from '@/hooks/usePuedeEditarRecuperacion';
 import { usePuedeCerrarRecuperacion } from '@/hooks/usePuedeCerrarRecuperacion';
 import { useRecuperacionSocket } from '@/hooks/useRecuperacionSocket';
@@ -27,11 +31,13 @@ import type {
   EditarOperativoRecuperacionData,
   OperativoRecuperacionDetalle,
 } from '@/types/recuperacion';
+import { VinculoEventoAtpPanel } from '@/components/eventos-atp/VinculoEventoAtpPanel';
 import { ModalEditarOperativoRecuperacion } from './ModalEditarOperativoRecuperacion';
 import { ModalCerrarOperativoRecuperacion } from './ModalCerrarOperativoRecuperacion';
 import {
   ETIQUETA_ESTADO_RECUPERACION,
   ETIQUETA_PRIORIDAD_RECUPERACION,
+  VARIANTE_ESTADO_RECUPERACION,
   formatearFechaChilena,
 } from './recuperacionLabels';
 import styles from './OperativoRecuperacionDrawer.module.css';
@@ -48,6 +54,11 @@ export const OperativoRecuperacionDrawer: React.FC<OperativoRecuperacionDrawerPr
   onOperativoActualizado,
 }) => {
   const toast = useOptionalToast();
+  const auth = useContext(AuthContext);
+  const simulated = useContext(SimulatedSessionContext);
+  const activeUserId = auth?.estaAutenticado
+    ? auth.usuario?.id
+    : simulated?.usuarioActivo?.id;
   const puedeEditar = usePuedeEditarRecuperacion();
   const puedeCerrar = usePuedeCerrarRecuperacion();
   const [modalEditarAbierto, setModalEditarAbierto] = useState(false);
@@ -58,6 +69,23 @@ export const OperativoRecuperacionDrawer: React.FC<OperativoRecuperacionDrawerPr
     detalle: OperativoRecuperacionDetalle | null;
     error: string | null;
   }>({ id: null, detalle: null, error: null });
+
+  const onCerrarRef = useRef(onCerrar);
+  const toastRef = useRef(toast);
+
+  useEffect(() => {
+    onCerrarRef.current = onCerrar;
+  }, [onCerrar]);
+
+  useEffect(() => {
+    toastRef.current = toast;
+  }, [toast]);
+
+  const handleCerrarDrawer = useCallback(() => {
+    setModalEditarAbierto(false);
+    setModalCerrarAbierto(false);
+    onCerrarRef.current();
+  }, []);
 
   const cargando = Boolean(operativoId) && estadoCarga.id !== operativoId;
   const detalle =
@@ -77,6 +105,13 @@ export const OperativoRecuperacionDrawer: React.FC<OperativoRecuperacionDrawerPr
     );
 
   useEffect(() => {
+    queueMicrotask(() => {
+      setModalEditarAbierto(false);
+      setModalCerrarAbierto(false);
+    });
+  }, [operativoId]);
+
+  useEffect(() => {
     if (!operativoId) return;
 
     let activo = true;
@@ -89,10 +124,12 @@ export const OperativoRecuperacionDrawer: React.FC<OperativoRecuperacionDrawerPr
       .catch((err: unknown) => {
         if (!activo) return;
         if (err instanceof RecuperacionServiceError && err.statusCode === 404) {
-          toast?.showError(
+          toastRef.current?.showError(
             err.message || 'El operativo de recuperación solicitado no fue encontrado.'
           );
-          onCerrar();
+          setModalEditarAbierto(false);
+          setModalCerrarAbierto(false);
+          onCerrarRef.current();
           return;
         }
         setEstadoCarga({
@@ -108,7 +145,7 @@ export const OperativoRecuperacionDrawer: React.FC<OperativoRecuperacionDrawerPr
     return () => {
       activo = false;
     };
-  }, [operativoId, reloadNonce, onCerrar, toast]);
+  }, [operativoId, reloadNonce]);
 
   useRecuperacionSocket({
     enabled: Boolean(operativoId),
@@ -120,18 +157,21 @@ export const OperativoRecuperacionDrawer: React.FC<OperativoRecuperacionDrawerPr
       },
       [operativoId]
     ),
+    onEventoAtpVinculado: useCallback(() => {
+      setReloadNonce((prev) => prev + 1);
+    }, []),
   });
 
   useEffect(() => {
     if (!operativoId) return;
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape' && !modalEditarAbierto && !modalCerrarAbierto) {
-        onCerrar();
+        handleCerrarDrawer();
       }
     };
     document.addEventListener('keydown', handleKeyDown);
     return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [operativoId, modalEditarAbierto, modalCerrarAbierto, onCerrar]);
+  }, [operativoId, modalEditarAbierto, modalCerrarAbierto, handleCerrarDrawer]);
 
   const handleEdicionExitosa = (actualizado: EditarOperativoRecuperacionData) => {
     setEstadoCarga((prev) => {
@@ -186,7 +226,7 @@ export const OperativoRecuperacionDrawer: React.FC<OperativoRecuperacionDrawerPr
         role="dialog"
         aria-modal="true"
         aria-label="Detalle de operativo de recuperación"
-        onClick={onCerrar}
+        onClick={handleCerrarDrawer}
       >
       <aside className={styles.drawer} onClick={(e) => e.stopPropagation()}>
         <header className={styles.header}>
@@ -202,9 +242,9 @@ export const OperativoRecuperacionDrawer: React.FC<OperativoRecuperacionDrawerPr
             type="button"
             variant="ghost"
             size="sm"
-            onClick={onCerrar}
+            onClick={handleCerrarDrawer}
             aria-label="Cerrar panel de detalle"
-            style={{ color: '#FFFFFF', borderColor: 'rgba(255,255,255,0.3)' }}
+            className={styles.closeBtn}
           >
             <X size={16} />
           </Button>
@@ -259,7 +299,7 @@ export const OperativoRecuperacionDrawer: React.FC<OperativoRecuperacionDrawerPr
 
         <div className={styles.body}>
           {cargando && (
-            <div className={styles.loadingCenter}>
+            <div className={styles.loadingCenter} role="status">
               <Loader2 size={28} className={styles.spinIcon} />
               <span>Cargando información del operativo...</span>
             </div>
@@ -287,15 +327,25 @@ export const OperativoRecuperacionDrawer: React.FC<OperativoRecuperacionDrawerPr
                 <div className={styles.infoGrid}>
                   <div className={styles.infoItem}>
                     <span className={styles.infoLabel}>Estado</span>
-                    <span className={styles.infoValue}>
-                      {ETIQUETA_ESTADO_RECUPERACION[detalle.estado] || detalle.estado}
-                    </span>
+                    <div className={styles.infoValue}>
+                      <Chip
+                        variant={VARIANTE_ESTADO_RECUPERACION[detalle.estado] || 'neutral'}
+                        size="md"
+                      >
+                        {ETIQUETA_ESTADO_RECUPERACION[detalle.estado] || detalle.estado}
+                      </Chip>
+                    </div>
                   </div>
                   <div className={styles.infoItem}>
                     <span className={styles.infoLabel}>Prioridad</span>
-                    <span className={styles.infoValue}>
-                      {ETIQUETA_PRIORIDAD_RECUPERACION[detalle.prioridad] || detalle.prioridad}
-                    </span>
+                    <div className={styles.infoValue}>
+                      <Chip
+                        variant={obtenerVarianteChipPrioridad(detalle.prioridad)}
+                        size="md"
+                      >
+                        {ETIQUETA_PRIORIDAD_RECUPERACION[detalle.prioridad] || detalle.prioridad}
+                      </Chip>
+                    </div>
                   </div>
                   <div className={styles.infoItem}>
                     <span className={styles.infoLabel}>Sector</span>
@@ -325,6 +375,18 @@ export const OperativoRecuperacionDrawer: React.FC<OperativoRecuperacionDrawerPr
                       {formatearFechaChilena(detalle.fechaCierre)}
                     </span>
                   </div>
+                  <div className={styles.infoItem}>
+                    <span className={styles.infoLabel}>Última actualización</span>
+                    <span className={styles.infoValue}>
+                      {formatearFechaChilena(detalle.actualizadoEn)}
+                    </span>
+                  </div>
+                  {detalle.actualizadoPorId && (
+                    <div className={styles.infoItem}>
+                      <span className={styles.infoLabel}>Actualizado por (ID)</span>
+                      <span className={styles.infoValue}>{detalle.actualizadoPorId}</span>
+                    </div>
+                  )}
                 </div>
 
                 {detalle.estado === 'EN_EJECUCION' && detalle.reportePatrulla && (
@@ -353,6 +415,20 @@ export const OperativoRecuperacionDrawer: React.FC<OperativoRecuperacionDrawerPr
                       </p>
                     )}
                   </div>
+                )}
+              </section>
+
+              <section className={styles.section}>
+                {detalle.id && (
+                  <VinculoEventoAtpPanel
+                    tipoEntidad="RECUPERACION"
+                    entidadId={detalle.id}
+                    eventoAtpId={detalle.eventoAtpId ?? null}
+                    onCambio={() => {
+                      setReloadNonce((prev) => prev + 1);
+                      onOperativoActualizado?.();
+                    }}
+                  />
                 )}
               </section>
 
@@ -491,14 +567,18 @@ export const OperativoRecuperacionDrawer: React.FC<OperativoRecuperacionDrawerPr
       {detalle && (
         <>
           <ModalEditarOperativoRecuperacion
+            key={operativoId}
             isOpen={modalEditarAbierto}
             operativo={detalle}
+            userId={activeUserId}
             onClose={() => setModalEditarAbierto(false)}
             onSuccess={handleEdicionExitosa}
           />
           <ModalCerrarOperativoRecuperacion
+            key={`cerrar-${operativoId}`}
             isOpen={modalCerrarAbierto}
             operativo={detalle}
+            userId={activeUserId}
             onClose={() => setModalCerrarAbierto(false)}
             onSuccess={handleCierreExitoso}
           />

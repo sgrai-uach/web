@@ -101,24 +101,32 @@ describe('useIncidentesKpis', () => {
     });
   });
 
-  it('debe conectar el socket y suscribirse con join y unirse de forma defensiva', () => {
+  it('debe conectar el socket y suscribirse con join y unirse de forma defensiva', async () => {
     const socket = getSocket();
 
     renderHook(() => useIncidentesKpis());
+
+    await waitFor(() => {
+      expect(obtenerKpisIncidentes).toHaveBeenCalledTimes(1);
+    });
 
     expect(socket.connect).toHaveBeenCalled();
     expect(socket.on).toHaveBeenCalledWith('connect', expect.any(Function));
     expect(socket.on).toHaveBeenCalledWith('incidente:creado', expect.any(Function));
     expect(socket.on).toHaveBeenCalledWith('incidente:actualizado', expect.any(Function));
+    expect(socket.on).toHaveBeenCalledWith('mision:rechazada', expect.any(Function));
+    expect(socket.on).toHaveBeenCalledWith('mision:asignada', expect.any(Function));
 
     // Simular evento de conexión
     const socketHelper = socket as unknown as { _trigger: (ev: string) => void };
-    act(() => {
+    await act(async () => {
       socketHelper._trigger('connect');
     });
 
     expect(socket.emit).toHaveBeenCalledWith('join', 'sala:encargados');
     expect(socket.emit).toHaveBeenCalledWith('unirse', 'sala:encargados');
+    expect(socket.emit).toHaveBeenCalledWith('join', 'encargado');
+    expect(socket.emit).toHaveBeenCalledWith('unirse', 'encargado');
   });
 
   it('debe refrescar los KPIs al recibir el evento incidente:creado vía WebSockets', async () => {
@@ -155,6 +163,27 @@ describe('useIncidentesKpis', () => {
     });
   });
 
+  it('debe refrescar los KPIs al recibir el evento mision:rechazada vía WebSockets (HU-41 / HU-69)', async () => {
+    renderHook(() => useIncidentesKpis());
+
+    await waitFor(() => {
+      expect(obtenerKpisIncidentes).toHaveBeenCalledTimes(1);
+    });
+
+    const socket = getSocket() as unknown as { _trigger: (ev: string, data?: unknown) => void };
+    await act(async () => {
+      socket._trigger('mision:rechazada', {
+        misionId: 'mis-cuad-1',
+        incidenteId: 'inc-123',
+        tipoMision: 'ATENCION_CUADRILLA',
+      });
+    });
+
+    await waitFor(() => {
+      expect(obtenerKpisIncidentes).toHaveBeenCalledTimes(2);
+    });
+  });
+
   it('debe consultar con delegacionId cuando se actualiza el selector de delegación', async () => {
     const { result } = renderHook(() => useIncidentesKpis());
 
@@ -182,5 +211,26 @@ describe('useIncidentesKpis', () => {
 
     expect(socket.emit).toHaveBeenCalledWith('leave', 'sala:encargados');
     expect(socket.emit).toHaveBeenCalledWith('salir', 'sala:encargados');
+  });
+
+  it('HU-68: refresca los KPIs al recibir mision:actualizada vía WebSockets', async () => {
+    renderHook(() => useIncidentesKpis());
+
+    await waitFor(() => {
+      expect(obtenerKpisIncidentes).toHaveBeenCalledTimes(1);
+    });
+
+    const socket = getSocket() as unknown as { _trigger: (ev: string, data?: unknown) => void };
+    await act(async () => {
+      socket._trigger('mision:actualizada', {
+        id: 'mis-cuad-68',
+        estado: 'COMPLETADA',
+        hito: 'MISION_COMPLETADA',
+      });
+    });
+
+    await waitFor(() => {
+      expect(obtenerKpisIncidentes).toHaveBeenCalledTimes(2);
+    });
   });
 });

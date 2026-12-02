@@ -22,6 +22,7 @@ export const PERMISOS_SISTEMA = {
   RECURSOS_CREAR: 'recursos:crear',
   RECURSOS_EDITAR: 'recursos:editar',
   RECUPERACION_CERRAR: 'recuperacion:cerrar',
+  MISIONES_TERRENO_EJECUTAR: 'misiones:terreno:ejecutar',
 } as const;
 
 export type PermisoCodigoSistema = (typeof PERMISOS_SISTEMA)[keyof typeof PERMISOS_SISTEMA];

@@ -2,6 +2,8 @@
 
 import React, { useEffect } from 'react';
 import { X, Download, FileText } from 'lucide-react';
+import Button from '@/components/ui/Button';
+import { resolverUrlEvidencia } from '@/lib/utils/mediaUrl';
 import type { AdjuntoEvidencia } from '@/types/misiones';
 import styles from '@/styles/mision-detalle.module.css';
 
@@ -15,20 +17,22 @@ export const MisionEvidenciaLightbox: React.FC<MisionEvidenciaLightboxProps> = (
   onCerrar,
 }) => {
   useEffect(() => {
+    if (!adjunto) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopImmediatePropagation();
         onCerrar();
       }
     };
 
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [onCerrar]);
+    window.addEventListener('keydown', handleKeyDown, true);
+    return () => window.removeEventListener('keydown', handleKeyDown, true);
+  }, [adjunto, onCerrar]);
 
   if (!adjunto) return null;
 
-  const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
-  const mediaUrl = adjunto.url.startsWith('http') ? adjunto.url : `${API_BASE}${adjunto.url}`;
+  const mediaUrl = resolverUrlEvidencia(adjunto.url);
 
   const formatTamano = (bytes: number) => {
     if (bytes < 1024) return `${bytes} B`;
@@ -36,7 +40,9 @@ export const MisionEvidenciaLightbox: React.FC<MisionEvidenciaLightboxProps> = (
     return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
   };
 
-  const esImagen = adjunto.tipoMime.startsWith('image/');
+  const esImagen = Boolean(mediaUrl) && adjunto.tipoMime.startsWith('image/');
+  const esVideo = Boolean(mediaUrl) && adjunto.tipoMime.startsWith('video/');
+  const esPdf = Boolean(mediaUrl) && adjunto.tipoMime === 'application/pdf';
 
   return (
     <div
@@ -70,6 +76,46 @@ export const MisionEvidenciaLightbox: React.FC<MisionEvidenciaLightboxProps> = (
             alt={adjunto.nombreArchivo}
             className={styles.lightboxImg}
           />
+        ) : esVideo ? (
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.75rem' }}>
+            <video
+              controls
+              preload="metadata"
+              src={mediaUrl}
+              className={styles.lightboxVideo}
+              aria-label={adjunto.nombreArchivo}
+            />
+            <Button
+              variant="primary"
+              size="md"
+              href={mediaUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              download={adjunto.nombreArchivo}
+              icon={<Download size={16} />}
+            >
+              <span>Descargar Video</span>
+            </Button>
+          </div>
+        ) : esPdf ? (
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.75rem' }}>
+            <iframe
+              src={mediaUrl}
+              title={adjunto.nombreArchivo}
+              className={styles.lightboxPdf}
+            />
+            <Button
+              variant="primary"
+              size="md"
+              href={mediaUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              download={adjunto.nombreArchivo}
+              icon={<Download size={16} />}
+            >
+              <span>Descargar PDF</span>
+            </Button>
+          </div>
         ) : (
           <div
             style={{
@@ -85,26 +131,19 @@ export const MisionEvidenciaLightbox: React.FC<MisionEvidenciaLightboxProps> = (
           >
             <FileText size={48} />
             <p style={{ margin: 0, fontSize: '1rem' }}>{adjunto.nombreArchivo}</p>
-            <a
-              href={mediaUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              download={adjunto.nombreArchivo}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '0.5rem',
-                backgroundColor: 'var(--color-accent-mint, #4FAE9B)',
-                color: '#FFFFFF',
-                padding: '8px 16px',
-                textDecoration: 'none',
-                fontWeight: 700,
-                fontSize: '14px',
-              }}
-            >
-              <Download size={16} />
-              <span>Descargar Archivo</span>
-            </a>
+            {mediaUrl ? (
+              <Button
+                variant="primary"
+                size="md"
+                href={mediaUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                download={adjunto.nombreArchivo}
+                icon={<Download size={16} />}
+              >
+                <span>Descargar Archivo</span>
+              </Button>
+            ) : null}
           </div>
         )}
       </div>

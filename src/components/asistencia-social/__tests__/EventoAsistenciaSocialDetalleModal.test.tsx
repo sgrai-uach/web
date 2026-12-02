@@ -1,7 +1,10 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import EventoAsistenciaSocialDetalleModal from '../EventoAsistenciaSocialDetalleModal';
 import type { DatosFichaAsistenciaSocial } from '../EventoAsistenciaSocialDetalleModal';
+import * as eventosAtpService from '@/services/eventosAtpService';
+import * as permisoHook from '@/hooks/usePuedeVincularEventoAtp';
+import type { ResultadoVinculacion } from '@/types/eventoAtp';
 
 describe('EventoAsistenciaSocialDetalleModal', () => {
   const datosMock: DatosFichaAsistenciaSocial = {
@@ -92,5 +95,88 @@ describe('EventoAsistenciaSocialDetalleModal', () => {
     const cerrarBtn = screen.getByRole('button', { name: /Cerrar Ficha/i });
     fireEvent.click(cerrarBtn);
     expect(handleClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('H60: integra VinculoEventoAtpPanel solo en fichas persistidas y propaga onEventoAtpCambiado', async () => {
+    const eventoAtpId = '50000000-0000-4000-8000-000000000001';
+    vi.spyOn(permisoHook, 'usePuedeVincularEventoAtp').mockReturnValue(true);
+    vi.spyOn(eventosAtpService, 'listarEventosAtp').mockResolvedValue({
+      exito: true,
+      eventos: [
+        {
+          id: eventoAtpId,
+          codigo: 'ATP-2026-0001',
+          nombre: 'Sistema Frontal Mayo 2026',
+          descripcion: 'Sistema frontal con precipitaciones intensas.',
+          tipoAmenaza: 'METEOROLOGICA',
+          nivelAlerta: 'AMARILLA',
+          fechaInicio: '2026-05-01T10:00:00.000Z',
+          fechaTermino: '2026-05-03T18:00:00.000Z',
+          estado: 'ACTIVO',
+          delegaciones: [],
+          creadoPorId: '00000000-0000-4000-8000-000000000003',
+          creadoEn: '2026-05-01T09:55:00.000Z',
+          actualizadoEn: '2026-05-01T09:55:00.000Z',
+          totalVinculados: 0,
+        },
+      ],
+      mensaje: 'ok',
+    });
+    const vincularSpy = vi
+      .spyOn(eventosAtpService, 'vincularEntidadesEventoAtp')
+      .mockResolvedValue({
+        eventoAtpId,
+        accion: 'VINCULADO',
+        entidades: {
+          incidentes: [],
+          eventosPrevencion: [],
+          recuperaciones: [],
+          eventosAsistenciaSocial: [],
+        },
+        reasignadas: [],
+        noEncontradas: [],
+        noDesvinculadas: [],
+        vinculadoPorId: '00000000-0000-4000-8000-000000000003',
+        ocurridoEn: '2026-05-01T10:00:00.000Z',
+      } as ResultadoVinculacion);
+    const onEventoAtpCambiado = vi.fn();
+
+    const { rerender } = render(
+      <EventoAsistenciaSocialDetalleModal
+        isOpen={true}
+        onClose={vi.fn()}
+        datos={{ ...datosMock, id: 'as-1', eventoAtpId: null }}
+        esVistaPrevia={true}
+      />
+    );
+
+    expect(
+      screen.queryByLabelText(/Vincular a Evento ATP activo/i)
+    ).toBeNull();
+
+    rerender(
+      <EventoAsistenciaSocialDetalleModal
+        isOpen={true}
+        onClose={vi.fn()}
+        datos={{ ...datosMock, id: 'as-1', eventoAtpId: null }}
+        esVistaPrevia={false}
+        onEventoAtpCambiado={onEventoAtpCambiado}
+      />
+    );
+
+    const select = await screen.findByLabelText(/Vincular a Evento ATP activo/i);
+    await waitFor(() =>
+      expect(screen.getByText(/ATP-2026-0001 · Sistema Frontal/)).toBeDefined()
+    );
+
+    fireEvent.change(select, { target: { value: eventoAtpId } });
+    fireEvent.click(screen.getByRole('button', { name: /Vincular Evento ATP/i }));
+
+    await waitFor(() => {
+      expect(vincularSpy).toHaveBeenCalledWith(eventoAtpId, {
+        eventoAsistenciaSocialIds: ['as-1'],
+      });
+    });
+    expect(onEventoAtpCambiado).toHaveBeenCalledWith(eventoAtpId);
   });
 });

@@ -3,6 +3,8 @@
 import React from 'react';
 import { ArrowUpDown, ArrowUp, ArrowDown, Eye, Pencil } from 'lucide-react';
 import Button from '@/components/ui/Button';
+import { Chip } from '@/components/ui/Chip';
+import { obtenerVarianteChipPrioridad } from '@/lib/utils/chipVariants';
 import type {
   OperativoRecuperacionListadoItem,
   OrdenarPorRecuperacion,
@@ -11,6 +13,7 @@ import type {
 import {
   ETIQUETA_ESTADO_RECUPERACION,
   ETIQUETA_PRIORIDAD_RECUPERACION,
+  VARIANTE_ESTADO_RECUPERACION,
   formatearFechaChilena,
 } from './recuperacionLabels';
 import styles from './OperativosRecuperacion.module.css';
@@ -91,13 +94,24 @@ export const OperativosRecuperacionTabla: React.FC<OperativosRecuperacionTablaPr
                     .join(', ')
                 : null;
 
+            const totalInsumos = item.cantidadInsumosAsignados ?? 0;
             const isSelected = selectedId === item.id;
+
+            const handleRowKeyDown = (e: React.KeyboardEvent<HTMLTableRowElement>) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                onSelectOperativo(item.id);
+              }
+            };
 
             return (
               <tr
                 key={item.id}
-                className={`${styles.row} ${isSelected ? styles.rowSelected : ''}`}
+                tabIndex={0}
+                aria-label={`Operativo ${item.codigo}: ${item.nombre}`}
+                className={`${styles.row} ${isSelected ? styles.rowSelected : ''}`.trim()}
                 onClick={() => onSelectOperativo(item.id)}
+                onKeyDown={handleRowKeyDown}
               >
                 <td className={styles.td}>
                   <span className={styles.codigoBadge}>{item.codigo}</span>
@@ -115,23 +129,19 @@ export const OperativosRecuperacionTabla: React.FC<OperativosRecuperacionTablaPr
                   {item.delegacion?.nombre || 'Sin delegación'}
                 </td>
                 <td className={styles.td}>
-                  <span
-                    className={`${styles.estadoBadge} ${styles[`estado${item.estado}`]}`}
-                  >
+                  <Chip variant={VARIANTE_ESTADO_RECUPERACION[item.estado] || 'neutral'} size="sm">
                     {ETIQUETA_ESTADO_RECUPERACION[item.estado] || item.estado}
-                  </span>
+                  </Chip>
                 </td>
                 <td className={styles.td}>
-                  <span
-                    className={`${styles.prioridadBadge} ${styles[`prioridad${item.prioridad}`]}`}
-                  >
+                  <Chip variant={obtenerVarianteChipPrioridad(item.prioridad)} size="sm">
                     {ETIQUETA_PRIORIDAD_RECUPERACION[item.prioridad] || item.prioridad}
-                  </span>
+                  </Chip>
                 </td>
                 <td className={styles.td} title={resumenTexto || undefined}>
                   <div className={styles.insumosCell}>
                     <span className={styles.insumosTotal}>
-                      {item.cantidadInsumosAsignados} unidades
+                      {totalInsumos} {totalInsumos === 1 ? 'unidad' : 'unidades'}
                     </span>
                     {resumenTexto && (
                       <span className={styles.insumosResumen}>{resumenTexto}</span>
@@ -148,22 +158,22 @@ export const OperativosRecuperacionTabla: React.FC<OperativosRecuperacionTablaPr
                       type="button"
                       variant="outline"
                       size="sm"
+                      icon={<Eye size={14} />}
                       onClick={() => onSelectOperativo(item.id)}
                       aria-label={`Ver detalle de ${item.codigo}`}
                     >
-                      <Eye size={14} style={{ marginRight: '4px' }} />
-                      <span>Detalle</span>
+                      Detalle
                     </Button>
 
                     {puedeEditar && onEditarOperativo && (
                       <Button
                         type="button"
-                        variant="secondary"
+                        variant="teal"
                         size="sm"
                         disabled={
                           item.estado === 'COMPLETADA' ||
                           item.estado === 'CANCELADA' ||
-                          cargandoEdicionId === item.id
+                          Boolean(cargandoEdicionId)
                         }
                         title={
                           item.estado === 'COMPLETADA' || item.estado === 'CANCELADA'
@@ -172,16 +182,9 @@ export const OperativosRecuperacionTabla: React.FC<OperativosRecuperacionTablaPr
                         }
                         onClick={() => onEditarOperativo(item.id)}
                         aria-label={`Editar ${item.codigo}`}
-                        style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '4px',
-                          backgroundColor: 'var(--color-primary-teal)',
-                          color: 'var(--color-white)',
-                        }}
+                        icon={<Pencil size={13} aria-hidden="true" />}
                       >
-                        <Pencil size={13} aria-hidden="true" />
-                        <span>{cargandoEdicionId === item.id ? 'Cargando...' : 'Editar'}</span>
+                        {cargandoEdicionId === item.id ? 'Cargando...' : 'Editar'}
                       </Button>
                     )}
                   </div>

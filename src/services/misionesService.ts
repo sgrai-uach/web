@@ -87,6 +87,10 @@ export const misionesService = {
       query.prioridad = filtros.prioridad as PrioridadMision;
     }
 
+    if (filtros.eventoAtpId) {
+      query.eventoAtpId = filtros.eventoAtpId;
+    }
+
     // Traducción transparente del nombre legible de delegación a UUID
     if (filtros.delegacion && filtros.delegacion !== 'TODAS') {
       const delegacionId = catalogosService.resolverDelegacionId(filtros.delegacion);
@@ -105,9 +109,6 @@ export const misionesService = {
       const { data, error, response } = await apiClient.GET('/api/misiones', {
         params: {
           query,
-          header: {
-            authorization: token ? `Bearer ${token}` : '',
-          },
         },
         headers: {
           'x-user-id': userId,
@@ -402,7 +403,7 @@ export const misionesService = {
           esForbidden: true,
           codigoError: 403,
           mensaje:
-            (error as { message?: string })?.message ||
+            (error as unknown as { message?: string })?.message ||
             'No cuenta con el permiso requerido (misiones:asignar) para despachar patrullas.',
         };
       }
@@ -413,7 +414,7 @@ export const misionesService = {
           esConflicto: true,
           codigoError: 409,
           mensaje:
-            (error as { message?: string })?.message ||
+            (error as unknown as { message?: string })?.message ||
             'La patrulla seleccionada ya no se encuentra disponible. Por favor selecciona otra patrulla.',
         };
       }
@@ -423,8 +424,16 @@ export const misionesService = {
           exito: false,
           codigoError: response.status,
           mensaje:
-            (error as { message?: string })?.message ||
+            (error as unknown as { message?: string })?.message ||
             `Error HTTP ${response.status} al despachar patrulla verificadora.`,
+        };
+      }
+
+      if (!('patrulla' in data.data)) {
+        return {
+          exito: false,
+          codigoError: 500,
+          mensaje: 'La respuesta de despacho no incluyó los datos de la patrulla verificadora.',
         };
       }
 

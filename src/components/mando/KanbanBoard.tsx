@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
-import { useSearchParams } from 'next/navigation';
+import { useSearchParams, usePathname } from 'next/navigation';
 import {
   useIncidentesKanban,
 } from '@/hooks/useIncidentesKanban';
@@ -11,7 +11,33 @@ import { useRecuperacionSocket } from '@/hooks/useRecuperacionSocket';
 import { useToast } from '@/components/ui/Toast';
 import type { EstadoIncidente, IncidenteResumen } from '@/services/incidentesService';
 import type { EventoPrevencionDTO } from '@/types/evento-prevencion';
-import type { EventoRecuperacionResponse } from '@/types/recuperacion';
+import type {
+  EventoRecuperacionResponse,
+  DetalleEventoRecuperacionResponse,
+  RecursoAsignadoItem,
+} from '@/types/recuperacion';
+import {
+  MisionRechazadaPayload,
+  MisionActualizadaPayload,
+  CuadrillaActualizadaPayload,
+  RecursoActualizadoPayload,
+  IncidenteActualizadoPayload,
+  IncidenteCreadoPayload,
+} from '@/hooks/useEncargadoKanbanSocket';
+import {
+  esJustificacionSinCambios,
+  esReporteCierreCuadrilla,
+  esReporteVerificacionCierre,
+  formatearCantidadMaterial,
+  formatearDictamenTerreno,
+  formatearEstadoTerreno,
+  formatearHorasHombre,
+  formatearPrioridad,
+  formatearCompromisoVivienda,
+  formatearEstado,
+  fueTipologiaModificada,
+  normalizarMaterialesConsumidos,
+} from '@/lib/utils/estadoUtils';
 import { KanbanHeader } from './KanbanHeader';
 import { KanbanFiltros } from './KanbanFiltros';
 import { KanbanColumn } from './KanbanColumn';
@@ -26,19 +52,29 @@ import { ModalCrearEventoPrevencion } from './ModalCrearEventoPrevencion';
 import { ModalCrearEventoRecuperacion } from './ModalCrearEventoRecuperacion';
 import { MapaOperativoMando } from './MapaOperativoMando';
 import { KanbanViewSwitcher, type VistaCentroIncidentes } from './KanbanViewSwitcher';
+import EventosPrevencionView from './prevencion/EventosPrevencionView';
 import { OperativosRecuperacionView } from './recuperacion/OperativosRecuperacionView';
 import CuadrillaDetalleDrawer from '@/components/admin/cuadrillas/CuadrillaDetalleDrawer';
 import { cuadrillasService } from '@/services/cuadrillasService';
+import { patrullasService } from '@/services/patrullasService';
+import { listarEventosRecuperacion } from '@/services/recuperacionService';
 import type { CuadrillaItem } from '@/types/cuadrilla';
-import { Zap } from 'lucide-react';
+import type { PatrullaVerificadoraDTO } from '@/types/patrullas';
 import { usePuedeAsignarMision } from '@/hooks/usePuedeAsignarMision';
+import { usePuedeCrearEventoAtp } from '@/hooks/usePuedeCrearEventoAtp';
+import {
+  usePuedeVerKanban,
+  usePuedeLeerRecuperacion,
+  usePuedeLeerPrevencion,
+  usePuedeLeerTelemetria,
+} from '@/hooks/usePermisosMando';
 import { extraerEstadoInicialNotificacion } from '@/lib/socket/trazabilidadConfig';
 import { setTrazabilidadEstado } from '@/lib/socket/trazabilidadStore';
 import InlineNotice from '@/components/ui/InlineNotice';
 import styles from '@/styles/mando.module.css';
 
 const TITULOS_COLUMNAS = {
-  REPORTADO: 'Pendiente / Reportado',
+  REPORTADO: 'Reportado',
   VERIFICANDO: 'En Verificación',
   EN_ATENCION: 'En Atención',
   RESUELTO: 'Resuelto',
@@ -46,25 +82,144 @@ const TITULOS_COLUMNAS = {
 } as const;
 
 export const KanbanBoard: React.FC = () => {
-  const { showInfo } = useToast();
+  const { showInfo, showWarning, showSuccess } = useToast();
   const searchParams = useSearchParams();
-  const vistaInicial = searchParams.get('vista');
-  const [vistaActiva, setVistaActiva] = useState<VistaCentroIncidentes>(
-    vistaInicial === 'recuperacion' || vistaInicial === 'mapa' ? vistaInicial : 'kanban'
+  const pathname = usePathname();
+  const vistaParam = searchParams?.get('vista');
+  const tabParam = searchParams?.get('tab');
+  const tabInicial: VistaCentroIncidentes =
+    tabParam === 'prevencion' || vistaParam === 'prevencion'
+      ? 'prevencion'
+      : vistaParam === 'recuperacion' || tabParam === 'recuperacion'
+      ? 'recuperacion'
+      : vistaParam === 'mapa'
+      ? 'mapa'
+      : 'kanban';
+  const [vistaActiva, setVistaActiva] = useState<VistaCentroIncidentes>(tabInicial);
+  const [refreshKeyPrevencion, setRefreshKeyPrevencion] = useState<number>(0);
+
+  const cambiarVistaActiva = useCallback(
+    (nuevaVista: VistaCentroIncidentes) => {
+      const saliendoDePrevencion = vistaActiva === 'prevencion';
+      setVistaActiva(nuevaVista);
+      if (typeof window === 'undefined') return;
+
+      const params = new URLSearchParams(window.location.search);
+
+      if (nuevaVista === 'prevencion') {
+        params.set('tab', 'prevencion');
+        params.delete('vista');
+      } else {
+        params.delete('tab');
+        if (nuevaVista === 'kanban') {
+          params.delete('vista');
+        } else {
+          params.set('vista', nuevaVista);
+        }
+      }
+
+      if (nuevaVista !== 'recuperacion' || saliendoDePrevencion) {
+        [
+          'page',
+          'limit',
+          'delegacionId',
+          'estado',
+          'prioridad',
+          'busqueda',
+          'q',
+          'fechaDesde',
+          'fechaHasta',
+          'ordenarPor',
+          'orden',
+        ].forEach((k) => params.delete(k));
+      }
+
+      const qs = params.toString();
+      const nuevaUrl = qs ? `${pathname}?${qs}` : pathname;
+      window.history.replaceState(null, '', nuevaUrl);
+    },
+    [pathname, vistaActiva]
   );
+  const [recuperacionRefreshSignal, setRecuperacionRefreshSignal] = useState(0);
   const [misionesModalAbierto, setMisionesModalAbierto] = useState(false);
   const [patrullasModalAbierto, setPatrullasModalAbierto] = useState(false);
   const [misionSeleccionadaId, setMisionSeleccionadaId] = useState<string | null>(null);
   const [modalPrevencionAbierto, setModalPrevencionAbierto] = useState(false);
   const [modalRecuperacionAbierto, setModalRecuperacionAbierto] = useState(false);
   const [eventosPrevencion, setEventosPrevencion] = useState<EventoPrevencionDTO[]>([]);
-  const [eventosRecuperacion, setEventosRecuperacion] = useState<EventoRecuperacionResponse[]>([]);
+  const [eventosRecuperacion, setEventosRecuperacion] = useState<
+    (EventoRecuperacionResponse | DetalleEventoRecuperacionResponse)[]
+  >([]);
   const [cuadrillaSeleccionadaId, setCuadrillaSeleccionadaId] = useState<string | null>(null);
   const [cuadrillasOperativas, setCuadrillasOperativas] = useState<CuadrillaItem[]>([]);
+  const [patrullasOperativas, setPatrullasOperativas] = useState<PatrullaVerificadoraDTO[]>([]);
   const [incidenteParaAsignar, setIncidenteParaAsignar] = useState<IncidenteResumen | null>(null);
   const puedeAsignar = usePuedeAsignarMision();
+  const puedeCrearEventoAtp = usePuedeCrearEventoAtp();
+  const puedeVerKanban = usePuedeVerKanban();
+  const puedeLeerRecuperacion = usePuedeLeerRecuperacion();
+  const puedeLeerPrevencion = usePuedeLeerPrevencion();
+  const puedeLeerTelemetria = usePuedeLeerTelemetria();
+  const puedeVerMapa = puedeVerKanban || puedeLeerTelemetria;
+
+  useEffect(() => {
+    const puedeVerVista = (vista: VistaCentroIncidentes): boolean => {
+      switch (vista) {
+        case 'kanban':
+          return puedeVerKanban;
+        case 'mapa':
+          return puedeVerMapa;
+        case 'recuperacion':
+          return puedeLeerRecuperacion;
+        case 'prevencion':
+          return puedeLeerPrevencion;
+        default:
+          return false;
+      }
+    };
+
+    if (puedeVerVista(vistaActiva)) return;
+
+    const vistaFallback: VistaCentroIncidentes | null = puedeVerKanban
+      ? 'kanban'
+      : puedeVerMapa
+      ? 'mapa'
+      : puedeLeerRecuperacion
+      ? 'recuperacion'
+      : puedeLeerPrevencion
+      ? 'prevencion'
+      : null;
+
+    if (vistaFallback) {
+      queueMicrotask(() => cambiarVistaActiva(vistaFallback));
+    }
+  }, [
+    puedeVerKanban,
+    puedeVerMapa,
+    puedeLeerRecuperacion,
+    puedeLeerPrevencion,
+    vistaActiva,
+    cambiarVistaActiva,
+  ]);
+
+  const [estadoEnfocado, setEstadoEnfocado] = useState<EstadoIncidente | null>(null);
+  const refrescarKpisRef = React.useRef<((mostrarCargando?: boolean) => void) | null>(null);
+  const recargarRef = React.useRef<(() => void) | null>(null);
+  const setIncidenteSeleccionadoIdRef = React.useRef<((id: string | null) => void) | null>(null);
+
+  const ultimosToastsRechazoRef = React.useRef<Map<string, number>>(new Map());
+  const ultimaCargaCuadrillasRef = React.useRef<number>(0);
+  const ultimaCargaPatrullasRef = React.useRef<number>(0);
+
+  const ultimosToastsReporteRef = React.useRef<Map<string, number>>(new Map());
 
   const cargarCuadrillas = useCallback(() => {
+    const ahora = Date.now();
+    if (ahora - ultimaCargaCuadrillasRef.current < 300) {
+      return () => {};
+    }
+    ultimaCargaCuadrillasRef.current = ahora;
+
     let isMounted = true;
     cuadrillasService
       .obtenerCuadrillas({ pagina: 1, limite: 100 })
@@ -79,9 +234,583 @@ export const KanbanBoard: React.FC = () => {
     };
   }, []);
 
-  useEffect(() => {
-    return cargarCuadrillas();
-  }, [cargarCuadrillas]);
+  const mostrarToastCierreCuadrilla = React.useCallback(
+    (params: {
+      incidenteId: string;
+      codigo?: string | null;
+      prioridad?: IncidenteResumen['prioridad'];
+      reporte?: IncidenteActualizadoPayload['datos']['reporteTerreno'];
+      misionId?: string;
+    }) => {
+      const { incidenteId, codigo, prioridad, reporte, misionId } = params;
+      const repId = reporte?.id || misionId || '1';
+      const ahora = Date.now();
+      const claveDedup = `cierre-cuadrilla:${incidenteId}:${repId}`;
+      const ultimaVez = ultimosToastsReporteRef.current.get(claveDedup);
+      if (ultimaVez && ahora - ultimaVez < 4000) {
+        return;
+      }
+      ultimosToastsReporteRef.current.set(claveDedup, ahora);
+
+      const materiales = normalizarMaterialesConsumidos(reporte?.materialesConsumidos);
+      const resumenMateriales =
+        materiales.length > 0
+          ? materiales
+              .slice(0, 2)
+              .map(
+                (m) =>
+                  `${m.nombre || 'Insumo'} (${formatearCantidadMaterial(m.cantidad, m.unidad)})`
+              )
+              .join(', ') +
+            (materiales.length > 2 ? ` y ${materiales.length - 2} más` : '')
+          : 'Sin consumo de insumos';
+
+      const estadoTerrenoNorm = (reporte?.estadoTerreno || '').trim().toUpperCase();
+      const requiereAlerta =
+        estadoTerrenoNorm === 'CRITICO' ||
+        estadoTerrenoNorm === 'INACCESIBLE' ||
+        estadoTerrenoNorm === 'REQUIERE_SEGUIMIENTO' ||
+        Boolean(reporte?.requiereApoyoAdicional) ||
+        prioridad === 'CRITICA';
+
+      const detallesCuadrilla: Array<{ label: string; value: string }> = [
+        {
+          label: 'Estado final del terreno',
+          value: formatearEstadoTerreno(reporte?.estadoTerreno),
+        },
+      ];
+      if (typeof reporte?.horasHombre === 'number') {
+        detallesCuadrilla.push({
+          label: 'Horas hombre',
+          value: formatearHorasHombre(reporte.horasHombre),
+        });
+      }
+      detallesCuadrilla.push({
+        label: 'Materiales consumidos',
+        value: resumenMateriales,
+      });
+      if (reporte?.requiereApoyoAdicional) {
+        detallesCuadrilla.push({
+          label: 'Apoyo adicional',
+          value: 'Solicitado en terreno',
+        });
+      }
+
+      const toastCuadrillaOptions = {
+        icon: 'cuadrilla' as const,
+        codeBadge: codigo || undefined,
+        priorityBadge: prioridad,
+        dedupKey: claveDedup,
+        details: detallesCuadrilla,
+        action: {
+          label: 'Ver incidente',
+          onClick: () => setIncidenteSeleccionadoIdRef.current?.(incidenteId),
+        },
+      };
+
+      const mensajeCuadrilla = `La cuadrilla completó la misión en ${codigo || 'el incidente'}. La unidad volvió a estado Disponible; el incidente permanece En Atención para evaluación final.`;
+
+      if (requiereAlerta) {
+        showWarning(
+          mensajeCuadrilla,
+          'Cierre de Cuadrilla — Atención Requerida',
+          toastCuadrillaOptions
+        );
+      } else {
+        showSuccess(
+          mensajeCuadrilla,
+          'Informe Final de Cuadrilla Recibido',
+          toastCuadrillaOptions
+        );
+      }
+    },
+    [showWarning, showSuccess]
+  );
+
+  const handleReporteTerrenoRecibido = React.useCallback(
+    (payload: IncidenteActualizadoPayload) => {
+      const rep = payload.datos.reporteTerreno;
+      if (!rep) return;
+
+      const ahora = Date.now();
+      const claveDedup = `${payload.datos.id}-${rep.id || rep.versionReporte || 1}`;
+      const ultimaVez = ultimosToastsReporteRef.current.get(claveDedup);
+      if (ultimaVez && ahora - ultimaVez < 4000) {
+        return;
+      }
+      ultimosToastsReporteRef.current.set(claveDedup, ahora);
+
+      const esCierreCuadrilla = esReporteCierreCuadrilla(rep);
+      if (esCierreCuadrilla) {
+        mostrarToastCierreCuadrilla({
+          incidenteId: payload.datos.id,
+          codigo: payload.datos.codigo,
+          prioridad: payload.datos.prioridad,
+          reporte: rep,
+          misionId: rep.misionId,
+        });
+
+        refrescarKpisRef.current?.(false);
+        cargarCuadrillas();
+        return;
+      }
+
+      const numVersion = Number(rep.versionReporte || 1);
+      const esRect = Boolean(rep.esRectificacion || numVersion > 1);
+      const esCierre =
+        esReporteVerificacionCierre(rep) ||
+        payload.datos.nuevoEstado === 'NO_ABORDABLE' ||
+        Boolean(payload.datos.dictamen);
+      const dictamenCierre =
+        payload.datos.dictamen ??
+        rep.dictamen ??
+        (payload.datos.nuevoEstado === 'NO_ABORDABLE' ? 'NO_ABORDABLE' : 'REQUIERE_CUADRILLA');
+
+      const prioridadTexto = formatearPrioridad(payload.datos.prioridad);
+      const tituloToast = esCierre
+        ? dictamenCierre === 'NO_ABORDABLE'
+          ? 'Incidente Declarado No Abordable'
+          : 'Informe de Verificación y Cierre'
+        : esRect
+          ? `Reporte #${numVersion} (Rectificación en Terreno)`
+          : 'Reporte #1 (Evaluación en Terreno)';
+
+      const detallesToast: Array<{ label: string; value: string }> = [];
+
+      // Afectación registrada
+      const evalData = (rep.evaluacion || {}) as Record<string, unknown>;
+      const familiasRaw = Array.isArray(evalData.familias)
+        ? (evalData.familias as Record<string, unknown>[])
+        : undefined;
+      const familiasCount =
+        familiasRaw && familiasRaw.length > 0
+          ? familiasRaw.length
+          : typeof evalData.familiasAfectadas === 'number'
+            ? evalData.familiasAfectadas
+            : null;
+      const personas = rep.personasAfectadas !== null && rep.personasAfectadas !== undefined
+        ? Number(rep.personasAfectadas)
+        : null;
+      const viviendas = rep.evaluacion?.viviendasAfectadas !== null && rep.evaluacion?.viviendasAfectadas !== undefined
+        ? Number(rep.evaluacion.viviendasAfectadas)
+        : null;
+
+      if (esCierre) {
+        detallesToast.push({
+          label: 'Dictamen',
+          value: formatearDictamenTerreno(dictamenCierre),
+        });
+        const motivoNoAbordable =
+          payload.datos.motivoNoAbordable || rep.motivoNoAbordable;
+        if (dictamenCierre === 'NO_ABORDABLE' && motivoNoAbordable) {
+          detallesToast.push({
+            label: 'Motivo técnico',
+            value: motivoNoAbordable,
+          });
+        }
+        if (rep.estadoTerreno) {
+          detallesToast.push({
+            label: 'Estado del terreno',
+            value: formatearEstado(rep.estadoTerreno),
+          });
+        }
+        if (personas !== null) {
+          detallesToast.push({
+            label: 'Personas afectadas',
+            value: `${personas} persona(s)`,
+          });
+        }
+        const requiereFibeCierre = Boolean(
+          payload.datos.requiereAsistenciaSocial ?? rep.requiereAsistenciaSocial
+        );
+        if (requiereFibeCierre) {
+          detallesToast.push({
+            label: 'Asistencia social',
+            value: 'Requiere levantamiento de Ficha FIBE',
+          });
+        }
+      } else {
+        if (personas !== null || viviendas !== null || familiasCount !== null) {
+          const partesAfectacion: string[] = [];
+          if (familiasCount !== null) {
+            partesAfectacion.push(`${familiasCount} ${familiasCount === 1 ? 'familia' : 'familias'}`);
+          }
+          if (personas !== null) {
+            partesAfectacion.push(`${personas} persona(s)`);
+          }
+          if (viviendas !== null) {
+            const compromisoTexto = rep.evaluacion?.nivelCompromisoVivienda
+              ? ` (${formatearCompromisoVivienda(String(rep.evaluacion.nivelCompromisoVivienda))})`
+              : '';
+            partesAfectacion.push(`${viviendas} vivienda(s)${compromisoTexto}`);
+          }
+          detallesToast.push({
+            label: 'Afectación',
+            value: partesAfectacion.join(' | '),
+          });
+        }
+
+        // Prioridad evaluada / sugerida
+        if (
+          payload.datos.prioridadSugerida &&
+          payload.datos.prioridadSugerida !== payload.datos.prioridad
+        ) {
+          detallesToast.push({
+            label: 'Ajuste de prioridad',
+            value: `Asignada: ${prioridadTexto} (Sugerida por sistema: ${formatearPrioridad(payload.datos.prioridadSugerida)})`,
+          });
+        }
+
+        // Acciones realizadas (sin duplicar el string generado de personas/viviendas)
+        if (rep.accionesRealizadas && rep.accionesRealizadas.trim()) {
+          detallesToast.push({
+            label: 'Acciones realizadas',
+            value: rep.accionesRealizadas.trim(),
+          });
+        } else if (payload.datos.justificacion && payload.datos.justificacion.trim()) {
+          detallesToast.push({
+            label: 'Observación en terreno',
+            value: payload.datos.justificacion.trim(),
+          });
+        }
+      }
+
+      const mensajeBase = esCierre
+        ? dictamenCierre === 'NO_ABORDABLE'
+          ? `La patrulla cerró el incidente ${payload.datos.codigo || ''} declarándolo No Abordable.`
+          : `La patrulla finalizó la verificación en ${payload.datos.codigo || ''}. Listo para despacho de cuadrilla.`
+        : `Se registró una ${
+            esRect ? 'rectificación' : 'evaluación inicial'
+          } para el incidente ${payload.datos.codigo || ''}.`;
+
+      const toastOptions = {
+        icon: 'reporte' as const,
+        codeBadge: payload.datos.codigo,
+        priorityBadge: payload.datos.prioridad,
+        dedupKey: `reporte-terreno:${payload.datos.id}:${rep.id || numVersion}`,
+        details: detallesToast,
+        action: {
+          label: 'Ver incidente',
+          onClick: () => setIncidenteSeleccionadoIdRef.current?.(payload.datos.id),
+        },
+      };
+
+      if (dictamenCierre === 'NO_ABORDABLE' || payload.datos.prioridad === 'CRITICA') {
+        showWarning(mensajeBase, tituloToast, toastOptions);
+      } else {
+        showInfo(mensajeBase, tituloToast, toastOptions);
+      }
+
+      refrescarKpisRef.current?.(false);
+    },
+    [cargarCuadrillas, mostrarToastCierreCuadrilla, showInfo, showWarning]
+  );
+
+  const ultimosToastsIncidenteRef = React.useRef<Map<string, number>>(new Map());
+
+  const esToastIncidenteDuplicado = React.useCallback((clave: string, ventanaMs = 4000): boolean => {
+    const ahora = Date.now();
+    const ultimaVez = ultimosToastsIncidenteRef.current.get(clave);
+    if (ultimaVez && ahora - ultimaVez < ventanaMs) {
+      return true;
+    }
+    ultimosToastsIncidenteRef.current.set(clave, ahora);
+    return false;
+  }, []);
+
+  const handleIncidenteCreadoSocket = React.useCallback(
+    (payload: IncidenteCreadoPayload) => {
+      const { datos } = payload;
+      if (!datos) return;
+      if (esToastIncidenteDuplicado(`creado:${datos.id}`)) return;
+
+      showInfo(
+        `Nuevo incidente ${datos.codigo} ingresado en ${datos.direccion || 'sector sin dirección'}.`,
+        'Nuevo Incidente Reportado',
+        {
+          icon: 'incidente',
+          codeBadge: datos.codigo,
+          priorityBadge: datos.prioridad,
+          dedupKey: `incidente-creado:${datos.id}`,
+          details: [
+            { label: 'Tipología', value: datos.tipoAfectacion || 'No clasificada' },
+            ...(datos.direccion ? [{ label: 'Ubicación', value: datos.direccion }] : []),
+          ],
+          action: {
+            label: 'Ver incidente',
+            onClick: () => setIncidenteSeleccionadoIdRef.current?.(datos.id),
+          },
+        }
+      );
+
+      refrescarKpisRef.current?.(false);
+    },
+    [showInfo, esToastIncidenteDuplicado]
+  );
+
+  const handleIncidenteActualizadoSocket = React.useCallback(
+    (payload: IncidenteActualizadoPayload) => {
+      const { datos } = payload;
+      if (!datos) return;
+
+      if (payload.esSintetico) {
+        refrescarKpisRef.current?.(false);
+        return;
+      }
+
+      const claveDedup = `act:${datos.id}:${datos.nuevoEstado}:${datos.tipoAfectacion || ''}:${datos.dictamen || ''}`;
+      if (esToastIncidenteDuplicado(claveDedup)) return;
+
+      const esNoAbordable =
+        datos.nuevoEstado === 'NO_ABORDABLE' || datos.dictamen === 'NO_ABORDABLE';
+      const esEventoTipologia = Boolean(datos.tipoAfectacion && datos.justificacion);
+
+      if (esNoAbordable) {
+        showWarning(
+          `El incidente ${datos.codigo || ''} fue declarado No Abordable en terreno.`,
+          'Incidente Declarado No Abordable',
+          {
+            icon: 'reporte',
+            codeBadge: datos.codigo,
+            priorityBadge: datos.prioridad,
+            dedupKey: claveDedup,
+            details: [
+              { label: 'Dictamen', value: 'No Abordable' },
+              ...(datos.motivoNoAbordable
+                ? [{ label: 'Motivo técnico', value: datos.motivoNoAbordable }]
+                : []),
+            ],
+            action: {
+              label: 'Ver incidente',
+              onClick: () => setIncidenteSeleccionadoIdRef.current?.(datos.id),
+            },
+          }
+        );
+      } else if (esEventoTipologia) {
+        const sinCambiosTipologia = datos.tipoAnterior
+          ? !fueTipologiaModificada(datos.tipoAnterior, datos.tipoAfectacion)
+          : esJustificacionSinCambios(datos.justificacion);
+
+        showInfo(
+          sinCambiosTipologia
+            ? `La patrulla ratificó la tipología ${datos.tipoAfectacion} sin modificaciones.`
+            : `Tipología reclasificada a ${datos.tipoAfectacion}.`,
+          sinCambiosTipologia ? 'Tipología Confirmada en Terreno' : 'Reclasificación en Terreno',
+          {
+            icon: sinCambiosTipologia ? 'patrulla' : 'reclasificacion',
+            codeBadge: datos.codigo,
+            priorityBadge: datos.prioridad,
+            dedupKey: claveDedup,
+            details: [
+              {
+                label: sinCambiosTipologia ? 'Tipología constatada' : 'Nueva tipología',
+                value: datos.tipoAfectacion || 'No especificada',
+              },
+              ...(datos.justificacion ? [{ label: 'Justificación', value: datos.justificacion }] : []),
+            ],
+            action: {
+              label: 'Ver incidente',
+              onClick: () => setIncidenteSeleccionadoIdRef.current?.(datos.id),
+            },
+          }
+        );
+      } else {
+        showInfo(
+          `Incidente ${datos.codigo || ''} actualizado a estado ${formatearEstado(datos.nuevoEstado)}.`,
+          'Actualización de Incidente',
+          {
+            icon: 'incidente',
+            codeBadge: datos.codigo,
+            priorityBadge: datos.prioridad,
+            dedupKey: claveDedup,
+            action: {
+              label: 'Ver incidente',
+              onClick: () => setIncidenteSeleccionadoIdRef.current?.(datos.id),
+            },
+          }
+        );
+      }
+
+      refrescarKpisRef.current?.(false);
+    },
+    [showInfo, showWarning, esToastIncidenteDuplicado]
+  );
+
+  const cargarPatrullas = useCallback((usuarioId?: string) => {
+    const ahora = Date.now();
+    if (ahora - ultimaCargaPatrullasRef.current < 300) {
+      return () => {};
+    }
+    ultimaCargaPatrullasRef.current = ahora;
+
+    let isMounted = true;
+    patrullasService
+      .listar({ page: 1, limit: 100 }, usuarioId)
+      .then((res) => {
+        if (isMounted && res.exito && Array.isArray(res.data)) {
+          setPatrullasOperativas(res.data);
+        }
+      })
+      .catch(() => { });
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  const cargarEventosRecuperacion = useCallback(() => {
+    let isMounted = true;
+    listarEventosRecuperacion({ limite: 100 })
+      .then((res) => {
+        if (isMounted && res.data) {
+          setEventosRecuperacion(res.data);
+        }
+      })
+      .catch(() => { });
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  const handleMisionRechazadaSocket = React.useCallback(
+    (payload: MisionRechazadaPayload) => {
+      const claveDedup = payload.misionId || payload.codigo;
+      const ahora = Date.now();
+      if (claveDedup) {
+        const ultimaVez = ultimosToastsRechazoRef.current.get(claveDedup);
+        if (ultimaVez && ahora - ultimaVez < 5000) {
+          return;
+        }
+        ultimosToastsRechazoRef.current.set(claveDedup, ahora);
+      }
+
+      const esCuadrilla =
+        payload.tipoMision === 'ATENCION_CUADRILLA' ||
+        Boolean(payload.cuadrillaId || payload.cuadrillaNombre);
+
+      const unidadTexto = esCuadrilla
+        ? payload.cuadrillaNombre
+          ? `La cuadrilla ${payload.cuadrillaNombre}`
+          : 'La cuadrilla operativa'
+        : payload.patrullaNombre
+          ? `La patrulla ${payload.patrullaNombre}`
+          : 'La patrulla verificadora';
+
+      const motivoTexto =
+        payload.motivo || payload.justificacionRechazo || 'Sin justificación especificada';
+
+      showWarning(
+        esCuadrilla
+          ? `${unidadTexto} rechazó la misión asignada. La unidad volvió a estado Disponible y la emergencia quedó lista para reasignación.`
+          : `${unidadTexto} rechazó la misión asignada. El incidente retorna a estado Reportado para su reasignación táctica.`,
+        esCuadrilla ? 'Misión Rechazada por Cuadrilla' : 'Misión Rechazada por Patrulla',
+        {
+          icon: 'rechazo',
+          codeBadge: payload.incidenteCodigo || payload.codigo,
+          dedupKey: `mision-rechazada:${payload.misionId || payload.codigo}`,
+          details: [
+            {
+              label: esCuadrilla ? 'Cuadrilla' : 'Patrulla',
+              value:
+                (esCuadrilla ? payload.cuadrillaNombre : payload.patrullaNombre) ||
+                unidadTexto,
+            },
+            { label: 'Misión', value: payload.codigo },
+            { label: 'Motivo de rechazo', value: motivoTexto },
+            ...(payload.incidenteCodigo
+              ? [{ label: 'Incidente', value: payload.incidenteCodigo }]
+              : []),
+          ],
+          ...(payload.incidenteId
+            ? {
+                action: {
+                  label: 'Ver incidente',
+                  onClick: () => setIncidenteSeleccionadoIdRef.current?.(payload.incidenteId!),
+                },
+              }
+            : {}),
+        }
+      );
+
+      refrescarKpisRef.current?.(false);
+      if (esCuadrilla) {
+        cargarCuadrillas();
+      }
+    },
+    [showWarning, cargarCuadrillas]
+  );
+
+  const handleCuadrillaActualizadaSocket = React.useCallback(
+    (payload: CuadrillaActualizadaPayload) => {
+      const esDisponible = payload.estado.toUpperCase() === 'DISPONIBLE';
+      setCuadrillasOperativas((prev) => {
+        const existe = prev.some((c) => c.id === payload.id);
+        if (!existe) return prev;
+        return prev.map((c) =>
+          c.id === payload.id
+            ? {
+                ...c,
+                estado: payload.estado as CuadrillaItem['estado'],
+                nombre: payload.nombre || c.nombre,
+                misionActiva: esDisponible ? undefined : c.misionActiva,
+              }
+            : c
+        );
+      });
+      if (esDisponible) {
+        cargarCuadrillas();
+      }
+    },
+    [cargarCuadrillas]
+  );
+
+  const handleMisionActualizadaSocket = React.useCallback(
+    (payload: MisionActualizadaPayload) => {
+      if (payload.estado.toUpperCase() === 'COMPLETADA') {
+        if (
+          payload.tipoMision === 'ATENCION_CUADRILLA' &&
+          payload.incidenteId &&
+          payload.reporteTerreno
+        ) {
+          mostrarToastCierreCuadrilla({
+            incidenteId: payload.incidenteId,
+            codigo: payload.incidenteCodigo,
+            reporte: payload.reporteTerreno,
+            misionId: payload.misionId || payload.id,
+          });
+        }
+        refrescarKpisRef.current?.(false);
+        cargarCuadrillas();
+      }
+    },
+    [cargarCuadrillas, mostrarToastCierreCuadrilla]
+  );
+
+  const handleRecursoActualizadoSocket = React.useCallback(
+    (payload: RecursoActualizadoPayload) => {
+      const estadoNorm = (payload.estado || '').toUpperCase();
+      if (estadoNorm === 'BAJO_STOCK' || estadoNorm === 'NO_DISPONIBLE') {
+        const nombreRecurso = payload.nombre || 'Recurso del inventario';
+        const detalleStock =
+          typeof payload.cantidadDisponible === 'number'
+            ? `${payload.cantidadDisponible} disponible(s)`
+            : `Estado: ${formatearEstado(estadoNorm)}`;
+
+        showWarning(
+          `El recurso "${nombreRecurso}" pasó a estado ${formatearEstado(estadoNorm)} tras consumo reportado en terreno.`,
+          estadoNorm === 'BAJO_STOCK' ? 'Alerta de Bajo Stock' : 'Recurso Sin Disponibilidad',
+          {
+            icon: 'inventario',
+            dedupKey: `recurso-alerta:${payload.id}:${estadoNorm}`,
+            details: [
+              { label: 'Recurso', value: nombreRecurso },
+              { label: 'Disponibilidad', value: detalleStock },
+            ],
+          }
+        );
+      }
+    },
+    [showWarning]
+  );
 
   const {
     userId,
@@ -99,16 +828,56 @@ export const KanbanBoard: React.FC = () => {
     cargarMas,
     recargar,
     moverIncidenteAEstado,
+    marcarIncidenteMisionDespachada,
     conectado,
     ultimoEvento,
     totalIncidentesVisibles,
     incidenteSeleccionadoId,
     setIncidenteSeleccionadoId,
     trazabilidadPorIncidente,
-  } = useIncidentesKanban();
+  } = useIncidentesKanban({
+    enabled: puedeVerKanban,
+    onMisionRechazada: handleMisionRechazadaSocket,
+    onMisionActualizada: handleMisionActualizadaSocket,
+    onCuadrillaActualizada: handleCuadrillaActualizadaSocket,
+    onRecursoActualizado: handleRecursoActualizadoSocket,
+    onReporteTerrenoRecibido: handleReporteTerrenoRecibido,
+    onIncidenteCreadoSocket: handleIncidenteCreadoSocket,
+    onIncidenteActualizadoSocket: handleIncidenteActualizadoSocket,
+    onEventoAtpVinculado: () => {
+      recargarRef.current?.();
+      refrescarKpisRef.current?.(false);
+    },
+  });
 
+  useEffect(() => {
+    recargarRef.current = recargar;
+  }, [recargar]);
 
-  const [estadoEnfocado, setEstadoEnfocado] = useState<EstadoIncidente | null>(null);
+  useEffect(() => {
+    setIncidenteSeleccionadoIdRef.current = setIncidenteSeleccionadoId;
+  }, [setIncidenteSeleccionadoId]);
+
+  useEffect(() => {
+    if (!puedeVerMapa) return;
+    const cancelCuadrillas = cargarCuadrillas();
+    const cancelPatrullas = cargarPatrullas(userId);
+    const cancelRecuperacion =
+      puedeVerKanban || puedeLeerRecuperacion ? cargarEventosRecuperacion() : undefined;
+    return () => {
+      cancelCuadrillas?.();
+      cancelPatrullas?.();
+      cancelRecuperacion?.();
+    };
+  }, [
+    puedeVerMapa,
+    puedeVerKanban,
+    puedeLeerRecuperacion,
+    userId,
+    cargarCuadrillas,
+    cargarPatrullas,
+    cargarEventosRecuperacion,
+  ]);
 
   // CA-5 (BUG-H22-WEB-03): Abrir incidente automáticamente si se accede con ?incidenteId=...
   const incidenteIdParam = searchParams?.get('incidenteId');
@@ -121,7 +890,7 @@ export const KanbanBoard: React.FC = () => {
   // Actualizar cuadrillas operativas ante eventos socket en tiempo real (BUG-H22-WEB-04)
   useEffect(() => {
     if (ultimoEvento) {
-      cargarCuadrillas();
+      return cargarCuadrillas();
     }
   }, [ultimoEvento, cargarCuadrillas]);
 
@@ -133,7 +902,11 @@ export const KanbanBoard: React.FC = () => {
     delegaciones,
     refrescarKpis,
     conectado: conectadoKpis,
-  } = useIncidentesKpis({ userId });
+  } = useIncidentesKpis({ userId, enabled: puedeVerKanban });
+
+  useEffect(() => {
+    refrescarKpisRef.current = refrescarKpis;
+  }, [refrescarKpis]);
 
   // Hook de tiempo real para eventos de prevención (HU-30)
   usePrevencionSocket({
@@ -144,8 +917,16 @@ export const KanbanBoard: React.FC = () => {
         return [nuevoEvento, ...prev];
       });
       showInfo(
-        `Nuevo evento de prevención en ${nuevoEvento.sector || 'sector'}: ${nuevoEvento.codigo}`,
-        'Operación Preventiva en Vivo'
+        `Nuevo operativo preventivo registrado en ${nuevoEvento.sector || 'sector asignado'}.`,
+        'Operación Preventiva en Vivo',
+        {
+          icon: 'operativo',
+          codeBadge: nuevoEvento.codigo,
+          details: [
+            { label: 'Sector', value: nuevoEvento.sector || 'No especificado' },
+            ...(nuevoEvento.puntoCritico?.nombre ? [{ label: 'Punto crítico', value: nuevoEvento.puntoCritico.nombre }] : []),
+          ],
+        }
       );
     },
   });
@@ -167,7 +948,7 @@ export const KanbanBoard: React.FC = () => {
     return true;
   }, []);
 
-  // Hook de tiempo real para eventos de recuperación (HU-29, HU-74, HU-75)
+  // Hook de tiempo real para eventos de recuperación (HU-29, HU-32, HU-74, HU-75)
   useRecuperacionSocket({
     onRecuperacionCreada: (nuevoEvento) => {
       setEventosRecuperacion((prev) => {
@@ -177,46 +958,83 @@ export const KanbanBoard: React.FC = () => {
       });
       if (debeMostrarToastRecuperacion(`creada:${nuevoEvento.id}`)) {
         showInfo(
-          `Nuevo evento de recuperación en ${nuevoEvento.sector}: ${nuevoEvento.codigo}`,
-          'Operación Territorial en Vivo'
+          `Nuevo operativo de recuperación en ${nuevoEvento.sector}.`,
+          'Operación Territorial en Vivo',
+          {
+            icon: 'operativo',
+            codeBadge: nuevoEvento.codigo,
+            details: [
+              { label: 'Sector', value: nuevoEvento.sector },
+              ...(nuevoEvento.nombre ? [{ label: 'Operativo', value: nuevoEvento.nombre }] : []),
+            ],
+          }
         );
       }
     },
-    onRecuperacionActualizada: (eventoActualizado) => {
+    onRecuperacionActualizada: (payload) => {
+      const obj = payload && typeof payload === 'object' ? (payload as unknown as Record<string, unknown>) : null;
+      const eventoObj =
+        obj && 'evento' in obj && typeof obj.evento === 'object' && obj.evento !== null
+          ? (obj.evento as Record<string, unknown>)
+          : null;
+      const dataObj =
+        obj && 'data' in obj && typeof obj.data === 'object' && obj.data !== null
+          ? (obj.data as Record<string, unknown>)
+          : null;
+      const ev = (eventoObj || dataObj || obj) as (EventoRecuperacionResponse & { accion?: string }) | null;
+      if (!ev?.id) return;
+
+      const accion = ev.accion ?? (obj?.accion as string | undefined);
       const esFinalizado =
-        eventoActualizado.accion === 'CERRADA' ||
-        eventoActualizado.estado === 'COMPLETADA' ||
-        eventoActualizado.estado === 'CANCELADA';
+        accion === 'CERRADA' ||
+        ev.estado === 'COMPLETADA' ||
+        ev.estado === 'CANCELADA';
+
+      const rootMision = obj?.mision ?? (dataObj?.mision as unknown);
+      const rootPatrulla = obj?.patrulla ?? (dataObj?.patrulla as unknown);
+      const rootRecursos = (obj?.recursos ?? dataObj?.recursos ?? obj?.recursosAsignados) as RecursoAsignadoItem[] | undefined;
 
       setEventosRecuperacion((prev) => {
         if (esFinalizado) {
-          return prev.filter((e) => e.id !== eventoActualizado.id);
+          return prev.filter((item) => item.id !== ev.id);
         }
-        const existe = prev.some((e) => e.id === eventoActualizado.id);
+        const existe = prev.some((item) => item.id === ev.id);
         if (!existe) return prev;
-        return prev.map((e) =>
-          e.id === eventoActualizado.id ? { ...e, ...eventoActualizado } : e
-        );
+        return prev.map((item) => {
+          if (item.id !== ev.id) return item;
+          const updated = { ...item, ...ev };
+          if (rootMision !== undefined) {
+            updated.mision = rootMision as EventoRecuperacionResponse['mision'];
+          }
+          if (rootPatrulla !== undefined) {
+            updated.patrulla = rootPatrulla as EventoRecuperacionResponse['patrulla'];
+          }
+          if (rootRecursos !== undefined && Array.isArray(rootRecursos)) {
+            updated.recursos = rootRecursos;
+            updated.recursosAsignados = rootRecursos;
+          }
+          return updated;
+        });
       });
 
-      const claveToast = `act:${eventoActualizado.id}:${eventoActualizado.accion || eventoActualizado.estado}:${eventoActualizado.actualizadoEn || ''}`;
+      const claveToast = `act:${ev.id}:${accion || ev.estado}:${ev.actualizadoEn || ''}`;
       if (!debeMostrarToastRecuperacion(claveToast)) {
         return;
       }
 
       if (esFinalizado) {
         showInfo(
-          `Operativo de recuperación ${eventoActualizado.codigo} concluido en ${eventoActualizado.sector}.`,
+          `Operativo de recuperación ${ev.codigo} concluido en ${ev.sector}.`,
           'Operativo Concluido'
         );
-      } else if (eventoActualizado.accion === 'REPORTE_TERRENO') {
+      } else if (accion === 'REPORTE_TERRENO') {
         showInfo(
-          `La patrulla reportó el cierre en terreno para ${eventoActualizado.codigo} (${eventoActualizado.sector}). Listo para confirmar en Centro de Mando.`,
+          `La patrulla reportó el cierre en terreno para ${ev.codigo} (${ev.sector}). Listo para confirmar en Centro de Mando.`,
           'Cierre Reportado desde Terreno'
         );
-      } else if (eventoActualizado.accion === 'EN_EJECUCION') {
+      } else if (accion === 'EN_EJECUCION') {
         showInfo(
-          `El operativo ${eventoActualizado.codigo} (${eventoActualizado.sector}) pasó a En Ejecución.`,
+          `El operativo ${ev.codigo} (${ev.sector}) pasó a En Ejecución.`,
           'Operativo en Ejecución'
         );
       }
@@ -275,6 +1093,9 @@ export const KanbanBoard: React.FC = () => {
     refrescarKpis(true);
     recargar();
     cargarCuadrillas();
+    cargarPatrullas(userId);
+    cargarEventosRecuperacion();
+    setRefreshKeyPrevencion((k) => k + 1);
   };
 
   const contadoresPorEstado = useMemo(() => {
@@ -298,63 +1119,56 @@ export const KanbanBoard: React.FC = () => {
         onAbrirPatrullas={() => setPatrullasModalAbierto(true)}
         onOpenCrearPrevencion={() => setModalPrevencionAbierto(true)}
         onOpenCrearRecuperacion={() => setModalRecuperacionAbierto(true)}
+        puedeCrearEventoAtp={puedeCrearEventoAtp}
       />
 
-      {esForbidden ? (
+      {esForbidden &&
+      vistaActiva === 'kanban' &&
+      !puedeLeerRecuperacion &&
+      !puedeVerMapa &&
+      !puedeLeerPrevencion ? (
         <AccesoDenegado />
       ) : (
         <>
-          {vistaActiva !== 'recuperacion' && (
-            <>
-              <IncidentesKpiCards
-                kpis={kpis}
-                cargando={cargandoKpis}
-                delegacionId={delegacionId}
-                onDelegacionChange={handleDelegacionChange}
-                delegaciones={delegaciones}
-                onRefrescar={handleRefrescoCompleto}
-                estadoSeleccionado={estadoEnfocado}
-                onSelectEstado={handleSelectEstado}
-                conectado={conectadoKpis || conectado}
-              />
+          {vistaActiva !== 'recuperacion' &&
+            vistaActiva !== 'prevencion' &&
+            !esForbidden &&
+            puedeVerKanban && (
+              <>
+                <IncidentesKpiCards
+                  kpis={kpis}
+                  cargando={cargandoKpis}
+                  delegacionId={delegacionId}
+                  onDelegacionChange={handleDelegacionChange}
+                  delegaciones={delegaciones}
+                  onRefrescar={handleRefrescoCompleto}
+                  estadoSeleccionado={estadoEnfocado}
+                  onSelectEstado={handleSelectEstado}
+                  conectado={conectadoKpis || conectado}
+                />
 
-              <KanbanFiltros
-                filtros={filtros}
-                onFiltrosChange={setFiltros}
-                onLimpiarFiltros={limpiarFiltros}
-                onRecargar={handleRefrescoCompleto}
-                contadoresPorEstado={contadoresPorEstado}
-                cargando={cargando}
-              />
-            </>
-          )}
-
-          {ultimoEvento && (
-            <div
-              style={{
-                backgroundColor: 'var(--color-info-bg, #E0F2F1)',
-                color: 'var(--color-primary-teal, #1B6F7D)',
-                padding: '0.5rem 1rem',
-                fontSize: '0.8rem',
-                fontWeight: 600,
-                borderBottom: '1px solid var(--border-color-neutral, #DFE3E8)',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.4rem',
-              }}
-            >
-              <Zap size={14} color="var(--color-primary-teal, #1B6F7D)" />
-              <span>Actualización en vivo: {ultimoEvento}</span>
-            </div>
-          )}
+                <KanbanFiltros
+                  filtros={filtros}
+                  onFiltrosChange={setFiltros}
+                  onLimpiarFiltros={limpiarFiltros}
+                  onRecargar={handleRefrescoCompleto}
+                  contadoresPorEstado={contadoresPorEstado}
+                  cargando={cargando}
+                />
+              </>
+            )}
 
           {/* Selector de visualización entre filtros y tablero */}
           <KanbanViewSwitcher
             vistaActiva={vistaActiva}
-            onCambiarVista={setVistaActiva}
+            onCambiarVista={cambiarVistaActiva}
+            mostrarKanban={puedeVerKanban}
+            mostrarMapa={puedeVerMapa}
+            mostrarPrevencion={puedeLeerPrevencion}
+            mostrarRecuperacion={puedeVerKanban || puedeLeerRecuperacion}
           />
 
-          {error && !esForbidden && (
+          {error && !esForbidden && vistaActiva !== 'recuperacion' && vistaActiva !== 'prevencion' && (
             <div style={{ marginBottom: 'var(--space-3)' }}>
               <InlineNotice variant="error">
                 {error}
@@ -362,7 +1176,54 @@ export const KanbanBoard: React.FC = () => {
             </div>
           )}
 
-          {vistaActiva === 'kanban' ? (
+          {vistaActiva === 'recuperacion' ? (
+            <main style={{ marginTop: 'var(--space-4, 16px)' }}>
+              <OperativosRecuperacionView
+                delegaciones={delegaciones}
+                refreshSignal={recuperacionRefreshSignal}
+                onCrearRecuperacion={
+                  puedeCrearEventoAtp ? () => setModalRecuperacionAbierto(true) : undefined
+                }
+              />
+            </main>
+          ) : vistaActiva === 'prevencion' ? (
+            puedeLeerPrevencion ? (
+              <main style={{ marginTop: 'var(--space-4, 16px)' }}>
+                <EventosPrevencionView
+                  onAbrirCrearPrevencion={() => setModalPrevencionAbierto(true)}
+                  refreshKey={refreshKeyPrevencion}
+                />
+              </main>
+            ) : (
+              <AccesoDenegado />
+            )
+          ) : vistaActiva === 'mapa' ? (
+            puedeVerMapa ? (
+              <main style={{ marginTop: 'var(--space-4, 16px)' }}>
+                <MapaOperativoMando
+                  incidentes={todosLosIncidentes}
+                  eventosPrevencion={eventosPrevencion}
+                  eventosRecuperacion={eventosRecuperacion}
+                  cuadrillas={cuadrillasOperativas}
+                  patrullas={patrullasOperativas}
+                  onSelectIncidente={
+                    puedeVerKanban ? (incId) => setIncidenteSeleccionadoId(incId) : undefined
+                  }
+                  onSelectCuadrilla={(cuadrillaId) => setCuadrillaSeleccionadaId(cuadrillaId)}
+                  onCrearPrevencion={
+                    puedeVerKanban ? () => setModalPrevencionAbierto(true) : undefined
+                  }
+                  onCrearRecuperacion={
+                    puedeVerKanban ? () => setModalRecuperacionAbierto(true) : undefined
+                  }
+                />
+              </main>
+            ) : (
+              <AccesoDenegado />
+            )
+          ) : esForbidden || !puedeVerKanban ? (
+            <AccesoDenegado />
+          ) : (
             <main className={styles.kanbanArea}>
               <div className={styles.kanbanBoard}>
                 {estadosVisibles.map((estado) => (
@@ -384,36 +1245,27 @@ export const KanbanBoard: React.FC = () => {
                 ))}
               </div>
             </main>
-          ) : vistaActiva === 'mapa' ? (
-            <main style={{ marginTop: 'var(--space-4, 16px)' }}>
-              <MapaOperativoMando
-                incidentes={todosLosIncidentes}
-                eventosPrevencion={eventosPrevencion}
-                eventosRecuperacion={eventosRecuperacion}
-                cuadrillas={cuadrillasOperativas}
-                onSelectIncidente={(incId) => setIncidenteSeleccionadoId(incId)}
-                onSelectCuadrilla={(cuadrillaId) => setCuadrillaSeleccionadaId(cuadrillaId)}
-                onCrearPrevencion={() => setModalPrevencionAbierto(true)}
-                onCrearRecuperacion={() => setModalRecuperacionAbierto(true)}
-              />
-            </main>
-          ) : (
-            <main style={{ marginTop: 'var(--space-4, 16px)' }}>
-              <OperativosRecuperacionView
-                delegaciones={delegaciones}
-                onCrearRecuperacion={() => setModalRecuperacionAbierto(true)}
-              />
-            </main>
           )}
 
           <IncidenteDetalleDrawer
             incidenteId={incidenteSeleccionadoId}
+            incidenteCodigo={
+              todosLosIncidentes.find((i) => i.id === incidenteSeleccionadoId)?.codigo ?? null
+            }
             userId={userId}
             onCerrar={() => setIncidenteSeleccionadoId(null)}
             onSelectCuadrilla={(cuadrillaId) => setCuadrillaSeleccionadaId(cuadrillaId)}
+            onEventoAtpCambiado={() => {
+              recargar();
+              refrescarKpis();
+            }}
             onIncidenteActualizado={(incId, nuevoEstado) => {
               if (incId && nuevoEstado) {
-                moverIncidenteAEstado(incId, nuevoEstado);
+                if (nuevoEstado === 'REPORTADO') {
+                  marcarIncidenteMisionDespachada(incId, true);
+                } else {
+                  moverIncidenteAEstado(incId, nuevoEstado);
+                }
               }
               recargar();
               refrescarKpis();
@@ -430,7 +1282,7 @@ export const KanbanBoard: React.FC = () => {
             onAsignacionExitosa={(data) => {
               const estadoInicial = extraerEstadoInicialNotificacion(data);
               setTrazabilidadEstado(data.mision.id, estadoInicial, data.incidente.id);
-              moverIncidenteAEstado(data.incidente.id, 'VERIFICANDO');
+              marcarIncidenteMisionDespachada(data.incidente.id, true);
               recargar();
               refrescarKpis();
               cargarCuadrillas();
@@ -479,6 +1331,10 @@ export const KanbanBoard: React.FC = () => {
             userId={userId}
             onSuccess={(eventoCreado) => {
               setEventosRecuperacion((prev) => [eventoCreado, ...prev]);
+              setRecuperacionRefreshSignal((prev) => prev + 1);
+              if (vistaActiva !== 'recuperacion') {
+                cambiarVistaActiva('mapa');
+              }
               handleRefrescoCompleto();
             }}
           />

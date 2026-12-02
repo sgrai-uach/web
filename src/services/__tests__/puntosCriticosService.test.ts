@@ -84,9 +84,9 @@ describe('puntosCriticosService', () => {
             prioridad: 'ALTA',
             busqueda: 'Angachilla',
           },
-          header: {
-            'x-user-id': '00000000-0000-4000-8000-000000000001',
-          },
+        },
+        headers: {
+          'x-user-id': '00000000-0000-4000-8000-000000000001',
         },
       })
     );
@@ -154,10 +154,8 @@ describe('puntosCriticosService', () => {
     expect(apiClient.POST).toHaveBeenCalledWith(
       '/api/puntos-criticos',
       expect.objectContaining({
-        params: {
-          header: {
-            'x-user-id': '00000000-0000-4000-8000-000000000001',
-          },
+        headers: {
+          'x-user-id': '00000000-0000-4000-8000-000000000001',
         },
         body: expect.objectContaining(payload),
       })

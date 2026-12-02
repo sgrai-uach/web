@@ -1,9 +1,10 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { OperativosRecuperacionView } from '../OperativosRecuperacionView';
 import * as recuperacionService from '@/services/recuperacionService';
 import * as usePuedeCerrarHook from '@/hooks/usePuedeCerrarRecuperacion';
+import * as usePuedeEditarModule from '@/hooks/usePuedeEditarRecuperacion';
 import type {
   ListarOperativosRecuperacionApiResponse,
   OperativoRecuperacionDetalle,
@@ -21,8 +22,8 @@ vi.mock('@/components/ui/Toast', () => ({
 }));
 
 const mockDelegaciones = [
-  { id: 'del-1', codigo: 'COSTA', nombre: 'Delegación de la Costa' },
-  { id: 'del-2', codigo: 'SUR', nombre: 'Delegación Sur' },
+  { id: '30000000-0000-4000-8000-000000000003', codigo: 'DEL_COSTA', nombre: 'Delegación de la Costa' },
+  { id: '30000000-0000-4000-8000-000000000002', codigo: 'DEL_SUR', nombre: 'Delegación Sur' },
 ];
 
 const mockListado: ListarOperativosRecuperacionApiResponse = {
@@ -40,7 +41,11 @@ const mockListado: ListarOperativosRecuperacionApiResponse = {
       creadoEn: '2026-11-14T15:00:00.000Z',
       actualizadoEn: '2026-11-14T15:30:00.000Z',
       fechaCierre: null,
-      delegacion: { id: 'del-1', codigo: 'COSTA', nombre: 'Delegación de la Costa' },
+      delegacion: {
+        id: '30000000-0000-4000-8000-000000000003',
+        codigo: 'DEL_COSTA',
+        nombre: 'Delegación de la Costa',
+      },
       cantidadInsumosAsignados: 130,
       totalTiposInsumos: 2,
       recursosResumen: [
@@ -78,7 +83,11 @@ const mockDetalle: OperativoRecuperacionDetalle = {
   fechaCierre: null,
   observacionesCierre: null,
   creadoPor: { id: 'u1', nombre: 'Juan Pérez' },
-  delegacion: { id: 'del-1', codigo: 'COSTA', nombre: 'Delegación de la Costa' },
+  delegacion: {
+    id: '30000000-0000-4000-8000-000000000003',
+    codigo: 'DEL_COSTA',
+    nombre: 'Delegación de la Costa',
+  },
   recursos: [
     {
       recursoId: 'r1',
@@ -115,6 +124,7 @@ const mockDetalle: OperativoRecuperacionDetalle = {
 describe('OperativosRecuperacionView (HU-73)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    window.history.replaceState(null, '', '/gestion/centro-incidentes?vista=recuperacion');
   });
 
   it('debe renderizar la tabla con los operativos y abrir el drawer al hacer clic en una fila', async () => {
@@ -162,7 +172,30 @@ describe('OperativosRecuperacionView (HU-73)', () => {
     expect(screen.getByText(/recuperacion:leer/i)).toBeInTheDocument();
   });
 
-  it('debe mostrar EmptyState cuando no hay operativos', async () => {
+  it('debe mostrar estado de error dedicado con botón Reintentar y ocultar EmptyState ante fallo 500', async () => {
+    const spy = vi
+      .spyOn(recuperacionService, 'listarOperativosRecuperacion')
+      .mockRejectedValueOnce(new Error('Error interno 500'))
+      .mockResolvedValueOnce(mockListado);
+
+    render(<OperativosRecuperacionView delegaciones={mockDelegaciones} />);
+
+    expect(await screen.findByText('Error interno 500')).toBeInTheDocument();
+    expect(screen.queryByText(/No se encontraron operativos/i)).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Reintentar/i }));
+
+    expect(await screen.findByText('REC-2026-0001')).toBeInTheDocument();
+    expect(spy).toHaveBeenCalledTimes(2);
+  });
+
+  it('debe mostrar EmptyState con botón Limpiar filtros cuando hay filtros activos', async () => {
+    window.history.replaceState(
+      null,
+      '',
+      '/gestion/centro-incidentes?vista=recuperacion&estado=COMPLETADA'
+    );
+
     vi.spyOn(recuperacionService, 'listarOperativosRecuperacion').mockResolvedValue({
       data: [],
       meta: {
@@ -179,6 +212,102 @@ describe('OperativosRecuperacionView (HU-73)', () => {
 
     expect(
       await screen.findByText(/No se encontraron operativos de recuperación/i)
+    ).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: /Limpiar filtros/i }).length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('HU-74: permite abrir el modal de edición directa desde el botón Editar de la tabla y bloquea si el operativo está cerrado', async () => {
+    vi.spyOn(usePuedeEditarModule, 'usePuedeEditarRecuperacion').mockReturnValue(true);
+    vi.spyOn(recuperacionService, 'listarOperativosRecuperacion').mockResolvedValue(mockListado);
+    vi.spyOn(recuperacionService, 'obtenerDetalleOperativoRecuperacion').mockResolvedValue(
+      mockDetalle
+    );
+
+    render(<OperativosRecuperacionView delegaciones={mockDelegaciones} />);
+    await screen.findByText('REC-2026-0001');
+
+    const btnEditarTabla = screen.getByRole('button', { name: /editar rec-2026-0001/i });
+    expect(btnEditarTabla).toBeEnabled();
+    fireEvent.click(btnEditarTabla);
+
+    expect(
+      await screen.findByText('Editar Planificación del Operativo')
+    ).toBeInTheDocument();
+  });
+
+  it('H60: considera eventoAtpId dentro de hayFiltrosActivos al mostrar filtros y EmptyState', async () => {
+    window.history.replaceState(
+      null,
+      '',
+      '/gestion/centro-incidentes?vista=recuperacion'
+    );
+
+    const eventosAtpService = await import('@/services/eventosAtpService');
+    vi.spyOn(eventosAtpService, 'listarEventosAtp').mockResolvedValue({
+      exito: true,
+      eventos: [
+        {
+          id: '50000000-0000-4000-8000-000000000001',
+          codigo: 'ATP-2026-0001',
+          nombre: 'Sistema Frontal Mayo 2026',
+          descripcion: 'Sistema frontal.',
+          tipoAmenaza: 'METEOROLOGICA',
+          nivelAlerta: 'AMARILLA',
+          fechaInicio: '2026-05-01T10:00:00.000Z',
+          fechaTermino: '2026-05-03T18:00:00.000Z',
+          estado: 'ACTIVO',
+          delegaciones: [],
+          creadoPorId: '00000000-0000-4000-8000-000000000003',
+          creadoEn: '2026-05-01T09:55:00.000Z',
+          actualizadoEn: '2026-05-01T09:55:00.000Z',
+          totalVinculados: 0,
+        },
+      ],
+      mensaje: 'ok',
+    });
+
+    const listarSpy = vi
+      .spyOn(recuperacionService, 'listarOperativosRecuperacion')
+      .mockResolvedValue({
+        data: [],
+        meta: {
+          page: 1,
+          limit: 10,
+          total: 0,
+          totalPages: 0,
+          hasNext: false,
+          hasPrev: false,
+        },
+      });
+
+    render(<OperativosRecuperacionView delegaciones={mockDelegaciones} />);
+
+    expect(
+      await screen.findByText(/No se encontraron operativos de recuperación/i)
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Limpiar filtros/i })).not.toBeInTheDocument();
+
+    const selectAtp = await screen.findByLabelText(/Evento ATP/i);
+    await waitFor(() => expect(selectAtp).not.toBeDisabled());
+
+    fireEvent.change(selectAtp, {
+      target: { value: '50000000-0000-4000-8000-000000000001' },
+    });
+
+    await waitFor(() => {
+      expect(listarSpy).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          eventoAtpId: '50000000-0000-4000-8000-000000000001',
+        })
+      );
+    });
+    expect(
+      screen.getAllByRole('button', { name: /Limpiar filtros/i }).length
+    ).toBeGreaterThanOrEqual(1);
+    expect(
+      within(screen.getByTestId('active-filter-chips')).getByText(
+        /ATP-2026-0001 · Sistema Frontal Mayo 2026/i
+      )
     ).toBeInTheDocument();
   });
 

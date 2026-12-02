@@ -33,6 +33,30 @@ vi.mock('@/services/catalogosService', () => ({
   }),
 }));
 
+vi.mock('@/services/patrullasService', () => ({
+  patrullasService: {
+    listar: vi.fn().mockResolvedValue({
+      exito: true,
+      mensaje: 'OK',
+      data: [
+        {
+          id: 'f1000000-0000-4000-8000-000000000002',
+          nombre: 'Patrulla Rápida Centro-Sur',
+          estado: 'DISPONIBLE',
+          delegacion: { id: '30000000-0000-4000-8000-000000000002', codigo: 'DEL-SUR', nombre: 'Delegación Sur' },
+        },
+        {
+          id: 'f1000000-0000-4000-8000-000000000001',
+          nombre: 'Patrulla Rápida Costa-1',
+          estado: 'EN_VERIFICACION',
+          delegacion: { id: '30000000-0000-4000-8000-000000000003', codigo: 'DEL-COSTA', nombre: 'Delegación Costa' },
+        },
+      ],
+      meta: { total: 2, page: 1, limit: 100, totalPages: 1, hasNext: false, hasPrev: false },
+    }),
+  },
+}));
+
 vi.mock('@/services/recursosService', () => ({
   getRecursos: vi.fn().mockResolvedValue({
     data: [
@@ -175,6 +199,8 @@ describe('ModalCrearEventoRecuperacion (HU-29)', () => {
     await waitFor(() => {
       expect(getRecursos).toHaveBeenCalled();
       expect(getCatalogos).toHaveBeenCalled();
+      expect(patrullasService.listar).toHaveBeenCalled();
+      expect(screen.getByRole('option', { name: /Patrulla Rápida Centro-Sur — DISPONIBLE/i })).toBeInTheDocument();
     });
   });
 
