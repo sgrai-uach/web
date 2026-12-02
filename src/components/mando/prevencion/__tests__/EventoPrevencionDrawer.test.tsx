@@ -1,0 +1,262 @@
+import React from 'react';
+import { describe, it, expect, vi } from 'vitest';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { EventoPrevencionDrawer } from '../EventoPrevencionDrawer';
+import * as eventosAtpService from '@/services/eventosAtpService';
+import * as permisoHook from '@/hooks/usePuedeVincularEventoAtp';
+import type { EventoPrevencionListItemDTO } from '@/types/evento-prevencion';
+import type { ResultadoVinculacion } from '@/types/eventoAtp';
+
+vi.mock('@/components/maps/LocationPickerMap', () => ({
+  default: () => <div data-testid="mock-location-picker-map" />,
+}));
+
+describe('EventoPrevencionDrawer (HU-76)', () => {
+  const mockEventoConPuntoCritico: EventoPrevencionListItemDTO = {
+    id: 'ev-1',
+    codigo: 'PREV-2026-0001',
+    nombre: 'Limpieza de rejillas y alcantarillas',
+    descripcion: 'Instrucción de monitoreo del caudal fluvial.',
+    sector: 'Angachilla',
+    direccionTexto: 'Av. Simpson 1200',
+    prioridad: 'ALTA',
+    estado: 'EN_EJECUCION',
+    latitud: -39.8456,
+    longitud: -73.2389,
+    ubicacionGeoJson: { type: 'Point', coordinates: [-73.2389, -39.8456] },
+    delegacion: { id: 'del-sur', codigo: 'SUR', nombre: 'Delegación Sur' },
+    puntoCritico: {
+      id: 'pc-1',
+      codigo: 'PC-ANG-01',
+      nombre: 'Humedal Angachilla - Rejilla Sur',
+      descripcion: 'Punto crítico de acumulación de hojas y barro.',
+      tipoRiesgo: 'Inundación',
+      prioridad: 'ALTA',
+      latitud: -39.8456,
+      longitud: -73.2389,
+      ubicacionGeoJson: { type: 'Point', coordinates: [-73.2389, -39.8456] },
+    },
+    patrulla: { id: 'pat-1', nombre: 'Patrulla Rápida Sur', estado: 'EN_PREVENCION' },
+    cuadrilla: null,
+    mision: {
+      id: 'mis-1',
+      codigo: 'MIS-2026-0001',
+      titulo: 'Limpieza de sumideros',
+      estado: 'EN_EJECUCION',
+      tipoMision: 'PREVENCION',
+      fechaInicio: '2026-11-19T08:00:00Z',
+      fechaCierre: null,
+    },
+    creadoEn: '2026-11-19T07:00:00Z',
+    actualizadoEn: '2026-11-19T07:30:00Z',
+  };
+
+  const mockEventoSinPuntoCritico: EventoPrevencionListItemDTO = {
+    ...mockEventoConPuntoCritico,
+    id: 'ev-2',
+    codigo: 'PREV-2026-0002',
+    puntoCritico: null,
+    sector: 'Sector Las Ánimas',
+    direccionTexto: 'Calle Sedeñor 450',
+    cuadrilla: { id: 'cua-1', nombre: 'Cuadrilla Norte 1', estado: 'EN_MISION' },
+    patrulla: null,
+  };
+
+  it('no debe renderizar nada cuando isOpen es false o evento es null', () => {
+    const { container } = render(
+      <EventoPrevencionDrawer
+        evento={mockEventoConPuntoCritico}
+        isOpen={false}
+        onClose={vi.fn()}
+      />
+    );
+
+    expect(container.firstChild).toBeNull();
+  });
+
+  it('debe renderizar ficha PostGIS cuando el punto crítico está asociado', () => {
+    render(
+      <EventoPrevencionDrawer
+        evento={mockEventoConPuntoCritico}
+        isOpen={true}
+        onClose={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText('PREV-2026-0001')).toBeInTheDocument();
+    expect(screen.getByText('Humedal Angachilla - Rejilla Sur')).toBeInTheDocument();
+    expect(screen.getByText('Inundación')).toBeInTheDocument();
+    expect(screen.getByText('Patrulla Rápida Sur')).toBeInTheDocument();
+    expect(screen.getByTestId('mock-location-picker-map')).toBeInTheDocument();
+  });
+
+  it('debe renderizar alerta fallback de coordenadas libres cuando puntoCritico es null', () => {
+    render(
+      <EventoPrevencionDrawer
+        evento={mockEventoSinPuntoCritico}
+        isOpen={true}
+        onClose={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText('PREV-2026-0002')).toBeInTheDocument();
+    expect(screen.getByText(/Evento con coordenadas libres/i)).toBeInTheDocument();
+    expect(screen.getByText('Sector Las Ánimas')).toBeInTheDocument();
+    expect(screen.getByText('Calle Sedeñor 450')).toBeInTheDocument();
+    expect(screen.getByText('Cuadrilla Norte 1')).toBeInTheDocument();
+  });
+
+  it('debe disparar onClose al presionar el botón de cierre [✕]', () => {
+    const onClose = vi.fn();
+    render(
+      <EventoPrevencionDrawer
+        evento={mockEventoConPuntoCritico}
+        isOpen={true}
+        onClose={onClose}
+      />
+    );
+
+    const btnCerrar = screen.getByRole('button', { name: /Cerrar panel lateral/i });
+    fireEvent.click(btnCerrar);
+
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it('debe disparar onClose al presionar la tecla Escape', () => {
+    const onClose = vi.fn();
+    render(
+      <EventoPrevencionDrawer
+        evento={mockEventoConPuntoCritico}
+        isOpen={true}
+        onClose={onClose}
+      />
+    );
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it('debe renderizar recursos logisticos asignados si estan presentes en el evento', () => {
+    const eventoConRecursos: EventoPrevencionListItemDTO = {
+      ...mockEventoConPuntoCritico,
+      recursos: [
+        { recursoId: 'rec-1', nombre: 'Sacos de arena', cantidadAsignada: 50 },
+        { recursoId: 'rec-2', nombre: 'Pala punta de huevo', cantidadAsignada: 1 },
+      ],
+    };
+
+    render(
+      <EventoPrevencionDrawer
+        evento={eventoConRecursos}
+        isOpen={true}
+        onClose={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText(/Recursos Asignados \(2\)/i)).toBeInTheDocument();
+    expect(screen.getByText('Sacos de arena')).toBeInTheDocument();
+    expect(screen.getByText('50 unidades')).toBeInTheDocument();
+    expect(screen.getByText('Pala punta de huevo')).toBeInTheDocument();
+    expect(screen.getByText('1 unidad')).toBeInTheDocument();
+  });
+
+  it('H60: sincroniza el estado local del Evento ATP tras desvincular incluso antes de refrescar el prop', async () => {
+    const eventoAtpId = '50000000-0000-4000-8000-000000000001';
+    vi.spyOn(permisoHook, 'usePuedeVincularEventoAtp').mockReturnValue(true);
+    vi.spyOn(eventosAtpService, 'listarEventosAtp').mockResolvedValue({
+      exito: true,
+      eventos: [
+        {
+          id: eventoAtpId,
+          codigo: 'ATP-2026-0001',
+          nombre: 'Sistema Frontal Mayo 2026',
+          descripcion: 'Sistema frontal con precipitaciones intensas.',
+          tipoAmenaza: 'METEOROLOGICA',
+          nivelAlerta: 'AMARILLA',
+          fechaInicio: '2026-05-01T10:00:00.000Z',
+          fechaTermino: '2026-05-03T18:00:00.000Z',
+          estado: 'ACTIVO',
+          delegaciones: [],
+          creadoPorId: '00000000-0000-4000-8000-000000000003',
+          creadoEn: '2026-05-01T09:55:00.000Z',
+          actualizadoEn: '2026-05-01T09:55:00.000Z',
+          totalVinculados: 1,
+        },
+      ],
+      mensaje: 'ok',
+    });
+    vi.spyOn(eventosAtpService, 'obtenerEventoAtp').mockResolvedValue({
+      exito: true,
+      datos: {
+        id: eventoAtpId,
+        codigo: 'ATP-2026-0001',
+        nombre: 'Sistema Frontal Mayo 2026',
+        descripcion: 'Sistema frontal con precipitaciones intensas.',
+        tipoAmenaza: 'METEOROLOGICA',
+        nivelAlerta: 'AMARILLA',
+        fechaInicio: '2026-05-01T10:00:00.000Z',
+        fechaTermino: '2026-05-03T18:00:00.000Z',
+        estado: 'ACTIVO',
+        delegaciones: [],
+        creadoPorId: '00000000-0000-4000-8000-000000000003',
+        creadoEn: '2026-05-01T09:55:00.000Z',
+        actualizadoEn: '2026-05-01T09:55:00.000Z',
+        totalVinculados: 1,
+        vinculos: {
+          incidentes: [],
+          eventosPrevencion: [],
+          recuperaciones: [],
+          eventosAsistenciaSocial: [],
+        },
+      },
+      mensaje: 'ok',
+    });
+    const desvincularSpy = vi
+      .spyOn(eventosAtpService, 'desvincularEntidadesEventoAtp')
+      .mockResolvedValue({
+        eventoAtpId,
+        accion: 'DESVINCULADO',
+        entidades: {
+          incidentes: [],
+          eventosPrevencion: [],
+          recuperaciones: [],
+          eventosAsistenciaSocial: [],
+        },
+        reasignadas: [],
+        noEncontradas: [],
+        noDesvinculadas: [],
+        vinculadoPorId: '00000000-0000-4000-8000-000000000003',
+        ocurridoEn: '2026-05-01T10:00:00.000Z',
+      } as ResultadoVinculacion);
+    const onEventoAtpCambiado = vi.fn();
+
+    render(
+      <EventoPrevencionDrawer
+        evento={{ ...mockEventoConPuntoCritico, eventoAtpId }}
+        isOpen={true}
+        onClose={vi.fn()}
+        onEventoAtpCambiado={onEventoAtpCambiado}
+      />
+    );
+
+    expect(
+      await screen.findByText(/Actualmente vinculado a ATP-2026-0001/i)
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Desvincular/i }));
+
+    await waitFor(() => {
+      expect(desvincularSpy).toHaveBeenCalledWith(eventoAtpId, {
+        eventoPrevencionIds: ['ev-1'],
+      });
+    });
+
+    expect(onEventoAtpCambiado).toHaveBeenCalledWith(null);
+    await waitFor(() => {
+      expect(
+        screen.queryByText(/Actualmente vinculado a/i)
+      ).not.toBeInTheDocument();
+    });
+  });
+});

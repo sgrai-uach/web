@@ -12,6 +12,7 @@ import {
 } from '@/services/asistenciaSocialService';
 import { normalizarDetallesEvaluacionSocial } from '@/lib/utils/asistenciaSocialIncidenteUtils';
 import { getSocket } from '@/lib/socket/client';
+import { suscribirSalasSocket } from '@/lib/socket/roomManager';
 import type { Socket } from 'socket.io-client';
 
 type EventoSocialSocketPayload = EventoAsistenciaSocialItem & {
@@ -56,7 +57,7 @@ export function useEventosAsistenciaSocial(
   const [statusCode, setStatusCode] = useState<number | null>(null);
 
   const abortControllerRef = useRef<AbortController | null>(null);
-  const { pagina, limite, busqueda, delegacionId, prioridad, estado } = filtros;
+  const { pagina, limite, busqueda, delegacionId, prioridad, estado, eventoAtpId } = filtros;
 
   const fetchData = useCallback(async () => {
     if (abortControllerRef.current) {
@@ -71,7 +72,7 @@ export function useEventosAsistenciaSocial(
 
     try {
       const response = await obtenerEventosAsistenciaSocial(
-        { pagina, limite, busqueda, delegacionId, prioridad, estado },
+        { pagina, limite, busqueda, delegacionId, prioridad, estado, eventoAtpId },
         userId
       );
       setData(response);
@@ -86,7 +87,7 @@ export function useEventosAsistenciaSocial(
     } finally {
       setCargando(false);
     }
-  }, [pagina, limite, busqueda, delegacionId, prioridad, estado, userId]);
+  }, [pagina, limite, busqueda, delegacionId, prioridad, estado, eventoAtpId, userId]);
 
   useEffect(() => {
     let activo = true;
@@ -188,7 +189,24 @@ export function useEventosAsistenciaSocial(
       return;
     }
 
-    if (!socketInstance) return;
+    if (!socketInstance || typeof socketInstance.on !== 'function') return;
+
+    if (!socketInstance.connected && typeof socketInstance.connect === 'function') {
+      socketInstance.connect();
+    }
+
+    const desuscribirSalas =
+      typeof socketInstance.emit === 'function'
+        ? suscribirSalasSocket(socketInstance, [
+            { sala: 'encargado', eventosJoin: ['join'], eventosLeave: ['leave'] },
+            { sala: 'sala:encargados', eventosJoin: ['unirse'], eventosLeave: ['salir'] },
+            {
+              sala: 'asistente_social',
+              eventosJoin: ['join', 'unirse'],
+              eventosLeave: ['leave', 'salir'],
+            },
+          ])
+        : () => {};
 
     const unirseASalas = () => {
       const salas = ['asistente_social', 'sala:encargados', 'encargado', 'centro_mando'];
@@ -218,14 +236,21 @@ export function useEventosAsistenciaSocial(
       }
     };
 
+    const handleEventoAtpVinculado = () => {
+      fetchData();
+    };
+
     socketInstance.on('connect', unirseASalas);
     socketInstance.on('asistencia_social:creada', handleAsistenciaSocialCreada);
     socketInstance.on('asistencia_social:actualizada', handleAsistenciaSocialActualizada);
+    socketInstance.on('evento_atp:vinculado', handleEventoAtpVinculado);
 
     return () => {
       socketInstance?.off('connect', unirseASalas);
       socketInstance?.off('asistencia_social:creada', handleAsistenciaSocialCreada);
       socketInstance?.off('asistencia_social:actualizada', handleAsistenciaSocialActualizada);
+      socketInstance?.off('evento_atp:vinculado', handleEventoAtpVinculado);
+      desuscribirSalas();
     };
   }, [agregarEventoLocalmente, actualizarEventoLocalmente, fetchData]);
 

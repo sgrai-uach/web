@@ -26,7 +26,7 @@ interface AsistenciaSocialTablaProps {
   cargando?: boolean;
   puedeAsignar?: boolean;
   usuarioId?: string;
-  onEventoActualizado?: (evento: EventoAsistenciaSocialItem) => void;
+  onEventoActualizado?: (evento?: EventoAsistenciaSocialItem) => void;
 }
 
 function getPrioridadBadgeStyle(prioridad: PrioridadEventoSocial) {
@@ -472,6 +472,8 @@ export default function AsistenciaSocialTabla({
         datos={
           eventoSeleccionado
             ? {
+                id: eventoSeleccionado.id,
+                eventoAtpId: eventoSeleccionado.eventoAtpId,
                 codigo: eventoSeleccionado.codigo,
                 descripcion: eventoSeleccionado.descripcion,
                 tipoAfectacion: eventoSeleccionado.tipoAfectacion,
@@ -495,6 +497,12 @@ export default function AsistenciaSocialTabla({
               }
             : null
         }
+        onEventoAtpCambiado={(nuevoEventoAtpId) => {
+          setEventoSeleccionado((prev) =>
+            prev ? { ...prev, eventoAtpId: nuevoEventoAtpId } : prev
+          );
+          onEventoActualizado?.();
+        }}
       />
     </div>
   );

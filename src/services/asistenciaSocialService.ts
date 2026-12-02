@@ -67,6 +67,7 @@ export const EVENTOS_ASISTENCIA_SOCIAL_MOCK: EventoAsistenciaSocialItem[] = [
     delegacionId: '30000000-0000-4000-8000-000000000001',
     delegacionNombre: 'Delegación Municipal Costa',
     incidenteId: null,
+    eventoAtpId: null,
     asistenteSocialId: null,
     asistenteSocialNombre: null,
     detallesEvaluacion: {
@@ -118,6 +119,7 @@ export const EVENTOS_ASISTENCIA_SOCIAL_MOCK: EventoAsistenciaSocialItem[] = [
     delegacionId: '30000000-0000-4000-8000-000000000002',
     delegacionNombre: 'Delegación Municipal Sur',
     incidenteId: null,
+    eventoAtpId: null,
     asistenteSocialId: null,
     asistenteSocialNombre: null,
     detallesEvaluacion: null,
@@ -150,6 +152,10 @@ export function filtrarEventosMock(
 
   if (filtros.prioridad) {
     filtrados = filtrados.filter((e) => e.prioridad === filtros.prioridad);
+  }
+
+  if (filtros.eventoAtpId) {
+    filtrados = filtrados.filter((e) => e.eventoAtpId === filtros.eventoAtpId);
   }
 
   if (filtros.busqueda && filtros.busqueda.trim() !== '') {
@@ -201,6 +207,7 @@ export async function crearEventoAsistenciaSocial(
     incidenteId: payload.incidenteId ? payload.incidenteId.trim() : null,
     asistenteSocialId: payload.asistenteSocialId ? payload.asistenteSocialId.trim() : null,
     detallesEvaluacion: payload.detallesEvaluacion ?? null,
+    eventoAtpId: payload.eventoAtpId || null,
   };
 
   try {
@@ -301,6 +308,7 @@ export async function crearEventoAsistenciaSocial(
         delegacionId: body.delegacionId,
         delegacionNombre: body.delegacionId ? 'Delegación Municipal' : null,
         incidenteId: body.incidenteId ?? null,
+        eventoAtpId: body.eventoAtpId ?? null,
         asistenteSocialId: body.asistenteSocialId ?? null,
         asistenteSocialNombre: body.asistenteSocialId ? 'Asistente Social Asignado' : null,
         detallesEvaluacion: body.detallesEvaluacion ?? null,
@@ -338,6 +346,7 @@ export async function obtenerEventosAsistenciaSocial(
   if (filtros.delegacionId) queryParams.delegacionId = filtros.delegacionId;
   if (filtros.prioridad) queryParams.prioridad = filtros.prioridad;
   if (filtros.busqueda) queryParams.busqueda = filtros.busqueda;
+  if (filtros.eventoAtpId) queryParams.eventoAtpId = filtros.eventoAtpId;
 
   try {
     const { data, response } = await apiClient.GET(

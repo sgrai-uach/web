@@ -4,146 +4,175 @@
  * Conforme a docs/architecture/architecture.md y contratos OpenAPI de sgrai-api.
  */
 
-import type { components } from './api-generated';
+import type { components, paths } from './api-generated';
 import type { PaginationMeta } from './common';
 
-export interface AdjuntoEvidencia {
-  id: string;
-  nombreArchivo: string;
-  url: string;
-  tipoMime: string;
-  tamanoBytes: number;
-  creadoEn: string;
+type ListarMisiones200 =
+  paths['/api/misiones']['get']['responses'][200]['content']['application/json'];
+type MisionDetalle200 =
+  paths['/api/misiones/{id}']['get']['responses'][200]['content']['application/json'];
+type MisionDetalleDataOpenApi = MisionDetalle200['data'];
+type ReporteTerrenoOpenApi = MisionDetalleDataOpenApi['reportesTerreno'][number];
+
+export type AdjuntoEvidencia = ReporteTerrenoOpenApi['adjuntos'][number];
+export type EvaluadorTerreno = ReporteTerrenoOpenApi['evaluador'];
+
+export interface AdjuntoCreadoPayload extends AdjuntoEvidencia {
+  incidenteId: string | null;
+  reporteTerrenoId: string | null;
+  misionId?: string | null;
 }
 
-export interface EvaluadorTerreno {
-  id: string;
-  nombre: string;
-  email: string;
-  rut?: string | null;
+export function esPayloadAdjuntoCreadoValido(
+  payload: unknown
+): payload is AdjuntoCreadoPayload {
+  if (!payload || typeof payload !== 'object') return false;
+  const p = payload as Record<string, unknown>;
+  if (
+    typeof p.id !== 'string' ||
+    p.id.trim().length === 0 ||
+    typeof p.nombreArchivo !== 'string' ||
+    p.nombreArchivo.trim().length === 0 ||
+    typeof p.url !== 'string' ||
+    p.url.trim().length === 0 ||
+    typeof p.tipoMime !== 'string' ||
+    p.tipoMime.trim().length === 0 ||
+    typeof p.tamanoBytes !== 'number' ||
+    !Number.isFinite(p.tamanoBytes) ||
+    p.tamanoBytes < 0 ||
+    typeof p.creadoEn !== 'string' ||
+    p.creadoEn.trim().length === 0
+  ) {
+    return false;
+  }
+
+  const url = p.url.trim();
+  const esProtocoloSeguro =
+    url.startsWith('/') || url.startsWith('http://') || url.startsWith('https://');
+  if (!esProtocoloSeguro) {
+    return false;
+  }
+
+  const esIdOpcionalValido = (v: unknown) =>
+    v === undefined || v === null || (typeof v === 'string' && v.trim().length > 0);
+  if (!esIdOpcionalValido(p.incidenteId) || !esIdOpcionalValido(p.reporteTerrenoId)) {
+    return false;
+  }
+
+  return true;
 }
 
-export interface ReporteTerrenoDetalle {
-  id: string;
-  misionId: string;
-  evaluador: EvaluadorTerreno;
-  resumenTecnico: string;
-  accionesRealizadas: string | null;
-  requiereApoyoAdicional: boolean;
-  danosEstimados: string | null;
-  observaciones: string | null;
-  personasAfectadas: number;
-  estadoTerreno: string;
-  adjuntos: AdjuntoEvidencia[];
-  creadoEn: string;
-  actualizadoEn: string;
+export interface FamiliaAfectadaMisionDetalle {
+  id?: string;
+  referencia?: string;
+  nucleoFamiliarTotal?: number;
+  cantidadNinos?: number;
+  cantidadAdultosMayores?: number;
+  personasDiscapacitadas?: number;
+  personasElectrodependientes?: number;
+  mascotasAfectadas?: number;
+  nivelCompromisoVivienda?: string;
+  requiereAsistenciaSocial?: boolean;
 }
 
-export interface MisionBitacoraHito {
-  hito: string;
-  fecha: string;
-  hora: string;
-  timestamp: string;
-  descripcion: string;
+export interface EvaluacionTerrenoMisionDetalle {
+  familias?: FamiliaAfectadaMisionDetalle[];
+  nucleoFamiliarTotal?: number;
+  familiasAfectadas?: number;
+  cantidadNinos?: number;
+  cantidadAdultosMayores?: number;
+  personasDiscapacitadas?: number;
+  personasElectrodependientes?: number;
+  mascotasAfectadas?: number;
+  viviendasAfectadas?: number;
+  nivelCompromisoVivienda?: 'SIN_DANO' | 'LEVE' | 'MODERADO' | 'GRAVE_INHABITABLE' | string;
+  requiereEvacuacion?: boolean;
+  requiereAsistenciaSocial?: boolean;
+  requiereApoyoAdicional?: boolean;
+  riesgosActivos?: {
+    riesgoElectrico?: boolean;
+    riesgoEstructural?: boolean;
+    riesgoQuimicoSanitario?: boolean;
+    aislamientoVial?: boolean;
+  };
+  detallesAdicionales?: string | null;
+  accionesRealizadas?: string | null;
+  danosEstimados?: string | null;
+  puntajeTotal?: number;
+  factoresGatillantes?: string[];
+  [key: string]: unknown;
 }
 
-export interface IncidenteMisionResumen {
-  id: string;
-  codigo: string;
-  codigoSeguimiento: string;
-  tipoAfectacion: string;
-  descripcion: string | null;
-  direccion: string;
-  latitud: number;
-  longitud: number;
-  estado: string;
-  prioridad: string;
-  requiereAsistenciaSocial: boolean;
-  delegacionNombre: string | null;
+export type TipoReporteTerreno =
+  | 'EVALUACION_PRIORIDAD'
+  | 'VERIFICACION_CIERRE'
+  | 'REPORTE_CUADRILLA'
+  | string;
+
+export type DictamenAtencionTerreno = 'REQUIERE_CUADRILLA' | 'NO_ABORDABLE';
+
+export type EstadoTerrenoCierreCuadrilla =
+  | 'CONTROLADO'
+  | 'ESTABLE'
+  | 'FINALIZADO'
+  | 'REQUIERE_SEGUIMIENTO'
+  | 'CRITICO'
+  | 'INACCESIBLE'
+  | string;
+
+export interface MaterialConsumidoDetalle {
+  recursoId: string;
+  nombre?: string | null;
+  cantidad: number;
+  unidad?: string | null;
+  observacion?: string | null;
 }
 
-export interface PrevencionMisionResumen {
-  id: string;
-  codigo: string;
-  nombre: string;
-  descripcion: string | null;
-  latitud: number;
-  longitud: number;
-  delegacionNombre: string | null;
+export interface MisionEvaluacionesResumen {
+  tipologiaEvaluada?: boolean;
+  prioridadEvaluada?: boolean;
+  verificacionCerrada?: boolean;
+  reporteCuadrillaEnviado?: boolean;
+  reporteCuadrillaEnviadoEn?: string | null;
+  [key: string]: unknown;
 }
 
-export interface RecursoAsignadoMision {
-  id: string;
-  nombre: string;
-  tipo: string;
-  cantidadAsignada: number;
-}
+export type ReporteTerrenoDetalle = Omit<
+  ReporteTerrenoOpenApi,
+  'detallesEvaluacion' | 'materialesConsumidos'
+> & {
+  personasAfectadasPrevias?: number | null;
+  personasAfectadasModificadas?: boolean;
+  detallesEvaluacion?: EvaluacionTerrenoMisionDetalle;
+  resumenFaenas?: string | null;
+  materialesConsumidos?: MaterialConsumidoDetalle[] | null;
+};
 
-export interface CuadrillaMisionDetalle {
-  id: string;
-  nombre: string;
-  estado: string;
-  delegacionNombre: string | null;
-  delegado: {
-    id: string;
-    nombre: string;
-    email: string;
-  } | null;
-  recursos: RecursoAsignadoMision[];
-}
+export type MisionBitacoraHito = MisionDetalleDataOpenApi['bitacoraTiempos'][number] & {
+  metadatos?: Record<string, unknown> | null;
+};
 
-export interface PatrullaMisionDetalle {
-  id: string;
-  nombre: string;
-  estado: string;
-  delegacionNombre: string | null;
-  lider: {
-    id: string;
-    nombre: string;
-    email: string;
-  } | null;
-}
+export type IncidenteMisionResumen = NonNullable<MisionDetalleDataOpenApi['incidente']> & {
+  prioridadSugerida?: string | null;
+  justificacionPrioridad?: string | null;
+};
 
-export type TipoMision =
-  | 'VERIFICACION'
-  | 'ATENCION_CUADRILLA'
-  | 'PREVENCION'
-  | 'RECUPERACION'
-  | 'ASISTENCIA_SOCIAL';
+export type PrevencionMisionResumen = NonNullable<MisionDetalleDataOpenApi['prevencion']>;
+export type CuadrillaMisionDetalle = NonNullable<MisionDetalleDataOpenApi['cuadrilla']>;
+export type RecursoAsignadoMision = CuadrillaMisionDetalle['recursos'][number];
+export type PatrullaMisionDetalle = NonNullable<MisionDetalleDataOpenApi['patrulla']>;
 
-export type EstadoMision =
-  | 'PLANIFICADA'
-  | 'DESPACHADA'
-  | 'EN_CURSO'
-  | 'COMPLETADA'
-  | 'CANCELADA'
-  | 'RECHAZADA';
-
-export type PrioridadMision = 'BAJA' | 'MEDIA' | 'ALTA' | 'CRITICA';
-
-export interface MisionItem {
-  id: string;
-  codigo: string;
-  titulo: string;
+export type MisionItem = Omit<
+  ListarMisiones200['data'][number],
+  'descripcion' | 'actualizadoEn'
+> & {
   descripcion?: string | null;
-  tipoMision: TipoMision;
-  estado: EstadoMision;
-  prioridad: PrioridadMision;
-  delegacionId?: string | null;
-  delegacionNombre?: string | null;
-  incidenteId?: string | null;
-  incidenteCodigo?: string | null;
-  cuadrillaId?: string | null;
-  cuadrillaNombre?: string | null;
-  patrullaId?: string | null;
-  patrullaNombre?: string | null;
-  justificacionRechazo?: string | null;
-  trazabilidadNotificacion?: 'PENDIENTE_ENVIO' | 'ENVIADA' | 'RECIBIDA' | 'LEIDA';
-  fechaInicio?: string | null;
-  fechaCierre?: string | null;
-  creadoEn: string;
   actualizadoEn?: string;
-}
+};
+
+export type TipoMision = MisionItem['tipoMision'];
+export type EstadoMision = MisionItem['estado'];
+export type PrioridadMision = MisionItem['prioridad'];
 
 export interface FiltrosMisiones {
   busqueda: string;
@@ -151,6 +180,7 @@ export interface FiltrosMisiones {
   tipoMision: string; // 'TODOS' o TipoMision
   prioridad: string; // '' o PrioridadMision
   delegacion: string; // 'TODAS', 'Norte', 'Sur', 'Costa', 'Calle Calle' (nombre legible en UI)
+  eventoAtpId?: string;
   page: number;
   limit: number;
 }
@@ -160,34 +190,19 @@ export interface ListarMisionesResponse {
   meta: PaginationMeta;
 }
 
-export interface MisionDetalleCompleto {
-  id: string;
-  codigo: string;
-  titulo: string;
-  descripcion: string | null;
-  tipoMision: TipoMision;
-  estado: EstadoMision;
-  prioridad: PrioridadMision;
-  justificacionRechazo: string | null;
-  trazabilidadNotificacion?: 'PENDIENTE_ENVIO' | 'ENVIADA' | 'RECIBIDA' | 'LEIDA';
-  fechaInicio: string | null;
-  fechaCierre: string | null;
-  creadoEn: string;
-  actualizadoEn: string;
-  creadoPor: { id: string; nombre: string; email: string } | null;
-  encargado: { id: string; nombre: string; email: string } | null;
+export type MisionDetalleCompleto = Omit<
+  MisionDetalleDataOpenApi,
+  'incidente' | 'bitacoraTiempos' | 'reportesTerreno' | 'evaluaciones'
+> & {
   incidente: IncidenteMisionResumen | null;
-  prevencion: PrevencionMisionResumen | null;
-  cuadrilla: CuadrillaMisionDetalle | null;
-  patrulla: PatrullaMisionDetalle | null;
   bitacoraTiempos: MisionBitacoraHito[];
   reportesTerreno: ReporteTerrenoDetalle[];
-}
+  evaluaciones?: MisionEvaluacionesResumen | null;
+};
 
-export interface MisionDetalleResponse {
-  message: string;
+export type MisionDetalleResponse = Omit<MisionDetalle200, 'data'> & {
   data: MisionDetalleCompleto;
-}
+};
 /** DTO de entrada para despachar cuadrilla operativa a un incidente (HU-21) */
 export interface DespacharCuadrillaDTO {
   tipoMision: 'ATENCION_CUADRILLA';

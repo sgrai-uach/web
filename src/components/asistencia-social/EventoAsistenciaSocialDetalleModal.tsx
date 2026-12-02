@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   HeartHandshake,
   MapPin,
@@ -26,6 +26,7 @@ import {
   NIVELES_COMPROMISO_VIVIENDA,
 } from '@/types/asistenciaSocial';
 import { normalizarDetallesEvaluacionSocial } from '@/lib/utils/asistenciaSocialIncidenteUtils';
+import { VinculoEventoAtpPanel } from '@/components/eventos-atp/VinculoEventoAtpPanel';
 import type {
   DetallesEvaluacionSocialDTO,
   PrioridadEventoSocial,
@@ -33,6 +34,8 @@ import type {
 } from '@/types/asistenciaSocial';
 
 export interface DatosFichaAsistenciaSocial {
+  id?: string;
+  eventoAtpId?: string | null;
   codigo?: string;
   descripcion: string;
   tipoAfectacion: TipoAfectacionSocial | string;
@@ -63,6 +66,7 @@ interface EventoAsistenciaSocialDetalleModalProps {
   esVistaPrevia?: boolean;
   onConfirmarGuardado?: () => void;
   guardando?: boolean;
+  onEventoAtpCambiado?: (eventoAtpId: string | null) => void;
 }
 
 const PRIORIDAD_STYLES: Record<string, { bg: string; color: string; border: string; label: string }> = {
@@ -165,8 +169,18 @@ export default function EventoAsistenciaSocialDetalleModal({
   esVistaPrevia = false,
   onConfirmarGuardado,
   guardando = false,
+  onEventoAtpCambiado,
 }: EventoAsistenciaSocialDetalleModalProps) {
   const [copiado, setCopiado] = useState(false);
+  const [eventoAtpIdActual, setEventoAtpIdActual] = useState<string | null>(
+    datos?.eventoAtpId ?? null
+  );
+
+  useEffect(() => {
+    queueMicrotask(() => {
+      setEventoAtpIdActual(datos?.eventoAtpId ?? null);
+    });
+  }, [datos?.id, datos?.eventoAtpId]);
 
   if (!isOpen || !datos) return null;
 
@@ -368,6 +382,26 @@ export default function EventoAsistenciaSocialDetalleModal({
             </span>
           </div>
         </div>
+
+        {!esVistaPrevia && datos.id && (
+          <div
+            style={{
+              padding: 'var(--space-4, 16px)',
+              backgroundColor: 'var(--color-white, #FFFFFF)',
+              border: '1px solid var(--border-color-neutral, #DFE3E8)',
+            }}
+          >
+            <VinculoEventoAtpPanel
+              tipoEntidad="EVENTO_ASISTENCIA_SOCIAL"
+              entidadId={datos.id}
+              eventoAtpId={eventoAtpIdActual}
+              onCambio={(nuevoEventoAtpId) => {
+                setEventoAtpIdActual(nuevoEventoAtpId);
+                onEventoAtpCambiado?.(nuevoEventoAtpId);
+              }}
+            />
+          </div>
+        )}
 
         {/* 1. Caracterización del Caso y Daño */}
         <div

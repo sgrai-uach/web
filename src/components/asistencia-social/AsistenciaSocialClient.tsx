@@ -75,7 +75,7 @@ export default function AsistenciaSocialClient({
     estado: estadoInicial,
   }));
 
-  const { eventos, meta, cargando, actualizarEventoLocalmente } = useEventosAsistenciaSocial(
+  const { eventos, meta, cargando, recargar, actualizarEventoLocalmente } = useEventosAsistenciaSocial(
     filtros,
     usuarioActivo.id
   );
@@ -96,6 +96,10 @@ export default function AsistenciaSocialClient({
     setFiltros((prev) => ({ ...prev, estado, pagina: 1 }));
   }, []);
 
+  const handleCambiarEventoAtp = useCallback((eventoAtpId?: string) => {
+    setFiltros((prev) => ({ ...prev, eventoAtpId, pagina: 1 }));
+  }, []);
+
   const handleLimpiarFiltros = useCallback(() => {
     setFiltros({
       pagina: 1,
@@ -104,6 +108,7 @@ export default function AsistenciaSocialClient({
       delegacionId: undefined,
       prioridad: undefined,
       estado: 'PENDIENTE',
+      eventoAtpId: undefined,
     });
   }, []);
 
@@ -128,6 +133,7 @@ export default function AsistenciaSocialClient({
     Boolean(filtros.busqueda) ||
     Boolean(filtros.delegacionId) ||
     Boolean(filtros.prioridad) ||
+    Boolean(filtros.eventoAtpId) ||
     (Boolean(filtros.estado) && filtros.estado !== 'PENDIENTE');
 
   return (
@@ -146,6 +152,7 @@ export default function AsistenciaSocialClient({
         onCambiarDelegacion={handleCambiarDelegacion}
         onCambiarPrioridad={handleCambiarPrioridad}
         onCambiarEstado={handleCambiarEstado}
+        onCambiarEventoAtp={handleCambiarEventoAtp}
         onLimpiarFiltros={handleLimpiarFiltros}
       />
 
@@ -165,7 +172,13 @@ export default function AsistenciaSocialClient({
           cargando={cargando}
           puedeAsignar={tienePermisoCrear}
           usuarioId={usuarioActivo.id}
-          onEventoActualizado={actualizarEventoLocalmente}
+          onEventoActualizado={(actualizado) => {
+            if (actualizado) {
+              actualizarEventoLocalmente(actualizado);
+            } else {
+              void recargar();
+            }
+          }}
         />
       )}
     </div>
