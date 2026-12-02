@@ -90,32 +90,42 @@ export default function EventosAtpTabla({
                   data-col="evento"
                   className={styles.eventoCell}
                 >
-                  <span className={styles.codigo}>{evento.codigo}</span>
-                  <span className={styles.nombre}>{evento.nombre}</span>
+                  <div className={styles.cellStack}>
+                    <span className={styles.codigo}>{evento.codigo}</span>
+                    <span className={styles.nombre}>{evento.nombre}</span>
+                  </div>
                 </td>
                 <td
                   data-label="Clasificación"
                   data-col="clasificacion"
                   className={styles.clasificacionCell}
                 >
-                  <span className={styles.amenaza}>
-                    {obtenerEtiquetaTipoAmenaza(evento.tipoAmenaza)}
-                  </span>
-                  <EventoAtpNivelBadge nivel={evento.nivelAlerta} />
+                  <div
+                    className={`${styles.cellStack} ${styles.cellStackClasificacion}`}
+                  >
+                    <span className={styles.amenaza}>
+                      {obtenerEtiquetaTipoAmenaza(evento.tipoAmenaza)}
+                    </span>
+                    <EventoAtpNivelBadge nivel={evento.nivelAlerta} />
+                  </div>
                 </td>
                 <td
                   data-label="Vigencia"
                   data-col="vigencia"
                   className={styles.vigenciaCell}
                 >
-                  <span className={styles.fechaLinea}>
-                    <span className={styles.fechaLabel}>Inicio</span>
-                    {formatearFecha(evento.fechaInicio)}
-                  </span>
-                  <span className={styles.fechaLinea}>
-                    <span className={styles.fechaLabel}>Término</span>
-                    {formatearFecha(evento.fechaTermino)}
-                  </span>
+                  <div
+                    className={`${styles.cellStack} ${styles.cellStackVigencia}`}
+                  >
+                    <span className={styles.fechaLinea}>
+                      <span className={styles.fechaLabel}>Inicio</span>
+                      {formatearFecha(evento.fechaInicio)}
+                    </span>
+                    <span className={styles.fechaLinea}>
+                      <span className={styles.fechaLabel}>Término</span>
+                      {formatearFecha(evento.fechaTermino)}
+                    </span>
+                  </div>
                 </td>
                 <td data-label="Estado" data-col="estado">
                   <Chip variant={VARIANTE_ESTADO[evento.estado]} size="sm">
