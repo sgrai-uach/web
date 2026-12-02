@@ -2341,4 +2341,50 @@ describe('Componente IncidenteDetalleDrawer e integración HU-17', () => {
       expect(onEventoAtpCambiado).toHaveBeenCalled();
     });
   });
+
+  it('BUG-H25-WEB-01 / WEB-04 / WEB-06: lee eventoAsistenciaSocial, muestra bitacoraHitos y usa enlace dinámico ?estado=', async () => {
+    vi.spyOn(incidentesService, 'obtenerDetalleIncidente').mockResolvedValueOnce({
+      exito: true,
+      mensaje: 'OK',
+      datos: {
+        ...mockDetalleIncidente,
+        estado: 'RESUELTO',
+        personasAfectadas: 4,
+        requiereAsistenciaSocial: true,
+        asistenciaSocial: null,
+        eventoAsistenciaSocial: {
+          id: 'ev-fibe-1',
+          codigo: 'AS-2026-0042',
+          estado: 'EN_EVALUACION_FIBE',
+          asistenteSocialId: 'asoc-1',
+          asistenteSocialNombre: 'Claudia Rojas Vidal',
+        },
+        bitacoraHitos: [
+          {
+            id: 'hito-deriv-1',
+            misionId: 'm-1',
+            misionCodigo: 'MIS-2026-0004',
+            hito: 'DERIVACION_ASISTENCIA_SOCIAL',
+            descripcion: 'Incidente derivado a Claudia Rojas Vidal (AS-2026-0042).',
+            registradoPor: 'Encargado de Operaciones',
+            creadoEn: '2026-11-21T20:00:00.000Z',
+          },
+        ],
+      } as unknown as incidentesService.IncidenteDetalle,
+    });
+
+    render(<IncidenteDetalleDrawer incidenteId={mockDetalleIncidente.id} onCerrar={vi.fn()} />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId('banner-derivacion-social-confirmada')).toBeInTheDocument();
+    });
+
+    const link = screen.getByRole('link', { name: /Ver en Panel Asistencia Social/i });
+    expect(link).toHaveAttribute('href', '/gestion/asistente-social?estado=EN_EVALUACION_FIBE');
+
+    expect(screen.getByTestId('incidente-bitacora-section')).toBeInTheDocument();
+    expect(screen.getByTestId('incidente-bitacora-item-DERIVACION_ASISTENCIA_SOCIAL')).toBeInTheDocument();
+    expect(screen.getByText(/Derivación a Asistencia Social \(DGRD — Ficha FIBE\)/i)).toBeInTheDocument();
+    expect(screen.getByText(/MIS-2026-0004/)).toBeInTheDocument();
+  });
 });

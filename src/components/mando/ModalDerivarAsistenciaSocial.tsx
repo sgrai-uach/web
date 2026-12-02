@@ -251,7 +251,7 @@ export function ModalDerivarAsistenciaSocial({
           onChange={(e) => setObservaciones(e.target.value)}
           placeholder="Indicaciones de acceso, grupo familiar afectado o prioridad de evaluación FIBE..."
         />
-        <span className={styles.helperText}>{observaciones.length}/500 caracteres</span>
+        <span className={styles.helperText}>{observaciones.length}/1000 caracteres</span>
       </div>
     </Modal>
   );

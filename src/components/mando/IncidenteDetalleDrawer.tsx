@@ -13,6 +13,7 @@ import { IncidenteUbicacionSection } from './drawer/IncidenteUbicacionSection';
 import { IncidenteInformanteSection } from './drawer/IncidenteInformanteSection';
 import { IncidenteMisionesSection } from './drawer/IncidenteMisionesSection';
 import { IncidenteRecursosSection } from './drawer/IncidenteRecursosSection';
+import { IncidenteBitacoraSection } from './drawer/IncidenteBitacoraSection';
 import { VinculoEventoAtpPanel } from '@/components/eventos-atp/VinculoEventoAtpPanel';
 import { IncidenteEvidenciasSection } from './drawer/IncidenteEvidenciasSection';
 import { MisionDetalleModal } from './mision/MisionDetalleModal';
@@ -818,7 +819,9 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
                       </span>
                     </div>
                     <Link
-                      href="/gestion/asistente-social?estado=ASIGNADO"
+                      href={`/gestion/asistente-social?estado=${encodeURIComponent(
+                        elegibilidadSocial.eventoSocial.estado || 'ASIGNADO'
+                      )}`}
                       style={{
                         display: 'inline-flex',
                         alignItems: 'center',
@@ -1176,6 +1179,7 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
                   puedeAsignar={tienePermisoAsignar}
                 />
                 <IncidenteEvidenciasSection adjuntos={adjuntosConsolidados} />
+                <IncidenteBitacoraSection bitacoraHitos={detalle.bitacoraHitos} />
                 <IncidenteRecursosSection recursos={detalle.recursosAsociados} />
               </>
             )}
@@ -1228,24 +1232,27 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
 
       {/* Modal de Derivación a Asistencia Social post-incidente (HU-25) */}
       <ModalDerivarAsistenciaSocial
+        key={detalle?.id ?? 'sin-incidente'}
         isOpen={modalDerivarSocialAbierto}
         onClose={() => setModalDerivarSocialAbierto(false)}
         incidente={detalle}
         usuarioId={userId}
         onDerivado={(respuesta) => {
+          const resumenSocial = {
+            id: respuesta.evento.id,
+            codigo: respuesta.evento.codigo,
+            estado: respuesta.evento.estado,
+            asistenteSocialId: respuesta.evento.asistenteSocialId ?? null,
+            asistenteSocialNombre: respuesta.evento.asistenteSocialNombre ?? null,
+            creadoEn: respuesta.evento.creadoEn,
+            actualizadoEn: respuesta.evento.actualizadoEn,
+          };
           setDetalle((prev) =>
             prev
               ? {
                   ...prev,
-                  asistenciaSocial: {
-                    id: respuesta.evento.id,
-                    codigo: respuesta.evento.codigo,
-                    estado: respuesta.evento.estado,
-                    asistenteSocialId: respuesta.evento.asistenteSocialId ?? null,
-                    asistenteSocialNombre: respuesta.evento.asistenteSocialNombre ?? null,
-                    creadoEn: respuesta.evento.creadoEn,
-                    actualizadoEn: respuesta.evento.actualizadoEn,
-                  },
+                  asistenciaSocial: resumenSocial,
+                  eventoAsistenciaSocial: resumenSocial,
                 }
               : prev
           );

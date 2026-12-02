@@ -52,9 +52,11 @@ export const MisionDetalleModal: React.FC<MisionDetalleModalProps> = ({
   const [codigoError, setCodigoError] = useState<number | undefined>(undefined);
   const seccionReportesRef = useRef<HTMLDivElement | null>(null);
   const misionRef = useRef<MisionDetalleCompleto | null>(null);
+  const incidenteIdRef = useRef<string | null>(null);
 
   useEffect(() => {
     misionRef.current = mision;
+    incidenteIdRef.current = mision?.incidente?.id ?? null;
   }, [mision]);
 
   useEffect(() => {
@@ -548,7 +550,7 @@ export const MisionDetalleModal: React.FC<MisionDetalleModalProps> = ({
               : typeof p?.incidente_id === 'string'
                 ? p.incidente_id
                 : '';
-      if (!incId) return;
+      if (!incId || !incidenteIdRef.current || incId !== incidenteIdRef.current) return;
       void obtenerDetalleMision(misionId, userId).then((res) => {
         if (res.exito && res.datos) {
           setMision(res.datos);

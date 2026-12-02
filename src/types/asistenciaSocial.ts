@@ -350,7 +350,7 @@ export const derivarAsistenciaSocialSchema = z.object({
   observaciones: z
     .string()
     .trim()
-    .max(500, 'Las observaciones no pueden superar los 500 caracteres.')
+    .max(1000, 'Las observaciones no pueden superar los 1000 caracteres.')
     .optional()
     .or(z.literal('')),
 });
