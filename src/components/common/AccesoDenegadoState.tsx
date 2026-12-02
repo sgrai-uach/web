@@ -20,6 +20,7 @@ const DICCIONARIO_PERMISOS_LEGIBLES: Record<string, string> = {
   'personal:crear': 'Registro y Aprovisionamiento de Funcionarios',
   'personal:gestionar': 'Administración de Cuentas y Personal',
   'prevencion:eventos:leer': 'Visualización y seguimiento de eventos y misiones preventivas en puntos críticos',
+  'geolocalizacion:mapa:leer': 'Visualización del Mapa Cartográfico Integral',
 };
 
 export interface AccesoDenegadoStateProps {
