@@ -65,8 +65,6 @@ export const misionesService = {
     type ListarMisionesQuery = NonNullable<
       paths['/api/misiones']['get']['parameters']['query']
     >;
-    type ListarMisionesHeader =
-      paths['/api/misiones']['get']['parameters']['header'];
 
     const query: ListarMisionesQuery = {
       page: filtros.page || 1,
@@ -89,6 +87,10 @@ export const misionesService = {
       query.prioridad = filtros.prioridad as PrioridadMision;
     }
 
+    if (filtros.eventoAtpId) {
+      query.eventoAtpId = filtros.eventoAtpId;
+    }
+
     // Traducción transparente del nombre legible de delegación a UUID
     if (filtros.delegacion && filtros.delegacion !== 'TODAS') {
       const delegacionId = catalogosService.resolverDelegacionId(filtros.delegacion);
@@ -107,9 +109,6 @@ export const misionesService = {
       const { data, error, response } = await apiClient.GET('/api/misiones', {
         params: {
           query,
-          header: (token
-            ? { authorization: `Bearer ${token}` }
-            : {}) as ListarMisionesHeader,
         },
         headers: {
           'x-user-id': userId,
@@ -404,7 +403,7 @@ export const misionesService = {
           esForbidden: true,
           codigoError: 403,
           mensaje:
-            (error as { message?: string })?.message ||
+            (error as unknown as { message?: string })?.message ||
             'No cuenta con el permiso requerido (misiones:asignar) para despachar patrullas.',
         };
       }
@@ -415,7 +414,7 @@ export const misionesService = {
           esConflicto: true,
           codigoError: 409,
           mensaje:
-            (error as { message?: string })?.message ||
+            (error as unknown as { message?: string })?.message ||
             'La patrulla seleccionada ya no se encuentra disponible. Por favor selecciona otra patrulla.',
         };
       }
@@ -425,7 +424,7 @@ export const misionesService = {
           exito: false,
           codigoError: response.status,
           mensaje:
-            (error as { message?: string })?.message ||
+            (error as unknown as { message?: string })?.message ||
             `Error HTTP ${response.status} al despachar patrulla verificadora.`,
         };
       }

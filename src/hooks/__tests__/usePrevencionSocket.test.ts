@@ -270,4 +270,27 @@ describe('usePrevencionSocket (HU-30)', () => {
     expect(socket.emit).toHaveBeenCalledWith('salir', 'sala:encargados');
     expect(socket.emit).toHaveBeenCalledWith('salir', 'mapa');
   });
+
+  it('H60: escucha evento_atp:vinculado, invoca onEventoAtpVinculado y limpia al desmontar', () => {
+    const socket = getSocket();
+    const onEventoAtpVinculado = vi.fn();
+
+    const { result, unmount } = renderHook(() =>
+      usePrevencionSocket({ onEventoAtpVinculado })
+    );
+
+    const payload = { eventoAtpId: '50000000-0000-4000-8000-000000000001' };
+    act(() => {
+      (socket as unknown as { _trigger: (ev: string, p: unknown) => void })._trigger(
+        'evento_atp:vinculado',
+        payload
+      );
+    });
+
+    expect(onEventoAtpVinculado).toHaveBeenCalledWith(payload);
+    expect(result.current.ultimoEvento).toBe('Evento ATP actualizado');
+
+    unmount();
+    expect(socket.off).toHaveBeenCalledWith('evento_atp:vinculado', expect.any(Function));
+  });
 });

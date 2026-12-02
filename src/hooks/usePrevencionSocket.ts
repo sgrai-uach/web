@@ -16,6 +16,7 @@ export interface UsePrevencionSocketOptions {
   onPrevencionActualizada?: (payload: PrevencionActualizadaPayload) => void;
   onRecursoActualizado?: (payload: unknown) => void;
   onPatrullaActualizada?: (payload: unknown) => void;
+  onEventoAtpVinculado?: (payload: unknown) => void;
   eventoId?: string;
   enabled?: boolean;
 }
@@ -32,6 +33,7 @@ export function usePrevencionSocket({
   onPrevencionActualizada,
   onRecursoActualizado,
   onPatrullaActualizada,
+  onEventoAtpVinculado,
   eventoId,
   enabled = true,
 }: UsePrevencionSocketOptions = {}) {
@@ -45,6 +47,11 @@ export function usePrevencionSocket({
   const callbackActualizadaRef = useRef(handlerActualizada);
   const callbackRecursoRef = useRef(onRecursoActualizado);
   const callbackPatrullaRef = useRef(onPatrullaActualizada);
+  const eventoAtpCallbackRef = useRef(onEventoAtpVinculado);
+
+  useEffect(() => {
+    eventoAtpCallbackRef.current = onEventoAtpVinculado;
+  }, [onEventoAtpVinculado]);
 
   useEffect(() => {
     callbackCreadaRef.current = handlerCreada;
@@ -167,10 +174,16 @@ export function usePrevencionSocket({
 
     socket.on('connect', onConnect);
     socket.on('disconnect', onDisconnect);
+    const handleEventoAtpVinculado = (payload: unknown) => {
+      setUltimoEvento('Evento ATP actualizado');
+      eventoAtpCallbackRef.current?.(payload);
+    };
+
     socket.on('prevencion:creada', handlePrevencionCreada);
     socket.on('prevencion:actualizada', handlePrevencionActualizada);
     socket.on('recurso:actualizado', handleRecursoActualizado);
     socket.on('patrulla:actualizada', handlePatrullaActualizada);
+    socket.on('evento_atp:vinculado', handleEventoAtpVinculado);
 
     return () => {
       activo = false;
@@ -180,6 +193,7 @@ export function usePrevencionSocket({
       socket.off('prevencion:actualizada', handlePrevencionActualizada);
       socket.off('recurso:actualizado', handleRecursoActualizado);
       socket.off('patrulla:actualizada', handlePatrullaActualizada);
+      socket.off('evento_atp:vinculado', handleEventoAtpVinculado);
       desuscribirSalas();
     };
   }, [enabled, eventoId]);

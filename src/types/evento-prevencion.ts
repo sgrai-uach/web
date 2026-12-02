@@ -26,6 +26,7 @@ export interface CrearEventoPrevencionPayload {
   longitud: number;
   patrullaId?: string | null;
   recursos?: ItemRecursoSolicitadoPrevencion[];
+  eventoAtpId?: string | null;
 }
 
 export interface RecursoAsignadoPrevencionDTO {
@@ -174,6 +175,7 @@ export interface CuadrillaPrevencionResumenDTO {
 }
 
 export interface EventoPrevencionListItemDTO {
+  eventoAtpId?: string | null;
   id: string;
   codigo: string;
   nombre: string;
@@ -226,6 +228,7 @@ export interface ListarEventosPrevencionParams {
   delegacionId?: string;
   estado?: EstadoEventoPrevencion;
   busqueda?: string;
+  eventoAtpId?: string;
 }
 
 export interface ListarEventosPrevencionResponse {
@@ -238,6 +241,7 @@ export interface FiltrosEventosPrevencionState {
   busqueda: string;
   delegacionId?: string;
   estado?: EstadoEventoPrevencion;
+  eventoAtpId?: string;
   pagina: number;
   limite: number;
 }
@@ -259,6 +263,7 @@ export interface EventoPrevencionDTO {
   patrulla: PatrullaPrevencionResumenDTO;
   recursos: RecursoAsignadoPrevencionDTO[];
   fechaEstimadaFin?: string | null;
+  eventoAtpId?: string | null;
   creadoPorId: string;
   actualizadoPorId?: string | null;
   creadoEn: string;

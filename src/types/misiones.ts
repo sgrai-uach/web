@@ -191,6 +191,7 @@ export interface FiltrosMisiones {
   tipoMision: string; // 'TODOS' o TipoMision
   prioridad: string; // '' o PrioridadMision
   delegacion: string; // 'TODAS', 'Norte', 'Sur', 'Costa', 'Calle Calle' (nombre legible en UI)
+  eventoAtpId?: string;
   page: number;
   limit: number;
 }

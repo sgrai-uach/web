@@ -91,6 +91,8 @@ export const EventosPrevencionView: React.FC<EventosPrevencionViewProps> = ({
     const delegacionUrl = rawDelegacion && UUID_REGEX.test(rawDelegacion) ? rawDelegacion : undefined;
     const rawEstado = searchParams?.get('estado') as EstadoEventoPrevencion;
     const estadoUrl = rawEstado && ESTADOS_VALIDOS.includes(rawEstado) ? rawEstado : undefined;
+    const rawEventoAtp = searchParams?.get('eventoAtpId') || undefined;
+    const eventoAtpUrl = rawEventoAtp && UUID_REGEX.test(rawEventoAtp) ? rawEventoAtp : undefined;
 
     return {
       pagina: Number.isNaN(pageUrl) || pageUrl < 1 ? 1 : pageUrl,
@@ -98,6 +100,7 @@ export const EventosPrevencionView: React.FC<EventosPrevencionViewProps> = ({
       busqueda: busquedaUrl,
       delegacionId: delegacionUrl,
       estado: estadoUrl,
+      eventoAtpId: eventoAtpUrl,
     };
   }, [searchParams]);
 
@@ -113,6 +116,7 @@ export const EventosPrevencionView: React.FC<EventosPrevencionViewProps> = ({
     cambiarBusqueda,
     cambiarDelegacion,
     cambiarEstado,
+    cambiarEventoAtp,
     cambiarPagina,
     cambiarLimite,
     limpiarFiltros,
@@ -156,6 +160,12 @@ export const EventosPrevencionView: React.FC<EventosPrevencionViewProps> = ({
       params.set('estado', filtros.estado);
     } else {
       params.delete('estado');
+    }
+
+    if (filtros.eventoAtpId) {
+      params.set('eventoAtpId', filtros.eventoAtpId);
+    } else {
+      params.delete('eventoAtpId');
     }
 
     if (filtros.pagina > 1) {
@@ -245,10 +255,12 @@ export const EventosPrevencionView: React.FC<EventosPrevencionViewProps> = ({
         busqueda={filtros.busqueda}
         delegacionId={filtros.delegacionId}
         estado={filtros.estado}
+        eventoAtpId={filtros.eventoAtpId}
         delegaciones={delegaciones}
         onBusquedaChange={cambiarBusqueda}
         onDelegacionChange={cambiarDelegacion}
         onEstadoChange={cambiarEstado}
+        onEventoAtpChange={cambiarEventoAtp}
         onLimpiar={limpiarFiltros}
         totalResultados={meta.total}
         onCrearNuevo={onAbrirCrearPrevencion}
@@ -316,6 +328,12 @@ export const EventosPrevencionView: React.FC<EventosPrevencionViewProps> = ({
         puedeEditar={puedeEditar}
         puedeAsignar={puedeAsignar}
         onEditarEvento={(ev) => setEventoAEditar(ev)}
+        onEventoAtpCambiado={(nuevoEventoAtpId) => {
+          setEventoSeleccionado((prev) =>
+            prev ? { ...prev, eventoAtpId: nuevoEventoAtpId } : null
+          );
+          void recargar();
+        }}
       />
 
       {/* Modal de Edición de Evento Preventivo (H77) */}

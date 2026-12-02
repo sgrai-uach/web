@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import Modal from '@/components/common/Modal';
 import LocationPickerMap from '@/components/maps/LocationPickerMap';
 import Button from '@/components/ui/Button';
@@ -8,6 +8,7 @@ import Input from '@/components/ui/Input';
 import Select from '@/components/ui/Select';
 import Textarea from '@/components/ui/Textarea';
 import { useToast } from '@/components/ui/Toast';
+import { SelectorEventoAtp } from '@/components/eventos-atp/SelectorEventoAtp';
 import { getCatalogos } from '@/services/catalogosService';
 import { getPuntosCriticos } from '@/services/puntosCriticosService';
 import {
@@ -56,6 +57,7 @@ export const ModalCrearEventoPrevencion: React.FC<ModalCrearEventoPrevencionProp
   const [prioridad, setPrioridad] = useState<PrioridadEventoPrevencion>('MEDIA');
   const [delegacionId, setDelegacionId] = useState<string>('');
   const [puntoCriticoId, setPuntoCriticoId] = useState<string>('');
+  const [eventoAtpId, setEventoAtpId] = useState<string | null>(null);
   const [latitud, setLatitud] = useState<number>(-39.8142);
   const [longitud, setLongitud] = useState<number>(-73.2459);
 
@@ -71,6 +73,15 @@ export const ModalCrearEventoPrevencion: React.FC<ModalCrearEventoPrevencionProp
     mensaje: string;
   } | null>(null);
   const [errorGeneral, setErrorGeneral] = useState<string | null>(null);
+
+  const prevIsOpenRef = useRef(isOpen);
+  useEffect(() => {
+    const estabaAbierto = prevIsOpenRef.current;
+    prevIsOpenRef.current = isOpen;
+    if (estabaAbierto && !isOpen) {
+      queueMicrotask(() => setEventoAtpId(null));
+    }
+  }, [isOpen]);
 
   // Carga asíncrona de catálogos y puntos críticos al abrir
   useEffect(() => {
@@ -215,6 +226,7 @@ export const ModalCrearEventoPrevencion: React.FC<ModalCrearEventoPrevencionProp
       puntoCriticoId: puntoCriticoId ? puntoCriticoId : null,
       latitud,
       longitud,
+      eventoAtpId,
     };
 
     try {
@@ -229,6 +241,7 @@ export const ModalCrearEventoPrevencion: React.FC<ModalCrearEventoPrevencionProp
         onSuccess(eventoCreado);
       }
 
+      setEventoAtpId(null);
       onClose();
     } catch (err: unknown) {
       if (err instanceof PrevencionServiceError) {
@@ -363,6 +376,16 @@ export const ModalCrearEventoPrevencion: React.FC<ModalCrearEventoPrevencionProp
                     { value: '30000000-0000-4000-8000-000000000004', label: 'Delegación Calle Calle' },
                   ]
             }
+          />
+        </div>
+
+        <div>
+          <SelectorEventoAtp
+            id="prevencion-evento-atp"
+            value={eventoAtpId}
+            onChange={setEventoAtpId}
+            disabled={isSubmitting}
+            helperText="Opcional. Agrupa esta labor preventiva bajo un Evento ATP activo (H60)."
           />
         </div>
 

@@ -13,6 +13,7 @@ import { IncidenteUbicacionSection } from './drawer/IncidenteUbicacionSection';
 import { IncidenteInformanteSection } from './drawer/IncidenteInformanteSection';
 import { IncidenteMisionesSection } from './drawer/IncidenteMisionesSection';
 import { IncidenteRecursosSection } from './drawer/IncidenteRecursosSection';
+import { VinculoEventoAtpPanel } from '@/components/eventos-atp/VinculoEventoAtpPanel';
 import { IncidenteEvidenciasSection } from './drawer/IncidenteEvidenciasSection';
 import { MisionDetalleModal } from './mision/MisionDetalleModal';
 import { ModalAsignarCuadrilla } from './ModalAsignarCuadrilla';
@@ -63,6 +64,7 @@ export interface IncidenteDetalleDrawerProps {
   onCerrar: () => void;
   onSelectCuadrilla?: (cuadrillaId: string) => void;
   onIncidenteActualizado?: (incidenteId?: string, nuevoEstado?: EstadoIncidente) => void;
+  onEventoAtpCambiado?: () => void;
 }
 
 export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
@@ -72,6 +74,7 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
   onCerrar,
   onSelectCuadrilla,
   onIncidenteActualizado,
+  onEventoAtpCambiado,
 }) => {
   const toast = useOptionalToast();
   const auth = useOptionalAuth();
@@ -1001,6 +1004,17 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
                 />
                 <IncidenteUbicacionSection detalle={detalle} />
                 <IncidenteInformanteSection detalle={detalle} />
+                <VinculoEventoAtpPanel
+                  tipoEntidad="INCIDENTE"
+                  entidadId={detalle.id}
+                  eventoAtpId={detalle.eventoAtpId}
+                  onCambio={(nuevoEventoAtpId) => {
+                    setDetalle((prev) =>
+                      prev ? { ...prev, eventoAtpId: nuevoEventoAtpId } : prev
+                    );
+                    onEventoAtpCambiado?.();
+                  }}
+                />
                 <IncidenteMisionesSection
                   key={detalle.id}
                   misiones={detalle.misiones}
