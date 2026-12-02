@@ -203,12 +203,13 @@ describe('IncidenteCard', () => {
 
     expect(screen.getByText('Inundación')).toBeDefined();
     expect(screen.getByText('Alta')).toBeDefined();
-    const tagVerificado = screen.getByText('Verificado');
-    expect(tagVerificado).toBeDefined();
-    expect(tagVerificado.parentElement?.getAttribute('title')).toContain(
-      'Tipología reclasificada en terreno: Desborde de río constatado en terreno'
+    expect(screen.getAllByText('Verificado')).toHaveLength(1);
+    expect(screen.getByTestId('badge-verificado')).toBeDefined();
+    const tagVerificado = screen.getByTitle(
+      /Tipología reclasificada en terreno: Desborde de río constatado en terreno/i
     );
-    expect(tagVerificado.parentElement?.getAttribute('title')).toContain('Prioridad ajustada: Alta');
+    expect(tagVerificado).toBeDefined();
+    expect(tagVerificado.getAttribute('title')).toContain('Prioridad ajustada: Alta');
   });
 
   it('NO debe renderizar botón "Asignar Patrulla" si el incidente tiene una misión en curso activa (tieneMisionEnCurso: true)', () => {
@@ -239,17 +240,38 @@ describe('IncidenteCard', () => {
     expect(btnPendiente).toBeNull();
   });
 
-  it('debe exhibir la etiqueta "Verificado" cuando verificado es true al cargar desde el servidor (paginación/refresco)', () => {
+  it('debe exhibir un único distintivo "Verificado" cuando verificado es true al cargar desde el servidor (con o sin reclasificadoEnTerreno) (BUG-H37-WEB-06)', () => {
     const incidenteVerificadoDesdeApi: IncidenteResumen = {
       ...mockIncidente,
       verificado: true,
       reclasificadoEnTerreno: false,
     };
 
-    render(<IncidenteCard incidente={incidenteVerificadoDesdeApi} onClick={vi.fn()} />);
+    const { rerender } = render(
+      <IncidenteCard incidente={incidenteVerificadoDesdeApi} onClick={vi.fn()} />
+    );
 
-    const tagVerificado = screen.getByText('Verificado');
-    expect(tagVerificado).toBeDefined();
+    expect(screen.getAllByText('Verificado')).toHaveLength(1);
+    expect(screen.getByTestId('badge-verificado')).toBeDefined();
+    expect(
+      screen.getByTitle(/Tipología constatada en terreno sin modificaciones/i)
+    ).toBeDefined();
+
+    rerender(
+      <IncidenteCard
+        incidente={{
+          ...incidenteVerificadoDesdeApi,
+          reclasificadoEnTerreno: true,
+          justificacionReclasificacion: 'Inundación verificada presencialmente por patrulla.',
+        }}
+        onClick={vi.fn()}
+      />
+    );
+
+    expect(screen.getAllByText('Verificado')).toHaveLength(1);
+    expect(
+      screen.getByTitle(/Tipología reclasificada en terreno: Inundación verificada presencialmente/i)
+    ).toBeDefined();
   });
 
   it('debe mostrar indicador de prioridad ajustada manualmente y tooltip con justificación cuando prioridad difiere de prioridadSugerida (HU-38)', () => {

@@ -472,6 +472,8 @@ export default function AsistenciaSocialTabla({
         datos={
           eventoSeleccionado
             ? {
+                id: eventoSeleccionado.id,
+                eventoAtpId: eventoSeleccionado.eventoAtpId,
                 codigo: eventoSeleccionado.codigo,
                 descripcion: eventoSeleccionado.descripcion,
                 tipoAfectacion: eventoSeleccionado.tipoAfectacion,
@@ -495,6 +497,16 @@ export default function AsistenciaSocialTabla({
               }
             : null
         }
+        onEventoAtpCambiado={(nuevoEventoAtpId) => {
+          if (eventoSeleccionado) {
+            const actualizado: EventoAsistenciaSocialItem = {
+              ...eventoSeleccionado,
+              eventoAtpId: nuevoEventoAtpId,
+            };
+            setEventoSeleccionado(actualizado);
+            onEventoActualizado?.(actualizado);
+          }
+        }}
       />
     </div>
   );

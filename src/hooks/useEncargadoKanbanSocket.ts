@@ -48,7 +48,7 @@ export interface IncidenteActualizadoPayload {
     id: string;
     codigo: string;
     nuevoEstado: EstadoIncidente;
-    prioridad: PrioridadIncidente;
+    prioridad?: PrioridadIncidente;
     prioridadSugerida?: PrioridadIncidente | null;
     justificacionPrioridad?: string | null;
     requiereAsistenciaSocial?: boolean;
@@ -152,6 +152,7 @@ export interface UseEncargadoKanbanSocketOptions {
   onNotificacionTrazabilidadActualizada?: (payload: NotificacionTrazabilidadPayload) => void;
   onAsistenciaSocialCreada?: (payload: AsistenciaSocialSocketPayload) => void;
   onAsistenciaSocialActualizada?: (payload: AsistenciaSocialSocketPayload) => void;
+  onEventoAtpVinculado?: (payload: unknown) => void;
   enabled?: boolean;
 }
 
@@ -171,6 +172,7 @@ export function useEncargadoKanbanSocket({
   onNotificacionTrazabilidadActualizada,
   onAsistenciaSocialCreada,
   onAsistenciaSocialActualizada,
+  onEventoAtpVinculado,
   enabled = true,
 }: UseEncargadoKanbanSocketOptions = {}) {
   const [conectado, setConectado] = useState(false);
@@ -185,6 +187,7 @@ export function useEncargadoKanbanSocket({
   const trazabilidadRef = useRef(onNotificacionTrazabilidadActualizada);
   const asistenciaSocialCreadaRef = useRef(onAsistenciaSocialCreada);
   const asistenciaSocialActualizadaRef = useRef(onAsistenciaSocialActualizada);
+  const eventoAtpRef = useRef(onEventoAtpVinculado);
   const eventosProcesadosRef = useRef<Map<string, number>>(new Map());
 
   useEffect(() => {
@@ -222,6 +225,10 @@ export function useEncargadoKanbanSocket({
   useEffect(() => {
     asistenciaSocialActualizadaRef.current = onAsistenciaSocialActualizada;
   }, [onAsistenciaSocialActualizada]);
+
+  useEffect(() => {
+    eventoAtpRef.current = onEventoAtpVinculado;
+  }, [onEventoAtpVinculado]);
 
   useEffect(() => {
     if (!enabled) return;
@@ -262,6 +269,96 @@ export function useEncargadoKanbanSocket({
       return false;
     };
 
+    const normalizarReporteTerrenoSocket = (
+      rawReporteObj: Record<string, unknown>
+    ): ReporteEvaluacionTerreno => {
+      const tieneMateriales =
+        rawReporteObj.materialesConsumidos !== undefined ||
+        rawReporteObj.materiales_consumidos !== undefined;
+      const tipoReporte =
+        typeof rawReporteObj.tipoReporte === 'string'
+          ? rawReporteObj.tipoReporte
+          : typeof rawReporteObj.tipo_reporte === 'string'
+            ? rawReporteObj.tipo_reporte
+            : undefined;
+      const estadoTerreno =
+        typeof rawReporteObj.estadoTerreno === 'string'
+          ? rawReporteObj.estadoTerreno
+          : typeof rawReporteObj.estado_terreno === 'string'
+            ? rawReporteObj.estado_terreno
+            : undefined;
+      const etiquetaReporte =
+        typeof rawReporteObj.etiquetaReporte === 'string'
+          ? rawReporteObj.etiquetaReporte
+          : typeof rawReporteObj.etiqueta_reporte === 'string'
+            ? rawReporteObj.etiqueta_reporte
+            : (rawReporteObj as unknown as ReporteEvaluacionTerreno).etiquetaReporte;
+      const requiereApoyoAdicional =
+        typeof rawReporteObj.requiereApoyoAdicional === 'boolean'
+          ? rawReporteObj.requiereApoyoAdicional
+          : typeof rawReporteObj.requiere_apoyo_adicional === 'boolean'
+            ? rawReporteObj.requiere_apoyo_adicional
+            : (rawReporteObj as unknown as ReporteEvaluacionTerreno).requiereApoyoAdicional;
+      const requiereAsistenciaSocial =
+        typeof rawReporteObj.requiereAsistenciaSocial === 'boolean'
+          ? rawReporteObj.requiereAsistenciaSocial
+          : typeof rawReporteObj.requiere_asistencia_social === 'boolean'
+            ? rawReporteObj.requiere_asistencia_social
+            : (rawReporteObj as unknown as ReporteEvaluacionTerreno).requiereAsistenciaSocial;
+      const versionReporte =
+        typeof rawReporteObj.versionReporte === 'number'
+          ? rawReporteObj.versionReporte
+          : typeof rawReporteObj.version_reporte === 'number'
+            ? rawReporteObj.version_reporte
+            : (rawReporteObj as unknown as ReporteEvaluacionTerreno).versionReporte;
+      const esRectificacion =
+        typeof rawReporteObj.esRectificacion === 'boolean'
+          ? rawReporteObj.esRectificacion
+          : typeof rawReporteObj.es_rectificacion === 'boolean'
+            ? rawReporteObj.es_rectificacion
+            : (rawReporteObj as unknown as ReporteEvaluacionTerreno).esRectificacion;
+
+      const normalizado: ReporteEvaluacionTerreno = {
+        ...(rawReporteObj as unknown as ReporteEvaluacionTerreno),
+        ...(tipoReporte !== undefined ? { tipoReporte } : {}),
+        ...(estadoTerreno !== undefined ? { estadoTerreno } : {}),
+        ...(requiereApoyoAdicional !== undefined ? { requiereApoyoAdicional } : {}),
+        ...(requiereAsistenciaSocial !== undefined ? { requiereAsistenciaSocial } : {}),
+        ...(versionReporte !== undefined ? { versionReporte } : {}),
+        ...(esRectificacion !== undefined ? { esRectificacion } : {}),
+        resumenTecnico:
+          typeof rawReporteObj.resumenTecnico === 'string'
+            ? rawReporteObj.resumenTecnico
+            : typeof rawReporteObj.resumen_tecnico === 'string'
+              ? rawReporteObj.resumen_tecnico
+              : typeof rawReporteObj.resumenFaenas === 'string'
+                ? rawReporteObj.resumenFaenas
+                : typeof rawReporteObj.resumen_faenas === 'string'
+                  ? rawReporteObj.resumen_faenas
+                  : '',
+        resumenFaenas:
+          typeof rawReporteObj.resumenFaenas === 'string'
+            ? rawReporteObj.resumenFaenas
+            : typeof rawReporteObj.resumen_faenas === 'string'
+              ? rawReporteObj.resumen_faenas
+              : undefined,
+        horasHombre:
+          typeof rawReporteObj.horasHombre === 'number'
+            ? rawReporteObj.horasHombre
+            : typeof rawReporteObj.horas_hombre === 'number'
+              ? rawReporteObj.horas_hombre
+              : undefined,
+        materialesConsumidos: tieneMateriales
+          ? normalizarMaterialesConsumidos(
+              rawReporteObj.materialesConsumidos ?? rawReporteObj.materiales_consumidos
+            )
+          : undefined,
+        etiquetaReporte,
+      };
+
+      return normalizado;
+    };
+
     const handleCreado = (payload: IncidenteCreadoPayload) => {
       const incId = payload?.datos?.id || payload?.datos?.codigo;
       if (incId && esEventoDuplicado(`inc-creado:${incId}`)) {
@@ -296,36 +393,7 @@ export function useEncargadoKanbanSocket({
           : undefined;
 
       const rawReporte: ReporteEvaluacionTerreno | undefined = rawReporteObj
-        ? ({
-            ...(rawReporteObj as unknown as ReporteEvaluacionTerreno),
-            resumenTecnico:
-              typeof rawReporteObj.resumenTecnico === 'string'
-                ? rawReporteObj.resumenTecnico
-                : typeof rawReporteObj.resumenFaenas === 'string'
-                  ? rawReporteObj.resumenFaenas
-                  : typeof rawReporteObj.resumen_faenas === 'string'
-                    ? rawReporteObj.resumen_faenas
-                    : '',
-            resumenFaenas:
-              typeof rawReporteObj.resumenFaenas === 'string'
-                ? rawReporteObj.resumenFaenas
-                : typeof rawReporteObj.resumen_faenas === 'string'
-                  ? rawReporteObj.resumen_faenas
-                  : undefined,
-            horasHombre:
-              typeof rawReporteObj.horasHombre === 'number'
-                ? rawReporteObj.horasHombre
-                : typeof rawReporteObj.horas_hombre === 'number'
-                  ? rawReporteObj.horas_hombre
-                  : undefined,
-            materialesConsumidos: normalizarMaterialesConsumidos(
-              rawReporteObj.materialesConsumidos ?? rawReporteObj.materiales_consumidos
-            ),
-            etiquetaReporte:
-              typeof rawReporteObj.etiquetaReporte === 'string'
-                ? rawReporteObj.etiquetaReporte
-                : (rawReporteObj as unknown as ReporteEvaluacionTerreno).etiquetaReporte,
-          })
+        ? normalizarReporteTerrenoSocket(rawReporteObj)
         : undefined;
 
       const dictamenRaw =
@@ -372,11 +440,17 @@ export function useEncargadoKanbanSocket({
       }
 
       const justificacionPrioridad =
-        typeof rawDatos?.justificacionPrioridad === 'string'
-          ? rawDatos.justificacionPrioridad
-          : typeof rawDatos?.justificacion_prioridad === 'string'
-            ? rawDatos.justificacion_prioridad
-            : rawReporte?.justificacionPrioridad ?? undefined;
+        rawDatos?.justificacionPrioridad === null
+          ? null
+          : typeof rawDatos?.justificacionPrioridad === 'string'
+            ? rawDatos.justificacionPrioridad
+            : rawDatos?.justificacion_prioridad === null
+              ? null
+              : typeof rawDatos?.justificacion_prioridad === 'string'
+                ? rawDatos.justificacion_prioridad
+                : rawReporte && 'justificacionPrioridad' in rawReporte
+                  ? rawReporte.justificacionPrioridad
+                  : undefined;
 
       const prioridadSugerida =
         typeof rawDatos?.prioridadSugerida === 'string'
@@ -429,7 +503,7 @@ export function useEncargadoKanbanSocket({
           justificacion:
             typeof rawDatos?.justificacion === 'string'
               ? rawDatos.justificacion
-              : justificacionPrioridad,
+              : justificacionPrioridad ?? undefined,
           reporteTerreno: rawReporte,
           actualizadoEn:
             typeof rawDatos?.actualizadoEn === 'string'
@@ -486,9 +560,9 @@ export function useEncargadoKanbanSocket({
       } else if (normalizedPayload.datos.tipoAfectacion && normalizedPayload.datos.justificacion) {
         const sinCambiosTipologia = normalizedPayload.datos.tipoAnterior
           ? !fueTipologiaModificada(
-              normalizedPayload.datos.tipoAnterior,
-              normalizedPayload.datos.tipoAfectacion
-            )
+            normalizedPayload.datos.tipoAnterior,
+            normalizedPayload.datos.tipoAfectacion
+          )
           : esJustificacionSinCambios(normalizedPayload.datos.justificacion);
 
         setUltimoEvento(
@@ -545,7 +619,9 @@ export function useEncargadoKanbanSocket({
               id: incidenteId,
               codigo: typeof raw?.incidenteCodigo === 'string' ? raw.incidenteCodigo : '',
               nuevoEstado: 'VERIFICANDO',
-              prioridad: (raw?.prioridad as PrioridadIncidente) || 'MEDIA',
+              ...(typeof raw?.prioridad === 'string'
+                ? { prioridad: raw.prioridad as PrioridadIncidente }
+                : {}),
               actualizadoEn:
                 typeof raw?.actualizadoEn === 'string'
                   ? raw.actualizadoEn
@@ -566,10 +642,15 @@ export function useEncargadoKanbanSocket({
         if (claveComp && esEventoDuplicado(`mision-comp:${claveComp}:${estadoMision}`)) {
           return;
         }
-        const repRaw =
+        const repObjRaw =
           raw?.reporteTerreno && typeof raw.reporteTerreno === 'object'
-            ? (raw.reporteTerreno as ReporteEvaluacionTerreno)
-            : null;
+            ? (raw.reporteTerreno as Record<string, unknown>)
+            : raw?.reporte_terreno && typeof raw.reporte_terreno === 'object'
+              ? (raw.reporte_terreno as Record<string, unknown>)
+              : null;
+        const repRaw: ReporteEvaluacionTerreno | null = repObjRaw
+          ? normalizarReporteTerrenoSocket(repObjRaw)
+          : null;
         const misionPayload: MisionActualizadaPayload = {
           id: misionId || codigoMision,
           misionId: misionId || codigoMision,
@@ -613,51 +694,75 @@ export function useEncargadoKanbanSocket({
       }
     };
 
-    const handleRechazada = (payload: unknown) => {
+    const handleMisionRechazada = (payload: unknown) => {
       const p = payload as Record<string, unknown> | null | undefined;
       const raw = (p?.datos || p?.data || p) as Record<string, unknown> | null | undefined;
-
-      const misionId = typeof raw?.misionId === 'string' ? raw.misionId : (raw?.id as string) || '';
+      const misionId =
+        typeof raw?.misionId === 'string'
+          ? raw.misionId
+          : typeof raw?.id === 'string'
+            ? raw.id
+            : '';
       const codigo = typeof raw?.codigo === 'string' ? raw.codigo : '';
-      const tipoMision = typeof raw?.tipoMision === 'string' ? raw.tipoMision : 'VERIFICACION';
-      const motivo =
-        typeof raw?.motivo === 'string'
-          ? raw.motivo
-          : typeof raw?.justificacionRechazo === 'string'
-            ? raw.justificacionRechazo
-            : 'Sin justificación';
-      const patrullaId = typeof raw?.patrullaId === 'string' ? raw.patrullaId : null;
-      const patrullaNombre = typeof raw?.patrullaNombre === 'string' ? raw.patrullaNombre : null;
-      const incidenteId = typeof raw?.incidenteId === 'string' ? raw.incidenteId : null;
-      const incidenteCodigo = typeof raw?.incidenteCodigo === 'string' ? raw.incidenteCodigo : null;
-      const rechazadoPorId = typeof raw?.rechazadoPorId === 'string' ? raw.rechazadoPorId : null;
-      const rechazadoEn =
-        typeof raw?.rechazadoEn === 'string' ? raw.rechazadoEn : new Date().toISOString();
+      const claveDedup = misionId || codigo;
+      const ahora = Date.now();
 
-      if (!misionId && !codigo) return;
+      if (!claveDedup) return;
 
-      if (esEventoDuplicado(`${misionId || codigo}-RECHAZADA`, 3000)) {
+      // Deduplicación reactiva ante emisiones múltiples por broadcast o varias salas concurrentes
+      const ultimaVez = eventosProcesadosRef.current.get(claveDedup);
+      if (ultimaVez && ahora - ultimaVez < 5000) {
         return;
+      }
+      eventosProcesadosRef.current.set(claveDedup, ahora);
+      if (eventosProcesadosRef.current.size > 100) {
+        for (const [key, timestamp] of eventosProcesadosRef.current.entries()) {
+          if (ahora - timestamp > 10000) {
+            eventosProcesadosRef.current.delete(key);
+          }
+        }
       }
 
       const normalizedPayload: MisionRechazadaPayload = {
         misionId,
         codigo,
-        tipoMision,
-        motivo,
-        justificacionRechazo: motivo,
-        cuadrillaId: typeof raw?.cuadrillaId === 'string' ? raw.cuadrillaId : null,
-        cuadrillaNombre: typeof raw?.cuadrillaNombre === 'string' ? raw.cuadrillaNombre : null,
-        patrullaId,
-        patrullaNombre,
-        incidenteId,
-        incidenteCodigo,
-        rechazadoPorId,
-        rechazadoEn,
+        tipoMision:
+          typeof raw?.tipoMision === 'string'
+            ? raw.tipoMision
+            : typeof raw?.tipo_mision === 'string'
+              ? raw.tipo_mision
+              : 'VERIFICACION',
+        motivo:
+          typeof raw?.motivo === 'string'
+            ? raw.motivo
+            : typeof raw?.justificacionRechazo === 'string'
+              ? raw.justificacionRechazo
+              : 'Sin motivo especificado',
+        justificacionRechazo:
+          typeof raw?.justificacionRechazo === 'string'
+            ? raw.justificacionRechazo
+            : typeof raw?.motivo === 'string'
+              ? raw.motivo
+              : undefined,
+        ...(raw && 'cuadrillaId' in raw
+          ? { cuadrillaId: typeof raw.cuadrillaId === 'string' ? raw.cuadrillaId : null }
+          : {}),
+        ...(raw && 'cuadrillaNombre' in raw
+          ? {
+            cuadrillaNombre:
+              typeof raw.cuadrillaNombre === 'string' ? raw.cuadrillaNombre : null,
+          }
+          : {}),
+        patrullaId: typeof raw?.patrullaId === 'string' ? raw.patrullaId : null,
+        patrullaNombre: typeof raw?.patrullaNombre === 'string' ? raw.patrullaNombre : null,
+        incidenteId: typeof raw?.incidenteId === 'string' ? raw.incidenteId : null,
+        incidenteCodigo: typeof raw?.incidenteCodigo === 'string' ? raw.incidenteCodigo : null,
+        rechazadoPorId: typeof raw?.rechazadoPorId === 'string' ? raw.rechazadoPorId : null,
+        rechazadoEn:
+          typeof raw?.rechazadoEn === 'string' ? raw.rechazadoEn : new Date().toISOString(),
       };
 
-      setUltimoEvento(`Misión rechazada: ${codigo}`);
-
+      setUltimoEvento(`Misión rechazada: ${normalizedPayload.codigo}`);
       if (rechazadaRef.current) {
         rechazadaRef.current(normalizedPayload);
       }
@@ -875,18 +980,24 @@ export function useEncargadoKanbanSocket({
       asistenciaSocialActualizadaRef.current?.(normalizado);
     };
 
+    const handleEventoAtpVinculado = (payload: unknown) => {
+      setUltimoEvento('Evento ATP actualizado');
+      eventoAtpRef.current?.(payload);
+    };
+
     socket.on('connect', onConnect);
     socket.on('disconnect', onDisconnect);
     socket.on('incidente:creado', handleCreado);
     socket.on('incidente:actualizado', handleActualizado);
     socket.on('mision:creada', handleMisionEvent);
     socket.on('mision:actualizada', handleMisionEvent);
-    socket.on('mision:rechazada', handleRechazada);
+    socket.on('mision:rechazada', handleMisionRechazada);
     socket.on('cuadrilla:actualizada', handleCuadrillaActualizada);
     socket.on('recurso:actualizado', handleRecursoActualizado);
     socket.on('notificacion:trazabilidad_actualizada', handleTrazabilidad);
     socket.on('asistencia_social:creada', handleAsistenciaSocialCreada);
     socket.on('asistencia_social:actualizada', handleAsistenciaSocialActualizada);
+    socket.on('evento_atp:vinculado', handleEventoAtpVinculado);
 
     return () => {
       socket.off('connect', onConnect);
@@ -895,12 +1006,13 @@ export function useEncargadoKanbanSocket({
       socket.off('incidente:actualizado', handleActualizado);
       socket.off('mision:creada', handleMisionEvent);
       socket.off('mision:actualizada', handleMisionEvent);
-      socket.off('mision:rechazada', handleRechazada);
+      socket.off('mision:rechazada', handleMisionRechazada);
       socket.off('cuadrilla:actualizada', handleCuadrillaActualizada);
       socket.off('recurso:actualizado', handleRecursoActualizado);
       socket.off('notificacion:trazabilidad_actualizada', handleTrazabilidad);
       socket.off('asistencia_social:creada', handleAsistenciaSocialCreada);
       socket.off('asistencia_social:actualizada', handleAsistenciaSocialActualizada);
+      socket.off('evento_atp:vinculado', handleEventoAtpVinculado);
       desuscribirSalas();
     };
   }, [enabled]);

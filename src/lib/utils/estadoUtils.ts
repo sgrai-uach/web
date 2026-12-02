@@ -459,11 +459,8 @@ export function esReporteCierreCuadrilla(
   } | null
 ): boolean {
   if (!reporte) return false;
-  if (
-    typeof reporte.tipoReporte === 'string' &&
-    reporte.tipoReporte.trim().toUpperCase() === 'REPORTE_CUADRILLA'
-  ) {
-    return true;
+  if (typeof reporte.tipoReporte === 'string' && reporte.tipoReporte.trim() !== '') {
+    return reporte.tipoReporte.trim().toUpperCase() === 'REPORTE_CUADRILLA';
   }
   if (esReporteVerificacionCierre(reporte)) {
     return false;
@@ -474,7 +471,10 @@ export function esReporteCierreCuadrilla(
   ) {
     return true;
   }
-  if (typeof reporte.horasHombre === 'number' || Array.isArray(reporte.materialesConsumidos)) {
+  if (
+    typeof reporte.horasHombre === 'number' ||
+    (Array.isArray(reporte.materialesConsumidos) && reporte.materialesConsumidos.length > 0)
+  ) {
     return true;
   }
   return false;
@@ -701,13 +701,10 @@ export function limpiarDescripcionBitacora(desc?: string | null): string {
     .replace(/\bDISPONIBLE\b/g, 'Disponible')
     // Prioridades exactas en mayúsculas dentro de frases técnicas
     .replace(
-      /\b(a|Sugerida:|Prioridad:|Prioridad sugerida:|Prioridad asignada:)\s+(BAJA|MEDIA|ALTA|CRITICA)\b/g,
+      /\b(a|de|Sugerida:|Prioridad:|Prioridad sugerida:|Prioridad asignada:)\s+(BAJA|MEDIA|ALTA|CRITICA)\b/g,
       (_match, prefijo: string, prio: string) => `${prefijo} ${mapaPrioridades[prio] || prio}`
     )
     // Evitar redundancias "a la patrulla Patrulla X" / "cuadrilla Cuadrilla X"
     .replace(/\bpatrulla\s+Patrulla\b/gi, 'Patrulla')
     .replace(/\bcuadrilla\s+Cuadrilla\b/gi, 'Cuadrilla');
 }
-
-
-

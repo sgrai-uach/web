@@ -117,8 +117,9 @@ export const IncidenteMisionesSection: React.FC<IncidenteMisionesSectionProps> =
 
   const mostrarBotonDespacho =
     incidenteEstado === 'REPORTADO' &&
+    !tieneVerificacionActiva &&
     Boolean(onAsignarPatrulla) &&
-    (tieneMisionDespachada || (!tieneVerificacionActiva && puedeAsignar));
+    puedeAsignar;
 
   const tieneCuadrillaActiva = misiones.some(
     (m) =>
@@ -297,6 +298,32 @@ export const IncidenteMisionesSection: React.FC<IncidenteMisionesSectionProps> =
         )}
 
         {/* Trazabilidad de Notificación en Tiempo Real (HU-35) */}
+
+        {/* Bloque Destacado de Rechazo de Misión */}
+        {mision.justificacionRechazo && (
+          <div
+            style={{
+              marginTop: '0.6rem',
+              padding: '8px 10px',
+              backgroundColor: 'var(--color-danger-bg, #FFEBEE)',
+              border: '1px solid #FFCDD2',
+              borderLeft: '3px solid var(--color-danger, #D32F2F)',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: '5px', marginBottom: '3px' }}>
+              <AlertTriangle size={14} color="var(--color-danger, #D32F2F)" aria-hidden="true" />
+              <strong style={{ fontSize: '0.8125rem', color: 'var(--color-danger, #D32F2F)' }}>
+                {mision.cuadrilla || mision.tipoMision === 'ATENCION_CUADRILLA'
+                  ? 'Motivo de Rechazo por la Cuadrilla:'
+                  : 'Motivo de Rechazo en Terreno:'}
+              </strong>
+            </div>
+            <p style={{ margin: 0, fontSize: '0.8125rem', color: 'var(--color-charcoal, #3B3F45)' }}>
+              {mision.justificacionRechazo}
+            </p>
+          </div>
+        )}
+
         {mision.trazabilidadNotificacion && TRAZABILIDAD_CONFIG[mision.trazabilidadNotificacion] ? (
           (() => {
             const cfg = TRAZABILIDAD_CONFIG[mision.trazabilidadNotificacion];
@@ -534,29 +561,6 @@ export const IncidenteMisionesSection: React.FC<IncidenteMisionesSectionProps> =
           )
         )}
 
-        {/* Bloque Destacado de Rechazo de Misión */}
-        {mision.justificacionRechazo && (
-          <div
-            style={{
-              marginTop: '0.6rem',
-              padding: '8px 10px',
-              backgroundColor: 'var(--color-danger-bg, #FFEBEE)',
-              border: '1px solid #FFCDD2',
-              borderLeft: '3px solid var(--color-danger, #D32F2F)',
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '5px', marginBottom: '3px' }}>
-              <AlertTriangle size={14} color="var(--color-danger, #D32F2F)" aria-hidden="true" />
-              <strong style={{ fontSize: '0.8125rem', color: 'var(--color-danger, #D32F2F)' }}>
-                Motivo de Rechazo en Terreno:
-              </strong>
-            </div>
-            <p style={{ margin: 0, fontSize: '0.8125rem', color: 'var(--color-charcoal, #3B3F45)' }}>
-              {mision.justificacionRechazo}
-            </p>
-          </div>
-        )}
-
         {/* Acceso Directo al Último Reporte de Terreno y a Todos los Reportes de la Misión (HU-38) */}
         {(() => {
           const reportesMision = reportesPorMision.get(mision.id) || [];
@@ -771,6 +775,11 @@ export const IncidenteMisionesSection: React.FC<IncidenteMisionesSectionProps> =
                   >
                     {requiereFibeCierre ? 'Requiere Ficha FIBE' : 'No requiere Ficha FIBE'}
                   </Chip>
+                  {ultimoReporte.estadoTerreno && (
+                    <Chip variant="neutral" size="sm">
+                      Terreno: {formatearEstado(ultimoReporte.estadoTerreno)}
+                    </Chip>
+                  )}
                 </div>
               )}
 
@@ -1048,14 +1057,8 @@ export const IncidenteMisionesSection: React.FC<IncidenteMisionesSectionProps> =
       {mostrarBotonDespacho && (
         <div
           style={{
-            backgroundColor: tieneMisionDespachada
-              ? 'var(--color-warning-bg, #FFF3E0)'
-              : '#F8FAFB',
-            border: `1px solid ${
-              tieneMisionDespachada
-                ? 'var(--color-warning, #E65100)'
-                : 'var(--border-color-neutral, #DFE3E8)'
-            }`,
+            backgroundColor: '#F8FAFB',
+            border: '1px solid var(--border-color-neutral, #DFE3E8)',
             padding: '12px 14px',
             borderRadius: 0,
             marginBottom: misiones.length > 0 ? '1rem' : '0',
@@ -1068,61 +1071,18 @@ export const IncidenteMisionesSection: React.FC<IncidenteMisionesSectionProps> =
               margin: '0 0 10px 0',
             }}
           >
-            {tieneMisionDespachada
-              ? 'Misión despachada a patrulla verificadora. A la espera de que la unidad confirme y acepte la misión en su dispositivo para iniciar la evaluación en terreno.'
-              : misionesRechazadas.some((m) => m.tipoMision === 'VERIFICACION')
-                ? 'El despacho previo fue rechazado por el equipo en terreno. El incidente se mantiene en estado Reportado y requiere una nueva asignación de patrulla verificadora.'
-                : 'Este incidente está pendiente de evaluación inicial. Despache una patrulla disponible para verificar en terreno las necesidades reales.'}
+            Este incidente está pendiente de evaluación inicial. Despache una patrulla disponible para verificar en terreno las necesidades reales.
           </p>
-          {tieneMisionDespachada ? (
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled
-                icon={<Hourglass size={15} strokeWidth={2.25} style={{ flexShrink: 0 }} aria-hidden="true" />}
-                style={{
-                  backgroundColor: 'var(--color-warning-bg, #FFF3E0)',
-                  color: 'var(--color-warning, #E65100)',
-                  cursor: 'not-allowed',
-                  borderColor: 'var(--color-warning-border, #FFE0B2)',
-                  fontWeight: 700,
-                  opacity: 1,
-                }}
-                aria-label="Confirmación pendiente por la patrulla verificadora"
-              >
-                <span>Confirmación Pendiente</span>
-              </Button>
-              <span style={{ fontSize: '0.78rem', color: 'var(--color-text-muted, #5F676E)' }}>
-                (El incidente pasará a &quot;En Verificación&quot; cuando la patrulla acepte la asignación)
-              </span>
-            </div>
-          ) : (
-            <Button
-              type="button"
-              variant="primary"
-              size="sm"
-              onClick={onAsignarPatrulla}
-              title={
-                misionesRechazadas.some((m) => m.tipoMision === 'VERIFICACION')
-                  ? 'Reasignar patrulla verificadora'
-                  : 'Despachar patrulla verificadora'
-              }
-              aria-label={
-                misionesRechazadas.some((m) => m.tipoMision === 'VERIFICACION')
-                  ? 'Reasignar patrulla verificadora'
-                  : 'Despachar patrulla verificadora'
-              }
-            >
-              <ShieldCheck size={14} style={{ marginRight: '5px' }} />
-              <span>
-                {misionesRechazadas.some((m) => m.tipoMision === 'VERIFICACION')
-                  ? 'Reasignar Patrulla Verificadora'
-                  : 'Despachar Patrulla Verificadora'}
-              </span>
-            </Button>
-          )}
+          <Button
+            type="button"
+            variant="primary"
+            size="sm"
+            onClick={onAsignarPatrulla}
+            title="Despachar patrulla verificadora"
+          >
+            <ShieldCheck size={14} style={{ marginRight: '5px' }} />
+            <span>Despachar Patrulla Verificadora</span>
+          </Button>
         </div>
       )}
 
@@ -1151,8 +1111,14 @@ export const IncidenteMisionesSection: React.FC<IncidenteMisionesSectionProps> =
             style={{ flexShrink: 0, marginTop: '2px' }}
           />
           <span>
-            La cuadrilla asignada previamente rechazó la misión en terreno. Revise la justificación abajo y utilice{' '}
-            <strong>Despachar Cuadrilla</strong> para reasignar la emergencia de inmediato.
+            {puedeAsignar ? (
+              <>
+                La cuadrilla asignada previamente rechazó la misión en terreno. Revise la justificación abajo y utilice{' '}
+                <strong>Despachar Cuadrilla</strong> para reasignar la emergencia de inmediato.
+              </>
+            ) : (
+              'La cuadrilla asignada previamente rechazó la misión en terreno. Revise la justificación abajo; la emergencia quedó disponible para reasignación por un Encargado autorizado.'
+            )}
           </span>
         </div>
       )}

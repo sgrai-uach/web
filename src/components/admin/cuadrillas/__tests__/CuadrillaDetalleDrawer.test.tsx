@@ -387,4 +387,44 @@ describe('CuadrillaDetalleDrawer (HU-22 & H80)', () => {
       expect(screen.getByRole('button', { name: /Editar Cuadrilla/i })).not.toBeDisabled();
     });
   });
+
+  it('BUG-H68-WEB-04: gestiona salas vía roomManager sin emitir leave/salir si otro suscriptor permanece activo', async () => {
+    vi.spyOn(cuadrillasService, 'obtenerCuadrillaPorId').mockResolvedValue({
+      ...mockCuadrillaEnMision,
+      id: 'c-201',
+    });
+
+    const socket = getSocket() as unknown as {
+      connected: boolean;
+      on: (ev: string, cb: (...args: unknown[]) => void) => void;
+      off: (ev: string, cb: (...args: unknown[]) => void) => void;
+      emit: ReturnType<typeof vi.fn>;
+    };
+    socket.connected = true;
+
+    const { suscribirSalasSocket } = await import('@/lib/socket/roomManager');
+    const liberarTabla = suscribirSalasSocket(socket as never, [
+      { sala: 'encargado' },
+      { sala: 'sala:encargados' },
+    ]);
+
+    const { unmount } = render(
+      <CuadrillaDetalleDrawer
+        cuadrillaId="c-201"
+        isOpen={true}
+        onCerrar={vi.fn()}
+        onEditar={vi.fn()}
+        puedeEditar={true}
+      />
+    );
+
+    expect(await screen.findByText('Cuadrilla Mitigación Costera')).toBeInTheDocument();
+
+    unmount();
+    expect(socket.emit).not.toHaveBeenCalledWith('leave', 'encargado');
+    expect(socket.emit).not.toHaveBeenCalledWith('salir', 'sala:encargados');
+
+    liberarTabla();
+    expect(socket.emit).toHaveBeenCalledWith('leave', 'encargado');
+  });
 });

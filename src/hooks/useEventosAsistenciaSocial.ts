@@ -77,7 +77,7 @@ export function useEventosAsistenciaSocial(
   const [statusCode, setStatusCode] = useState<number | null>(null);
 
   const abortControllerRef = useRef<AbortController | null>(null);
-  const { pagina, limite, busqueda, delegacionId, prioridad, estado } = filtros;
+  const { pagina, limite, busqueda, delegacionId, prioridad, estado, eventoAtpId } = filtros;
 
   const fetchData = useCallback(async () => {
     if (abortControllerRef.current) {
@@ -92,7 +92,7 @@ export function useEventosAsistenciaSocial(
 
     try {
       const response = await obtenerEventosAsistenciaSocial(
-        { pagina, limite, busqueda, delegacionId, prioridad, estado },
+        { pagina, limite, busqueda, delegacionId, prioridad, estado, eventoAtpId },
         userId
       );
       setData(response);
@@ -107,7 +107,7 @@ export function useEventosAsistenciaSocial(
     } finally {
       setCargando(false);
     }
-  }, [pagina, limite, busqueda, delegacionId, prioridad, estado, userId]);
+  }, [pagina, limite, busqueda, delegacionId, prioridad, estado, eventoAtpId, userId]);
 
   useEffect(() => {
     let activo = true;
@@ -227,14 +227,21 @@ export function useEventosAsistenciaSocial(
       return;
     }
 
-    if (!socketInstance) return;
+    if (!socketInstance || typeof socketInstance.on !== 'function') return;
 
-    const desuscribirSalas = suscribirSalasSocket(socketInstance, [
-      { sala: 'asistente_social', eventosJoin: ['join', 'unirse'], eventosLeave: ['leave', 'salir'] },
-      { sala: 'sala:encargados', eventosJoin: ['join', 'unirse'], eventosLeave: ['leave', 'salir'] },
-      { sala: 'encargado', eventosJoin: ['join', 'unirse'], eventosLeave: ['leave', 'salir'] },
-      { sala: 'centro_mando', eventosJoin: ['join', 'unirse'], eventosLeave: ['leave', 'salir'] },
-    ]);
+    if (!socketInstance.connected && typeof socketInstance.connect === 'function') {
+      socketInstance.connect();
+    }
+
+    const desuscribirSalas =
+      typeof socketInstance.emit === 'function'
+        ? suscribirSalasSocket(socketInstance, [
+            { sala: 'asistente_social', eventosJoin: ['join', 'unirse'], eventosLeave: ['leave', 'salir'] },
+            { sala: 'sala:encargados', eventosJoin: ['join', 'unirse'], eventosLeave: ['leave', 'salir'] },
+            { sala: 'encargado', eventosJoin: ['join', 'unirse'], eventosLeave: ['leave', 'salir'] },
+            { sala: 'centro_mando', eventosJoin: ['join', 'unirse'], eventosLeave: ['leave', 'salir'] },
+          ])
+        : () => {};
 
     const handleAsistenciaSocialCreada = (payload: unknown) => {
       const evento = extraerPayloadEventoSocial(payload);
@@ -254,12 +261,18 @@ export function useEventosAsistenciaSocial(
       }
     };
 
+    const handleEventoAtpVinculado = () => {
+      fetchData();
+    };
+
     socketInstance.on('asistencia_social:creada', handleAsistenciaSocialCreada);
     socketInstance.on('asistencia_social:actualizada', handleAsistenciaSocialActualizada);
+    socketInstance.on('evento_atp:vinculado', handleEventoAtpVinculado);
 
     return () => {
       socketInstance?.off('asistencia_social:creada', handleAsistenciaSocialCreada);
       socketInstance?.off('asistencia_social:actualizada', handleAsistenciaSocialActualizada);
+      socketInstance?.off('evento_atp:vinculado', handleEventoAtpVinculado);
       desuscribirSalas();
     };
   }, [agregarEventoLocalmente, actualizarEventoLocalmente, fetchData]);

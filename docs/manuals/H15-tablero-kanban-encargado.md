@@ -72,7 +72,7 @@ En la parte superior del tablero dispones de herramientas para acotar los incide
 El tablero cuenta con reactividad automática mediante WebSockets:
 
 - En el encabezado superior verás el indicador **"Tiempo Real Activo"** con un punto verde.
-- **Nuevo incidente ingresado:** Cuando un informante reporta un caso por chatbot o un operador lo ingresa en Call Center, aparece instantáneamente en la columna *Reportado* sin recargar la página.
+- **Nuevo incidente ingresado:** Cuando un informante reporta un caso por chatbot o un operador lo ingresa en Call Center, aparece instantáneamente en la columna *Pendiente / Reportado* sin recargar la página.
 - **Cambio de estado:** Cuando una patrulla o cuadrilla actualiza el avance de una misión en terreno (a través de `sgrai-pwa`), la tarjeta se desplaza automáticamente a su nueva columna operativa en el tablero.
 
 ---

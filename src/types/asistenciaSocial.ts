@@ -117,6 +117,7 @@ export interface CrearEventoAsistenciaSocialDTO {
   delegacionId?: string | null;
   incidenteId?: string | null;
   asistenteSocialId?: string | null;
+  eventoAtpId?: string | null;
   detallesEvaluacion?: DetallesEvaluacionSocialDTO | null;
 }
 
@@ -138,6 +139,7 @@ export interface EventoAsistenciaSocialItem {
   delegacionId: string | null;
   delegacionNombre: string | null;
   incidenteId: string | null;
+  eventoAtpId: string | null;
   asistenteSocialId: string | null;
   asistenteSocialNombre: string | null;
   detallesEvaluacion?: DetallesEvaluacionSocialDTO | null;
@@ -164,6 +166,7 @@ export interface FiltrosEventosAsistenciaSocialState {
   delegacionId?: string;
   prioridad?: PrioridadEventoSocial;
   estado?: EstadoEventoSocial;
+  eventoAtpId?: string;
 }
 
 export function validarRutChilenoSocial(rut: string): boolean {

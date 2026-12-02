@@ -82,4 +82,46 @@ describe('useMisiones hook (H68)', () => {
     expect(result.current.misiones[0].estado).toBe('COMPLETADA');
     expect(result.current.misiones[0].fechaCierre).toBe('2026-11-18T18:30:00Z');
   });
+
+  it('H60: propaga el filtro eventoAtpId y recarga ante evento_atp:vinculado', async () => {
+    vi.mocked(misionesService.listar).mockResolvedValue({
+      exito: true,
+      data: [],
+      meta: { total: 0, page: 1, limit: 10, totalPages: 0, hasNext: false, hasPrev: false },
+      mensaje: 'OK',
+    });
+
+    const { result } = renderHook(() => useMisiones());
+
+    await waitFor(() => {
+      expect(result.current.cargando).toBe(false);
+    });
+
+    const eventoAtpId = '50000000-0000-4000-8000-000000000001';
+    act(() => {
+      result.current.setFiltros({ eventoAtpId });
+    });
+
+    await waitFor(() => {
+      expect(misionesService.listar).toHaveBeenLastCalledWith(
+        expect.objectContaining({ eventoAtpId, page: 1 }),
+        expect.any(String)
+      );
+    });
+
+    const llamadasAntesSocket = vi.mocked(misionesService.listar).mock.calls.length;
+    const socket = getSocket() as unknown as {
+      _trigger: (ev: string, data: unknown) => void;
+    };
+
+    await act(async () => {
+      socket._trigger('evento_atp:vinculado', { eventoAtpId });
+    });
+
+    await waitFor(() => {
+      expect(vi.mocked(misionesService.listar).mock.calls.length).toBeGreaterThan(
+        llamadasAntesSocket
+      );
+    });
+  });
 });

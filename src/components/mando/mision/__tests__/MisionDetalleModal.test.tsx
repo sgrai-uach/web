@@ -2,7 +2,9 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import React from 'react';
 import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
 import { MisionDetalleModal } from '../MisionDetalleModal';
+import { resolverUrlEvidencia } from '../evidenciaUrl';
 import * as misionesService from '@/services/misionesService';
+import * as socketClient from '@/lib/socket/client';
 import type { MisionDetalleCompleto } from '@/types/misiones';
 
 let socketListeners: Record<string, ((...args: unknown[]) => void)[]> = {};
@@ -23,13 +25,15 @@ const mockSocket = {
 };
 
 vi.mock('@/lib/socket/client', () => ({
-  getSocket: () => mockSocket,
+  getSocket: vi.fn(() => mockSocket),
 }));
 
 describe('Componente MisionDetalleModal (HU-17)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     socketListeners = {};
+    mockSocket.connected = true;
+    vi.mocked(socketClient.getSocket).mockReturnValue(mockSocket as never);
   });
 
   const mockMision: MisionDetalleCompleto = {
@@ -930,6 +934,7 @@ describe('Componente MisionDetalleModal (HU-17)', () => {
     expect(screen.getByTestId('badge-dictamen-rep-cierre-cuad').textContent).toContain(
       'Dictamen: Requiere Cuadrilla'
     );
+    expect(cardCierre.textContent).toContain('Inundado accesible');
     expect(screen.getByTestId('badge-personas-modificadas').textContent).toContain(
       'Modificado respecto a prioridad (Antes: 4)'
     );
@@ -1172,13 +1177,11 @@ describe('Componente MisionDetalleModal (HU-17)', () => {
     expect(screen.getByText('VIDEO')).toBeDefined();
     expect(screen.getByText('PDF')).toBeDefined();
 
-    // Abrir video en lightbox
     fireEvent.click(screen.getByTitle(/Ver archivo inspeccion\.mp4/i));
     const videoEl = screen.getByLabelText('inspeccion.mp4');
     expect(videoEl.tagName).toBe('VIDEO');
     expect(videoEl.getAttribute('controls')).not.toBeNull();
 
-    // Cerrar y abrir PDF en lightbox
     fireEvent.click(screen.getByLabelText('Cerrar visor de evidencia'));
     fireEvent.click(screen.getByTitle(/Ver archivo informe\.pdf/i));
     const iframeEl = screen.getByTitle('informe.pdf');
@@ -1390,5 +1393,499 @@ describe('Componente MisionDetalleModal (HU-17)', () => {
     expect(screen.getByTestId('badge-estado-terreno-rep-h68-vacio').textContent).toContain(
       'Estado terreno: Controlado'
     );
+  });
+
+  it('BUG-H37-WEB-05: selecciona el hito TIPOLOGIA_RECLASIFICADA más reciente y extrae justificaciones multilínea con saltos de línea', async () => {
+    const mockMisionDosReclasificaciones: MisionDetalleCompleto = {
+      ...mockMision,
+      id: 'm1000000-0000-4000-8000-000000000771',
+      codigo: 'MIS-2026-7701',
+      tipoMision: 'VERIFICACION',
+      estado: 'EN_CURSO',
+      prioridad: 'ALTA',
+      patrulla: {
+        id: 'pat-1',
+        nombre: 'Patrulla Norte',
+        estado: 'EN_VERIFICACION',
+        delegacionNombre: 'Las Ánimas',
+        lider: {
+          id: 'u-lider',
+          nombre: 'Inspector Terreno',
+          email: 'inspector@valdivia.cl',
+        },
+      },
+      cuadrilla: null,
+      incidente: {
+        id: 'inc-771',
+        codigo: 'INC-2026-0771',
+        codigoSeguimiento: '77100001',
+        tipoAfectacion: 'Inundación',
+        descripcion: 'Desborde constatado',
+        direccion: 'Av. España 123',
+        latitud: -39.81,
+        longitud: -73.24,
+        estado: 'VERIFICANDO',
+        prioridad: 'ALTA',
+        requiereAsistenciaSocial: false,
+        delegacionNombre: 'Las Ánimas',
+      },
+      bitacoraTiempos: [
+        {
+          hito: 'TIPOLOGIA_RECLASIFICADA',
+          fecha: '2026-11-10',
+          hora: '05:00:00',
+          timestamp: '2026-11-10T05:00:00.000Z',
+          descripcion:
+            'Tipología reclasificada en terreno a: Anegamiento. Justificación: Justificación antigua descartada.',
+        },
+        {
+          hito: 'TIPOLOGIA_RECLASIFICADA',
+          fecha: '2026-11-10',
+          hora: '05:25:00',
+          timestamp: '2026-11-10T05:25:00.000Z',
+          descripcion:
+            'Tipología reclasificada en terreno a: Inundación. Justificación: Primera línea de constatación.\nSegunda línea con detalle de anegamiento.',
+        },
+      ],
+      reportesTerreno: [],
+    };
+
+    vi.spyOn(misionesService, 'obtenerDetalleMision').mockResolvedValueOnce({
+      exito: true,
+      datos: mockMisionDosReclasificaciones,
+      mensaje: 'OK',
+    });
+
+    render(
+      <MisionDetalleModal
+        misionId="m1000000-0000-4000-8000-000000000771"
+        onCerrar={vi.fn()}
+      />
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('MIS-2026-7701')).toBeDefined();
+    });
+
+    const cardInforme = screen.getByTestId('reporte-verificacion-reclasificacion');
+    expect(cardInforme.textContent).toContain('Primera línea de constatación.');
+    expect(cardInforme.textContent).toContain('Segunda línea con detalle de anegamiento.');
+    expect(cardInforme.textContent).not.toContain('Justificación antigua descartada');
+  });
+
+  it('BUG-H41-WEB-02: refresca silenciosamente la misión abierta al recibir mision:rechazada por WebSocket', async () => {
+    const listeners: Record<string, ((...args: unknown[]) => void)[]> = {};
+    const mockSocketLocal = {
+      connected: true,
+      on: vi.fn((event: string, cb: (...args: unknown[]) => void) => {
+        if (!listeners[event]) listeners[event] = [];
+        listeners[event].push(cb);
+        return mockSocketLocal;
+      }),
+      off: vi.fn((event: string, cb: (...args: unknown[]) => void) => {
+        if (listeners[event]) {
+          listeners[event] = listeners[event].filter((h) => h !== cb);
+        }
+        return mockSocketLocal;
+      }),
+      emit: vi.fn(),
+    };
+    vi.mocked(socketClient.getSocket).mockReturnValue(mockSocketLocal as never);
+
+    const misionRechazadaActualizada: MisionDetalleCompleto = {
+      ...mockMision,
+      estado: 'RECHAZADA',
+      justificacionRechazo: 'Falla hidráulica crítica en ruta.',
+    };
+
+    vi.spyOn(misionesService, 'obtenerDetalleMision')
+      .mockResolvedValueOnce({
+        exito: true,
+        datos: mockMision,
+        mensaje: 'OK',
+      })
+      .mockResolvedValueOnce({
+        exito: true,
+        datos: misionRechazadaActualizada,
+        mensaje: 'OK',
+      });
+
+    render(<MisionDetalleModal misionId={mockMision.id} onCerrar={vi.fn()} />);
+
+    await waitFor(() => {
+      expect(screen.getByText('MIS-2026-0001')).toBeDefined();
+    });
+
+    await act(async () => {
+      listeners['mision:rechazada']?.forEach((cb) =>
+        cb({
+          misionId: mockMision.id,
+          codigo: 'MIS-2026-0001',
+        })
+      );
+    });
+
+    await waitFor(() => {
+      expect(screen.getByText('Falla hidráulica crítica en ruta.')).toBeDefined();
+    });
+    expect(screen.queryByTestId('mision-skeleton-loader')).toBeNull();
+  });
+
+  it('BUG-H43-WEB-01: al recibir adjunto:creado con incidenteId coincidente sin reporteTerrenoId recarga y muestra adjuntos directos', async () => {
+    const nuevoAdjuntoDirecto = {
+      id: 'adj-directo-1',
+      incidenteId: mockMision.incidente?.id ?? 'i001',
+      reporteTerrenoId: null,
+      misionId: mockMision.id,
+      nombreArchivo: 'evidencia-directa-mision.jpg',
+      url: '/uploads/evidencia/evidencia-directa-mision.jpg',
+      tipoMime: 'image/jpeg',
+      tamanoBytes: 3100,
+      creadoEn: '2026-10-02T15:10:00.000Z',
+    };
+
+    const obtenerSpy = vi
+      .spyOn(misionesService, 'obtenerDetalleMision')
+      .mockResolvedValueOnce({
+        exito: true,
+        datos: mockMision,
+        mensaje: 'OK',
+      })
+      .mockResolvedValueOnce({
+        exito: true,
+        datos: {
+          ...mockMision,
+          adjuntos: [nuevoAdjuntoDirecto],
+        },
+        mensaje: 'OK',
+      });
+
+    render(<MisionDetalleModal misionId={mockMision.id} onCerrar={vi.fn()} />);
+
+    await waitFor(() => {
+      expect(screen.getByText('MIS-2026-0001')).toBeDefined();
+    });
+
+    await act(async () => {
+      socketListeners['adjunto:creado']?.forEach((cb) =>
+        cb({ datos: nuevoAdjuntoDirecto })
+      );
+    });
+
+    await waitFor(() => {
+      expect(screen.getByText('evidencia-directa-mision.jpg')).toBeDefined();
+    });
+    expect(obtenerSpy).toHaveBeenCalledTimes(2);
+    expect(
+      screen.getByLabelText('Evidencias directas de la misión')
+    ).toBeDefined();
+  });
+
+  it('BUG-H43-WEB-04: presionar Escape con el Lightbox abierto cierra solo el Lightbox y mantiene abierto el Modal', async () => {
+    const onCerrar = vi.fn();
+    vi.spyOn(misionesService, 'obtenerDetalleMision').mockResolvedValueOnce({
+      exito: true,
+      datos: {
+        ...mockMision,
+        adjuntos: [
+          {
+            id: 'adj-modal-esc',
+            nombreArchivo: 'foto-modal-esc.jpg',
+            url: '/uploads/evidencia/foto-modal-esc.jpg',
+            tipoMime: 'image/jpeg',
+            tamanoBytes: 1500,
+            creadoEn: '2026-10-02T15:15:00.000Z',
+          },
+        ],
+      },
+      mensaje: 'OK',
+    });
+
+    render(<MisionDetalleModal misionId={mockMision.id} onCerrar={onCerrar} />);
+
+    await waitFor(() => {
+      expect(screen.getByText('foto-modal-esc.jpg')).toBeDefined();
+    });
+
+    fireEvent.click(screen.getByTitle(/Ver archivo foto-modal-esc\.jpg/i));
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole('dialog', { name: /Visor de evidencia: foto-modal-esc\.jpg/i })
+      ).toBeDefined();
+    });
+
+    fireEvent.keyDown(window, { key: 'Escape' });
+
+    await waitFor(() => {
+      expect(
+        screen.queryByRole('dialog', { name: /Visor de evidencia: foto-modal-esc\.jpg/i })
+      ).toBeNull();
+    });
+    expect(onCerrar).not.toHaveBeenCalled();
+  });
+
+  it('BUG-INT-34: descarta respuesta obsoleta de mision:actualizada si el usuario cambió de misión antes de resolverse', async () => {
+    const listeners: Record<string, ((...args: unknown[]) => void)[]> = {};
+    const mockSocketLocal = {
+      connected: true,
+      on: vi.fn((event: string, cb: (...args: unknown[]) => void) => {
+        if (!listeners[event]) listeners[event] = [];
+        listeners[event].push(cb);
+        return mockSocketLocal;
+      }),
+      off: vi.fn((event: string, cb: (...args: unknown[]) => void) => {
+        if (listeners[event]) {
+          listeners[event] = listeners[event].filter((h) => h !== cb);
+        }
+        return mockSocketLocal;
+      }),
+      emit: vi.fn(),
+    };
+    vi
+      .spyOn(socketClient, 'getSocket')
+      .mockReturnValue(mockSocketLocal as never);
+
+    const misionB: MisionDetalleCompleto = {
+      ...mockMision,
+      id: 'm2000000-0000-4000-8000-000000000002',
+      codigo: 'MIS-2026-0002',
+      titulo: 'Misión B Vigente',
+    };
+
+    let resolverRefetchObsoleto!: (val: {
+      exito: true;
+      datos: MisionDetalleCompleto;
+      mensaje: string;
+    }) => void;
+    const promesaRefetchObsoleto = new Promise<{
+      exito: true;
+      datos: MisionDetalleCompleto;
+      mensaje: string;
+    }>((resolve) => {
+      resolverRefetchObsoleto = resolve;
+    });
+
+    vi.spyOn(misionesService, 'obtenerDetalleMision')
+      .mockResolvedValueOnce({
+        exito: true,
+        datos: mockMision,
+        mensaje: 'OK',
+      })
+      .mockImplementationOnce(() => promesaRefetchObsoleto)
+      .mockResolvedValueOnce({
+        exito: true,
+        datos: misionB,
+        mensaje: 'OK',
+      });
+
+    const { rerender } = render(
+      <MisionDetalleModal misionId={mockMision.id} onCerrar={vi.fn()} />
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('MIS-2026-0001')).toBeDefined();
+    });
+
+    // Evento mision:actualizada sin hito dispara refetch en vuelo para Misión A
+    act(() => {
+      listeners['mision:actualizada']?.forEach((cb) =>
+        cb({ misionId: mockMision.id, estado: 'COMPLETADA' })
+      );
+    });
+
+    // Usuario cambia a Misión B antes de que resuelva el refetch de Misión A
+    rerender(<MisionDetalleModal misionId={misionB.id} onCerrar={vi.fn()} />);
+
+    await waitFor(() => {
+      expect(screen.getByText('MIS-2026-0002')).toBeDefined();
+      expect(screen.getByText('Misión B Vigente')).toBeDefined();
+    });
+
+    // Ahora resuelve tardíamente el refetch obsoleto de Misión A: NO debe sobrescribir Misión B
+    await act(async () => {
+      resolverRefetchObsoleto({
+        exito: true,
+        datos: { ...mockMision, titulo: 'Título Obsoleto Misión A' },
+        mensaje: 'OK',
+      });
+      await Promise.resolve();
+    });
+
+    expect(screen.getByText('MIS-2026-0002')).toBeDefined();
+    expect(screen.queryByText('Título Obsoleto Misión A')).toBeNull();
+  });
+
+  it('BUG-INT-35: resuelve URLs relativas /uploads sin hardcodear localhost:3000 y bloquea esquemas inseguros', async () => {
+    vi.spyOn(misionesService, 'obtenerDetalleMision').mockResolvedValueOnce({
+      exito: true,
+      datos: mockMision,
+      mensaje: 'OK',
+    });
+
+    render(<MisionDetalleModal misionId={mockMision.id} onCerrar={vi.fn()} />);
+
+    await waitFor(() => {
+      const img = screen.getByAltText('evidencia_1.jpg') as HTMLImageElement;
+      expect(img.getAttribute('src')).toBe('/uploads/evidencia_1.jpg');
+    });
+
+    expect(resolverUrlEvidencia('/uploads/evidencia/cierre.jpg')).toBe(
+      '/uploads/evidencia/cierre.jpg'
+    );
+    expect(resolverUrlEvidencia('https://sgrai.valdivia.cl/uploads/foto.jpg')).toBe(
+      'https://sgrai.valdivia.cl/uploads/foto.jpg'
+    );
+    expect(resolverUrlEvidencia('javascript:alert(1)')).toBe('');
+    expect(resolverUrlEvidencia('data:text/html,<script>alert(1)</script>')).toBe('');
+  });
+
+  it('BUG-H68-WEB-01: un evento incidente:actualizado con EVALUACION_PRIORIDAD no debe cerrar una misión de verificación activa', async () => {
+    const misionVerifActiva: MisionDetalleCompleto = {
+      ...mockMision,
+      id: 'm-verif-hu38',
+      tipoMision: 'VERIFICACION',
+      estado: 'EN_CURSO',
+      fechaCierre: null,
+      reportesTerreno: [],
+    };
+    vi.spyOn(misionesService, 'obtenerDetalleMision').mockResolvedValueOnce({
+      exito: true,
+      datos: misionVerifActiva,
+      mensaje: 'OK',
+    });
+
+    render(<MisionDetalleModal misionId={misionVerifActiva.id} onCerrar={vi.fn()} />);
+
+    await waitFor(() => {
+      expect(screen.getByText('En curso')).toBeDefined();
+    });
+
+    act(() => {
+      socketListeners['incidente:actualizado']?.forEach((cb) =>
+        cb({
+          evento: 'incidente:actualizado',
+          datos: {
+            id: 'inc-hu38',
+            nuevoEstado: 'VERIFICANDO',
+            prioridad: 'ALTA',
+            reporteTerreno: {
+              id: 'rep-eval-prio-1',
+              misionId: misionVerifActiva.id,
+              tipoReporte: 'EVALUACION_PRIORIDAD',
+              versionReporte: 1,
+              esRectificacion: false,
+              resumenTecnico: 'Evaluación inicial en terreno sin cierre.',
+              personasAfectadas: 3,
+              evaluador: { id: 'u-p', nombre: 'Patrulla 1', email: '' },
+              creadoEn: '2026-11-18T15:00:00.000Z',
+            },
+          },
+        })
+      );
+    });
+
+    await waitFor(() => {
+      expect(screen.getByText('Evaluación inicial en terreno sin cierre.')).toBeDefined();
+    });
+    expect(screen.getByText('En curso')).toBeDefined();
+    expect(screen.queryByText('Completada')).toBeNull();
+    expect(screen.queryByTestId('reporte-cierre-cuadrilla-rep-eval-prio-1')).toBeNull();
+  });
+
+  it('BUG-H68-WEB-03 y BUG-H68-WEB-04: protege la recarga post-cierre al desmontar y usa roomManager sin expulsar salas compartidas', async () => {
+    const mockSocketCompartido = {
+      connected: true,
+      on: vi.fn((event: string, cb: (...args: unknown[]) => void) => {
+        if (!socketListeners[event]) socketListeners[event] = [];
+        socketListeners[event].push(cb);
+        return mockSocketCompartido;
+      }),
+      off: vi.fn((event: string, cb: (...args: unknown[]) => void) => {
+        if (socketListeners[event]) {
+          socketListeners[event] = socketListeners[event].filter((h) => h !== cb);
+        }
+        return mockSocketCompartido;
+      }),
+      emit: vi.fn(),
+    };
+    vi.spyOn(socketClient, 'getSocket').mockReturnValue(mockSocketCompartido as never);
+
+    let resolverRecarga!: (val: {
+      exito: true;
+      datos: MisionDetalleCompleto;
+      mensaje: string;
+    }) => void;
+    const promesaRecarga = new Promise<{
+      exito: true;
+      datos: MisionDetalleCompleto;
+      mensaje: string;
+    }>((resolve) => {
+      resolverRecarga = resolve;
+    });
+
+    vi.spyOn(misionesService, 'obtenerDetalleMision')
+      .mockResolvedValueOnce({
+        exito: true,
+        datos: { ...mockMision, tipoMision: 'ATENCION_CUADRILLA', estado: 'EN_CURSO' },
+        mensaje: 'OK',
+      })
+      .mockImplementationOnce(() => promesaRecarga);
+
+    const { suscribirSalasSocket } = await import('@/lib/socket/roomManager');
+    const liberarExterno = suscribirSalasSocket(mockSocketCompartido as never, [
+      { sala: 'encargado' },
+      { sala: 'sala:encargados' },
+    ]);
+
+    const { unmount } = render(
+      <MisionDetalleModal misionId={mockMision.id} onCerrar={vi.fn()} />
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('MIS-2026-0001')).toBeDefined();
+    });
+
+    act(() => {
+      socketListeners['incidente:actualizado']?.forEach((cb) =>
+        cb({
+          evento: 'incidente:actualizado',
+          datos: {
+            id: 'inc-1',
+            nuevoEstado: 'EN_ATENCION',
+            reporteTerreno: {
+              id: 'rep-cuad-unmount',
+              misionId: mockMision.id,
+              tipoReporte: 'REPORTE_CUADRILLA',
+              estadoTerreno: 'CONTROLADO',
+              horasHombre: 4,
+              resumenFaenas: 'Faena terminada antes de desmontar.',
+              materialesConsumidos: [],
+              evaluador: { id: 'u-c', nombre: 'Cuadrilla 1', email: '' },
+              creadoEn: '2026-11-18T18:00:00.000Z',
+            },
+          },
+        })
+      );
+    });
+
+    unmount();
+
+    // No debe emitir leave/salir porque el suscriptor externo sigue activo
+    expect(mockSocketCompartido.emit).not.toHaveBeenCalledWith('leave', 'encargado');
+    expect(mockSocketCompartido.emit).not.toHaveBeenCalledWith('salir', 'sala:encargados');
+
+    // Resolver recarga tardía tras desmontar no debe fallar
+    await act(async () => {
+      resolverRecarga({
+        exito: true,
+        datos: { ...mockMision, estado: 'COMPLETADA' },
+        mensaje: 'OK',
+      });
+      await Promise.resolve();
+    });
+
+    liberarExterno();
+    expect(mockSocketCompartido.emit).toHaveBeenCalledWith('leave', 'encargado');
   });
 });

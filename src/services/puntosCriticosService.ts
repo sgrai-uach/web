@@ -212,9 +212,9 @@ export async function getPuntosCriticos(
               ? filtros.busqueda.trim()
               : undefined,
         },
-        header: {
-          'x-user-id': userId,
-        },
+      },
+      headers: {
+        'x-user-id': userId,
       },
       signal,
     });
@@ -316,10 +316,8 @@ export async function crearPuntoCritico(
     };
 
     const { data, error, response } = await apiClient.POST('/api/puntos-criticos', {
-      params: {
-        header: {
-          'x-user-id': userId,
-        },
+      headers: {
+        'x-user-id': userId,
       },
       body: requestBody as unknown as CrearPuntoCriticoInput,
     });
@@ -403,9 +401,9 @@ export async function getPuntoCriticoById(
     const { data, error, response } = await apiClient.GET('/api/puntos-criticos/{id}', {
       params: {
         path: { id },
-        header: {
-          'x-user-id': userId,
-        },
+      },
+      headers: {
+        'x-user-id': userId,
       },
       signal,
     });
@@ -493,9 +491,9 @@ export async function actualizarPuntoCritico(
     const { data, error, response } = await apiClient.PUT('/api/puntos-criticos/{id}', {
       params: {
         path: { id },
-        header: {
-          'x-user-id': userId,
-        },
+      },
+      headers: {
+        'x-user-id': userId,
       },
       body,
     });

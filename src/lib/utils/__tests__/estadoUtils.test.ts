@@ -180,6 +180,13 @@ describe('fueTipologiaModificada y detección de ratificación sin cambios', () 
     ).toBe(
       'Informe técnico enviado y misión cerrada. Dictamen: No Abordable. Motivo: Sin acceso'
     );
+    expect(
+      limpiarDescripcionBitacora(
+        'Reporte de evaluación #5 (Rectificación): Prioridad actualizada en terreno de BAJA a CRITICA (Sugerida: ALTA).'
+      )
+    ).toBe(
+      'Reporte de evaluación #5 (Rectificación): Prioridad actualizada en terreno de Baja a Crítica (Sugerida: Alta).'
+    );
   });
 });
 
@@ -364,6 +371,40 @@ describe('H68: utilidades para cierre de misión de cuadrilla (REPORTE_CUADRILLA
     expect(formatearEstado('PENDIENTE')).toBe('Pendiente');
     expect(formatearEstado('EN_EVALUACION_FIBE')).toBe('En evaluación FIBE');
   });
+
+  it('BUG-H68-WEB-01: no clasifica EVALUACION_PRIORIDAD o VERIFICACION_CIERRE ni arreglos vacíos [] como REPORTE_CUADRILLA', () => {
+    expect(
+      esReporteCierreCuadrilla({
+        tipoReporte: 'EVALUACION_PRIORIDAD',
+        materialesConsumidos: [],
+      })
+    ).toBe(false);
+
+    expect(
+      esReporteCierreCuadrilla({
+        tipoReporte: 'EVALUACION_PRIORIDAD',
+        horasHombre: 3,
+        materialesConsumidos: [{ recursoId: 'rec-1', cantidad: 2 }],
+      })
+    ).toBe(false);
+
+    expect(
+      esReporteCierreCuadrilla({
+        tipoReporte: 'VERIFICACION_CIERRE',
+        materialesConsumidos: [],
+      })
+    ).toBe(false);
+
+    expect(
+      esReporteCierreCuadrilla({
+        materialesConsumidos: [],
+      })
+    ).toBe(false);
+
+    expect(
+      esReporteCierreCuadrilla({
+        materialesConsumidos: [{ recursoId: 'rec-1', cantidad: 2 }],
+      })
+    ).toBe(true);
+  });
 });
-
-
