@@ -1302,6 +1302,7 @@ export const KanbanBoard: React.FC = () => {
           />
 
           <ModalDerivarAsistenciaSocial
+            key={incidenteParaDerivarSocial?.id ?? 'sin-incidente'}
             isOpen={!!incidenteParaDerivarSocial}
             onClose={() => setIncidenteParaDerivarSocial(null)}
             incidente={incidenteParaDerivarSocial}

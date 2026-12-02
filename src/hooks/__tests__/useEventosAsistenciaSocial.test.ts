@@ -353,7 +353,7 @@ describe('useEventosAsistenciaSocial', () => {
   });
 
   it('HU-25: soporta payload envuelto { evento } en asistencia_social:creada y actualiza/remueve evento PENDIENTE al pasar a ASIGNADO', async () => {
-    vi.mocked(asistenciaSocialService.obtenerEventosAsistenciaSocial).mockResolvedValueOnce({
+    vi.spyOn(asistenciaSocialService, 'obtenerEventosAsistenciaSocial').mockResolvedValueOnce({
       data: [
         {
           ...mockItem,
