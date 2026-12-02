@@ -55,6 +55,21 @@ Al hacer clic (o presionar `Enter`) sobre cualquier tarjeta del tablero:
 
 ---
 
+### 4.1 Resolución Formal de Incidentes (HU-86)
+
+Cuando un incidente se encuentra en la columna **En Atención**, tiene al menos una misión táctica registrada y todas sus misiones están cerradas, el Encargado puede declararlo formalmente como **Resuelto**:
+
+1. **Acción rápida en la tarjeta:** aparece el botón **Resolver incidente** cuando el incidente tiene al menos una misión registrada y no existen misiones `PLANIFICADA`, `DESPACHADA` o `EN_CURSO`.
+2. **Acción desde el drawer:** la barra **Resolución formal del incidente** muestra el estado de las misiones y habilita **Resolver incidente** si existe al menos una misión y todas están `Completada` o `Cancelada`.
+3. **Incidente sin misiones:** si no hay misiones tácticas registradas, el drawer muestra el aviso **Sin misiones tácticas registradas** y no habilita la resolución.
+4. **Confirmación:** el modal **Declarar incidente como Resuelto** resume el código, la dirección y las misiones cerradas. Al confirmar, el backend valida la regla y registra la fecha de cierre.
+5. **Resultado:** la tarjeta se mueve a **Resuelto**, se actualiza el KPI y el incidente queda archivado para consulta histórica.
+6. **Rechazo `409 Conflict`:** si no existen misiones o existe una misión abierta, el sistema muestra el detalle y mantiene el incidente en **En Atención** hasta que se registre o cierre la misión correspondiente.
+
+Para el procedimiento detallado, consulte el manual [H86 — Resolución Formal de Incidentes como Resueltos](./H86-resolucion-formal-de-incidentes-resueltos.md).
+
+---
+
 ## 5. Filtros y Búsqueda Táctica
 
 En la parte superior del tablero dispones de herramientas para acotar los incidentes visibles:
@@ -89,5 +104,5 @@ Para responder a los requerimientos de auditoría histórica de la Municipalidad
 
 ## 8. Relación con Otros Repositorios del Sistema
 
-- **`sgrai-api`:** Provee los endpoints REST `/api/incidentes` y `/api/incidentes/:id`, valida permisos mediante la cabecera `X-User-Id` y emite los eventos de WebSocket `incidente:creado` e `incidente:actualizado`.
+- **`sgrai-api`:** Provee los endpoints REST `/api/incidentes`, `/api/incidentes/:id` y `PATCH /api/incidentes/:id` (resolución formal HU-86), valida permisos mediante `Authorization: Bearer <token>` y emite los eventos de WebSocket `incidente:creado` e `incidente:actualizado`.
 - **`sgrai-pwa`:** Es la aplicación móvil utilizada por las patrullas verificadoras y cuadrillas en terreno, cuyas acciones actualizan el estado de los incidentes que se reflejan en este tablero en tiempo real.

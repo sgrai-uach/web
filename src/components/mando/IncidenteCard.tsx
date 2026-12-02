@@ -31,6 +31,8 @@ interface IncidenteCardProps {
   onClick: (incidente: IncidenteResumen) => void;
   onAsignarPatrulla?: (incidente: IncidenteResumen) => void;
   puedeAsignarPatrulla?: boolean;
+  onResolver?: (incidente: IncidenteResumen) => void;
+  puedeResolver?: boolean;
   trazabilidadNotificacion?: EstadoTrazabilidadNotificacion;
 }
 
@@ -39,6 +41,8 @@ export const IncidenteCard: React.FC<IncidenteCardProps> = ({
   onClick,
   onAsignarPatrulla,
   puedeAsignarPatrulla = true,
+  onResolver,
+  puedeResolver = false,
   trazabilidadNotificacion,
 }) => {
   const estadoTrazabilidad =
@@ -49,6 +53,15 @@ export const IncidenteCard: React.FC<IncidenteCardProps> = ({
   const estaVerificado = Boolean(incidente.verificado);
   const tieneFaenasFinalizadas = Boolean(
     incidente.estado === 'EN_ATENCION' && incidente.faenasCuadrillaCompletadas
+  );
+
+  const puedeResolverIncidenteAqui = Boolean(
+    puedeResolver &&
+    onResolver &&
+    incidente.estado === 'EN_ATENCION' &&
+    (incidente.totalMisiones ?? 0) > 0 &&
+    !incidente.tieneMisionDespachada &&
+    !incidente.tieneMisionEnCurso
   );
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -417,6 +430,32 @@ export const IncidenteCard: React.FC<IncidenteCardProps> = ({
               <span>Asignar Patrulla</span>
             </Button>
           ) : null}
+        </div>
+      )}
+
+      {puedeResolverIncidenteAqui && onResolver && (
+        <div
+          style={{
+            marginTop: '0.625rem',
+            paddingTop: '0.5rem',
+            borderTop: '1px solid var(--border-color-neutral, #DFE3E8)',
+          }}
+        >
+          <Button
+            type="button"
+            variant="primary"
+            size="sm"
+            icon={<CheckCircle2 size={14} style={{ flexShrink: 0 }} />}
+            onClick={(e) => {
+              e.stopPropagation();
+              onResolver(incidente);
+            }}
+            style={{ width: '100%', justifyContent: 'center' }}
+            title={`Declarar formalmente el incidente ${incidente.codigo} como Resuelto`}
+            aria-label={`Resolver incidente ${incidente.codigo}`}
+          >
+            <span>Resolver incidente</span>
+          </Button>
         </div>
       )}
     </div>

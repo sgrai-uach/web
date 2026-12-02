@@ -1,0 +1,95 @@
+@startuml
+title H86 - Resolución Formal de Incidentes como RESUELTO
+skinparam maxMessageSize 250
+
+box "Frontend (sgrai-web)" #White
+actor "Encargado" as user
+participant "Kanban / Drawer\nIncidenteDetalleDrawer" as ui
+participant "ModalResolverIncidente" as modal
+participant "incidentesService" as service
+end box
+
+box "Backend (sgrai-api)" #LightGoldenRodYellow
+participant "PATCH /api/incidentes/{id}" as route
+participant "ResolucionIncidenteService" as resolucion
+participant "ResolucionIncidenteRepository" as repository
+end box
+
+box "Infraestructura" #F0F8FF
+database "PostgreSQL" as db
+participant "Socket.io / Redis" as socket
+end box
+
+== 1. Apertura y confirmación ==
+
+user -> ui: Abre tarjeta en columna EN_ATENCION
+ui -> ui: Verifica misiones abiertas
+alt Existen misiones abiertas
+  ui --> user: Botón "Resolver incidente" deshabilitado\ny listado de misiones abiertas
+else Todas las misiones están COMPLETADA/CANCELADA
+  user -> ui: Clic en "Resolver incidente"
+  ui -> modal: Abre modal de confirmación
+  modal --> user: Resumen del incidente y advertencia de cierre
+  user -> modal: "Confirmar y Resolver"
+end
+
+== 2. Solicitud al backend ==
+
+modal -> service: resolverIncidente(id)
+service -> route: PATCH /api/incidentes/{id}\n{ estado: "RESUELTO" }
+route -> route: verificarPermiso(usuario, "incidentes:kanban")
+route -> route: Validar UUID y body
+
+alt Sin permiso o datos inválidos
+  route --> service: 401 / 403 / 400
+  service --> modal: Error
+  modal --> user: Mensaje de error
+else Permiso y datos válidos
+  route -> resolucion: resolver(id)
+  resolucion -> repository: resolverIncidenteRepo(id)
+  repository -> db: BEGIN
+  repository -> db: SELECT incidente FOR UPDATE
+  db --> repository: id, codigo, estado, prioridad
+
+  alt Incidente no existe
+    db --> repository: sin filas
+    repository --> resolucion: NotFoundError
+    resolucion --> route: 404
+  else Estado distinto de EN_ATENCION
+    repository --> resolucion: ConflictError(TRANSICION_INVALIDA / YA_RESUELTO / NO_ABORDABLE)
+    resolucion --> route: 409
+  else Estado EN_ATENCION
+    repository -> db: SELECT misiones WHERE incidente_id = id
+
+    alt Alguna misión no está COMPLETADA/CANCELADA
+      db --> repository: misiones abiertas
+      repository --> resolucion: ConflictError(MISIONES_ABIERTAS,\n{ misionesAbiertas })
+      resolucion --> route: 409
+    else Todas las misiones cerradas
+      repository -> db: UPDATE incidente\nSET estado='RESUELTO',\nfecha_cierre=CURRENT_TIMESTAMP,\nactualizado_en=CURRENT_TIMESTAMP
+      db --> repository: id, codigo, fecha_cierre, actualizado_en
+      repository --> resolucion: Resultado RESUELTO
+      resolucion -> socket: emitir "incidente:actualizado"\n{ id, codigo, nuevoEstado:'RESUELTO',\nprioridad, fechaCierre }
+      socket --> socket: salas: encargado,\nsala:encargados, mapa
+      resolucion --> route: Response DTO
+      route --> service: 200 OK
+    end
+  end
+end
+
+== 3. Actualización de la interfaz ==
+
+alt 200 OK
+  service --> modal: { exito: true, datos }
+  modal -> user: Toast "Incidente Resuelto"
+  modal -> ui: onSuccess(datos)
+  ui -> ui: Mueve tarjeta a RESUELTO
+  ui -> ui: Refresca KPIs y disponibilidad
+else 409 Conflict
+  service --> modal: { exito: false, misionesAbiertas }
+  modal -> user: Mensaje y detalle de misiones abiertas
+  modal -> ui: onConflicto()
+  ui -> ui: Refresca detalle del incidente
+end
+
+@enduml

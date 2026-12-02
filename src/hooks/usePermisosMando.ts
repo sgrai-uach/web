@@ -30,6 +30,14 @@ export function usePuedeVerKanban(): boolean {
 }
 
 /**
+ * Evalúa si el usuario activo puede declarar formalmente un incidente como RESUELTO (HU-86).
+ * Requiere el permiso específico `incidentes:kanban`; no basta con `misiones:asignar`.
+ */
+export function usePuedeResolverIncidente(): boolean {
+  return useTieneAlgunPermiso(['incidentes:kanban']);
+}
+
+/**
  * Evalúa si el usuario activo cuenta con permiso para consultar operativos de recuperación (HU-73).
  */
 export function usePuedeLeerRecuperacion(): boolean {
