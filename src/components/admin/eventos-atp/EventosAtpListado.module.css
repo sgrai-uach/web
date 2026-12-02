@@ -1,0 +1,174 @@
+/* ==========================================================================
+   EventosAtpListado.module.css
+   Listado administrativo de Eventos ATP (H62)
+   ========================================================================== */
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6, 24px);
+}
+
+.filtersCard {
+  background-color: var(--color-white, #ffffff);
+  border: 1px solid var(--border-color-neutral, #dfe3e8);
+  padding: var(--space-4, 16px);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3, 12px);
+}
+
+.filtersGrid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(150px, 1fr));
+  gap: var(--space-3, 12px);
+  align-items: end;
+}
+
+.filtersGrid > :last-child {
+  grid-column: span 2;
+}
+
+.filtersActions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--space-3, 12px);
+  flex-wrap: wrap;
+}
+
+.activeFilters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2, 8px);
+  align-items: center;
+}
+
+.activeFiltersLabel {
+  font-size: var(--font-size-xs, 12px);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: var(--color-text-muted, #5f676e);
+}
+
+.tableWrapper {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--border-color-neutral, #dfe3e8);
+  background-color: var(--color-white, #ffffff);
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--font-size-sm, 13px);
+}
+
+.table thead {
+  background-color: var(--color-bg-light, #eceff3);
+}
+
+.table th {
+  padding: 10px 12px;
+  text-align: left;
+  font-size: var(--font-size-xs, 12px);
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: var(--color-charcoal, #3b3f45);
+  border-bottom: 1px solid var(--border-color-neutral, #dfe3e8);
+  white-space: nowrap;
+}
+
+.table td {
+  padding: 12px;
+  border-top: 1px solid var(--border-color-neutral, #dfe3e8);
+  color: var(--color-text-dark, #2b2b2b);
+  vertical-align: middle;
+}
+
+.table tbody tr {
+  cursor: pointer;
+  transition: background-color 0.12s ease;
+}
+
+.table tbody tr:hover,
+.table tbody tr:focus-visible {
+  background-color: var(--color-info-bg, #e0f2f1);
+  outline: none;
+}
+
+.table tbody tr:focus-visible {
+  box-shadow: inset 3px 0 0 var(--color-primary-teal, #1b6f7d);
+}
+
+.codigo {
+  font-weight: 800;
+  color: var(--color-primary-teal-dark, #14505a);
+  white-space: nowrap;
+}
+
+.nombre {
+  min-width: 210px;
+  font-weight: 600;
+}
+
+.fechas {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.delegaciones {
+  min-width: 190px;
+  font-size: var(--font-size-xs, 12px);
+  color: var(--color-text-muted, #5f676e);
+}
+
+.acciones {
+  white-space: nowrap;
+}
+
+.tableLink {
+  color: var(--color-primary-teal, #1b6f7d);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.tableLink:hover {
+  color: var(--color-primary-teal-dark, #14505a);
+}
+
+.paginationWrapper {
+  display: flex;
+  justify-content: flex-end;
+}
+
+@media (max-width: 1100px) {
+  .filtersGrid {
+    grid-template-columns: repeat(3, minmax(150px, 1fr));
+  }
+
+  .filtersGrid > :last-child {
+    grid-column: span 3;
+  }
+}
+
+@media (max-width: 720px) {
+  .filtersGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .filtersGrid > :last-child {
+    grid-column: span 1;
+  }
+
+  .filtersActions {
+    justify-content: stretch;
+  }
+
+  .filtersActions > * {
+    flex: 1;
+  }
+}

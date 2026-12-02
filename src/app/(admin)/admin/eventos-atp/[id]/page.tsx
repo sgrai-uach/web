@@ -13,7 +13,7 @@ import { getSocket } from '@/lib/socket/client';
 import { suscribirSalasSocket } from '@/lib/socket/roomManager';
 import { useEstadoSesionEventoAtp } from '@/hooks/usePermisoEventoAtp';
 import { usePuedeVincularEventoAtp } from '@/hooks/usePuedeVincularEventoAtp';
-import { usePuedeCrearEventoAtp } from '@/hooks/usePuedeCrearEventoAtp';
+import { usePuedeLeerEventoAtp } from '@/hooks/usePuedeLeerEventoAtp';
 import {
   desvincularEntidadesEventoAtp,
   obtenerEventoAtp,
@@ -72,13 +72,13 @@ export default function DetalleEventoAtpPage() {
   const pathname = usePathname() || '';
   const { cargandoSesion, userId, rolUsuario } = useEstadoSesionEventoAtp();
   const puedeVincular = usePuedeVincularEventoAtp();
-  const puedeCrear = usePuedeCrearEventoAtp();
+  const puedeLeer = usePuedeLeerEventoAtp();
   const toast = useToast();
   const basePath = pathname.startsWith('/gestion')
     ? '/gestion/admin/eventos-atp'
     : '/admin/eventos-atp';
 
-  const puedeVer = !cargandoSesion && (puedeVincular || puedeCrear);
+  const puedeVer = !cargandoSesion && puedeLeer;
 
   const [detalle, setDetalle] = useState<EventoAtpDetalleCompleto | null>(null);
   const [candidatos, setCandidatos] = useState<Record<string, Candidato[]>>({});
@@ -298,7 +298,7 @@ export default function DetalleEventoAtpPage() {
         <CommonAccesoDenegadoState
           rolUsuario={rolUsuario}
           modulo="el Detalle de Evento ATP"
-          mensajePersonalizado="Se requiere el permiso 'eventos_atp:vincular' para consultar y agrupar entidades bajo Eventos ATP."
+          mensajePersonalizado="Se requiere el permiso 'eventos_atp:leer' o el rol Administrador para consultar el detalle y las entidades de los Eventos ATP."
           botonVolverHref={basePath}
           botonVolverTexto="Volver al Catálogo de Eventos ATP"
         />
