@@ -9,8 +9,9 @@ import type {
 import { TIPOS_AFECTACION_SOCIAL } from '@/types/asistenciaSocial';
 import Pagination from '@/components/common/Pagination';
 import Button from '@/components/ui/Button';
-import { MapPin, Users, Phone, User, Calendar, Eye } from 'lucide-react';
+import { MapPin, Users, Phone, User, Calendar, Eye, CheckCircle2 } from 'lucide-react';
 import EventoAsistenciaSocialDetalleModal from './EventoAsistenciaSocialDetalleModal';
+import ModalFinalizarCasoSocial from './ModalFinalizarCasoSocial';
 
 interface AsistenciaSocialTablaProps {
   eventos: EventoAsistenciaSocialItem[];
@@ -24,6 +25,8 @@ interface AsistenciaSocialTablaProps {
   onCambiarLimite?: (nuevoLimite: number) => void;
   cargando?: boolean;
   onEventoActualizado?: () => void;
+  puedeGestionarFibe?: boolean;
+  usuarioId?: string;
 }
 
 function getPrioridadBadgeStyle(prioridad: PrioridadEventoSocial) {
@@ -104,8 +107,11 @@ export default function AsistenciaSocialTabla({
   onCambiarLimite,
   cargando = false,
   onEventoActualizado,
+  puedeGestionarFibe = false,
+  usuarioId,
 }: AsistenciaSocialTablaProps) {
   const [eventoSeleccionado, setEventoSeleccionado] = useState<EventoAsistenciaSocialItem | null>(null);
+  const [casoAFinalizar, setCasoAFinalizar] = useState<EventoAsistenciaSocialItem | null>(null);
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4, 16px)' }}>
@@ -311,6 +317,19 @@ export default function AsistenciaSocialTabla({
                     </td>
 
                     <td style={{ padding: '12px 16px', verticalAlign: 'top', textAlign: 'right', whiteSpace: 'nowrap' }}>
+                      {puedeGestionarFibe && evento.estado === 'EN_EVALUACION_FIBE' && (
+                        <Button
+                          type="button"
+                          variant="primary"
+                          size="sm"
+                          onClick={() => setCasoAFinalizar(evento)}
+                          style={{ marginRight: '6px' }}
+                          title={`Finalizar el caso social ${evento.codigo}`}
+                        >
+                          <CheckCircle2 size={14} />
+                          <span>Finalizar</span>
+                        </Button>
+                      )}
                       <Button
                         type="button"
                         variant="ghost"
@@ -375,6 +394,8 @@ export default function AsistenciaSocialTabla({
                 creadoPorNombre: eventoSeleccionado.creadoPor?.nombre,
                 creadoEn: eventoSeleccionado.creadoEn,
                 estado: eventoSeleccionado.estado,
+                fechaCierre: eventoSeleccionado.fechaCierre ?? null,
+                observacionesCierre: eventoSeleccionado.observacionesCierre ?? null,
               }
             : null
         }
@@ -382,6 +403,27 @@ export default function AsistenciaSocialTabla({
           setEventoSeleccionado((prev) =>
             prev ? { ...prev, eventoAtpId: nuevoEventoAtpId } : prev
           );
+          onEventoActualizado?.();
+        }}
+        puedeFinalizar={Boolean(
+          puedeGestionarFibe &&
+            eventoSeleccionado?.estado === 'EN_EVALUACION_FIBE'
+        )}
+        onSolicitarFinalizar={() => {
+          if (eventoSeleccionado) {
+            setCasoAFinalizar(eventoSeleccionado);
+            setEventoSeleccionado(null);
+          }
+        }}
+      />
+
+      <ModalFinalizarCasoSocial
+        isOpen={Boolean(casoAFinalizar)}
+        caso={casoAFinalizar}
+        usuarioId={usuarioId}
+        onClose={() => setCasoAFinalizar(null)}
+        onSuccess={() => {
+          setCasoAFinalizar(null);
           onEventoActualizado?.();
         }}
       />

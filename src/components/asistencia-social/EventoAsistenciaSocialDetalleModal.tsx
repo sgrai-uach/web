@@ -16,6 +16,7 @@ import {
   Building2,
   Calendar,
   ShieldAlert,
+  CheckCircle2,
 } from 'lucide-react';
 import Modal from '@/components/common/Modal';
 import Button from '@/components/ui/Button';
@@ -45,6 +46,8 @@ export interface DatosFichaAsistenciaSocial {
   creadoPorNombre?: string | null;
   creadoEn?: string | null;
   estado?: string;
+  fechaCierre?: string | null;
+  observacionesCierre?: string | null;
 }
 
 interface EventoAsistenciaSocialDetalleModalProps {
@@ -55,6 +58,8 @@ interface EventoAsistenciaSocialDetalleModalProps {
   onConfirmarGuardado?: () => void;
   guardando?: boolean;
   onEventoAtpCambiado?: (eventoAtpId: string | null) => void;
+  puedeFinalizar?: boolean;
+  onSolicitarFinalizar?: () => void;
 }
 
 const PRIORIDAD_STYLES: Record<string, { bg: string; color: string; border: string; label: string }> = {
@@ -84,6 +89,26 @@ const PRIORIDAD_STYLES: Record<string, { bg: string; color: string; border: stri
   },
 };
 
+const ESTADO_ESTILOS: Record<string, { bg: string; color: string; border: string }> = {
+  PENDIENTE: { bg: '#FFF8E1', color: '#F57F17', border: '1px solid #FFE082' },
+  ASIGNADO: {
+    bg: 'var(--color-info-bg, #E0F2F1)',
+    color: 'var(--color-primary-teal, #1B6F7D)',
+    border: '1px solid #80CBC4',
+  },
+  EN_EVALUACION_FIBE: { bg: '#E8EAF6', color: '#283593', border: '1px solid #9FA8DA' },
+  FINALIZADO: {
+    bg: 'var(--color-success-bg, #E8F5E9)',
+    color: 'var(--color-success, #2E7D32)',
+    border: '1px solid #A5D6A7',
+  },
+  DESCARTADO: {
+    bg: 'var(--color-bg-light, #ECEFF3)',
+    color: 'var(--color-text-muted, #5F676E)',
+    border: '1px solid #DFE3E8',
+  },
+};
+
 export default function EventoAsistenciaSocialDetalleModal({
   isOpen,
   onClose,
@@ -92,6 +117,8 @@ export default function EventoAsistenciaSocialDetalleModal({
   onConfirmarGuardado,
   guardando = false,
   onEventoAtpCambiado,
+  puedeFinalizar = false,
+  onSolicitarFinalizar,
 }: EventoAsistenciaSocialDetalleModalProps) {
   const [copiado, setCopiado] = useState(false);
   const [eventoAtpIdActual, setEventoAtpIdActual] = useState<string | null>(
@@ -114,6 +141,8 @@ export default function EventoAsistenciaSocialDetalleModal({
     border: '1px solid var(--border-color-neutral, #DFE3E8)',
     label: datos.prioridad || 'Sin seleccionar',
   };
+  const estadoInfo =
+    ESTADO_ESTILOS[datos.estado ?? 'PENDIENTE'] ?? ESTADO_ESTILOS.PENDIENTE;
 
   const tieneCoordenadas =
     datos.latitud !== null &&
@@ -166,6 +195,19 @@ export default function EventoAsistenciaSocialDetalleModal({
           }}
         >
           {guardando ? 'Guardando Evento...' : 'Confirmar y Guardar Evento'}
+        </Button>
+      )}
+
+      {!esVistaPrevia && puedeFinalizar && onSolicitarFinalizar && (
+        <Button
+          type="button"
+          variant="primary"
+          size="md"
+          onClick={onSolicitarFinalizar}
+          disabled={guardando}
+          icon={<CheckCircle2 size={16} />}
+        >
+          Finalizar Caso Social
         </Button>
       )}
     </div>
@@ -256,9 +298,9 @@ export default function EventoAsistenciaSocialDetalleModal({
                 padding: '4px 10px',
                 fontSize: '12px',
                 fontWeight: 700,
-                backgroundColor: '#FFF8E1',
-                color: '#F57F17',
-                border: '1px solid #FFE082',
+                backgroundColor: estadoInfo.bg,
+                color: estadoInfo.color,
+                border: estadoInfo.border,
                 textTransform: 'uppercase',
               }}
             >
@@ -521,7 +563,56 @@ export default function EventoAsistenciaSocialDetalleModal({
           </div>
         </div>
 
-        {/* 4. Trazabilidad Institucional */}
+        {/* 4. Cierre del Caso Social (HU-72) */}
+        {datos.estado === 'FINALIZADO' && (
+          <div
+            style={{
+              padding: 'var(--space-4, 16px)',
+              backgroundColor: 'var(--color-success-bg, #E8F5E9)',
+              border: '1px solid #A5D6A7',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '10px' }}>
+              <CheckCircle2 size={18} color="var(--color-success, #2E7D32)" />
+              <Heading as="h4" variant="h4" color="teal" noMargin>
+                4. Cierre del Caso Social
+              </Heading>
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px' }}>
+              <div>
+                <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--color-text-muted, #5F676E)', textTransform: 'uppercase' }}>
+                  Fecha de Cierre
+                </span>
+                <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--color-text-dark, #2B2B2B)', marginTop: '2px' }}>
+                  {datos.fechaCierre
+                    ? new Date(datos.fechaCierre).toLocaleString('es-CL')
+                    : 'Sin fecha registrada'}
+                </div>
+              </div>
+
+              <div style={{ gridColumn: '1 / -1' }}>
+                <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--color-text-muted, #5F676E)', textTransform: 'uppercase' }}>
+                  Resumen de Dictamen Final
+                </span>
+                <p
+                  style={{
+                    marginTop: '4px',
+                    marginBottom: 0,
+                    fontSize: '13px',
+                    lineHeight: 1.5,
+                    color: 'var(--color-text-dark, #2B2B2B)',
+                    whiteSpace: 'pre-wrap',
+                  }}
+                >
+                  {datos.observacionesCierre || 'Sin observaciones de cierre registradas.'}
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* 5. Trazabilidad Institucional */}
         <div
           style={{
             padding: '12px 16px',

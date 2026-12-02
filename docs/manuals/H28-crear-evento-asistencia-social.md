@@ -108,3 +108,4 @@ El sistema utiliza WebSockets con Socket.io. Al crearse el nuevo evento social:
 
 * **`sgrai-api`:** Persiste el evento en la tabla `eventos_atp_asistencia_social` con sus coordenadas geográficas, asignando `incidente_id` si se vinculó a un incidente o manteniéndolo como `null` para casos independientes.
 * **`sgrai-pwa`:** Aplicación de terreno utilizada por Asistentes Sociales para consultar los eventos pendientes asignados y levantar la Ficha FIBE in situ con soporte offline.
+* **Cierre del caso (HU-72):** Una vez completada la evaluación FIBE, el Asistente Social o el Encargado puede finalizar el caso desde `/gestion/asistente-social` mediante la acción **Finalizar Caso Social**. Ver `H72-finalizar-caso-social.md`.

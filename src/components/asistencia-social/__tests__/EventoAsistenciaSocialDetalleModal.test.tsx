@@ -179,4 +179,56 @@ describe('EventoAsistenciaSocialDetalleModal', () => {
     });
     expect(onEventoAtpCambiado).toHaveBeenCalledWith(eventoAtpId);
   });
+
+  it('debe mostrar el botón Finalizar Caso Social solo cuando puedeFinalizar es true', () => {
+    const onSolicitarFinalizar = vi.fn();
+    const { rerender } = render(
+      <EventoAsistenciaSocialDetalleModal
+        isOpen={true}
+        onClose={vi.fn()}
+        datos={datosMock}
+        puedeFinalizar={false}
+        onSolicitarFinalizar={onSolicitarFinalizar}
+      />
+    );
+
+    expect(
+      screen.queryByRole('button', { name: /Finalizar Caso Social/i })
+    ).toBeNull();
+
+    rerender(
+      <EventoAsistenciaSocialDetalleModal
+        isOpen={true}
+        onClose={vi.fn()}
+        datos={{ ...datosMock, estado: 'EN_EVALUACION_FIBE' }}
+        puedeFinalizar={true}
+        onSolicitarFinalizar={onSolicitarFinalizar}
+      />
+    );
+
+    const boton = screen.getByRole('button', { name: /Finalizar Caso Social/i });
+    fireEvent.click(boton);
+
+    expect(onSolicitarFinalizar).toHaveBeenCalled();
+  });
+
+  it('debe mostrar fecha y dictamen de cierre en casos FINALIZADOS', () => {
+    render(
+      <EventoAsistenciaSocialDetalleModal
+        isOpen={true}
+        onClose={vi.fn()}
+        datos={{
+          ...datosMock,
+          estado: 'FINALIZADO',
+          fechaCierre: '2026-11-20T15:30:00.000Z',
+          observacionesCierre: 'Se entrega kit de emergencia y se deriva a DIDECO.',
+        }}
+      />
+    );
+
+    expect(screen.getByText(/Cierre del Caso Social/i)).toBeDefined();
+    expect(
+      screen.getByText(/Se entrega kit de emergencia y se deriva a DIDECO\./i)
+    ).toBeDefined();
+  });
 });

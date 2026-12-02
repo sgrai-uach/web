@@ -281,6 +281,99 @@ export async function crearEventoAsistenciaSocial(
 }
 
 /**
+ * Cierra formalmente un caso de asistencia social en evaluación FIBE (HU-72).
+ */
+export async function finalizarCasoSocial(
+  id: string,
+  observacionesCierre?: string | null,
+  userId?: string
+): Promise<EventoAsistenciaSocialItem> {
+  const body = {
+    estado: 'FINALIZADO' as const,
+    observacionesCierre: observacionesCierre?.trim() ? observacionesCierre.trim() : null,
+  };
+
+  try {
+    const { data, error, response } = await apiClient.PATCH(
+      '/api/eventos-atp/asistencia-social/{id}' as unknown as Parameters<typeof apiClient.PATCH>[0],
+      {
+        params: {
+          path: { id },
+          header: {
+            ...(userId ? { 'x-user-id': userId } : {}),
+          },
+        },
+        body: body as unknown as Parameters<typeof apiClient.PATCH>[1]['body'],
+      } as unknown as Parameters<typeof apiClient.PATCH>[1]
+    );
+
+    if (response?.status === 200 && data) {
+      const respData =
+        (data as unknown as { data?: EventoAsistenciaSocialItem }).data ||
+        (data as unknown as EventoAsistenciaSocialItem);
+      eventosSocialesMemoria = eventosSocialesMemoria.map((evento) =>
+        evento.id === respData.id ? respData : evento
+      );
+      return respData;
+    }
+
+    const statusCode = response?.status || 500;
+    const errorBody = (error || {}) as {
+      message?: string;
+      codigo?: string;
+      errors?: Array<{ campo: string; mensaje: string }>;
+    };
+
+    if (statusCode === 403) {
+      throw new AsistenciaSocialServiceError(
+        'No cuenta con los permisos requeridos para finalizar casos de asistencia social.',
+        { statusCode: 403 }
+      );
+    }
+
+    if (statusCode === 404) {
+      throw new AsistenciaSocialServiceError(
+        'El caso de asistencia social no existe o fue archivado.',
+        { statusCode: 404 }
+      );
+    }
+
+    if (statusCode === 409) {
+      throw new AsistenciaSocialServiceError(
+        errorBody.message ||
+          'El caso no se encuentra en evaluación FIBE y no puede finalizarse.',
+        { statusCode: 409, apiDetails: { codigo: errorBody.codigo } }
+      );
+    }
+
+    if (statusCode === 400 && Array.isArray(errorBody.errors)) {
+      const fieldErrors: Record<string, string> = {};
+      errorBody.errors.forEach((err) => {
+        if (err.campo) fieldErrors[err.campo] = err.mensaje;
+      });
+      throw new AsistenciaSocialServiceError(
+        errorBody.message || 'Datos inválidos para finalizar el caso social.',
+        { statusCode: 400, errors: errorBody.errors, fieldErrors }
+      );
+    }
+
+    const apiErr = formatApiError(errorBody);
+    throw new AsistenciaSocialServiceError(
+      apiErr.message || `Error HTTP ${statusCode}: No fue posible finalizar el caso social`,
+      { statusCode }
+    );
+  } catch (err: unknown) {
+    if (err instanceof AsistenciaSocialServiceError) {
+      throw err;
+    }
+
+    throw new AsistenciaSocialServiceError(
+      'Error inesperado al conectar con el servicio de asistencia social.'
+    );
+  }
+}
+
+/**
  * Obtiene la lista de eventos de asistencia social con soporte a filtros.
  */
 export async function obtenerEventosAsistenciaSocial(

@@ -6354,6 +6354,17 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 estado: "PENDIENTE" | "ASIGNADO" | "EN_EVALUACION_FIBE" | "FINALIZADO" | "DESCARTADO";
+                                /**
+                                 * Format: date-time
+                                 * @description Fecha y hora del cierre formal del caso social (HU-72)
+                                 * @example 2026-11-20T15:30:00.000Z
+                                 */
+                                fechaCierre: string | null;
+                                /**
+                                 * @description Resumen opcional del dictamen final registrado al cierre (HU-72)
+                                 * @example Se entrega kit de emergencia y se deriva a DIDECO para seguimiento habitacional.
+                                 */
+                                observacionesCierre: string | null;
                                 /** @example María González */
                                 contactoNombre: string | null;
                                 /** @example +56912345678 */
@@ -6588,6 +6599,17 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 estado: "PENDIENTE" | "ASIGNADO" | "EN_EVALUACION_FIBE" | "FINALIZADO" | "DESCARTADO";
+                                /**
+                                 * Format: date-time
+                                 * @description Fecha y hora del cierre formal del caso social (HU-72)
+                                 * @example 2026-11-20T15:30:00.000Z
+                                 */
+                                fechaCierre: string | null;
+                                /**
+                                 * @description Resumen opcional del dictamen final registrado al cierre (HU-72)
+                                 * @example Se entrega kit de emergencia y se deriva a DIDECO para seguimiento habitacional.
+                                 */
+                                observacionesCierre: string | null;
                                 /** @example María González */
                                 contactoNombre: string | null;
                                 /** @example +56912345678 */
@@ -6692,6 +6714,201 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/eventos-atp/asistencia-social/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Finalizar caso de asistencia social (H72)
+         * @description Cierra formalmente un caso de asistencia social en estado EN_EVALUACION_FIBE, persistiendo la fecha de cierre y un resumen opcional de dictamen final. La operación es transaccional y emite el evento WebSocket 'asistencia_social:actualizada' hacia el Centro de Mando. No modifica el estado de incidentes operativos vinculados.
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description UUID del caso de asistencia social */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            /** @description Estado objetivo y resumen opcional del dictamen final */
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        estado: "FINALIZADO";
+                        /**
+                         * @description Resumen opcional del dictamen final de la evaluación social
+                         * @example Se entrega kit de emergencia y se deriva a DIDECO para seguimiento habitacional.
+                         */
+                        observacionesCierre?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Caso de asistencia social finalizado exitosamente */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @example Caso de asistencia social finalizado exitosamente. */
+                            message: string;
+                            data: {
+                                /**
+                                 * Format: uuid
+                                 * @example 70000000-0000-4000-8000-000000000001
+                                 */
+                                id: string;
+                                /** @example AS-2026-0001 */
+                                codigo: string;
+                                /** @example Familia de 4 integrantes con vivienda inundada. */
+                                descripcion: string;
+                                /** @example VIVIENDA_ANEGADA */
+                                tipoAfectacion: string;
+                                /** @example 4 */
+                                personasAfectadas: number;
+                                /** @example 1 */
+                                familiasAfectadas: number;
+                                /** @example Calle Los Alerces 1420, Sector Collico */
+                                direccionTexto: string;
+                                /** @example -39.8234 */
+                                latitud: number;
+                                /** @example -73.2189 */
+                                longitud: number;
+                                /**
+                                 * @example ALTA
+                                 * @enum {string}
+                                 */
+                                prioridad: "BAJA" | "MEDIA" | "ALTA" | "CRITICA";
+                                /**
+                                 * @example PENDIENTE
+                                 * @enum {string}
+                                 */
+                                estado: "PENDIENTE" | "ASIGNADO" | "EN_EVALUACION_FIBE" | "FINALIZADO" | "DESCARTADO";
+                                /**
+                                 * Format: date-time
+                                 * @description Fecha y hora del cierre formal del caso social (HU-72)
+                                 * @example 2026-11-20T15:30:00.000Z
+                                 */
+                                fechaCierre: string | null;
+                                /**
+                                 * @description Resumen opcional del dictamen final registrado al cierre (HU-72)
+                                 * @example Se entrega kit de emergencia y se deriva a DIDECO para seguimiento habitacional.
+                                 */
+                                observacionesCierre: string | null;
+                                /** @example María González */
+                                contactoNombre: string | null;
+                                /** @example +56912345678 */
+                                contactoTelefono: string | null;
+                                /** @example 12.345.678-9 */
+                                contactoRut: string | null;
+                                /**
+                                 * Format: uuid
+                                 * @example 30000000-0000-4000-8000-000000000001
+                                 */
+                                delegacionId: string | null;
+                                /** @example Delegación Municipal Costa */
+                                delegacionNombre: string | null;
+                                /**
+                                 * Format: uuid
+                                 * @example null
+                                 */
+                                incidenteId: string | null;
+                                /**
+                                 * Format: uuid
+                                 * @example null
+                                 */
+                                eventoAtpId: string | null;
+                                /**
+                                 * Format: uuid
+                                 * @example null
+                                 */
+                                asistenteSocialId: string | null;
+                                /** @example null */
+                                asistenteSocialNombre: string | null;
+                                /** @description Funcionario responsable de la creación del evento */
+                                creadoPor: {
+                                    /**
+                                     * Format: uuid
+                                     * @example 00000000-0000-4000-8000-000000000003
+                                     */
+                                    id: string;
+                                    /** @example Encargado de Operaciones */
+                                    nombre: string;
+                                };
+                                /**
+                                 * Format: date-time
+                                 * @example 2026-10-05T12:00:00.000Z
+                                 */
+                                creadoEn: string;
+                                /**
+                                 * Format: date-time
+                                 * @example 2026-10-05T12:00:00.000Z
+                                 */
+                                actualizadoEn: string;
+                            };
+                        };
+                    };
+                };
+                /** @description UUID o cuerpo inválido, o resumen de dictamen superior a 2000 caracteres */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No autenticado */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Acceso denegado. Se requiere permiso 'asistencia_social:fibe:gestionar' */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Caso social inexistente o eliminado lógicamente */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Conflicto de estado: solo se permite finalizar casos en EN_EVALUACION_FIBE (codigo ESTADO_NO_FINALIZABLE) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Error interno del servidor */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        trace?: never;
+    };
+
     "/api/eventos-atp/prevencion": {
         parameters: {
             query?: never;

@@ -39,7 +39,12 @@ export function useEventosAsistenciaSocial(
   const [statusCode, setStatusCode] = useState<number | null>(null);
 
   const abortControllerRef = useRef<AbortController | null>(null);
+  const dataRef = useRef<ListarEventosAsistenciaSocialResponse | null>(null);
   const { pagina, limite, busqueda, delegacionId, prioridad, estado, eventoAtpId } = filtros;
+
+  useEffect(() => {
+    dataRef.current = data;
+  }, [data]);
 
   const fetchData = useCallback(async () => {
     if (abortControllerRef.current) {
@@ -156,15 +161,54 @@ export function useEventosAsistenciaSocial(
       fetchData();
     };
 
+    const handleAsistenciaSocialActualizada = (
+      eventoActualizado: EventoAsistenciaSocialItem
+    ) => {
+      if (!eventoActualizado || !eventoActualizado.id) {
+        fetchData();
+        return;
+      }
+
+      const visibles = dataRef.current?.data ?? [];
+      const estaPresente = visibles.some((evento) => evento.id === eventoActualizado.id);
+      const coincideFiltro = !estado || eventoActualizado.estado === estado;
+
+      if (estaPresente && coincideFiltro) {
+        setData((prev) =>
+          prev
+            ? {
+                ...prev,
+                data: prev.data.map((evento) =>
+                  evento.id === eventoActualizado.id ? eventoActualizado : evento
+                ),
+              }
+            : prev
+        );
+        return;
+      }
+
+      if (estaPresente || (coincideFiltro && Boolean(estado))) {
+        fetchData();
+      }
+    };
+
     socketInstance.on('asistencia_social:creada', handleAsistenciaSocialCreada);
+    socketInstance.on(
+      'asistencia_social:actualizada',
+      handleAsistenciaSocialActualizada
+    );
     socketInstance.on('evento_atp:vinculado', handleEventoAtpVinculado);
 
     return () => {
       socketInstance?.off('asistencia_social:creada', handleAsistenciaSocialCreada);
+      socketInstance?.off(
+        'asistencia_social:actualizada',
+        handleAsistenciaSocialActualizada
+      );
       socketInstance?.off('evento_atp:vinculado', handleEventoAtpVinculado);
       desuscribirSalas();
     };
-  }, [agregarEventoLocalmente, fetchData]);
+  }, [agregarEventoLocalmente, fetchData, estado]);
 
   return {
     eventos: data?.data ?? [],
