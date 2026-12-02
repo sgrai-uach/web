@@ -490,5 +490,20 @@ describe('IncidenteCard', () => {
         screen.queryByRole('button', { name: /Resolver incidente INC-58291045/i })
       ).toBeNull();
     });
+
+    it('no muestra la acción si el incidente no tiene misiones tácticas', () => {
+      render(
+        <IncidenteCard
+          incidente={{ ...incidenteEnAtencion, totalMisiones: 0 }}
+          onClick={vi.fn()}
+          onResolver={vi.fn()}
+          puedeResolver
+        />
+      );
+
+      expect(
+        screen.queryByRole('button', { name: /Resolver incidente INC-58291045/i })
+      ).toBeNull();
+    });
   });
 });

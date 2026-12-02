@@ -1926,6 +1926,11 @@ describe('Componente IncidenteDetalleDrawer e integración HU-17', () => {
       })),
     };
 
+    const detalleSinMisiones: IncidenteDetalle = {
+      ...mockDetalleIncidente,
+      misiones: [],
+    };
+
     const renderConPermiso = (
       detalle: IncidenteDetalle,
       onIncidenteActualizado = vi.fn()
@@ -1980,6 +1985,20 @@ describe('Componente IncidenteDetalleDrawer e integración HU-17', () => {
 
       const btnResolver = screen.getByRole('button', { name: 'Resolver incidente' });
       expect(btnResolver).toBeDisabled();
+    });
+
+    it('muestra un aviso sin botón cuando el incidente no tiene misiones tácticas', async () => {
+      renderConPermiso(detalleSinMisiones);
+
+      await waitFor(() => {
+        expect(screen.getByTestId('aviso-sin-misiones-resolver')).toBeDefined();
+      });
+
+      expect(screen.getByText(/Sin misiones tácticas registradas/i)).toBeDefined();
+      expect(screen.queryByTestId('barra-resolver-incidente')).toBeNull();
+      expect(
+        screen.queryByRole('button', { name: 'Resolver incidente' })
+      ).toBeNull();
     });
 
     it('al confirmar, resuelve el incidente y notifica al tablero con estado RESUELTO', async () => {

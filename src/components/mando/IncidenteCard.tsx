@@ -59,6 +59,7 @@ export const IncidenteCard: React.FC<IncidenteCardProps> = ({
     puedeResolver &&
     onResolver &&
     incidente.estado === 'EN_ATENCION' &&
+    (incidente.totalMisiones ?? 0) > 0 &&
     !incidente.tieneMisionDespachada &&
     !incidente.tieneMisionEnCurso
   );

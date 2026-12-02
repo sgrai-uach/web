@@ -36,7 +36,9 @@ El incidente debe encontrarse en la columna **En Atención** (`EN_ATENCION`).
 
 ### 2.3 Estado de las misiones tácticas
 
-Todas las misiones asignadas al incidente, tanto de patrullas como de cuadrillas, deben encontrarse en estado:
+El incidente debe tener **al menos una misión táctica registrada**. Un incidente sin misiones no ha sido atendido: la interfaz no muestra la acción de resolución y la API responde `409 Conflict` con `INCIDENTE_SIN_MISIONES`.
+
+Además, todas las misiones asignadas al incidente, tanto de patrullas como de cuadrillas, deben encontrarse en estado:
 
 - `COMPLETADA`, o
 - `CANCELADA`.
@@ -111,6 +113,7 @@ Si la operación es exitosa:
 Condiciones:
 
 - Incidente en `EN_ATENCION`.
+- Al menos una misión táctica registrada.
 - Todas las misiones en `COMPLETADA` o `CANCELADA`.
 - Usuario con `incidentes:kanban`.
 
@@ -120,7 +123,17 @@ Efectos:
 - `incidente.fecha_cierre = CURRENT_TIMESTAMP`.
 - Evento WebSocket `incidente:actualizado` con `nuevoEstado: 'RESUELTO'`.
 
-### 4.2 Misiones abiertas (`409 Conflict`)
+### 4.2 Incidente sin misiones tácticas (`409 Conflict`)
+
+Si el incidente no tiene misiones registradas:
+
+- La tarjeta Kanban no muestra el botón **Resolver incidente**.
+- El drawer muestra el aviso **Sin misiones tácticas registradas**, sin botón de resolución.
+- La API responde `409 Conflict` con `codigo: 'INCIDENTE_SIN_MISIONES'`.
+
+Acción recomendada: despachar y cerrar al menos una misión táctica antes de intentar la resolución.
+
+### 4.3 Misiones abiertas (`409 Conflict`)
 
 El backend responde con el mensaje y el detalle de las misiones abiertas. El modal muestra el error y el panel lateral se refresca.
 
@@ -130,11 +143,11 @@ Acciones recomendadas:
 - Si la misión está `DESPACHADA` o `PLANIFICADA`, coordine su ejecución o cancelación.
 - Si la misión fue `RECHAZADA`, reasigne la atención antes de resolver.
 
-### 4.3 Incidente ya resuelto o cerrado
+### 4.4 Incidente ya resuelto o cerrado
 
 Si el incidente ya está `RESUELTO` o `NO_ABORDABLE`, la API responde `409 Conflict`. El incidente no puede reabrirse desde esta acción.
 
-### 4.4 Sin permiso
+### 4.5 Sin permiso
 
 Si el usuario no posee `incidentes:kanban`, la API responde `403 Forbidden` y la acción no se muestra en la interfaz.
 
@@ -169,7 +182,8 @@ Otras sesiones del Centro de Mando verán la tarjeta moverse a **Resuelto** sin 
 | Situación | Causa probable | Acción |
 |---|---|---|
 | El botón **Resolver incidente** está deshabilitado | Existen misiones abiertas | Revise el listado de misiones abiertas en la barra de resolución. |
-| La API responde `409` al confirmar | Una misión cambió de estado entre la revisión y la confirmación | Actualice el panel y vuelva a intentar cuando todas las misiones estén cerradas. |
+| No aparece el botón y se muestra un aviso | El incidente no tiene misiones tácticas registradas | Despache y cierre al menos una misión antes de resolver. |
+| La API responde `409` al confirmar | Una misión cambió de estado entre la revisión y la confirmación, o el incidente no tiene misiones | Actualice el panel y vuelva a intentar cuando exista al menos una misión y todas estén cerradas. |
 | No aparece la acción | El usuario no tiene `incidentes:kanban` o el incidente no está en `EN_ATENCION` | Verifique el permiso y la columna del incidente. |
 | La tarjeta no se mueve en otra sesión | Problema de conexión WebSocket | Use **Actualizar Tablero** o recargue la página. |
 | El incidente ya no aparece en En Atención | Fue resuelto por otro usuario | Consulte la columna **Resuelto**. |
@@ -179,7 +193,7 @@ Otras sesiones del Centro de Mando verán la tarjeta moverse a **Resuelto** sin 
 ## 8. Criterios de Aceptación Cubiertos
 
 - Acción o mecanismo habilitado desde la columna **En Atención** hacia **Resuelto**.
-- Validación estricta en backend: solo se resuelve si todas las misiones están `COMPLETADA` o `CANCELADA`; en caso contrario, `409 Conflict`.
+- Validación estricta en backend: solo se resuelve si existe al menos una misión táctica y todas están `COMPLETADA` o `CANCELADA`; en caso contrario, `409 Conflict`.
 - Persistencia de `estado = 'RESUELTO'` y `fecha_cierre = CURRENT_TIMESTAMP`.
 - Emisión de `incidente:actualizado` con `nuevoEstado: 'RESUELTO'` a las salas operativas.
 - Endpoint `PATCH /api/incidentes/{id}` protegido por `incidentes:kanban`.

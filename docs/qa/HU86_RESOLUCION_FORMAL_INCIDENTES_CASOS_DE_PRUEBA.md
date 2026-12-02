@@ -11,13 +11,13 @@
 
 ## 1. Resumen Ejecutivo
 
-La interfaz incorpora la acción **Resolver incidente** en la tarjeta Kanban y en el drawer de detalle. Ambos puntos abren el modal compartido `ModalResolverIncidente`, que confirma la operación, muestra el detalle de misiones cerradas o abiertas y maneja el `409 Conflict` del backend. Al confirmar, la tarjeta se mueve a **Resuelto**, se actualizan los KPIs y se refresca la disponibilidad de cuadrillas.
+La interfaz incorpora la acción **Resolver incidente** en la tarjeta Kanban y en el drawer de detalle. Ambos puntos abren el modal compartido `ModalResolverIncidente`, que confirma la operación, muestra el detalle de misiones cerradas o abiertas y maneja el `409 Conflict` del backend. Al confirmar, la tarjeta se mueve a **Resuelto**, se actualizan los KPIs y se refresca la disponibilidad de cuadrillas. Si el incidente no tiene misiones tácticas registradas, la acción no se muestra y el drawer despliega un aviso informativo.
 
 | Métrica | Resultado |
 |---|---|
 | Pruebas de servicio | 15/15 aprobadas |
-| Pruebas de tarjeta Kanban | 22/22 aprobadas |
-| Pruebas de drawer | 36/36 aprobadas |
+| Pruebas de tarjeta Kanban | 23/23 aprobadas |
+| Pruebas de drawer | 37/37 aprobadas |
 | Pruebas de hook Kanban | 23/23 aprobadas |
 | Estado | APROBADO en suite local |
 
@@ -41,6 +41,7 @@ La interfaz incorpora la acción **Resolver incidente** en la tarjeta Kanban y e
 | `CP-H86-WEB-12` | Evento WebSocket mueve tarjeta | Tiempo real | Tarjeta en `EN_ATENCION` | Recibir `incidente:actualizado` con `nuevoEstado: 'RESUELTO'` | Tarjeta en columna `RESUELTO`, `fechaCierre` actualizada y contadores ajustados | APROBADO |
 | `CP-H86-WEB-13` | KPIs actualizados | Integración | Resolución exitosa | Confirmar modal | Se invoca `refrescarKpis()` y se recarga el Kanban | APROBADO |
 | `CP-H86-WEB-14` | Regresión H68 | Regresión | Cierre de cuadrilla con `REPORTE_CUADRILLA` | Evento `incidente:actualizado` | El incidente permanece en `EN_ATENCION` | APROBADO |
+| `CP-H86-WEB-15` | Incidente sin misiones tácticas | UI / Regla de negocio | Incidente `EN_ATENCION` con `misiones = []` | Abrir tarjeta y drawer | Sin botón **Resolver incidente**; aviso **Sin misiones tácticas registradas** en el drawer | APROBADO |
 
 ---
 
@@ -87,7 +88,8 @@ npm run build
 ## 5. Criterios de Aceptación Frontend
 
 - [x] Acción habilitada desde la columna **En Atención** hacia **Resuelto**.
-- [x] Acción disponible en tarjeta y drawer.
+- [x] Acción disponible en tarjeta y drawer solo si existe al menos una misión táctica.
+- [x] Incidente sin misiones muestra aviso y no habilita la resolución.
 - [x] Modal de confirmación con validación previa.
 - [x] Manejo de `409 Conflict` con feedback visual.
 - [x] Movimiento optimista de la tarjeta y refresco de KPIs.

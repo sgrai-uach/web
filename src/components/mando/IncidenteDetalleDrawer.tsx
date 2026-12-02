@@ -289,8 +289,18 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
     });
   }, [detalle]);
 
+  const sinMisionesTacticas = Boolean(
+    detalle &&
+    detalle.estado === 'EN_ATENCION' &&
+    tienePermisoResolver &&
+    detalle.misiones.length === 0
+  );
+
   const mostrarAccionResolver = Boolean(
-    detalle && detalle.estado === 'EN_ATENCION' && tienePermisoResolver
+    detalle &&
+    detalle.estado === 'EN_ATENCION' &&
+    tienePermisoResolver &&
+    detalle.misiones.length > 0
   );
 
   const puedeResolverIncidente = Boolean(
@@ -970,6 +980,26 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
               >
                 <span>Resolver incidente</span>
               </Button>
+            </div>
+          )}
+
+          {/* Aviso informativo: incidente sin misiones tácticas (HU-86) */}
+          {sinMisionesTacticas && detalle && (
+            <div
+              data-testid="aviso-sin-misiones-resolver"
+              style={{
+                padding: 'var(--space-3, 12px) var(--space-4, 16px)',
+                borderBottom: '2px solid var(--color-warning-border, #FFE0B2)',
+                backgroundColor: 'var(--color-warning-bg, #FFF3E0)',
+              }}
+            >
+              <InlineNotice
+                variant="warning"
+                title="Sin misiones tácticas registradas"
+              >
+                Este incidente no tiene misiones asignadas. No es posible declararlo
+                Resuelto hasta que se despache y cierre al menos una misión.
+              </InlineNotice>
             </div>
           )}
 
