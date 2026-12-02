@@ -848,15 +848,23 @@ export async function editarOperativoRecuperacion(
 export async function cerrarOperativoRecuperacion(
   id: string,
   input: CerrarOperativoRecuperacionInput,
-  userId?: string
+  _userId?: string
 ): Promise<CerrarOperativoRecuperacionApiResponse> {
+  void _userId;
+  const idNormalizado = id?.trim() ?? '';
+  if (!idNormalizado) {
+    throw new RecuperacionServiceError(
+      'El identificador del operativo de recuperación es requerido.',
+      { statusCode: 400 }
+    );
+  }
+
   try {
     const { data, error, response } = await apiClient.POST(
       '/api/eventos-atp/recuperacion/{id}/cerrar',
       {
         params: {
-          path: { id },
-          ...(userId ? { header: { 'x-user-id': userId } } : {}),
+          path: { id: idNormalizado },
         },
         body: input,
       }
@@ -914,7 +922,8 @@ export async function cerrarOperativoRecuperacion(
 
     if (status === 403) {
       throw new RecuperacionServiceError(
-        'No posee el permiso requerido: recuperacion:cerrar. Requiere rol de Encargado o Administrador.',
+        errorData.message ||
+          'No posee el permiso requerido: recuperacion:cerrar. Requiere rol de Encargado o Administrador.',
         {
           statusCode: 403,
           apiDetails: errorData,

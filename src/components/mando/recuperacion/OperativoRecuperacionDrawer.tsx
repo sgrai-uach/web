@@ -112,6 +112,12 @@ export const OperativoRecuperacionDrawer: React.FC<OperativoRecuperacionDrawerPr
   }, [operativoId]);
 
   useEffect(() => {
+    if (modalCerrarAbierto && detalle && detalle.estado !== 'EN_EJECUCION') {
+      queueMicrotask(() => setModalCerrarAbierto(false));
+    }
+  }, [modalCerrarAbierto, detalle]);
+
+  useEffect(() => {
     if (!operativoId) return;
 
     let activo = true;
@@ -581,6 +587,14 @@ export const OperativoRecuperacionDrawer: React.FC<OperativoRecuperacionDrawerPr
             userId={activeUserId}
             onClose={() => setModalCerrarAbierto(false)}
             onSuccess={handleCierreExitoso}
+            onConflictoEstado={() => {
+              setReloadNonce((prev) => prev + 1);
+              onOperativoActualizado?.();
+            }}
+            onNotFound={() => {
+              onOperativoActualizado?.();
+              handleCerrarDrawer();
+            }}
           />
         </>
       )}

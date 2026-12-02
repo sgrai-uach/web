@@ -35,6 +35,7 @@ export interface CrearEventoRecuperacionInput {
 export interface RecursoAsignadoItem {
   recursoId: string;
   nombre: string;
+  esIndividual?: boolean;
   cantidadAsignada: number;
   cantidadConsumida?: number | null;
   cantidadDevuelta?: number | null;

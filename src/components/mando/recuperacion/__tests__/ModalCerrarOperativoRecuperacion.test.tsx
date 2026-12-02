@@ -331,4 +331,88 @@ describe('ModalCerrarOperativoRecuperacion (HU-75)', () => {
       screen.getByText(/Datos precargados desde el reporte enviado por la patrulla en terreno/i)
     ).toBeInTheDocument();
   });
+
+  it('BUG-H75-WEB-02: bloquea edición en 0 para activos individuales (esIndividual: true)', () => {
+    const operativoConIndividual: OperativoRecuperacionDetalle = {
+      ...operativoBase,
+      recursos: [
+        {
+          recursoId: '80000000-0000-4000-8000-000000000009',
+          nombre: 'Generador Eléctrico 5kW',
+          esIndividual: true,
+          cantidadAsignada: 1,
+        },
+        ...operativoBase.recursos,
+      ],
+    };
+
+    render(
+      <ModalCerrarOperativoRecuperacion
+        isOpen={true}
+        operativo={operativoConIndividual}
+        onClose={vi.fn()}
+        onSuccess={vi.fn()}
+      />
+    );
+
+    const inputIndividual = screen.getByLabelText(
+      'Cantidad consumida de Generador Eléctrico 5kW'
+    ) as HTMLInputElement;
+    expect(inputIndividual.value).toBe('0');
+    expect(inputIndividual).toBeDisabled();
+    expect(
+      screen.getByText(/Activo individual \(se reintegra íntegro\)/i)
+    ).toBeInTheDocument();
+  });
+
+  it('BUG-H75-WEB-03 y 05: deshabilita reintento ante 409/404, dispara onConflictoEstado y mapea errores consumos.<idx>', async () => {
+    const mockCerrar = vi
+      .spyOn(recuperacionService, 'cerrarOperativoRecuperacion')
+      .mockRejectedValueOnce(
+        new recuperacionService.RecuperacionServiceError('Validación fallida', {
+          statusCode: 400,
+          fieldErrors: {
+            'consumos.0.cantidadConsumida': 'Supera la dotación asignada.',
+          },
+        })
+      )
+      .mockRejectedValueOnce(
+        new recuperacionService.RecuperacionServiceError('Operativo ya cerrado.', {
+          statusCode: 409,
+          tipoConflicto: 'ESTADO_BLOQUEADO',
+        })
+      );
+
+    const onConflictoEstado = vi.fn();
+    render(
+      <ModalCerrarOperativoRecuperacion
+        isOpen={true}
+        operativo={operativoBase}
+        onClose={vi.fn()}
+        onSuccess={vi.fn()}
+        onConflictoEstado={onConflictoEstado}
+      />
+    );
+
+    fireEvent.change(screen.getByLabelText('Resumen formal de cierre'), {
+      target: { value: 'Resumen de prueba para validar errores de consumo y conflicto.' },
+    });
+
+    const submitBtn = screen.getByRole('button', {
+      name: /Confirmar y Declarar Concluido/i,
+    });
+    fireEvent.click(submitBtn);
+
+    expect(
+      await screen.findByText(/Supera la dotación asignada/i)
+    ).toBeInTheDocument();
+
+    fireEvent.click(submitBtn);
+
+    await waitFor(() => {
+      expect(mockCerrar).toHaveBeenCalledTimes(2);
+      expect(onConflictoEstado).toHaveBeenCalledTimes(1);
+      expect(submitBtn).toBeDisabled();
+    });
+  });
 });

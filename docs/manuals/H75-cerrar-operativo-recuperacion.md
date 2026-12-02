@@ -8,7 +8,7 @@ Este manual documenta el flujo para **Decretar la Conclusión Formal de un Opera
 
 - **Roles a los que está dirigido:** Encargado de Operaciones y Administrador General.
 - **Objetivo de la funcionalidad:** Permitir al Encargado cerrar formalmente un operativo de recuperación en estado `EN_EJECUCION` una vez entregadas las ayudas o rehabilitado el sector, registrando el resumen de cierre, reintegrando al inventario los insumos remanentes no consumidos y liberando la patrulla verificadora asignada.
-- **Ruta de acceso en la plataforma web:** `/centro-incidentes` (pestaña **Recuperación** → panel lateral de detalle del operativo → botón **Declarar Concluido**).
+- **Ruta de acceso en la plataforma web:** `/gestion/centro-incidentes?vista=recuperacion` (pestaña **Recuperación** → panel lateral de detalle del operativo → botón **Declarar Concluido**).
 
 ---
 
@@ -25,7 +25,7 @@ Este manual documenta el flujo para **Decretar la Conclusión Formal de un Opera
 ## 3. Pasos para Declarar Concluido un Operativo de Recuperación
 
 1. **Abrir el detalle del operativo:**
-   En `/centro-incidentes`, seleccione la pestaña **Recuperación** (ver [H73 - Listar y Consultar Operativos de Recuperación](./H73-listar-operativos-recuperacion.md)) y haga clic sobre un operativo en estado **En Ejecución** (`EN_EJECUCION`).
+   En `/gestion/centro-incidentes?vista=recuperacion`, seleccione la pestaña **Recuperación** (ver [H73 - Listar y Consultar Operativos de Recuperación](./H73-listar-operativos-recuperacion.md)) y haga clic sobre un operativo en estado **En Ejecución** (`EN_EJECUCION`).
 2. **Presionar "Declarar Concluido":**
    En la barra superior del panel lateral derecho, haga clic en el botón **Declarar Concluido**.
    *(Captura pendiente: `assets/H75-cerrar-operativo-recuperacion/01-boton-declarar-concluido.png`)*
@@ -44,7 +44,7 @@ Este manual documenta el flujo para **Decretar la Conclusión Formal de un Opera
 ## 4. Casos Especiales y Mensajes de Error
 
 - **Resumen inválido o consumo fuera de rango (`400 Bad Request` / validación local):** El resumen de cierre debe tener entre 10 y 2000 caracteres, y ninguna cantidad consumida puede ser negativa o superar la cantidad asignada.
-- **Operativo fuera de estado `EN_EJECUCION` (`409 Conflict`):** Si el operativo no se encuentra en ejecución (por ejemplo, está `PLANIFICADA` o ya fue cerrado como `COMPLETADA`), el sistema rechaza la operación e informa el motivo sin cerrar el modal.
+- **Operativo fuera de estado `EN_EJECUCION` (`409 Conflict`):** Si el operativo no se encuentra en ejecución (por ejemplo, está `PLANIFICADA` o ya fue cerrado como `COMPLETADA`), el sistema rechaza la operación, bloquea el reintento en el modal y sincroniza el panel lateral con el estado vigente.
 - **Permisos insuficientes (`403 Forbidden`):** Requiere el permiso `recuperacion:cerrar` asignado a Encargado o Administrador.
 - **Operativo inexistente (`404 Not Found`):** Si el registro fue eliminado o no existe, se muestra un mensaje informativo.
 

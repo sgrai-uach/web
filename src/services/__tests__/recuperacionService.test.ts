@@ -938,7 +938,6 @@ describe('recuperacionService (HU-75: cerrarOperativoRecuperacion)', () => {
       {
         params: {
           path: { id: operativoId },
-          header: { 'x-user-id': DEFAULT_ENCARGADO_ID },
         },
         body: payload,
       }
@@ -978,7 +977,7 @@ describe('recuperacionService (HU-75: cerrarOperativoRecuperacion)', () => {
     const mockPost = vi.mocked(apiClient.POST);
     mockPost.mockResolvedValueOnce({
       data: undefined,
-      error: { message: 'Forbidden' } as unknown as never,
+      error: {} as unknown as never,
       response: { ok: false, status: 403 } as Response,
     });
 
@@ -1027,6 +1026,32 @@ describe('recuperacionService (HU-75: cerrarOperativoRecuperacion)', () => {
     ).rejects.toMatchObject({
       statusCode: 409,
       tipoConflicto: 'ESTADO_BLOQUEADO',
+    });
+  });
+
+  it('BUG-H75-WEB-05: rechaza id vacío/espacios sin llamar a la API y preserva mensaje del servidor en 403', async () => {
+    const mockPost = vi.mocked(apiClient.POST);
+
+    await expect(
+      cerrarOperativoRecuperacion('   ', {
+        resumenCierre: 'Resumen válido de al menos diez caracteres.',
+      })
+    ).rejects.toMatchObject({ statusCode: 400 });
+    expect(mockPost).not.toHaveBeenCalled();
+
+    mockPost.mockResolvedValueOnce({
+      data: undefined,
+      error: { message: 'Permiso recuperacion:cerrar requerido por política.' } as unknown as never,
+      response: { ok: false, status: 403 } as Response,
+    });
+
+    await expect(
+      cerrarOperativoRecuperacion(operativoId, {
+        resumenCierre: 'Resumen válido de al menos diez caracteres.',
+      })
+    ).rejects.toMatchObject({
+      statusCode: 403,
+      message: 'Permiso recuperacion:cerrar requerido por política.',
     });
   });
 });

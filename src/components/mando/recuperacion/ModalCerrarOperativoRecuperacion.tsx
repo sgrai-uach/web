@@ -26,6 +26,8 @@ export interface ModalCerrarOperativoRecuperacionProps {
   operativo: OperativoRecuperacionDetalle;
   onClose: () => void;
   onSuccess: (resultado: CerrarOperativoRecuperacionData) => void;
+  onConflictoEstado?: () => void;
+  onNotFound?: () => void;
   userId?: string;
 }
 
@@ -40,14 +42,26 @@ function construirConsumosIniciales(
     ])
   );
   for (const rec of operativo.recursos ?? []) {
-    iniciales[rec.recursoId] = reportados.get(rec.recursoId) ?? rec.cantidadAsignada;
+    if (rec.esIndividual) {
+      iniciales[rec.recursoId] = 0;
+    } else {
+      iniciales[rec.recursoId] = reportados.get(rec.recursoId) ?? rec.cantidadAsignada;
+    }
   }
   return iniciales;
 }
 
 export const ModalCerrarOperativoRecuperacion: React.FC<
   ModalCerrarOperativoRecuperacionProps
-> = ({ isOpen, operativo, onClose, onSuccess, userId }) => {
+> = ({
+  isOpen,
+  operativo,
+  onClose,
+  onSuccess,
+  onConflictoEstado,
+  onNotFound,
+  userId,
+}) => {
   const toast = useOptionalToast();
 
   const [resumenCierre, setResumenCierre] = useState<string>(
@@ -57,6 +71,8 @@ export const ModalCerrarOperativoRecuperacion: React.FC<
     () => construirConsumosIniciales(operativo)
   );
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
+  const [esConflictoEstado, setEsConflictoEstado] = useState<boolean>(false);
+  const [esNotFound, setEsNotFound] = useState<boolean>(false);
   const [erroresCampos, setErroresCampos] = useState<Record<string, string>>({});
   const [errorGeneral, setErrorGeneral] = useState<string | null>(null);
   const prevStateRef = useRef<{ isOpen: boolean; id: string }>({
@@ -76,6 +92,8 @@ export const ModalCerrarOperativoRecuperacion: React.FC<
     setConsumosPorRecurso(construirConsumosIniciales(operativo));
     setErroresCampos({});
     setErrorGeneral(null);
+    setEsConflictoEstado(false);
+    setEsNotFound(false);
   }, [isOpen, operativo]);
 
   const resumenTotales = useMemo(() => {
@@ -84,7 +102,9 @@ export const ModalCerrarOperativoRecuperacion: React.FC<
     let devuelto = 0;
 
     for (const rec of operativo.recursos ?? []) {
-      const c = consumosPorRecurso[rec.recursoId] ?? rec.cantidadAsignada;
+      const c = rec.esIndividual
+        ? 0
+        : (consumosPorRecurso[rec.recursoId] ?? rec.cantidadAsignada);
       const cValido = Number.isFinite(c) ? Math.max(0, Math.min(rec.cantidadAsignada, c)) : 0;
       asignado += rec.cantidadAsignada;
       consumido += cValido;
@@ -117,7 +137,9 @@ export const ModalCerrarOperativoRecuperacion: React.FC<
     const consumosPayload: ConsumoRecursoCierreItem[] = [];
 
     for (const rec of operativo.recursos ?? []) {
-      const cantidadConsumida = consumosPorRecurso[rec.recursoId] ?? rec.cantidadAsignada;
+      const cantidadConsumida = rec.esIndividual
+        ? 0
+        : (consumosPorRecurso[rec.recursoId] ?? rec.cantidadAsignada);
       if (!Number.isInteger(cantidadConsumida) || cantidadConsumida < 0) {
         nuevosErrores[`consumo_${rec.recursoId}`] =
           'La cantidad consumida debe ser un entero mayor o igual a 0.';
@@ -146,6 +168,13 @@ export const ModalCerrarOperativoRecuperacion: React.FC<
     if (!validacion.success) {
       const fieldErrs: Record<string, string> = {};
       for (const issue of validacion.error.issues) {
+        if (issue.path[0] === 'consumos' && typeof issue.path[1] === 'number') {
+          const item = consumosPayload[issue.path[1]];
+          if (item && !fieldErrs[`consumo_${item.recursoId}`]) {
+            fieldErrs[`consumo_${item.recursoId}`] = issue.message;
+          }
+          continue;
+        }
         const pathKey = issue.path[0] ? String(issue.path[0]) : 'general';
         if (!fieldErrs[pathKey]) {
           fieldErrs[pathKey] = issue.message;
@@ -160,7 +189,6 @@ export const ModalCerrarOperativoRecuperacion: React.FC<
 
     setIsSubmitting(true);
     try {
-      // TODO(HU-32): Cuando se integre HU-32, contemplar reservas con cantidad_en_uso además del descuento directo de H74.
       const respuesta = await cerrarOperativoRecuperacion(
         operativo.id,
         validacion.data,
@@ -186,7 +214,27 @@ export const ModalCerrarOperativoRecuperacion: React.FC<
     } catch (err: unknown) {
       if (err instanceof RecuperacionServiceError) {
         if (err.fieldErrors && Object.keys(err.fieldErrors).length > 0) {
-          setErroresCampos(err.fieldErrors);
+          const mapeados: Record<string, string> = {};
+          for (const [clave, msg] of Object.entries(err.fieldErrors)) {
+            const matchIdx = /^consumos\.(\d+)\./.exec(clave);
+            if (matchIdx) {
+              const idx = Number.parseInt(matchIdx[1], 10);
+              const item = consumosPayload[idx];
+              if (item) {
+                mapeados[`consumo_${item.recursoId}`] = msg;
+                continue;
+              }
+            }
+            mapeados[clave] = msg;
+          }
+          setErroresCampos(mapeados);
+        }
+        if (err.statusCode === 409) {
+          setEsConflictoEstado(true);
+          onConflictoEstado?.();
+        } else if (err.statusCode === 404) {
+          setEsNotFound(true);
+          onNotFound?.();
         }
         setErrorGeneral(err.message);
         toast?.showError(err.message, 'No se pudo concluir el operativo');
@@ -227,7 +275,7 @@ export const ModalCerrarOperativoRecuperacion: React.FC<
             form="form-cerrar-operativo-recuperacion"
             variant="primary"
             size="md"
-            disabled={isSubmitting}
+            disabled={isSubmitting || esConflictoEstado || esNotFound}
           >
             <CheckCircle2 size={15} style={{ marginRight: '6px' }} />
             <span>
@@ -323,8 +371,9 @@ export const ModalCerrarOperativoRecuperacion: React.FC<
                   </thead>
                   <tbody>
                     {(operativo.recursos ?? []).map((rec) => {
-                      const consumido =
-                        consumosPorRecurso[rec.recursoId] ?? rec.cantidadAsignada;
+                      const consumido = rec.esIndividual
+                        ? 0
+                        : (consumosPorRecurso[rec.recursoId] ?? rec.cantidadAsignada);
                       const devuelto = Math.max(0, rec.cantidadAsignada - consumido);
                       const errorFila = erroresCampos[`consumo_${rec.recursoId}`];
 
@@ -332,6 +381,11 @@ export const ModalCerrarOperativoRecuperacion: React.FC<
                         <tr key={rec.recursoId}>
                           <td>
                             <div>{rec.nombre}</div>
+                            {rec.esIndividual && (
+                              <span style={{ fontSize: '12px', color: 'var(--color-text-muted, #64748b)' }}>
+                                Activo individual (se reintegra íntegro)
+                              </span>
+                            )}
                             {errorFila && (
                               <span className={styles.errorText} role="alert">
                                 {errorFila}
@@ -344,13 +398,13 @@ export const ModalCerrarOperativoRecuperacion: React.FC<
                               aria-label={`Cantidad consumida de ${rec.nombre}`}
                               type="number"
                               min={0}
-                              max={rec.cantidadAsignada}
+                              max={rec.esIndividual ? 0 : rec.cantidadAsignada}
                               step={1}
                               value={consumido}
                               onChange={(e) =>
                                 handleChangeConsumo(rec.recursoId, e.target.value)
                               }
-                              disabled={isSubmitting}
+                              disabled={isSubmitting || Boolean(rec.esIndividual) || esConflictoEstado || esNotFound}
                             />
                           </td>
                           <td>

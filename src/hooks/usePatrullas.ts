@@ -321,7 +321,7 @@ export function usePatrullas({
 
       if (evento.accion === 'CERRADA' || evento.estado === 'COMPLETADA') {
         const patrullaId = evento.patrulla?.id;
-        if (patrullaId) {
+        if (patrullaId && evento.patrulla?.estado === 'DISPONIBLE') {
           setPatrullas((prev) =>
             prev.map((p) =>
               p.id === patrullaId
@@ -329,7 +329,9 @@ export function usePatrullas({
                 : p
             )
           );
+          return;
         }
+        consultarRef.current(filtrosRef.current);
         return;
       }
 
