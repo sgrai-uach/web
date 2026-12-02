@@ -11604,8 +11604,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Obtener posiciones GPS activas de unidades en terreno (HU-70)
-         * @description Retorna la lista de últimas posiciones GPS conocidas de todas las unidades operativas (patrullas y cuadrillas) vigentes en la caché de telemetría de Redis (TTL 300s). Requiere permiso 'misiones:leer' o perfil Administrador. Permite hidratar de forma instantánea el mapa interactivo del Centro de Mando en sgrai-web.
+         * Obtener posiciones GPS de unidades en terreno (HU-70 / HU-49)
+         * @description Retorna las últimas posiciones GPS conocidas de patrullas y cuadrillas vigentes en Redis (TTL 300s). Cuando `incluirUltimaPersistida=true`, entrega las unidades activas desplegadas en terreno usando telemetría activa (`senalActiva: true`) o su última posición persistida en PostgreSQL (`senalActiva: false`). Requiere permiso 'geolocalizacion:mapa:leer' o 'misiones:leer' (o perfil Administrador).
          */
         get: {
             parameters: {
@@ -11614,6 +11614,12 @@ export interface paths {
                     tipoUnidad?: "PATRULLA" | "CUADRILLA";
                     /** @description Filtrar posición activa por UUID específico de unidad */
                     unidadId?: string;
+                    /** @description Cuando es true, entrega unidades activas en terreno con su señal Redis en vivo (senalActiva: true) o su última posición persistida en PostgreSQL (senalActiva: false). */
+                    incluirUltimaPersistida?: boolean;
+                    /** @description Bounding box opcional para acotar el área visible del mapa (minLng,minLat,maxLng,maxLat en EPSG:4326) */
+                    bbox?: string;
+                    /** @description Filtrar unidades en terreno por UUID de delegación territorial */
+                    delegacionId?: string;
                 };
                 header?: never;
                 path?: never;
@@ -11655,11 +11661,77 @@ export interface paths {
                                 velocidad?: number | null;
                                 /** @description Fecha y hora en que la API persistió la telemetría */
                                 recibidoEn: string;
+                                /**
+                                 * @description true si proviene de telemetría activa en Redis; false si es la última posición persistida en BD
+                                 * @example true
+                                 */
+                                senalActiva?: boolean;
+                                /**
+                                 * @description Código institucional de la unidad (ej. PV-SUR-01)
+                                 * @example PV-SUR-01
+                                 */
+                                codigo?: string | null;
+                                /**
+                                 * @description Nombre operativo de la patrulla o cuadrilla
+                                 * @example Patrulla Rápida Centro-Sur
+                                 */
+                                nombre?: string;
+                                /**
+                                 * @description Estado operativo actual de la unidad en terreno
+                                 * @example EN_VERIFICACION
+                                 */
+                                estado?: string;
+                                delegacion?: {
+                                    /**
+                                     * Format: uuid
+                                     * @example 30000000-0000-4000-8000-000000000001
+                                     */
+                                    id: string;
+                                    /** @example DEL_NORTE */
+                                    codigo: string;
+                                    /** @example Delegación Municipal Norte */
+                                    nombre: string;
+                                } | null;
+                                misionActiva?: {
+                                    /**
+                                     * Format: uuid
+                                     * @example 70000000-0000-4000-8000-000000000001
+                                     */
+                                    id: string;
+                                    /** @example MIS-2026-0001 */
+                                    codigo: string;
+                                    /** @example VERIFICACION */
+                                    tipoMision: string;
+                                    /** @example EN_CURSO */
+                                    estado: string;
+                                } | null;
                             }[];
+                            meta?: {
+                                /**
+                                 * @description Total de elementos activos encontrados antes de aplicar el tope de seguridad
+                                 * @example 42
+                                 */
+                                total: number;
+                                /**
+                                 * @description Cantidad de elementos efectivamente incluidos en la respuesta
+                                 * @example 42
+                                 */
+                                devueltos: number;
+                                /**
+                                 * @description Tope máximo de elementos permitidos por consulta cartográfica
+                                 * @example 2000
+                                 */
+                                limite: number;
+                                /**
+                                 * @description Indica si el resultado fue acotado por superar el tope máximo
+                                 * @example false
+                                 */
+                                truncado: boolean;
+                            };
                         };
                     };
                 };
-                /** @description Parámetros de consulta inválidos (tipoUnidad o unidadId) */
+                /** @description Parámetros de consulta inválidos (tipoUnidad, unidadId, incluirUltimaPersistida, bbox o delegacionId) */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -11673,7 +11745,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Acceso denegado. Se requiere permiso 'misiones:leer' o perfil Administrador. */
+                /** @description Acceso denegado. Se requiere permiso 'geolocalizacion:mapa:leer' o 'misiones:leer' (o perfil Administrador). */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -11681,6 +11753,572 @@ export interface paths {
                     content?: never;
                 };
                 /** @description Error interno del servidor al consultar posiciones activas */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/incidentes/mapa": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Obtener capa cartográfica de incidentes activos (HU-49)
+         * @description Retorna los incidentes activos georreferenciados (REPORTADO, VERIFICANDO, EN_ATENCION) en solo lectura y sin datos personales del informante. Soporta filtros por bbox (GIST), delegacionId, prioridad y estado (tope 2000). Requiere permiso 'geolocalizacion:mapa:leer' o 'incidentes:kanban'.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Bounding box opcional para acotar el área visible del mapa (minLng,minLat,maxLng,maxLat en EPSG:4326) */
+                    bbox?: string;
+                    /** @description Filtrar elementos georreferenciados por UUID de delegación territorial */
+                    delegacionId?: string;
+                    /** @description Filtrar incidentes activos por estado operativo */
+                    estado?: "REPORTADO" | "VERIFICANDO" | "EN_ATENCION";
+                    /** @description Filtrar incidentes activos por nivel de prioridad */
+                    prioridad?: "BAJA" | "MEDIA" | "ALTA" | "CRITICA";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Capa de incidentes activos obtenida exitosamente */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @example Capa de incidentes activos obtenida exitosamente. */
+                            message: string;
+                            data: {
+                                /**
+                                 * Format: uuid
+                                 * @example a0000000-0000-4000-8000-000000000001
+                                 */
+                                id: string;
+                                /** @example INC-2026-0001 */
+                                codigo: string;
+                                /** @example FOL-2026-0001 */
+                                folio: string;
+                                /** @example Inundación */
+                                tipoIncidenteNombre: string | null;
+                                /** @example Anegamiento de calzada */
+                                tipoAfectacion: string;
+                                /** @example Acumulación de agua lluvia en intersección principal */
+                                descripcion: string | null;
+                                /** @example Av. Picarte 1230, Valdivia */
+                                direccion: string;
+                                /** @example -39.8256 */
+                                latitud: number;
+                                /** @example -73.2321 */
+                                longitud: number;
+                                /**
+                                 * @example VERIFICANDO
+                                 * @enum {string}
+                                 */
+                                estado: "REPORTADO" | "VERIFICANDO" | "EN_ATENCION";
+                                /**
+                                 * @example ALTA
+                                 * @enum {string}
+                                 */
+                                prioridad: "BAJA" | "MEDIA" | "ALTA" | "CRITICA";
+                                /** @example false */
+                                requiereAsistenciaSocial: boolean;
+                                delegacion: {
+                                    /**
+                                     * Format: uuid
+                                     * @example 30000000-0000-4000-8000-000000000001
+                                     */
+                                    id: string;
+                                    /** @example DEL_NORTE */
+                                    codigo: string;
+                                    /** @example Delegación Municipal Norte */
+                                    nombre: string;
+                                } | null;
+                                misionActiva: {
+                                    /**
+                                     * Format: uuid
+                                     * @example 70000000-0000-4000-8000-000000000001
+                                     */
+                                    id: string;
+                                    /** @example MIS-2026-0001 */
+                                    codigo: string;
+                                    /** @example VERIFICACION */
+                                    tipoMision: string;
+                                    /** @example EN_CURSO */
+                                    estado: string;
+                                } | null;
+                                /** @example 2026-12-01T12:00:00.000Z */
+                                creadoEn: string;
+                                /** @example 2026-12-01T12:15:00.000Z */
+                                actualizadoEn: string;
+                            }[];
+                            meta: {
+                                /**
+                                 * @description Total de elementos activos encontrados antes de aplicar el tope de seguridad
+                                 * @example 42
+                                 */
+                                total: number;
+                                /**
+                                 * @description Cantidad de elementos efectivamente incluidos en la respuesta
+                                 * @example 42
+                                 */
+                                devueltos: number;
+                                /**
+                                 * @description Tope máximo de elementos permitidos por consulta cartográfica
+                                 * @example 2000
+                                 */
+                                limite: number;
+                                /**
+                                 * @description Indica si el resultado fue acotado por superar el tope máximo
+                                 * @example false
+                                 */
+                                truncado: boolean;
+                            };
+                        };
+                    };
+                };
+                /** @description Parámetros de consulta inválidos (bbox, delegacionId, estado o prioridad) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No autenticado o token inválido */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Acceso denegado. Requiere permiso 'geolocalizacion:mapa:leer' o 'incidentes:kanban'. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Error interno del servidor */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/puntos-criticos/mapa": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Obtener capa cartográfica de puntos críticos activos (HU-49)
+         * @description Retorna los puntos críticos comunales catastrados y activos (prevencion.activo = true) con nivel de prioridad de riesgo y conteo de misiones preventivas activas. Soporta filtros por bbox, delegacionId y prioridad (tope 2000). Requiere permiso 'geolocalizacion:mapa:leer' o 'puntos_criticos:leer'.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Bounding box opcional para acotar el área visible del mapa (minLng,minLat,maxLng,maxLat en EPSG:4326) */
+                    bbox?: string;
+                    /** @description Filtrar elementos georreferenciados por UUID de delegación territorial */
+                    delegacionId?: string;
+                    /** @description Filtrar puntos críticos activos por nivel de prioridad de riesgo */
+                    prioridad?: "BAJA" | "MEDIA" | "ALTA" | "CRITICA";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Capa de puntos críticos activos obtenida exitosamente */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @example Capa de puntos críticos activos obtenida exitosamente. */
+                            message: string;
+                            data: {
+                                /**
+                                 * Format: uuid
+                                 * @example 40000000-0000-4000-8000-000000000001
+                                 */
+                                id: string;
+                                /** @example PC-SUR-001 */
+                                codigo: string;
+                                /** @example Sector Humedal Angachilla - Pasaje Los Robles */
+                                nombre: string;
+                                /** @example Zona baja propensa a anegamiento por desborde invernal */
+                                descripcion: string | null;
+                                /** @example Inundación y anegamiento */
+                                tipoRiesgo: string | null;
+                                /**
+                                 * @description Nivel de riesgo utilizado para simbología cartográfica (BAJA, MEDIA, ALTA, CRITICA)
+                                 * @example ALTA
+                                 * @enum {string}
+                                 */
+                                prioridad: "BAJA" | "MEDIA" | "ALTA" | "CRITICA";
+                                /** @example -39.8456 */
+                                latitud: number;
+                                /** @example -73.2389 */
+                                longitud: number;
+                                delegacion: {
+                                    /**
+                                     * Format: uuid
+                                     * @example 30000000-0000-4000-8000-000000000001
+                                     */
+                                    id: string;
+                                    /** @example DEL_NORTE */
+                                    codigo: string;
+                                    /** @example Delegación Municipal Norte */
+                                    nombre: string;
+                                } | null;
+                                /**
+                                 * @description Cantidad de misiones preventivas activas (PLANIFICADA, DESPACHADA, EN_CURSO) vinculadas al punto crítico
+                                 * @example 1
+                                 */
+                                misionesPreventivasActivas: number;
+                                /** @example 2026-06-15T12:00:00.000Z */
+                                creadoEn: string;
+                                /** @example 2026-10-01T10:00:00.000Z */
+                                actualizadoEn: string | null;
+                            }[];
+                            meta: {
+                                /**
+                                 * @description Total de elementos activos encontrados antes de aplicar el tope de seguridad
+                                 * @example 42
+                                 */
+                                total: number;
+                                /**
+                                 * @description Cantidad de elementos efectivamente incluidos en la respuesta
+                                 * @example 42
+                                 */
+                                devueltos: number;
+                                /**
+                                 * @description Tope máximo de elementos permitidos por consulta cartográfica
+                                 * @example 2000
+                                 */
+                                limite: number;
+                                /**
+                                 * @description Indica si el resultado fue acotado por superar el tope máximo
+                                 * @example false
+                                 */
+                                truncado: boolean;
+                            };
+                        };
+                    };
+                };
+                /** @description Parámetros de consulta inválidos (bbox, delegacionId o prioridad) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No autenticado o token inválido */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Acceso denegado. Requiere permiso 'geolocalizacion:mapa:leer' o 'puntos_criticos:leer'. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Error interno del servidor */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/recursos/mapa": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Obtener capa cartográfica de recursos individuales (HU-49)
+         * @description Retorna los recursos logísticos individuales (es_individual = true) georreferenciados, excluyendo NO_DISPONIBLE, ASIGNADO y recursos vinculados activamente a una cuadrilla. Requiere permiso 'geolocalizacion:mapa:leer' o 'recursos:leer'.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Bounding box opcional para acotar el área visible del mapa (minLng,minLat,maxLng,maxLat en EPSG:4326) */
+                    bbox?: string;
+                    /** @description Filtrar elementos georreferenciados por UUID de delegación territorial */
+                    delegacionId?: string;
+                    /** @description Filtrar recursos individuales por estado operativo visible en mapa (excluye ASIGNADO y NO_DISPONIBLE) */
+                    estado?: "DISPONIBLE" | "EN_MANTENCION" | "BAJO_STOCK";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Capa de recursos individuales obtenida exitosamente */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @example Capa de recursos individuales obtenida exitosamente. */
+                            message: string;
+                            data: {
+                                /**
+                                 * Format: uuid
+                                 * @example e1000000-0000-4000-8000-000000000001
+                                 */
+                                id: string;
+                                /** @example Motobomba Caudal 4" */
+                                nombre: string;
+                                /** @example true */
+                                esIndividual: boolean;
+                                /**
+                                 * @example DISPONIBLE
+                                 * @enum {string}
+                                 */
+                                estado: "DISPONIBLE" | "EN_MANTENCION" | "BAJO_STOCK";
+                                /** @example Equipo móvil de achique de alto caudal */
+                                descripcion: string | null;
+                                /** @description Especificaciones técnicas del activo (patente, marca, modelo, etc.) */
+                                detalles: {
+                                    [key: string]: unknown;
+                                };
+                                /** @example -39.8142 */
+                                latitud: number;
+                                /** @example -73.2459 */
+                                longitud: number;
+                                delegacion: {
+                                    /**
+                                     * Format: uuid
+                                     * @example 30000000-0000-4000-8000-000000000001
+                                     */
+                                    id: string;
+                                    /** @example DEL_NORTE */
+                                    codigo: string;
+                                    /** @example Delegación Municipal Norte */
+                                    nombre: string;
+                                } | null;
+                                /** @example 2026-12-01T12:00:00.000Z */
+                                actualizadoEn: string;
+                            }[];
+                            meta: {
+                                /**
+                                 * @description Total de elementos activos encontrados antes de aplicar el tope de seguridad
+                                 * @example 42
+                                 */
+                                total: number;
+                                /**
+                                 * @description Cantidad de elementos efectivamente incluidos en la respuesta
+                                 * @example 42
+                                 */
+                                devueltos: number;
+                                /**
+                                 * @description Tope máximo de elementos permitidos por consulta cartográfica
+                                 * @example 2000
+                                 */
+                                limite: number;
+                                /**
+                                 * @description Indica si el resultado fue acotado por superar el tope máximo
+                                 * @example false
+                                 */
+                                truncado: boolean;
+                            };
+                        };
+                    };
+                };
+                /** @description Parámetros de consulta inválidos (bbox, delegacionId o estado) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No autenticado o token inválido */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Acceso denegado. Requiere permiso 'geolocalizacion:mapa:leer' o 'recursos:leer'. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Error interno del servidor */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/delegaciones/limites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Obtener límites geográficos de delegaciones municipales (HU-49)
+         * @description Retorna las cuatro Delegaciones Municipales activas con su polígono GeoJSON en EPSG:4326 (o geometry: null cuando aún no se ha cargado cartografía oficial). Requiere permiso 'geolocalizacion:mapa:leer'.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Filtrar límites por UUID específico de delegación municipal */
+                    delegacionId?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Límites de delegaciones municipales obtenidos exitosamente */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @example Límites de delegaciones municipales obtenidos exitosamente. */
+                            message: string;
+                            data: {
+                                /**
+                                 * Format: uuid
+                                 * @example 30000000-0000-4000-8000-000000000001
+                                 */
+                                id: string;
+                                /** @example DEL_NORTE */
+                                codigo: string;
+                                /** @example Delegación Municipal Norte */
+                                nombre: string;
+                                /** @example Las Ánimas, Valdivia */
+                                direccion: string | null;
+                                /** @example Jurisdicción y cobertura territorial norte de Valdivia */
+                                descripcion: string | null;
+                                /** @description Geometría GeoJSON (Polygon o MultiPolygon en EPSG:4326) o null si aún no se cargó cartografía oficial */
+                                geometry: {
+                                    /** @enum {string} */
+                                    type: "Polygon";
+                                    coordinates: number[][][];
+                                } | {
+                                    /** @enum {string} */
+                                    type: "MultiPolygon";
+                                    coordinates: number[][][][];
+                                } | unknown;
+                            }[];
+                            meta: {
+                                /**
+                                 * @description Total de elementos activos encontrados antes de aplicar el tope de seguridad
+                                 * @example 42
+                                 */
+                                total: number;
+                                /**
+                                 * @description Cantidad de elementos efectivamente incluidos en la respuesta
+                                 * @example 42
+                                 */
+                                devueltos: number;
+                                /**
+                                 * @description Tope máximo de elementos permitidos por consulta cartográfica
+                                 * @example 2000
+                                 */
+                                limite: number;
+                                /**
+                                 * @description Indica si el resultado fue acotado por superar el tope máximo
+                                 * @example false
+                                 */
+                                truncado: boolean;
+                            };
+                        };
+                    };
+                };
+                /** @description Parámetro delegacionId inválido */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No autenticado o token inválido */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Acceso denegado. Requiere permiso 'geolocalizacion:mapa:leer'. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Error interno del servidor */
                 500: {
                     headers: {
                         [name: string]: unknown;
@@ -16609,6 +17247,22 @@ export interface components {
              * @example f1000000-0000-4000-8000-000000000001
              */
             unidadId?: string;
+            /**
+             * @description Cuando es true, entrega unidades activas en terreno con su señal Redis en vivo (senalActiva: true) o su última posición persistida en PostgreSQL (senalActiva: false).
+             * @example true
+             */
+            incluirUltimaPersistida?: boolean;
+            /**
+             * @description Bounding box opcional para acotar el área visible del mapa (minLng,minLat,maxLng,maxLat en EPSG:4326)
+             * @example -73.45,-39.90,-73.15,-39.75
+             */
+            bbox?: string;
+            /**
+             * Format: uuid
+             * @description Filtrar unidades en terreno por UUID de delegación territorial
+             * @example 30000000-0000-4000-8000-000000000001
+             */
+            delegacionId?: string;
         };
         PosicionUnidadActiva: {
             /**
@@ -16664,7 +17318,567 @@ export interface components {
                 velocidad?: number | null;
                 /** @description Fecha y hora en que la API persistió la telemetría */
                 recibidoEn: string;
+                /**
+                 * @description true si proviene de telemetría activa en Redis; false si es la última posición persistida en BD
+                 * @example true
+                 */
+                senalActiva?: boolean;
+                /**
+                 * @description Código institucional de la unidad (ej. PV-SUR-01)
+                 * @example PV-SUR-01
+                 */
+                codigo?: string | null;
+                /**
+                 * @description Nombre operativo de la patrulla o cuadrilla
+                 * @example Patrulla Rápida Centro-Sur
+                 */
+                nombre?: string;
+                /**
+                 * @description Estado operativo actual de la unidad en terreno
+                 * @example EN_VERIFICACION
+                 */
+                estado?: string;
+                delegacion?: {
+                    /**
+                     * Format: uuid
+                     * @example 30000000-0000-4000-8000-000000000001
+                     */
+                    id: string;
+                    /** @example DEL_NORTE */
+                    codigo: string;
+                    /** @example Delegación Municipal Norte */
+                    nombre: string;
+                } | null;
+                misionActiva?: {
+                    /**
+                     * Format: uuid
+                     * @example 70000000-0000-4000-8000-000000000001
+                     */
+                    id: string;
+                    /** @example MIS-2026-0001 */
+                    codigo: string;
+                    /** @example VERIFICACION */
+                    tipoMision: string;
+                    /** @example EN_CURSO */
+                    estado: string;
+                } | null;
             }[];
+            meta?: {
+                /**
+                 * @description Total de elementos activos encontrados antes de aplicar el tope de seguridad
+                 * @example 42
+                 */
+                total: number;
+                /**
+                 * @description Cantidad de elementos efectivamente incluidos en la respuesta
+                 * @example 42
+                 */
+                devueltos: number;
+                /**
+                 * @description Tope máximo de elementos permitidos por consulta cartográfica
+                 * @example 2000
+                 */
+                limite: number;
+                /**
+                 * @description Indica si el resultado fue acotado por superar el tope máximo
+                 * @example false
+                 */
+                truncado: boolean;
+            };
+        };
+        MapaCapaMeta: {
+            /**
+             * @description Total de elementos activos encontrados antes de aplicar el tope de seguridad
+             * @example 42
+             */
+            total: number;
+            /**
+             * @description Cantidad de elementos efectivamente incluidos en la respuesta
+             * @example 42
+             */
+            devueltos: number;
+            /**
+             * @description Tope máximo de elementos permitidos por consulta cartográfica
+             * @example 2000
+             */
+            limite: number;
+            /**
+             * @description Indica si el resultado fue acotado por superar el tope máximo
+             * @example false
+             */
+            truncado: boolean;
+        };
+        DelegacionResumenMapa: {
+            /**
+             * Format: uuid
+             * @example 30000000-0000-4000-8000-000000000001
+             */
+            id: string;
+            /** @example DEL_NORTE */
+            codigo: string;
+            /** @example Delegación Municipal Norte */
+            nombre: string;
+        };
+        MisionActivaMapa: {
+            /**
+             * Format: uuid
+             * @example 70000000-0000-4000-8000-000000000001
+             */
+            id: string;
+            /** @example MIS-2026-0001 */
+            codigo: string;
+            /** @example VERIFICACION */
+            tipoMision: string;
+            /** @example EN_CURSO */
+            estado: string;
+        };
+        IncidenteMapaItem: {
+            /**
+             * Format: uuid
+             * @example a0000000-0000-4000-8000-000000000001
+             */
+            id: string;
+            /** @example INC-2026-0001 */
+            codigo: string;
+            /** @example FOL-2026-0001 */
+            folio: string;
+            /** @example Inundación */
+            tipoIncidenteNombre: string | null;
+            /** @example Anegamiento de calzada */
+            tipoAfectacion: string;
+            /** @example Acumulación de agua lluvia en intersección principal */
+            descripcion: string | null;
+            /** @example Av. Picarte 1230, Valdivia */
+            direccion: string;
+            /** @example -39.8256 */
+            latitud: number;
+            /** @example -73.2321 */
+            longitud: number;
+            /**
+             * @example VERIFICANDO
+             * @enum {string}
+             */
+            estado: "REPORTADO" | "VERIFICANDO" | "EN_ATENCION";
+            /**
+             * @example ALTA
+             * @enum {string}
+             */
+            prioridad: "BAJA" | "MEDIA" | "ALTA" | "CRITICA";
+            /** @example false */
+            requiereAsistenciaSocial: boolean;
+            delegacion: {
+                /**
+                 * Format: uuid
+                 * @example 30000000-0000-4000-8000-000000000001
+                 */
+                id: string;
+                /** @example DEL_NORTE */
+                codigo: string;
+                /** @example Delegación Municipal Norte */
+                nombre: string;
+            } | null;
+            misionActiva: {
+                /**
+                 * Format: uuid
+                 * @example 70000000-0000-4000-8000-000000000001
+                 */
+                id: string;
+                /** @example MIS-2026-0001 */
+                codigo: string;
+                /** @example VERIFICACION */
+                tipoMision: string;
+                /** @example EN_CURSO */
+                estado: string;
+            } | null;
+            /** @example 2026-12-01T12:00:00.000Z */
+            creadoEn: string;
+            /** @example 2026-12-01T12:15:00.000Z */
+            actualizadoEn: string;
+        };
+        ListarIncidentesMapaResponse: {
+            /** @example Capa de incidentes activos obtenida exitosamente. */
+            message: string;
+            data: {
+                /**
+                 * Format: uuid
+                 * @example a0000000-0000-4000-8000-000000000001
+                 */
+                id: string;
+                /** @example INC-2026-0001 */
+                codigo: string;
+                /** @example FOL-2026-0001 */
+                folio: string;
+                /** @example Inundación */
+                tipoIncidenteNombre: string | null;
+                /** @example Anegamiento de calzada */
+                tipoAfectacion: string;
+                /** @example Acumulación de agua lluvia en intersección principal */
+                descripcion: string | null;
+                /** @example Av. Picarte 1230, Valdivia */
+                direccion: string;
+                /** @example -39.8256 */
+                latitud: number;
+                /** @example -73.2321 */
+                longitud: number;
+                /**
+                 * @example VERIFICANDO
+                 * @enum {string}
+                 */
+                estado: "REPORTADO" | "VERIFICANDO" | "EN_ATENCION";
+                /**
+                 * @example ALTA
+                 * @enum {string}
+                 */
+                prioridad: "BAJA" | "MEDIA" | "ALTA" | "CRITICA";
+                /** @example false */
+                requiereAsistenciaSocial: boolean;
+                delegacion: {
+                    /**
+                     * Format: uuid
+                     * @example 30000000-0000-4000-8000-000000000001
+                     */
+                    id: string;
+                    /** @example DEL_NORTE */
+                    codigo: string;
+                    /** @example Delegación Municipal Norte */
+                    nombre: string;
+                } | null;
+                misionActiva: {
+                    /**
+                     * Format: uuid
+                     * @example 70000000-0000-4000-8000-000000000001
+                     */
+                    id: string;
+                    /** @example MIS-2026-0001 */
+                    codigo: string;
+                    /** @example VERIFICACION */
+                    tipoMision: string;
+                    /** @example EN_CURSO */
+                    estado: string;
+                } | null;
+                /** @example 2026-12-01T12:00:00.000Z */
+                creadoEn: string;
+                /** @example 2026-12-01T12:15:00.000Z */
+                actualizadoEn: string;
+            }[];
+            meta: {
+                /**
+                 * @description Total de elementos activos encontrados antes de aplicar el tope de seguridad
+                 * @example 42
+                 */
+                total: number;
+                /**
+                 * @description Cantidad de elementos efectivamente incluidos en la respuesta
+                 * @example 42
+                 */
+                devueltos: number;
+                /**
+                 * @description Tope máximo de elementos permitidos por consulta cartográfica
+                 * @example 2000
+                 */
+                limite: number;
+                /**
+                 * @description Indica si el resultado fue acotado por superar el tope máximo
+                 * @example false
+                 */
+                truncado: boolean;
+            };
+        };
+        PuntoCriticoMapaItem: {
+            /**
+             * Format: uuid
+             * @example 40000000-0000-4000-8000-000000000001
+             */
+            id: string;
+            /** @example PC-SUR-001 */
+            codigo: string;
+            /** @example Sector Humedal Angachilla - Pasaje Los Robles */
+            nombre: string;
+            /** @example Zona baja propensa a anegamiento por desborde invernal */
+            descripcion: string | null;
+            /** @example Inundación y anegamiento */
+            tipoRiesgo: string | null;
+            /**
+             * @description Nivel de riesgo utilizado para simbología cartográfica (BAJA, MEDIA, ALTA, CRITICA)
+             * @example ALTA
+             * @enum {string}
+             */
+            prioridad: "BAJA" | "MEDIA" | "ALTA" | "CRITICA";
+            /** @example -39.8456 */
+            latitud: number;
+            /** @example -73.2389 */
+            longitud: number;
+            delegacion: {
+                /**
+                 * Format: uuid
+                 * @example 30000000-0000-4000-8000-000000000001
+                 */
+                id: string;
+                /** @example DEL_NORTE */
+                codigo: string;
+                /** @example Delegación Municipal Norte */
+                nombre: string;
+            } | null;
+            /**
+             * @description Cantidad de misiones preventivas activas (PLANIFICADA, DESPACHADA, EN_CURSO) vinculadas al punto crítico
+             * @example 1
+             */
+            misionesPreventivasActivas: number;
+            /** @example 2026-06-15T12:00:00.000Z */
+            creadoEn: string;
+            /** @example 2026-10-01T10:00:00.000Z */
+            actualizadoEn: string | null;
+        };
+        ListarPuntosCriticosMapaResponse: {
+            /** @example Capa de puntos críticos activos obtenida exitosamente. */
+            message: string;
+            data: {
+                /**
+                 * Format: uuid
+                 * @example 40000000-0000-4000-8000-000000000001
+                 */
+                id: string;
+                /** @example PC-SUR-001 */
+                codigo: string;
+                /** @example Sector Humedal Angachilla - Pasaje Los Robles */
+                nombre: string;
+                /** @example Zona baja propensa a anegamiento por desborde invernal */
+                descripcion: string | null;
+                /** @example Inundación y anegamiento */
+                tipoRiesgo: string | null;
+                /**
+                 * @description Nivel de riesgo utilizado para simbología cartográfica (BAJA, MEDIA, ALTA, CRITICA)
+                 * @example ALTA
+                 * @enum {string}
+                 */
+                prioridad: "BAJA" | "MEDIA" | "ALTA" | "CRITICA";
+                /** @example -39.8456 */
+                latitud: number;
+                /** @example -73.2389 */
+                longitud: number;
+                delegacion: {
+                    /**
+                     * Format: uuid
+                     * @example 30000000-0000-4000-8000-000000000001
+                     */
+                    id: string;
+                    /** @example DEL_NORTE */
+                    codigo: string;
+                    /** @example Delegación Municipal Norte */
+                    nombre: string;
+                } | null;
+                /**
+                 * @description Cantidad de misiones preventivas activas (PLANIFICADA, DESPACHADA, EN_CURSO) vinculadas al punto crítico
+                 * @example 1
+                 */
+                misionesPreventivasActivas: number;
+                /** @example 2026-06-15T12:00:00.000Z */
+                creadoEn: string;
+                /** @example 2026-10-01T10:00:00.000Z */
+                actualizadoEn: string | null;
+            }[];
+            meta: {
+                /**
+                 * @description Total de elementos activos encontrados antes de aplicar el tope de seguridad
+                 * @example 42
+                 */
+                total: number;
+                /**
+                 * @description Cantidad de elementos efectivamente incluidos en la respuesta
+                 * @example 42
+                 */
+                devueltos: number;
+                /**
+                 * @description Tope máximo de elementos permitidos por consulta cartográfica
+                 * @example 2000
+                 */
+                limite: number;
+                /**
+                 * @description Indica si el resultado fue acotado por superar el tope máximo
+                 * @example false
+                 */
+                truncado: boolean;
+            };
+        };
+        RecursoMapaItem: {
+            /**
+             * Format: uuid
+             * @example e1000000-0000-4000-8000-000000000001
+             */
+            id: string;
+            /** @example Motobomba Caudal 4" */
+            nombre: string;
+            /** @example true */
+            esIndividual: boolean;
+            /**
+             * @example DISPONIBLE
+             * @enum {string}
+             */
+            estado: "DISPONIBLE" | "EN_MANTENCION" | "BAJO_STOCK";
+            /** @example Equipo móvil de achique de alto caudal */
+            descripcion: string | null;
+            /** @description Especificaciones técnicas del activo (patente, marca, modelo, etc.) */
+            detalles: {
+                [key: string]: unknown;
+            };
+            /** @example -39.8142 */
+            latitud: number;
+            /** @example -73.2459 */
+            longitud: number;
+            delegacion: {
+                /**
+                 * Format: uuid
+                 * @example 30000000-0000-4000-8000-000000000001
+                 */
+                id: string;
+                /** @example DEL_NORTE */
+                codigo: string;
+                /** @example Delegación Municipal Norte */
+                nombre: string;
+            } | null;
+            /** @example 2026-12-01T12:00:00.000Z */
+            actualizadoEn: string;
+        };
+        ListarRecursosMapaResponse: {
+            /** @example Capa de recursos individuales obtenida exitosamente. */
+            message: string;
+            data: {
+                /**
+                 * Format: uuid
+                 * @example e1000000-0000-4000-8000-000000000001
+                 */
+                id: string;
+                /** @example Motobomba Caudal 4" */
+                nombre: string;
+                /** @example true */
+                esIndividual: boolean;
+                /**
+                 * @example DISPONIBLE
+                 * @enum {string}
+                 */
+                estado: "DISPONIBLE" | "EN_MANTENCION" | "BAJO_STOCK";
+                /** @example Equipo móvil de achique de alto caudal */
+                descripcion: string | null;
+                /** @description Especificaciones técnicas del activo (patente, marca, modelo, etc.) */
+                detalles: {
+                    [key: string]: unknown;
+                };
+                /** @example -39.8142 */
+                latitud: number;
+                /** @example -73.2459 */
+                longitud: number;
+                delegacion: {
+                    /**
+                     * Format: uuid
+                     * @example 30000000-0000-4000-8000-000000000001
+                     */
+                    id: string;
+                    /** @example DEL_NORTE */
+                    codigo: string;
+                    /** @example Delegación Municipal Norte */
+                    nombre: string;
+                } | null;
+                /** @example 2026-12-01T12:00:00.000Z */
+                actualizadoEn: string;
+            }[];
+            meta: {
+                /**
+                 * @description Total de elementos activos encontrados antes de aplicar el tope de seguridad
+                 * @example 42
+                 */
+                total: number;
+                /**
+                 * @description Cantidad de elementos efectivamente incluidos en la respuesta
+                 * @example 42
+                 */
+                devueltos: number;
+                /**
+                 * @description Tope máximo de elementos permitidos por consulta cartográfica
+                 * @example 2000
+                 */
+                limite: number;
+                /**
+                 * @description Indica si el resultado fue acotado por superar el tope máximo
+                 * @example false
+                 */
+                truncado: boolean;
+            };
+        };
+        DelegacionLimiteItem: {
+            /**
+             * Format: uuid
+             * @example 30000000-0000-4000-8000-000000000001
+             */
+            id: string;
+            /** @example DEL_NORTE */
+            codigo: string;
+            /** @example Delegación Municipal Norte */
+            nombre: string;
+            /** @example Las Ánimas, Valdivia */
+            direccion: string | null;
+            /** @example Jurisdicción y cobertura territorial norte de Valdivia */
+            descripcion: string | null;
+            /** @description Geometría GeoJSON (Polygon o MultiPolygon en EPSG:4326) o null si aún no se cargó cartografía oficial */
+            geometry: {
+                /** @enum {string} */
+                type: "Polygon";
+                coordinates: number[][][];
+            } | {
+                /** @enum {string} */
+                type: "MultiPolygon";
+                coordinates: number[][][][];
+            } | unknown;
+        };
+        ListarLimitesDelegacionesResponse: {
+            /** @example Límites de delegaciones municipales obtenidos exitosamente. */
+            message: string;
+            data: {
+                /**
+                 * Format: uuid
+                 * @example 30000000-0000-4000-8000-000000000001
+                 */
+                id: string;
+                /** @example DEL_NORTE */
+                codigo: string;
+                /** @example Delegación Municipal Norte */
+                nombre: string;
+                /** @example Las Ánimas, Valdivia */
+                direccion: string | null;
+                /** @example Jurisdicción y cobertura territorial norte de Valdivia */
+                descripcion: string | null;
+                /** @description Geometría GeoJSON (Polygon o MultiPolygon en EPSG:4326) o null si aún no se cargó cartografía oficial */
+                geometry: {
+                    /** @enum {string} */
+                    type: "Polygon";
+                    coordinates: number[][][];
+                } | {
+                    /** @enum {string} */
+                    type: "MultiPolygon";
+                    coordinates: number[][][][];
+                } | unknown;
+            }[];
+            meta: {
+                /**
+                 * @description Total de elementos activos encontrados antes de aplicar el tope de seguridad
+                 * @example 42
+                 */
+                total: number;
+                /**
+                 * @description Cantidad de elementos efectivamente incluidos en la respuesta
+                 * @example 42
+                 */
+                devueltos: number;
+                /**
+                 * @description Tope máximo de elementos permitidos por consulta cartográfica
+                 * @example 2000
+                 */
+                limite: number;
+                /**
+                 * @description Indica si el resultado fue acotado por superar el tope máximo
+                 * @example false
+                 */
+                truncado: boolean;
+            };
         };
         TipoIncidenteCatalogoItem: {
             /**
