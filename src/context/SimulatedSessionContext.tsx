@@ -109,6 +109,7 @@ function obtenerPermisosFallback(rol: string, esAdmin: boolean): Set<string> {
       'recuperacion:leer',
       'recuperacion:crear',
       'recuperacion:editar',
+      'geolocalizacion:mapa:leer',
     ]);
   }
 
@@ -134,6 +135,7 @@ function obtenerPermisosFallback(rol: string, esAdmin: boolean): Set<string> {
       'recuperacion:leer',
       'recuperacion:crear',
       'recuperacion:editar',
+      'geolocalizacion:mapa:leer',
     ]);
   }
 
@@ -147,6 +149,7 @@ function obtenerPermisosFallback(rol: string, esAdmin: boolean): Set<string> {
       'recuperacion:leer',
       'misiones:leer',
       'prevencion:eventos:leer',
+      'geolocalizacion:mapa:leer',
     ]);
   }
 
