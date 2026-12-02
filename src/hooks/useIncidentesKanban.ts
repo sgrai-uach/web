@@ -50,6 +50,7 @@ export interface FiltrosKanban {
   fuenteOrigen: string; // '', 'CHATBOT', 'LLAMADA_TELEFONICA', 'FUNCIONARIO_TERRENO', 'WEB'
   delegacionId?: string;
   soloHoy?: boolean;
+  eventoAtpId?: string;
 }
 
 export interface UseIncidentesKanbanOptions {
@@ -62,6 +63,7 @@ export interface UseIncidentesKanbanOptions {
   onReporteTerrenoRecibido?: (payload: IncidenteActualizadoPayload) => void;
   onIncidenteCreadoSocket?: (payload: IncidenteCreadoPayload) => void;
   onIncidenteActualizadoSocket?: (payload: IncidenteActualizadoPayload) => void;
+  onEventoAtpVinculado?: (payload: unknown) => void;
 }
 
 /**
@@ -252,6 +254,7 @@ export function useIncidentesKanban(options?: UseIncidentesKanbanOptions | strin
               tipoAfectacion: filtros.tipoAfectacion || undefined,
               busqueda: filtros.busqueda.trim() || undefined,
               soloHoy: filtros.soloHoy ? true : undefined,
+              eventoAtpId: filtros.eventoAtpId || undefined,
             },
             userId
           )
@@ -413,6 +416,7 @@ export function useIncidentesKanban(options?: UseIncidentesKanbanOptions | strin
             tipoAfectacion: filtros.tipoAfectacion || undefined,
             busqueda: filtros.busqueda.trim() || undefined,
             soloHoy: filtros.soloHoy ? true : undefined,
+            eventoAtpId: filtros.eventoAtpId || undefined,
           },
           userId
         );
@@ -453,6 +457,14 @@ export function useIncidentesKanban(options?: UseIncidentesKanbanOptions | strin
       const { datos } = payload;
       if (!datos || !datos.id) return;
 
+      // Con un filtro de Evento ATP activo no se puede inferir el vínculo del
+      // payload de creación: se recarga el tablero filtrado desde la API.
+      if (filtros.eventoAtpId) {
+        cargarTablero();
+        optionsObj.onIncidenteCreadoSocket?.(payload);
+        return;
+      }
+
       // Resumen sintético para añadir a la columna REPORTADO
       const nuevoResumen: IncidenteResumen = {
         id: datos.id,
@@ -470,6 +482,7 @@ export function useIncidentesKanban(options?: UseIncidentesKanbanOptions | strin
         informanteNombre: null,
         delegacionNombre: null,
         totalMisiones: 0,
+        eventoAtpId: null,
         verificado: false,
         creadoEn: datos.creadoEn,
         actualizadoEn: datos.creadoEn,
@@ -506,7 +519,7 @@ export function useIncidentesKanban(options?: UseIncidentesKanbanOptions | strin
 
       optionsObj.onIncidenteCreadoSocket?.(payload);
     },
-    [optionsObj]
+    [optionsObj, filtros.eventoAtpId, cargarTablero]
   );
 
   const handleIncidenteActualizado = useCallback(
@@ -1109,6 +1122,7 @@ export function useIncidentesKanban(options?: UseIncidentesKanbanOptions | strin
     onCuadrillaActualizada: handleCuadrillaActualizada,
     onRecursoActualizado: handleRecursoActualizado,
     onNotificacionTrazabilidadActualizada: handleTrazabilidadActualizada,
+    onEventoAtpVinculado: optionsObj.onEventoAtpVinculado,
     enabled: !esForbidden,
   });
 

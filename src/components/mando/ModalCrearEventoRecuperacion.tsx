@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import Modal from '@/components/common/Modal';
 import BuscadorRecursosSelect from '@/components/common/BuscadorRecursosSelect';
 import LocationPickerMap from '@/components/maps/LocationPickerMap';
@@ -9,6 +9,7 @@ import Input from '@/components/ui/Input';
 import Select from '@/components/ui/Select';
 import Textarea from '@/components/ui/Textarea';
 import { useToast } from '@/components/ui/Toast';
+import { SelectorEventoAtp } from '@/components/eventos-atp/SelectorEventoAtp';
 import { getCatalogos } from '@/services/catalogosService';
 import { getRecursos } from '@/services/recursosService';
 import { patrullasService } from '@/services/patrullasService';
@@ -71,6 +72,7 @@ export const ModalCrearEventoRecuperacion: React.FC<ModalCrearEventoRecuperacion
   const [familiasAfectadas, setFamiliasAfectadas] = useState<number>(0);
   const [delegacionId, setDelegacionId] = useState<string>('');
   const [patrullaId, setPatrullaId] = useState<string>('');
+  const [eventoAtpId, setEventoAtpId] = useState<string | null>(null);
   const [latitud, setLatitud] = useState<number>(-39.8142);
   const [longitud, setLongitud] = useState<number>(-73.2459);
 
@@ -111,6 +113,15 @@ export const ModalCrearEventoRecuperacion: React.FC<ModalCrearEventoRecuperacion
     if (!mostrarSoloDisponibles) return patrullas;
     return patrullas.filter((p) => p.estado === 'DISPONIBLE');
   }, [patrullas, mostrarSoloDisponibles]);
+
+  const prevIsOpenRef = useRef(isOpen);
+  useEffect(() => {
+    const estabaAbierto = prevIsOpenRef.current;
+    prevIsOpenRef.current = isOpen;
+    if (estabaAbierto && !isOpen) {
+      queueMicrotask(() => setEventoAtpId(null));
+    }
+  }, [isOpen]);
 
   // Carga asíncrona de catálogos, inventario y patrullas reales al abrir
   useEffect(() => {
@@ -350,6 +361,7 @@ export const ModalCrearEventoRecuperacion: React.FC<ModalCrearEventoRecuperacion
       patrullaId,
       familiasAfectadas: familiasAfectadas >= 0 ? familiasAfectadas : 0,
       recursos: recursosLimpios,
+      eventoAtpId,
     };
 
     try {
@@ -364,6 +376,7 @@ export const ModalCrearEventoRecuperacion: React.FC<ModalCrearEventoRecuperacion
         onSuccess(eventoCreado);
       }
 
+      setEventoAtpId(null);
       onClose();
     } catch (err: unknown) {
       if (err instanceof RecuperacionServiceError) {
@@ -541,6 +554,16 @@ export const ModalCrearEventoRecuperacion: React.FC<ModalCrearEventoRecuperacion
               </option>
             ))}
           </Select>
+        </div>
+
+        <div>
+          <SelectorEventoAtp
+            id="recuperacion-evento-atp"
+            value={eventoAtpId}
+            onChange={setEventoAtpId}
+            disabled={isSubmitting}
+            helperText="Opcional. Agrupa este operativo bajo un Evento ATP activo (H60)."
+          />
         </div>
 
         <div className={styles.gridThreeCols}>

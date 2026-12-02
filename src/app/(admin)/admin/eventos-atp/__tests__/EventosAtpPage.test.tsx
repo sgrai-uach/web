@@ -1,0 +1,282 @@
+import React from 'react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import '@testing-library/jest-dom/vitest';
+import { render, screen, waitFor } from '@testing-library/react';
+import EventosAtpPage from '../page';
+import { AuthContext, type AuthContextValue } from '@/context/AuthContext';
+import {
+  SimulatedSessionContext,
+  type SimulatedSessionContextValue,
+} from '@/context/SimulatedSessionContext';
+import type { UsuarioSimulado } from '@/config/usuariosSimulados';
+import * as eventosAtpService from '@/services/eventosAtpService';
+
+vi.mock('next/navigation', () => ({
+  usePathname: () => '/admin/eventos-atp',
+}));
+
+const usuarioAdmin: UsuarioSimulado = {
+  id: '00000000-0000-4000-8000-000000000001',
+  nombre: 'Administrador General',
+  email: 'admin@valdivia.cl',
+  rut: '11.111.111-1',
+  rol: 'Administrador',
+  esAdmin: true,
+};
+
+const usuarioEncargado: UsuarioSimulado = {
+  id: '00000000-0000-4000-8000-000000000003',
+  nombre: 'Encargado Territorial',
+  email: 'encargado@valdivia.cl',
+  rut: '33.333.333-3',
+  rol: 'Encargado',
+  esAdmin: false,
+};
+
+const usuarioInformante: UsuarioSimulado = {
+  id: '00000000-0000-4000-8000-000000000005',
+  nombre: 'Ciudadano Informante',
+  email: 'informante@correo.cl',
+  rut: '55.555.555-5',
+  rol: 'Informante',
+  esAdmin: false,
+};
+
+function crearSesion(overrides: Partial<SimulatedSessionContextValue> = {}) {
+  return {
+    usuarioActivo: usuarioAdmin,
+    setUsuarioActivo: vi.fn(),
+    cambiarUsuarioPorId: vi.fn(),
+    usuariosDisponibles: [],
+    permisos: new Set<string>(['eventos_atp:vincular', 'eventos_atp:crear']),
+    cargandoPermisos: false,
+    refrescarPermisos: vi.fn(),
+    hasPermission: vi.fn((perm: string) =>
+      ['eventos_atp:vincular', 'eventos_atp:crear'].includes(perm)
+    ),
+    hasAnyPermission: vi.fn(() => true),
+    usuarioDetalleServidor: null,
+    isMounted: true,
+    ...overrides,
+  } as SimulatedSessionContextValue;
+}
+
+function crearAuth(overrides: Partial<AuthContextValue> = {}) {
+  return {
+    usuario: null,
+    token: null,
+    estaAutenticado: false,
+    cargando: false,
+    login: vi.fn(),
+    logout: vi.fn(),
+    tienePermiso: vi.fn(() => false),
+    tieneAlgunPermiso: vi.fn(() => false),
+    refrescarPerfil: vi.fn(),
+    ...overrides,
+  } as AuthContextValue;
+}
+
+function renderPagina(
+  sesion: SimulatedSessionContextValue = crearSesion(),
+  auth: AuthContextValue = crearAuth()
+) {
+  return render(
+    <AuthContext.Provider value={auth}>
+      <SimulatedSessionContext.Provider value={sesion}>
+        <EventosAtpPage />
+      </SimulatedSessionContext.Provider>
+    </AuthContext.Provider>
+  );
+}
+
+const evento = {
+  id: '50000000-0000-4000-8000-000000000001',
+  codigo: 'ATP-2026-0001',
+  nombre: 'Sistema Frontal Mayo 2026',
+  descripcion: 'Sistema frontal con precipitaciones intensas.',
+  tipoAmenaza: 'METEOROLOGICA' as const,
+  nivelAlerta: 'AMARILLA' as const,
+  fechaInicio: '2026-05-01T10:00:00.000Z',
+  fechaTermino: '2026-05-03T18:00:00.000Z',
+  estado: 'ACTIVO' as const,
+  delegaciones: [],
+  creadoPorId: '00000000-0000-4000-8000-000000000003',
+  creadoEn: '2026-05-01T09:55:00.000Z',
+  actualizadoEn: '2026-05-01T09:55:00.000Z',
+  totalVinculados: 4,
+};
+
+describe('Página de Eventos ATP (H60)', () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('mantiene Fail-Closed durante la hidratación de sesión y no dispara carga temprana', () => {
+    const listar = vi.spyOn(eventosAtpService, 'listarEventosAtp');
+
+    const { container } = renderPagina(
+      crearSesion({
+        isMounted: false,
+      })
+    );
+
+    expect(container.firstChild).toBeNull();
+    expect(listar).not.toHaveBeenCalled();
+  });
+
+  it('bloquea el acceso cuando el usuario no tiene permiso para ver Eventos ATP (Fail-Closed)', () => {
+    const listar = vi.spyOn(eventosAtpService, 'listarEventosAtp');
+
+    renderPagina(
+      crearSesion({
+        usuarioActivo: usuarioInformante,
+        permisos: new Set<string>(),
+        hasPermission: vi.fn(() => false),
+      })
+    );
+
+    expect(screen.getByText(/Acceso Restringido/i)).toBeInTheDocument();
+    expect(listar).not.toHaveBeenCalled();
+  });
+
+  it('oculta el botón de creación cuando el usuario solo posee eventos_atp:vincular', async () => {
+    vi.spyOn(eventosAtpService, 'listarEventosAtp').mockResolvedValueOnce({
+      exito: true,
+      eventos: [evento],
+      meta: {
+        total: 1,
+        page: 1,
+        limit: 10,
+        totalPages: 1,
+        hasNext: false,
+        hasPrev: false,
+      },
+      mensaje: 'ok',
+    });
+
+    renderPagina(
+      crearSesion({
+        usuarioActivo: usuarioEncargado,
+        permisos: new Set<string>(['eventos_atp:vincular']),
+        hasPermission: vi.fn((perm: string) => perm === 'eventos_atp:vincular'),
+      })
+    );
+
+    expect(await screen.findByText('ATP-2026-0001')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('link', { name: /\+ Nuevo Evento ATP/i })
+    ).not.toBeInTheDocument();
+  });
+
+  it('autoriza sesión autenticada real desde AuthContext aunque el modo simulado tenga Informante', async () => {
+    vi.spyOn(eventosAtpService, 'listarEventosAtp').mockResolvedValueOnce({
+      exito: true,
+      eventos: [evento],
+      meta: {
+        total: 1,
+        page: 1,
+        limit: 10,
+        totalPages: 1,
+        hasNext: false,
+        hasPrev: false,
+      },
+      mensaje: 'ok',
+    });
+
+    renderPagina(
+      crearSesion({
+        usuarioActivo: usuarioInformante,
+        permisos: new Set<string>(),
+        hasPermission: vi.fn(() => false),
+      }),
+      crearAuth({
+        estaAutenticado: true,
+        cargando: false,
+        usuario: {
+          id: 'auth-encargado',
+          email: 'encargado@valdivia.cl',
+          nombre: 'Encargado Real',
+          rol: 'ENCARGADO',
+          permisos: ['eventos_atp:vincular'],
+        },
+        tienePermiso: vi.fn((perm: string) => perm === 'eventos_atp:vincular'),
+      })
+    );
+
+    expect(await screen.findByText('ATP-2026-0001')).toBeInTheDocument();
+    expect(screen.queryByText(/Acceso Restringido/i)).not.toBeInTheDocument();
+  });
+
+  it('lista los Eventos ATP con su total de entidades vinculadas', async () => {
+    const listar = vi
+      .spyOn(eventosAtpService, 'listarEventosAtp')
+      .mockResolvedValueOnce({
+        exito: true,
+        eventos: [evento],
+        meta: {
+          total: 1,
+          page: 1,
+          limit: 10,
+          totalPages: 1,
+          hasNext: false,
+          hasPrev: false,
+        },
+        mensaje: 'ok',
+      });
+
+    renderPagina();
+
+    await waitFor(() =>
+      expect(screen.getByText('ATP-2026-0001')).toBeInTheDocument()
+    );
+
+    expect(listar).toHaveBeenCalledWith(
+      expect.objectContaining({ page: 1, limit: 10, estado: 'ACTIVO' })
+    );
+    expect(screen.getByText('4')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Ver detalle/i })).toHaveAttribute(
+      'href',
+      '/admin/eventos-atp/50000000-0000-4000-8000-000000000001'
+    );
+    expect(
+      screen.getByRole('link', { name: /\+ Nuevo Evento ATP/i })
+    ).toBeInTheDocument();
+  });
+
+  it('muestra el mensaje del servicio cuando el listado falla', async () => {
+    vi.spyOn(eventosAtpService, 'listarEventosAtp').mockResolvedValueOnce({
+      exito: false,
+      eventos: [],
+      mensaje: 'Acceso denegado. Se requiere el permiso eventos_atp:vincular.',
+      codigoError: 403,
+    });
+
+    renderPagina();
+
+    expect(
+      await screen.findByText(/Acceso denegado. Se requiere el permiso eventos_atp:vincular/i)
+    ).toBeInTheDocument();
+  });
+
+  it('muestra un estado vacío cuando no hay eventos con los filtros', async () => {
+    vi.spyOn(eventosAtpService, 'listarEventosAtp').mockResolvedValueOnce({
+      exito: true,
+      eventos: [],
+      meta: {
+        total: 0,
+        page: 1,
+        limit: 10,
+        totalPages: 1,
+        hasNext: false,
+        hasPrev: false,
+      },
+      mensaje: 'ok',
+    });
+
+    renderPagina();
+
+    expect(
+      await screen.findByText(/No se encontraron Eventos ATP con los filtros seleccionados/i)
+    ).toBeInTheDocument();
+  });
+});

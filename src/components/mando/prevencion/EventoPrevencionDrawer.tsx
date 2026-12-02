@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import LocationPickerMap from '@/components/maps/LocationPickerMap';
 import {
   X,
@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import Heading from '@/components/ui/Heading';
 import Button from '@/components/ui/Button';
+import { VinculoEventoAtpPanel } from '@/components/eventos-atp/VinculoEventoAtpPanel';
 import type { EventoPrevencionListItemDTO } from '@/types/evento-prevencion';
 import { ESTADOS_PREVENCION } from '@/types/evento-prevencion';
 import styles from './EventoPrevencionDrawer.module.css';
@@ -23,6 +24,7 @@ interface EventoPrevencionDrawerProps {
   evento: EventoPrevencionListItemDTO | null;
   isOpen: boolean;
   onClose: () => void;
+  onEventoAtpCambiado?: (eventoAtpId: string | null) => void;
 }
 
 function formatearFecha(fechaIso?: string | null): string {
@@ -45,7 +47,14 @@ export const EventoPrevencionDrawer: React.FC<EventoPrevencionDrawerProps> = ({
   evento,
   isOpen,
   onClose,
+  onEventoAtpCambiado,
 }) => {
+  const [eventoAtpOverride, setEventoAtpOverride] = useState<{
+    eventoId: string;
+    valor: string | null;
+    esperadoDesdeProp: string | null;
+  } | null>(null);
+
   // Manejo de tecla Escape para cerrar
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
@@ -86,6 +95,14 @@ export const EventoPrevencionDrawer: React.FC<EventoPrevencionDrawerProps> = ({
   const longitudFinal = evento.puntoCritico?.longitud ?? evento.longitud;
   const ubicacionGeoJsonFinal = evento.puntoCritico?.ubicacionGeoJson ?? evento.ubicacionGeoJson;
   const origenCoordenadas = evento.puntoCritico ? 'Punto Crítico' : 'Evento';
+
+  const eventoAtpDesdeProp = evento.eventoAtpId ?? null;
+  const eventoAtpIdActual =
+    eventoAtpOverride &&
+    eventoAtpOverride.eventoId === evento.id &&
+    eventoAtpOverride.esperadoDesdeProp === eventoAtpDesdeProp
+      ? eventoAtpOverride.valor
+      : eventoAtpDesdeProp;
 
   return (
     <div
@@ -366,7 +383,26 @@ export const EventoPrevencionDrawer: React.FC<EventoPrevencionDrawerProps> = ({
             </section>
           )}
 
-          {/* Sección 5: Instrucciones y Trazabilidad */}
+          {/* Sección 5: Vinculación a Evento ATP */}
+          <section className={styles.section} aria-labelledby="section-evento-atp-title">
+            {evento.id && (
+              <VinculoEventoAtpPanel
+                tipoEntidad="EVENTO_PREVENCION"
+                entidadId={evento.id}
+                eventoAtpId={eventoAtpIdActual}
+                onCambio={(nuevoEventoAtpId) => {
+                  setEventoAtpOverride({
+                    eventoId: evento.id,
+                    valor: nuevoEventoAtpId,
+                    esperadoDesdeProp: eventoAtpDesdeProp,
+                  });
+                  onEventoAtpCambiado?.(nuevoEventoAtpId);
+                }}
+              />
+            )}
+          </section>
+
+          {/* Sección 6: Instrucciones y Trazabilidad */}
           <section className={styles.section} aria-labelledby="section-trazabilidad-title">
             <div className={styles.sectionHeader}>
               <Heading as="h3" variant="h5" color="teal" noMargin id="section-trazabilidad-title" className={styles.sectionTitle}>

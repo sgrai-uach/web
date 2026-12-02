@@ -7,6 +7,7 @@ import { useSimulatedSession } from '@/context/SimulatedSessionContext';
 import type { ListarEventosPrevencionResponse } from '@/types/evento-prevencion';
 
 vi.mock('@/context/SimulatedSessionContext', () => ({
+  SimulatedSessionContext: React.createContext(null),
   useSimulatedSession: vi.fn(),
 }));
 

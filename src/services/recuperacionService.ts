@@ -190,6 +190,7 @@ export async function listarOperativosRecuperacion(
     if (query.estado) cleanQuery.estado = query.estado;
     if (query.prioridad) cleanQuery.prioridad = query.prioridad;
     if (query.busqueda && query.busqueda.trim()) cleanQuery.busqueda = query.busqueda.trim();
+    if (query.eventoAtpId) cleanQuery.eventoAtpId = query.eventoAtpId;
     if (query.fechaDesde) cleanQuery.fechaDesde = toIsoBoundary(query.fechaDesde, false);
     if (query.fechaHasta) cleanQuery.fechaHasta = toIsoBoundary(query.fechaHasta, true);
     if (query.ordenarPor) cleanQuery.ordenarPor = query.ordenarPor;
