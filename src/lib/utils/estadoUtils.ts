@@ -46,6 +46,7 @@ export const MAPA_ESTADOS_LEGIBLES: Record<string, string> = {
   INACTIVA: 'Inactiva',
   DESPACHADA: 'Despachada',
   EN_CURSO: 'En curso',
+  EN_EJECUCION: 'En ejecución',
   PLANIFICADA: 'Planificada',
   COMPLETADA: 'Completada',
   CANCELADA: 'Cancelada',
