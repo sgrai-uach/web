@@ -14,7 +14,7 @@ describe('EventosPrevencionTabla (HU-76)', () => {
       sector: 'Collico',
       direccionTexto: 'Av. Balmaceda 100',
       prioridad: 'ALTA',
-      estado: 'EN_CURSO',
+      estado: 'EN_EJECUCION',
       latitud: -39.81,
       longitud: -73.24,
       ubicacionGeoJson: null,
@@ -49,7 +49,7 @@ describe('EventosPrevencionTabla (HU-76)', () => {
       codigo: 'PREV-2026-0002',
       nombre: 'Poda preventiva en faja cortafuego',
       descripcion: null,
-      sector: 'Niebla',
+      sector: null,
       direccionTexto: null,
       prioridad: 'MEDIA',
       estado: 'PLANIFICADA',
@@ -78,10 +78,12 @@ describe('EventosPrevencionTabla (HU-76)', () => {
     expect(screen.getByText('Cruce Férreo Collico')).toBeInTheDocument();
     expect(screen.getByText('Calle Calle')).toBeInTheDocument();
     expect(screen.getByText('Patrulla Centro-Sur')).toBeInTheDocument();
+    expect(screen.getByText('En Ejecución')).toBeInTheDocument();
 
     expect(screen.getByText('PREV-2026-0002')).toBeInTheDocument();
     expect(screen.getByText('Coordenadas libres')).toBeInTheDocument();
     expect(screen.getByText('Cuadrilla Costa')).toBeInTheDocument();
+    expect(screen.getByText('Planificada')).toBeInTheDocument();
   });
 
   it('debe disparar onSeleccionarEvento al hacer clic en una fila o en el botón Detalle', () => {
@@ -99,15 +101,23 @@ describe('EventosPrevencionTabla (HU-76)', () => {
     expect(onSeleccionarEvento).toHaveBeenCalledWith(mockEventos[0]);
   });
 
-  it('debe mostrar mensaje vacío cuando no hay eventos', () => {
+  it('debe mostrar mensaje vacío con botón Limpiar filtros cuando no hay eventos y hay filtros activos', () => {
+    const onLimpiarFiltros = vi.fn();
     render(
       <EventosPrevencionTabla
         eventos={[]}
         onSeleccionarEvento={vi.fn()}
+        tieneFiltrosActivos={true}
+        onLimpiarFiltros={onLimpiarFiltros}
       />
     );
 
     expect(screen.getByText(/No se encontraron eventos u operativos de prevención/i)).toBeInTheDocument();
+    const btnLimpiar = screen.getByRole('button', { name: /Limpiar filtros/i });
+    expect(btnLimpiar).toBeInTheDocument();
+
+    fireEvent.click(btnLimpiar);
+    expect(onLimpiarFiltros).toHaveBeenCalled();
   });
 
   it('debe mostrar skeleton de carga cuando cargando es true', () => {
@@ -148,5 +158,30 @@ describe('EventosPrevencionTabla (HU-76)', () => {
     fireEvent.click(btnEditarActivo);
     expect(onEditarEvento).toHaveBeenCalledWith(mockEventos[0]);
     expect(onSeleccionarEvento).not.toHaveBeenCalled();
+  });
+
+  it('debe mostrar enlace Asignar en eventos activos y botón deshabilitado en COMPLETADA cuando puedeAsignar es true (HU-33)', () => {
+    const eventosConCerrado = [
+      mockEventos[0],
+      { ...mockEventos[1], estado: 'COMPLETADA' as const },
+    ];
+
+    render(
+      <EventosPrevencionTabla
+        eventos={eventosConCerrado}
+        onSeleccionarEvento={vi.fn()}
+        puedeAsignar={true}
+      />
+    );
+
+    const linkAsignarActivo = screen.getByRole('link', {
+      name: `Asignar recursos a ${mockEventos[0].codigo}`,
+    });
+    expect(linkAsignarActivo).toHaveAttribute('href', '/eventos-atp/prevencion/ev-1');
+
+    const btnAsignarCerrado = screen.getByRole('button', {
+      name: `Asignar recursos a ${mockEventos[1].codigo}`,
+    });
+    expect(btnAsignarCerrado).toBeDisabled();
   });
 });

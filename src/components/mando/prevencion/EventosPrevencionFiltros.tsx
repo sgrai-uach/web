@@ -1,38 +1,50 @@
 'use client';
 
-import React from 'react';
-import { Search, X } from 'lucide-react';
+import React, { useState } from 'react';
+import { Search, X, Plus } from 'lucide-react';
 import Button from '@/components/ui/Button';
-import type { EstadoEventoPrevencion } from '@/types/evento-prevencion';
+import { SelectorEventoAtp } from '@/components/eventos-atp/SelectorEventoAtp';
 import type { CatalogoItem } from '@/types/catalogos';
+import type { EstadoEventoPrevencion } from '@/types/evento-prevencion';
+import type { EventoAtpResumen } from '@/types/eventoAtp';
 import styles from './EventosPrevencion.module.css';
 
-interface EventosPrevencionFiltrosProps {
+export interface EventosPrevencionFiltrosProps {
   busqueda: string;
   delegacionId?: string;
   estado?: EstadoEventoPrevencion;
+  eventoAtpId?: string;
   delegaciones: CatalogoItem[];
   onBusquedaChange: (busqueda: string) => void;
   onDelegacionChange: (delegacionId?: string) => void;
   onEstadoChange: (estado?: EstadoEventoPrevencion) => void;
+  onEventoAtpChange?: (eventoAtpId?: string) => void;
   onLimpiar: () => void;
   totalResultados?: number;
+  onCrearNuevo?: () => void;
 }
 
 export const EventosPrevencionFiltros: React.FC<EventosPrevencionFiltrosProps> = ({
   busqueda,
   delegacionId,
   estado,
+  eventoAtpId,
   delegaciones,
   onBusquedaChange,
   onDelegacionChange,
   onEstadoChange,
+  onEventoAtpChange,
   onLimpiar,
   totalResultados,
+  onCrearNuevo,
 }) => {
-  const hayFiltrosActivos = Boolean(busqueda.trim() || delegacionId || estado);
+  const [eventosAtp, setEventosAtp] = useState<EventoAtpResumen[]>([]);
+  const hayFiltrosActivos = Boolean(
+    busqueda.trim() || delegacionId || estado || eventoAtpId
+  );
 
   const delegacionSeleccionada = delegaciones.find((d) => d.id === delegacionId);
+  const eventoAtpSeleccionado = eventosAtp.find((e) => e.id === eventoAtpId);
 
   return (
     <div className={styles.filtrosCard}>
@@ -51,7 +63,9 @@ export const EventosPrevencionFiltros: React.FC<EventosPrevencionFiltrosProps> =
               aria-label="Buscar eventos preventivos"
             />
             {busqueda && (
-              <button
+              <Button
+                variant="ghost"
+                size="sm"
                 type="button"
                 onClick={() => onBusquedaChange('')}
                 className={styles.btnLimpiarBusqueda}
@@ -59,8 +73,18 @@ export const EventosPrevencionFiltros: React.FC<EventosPrevencionFiltrosProps> =
                 aria-label="Limpiar búsqueda de texto"
               >
                 <X size={14} />
-              </button>
+              </Button>
             )}
+          </div>
+
+          <div style={{ minWidth: '220px' }}>
+            <SelectorEventoAtp
+              id="filtro-evento-atp-prevencion"
+              label="Evento ATP"
+              value={eventoAtpId ?? null}
+              onChange={(id) => onEventoAtpChange?.(id ?? undefined)}
+              onEventosCargados={setEventosAtp}
+            />
           </div>
 
           {/* Selector de Delegación Territorial */}
@@ -107,25 +131,40 @@ export const EventosPrevencionFiltros: React.FC<EventosPrevencionFiltrosProps> =
           >
             <option value="">Todos los estados</option>
             <option value="PLANIFICADA">Planificada</option>
-            <option value="EN_CURSO">En Ejecución</option>
+            <option value="EN_EJECUCION">En Ejecución</option>
             <option value="COMPLETADA">Completada</option>
             <option value="CANCELADA">Cancelada</option>
           </select>
         </div>
 
-        {/* Resumen de resultados y botón de limpieza global */}
-        {hayFiltrosActivos && (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={onLimpiar}
-            title="Limpiar todos los filtros"
-          >
-            <X size={14} style={{ marginRight: '4px' }} />
-            <span>Limpiar filtros</span>
-          </Button>
-        )}
+        {/* Acciones: botón de creación institucional y botón de limpieza global */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          {hayFiltrosActivos && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={onLimpiar}
+              title="Limpiar todos los filtros"
+            >
+              <X size={14} style={{ marginRight: '4px' }} />
+              <span>Limpiar filtros</span>
+            </Button>
+          )}
+
+          {onCrearNuevo && (
+            <Button
+              type="button"
+              variant="primary"
+              size="sm"
+              onClick={onCrearNuevo}
+              title="Crear nueva operación preventiva"
+            >
+              <Plus size={14} style={{ marginRight: '4px' }} />
+              <span>Nuevo Evento Preventivo</span>
+            </Button>
+          )}
+        </div>
       </div>
 
       {/* Chips de filtros activos */}
@@ -138,42 +177,67 @@ export const EventosPrevencionFiltros: React.FC<EventosPrevencionFiltrosProps> =
           {busqueda.trim() && (
             <span className={styles.chipFiltro}>
               Texto: &ldquo;{busqueda.trim()}&rdquo;
-              <button
+              <Button
+                variant="ghost"
+                size="sm"
                 type="button"
                 onClick={() => onBusquedaChange('')}
-                style={{ background: 'none', border: 'none', cursor: 'pointer', display: 'inline-flex', padding: 0 }}
                 aria-label="Quitar filtro de texto"
+                style={{ padding: '0 2px', height: 'auto', minHeight: 'unset', marginLeft: '4px' }}
               >
                 <X size={12} />
-              </button>
+              </Button>
             </span>
           )}
 
           {delegacionSeleccionada && (
             <span className={styles.chipFiltro}>
               Delegación: {delegacionSeleccionada.nombre}
-              <button
+              <Button
+                variant="ghost"
+                size="sm"
                 type="button"
                 onClick={() => onDelegacionChange(undefined)}
-                style={{ background: 'none', border: 'none', cursor: 'pointer', display: 'inline-flex', padding: 0 }}
                 aria-label="Quitar filtro de delegación"
+                style={{ padding: '0 2px', height: 'auto', minHeight: 'unset', marginLeft: '4px' }}
               >
                 <X size={12} />
-              </button>
+              </Button>
             </span>
           )}
 
           {estado && (
             <span className={styles.chipFiltro}>
-              Estado: {estado === 'EN_CURSO' ? 'En Ejecución' : estado}
-              <button
+              Estado: {estado === 'EN_EJECUCION' ? 'En Ejecución' : estado}
+              <Button
+                variant="ghost"
+                size="sm"
                 type="button"
                 onClick={() => onEstadoChange(undefined)}
-                style={{ background: 'none', border: 'none', cursor: 'pointer', display: 'inline-flex', padding: 0 }}
                 aria-label="Quitar filtro de estado"
+                style={{ padding: '0 2px', height: 'auto', minHeight: 'unset', marginLeft: '4px' }}
               >
                 <X size={12} />
-              </button>
+              </Button>
+            </span>
+          )}
+
+          {eventoAtpId && (
+            <span className={styles.chipFiltro}>
+              Evento ATP:{' '}
+              {eventoAtpSeleccionado
+                ? `${eventoAtpSeleccionado.codigo} · ${eventoAtpSeleccionado.nombre}`
+                : eventoAtpId}
+              <Button
+                variant="ghost"
+                size="sm"
+                type="button"
+                onClick={() => onEventoAtpChange?.(undefined)}
+                aria-label="Quitar filtro de evento ATP"
+                style={{ padding: '0 2px', height: 'auto', minHeight: 'unset', marginLeft: '4px' }}
+              >
+                <X size={12} />
+              </Button>
             </span>
           )}
 

@@ -31,6 +31,7 @@ export function useEventosPrevencion(options: UseEventosPrevencionOptions = {}) 
     busqueda: initialFiltros?.busqueda ?? '',
     delegacionId: initialFiltros?.delegacionId,
     estado: initialFiltros?.estado,
+    eventoAtpId: initialFiltros?.eventoAtpId,
     pagina: initialFiltros?.pagina ?? 1,
     limite: initialFiltros?.limite ?? 20,
   });
@@ -61,31 +62,42 @@ export function useEventosPrevencion(options: UseEventosPrevencionOptions = {}) 
     };
   }, [filtros.busqueda]);
 
+  // Referencia de secuencia para evitar race conditions en llamadas asíncronas
+  const requestIdRef = useRef<number>(0);
+
   const cargarEventos = useCallback(
     async (
-      f: FiltrosEventosPrevencionState,
-      searchTerm: string
+      pag: number,
+      lim: number,
+      delId: string | undefined,
+      est: EstadoEventoPrevencion | undefined,
+      searchTerm: string,
+      atpId?: string
     ) => {
+      const currentRequestId = ++requestIdRef.current;
       setCargando(true);
       setError(null);
       try {
         const respuesta = await listarEventosPrevencion({
-          page: f.pagina,
-          limit: f.limite,
-          delegacionId: f.delegacionId,
-          estado: f.estado,
+          page: pag,
+          limit: lim,
+          delegacionId: delId,
+          estado: est,
           busqueda: searchTerm.trim() ? searchTerm.trim() : undefined,
+          eventoAtpId: atpId,
         });
+
+        if (currentRequestId !== requestIdRef.current) return;
 
         setEventos(respuesta.data || []);
         setMeta(
           respuesta.meta || {
             total: respuesta.data?.length || 0,
-            page: f.pagina,
-            limit: f.limite,
-            totalPages: Math.max(1, Math.ceil((respuesta.data?.length || 0) / f.limite)),
+            page: pag,
+            limit: lim,
+            totalPages: Math.max(1, Math.ceil((respuesta.data?.length || 0) / lim)),
             hasNext: false,
-            hasPrev: f.pagina > 1,
+            hasPrev: pag > 1,
           }
         );
         setEsForbidden(false);
@@ -97,6 +109,8 @@ export function useEventosPrevencion(options: UseEventosPrevencionOptions = {}) 
           return actualizado || prev;
         });
       } catch (err: unknown) {
+        if (currentRequestId !== requestIdRef.current) return;
+
         if (err instanceof PrevencionServiceError && err.statusCode === 403) {
           setEsForbidden(true);
           setError('No posee permisos suficientes para consultar eventos preventivos.');
@@ -105,32 +119,27 @@ export function useEventosPrevencion(options: UseEventosPrevencionOptions = {}) 
           setError(mensaje);
         }
       } finally {
-        setCargando(false);
+        if (currentRequestId === requestIdRef.current) {
+          setCargando(false);
+        }
       }
     },
     []
   );
 
+  const { pagina, limite, delegacionId, estado, eventoAtpId } = filtros;
+
   useEffect(() => {
     if (!autoLoad) return;
 
-    let activo = true;
-    const timer = setTimeout(() => {
-      if (activo) {
-        cargarEventos(filtros, busquedaDebounced);
-      }
-    }, 0);
-
-    return () => {
-      activo = false;
-      clearTimeout(timer);
-    };
-  }, [autoLoad, cargarEventos, filtros, busquedaDebounced]);
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    cargarEventos(pagina, limite, delegacionId, estado, busquedaDebounced, eventoAtpId);
+  }, [autoLoad, cargarEventos, pagina, limite, delegacionId, estado, busquedaDebounced, eventoAtpId]);
 
   // Recarga manual
   const recargar = useCallback(async () => {
-    await cargarEventos(filtros, busquedaDebounced);
-  }, [cargarEventos, filtros, busquedaDebounced]);
+    await cargarEventos(pagina, limite, delegacionId, estado, busquedaDebounced, eventoAtpId);
+  }, [cargarEventos, pagina, limite, delegacionId, estado, busquedaDebounced, eventoAtpId]);
 
   // Soporte reactivo WebSocket
   usePrevencionSocket({
@@ -138,6 +147,9 @@ export function useEventosPrevencion(options: UseEventosPrevencionOptions = {}) 
       recargar();
     },
     onEventoActualizado: () => {
+      recargar();
+    },
+    onEventoAtpVinculado: () => {
       recargar();
     },
     enabled: autoLoad,
@@ -168,6 +180,14 @@ export function useEventosPrevencion(options: UseEventosPrevencionOptions = {}) 
     }));
   }, []);
 
+  const cambiarEventoAtp = useCallback((eventoAtpId?: string) => {
+    setFiltros((prev) => ({
+      ...prev,
+      eventoAtpId: eventoAtpId || undefined,
+      pagina: 1,
+    }));
+  }, []);
+
   const cambiarPagina = useCallback((pagina: number) => {
     setFiltros((prev) => ({
       ...prev,
@@ -188,6 +208,7 @@ export function useEventosPrevencion(options: UseEventosPrevencionOptions = {}) 
       busqueda: '',
       delegacionId: undefined,
       estado: undefined,
+      eventoAtpId: undefined,
       pagina: 1,
       limite: 20,
     });
@@ -198,6 +219,7 @@ export function useEventosPrevencion(options: UseEventosPrevencionOptions = {}) 
       filtros.busqueda.trim() ||
         filtros.delegacionId ||
         filtros.estado ||
+        filtros.eventoAtpId ||
         filtros.pagina > 1
     );
   }, [filtros]);
@@ -215,6 +237,7 @@ export function useEventosPrevencion(options: UseEventosPrevencionOptions = {}) 
     cambiarBusqueda,
     cambiarDelegacion,
     cambiarEstado,
+    cambiarEventoAtp,
     cambiarPagina,
     cambiarLimite,
     limpiarFiltros,

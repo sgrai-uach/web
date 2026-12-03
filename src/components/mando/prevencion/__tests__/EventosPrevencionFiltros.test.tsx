@@ -1,8 +1,33 @@
 import React from 'react';
-import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { act, render, screen, fireEvent } from '@testing-library/react';
 import { EventosPrevencionFiltros } from '../EventosPrevencionFiltros';
 import type { CatalogoItem } from '@/types/catalogos';
+
+vi.mock('@/services/eventosAtpService', () => ({
+  listarEventosAtp: vi.fn().mockResolvedValue({
+    exito: true,
+    eventos: [
+      {
+        id: '50000000-0000-4000-8000-000000000001',
+        codigo: 'ATP-2026-0001',
+        nombre: 'Sistema Frontal Mayo 2026',
+        descripcion: 'Sistema frontal con precipitaciones intensas.',
+        tipoAmenaza: 'METEOROLOGICA',
+        nivelAlerta: 'AMARILLA',
+        fechaInicio: '2026-05-01T10:00:00.000Z',
+        fechaTermino: '2026-05-03T18:00:00.000Z',
+        estado: 'ACTIVO',
+        delegaciones: [],
+        creadoPorId: '00000000-0000-4000-8000-000000000003',
+        creadoEn: '2026-05-01T09:55:00.000Z',
+        actualizadoEn: '2026-05-01T09:55:00.000Z',
+        totalVinculados: 0,
+      },
+    ],
+    mensaje: 'ok',
+  }),
+}));
 
 describe('EventosPrevencionFiltros (HU-76)', () => {
   const mockDelegaciones: CatalogoItem[] = [
@@ -10,8 +35,21 @@ describe('EventosPrevencionFiltros (HU-76)', () => {
     { id: 'del-2', codigo: 'SUR', nombre: 'Sur' },
   ];
 
-  it('debe renderizar inputs de búsqueda, selector de delegación y selector de estados', () => {
-    render(
+  const renderFiltros = async (ui: React.ReactElement) => {
+    const result = render(ui);
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    return result;
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('debe renderizar inputs de búsqueda, selector de delegación, selector ATP y selector de estados', async () => {
+    const { container } = await renderFiltros(
       <EventosPrevencionFiltros
         busqueda=""
         delegaciones={mockDelegaciones}
@@ -22,14 +60,16 @@ describe('EventosPrevencionFiltros (HU-76)', () => {
       />
     );
 
+    expect(container.firstChild).not.toHaveClass('undefined');
     expect(screen.getByPlaceholderText(/Buscar por código, sector o punto crítico/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/Filtrar por delegación municipal/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/Filtrar por estado del evento preventivo/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/Evento ATP/i)).toBeInTheDocument();
   });
 
-  it('debe disparar onBusquedaChange al escribir en el input', () => {
+  it('debe disparar onBusquedaChange al escribir en el input', async () => {
     const onBusquedaChange = vi.fn();
-    render(
+    await renderFiltros(
       <EventosPrevencionFiltros
         busqueda="collico"
         delegaciones={mockDelegaciones}
@@ -46,9 +86,9 @@ describe('EventosPrevencionFiltros (HU-76)', () => {
     expect(onBusquedaChange).toHaveBeenCalledWith('angachilla');
   });
 
-  it('debe disparar onDelegacionChange al seleccionar una delegación', () => {
+  it('debe disparar onDelegacionChange al seleccionar una delegación', async () => {
     const onDelegacionChange = vi.fn();
-    render(
+    await renderFiltros(
       <EventosPrevencionFiltros
         busqueda=""
         delegaciones={mockDelegaciones}
@@ -65,9 +105,9 @@ describe('EventosPrevencionFiltros (HU-76)', () => {
     expect(onDelegacionChange).toHaveBeenCalledWith('del-2');
   });
 
-  it('debe disparar onEstadoChange con EN_CURSO al seleccionar En Ejecución', () => {
+  it('debe disparar onEstadoChange con EN_EJECUCION al seleccionar En Ejecución', async () => {
     const onEstadoChange = vi.fn();
-    render(
+    await renderFiltros(
       <EventosPrevencionFiltros
         busqueda=""
         delegaciones={mockDelegaciones}
@@ -79,22 +119,25 @@ describe('EventosPrevencionFiltros (HU-76)', () => {
     );
 
     const select = screen.getByLabelText(/Filtrar por estado del evento preventivo/i);
-    fireEvent.change(select, { target: { value: 'EN_CURSO' } });
+    fireEvent.change(select, { target: { value: 'EN_EJECUCION' } });
 
-    expect(onEstadoChange).toHaveBeenCalledWith('EN_CURSO');
+    expect(onEstadoChange).toHaveBeenCalledWith('EN_EJECUCION');
   });
 
-  it('debe mostrar botón y chips de filtros activos cuando hay filtros aplicados', () => {
+  it('debe mostrar botón y chips legibles de filtros activos (incluido Evento ATP)', async () => {
     const onLimpiar = vi.fn();
-    render(
+    const onEventoAtpChange = vi.fn();
+    await renderFiltros(
       <EventosPrevencionFiltros
         busqueda="sumidero"
         delegacionId="del-1"
-        estado="EN_CURSO"
+        estado="EN_EJECUCION"
+        eventoAtpId="50000000-0000-4000-8000-000000000001"
         delegaciones={mockDelegaciones}
         onBusquedaChange={vi.fn()}
         onDelegacionChange={vi.fn()}
         onEstadoChange={vi.fn()}
+        onEventoAtpChange={onEventoAtpChange}
         onLimpiar={onLimpiar}
         totalResultados={5}
       />
@@ -103,11 +146,61 @@ describe('EventosPrevencionFiltros (HU-76)', () => {
     expect(screen.getByText(/Filtros activos:/i)).toBeInTheDocument();
     expect(screen.getByText(/Delegación: Norte/i)).toBeInTheDocument();
     expect(screen.getByText(/Estado: En Ejecución/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Evento ATP: ATP-2026-0001 · Sistema Frontal Mayo 2026/i)
+    ).toBeInTheDocument();
     expect(screen.getByText(/5 resultados encontrados/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Quitar filtro de evento ATP/i }));
+    expect(onEventoAtpChange).toHaveBeenCalledWith(undefined);
 
     const btnLimpiar = screen.getByRole('button', { name: /Limpiar filtros/i });
     fireEvent.click(btnLimpiar);
 
     expect(onLimpiar).toHaveBeenCalled();
+  });
+
+  it('debe emitir onEventoAtpChange al seleccionar un Evento ATP activo', async () => {
+    const onEventoAtpChange = vi.fn();
+    await renderFiltros(
+      <EventosPrevencionFiltros
+        busqueda=""
+        delegaciones={mockDelegaciones}
+        onBusquedaChange={vi.fn()}
+        onDelegacionChange={vi.fn()}
+        onEstadoChange={vi.fn()}
+        onEventoAtpChange={onEventoAtpChange}
+        onLimpiar={vi.fn()}
+      />
+    );
+
+    const selectAtp = screen.getByLabelText(/Evento ATP/i);
+    fireEvent.change(selectAtp, {
+      target: { value: '50000000-0000-4000-8000-000000000001' },
+    });
+
+    expect(onEventoAtpChange).toHaveBeenCalledWith(
+      '50000000-0000-4000-8000-000000000001'
+    );
+  });
+
+  it('debe renderizar botón de nuevo evento preventivo cuando se pasa onCrearNuevo', async () => {
+    const onCrearNuevo = vi.fn();
+    await renderFiltros(
+      <EventosPrevencionFiltros
+        busqueda=""
+        delegaciones={mockDelegaciones}
+        onBusquedaChange={vi.fn()}
+        onDelegacionChange={vi.fn()}
+        onEstadoChange={vi.fn()}
+        onLimpiar={vi.fn()}
+        onCrearNuevo={onCrearNuevo}
+      />
+    );
+
+    const btnCrear = screen.getByRole('button', { name: /Nuevo Evento Preventivo/i });
+    expect(btnCrear).toBeInTheDocument();
+    fireEvent.click(btnCrear);
+    expect(onCrearNuevo).toHaveBeenCalled();
   });
 });

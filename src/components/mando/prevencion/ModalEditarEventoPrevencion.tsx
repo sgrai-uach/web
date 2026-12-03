@@ -1,11 +1,12 @@
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import Modal from '@/components/common/Modal';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
 import Select from '@/components/ui/Select';
 import Textarea from '@/components/ui/Textarea';
+import InlineNotice from '@/components/ui/InlineNotice';
 import { useOptionalToast } from '@/components/ui/Toast';
 import { getRecursos } from '@/services/recursosService';
 import {
@@ -13,6 +14,7 @@ import {
   PrevencionServiceError,
 } from '@/services/prevencionService';
 import { editarEventoPrevencionSchema } from '@/lib/validations/eventoPrevencionSchema';
+import { formatearEstado } from '@/lib/utils/estadoUtils';
 import {
   PRIORIDADES_PREVENCION,
   type EventoPrevencionListItemDTO,
@@ -28,7 +30,6 @@ import {
   Boxes,
   Plus,
   Trash2,
-  AlertTriangle,
   X,
 } from 'lucide-react';
 import styles from './ModalEditarEventoPrevencion.module.css';
@@ -36,7 +37,7 @@ import styles from './ModalEditarEventoPrevencion.module.css';
 interface FilaRecursoEditForm {
   idTemporal: string;
   recursoId: string;
-  cantidad: number;
+  cantidad: string;
 }
 
 export interface ModalEditarEventoPrevencionProps {
@@ -44,8 +45,9 @@ export interface ModalEditarEventoPrevencionProps {
   evento: EventoPrevencionListItemDTO | null;
   onClose: () => void;
   onSuccess?: (eventoActualizado: EventoPrevencionDTO) => void;
-  userId?: string;
 }
+
+const ENTERO_POSITIVO_REGEX = /^\d+$/;
 
 /**
  * Convierte una fecha ISO 8601 a valor compatible con <input type="datetime-local">
@@ -80,9 +82,9 @@ export const ModalEditarEventoPrevencion: React.FC<ModalEditarEventoPrevencionPr
   evento,
   onClose,
   onSuccess,
-  userId,
 }) => {
   const toast = useOptionalToast();
+  const submittingRef = useRef(false);
 
   const [nombre, setNombre] = useState(() => evento?.nombre || '');
   const [prioridad, setPrioridad] = useState<PrioridadEventoPrevencion>(
@@ -96,14 +98,15 @@ export const ModalEditarEventoPrevencion: React.FC<ModalEditarEventoPrevencionPr
     (evento?.recursos || []).map((rec, idx) => ({
       idTemporal: `rec-init-${rec.recursoId}-${idx}`,
       recursoId: rec.recursoId,
-      cantidad: rec.cantidadAsignada,
+      cantidad: String(rec.cantidadAsignada),
     }))
   );
 
   const [inventario, setInventario] = useState<RecursoItem[]>([]);
-  const [cargandoInventario, setCargandoInventario] = useState(false);
+  const [cargandoInventario, setCargandoInventario] = useState(Boolean(isOpen));
 
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [conflictoBloqueado, setConflictoBloqueado] = useState(false);
   const [errorServidor, setErrorServidor] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
@@ -114,7 +117,7 @@ export const ModalEditarEventoPrevencion: React.FC<ModalEditarEventoPrevencionPr
 
     void (async () => {
       try {
-        const res = await getRecursos({ pagina: 1, limite: 100 }, userId);
+        const res = await getRecursos({ pagina: 1, limite: 100 });
         if (activo && res?.data) {
           setInventario(res.data);
         }
@@ -128,88 +131,148 @@ export const ModalEditarEventoPrevencion: React.FC<ModalEditarEventoPrevencionPr
     return () => {
       activo = false;
     };
-  }, [isOpen, userId]);
+  }, [isOpen]);
 
   const opcionesInventario = useMemo(() => {
-    const mapa = new Map<string, { id: string; nombre: string; stockInfo?: string }>();
+    const mapa = new Map<
+      string,
+      { id: string; nombre: string; stockInfo?: string; esIndividual: boolean }
+    >();
+
     for (const item of inventario) {
+      if (item.estado === 'NO_DISPONIBLE' || item.estado === 'EN_MANTENCION') {
+        continue;
+      }
       mapa.set(item.id, {
         id: item.id,
         nombre: item.nombre,
         stockInfo: `Disp: ${item.cantidadDisponible ?? 0}`,
+        esIndividual: Boolean(item.esIndividual),
       });
     }
+
     if (evento?.recursos) {
       for (const rec of evento.recursos) {
         if (!mapa.has(rec.recursoId)) {
+          const itemOriginal = inventario.find((i) => i.id === rec.recursoId);
           mapa.set(rec.recursoId, {
             id: rec.recursoId,
             nombre: rec.nombre,
+            esIndividual: Boolean(itemOriginal?.esIndividual),
           });
         }
       }
     }
+
     return Array.from(mapa.values());
   }, [inventario, evento]);
 
+  const mapaOpcionesPorId = useMemo(() => {
+    const map = new Map<string, { esIndividual: boolean }>();
+    for (const op of opcionesInventario) {
+      map.set(op.id, { esIndividual: op.esIndividual });
+    }
+    return map;
+  }, [opcionesInventario]);
+
   if (!evento) return null;
 
+  const bloqueadoPorEstado =
+    evento.estado === 'COMPLETADA' ||
+    evento.estado === 'CANCELADA' ||
+    conflictoBloqueado;
+
+  const limpiarErrorFila = (idx: number) => {
+    setFieldErrors((prev) => {
+      const next = { ...prev };
+      delete next.recursos;
+      delete next[`recursos.${idx}.recursoId`];
+      delete next[`recursos.${idx}.cantidad`];
+      return next;
+    });
+  };
+
   const handleAgregarFilaRecurso = () => {
+    if (bloqueadoPorEstado || isSubmitting) return;
     setFilasRecursos((prev) => [
       ...prev,
       {
         idTemporal: `rec-${Date.now()}-${Math.random()}`,
         recursoId: '',
-        cantidad: 1,
+        cantidad: '1',
       },
     ]);
     setErrorServidor(null);
   };
 
-  const handleCambiarRecursoFila = (idTemporal: string, recursoId: string) => {
-    setFilasRecursos((prev) =>
-      prev.map((fila) => (fila.idTemporal === idTemporal ? { ...fila, recursoId } : fila))
-    );
-    setFieldErrors((prev) => ({ ...prev, recursos: '' }));
-    setErrorServidor(null);
-  };
-
-  const handleCambiarCantidadFila = (idTemporal: string, cantidad: number) => {
+  const handleCambiarRecursoFila = (idx: number, idTemporal: string, recursoId: string) => {
+    const info = mapaOpcionesPorId.get(recursoId);
     setFilasRecursos((prev) =>
       prev.map((fila) =>
         fila.idTemporal === idTemporal
-          ? { ...fila, cantidad: Number.isNaN(cantidad) ? 1 : cantidad }
+          ? {
+              ...fila,
+              recursoId,
+              cantidad: info?.esIndividual ? '1' : fila.cantidad,
+            }
           : fila
       )
     );
-    setFieldErrors((prev) => ({ ...prev, recursos: '' }));
+    limpiarErrorFila(idx);
+    setErrorServidor(null);
+  };
+
+  const handleCambiarCantidadFila = (idx: number, idTemporal: string, cantidad: string) => {
+    setFilasRecursos((prev) =>
+      prev.map((fila) => (fila.idTemporal === idTemporal ? { ...fila, cantidad } : fila))
+    );
+    limpiarErrorFila(idx);
     setErrorServidor(null);
   };
 
   const handleEliminarFilaRecurso = (idTemporal: string) => {
+    if (bloqueadoPorEstado || isSubmitting) return;
     setFilasRecursos((prev) => prev.filter((fila) => fila.idTemporal !== idTemporal));
-    setFieldErrors((prev) => ({ ...prev, recursos: '' }));
+    setFieldErrors((prev) => {
+      const next = { ...prev };
+      delete next.recursos;
+      return next;
+    });
     setErrorServidor(null);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submittingRef.current || isSubmitting || bloqueadoPorEstado) {
+      return;
+    }
+
     setErrorServidor(null);
     setFieldErrors({});
 
-    // Validar filas incompletas o duplicadas en cliente
-    const filasSinSeleccion = filasRecursos.some((f) => !f.recursoId);
-    if (filasSinSeleccion) {
-      setFieldErrors({
-        recursos: 'Seleccione un recurso material en todas las filas o elimine las filas vacías.',
-      });
+    const erroresFilas: Record<string, string> = {};
+    for (let i = 0; i < filasRecursos.length; i++) {
+      const fila = filasRecursos[i];
+      if (!fila.recursoId) {
+        erroresFilas[`recursos.${i}.recursoId`] = 'Seleccione un recurso material.';
+      }
+      const cantTrim = fila.cantidad.trim();
+      if (!ENTERO_POSITIVO_REGEX.test(cantTrim) || Number(cantTrim) < 1) {
+        erroresFilas[`recursos.${i}.cantidad`] =
+          'Ingrese una cantidad entera mayor o igual a 1.';
+      }
+    }
+
+    if (Object.keys(erroresFilas).length > 0) {
+      setFieldErrors(erroresFilas);
       return;
     }
 
     const idsSeleccionados = filasRecursos.map((f) => f.recursoId);
     if (new Set(idsSeleccionados).size !== idsSeleccionados.length) {
       setFieldErrors({
-        recursos: 'No puede asignar el mismo recurso material más de una vez. Ajuste la cantidad en una sola fila.',
+        recursos:
+          'No puede asignar el mismo recurso material más de una vez. Ajuste la cantidad en una sola fila.',
       });
       return;
     }
@@ -246,7 +309,7 @@ export const ModalEditarEventoPrevencion: React.FC<ModalEditarEventoPrevencionPr
 
     const recursosActuales: ItemRecursoSolicitadoPrevencion[] = filasRecursos.map((f) => ({
       recursoId: f.recursoId,
-      cantidad: Number(f.cantidad),
+      cantidad: Number(f.cantidad.trim()),
     }));
     const recursosIniciales = (evento.recursos || []).map((r) => ({
       recursoId: r.recursoId,
@@ -266,9 +329,9 @@ export const ModalEditarEventoPrevencion: React.FC<ModalEditarEventoPrevencionPr
       let mensajeGeneral: string | null = null;
 
       for (const issue of validacion.error.issues) {
-        const campo = issue.path[0] ? String(issue.path[0]) : null;
-        if (campo) {
-          nuevosErrores[campo] = issue.message;
+        const pathKey = issue.path.length > 0 ? issue.path.map(String).join('.') : null;
+        if (pathKey) {
+          nuevosErrores[pathKey] = issue.message;
         } else {
           mensajeGeneral = issue.message;
         }
@@ -281,9 +344,10 @@ export const ModalEditarEventoPrevencion: React.FC<ModalEditarEventoPrevencionPr
       return;
     }
 
+    submittingRef.current = true;
     setIsSubmitting(true);
     try {
-      const actualizado = await editarEventoPrevencion(evento.id, validacion.data, userId);
+      const actualizado = await editarEventoPrevencion(evento.id, validacion.data);
       toast?.showToast({
         type: 'success',
         message: `Evento preventivo ${actualizado.codigo || evento.codigo} actualizado exitosamente.`,
@@ -293,6 +357,9 @@ export const ModalEditarEventoPrevencion: React.FC<ModalEditarEventoPrevencionPr
     } catch (err: unknown) {
       if (err instanceof PrevencionServiceError) {
         setErrorServidor(err.message);
+        if (err.statusCode === 409 && err.tipoConflicto === 'ESTADO_BLOQUEADO') {
+          setConflictoBloqueado(true);
+        }
         if (err.fieldErrors) {
           setFieldErrors(err.fieldErrors);
         }
@@ -304,6 +371,7 @@ export const ModalEditarEventoPrevencion: React.FC<ModalEditarEventoPrevencionPr
         );
       }
     } finally {
+      submittingRef.current = false;
       setIsSubmitting(false);
     }
   };
@@ -328,7 +396,7 @@ export const ModalEditarEventoPrevencion: React.FC<ModalEditarEventoPrevencionPr
             type="submit"
             form="form-editar-evento-prevencion"
             variant="primary"
-            disabled={isSubmitting}
+            disabled={isSubmitting || bloqueadoPorEstado}
           >
             {isSubmitting ? 'Guardando cambios...' : 'Guardar Cambios'}
           </Button>
@@ -346,15 +414,14 @@ export const ModalEditarEventoPrevencion: React.FC<ModalEditarEventoPrevencionPr
             Código: {evento.codigo}
           </span>
           <span className={styles.bannerEstado}>
-            Estado actual: {evento.estado}
+            Estado actual: {formatearEstado(evento.estado)}
           </span>
         </div>
 
         {errorServidor && (
-          <div className={styles.alertaError} role="alert">
-            <AlertTriangle size={18} style={{ flexShrink: 0, marginTop: '1px' }} />
-            <span>{errorServidor}</span>
-          </div>
+          <InlineNotice variant="error">
+            {errorServidor}
+          </InlineNotice>
         )}
 
         <div className={styles.sectionTitle}>
@@ -373,7 +440,7 @@ export const ModalEditarEventoPrevencion: React.FC<ModalEditarEventoPrevencionPr
               setErrorServidor(null);
             }}
             error={fieldErrors.nombre}
-            disabled={isSubmitting}
+            disabled={isSubmitting || bloqueadoPorEstado}
             required
           />
 
@@ -391,7 +458,7 @@ export const ModalEditarEventoPrevencion: React.FC<ModalEditarEventoPrevencionPr
               label: p.label,
             }))}
             error={fieldErrors.prioridad}
-            disabled={isSubmitting}
+            disabled={isSubmitting || bloqueadoPorEstado}
           />
         </div>
 
@@ -406,7 +473,7 @@ export const ModalEditarEventoPrevencion: React.FC<ModalEditarEventoPrevencionPr
           }}
           rows={4}
           error={fieldErrors.descripcion}
-          disabled={isSubmitting}
+          disabled={isSubmitting || bloqueadoPorEstado}
           required
         />
 
@@ -430,7 +497,7 @@ export const ModalEditarEventoPrevencion: React.FC<ModalEditarEventoPrevencionPr
                 setFieldErrors((prev) => ({ ...prev, fechaEstimadaFin: '' }));
                 setErrorServidor(null);
               }}
-              disabled={isSubmitting}
+              disabled={isSubmitting || bloqueadoPorEstado}
             />
             {fechaEstimadaFinLocal && (
               <Button
@@ -441,7 +508,7 @@ export const ModalEditarEventoPrevencion: React.FC<ModalEditarEventoPrevencionPr
                   setFechaEstimadaFinLocal('');
                   setFieldErrors((prev) => ({ ...prev, fechaEstimadaFin: '' }));
                 }}
-                disabled={isSubmitting}
+                disabled={isSubmitting || bloqueadoPorEstado}
                 aria-label="Limpiar fecha estimada de finalización"
               >
                 <X size={14} style={{ marginRight: '4px' }} />
@@ -468,7 +535,7 @@ export const ModalEditarEventoPrevencion: React.FC<ModalEditarEventoPrevencionPr
             variant="secondary"
             size="sm"
             onClick={handleAgregarFilaRecurso}
-            disabled={isSubmitting}
+            disabled={isSubmitting || bloqueadoPorEstado}
           >
             <Plus size={14} style={{ marginRight: '4px' }} />
             Agregar Recurso
@@ -488,63 +555,71 @@ export const ModalEditarEventoPrevencion: React.FC<ModalEditarEventoPrevencionPr
             <thead>
               <tr>
                 <th>Recurso Material</th>
-                <th style={{ width: '110px' }}>Cantidad</th>
+                <th style={{ width: '130px' }}>Cantidad</th>
                 <th style={{ width: '64px', textAlign: 'center' }}>Quitar</th>
               </tr>
             </thead>
             <tbody>
-              {filasRecursos.map((fila) => (
-                <tr key={fila.idTemporal}>
-                  <td>
-                    <select
-                      aria-label="Recurso material"
-                      className={styles.recursoSelect}
-                      value={fila.recursoId}
-                      onChange={(e) => handleCambiarRecursoFila(fila.idTemporal, e.target.value)}
-                      disabled={isSubmitting || cargandoInventario}
-                    >
-                      <option value="">
-                        {cargandoInventario ? 'Cargando inventario...' : 'Seleccione un recurso...'}
-                      </option>
-                      {opcionesInventario.map((item) => (
-                        <option key={item.id} value={item.id}>
-                          {item.nombre}
-                          {item.stockInfo ? ` (${item.stockInfo})` : ''}
+              {filasRecursos.map((fila, idx) => {
+                const esIndividual = Boolean(mapaOpcionesPorId.get(fila.recursoId)?.esIndividual);
+                const errRecurso = fieldErrors[`recursos.${idx}.recursoId`];
+                const errCantidad = fieldErrors[`recursos.${idx}.cantidad`];
+
+                return (
+                  <tr key={fila.idTemporal}>
+                    <td>
+                      <select
+                        aria-label="Recurso material"
+                        className={styles.recursoSelect}
+                        value={fila.recursoId}
+                        onChange={(e) =>
+                          handleCambiarRecursoFila(idx, fila.idTemporal, e.target.value)
+                        }
+                        disabled={isSubmitting || cargandoInventario || bloqueadoPorEstado}
+                      >
+                        <option value="">
+                          {cargandoInventario
+                            ? 'Cargando inventario...'
+                            : 'Seleccione un recurso...'}
                         </option>
-                      ))}
-                    </select>
-                  </td>
-                  <td>
-                    <input
-                      aria-label="Cantidad de recurso"
-                      type="number"
-                      min={1}
-                      step={1}
-                      className={styles.cantidadInput}
-                      value={fila.cantidad}
-                      onChange={(e) =>
-                        handleCambiarCantidadFila(
-                          fila.idTemporal,
-                          parseInt(e.target.value || '1', 10)
-                        )
-                      }
-                      disabled={isSubmitting}
-                    />
-                  </td>
-                  <td style={{ textAlign: 'center' }}>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => handleEliminarFilaRecurso(fila.idTemporal)}
-                      disabled={isSubmitting}
-                      aria-label="Quitar recurso"
-                    >
-                      <Trash2 size={15} color="var(--color-danger, #D32F2F)" />
-                    </Button>
-                  </td>
-                </tr>
-              ))}
+                        {opcionesInventario.map((item) => (
+                          <option key={item.id} value={item.id}>
+                            {item.nombre}
+                            {item.stockInfo ? ` (${item.stockInfo})` : ''}
+                          </option>
+                        ))}
+                      </select>
+                      {errRecurso && <span className={styles.rowError}>{errRecurso}</span>}
+                    </td>
+                    <td>
+                      <input
+                        aria-label="Cantidad de recurso"
+                        type="text"
+                        inputMode="numeric"
+                        className={styles.cantidadInput}
+                        value={esIndividual ? '1' : fila.cantidad}
+                        onChange={(e) =>
+                          handleCambiarCantidadFila(idx, fila.idTemporal, e.target.value)
+                        }
+                        disabled={isSubmitting || bloqueadoPorEstado || esIndividual}
+                      />
+                      {errCantidad && <span className={styles.rowError}>{errCantidad}</span>}
+                    </td>
+                    <td style={{ textAlign: 'center' }}>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => handleEliminarFilaRecurso(fila.idTemporal)}
+                        disabled={isSubmitting || bloqueadoPorEstado}
+                        aria-label="Quitar recurso"
+                      >
+                        <Trash2 size={15} color="var(--color-danger, #D32F2F)" />
+                      </Button>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         )}

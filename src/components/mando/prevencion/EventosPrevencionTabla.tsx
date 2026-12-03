@@ -1,8 +1,10 @@
 'use client';
 
 import React from 'react';
-import { ShieldAlert, MapPin, Eye, Calendar, Pencil } from 'lucide-react';
+import { ShieldAlert, MapPin, Eye, Calendar, Pencil, PackagePlus } from 'lucide-react';
 import Button from '@/components/ui/Button';
+import { Chip } from '@/components/ui/Chip';
+import { obtenerVarianteChipEstadoPrevencion } from '@/lib/utils/chipVariants';
 import type { EventoPrevencionListItemDTO } from '@/types/evento-prevencion';
 import { ESTADOS_PREVENCION } from '@/types/evento-prevencion';
 import styles from './EventosPrevencion.module.css';
@@ -12,8 +14,11 @@ interface EventosPrevencionTablaProps {
   eventoSeleccionadoId?: string | null;
   onSeleccionarEvento: (evento: EventoPrevencionListItemDTO) => void;
   puedeEditar?: boolean;
+  puedeAsignar?: boolean;
   onEditarEvento?: (evento: EventoPrevencionListItemDTO) => void;
   cargando?: boolean;
+  tieneFiltrosActivos?: boolean;
+  onLimpiarFiltros?: () => void;
 }
 
 function formatearFecha(fechaIso?: string | null): string {
@@ -37,8 +42,11 @@ export const EventosPrevencionTabla: React.FC<EventosPrevencionTablaProps> = ({
   eventoSeleccionadoId,
   onSeleccionarEvento,
   puedeEditar = false,
+  puedeAsignar = false,
   onEditarEvento,
   cargando,
+  tieneFiltrosActivos,
+  onLimpiarFiltros,
 }) => {
   if (cargando) {
     return (
@@ -61,6 +69,13 @@ export const EventosPrevencionTabla: React.FC<EventosPrevencionTablaProps> = ({
           <span style={{ fontSize: '13px' }}>
             No hay registros que coincidan con los criterios de filtrado seleccionados.
           </span>
+          {tieneFiltrosActivos && onLimpiarFiltros && (
+            <div style={{ marginTop: '12px' }}>
+              <Button variant="outline" size="sm" onClick={onLimpiarFiltros}>
+                Limpiar filtros
+              </Button>
+            </div>
+          )}
         </div>
       </div>
     );
@@ -102,15 +117,6 @@ export const EventosPrevencionTabla: React.FC<EventosPrevencionTablaProps> = ({
                 key={ev.id}
                 onClick={() => onSeleccionarEvento(ev)}
                 className={`${styles.tableRow} ${isSelected ? styles.tableRowSelected : ''}`}
-                tabIndex={0}
-                role="button"
-                aria-label={`Ver detalle del evento preventivo ${ev.codigo}`}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    onSeleccionarEvento(ev);
-                  }
-                }}
               >
                 {/* Código de prevención */}
                 <td>
@@ -142,70 +148,60 @@ export const EventosPrevencionTabla: React.FC<EventosPrevencionTablaProps> = ({
                         gap: '4px',
                         fontSize: '12px',
                         color: 'var(--color-text-muted, #5F676E)',
-                        fontStyle: 'italic',
                       }}
                     >
                       <MapPin size={12} />
-                      <span>Coordenadas libres</span>
+                      <span>{ev.sector || 'Coordenadas libres'}</span>
                     </span>
                   )}
                 </td>
 
-                {/* Delegación */}
+                {/* Delegación territorial */}
                 <td>
-                  <span style={{ fontWeight: 500 }}>
-                    {ev.delegacion?.nombre || 'Sin delegación'}
+                  <span style={{ fontSize: '13px' }}>
+                    {ev.delegacion?.nombre || '—'}
                   </span>
                 </td>
 
-                {/* Estado */}
+                {/* Estado operativo con badge */}
                 <td>
-                  <span
-                    className={styles.badgeEstado}
-                    style={{
-                      backgroundColor: estadoCfg.bg,
-                      color: estadoCfg.color,
-                      border: `1px solid ${estadoCfg.color}`,
-                    }}
+                  <Chip
+                    variant={obtenerVarianteChipEstadoPrevencion(ev.estado)}
+                    size="sm"
                   >
-                    <span
-                      className={styles.badgeDot}
-                      style={{ backgroundColor: estadoCfg.color }}
-                      aria-hidden="true"
-                    />
-                    <span>{estadoCfg.label}</span>
-                  </span>
+                    {estadoCfg.label}
+                  </Chip>
                 </td>
 
-                {/* Cuadrilla / Patrulla a cargo */}
+                {/* Unidad Operativa a Cargo */}
                 <td>
                   {unidadACargo ? (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-                      <span style={{ fontWeight: 600, fontSize: '13px' }}>
+                    <div>
+                      <div style={{ fontWeight: 600, fontSize: '13px' }}>
                         {unidadACargo.nombre}
-                      </span>
-                      <span style={{ fontSize: '11px', color: 'var(--color-text-muted, #5F676E)' }}>
+                      </div>
+                      <div style={{ fontSize: '11px', color: 'var(--color-text-muted, #5F676E)' }}>
                         {unidadACargo.tipo}
-                      </span>
+                      </div>
                     </div>
                   ) : (
-                    <span className={styles.sinAsignar}>Sin asignar</span>
+                    <span style={{ fontSize: '12px', color: 'var(--color-text-muted, #5F676E)', fontStyle: 'italic' }}>
+                      Sin asignar
+                    </span>
                   )}
                 </td>
 
-                {/* Fechas */}
+                {/* Fechas de creación y ejecución */}
                 <td>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', fontSize: '12px' }}>
-                    <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                      <Calendar size={11} color="var(--color-text-muted, #5F676E)" />
-                      <span>Creación: {formatearFecha(ev.creadoEn)}</span>
-                    </span>
-                    {ev.mision?.fechaInicio && (
-                      <span style={{ color: 'var(--color-text-muted, #5F676E)', fontSize: '11px' }}>
-                        Inicio: {formatearFecha(ev.mision.fechaInicio)}
-                      </span>
-                    )}
+                  <div style={{ fontSize: '12px', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                    <Calendar size={12} color="var(--color-text-muted, #5F676E)" />
+                    <span>{formatearFecha(ev.creadoEn)}</span>
                   </div>
+                  {ev.mision?.fechaInicio && (
+                    <div style={{ fontSize: '11px', color: 'var(--color-primary-teal, #1B6F7D)', marginTop: '2px' }}>
+                      Inicio: {formatearFecha(ev.mision.fechaInicio)}
+                    </div>
+                  )}
                 </td>
 
                 {/* Acciones */}
@@ -217,15 +213,39 @@ export const EventosPrevencionTabla: React.FC<EventosPrevencionTablaProps> = ({
                       size="sm"
                       onClick={() => onSeleccionarEvento(ev)}
                       title={`Abrir panel de detalle para ${ev.codigo}`}
+                      aria-label={`Ver detalle de ${ev.codigo}`}
                     >
                       <Eye size={13} style={{ marginRight: '4px' }} />
                       <span>Detalle</span>
                     </Button>
 
+                    {puedeAsignar && (
+                      <Button
+                        type="button"
+                        variant="teal"
+                        size="sm"
+                        href={
+                          ev.estado === 'COMPLETADA' || ev.estado === 'CANCELADA'
+                            ? undefined
+                            : `/eventos-atp/prevencion/${ev.id}`
+                        }
+                        disabled={ev.estado === 'COMPLETADA' || ev.estado === 'CANCELADA'}
+                        title={
+                          ev.estado === 'COMPLETADA' || ev.estado === 'CANCELADA'
+                            ? 'No se permite asignar recursos a eventos en estado COMPLETADA o CANCELADA.'
+                            : `Asignar patrulla y recursos a ${ev.codigo}`
+                        }
+                        aria-label={`Asignar recursos a ${ev.codigo}`}
+                      >
+                        <PackagePlus size={13} style={{ marginRight: '4px' }} aria-hidden="true" />
+                        <span>Asignar</span>
+                      </Button>
+                    )}
+
                     {puedeEditar && onEditarEvento && (
                       <Button
                         type="button"
-                        variant="secondary"
+                        variant="teal"
                         size="sm"
                         disabled={ev.estado === 'COMPLETADA' || ev.estado === 'CANCELADA'}
                         title={
@@ -235,15 +255,8 @@ export const EventosPrevencionTabla: React.FC<EventosPrevencionTablaProps> = ({
                         }
                         onClick={() => onEditarEvento(ev)}
                         aria-label={`Editar ${ev.codigo}`}
-                        style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '4px',
-                          backgroundColor: 'var(--color-primary-teal)',
-                          color: 'var(--color-white)',
-                        }}
                       >
-                        <Pencil size={13} aria-hidden="true" />
+                        <Pencil size={13} style={{ marginRight: '4px' }} aria-hidden="true" />
                         <span>Editar</span>
                       </Button>
                     )}

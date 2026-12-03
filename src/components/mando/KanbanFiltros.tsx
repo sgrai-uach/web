@@ -1,8 +1,9 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import type { FiltrosKanban } from '@/hooks/useIncidentesKanban';
 import type { PrioridadIncidente } from '@/services/incidentesService';
+import { obtenerTiposAfectacion } from '@/services/avisosService';
 import { useCatalogos } from '@/hooks/useCatalogos';
 import {
   FilterBar,
@@ -13,6 +14,8 @@ import {
   type ActiveChipItem,
 } from '@/components/common/filters';
 import filterStyles from '@/components/common/filters/FilterComponents.module.css';
+import { listarEventosAtp } from '@/services/eventosAtpService';
+import type { EventoAtpResumen } from '@/types/eventoAtp';
 
 interface KanbanFiltrosProps {
   filtros: FiltrosKanban;
@@ -41,15 +44,8 @@ const OPCIONES_PRIORIDAD = [
   { valor: 'BAJA', etiqueta: 'Prioridad Baja' },
 ] as const;
 
-const OPCIONES_AFECTACION = [
+const OPCIONES_AFECTACION_BASE = [
   { valor: '', etiqueta: 'Todos los Tipos de Afectación' },
-  { valor: 'Inundación', etiqueta: 'Inundación' },
-  { valor: 'Anegamiento', etiqueta: 'Anegamiento' },
-  { valor: 'Caída de árbol', etiqueta: 'Caída de árbol' },
-  { valor: 'Derrumbe', etiqueta: 'Derrumbe' },
-  { valor: 'Corte de camino', etiqueta: 'Corte de camino' },
-  { valor: 'Incendio', etiqueta: 'Incendio' },
-  { valor: 'Peligro estructural', etiqueta: 'Peligro estructural' },
 ] as const;
 
 const OPCIONES_ORIGEN = [
@@ -67,6 +63,61 @@ export const KanbanFiltros: React.FC<KanbanFiltrosProps> = ({
   contadoresPorEstado,
 }) => {
   const { nombresDelegaciones } = useCatalogos();
+  const [eventosAtp, setEventosAtp] = useState<EventoAtpResumen[]>([]);
+
+  useEffect(() => {
+    let activo = true;
+
+    queueMicrotask(() => {
+      if (!activo) return;
+      listarEventosAtp({ estado: 'ACTIVO', limit: 100 }).then((res) => {
+        if (activo) setEventosAtp(res.exito ? res.eventos : []);
+      });
+    });
+
+    return () => {
+      activo = false;
+    };
+  }, []);
+
+  const [tiposAfectacion, setTiposAfectacion] = React.useState<string[]>([]);
+
+  React.useEffect(() => {
+    let activo = true;
+    obtenerTiposAfectacion().then((tipos) => {
+      if (!activo || !Array.isArray(tipos)) return;
+      const nombres = tipos
+        .map((t) =>
+          typeof t === 'string'
+            ? t
+            : (t as unknown as { nombre?: string })?.nombre ?? ''
+        )
+        .filter((nombre): nombre is string => Boolean(nombre));
+      setTiposAfectacion(nombres);
+    });
+    return () => {
+      activo = false;
+    };
+  }, []);
+
+  const opcionesEventoAtp = useMemo(
+    () => [
+      { valor: '', etiqueta: 'Todos los Eventos ATP' },
+      ...eventosAtp.map((evento) => ({
+        valor: evento.id,
+        etiqueta: `${evento.codigo} · ${evento.nombre}`,
+      })),
+    ],
+    [eventosAtp]
+  );
+
+  const opcionesAfectacion = React.useMemo(
+    () => [
+      ...OPCIONES_AFECTACION_BASE,
+      ...tiposAfectacion.map((tipo) => ({ valor: tipo, etiqueta: tipo })),
+    ],
+    [tiposAfectacion]
+  );
 
   const opcionesEstadoConContador = React.useMemo(() => {
     return OPCIONES_ESTADO.map((opt) => ({
@@ -130,6 +181,7 @@ export const KanbanFiltros: React.FC<KanbanFiltrosProps> = ({
         fuenteOrigen: '',
         delegacionId: undefined,
         soloHoy: false,
+        eventoAtpId: undefined,
       });
     }
   };
@@ -202,6 +254,17 @@ export const KanbanFiltros: React.FC<KanbanFiltrosProps> = ({
     });
   }
 
+  if (filtros.eventoAtpId) {
+    const match = eventosAtp.find((e) => e.id === filtros.eventoAtpId);
+    chipsActivos.push({
+      id: 'eventoAtp',
+      etiqueta: 'Evento ATP',
+      valorVisible: match ? match.codigo : filtros.eventoAtpId,
+      onRemove: () =>
+        onFiltrosChange({ ...filtros, eventoAtpId: undefined }),
+    });
+  }
+
   if (filtros.soloHoy) {
     chipsActivos.push({
       id: 'soloHoy',
@@ -266,7 +329,7 @@ export const KanbanFiltros: React.FC<KanbanFiltrosProps> = ({
           id="filtro-incidente-tipo"
           label="Tipo de Afectación:"
           value={filtros.tipoAfectacion || ''}
-          options={OPCIONES_AFECTACION}
+          options={opcionesAfectacion}
           onChange={handleTipoChange}
         />
 
@@ -276,6 +339,16 @@ export const KanbanFiltros: React.FC<KanbanFiltrosProps> = ({
           value={filtros.fuenteOrigen || ''}
           options={OPCIONES_ORIGEN}
           onChange={handleOrigenChange}
+        />
+
+        <FilterSelect
+          id="filtro-incidente-evento-atp"
+          label="Evento ATP:"
+          value={filtros.eventoAtpId || ''}
+          options={opcionesEventoAtp}
+          onChange={(val) =>
+            onFiltrosChange({ ...filtros, eventoAtpId: val || undefined })
+          }
         />
 
         <div className={filterStyles.filterField} style={{ justifyContent: 'flex-end' }}>

@@ -16,7 +16,6 @@ import type {
   DespacharCuadrillaDTO,
   DespacharCuadrillaResponse,
   DespacharPatrullaPayload,
-  DespacharPatrullaResponse,
   ResultadoDespacharPatrulla,
   EstadoMision,
   TipoMision,
@@ -88,6 +87,10 @@ export const misionesService = {
       query.prioridad = filtros.prioridad as PrioridadMision;
     }
 
+    if (filtros.eventoAtpId) {
+      query.eventoAtpId = filtros.eventoAtpId;
+    }
+
     // Traducción transparente del nombre legible de delegación a UUID
     if (filtros.delegacion && filtros.delegacion !== 'TODAS') {
       const delegacionId = catalogosService.resolverDelegacionId(filtros.delegacion);
@@ -106,9 +109,6 @@ export const misionesService = {
       const { data, error, response } = await apiClient.GET('/api/misiones', {
         params: {
           query,
-          header: {
-            authorization: token ? `Bearer ${token}` : '',
-          },
         },
         headers: {
           'x-user-id': userId,
@@ -403,7 +403,7 @@ export const misionesService = {
           esForbidden: true,
           codigoError: 403,
           mensaje:
-            (error as { message?: string })?.message ||
+            (error as unknown as { message?: string })?.message ||
             'No cuenta con el permiso requerido (misiones:asignar) para despachar patrullas.',
         };
       }
@@ -414,29 +414,33 @@ export const misionesService = {
           esConflicto: true,
           codigoError: 409,
           mensaje:
-            (error as { message?: string })?.message ||
+            (error as unknown as { message?: string })?.message ||
             'La patrulla seleccionada ya no se encuentra disponible. Por favor selecciona otra patrulla.',
         };
       }
 
-      if (!response.ok || !data) {
+      if (!response.ok || !data || !('patrulla' in data.data)) {
         return {
           exito: false,
           codigoError: response.status,
           mensaje:
-            (error as { message?: string })?.message ||
+            (error as unknown as { message?: string })?.message ||
             `Error HTTP ${response.status} al despachar patrulla verificadora.`,
         };
       }
 
-      // El endpoint unificado responde con `anyOf` (patrulla o cuadrilla): para el
-      // despacho de patrulla se toma el esquema de respuesta de verificación.
-      const respuesta = data as unknown as DespacharPatrullaResponse;
+      if (!('patrulla' in data.data)) {
+        return {
+          exito: false,
+          codigoError: 500,
+          mensaje: 'La respuesta de despacho no incluyó los datos de la patrulla verificadora.',
+        };
+      }
 
       return {
         exito: true,
-        data: respuesta.data,
-        mensaje: respuesta.message || 'Misión de verificación creada y patrulla despachada exitosamente.',
+        data: data.data,
+        mensaje: data.message || 'Misión de verificación creada y patrulla despachada exitosamente.',
       };
     } catch {
       return {

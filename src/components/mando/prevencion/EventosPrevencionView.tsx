@@ -5,7 +5,9 @@ import { usePathname, useSearchParams } from 'next/navigation';
 import { ShieldPlus, RefreshCw } from 'lucide-react';
 import Heading from '@/components/ui/Heading';
 import Button from '@/components/ui/Button';
-import { useSimulatedSession } from '@/context/SimulatedSessionContext';
+import InlineNotice from '@/components/ui/InlineNotice';
+import { useEstadoSesionEventoAtp } from '@/hooks/usePermisoEventoAtp';
+import { usePuedeLeerPrevencion, usePuedeEditarPrevencion } from '@/hooks/usePuedeEditarPrevencion';
 import { getCatalogos, DELEGACIONES_FALLBACK } from '@/services/catalogosService';
 import type { CatalogoItem } from '@/types/catalogos';
 import type {
@@ -14,6 +16,7 @@ import type {
   EventoPrevencionListItemDTO,
 } from '@/types/evento-prevencion';
 import { useEventosPrevencion } from '@/hooks/useEventosPrevencion';
+import { usePuedeAsignarMision } from '@/hooks/usePuedeAsignarMision';
 import Pagination from '@/components/common/Pagination';
 import AccesoDenegadoState from '@/components/common/AccesoDenegadoState';
 import EventosPrevencionFiltros from './EventosPrevencionFiltros';
@@ -24,31 +27,25 @@ import styles from './EventosPrevencion.module.css';
 
 export interface EventosPrevencionViewProps {
   onAbrirCrearPrevencion?: () => void;
+  refreshKey?: number;
 }
+
+const ESTADOS_VALIDOS: EstadoEventoPrevencion[] = ['PLANIFICADA', 'EN_EJECUCION', 'COMPLETADA', 'CANCELADA'];
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export const EventosPrevencionView: React.FC<EventosPrevencionViewProps> = ({
   onAbrirCrearPrevencion,
+  refreshKey,
 }) => {
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const { usuarioActivo, hasPermission, isMounted } = useSimulatedSession();
+  const { cargandoSesion, rolUsuario } = useEstadoSesionEventoAtp();
 
-  const esAdmin = Boolean(
-    usuarioActivo?.rol === 'Administrador' ||
-      usuarioActivo?.esAdmin
-  );
+  const puedeLeer = usePuedeLeerPrevencion();
+  const puedeEditar = usePuedeEditarPrevencion();
 
-  const puedeLeer = Boolean(
-    isMounted &&
-      (hasPermission('prevencion:eventos:leer') ||
-        hasPermission('incidentes:kanban') ||
-        esAdmin)
-  );
-
-  const puedeEditar = Boolean(
-    isMounted &&
-      (hasPermission('prevencion:eventos:crear') || esAdmin)
-  );
+  const puedeAsignarHook = usePuedeAsignarMision();
+  const puedeAsignar = Boolean(!cargandoSesion && puedeAsignarHook);
 
   const [eventoAEditar, setEventoAEditar] = useState<EventoPrevencionListItemDTO | null>(null);
 
@@ -56,6 +53,8 @@ export const EventosPrevencionView: React.FC<EventosPrevencionViewProps> = ({
   const [delegaciones, setDelegaciones] = useState<CatalogoItem[]>(DELEGACIONES_FALLBACK);
 
   useEffect(() => {
+    if (cargandoSesion || !puedeLeer) return;
+
     let activo = true;
     async function cargarDelegaciones() {
       try {
@@ -71,21 +70,27 @@ export const EventosPrevencionView: React.FC<EventosPrevencionViewProps> = ({
     return () => {
       activo = false;
     };
-  }, []);
+  }, [cargandoSesion, puedeLeer]);
 
-  // Extraer filtros iniciales desde URL si existen
+  // Extraer filtros iniciales desde URL con validación estricta
   const initialFiltros = React.useMemo<Partial<FiltrosEventosPrevencionState>>(() => {
     const pageUrl = parseInt(searchParams?.get('page') || '1', 10);
+    const limitUrl = parseInt(searchParams?.get('limit') || '20', 10);
     const busquedaUrl = searchParams?.get('q') || '';
-    const delegacionUrl = searchParams?.get('delegacionId') || undefined;
-    const estadoUrl = (searchParams?.get('estado') as EstadoEventoPrevencion) || undefined;
+    const rawDelegacion = searchParams?.get('delegacionId') || undefined;
+    const delegacionUrl = rawDelegacion && UUID_REGEX.test(rawDelegacion) ? rawDelegacion : undefined;
+    const rawEstado = searchParams?.get('estado') as EstadoEventoPrevencion;
+    const estadoUrl = rawEstado && ESTADOS_VALIDOS.includes(rawEstado) ? rawEstado : undefined;
+    const rawEventoAtp = searchParams?.get('eventoAtpId') || undefined;
+    const eventoAtpUrl = rawEventoAtp && UUID_REGEX.test(rawEventoAtp) ? rawEventoAtp : undefined;
 
     return {
       pagina: Number.isNaN(pageUrl) || pageUrl < 1 ? 1 : pageUrl,
-      limite: 20,
+      limite: Number.isNaN(limitUrl) || limitUrl < 1 ? 20 : Math.min(limitUrl, 100),
       busqueda: busquedaUrl,
       delegacionId: delegacionUrl,
       estado: estadoUrl,
+      eventoAtpId: eventoAtpUrl,
     };
   }, [searchParams]);
 
@@ -101,19 +106,30 @@ export const EventosPrevencionView: React.FC<EventosPrevencionViewProps> = ({
     cambiarBusqueda,
     cambiarDelegacion,
     cambiarEstado,
+    cambiarEventoAtp,
     cambiarPagina,
     cambiarLimite,
     limpiarFiltros,
     recargar,
+    hayFiltrosActivos,
   } = useEventosPrevencion({
     initialFiltros,
-    autoLoad: true,
+    autoLoad: Boolean(!cargandoSesion && puedeLeer),
   });
+
+  // Reaccionar a refreshKey del padre si se gatilla una actualización
+  const refreshKeyPrevRef = useRef<number | undefined>(refreshKey);
+  useEffect(() => {
+    if (refreshKey !== undefined && refreshKeyPrevRef.current !== undefined && refreshKey > refreshKeyPrevRef.current) {
+      recargar();
+    }
+    refreshKeyPrevRef.current = refreshKey;
+  }, [refreshKey, recargar]);
 
   // Sincronizar URL de forma suave (replaceState) conforme al estándar H34
   const ultimaUrlRef = useRef<string>('');
   useEffect(() => {
-    if (typeof window === 'undefined') return;
+    if (typeof window === 'undefined' || cargandoSesion || !puedeLeer) return;
 
     const params = new URLSearchParams(searchParams?.toString() || '');
     params.set('tab', 'prevencion');
@@ -136,10 +152,22 @@ export const EventosPrevencionView: React.FC<EventosPrevencionViewProps> = ({
       params.delete('estado');
     }
 
+    if (filtros.eventoAtpId) {
+      params.set('eventoAtpId', filtros.eventoAtpId);
+    } else {
+      params.delete('eventoAtpId');
+    }
+
     if (filtros.pagina > 1) {
       params.set('page', String(filtros.pagina));
     } else {
       params.delete('page');
+    }
+
+    if (filtros.limite !== 20) {
+      params.set('limit', String(filtros.limite));
+    } else {
+      params.delete('limit');
     }
 
     const nuevoQuery = params.toString();
@@ -149,16 +177,21 @@ export const EventosPrevencionView: React.FC<EventosPrevencionViewProps> = ({
       ultimaUrlRef.current = nuevaUrl;
       window.history.replaceState(null, '', nuevaUrl);
     }
-  }, [pathname, searchParams, filtros]);
+  }, [pathname, searchParams, filtros, cargandoSesion, puedeLeer]);
+
+  // Renderizar estado neutro Fail-Closed mientras el contexto de sesión/permisos está cargando
+  if (cargandoSesion) {
+    return null;
+  }
 
   // Si no tiene permisos, mostrar Acceso Denegado
-  if (isMounted && (!puedeLeer || esForbidden)) {
+  if (!puedeLeer || esForbidden) {
     return (
       <div className={styles.container}>
         <AccesoDenegadoState
           modulo="Eventos Preventivos de Mitigación"
           permisoRequerido="prevencion:eventos:leer"
-          rolUsuario={usuarioActivo?.rol}
+          rolUsuario={rolUsuario}
           mensajePersonalizado="No posee permisos suficientes para supervisar los eventos preventivos en puntos críticos comunales."
         />
       </div>
@@ -212,46 +245,47 @@ export const EventosPrevencionView: React.FC<EventosPrevencionViewProps> = ({
         busqueda={filtros.busqueda}
         delegacionId={filtros.delegacionId}
         estado={filtros.estado}
+        eventoAtpId={filtros.eventoAtpId}
         delegaciones={delegaciones}
         onBusquedaChange={cambiarBusqueda}
         onDelegacionChange={cambiarDelegacion}
         onEstadoChange={cambiarEstado}
+        onEventoAtpChange={cambiarEventoAtp}
         onLimpiar={limpiarFiltros}
         totalResultados={meta.total}
+        onCrearNuevo={onAbrirCrearPrevencion}
       />
 
-      {/* Mensaje de error general si ocurre */}
+      {/* Mensaje de error con reintento si ocurre */}
       {error && !esForbidden && (
-        <div
-          style={{
-            padding: '12px 16px',
-            backgroundColor: 'var(--color-danger-bg, #FFEBEE)',
-            color: 'var(--color-danger, #D32F2F)',
-            borderLeft: '4px solid var(--color-danger, #D32F2F)',
-            fontSize: '13px',
-            fontWeight: 600,
-          }}
-        >
-          {error}
-        </div>
+        <InlineNotice variant="error">
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', width: '100%' }}>
+            <span>{error}</span>
+            <Button variant="destructive" size="sm" onClick={recargar}>
+              Reintentar
+            </Button>
+          </div>
+        </InlineNotice>
       )}
 
-      {/* Tabla Operativa */}
-      <EventosPrevencionTabla
-        eventos={eventos}
-        eventoSeleccionadoId={eventoSeleccionado?.id}
-        onSeleccionarEvento={(ev) => setEventoSeleccionado(ev)}
-        puedeEditar={puedeEditar}
-        onEditarEvento={(ev) => setEventoAEditar(ev)}
-        cargando={cargando}
-      />
+      {/* Tabla Operativa (no renderizar estado vacío debajo de un error de carga) */}
+      {(!error || esForbidden) && (
+        <EventosPrevencionTabla
+          eventos={eventos}
+          eventoSeleccionadoId={eventoSeleccionado?.id}
+          onSeleccionarEvento={(ev) => setEventoSeleccionado(ev)}
+          puedeEditar={puedeEditar}
+          puedeAsignar={puedeAsignar}
+          onEditarEvento={(ev) => setEventoAEditar(ev)}
+          cargando={cargando}
+          tieneFiltrosActivos={hayFiltrosActivos}
+          onLimpiarFiltros={limpiarFiltros}
+        />
+      )}
 
       {/* Paginación H34 */}
-      {!cargando && meta.total > 0 && (
+      {!cargando && !error && meta.total > 0 && (
         <div className={styles.paginationWrapper}>
-          <div style={{ fontSize: '13px', color: 'var(--color-text-muted, #5F676E)' }}>
-            Mostrando {eventos.length} de {meta.total} eventos registrados
-          </div>
           <Pagination
             pagina={meta.page}
             totalPaginas={meta.totalPages}
@@ -271,7 +305,15 @@ export const EventosPrevencionView: React.FC<EventosPrevencionViewProps> = ({
         isOpen={Boolean(eventoSeleccionado)}
         onClose={() => setEventoSeleccionado(null)}
         puedeEditar={puedeEditar}
+        puedeAsignar={puedeAsignar}
+        hayModalAbierto={Boolean(eventoAEditar)}
         onEditarEvento={(ev) => setEventoAEditar(ev)}
+        onEventoAtpCambiado={(nuevoEventoAtpId) => {
+          setEventoSeleccionado((prev) =>
+            prev ? { ...prev, eventoAtpId: nuevoEventoAtpId } : null
+          );
+          void recargar();
+        }}
       />
 
       {/* Modal de Edición de Evento Preventivo (H77) */}
@@ -281,10 +323,24 @@ export const EventosPrevencionView: React.FC<EventosPrevencionViewProps> = ({
           isOpen={Boolean(eventoAEditar)}
           evento={eventoAEditar}
           onClose={() => setEventoAEditar(null)}
-          onSuccess={() => {
+          onSuccess={(actualizado) => {
+            setEventoSeleccionado((prev) =>
+              prev && prev.id === actualizado.id
+                ? {
+                    ...prev,
+                    nombre: actualizado.nombre,
+                    descripcion: actualizado.descripcion,
+                    prioridad: actualizado.prioridad,
+                    estado: actualizado.estado,
+                    fechaEstimadaFin: actualizado.fechaEstimadaFin ?? null,
+                    recursos: actualizado.recursos ?? prev.recursos,
+                    actualizadoEn: actualizado.actualizadoEn,
+                    actualizadoPorId: actualizado.actualizadoPorId ?? null,
+                  }
+                : prev
+            );
             void recargar();
           }}
-          userId={usuarioActivo?.id}
         />
       )}
     </section>

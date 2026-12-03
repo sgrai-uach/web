@@ -251,7 +251,6 @@ describe('Servicio API Incidentes (Encargado)', () => {
               fecha: '2026-11-16',
               delegacionId: '30000000-0000-4000-8000-000000000001',
             },
-            header: { 'x-user-id': DEFAULT_ENCARGADO_ID },
           },
           headers: { 'x-user-id': DEFAULT_ENCARGADO_ID },
         })

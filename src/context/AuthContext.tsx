@@ -19,6 +19,7 @@ import {
   getAuthCookie,
   removeAuthCookie,
 } from '@/lib/utils/cookieUtils';
+import { refreshSocketAuth } from '@/lib/socket/client';
 import { obtenerNombreDelegacion } from '@/lib/utils/delegacionUtils';
 import type {
   LoginRequest,
@@ -43,14 +44,11 @@ export const AuthContext = createContext<AuthContextValue | null>(null);
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const [usuario, setUsuario] = useState<UsuarioPerfilSesion | null>(null);
-  const [token, setToken] = useState<string | null>(() => {
-    if (typeof window === 'undefined') return null;
-    return getAuthCookie();
-  });
-  const [cargando, setCargando] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return false;
-    return Boolean(getAuthCookie());
-  });
+  // Estado inicial determinista para SSR e hidratación: el token se hidrata desde
+  // la cookie en el efecto de montaje y la carga de sesión comienza en true en
+  // servidor y cliente para evitar discrepancias entre ambos renders.
+  const [token, setToken] = useState<string | null>(null);
+  const [cargando, setCargando] = useState<boolean>(true);
 
   // Función auxiliar para obtener los permisos vigentes del rol en base de datos
   const sincronizarPermisosRol = useCallback(
@@ -98,12 +96,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   // Inicialización de sesión desde cookie al montar en cliente
   useEffect(() => {
     const cookieToken = getAuthCookie();
-    if (!cookieToken) return;
+    if (!cookieToken) {
+      // El token ya inicia en null; finalizamos la carga tras la hidratación.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setCargando(false);
+      return;
+    }
 
     let cancelado = false;
     void obtenerUsuarioActivo()
       .then(async (detalle) => {
         if (cancelado) return;
+        setToken(cookieToken);
         const perfilBase = mapDetalleAUsuarioPerfil(detalle);
         const permisosReales = await sincronizarPermisosRol(
           perfilBase.rolId,
@@ -139,6 +143,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const respuesta = await loginUsuario(credenciales);
         setAuthCookie(respuesta.token, respuesta.expiraEn);
         setToken(respuesta.token);
+        refreshSocketAuth(respuesta.token);
 
         let usuarioFinal = respuesta.usuario;
         if (respuesta.usuario.rolId) {
@@ -167,6 +172,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const logout = useCallback(() => {
     removeAuthCookie();
+    refreshSocketAuth(null);
     setToken(null);
     setUsuario(null);
     try {
