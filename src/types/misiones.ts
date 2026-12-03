@@ -158,9 +158,20 @@ export type IncidenteMisionResumen = NonNullable<MisionDetalleDataOpenApi['incid
 };
 
 export type PrevencionMisionResumen = NonNullable<MisionDetalleDataOpenApi['prevencion']>;
-export type CuadrillaMisionDetalle = NonNullable<MisionDetalleDataOpenApi['cuadrilla']>;
-export type RecursoAsignadoMision = CuadrillaMisionDetalle['recursos'][number];
-export type PatrullaMisionDetalle = NonNullable<MisionDetalleDataOpenApi['patrulla']>;
+type CuadrillaMisionDetalleOpenApi = NonNullable<MisionDetalleDataOpenApi['cuadrilla']>;
+export type RecursoAsignadoMision = CuadrillaMisionDetalleOpenApi['recursos'][number] & {
+  esIndividual?: boolean;
+  unidad?: string | null;
+};
+export type CuadrillaMisionDetalle = Omit<CuadrillaMisionDetalleOpenApi, 'recursos'> & {
+  recursos: RecursoAsignadoMision[];
+};
+export type PatrullaMisionDetalle = Omit<
+  NonNullable<MisionDetalleDataOpenApi['patrulla']>,
+  'recursos'
+> & {
+  recursos?: RecursoAsignadoMision[];
+};
 
 export type MisionItem = Omit<
   ListarMisiones200['data'][number],
@@ -192,11 +203,13 @@ export interface ListarMisionesResponse {
 
 export type MisionDetalleCompleto = Omit<
   MisionDetalleDataOpenApi,
-  'incidente' | 'bitacoraTiempos' | 'reportesTerreno' | 'evaluaciones'
+  'incidente' | 'bitacoraTiempos' | 'reportesTerreno' | 'cuadrilla' | 'patrulla' | 'evaluaciones'
 > & {
   incidente: IncidenteMisionResumen | null;
   bitacoraTiempos: MisionBitacoraHito[];
   reportesTerreno: ReporteTerrenoDetalle[];
+  cuadrilla: CuadrillaMisionDetalle | null;
+  patrulla: PatrullaMisionDetalle | null;
   evaluaciones?: MisionEvaluacionesResumen | null;
 };
 

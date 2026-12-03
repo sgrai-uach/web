@@ -10,7 +10,12 @@ import { usePrevencionSocket } from '@/hooks/usePrevencionSocket';
 import { useRecuperacionSocket } from '@/hooks/useRecuperacionSocket';
 import { useToast } from '@/components/ui/Toast';
 import type { EstadoIncidente, IncidenteResumen } from '@/services/incidentesService';
-import type { EventoPrevencionDTO } from '@/types/evento-prevencion';
+import type {
+  EventoPrevencionDTO,
+  EventoPrevencionListItemDTO,
+  DetalleEventoPrevencionResponse,
+  RecursoAsignadoPrevencionDTO,
+} from '@/types/evento-prevencion';
 import type {
   EventoRecuperacionResponse,
   DetalleEventoRecuperacionResponse,
@@ -23,6 +28,7 @@ import {
   RecursoActualizadoPayload,
   IncidenteActualizadoPayload,
   IncidenteCreadoPayload,
+  AsistenciaSocialSocketPayload,
 } from '@/hooks/useEncargadoKanbanSocket';
 import {
   esJustificacionSinCambios,
@@ -56,11 +62,14 @@ import EventosPrevencionView from './prevencion/EventosPrevencionView';
 import { OperativosRecuperacionView } from './recuperacion/OperativosRecuperacionView';
 import CuadrillaDetalleDrawer from '@/components/admin/cuadrillas/CuadrillaDetalleDrawer';
 import { cuadrillasService } from '@/services/cuadrillasService';
+import { listarEventosPrevencion } from '@/services/prevencionService';
 import { patrullasService } from '@/services/patrullasService';
 import { listarEventosRecuperacion } from '@/services/recuperacionService';
 import type { CuadrillaItem } from '@/types/cuadrilla';
 import type { PatrullaVerificadoraDTO } from '@/types/patrullas';
 import { usePuedeAsignarMision } from '@/hooks/usePuedeAsignarMision';
+import { usePuedeDerivarAsistenciaSocial } from '@/hooks/usePuedeDerivarAsistenciaSocial';
+import ModalDerivarAsistenciaSocial from './ModalDerivarAsistenciaSocial';
 import { usePuedeCrearEventoAtp } from '@/hooks/usePuedeCrearEventoAtp';
 import {
   usePuedeVerKanban,
@@ -146,7 +155,9 @@ export const KanbanBoard: React.FC = () => {
   const [misionSeleccionadaId, setMisionSeleccionadaId] = useState<string | null>(null);
   const [modalPrevencionAbierto, setModalPrevencionAbierto] = useState(false);
   const [modalRecuperacionAbierto, setModalRecuperacionAbierto] = useState(false);
-  const [eventosPrevencion, setEventosPrevencion] = useState<EventoPrevencionDTO[]>([]);
+  const [eventosPrevencion, setEventosPrevencion] = useState<
+    (EventoPrevencionDTO | EventoPrevencionListItemDTO | DetalleEventoPrevencionResponse)[]
+  >([]);
   const [eventosRecuperacion, setEventosRecuperacion] = useState<
     (EventoRecuperacionResponse | DetalleEventoRecuperacionResponse)[]
   >([]);
@@ -154,7 +165,10 @@ export const KanbanBoard: React.FC = () => {
   const [cuadrillasOperativas, setCuadrillasOperativas] = useState<CuadrillaItem[]>([]);
   const [patrullasOperativas, setPatrullasOperativas] = useState<PatrullaVerificadoraDTO[]>([]);
   const [incidenteParaAsignar, setIncidenteParaAsignar] = useState<IncidenteResumen | null>(null);
+  const [incidenteParaDerivarSocial, setIncidenteParaDerivarSocial] =
+    useState<IncidenteResumen | null>(null);
   const puedeAsignar = usePuedeAsignarMision();
+  const puedeDerivarSocial = usePuedeDerivarAsistenciaSocial();
   const puedeCrearEventoAtp = usePuedeCrearEventoAtp();
   const puedeVerKanban = usePuedeVerKanban();
   const puedeLeerRecuperacion = usePuedeLeerRecuperacion();
@@ -234,6 +248,9 @@ export const KanbanBoard: React.FC = () => {
     };
   }, []);
 
+  useEffect(() => {
+    return cargarCuadrillas();
+  }, [cargarCuadrillas]);
   const mostrarToastCierreCuadrilla = React.useCallback(
     (params: {
       incidenteId: string;
@@ -636,6 +653,19 @@ export const KanbanBoard: React.FC = () => {
     [showInfo, showWarning, esToastIncidenteDuplicado]
   );
 
+  const cargarEventosPrevencion = useCallback(() => {
+    let isMounted = true;
+    listarEventosPrevencion({ page: 1, limit: 100 })
+      .then((res) => {
+        if (isMounted && res.data) {
+          setEventosPrevencion(res.data);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      isMounted = false;
+    };
+  }, []);
   const cargarPatrullas = useCallback((usuarioId?: string) => {
     const ahora = Date.now();
     if (ahora - ultimaCargaPatrullasRef.current < 300) {
@@ -812,6 +842,31 @@ export const KanbanBoard: React.FC = () => {
     [showWarning]
   );
 
+  const handleAsistenciaSocialCreadaSocket = React.useCallback(
+    (payload: AsistenciaSocialSocketPayload) => {
+      const detallesToast: Array<{ label: string; value: string }> = [
+        { label: 'Evento Social', value: payload.codigo || payload.id },
+        { label: 'Estado', value: formatearEstado(payload.estado) },
+      ];
+      if (payload.asistenteSocialNombre) {
+        detallesToast.push({
+          label: 'Asistente Social',
+          value: payload.asistenteSocialNombre,
+        });
+      }
+
+      showSuccess(
+        `El incidente fue derivado a Asistencia Social (DGRD) para levantamiento de Ficha FIBE.`,
+        'Derivación a Asistencia Social',
+        {
+          icon: 'asistencia_social',
+          dedupKey: `asoc-creada:${payload.id}`,
+          details: detallesToast,
+        }
+      );
+    },
+    [showSuccess]
+  );
   const {
     userId,
     setUserId,
@@ -829,6 +884,7 @@ export const KanbanBoard: React.FC = () => {
     recargar,
     moverIncidenteAEstado,
     marcarIncidenteMisionDespachada,
+    marcarIncidenteDerivadoSocial,
     conectado,
     ultimoEvento,
     totalIncidentesVisibles,
@@ -844,6 +900,7 @@ export const KanbanBoard: React.FC = () => {
     onReporteTerrenoRecibido: handleReporteTerrenoRecibido,
     onIncidenteCreadoSocket: handleIncidenteCreadoSocket,
     onIncidenteActualizadoSocket: handleIncidenteActualizadoSocket,
+    onAsistenciaSocialCreada: handleAsistenciaSocialCreadaSocket,
     onEventoAtpVinculado: () => {
       recargarRef.current?.();
       refrescarKpisRef.current?.(false);
@@ -864,19 +921,24 @@ export const KanbanBoard: React.FC = () => {
     const cancelPatrullas = cargarPatrullas(userId);
     const cancelRecuperacion =
       puedeVerKanban || puedeLeerRecuperacion ? cargarEventosRecuperacion() : undefined;
+    const cancelPrevencion =
+      puedeLeerPrevencion ? cargarEventosPrevencion() : undefined;
     return () => {
       cancelCuadrillas?.();
       cancelPatrullas?.();
       cancelRecuperacion?.();
+      cancelPrevencion?.();
     };
   }, [
     puedeVerMapa,
     puedeVerKanban,
     puedeLeerRecuperacion,
+    puedeLeerPrevencion,
     userId,
     cargarCuadrillas,
     cargarPatrullas,
     cargarEventosRecuperacion,
+    cargarEventosPrevencion,
   ]);
 
   // CA-5 (BUG-H22-WEB-03): Abrir incidente automáticamente si se accede con ?incidenteId=...
@@ -908,7 +970,7 @@ export const KanbanBoard: React.FC = () => {
     refrescarKpisRef.current = refrescarKpis;
   }, [refrescarKpis]);
 
-  // Hook de tiempo real para eventos de prevención (HU-30)
+  // Hook de tiempo real para eventos de prevención (HU-30 / HU-77 / HU-33)
   usePrevencionSocket({
     onPrevencionCreada: (nuevoEvento) => {
       setEventosPrevencion((prev) => {
@@ -928,6 +990,92 @@ export const KanbanBoard: React.FC = () => {
           ],
         }
       );
+    },
+    onPrevencionActualizada: (payload) => {
+      const obj = payload && typeof payload === 'object' ? (payload as Record<string, unknown>) : null;
+      const eventoObj =
+        obj && 'evento' in obj && typeof obj.evento === 'object' && obj.evento !== null
+          ? (obj.evento as Partial<EventoPrevencionListItemDTO>)
+          : null;
+      const rawEv = (eventoObj || obj) as Partial<EventoPrevencionListItemDTO> | null;
+      const evId = rawEv?.id || (obj?.id ? String(obj.id) : null);
+
+      if (evId) {
+        const rootMision = (obj?.mision ?? rawEv?.mision) as EventoPrevencionListItemDTO['mision'] | undefined;
+        const rootPatrulla = (obj?.patrulla ?? rawEv?.patrulla) as EventoPrevencionListItemDTO['patrulla'] | undefined;
+        const rootRecursos = (obj?.recursos ?? rawEv?.recursos) as RecursoAsignadoPrevencionDTO[] | undefined;
+
+        const misionActualizada: EventoPrevencionListItemDTO['mision'] | undefined = rootMision
+          ? {
+              id: rootMision.id,
+              codigo: rootMision.codigo,
+              titulo: rootMision.titulo,
+              estado: rootMision.estado,
+              tipoMision: rootMision.tipoMision,
+              fechaInicio: rootMision.fechaInicio ?? null,
+              fechaCierre: rootMision.fechaCierre ?? null,
+            }
+          : undefined;
+
+        setEventosPrevencion((prev) => {
+          const existe = prev.some((item) => item.id === evId);
+          if (!existe) {
+            void cargarEventosPrevencion();
+            return prev;
+          }
+          return prev.map((item) => {
+            if (item.id !== evId) return item;
+            const actualizado: EventoPrevencionListItemDTO = {
+              id: item.id,
+              codigo: rawEv?.codigo || item.codigo,
+              nombre: rawEv?.nombre || item.nombre,
+              descripcion: rawEv?.descripcion !== undefined ? rawEv.descripcion : item.descripcion,
+              sector: rawEv?.sector !== undefined ? rawEv.sector : item.sector,
+              direccionTexto:
+                rawEv?.direccionTexto !== undefined ? rawEv.direccionTexto : item.direccionTexto,
+              prioridad: rawEv?.prioridad || item.prioridad,
+              estado: rawEv?.estado || item.estado,
+              latitud: rawEv?.latitud ?? item.latitud,
+              longitud: rawEv?.longitud ?? item.longitud,
+              ubicacionGeoJson: 'ubicacionGeoJson' in item ? (item.ubicacionGeoJson ?? null) : null,
+              delegacion: item.delegacion,
+              puntoCritico: item.puntoCritico
+                ? {
+                    ...item.puntoCritico,
+                    latitud: item.puntoCritico.latitud ?? item.latitud,
+                    longitud: item.puntoCritico.longitud ?? item.longitud,
+                  }
+                : null,
+              patrulla: (rootPatrulla !== undefined ? rootPatrulla : item.patrulla) ?? null,
+              cuadrilla: 'cuadrilla' in item ? (item.cuadrilla ?? null) : null,
+              mision:
+                misionActualizada !== undefined
+                  ? misionActualizada
+                  : item.mision
+                  ? {
+                      id: item.mision.id,
+                      codigo: item.mision.codigo,
+                      titulo: item.mision.titulo,
+                      estado: item.mision.estado,
+                      tipoMision: item.mision.tipoMision,
+                      fechaInicio: 'fechaInicio' in item.mision ? item.mision.fechaInicio : null,
+                      fechaCierre: 'fechaCierre' in item.mision ? item.mision.fechaCierre : null,
+                    }
+                  : null,
+              recursos: Array.isArray(rootRecursos) ? rootRecursos : item.recursos,
+              fechaEstimadaFin:
+                rawEv?.fechaEstimadaFin !== undefined
+                  ? rawEv.fechaEstimadaFin
+                  : item.fechaEstimadaFin,
+              creadoPorId: item.creadoPorId,
+              actualizadoPorId: item.actualizadoPorId,
+              creadoEn: item.creadoEn,
+              actualizadoEn: rawEv?.actualizadoEn || item.actualizadoEn,
+            };
+            return actualizado;
+          });
+        });
+      }
     },
   });
 
@@ -1041,6 +1189,7 @@ export const KanbanBoard: React.FC = () => {
     refrescarKpis(true);
     recargar();
     cargarCuadrillas();
+    cargarEventosPrevencion();
     cargarPatrullas(userId);
     cargarEventosRecuperacion();
     setRefreshKeyPrevencion((k) => k + 1);
@@ -1188,6 +1337,8 @@ export const KanbanBoard: React.FC = () => {
                     onSeleccionarIncidente={(inc) => setIncidenteSeleccionadoId(inc.id)}
                     onAsignarPatrulla={(inc) => setIncidenteParaAsignar(inc)}
                     puedeAsignarPatrulla={puedeAsignar}
+                    onDerivarAsistenciaSocial={(inc) => setIncidenteParaDerivarSocial(inc)}
+                    puedeDerivarAsistenciaSocial={puedeDerivarSocial}
                     trazabilidadPorIncidente={trazabilidadPorIncidente}
                   />
                 ))}
@@ -1261,6 +1412,48 @@ export const KanbanBoard: React.FC = () => {
             misionId={misionSeleccionadaId}
             onCerrar={() => setMisionSeleccionadaId(null)}
             userId={userId}
+          />
+
+          <ModalDerivarAsistenciaSocial
+            key={incidenteParaDerivarSocial?.id ?? 'sin-incidente'}
+            isOpen={!!incidenteParaDerivarSocial}
+            onClose={() => setIncidenteParaDerivarSocial(null)}
+            incidente={incidenteParaDerivarSocial}
+            usuarioId={userId}
+            onDerivado={(respuesta) => {
+              if (incidenteParaDerivarSocial) {
+                marcarIncidenteDerivadoSocial(incidenteParaDerivarSocial.id, {
+                  id: respuesta.evento.id,
+                  codigo: respuesta.evento.codigo,
+                  estado: respuesta.evento.estado,
+                  asistenteSocialId: respuesta.evento.asistenteSocialId ?? null,
+                  asistenteSocialNombre: respuesta.evento.asistenteSocialNombre ?? null,
+                  creadoEn: respuesta.evento.creadoEn,
+                  actualizadoEn: respuesta.evento.actualizadoEn,
+                });
+              }
+              showSuccess(
+                `Incidente derivado a Asistencia Social (DGRD) para levantamiento de Ficha FIBE (${respuesta.evento.codigo}).`,
+                'Derivación a Asistencia Social',
+                {
+                  icon: 'asistencia_social',
+                  dedupKey: `asoc-creada:${respuesta.evento.id}`,
+                  details: [
+                    { label: 'Evento Social', value: respuesta.evento.codigo },
+                    {
+                      label: 'Asistente Social',
+                      value:
+                        respuesta.evento.asistenteSocialNombre ||
+                        respuesta.evento.asistenteSocialId ||
+                        'Asignado',
+                    },
+                    { label: 'Estado', value: formatearEstado(respuesta.evento.estado) },
+                  ],
+                }
+              );
+              recargar();
+              setIncidenteParaDerivarSocial(null);
+            }}
           />
 
           <ModalCrearEventoPrevencion

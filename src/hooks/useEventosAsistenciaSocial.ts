@@ -10,9 +10,46 @@ import {
   obtenerEventosAsistenciaSocial,
   AsistenciaSocialServiceError,
 } from '@/services/asistenciaSocialService';
+import { normalizarDetallesEvaluacionSocial } from '@/lib/utils/asistenciaSocialIncidenteUtils';
 import { getSocket } from '@/lib/socket/client';
 import { suscribirSalasSocket } from '@/lib/socket/roomManager';
 import type { Socket } from 'socket.io-client';
+
+type EventoSocialSocketPayload = EventoAsistenciaSocialItem & {
+  detalles_evaluacion?: unknown;
+  evento?: EventoSocialSocketPayload;
+  datos?: EventoSocialSocketPayload;
+  data?: EventoSocialSocketPayload;
+};
+
+function extraerPayloadEventoSocial(raw: unknown): EventoSocialSocketPayload | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const obj = raw as Record<string, unknown>;
+  const nested =
+    obj.evento && typeof obj.evento === 'object'
+      ? (obj.evento as EventoSocialSocketPayload)
+      : obj.datos && typeof obj.datos === 'object'
+        ? (obj.datos as EventoSocialSocketPayload)
+        : obj.data && typeof obj.data === 'object'
+          ? (obj.data as EventoSocialSocketPayload)
+          : (obj as unknown as EventoSocialSocketPayload);
+  return nested && typeof nested.id === 'string' && nested.id ? nested : null;
+}
+
+function normalizarEventoDesdeSocket(
+  evento: EventoSocialSocketPayload
+): EventoAsistenciaSocialItem {
+  const { detalles_evaluacion, evento: _ev, datos: _dt, data: _da, ...resto } = evento;
+  void _ev;
+  void _dt;
+  void _da;
+  return {
+    ...resto,
+    detallesEvaluacion: normalizarDetallesEvaluacionSocial(
+      evento.detallesEvaluacion ?? detalles_evaluacion
+    ),
+  };
+}
 
 export interface UseEventosAsistenciaSocialReturn {
   eventos: EventoAsistenciaSocialItem[];
@@ -27,6 +64,7 @@ export interface UseEventosAsistenciaSocialReturn {
   statusCode: number | null;
   recargar: () => Promise<void>;
   agregarEventoLocalmente: (evento: EventoAsistenciaSocialItem) => void;
+  actualizarEventoLocalmente: (eventoActualizado: EventoAsistenciaSocialItem) => void;
 }
 
 export function useEventosAsistenciaSocial(
@@ -39,12 +77,7 @@ export function useEventosAsistenciaSocial(
   const [statusCode, setStatusCode] = useState<number | null>(null);
 
   const abortControllerRef = useRef<AbortController | null>(null);
-  const dataRef = useRef<ListarEventosAsistenciaSocialResponse | null>(null);
   const { pagina, limite, busqueda, delegacionId, prioridad, estado, eventoAtpId } = filtros;
-
-  useEffect(() => {
-    dataRef.current = data;
-  }, [data]);
 
   const fetchData = useCallback(async () => {
     if (abortControllerRef.current) {
@@ -94,27 +127,91 @@ export function useEventosAsistenciaSocial(
     };
   }, [fetchData]);
 
-  const agregarEventoLocalmente = useCallback((nuevoEvento: EventoAsistenciaSocialItem) => {
-    setData((prev) => {
-      if (!prev) {
-        return {
-          data: [nuevoEvento],
-          total: 1,
-          pagina: 1,
-          limite: 10,
-          totalPaginas: 1,
-        };
-      }
+  const agregarEventoLocalmente = useCallback(
+    (nuevoEvento: EventoAsistenciaSocialItem) => {
+      const unwrapped = extraerPayloadEventoSocial(nuevoEvento) ?? (nuevoEvento as EventoSocialSocketPayload);
+      const eventoNormalizado = normalizarEventoDesdeSocket(unwrapped);
 
-      // Evitar duplicados
-      if (prev.data.some((e) => e.id === nuevoEvento.id || e.codigo === nuevoEvento.codigo)) {
-        return prev;
-      }
+      setData((prev) => {
+        if (!prev) {
+          if (estado && eventoNormalizado.estado !== estado) {
+            return prev;
+          }
+          return {
+            data: [eventoNormalizado],
+            total: 1,
+            pagina: 1,
+            limite: 10,
+            totalPaginas: 1,
+          };
+        }
+
+        const existe = prev.data.some(
+          (e) => e.id === eventoNormalizado.id || e.codigo === eventoNormalizado.codigo
+        );
+
+        // Si hay filtro de estado activo y el nuevo estado ya no coincide, remover si existía (upsert PENDIENTE -> ASIGNADO)
+        if (estado && eventoNormalizado.estado !== estado) {
+          if (!existe) return prev;
+          const filtrados = prev.data.filter(
+            (e) => e.id !== eventoNormalizado.id && e.codigo !== eventoNormalizado.codigo
+          );
+          return {
+            ...prev,
+            data: filtrados,
+            total: Math.max(0, prev.total - 1),
+          };
+        }
+
+        if (existe) {
+          return {
+            ...prev,
+            data: prev.data.map((e) =>
+              e.id === eventoNormalizado.id || e.codigo === eventoNormalizado.codigo
+                ? { ...e, ...eventoNormalizado }
+                : e
+            ),
+          };
+        }
+
+        return {
+          ...prev,
+          data: [eventoNormalizado, ...prev.data],
+          total: prev.total + 1,
+        };
+      });
+    },
+    [estado]
+  );
+
+  const actualizarEventoLocalmente = useCallback((eventoActualizado: EventoAsistenciaSocialItem) => {
+    const payloadSocket = eventoActualizado as EventoSocialSocketPayload;
+    const traeDetallesEnPayload =
+      payloadSocket.detallesEvaluacion !== undefined ||
+      payloadSocket.detalles_evaluacion !== undefined;
+    const eventoNormalizado = normalizarEventoDesdeSocket(payloadSocket);
+
+    setData((prev) => {
+      if (!prev) return prev;
+      const existe = prev.data.some(
+        (e) => e.id === eventoNormalizado.id || e.codigo === eventoNormalizado.codigo
+      );
+      if (!existe) return prev;
 
       return {
         ...prev,
-        data: [nuevoEvento, ...prev.data],
-        total: prev.total + 1,
+        data: prev.data.map((e) => {
+          if (e.id !== eventoNormalizado.id && e.codigo !== eventoNormalizado.codigo) {
+            return e;
+          }
+          return {
+            ...e,
+            ...eventoNormalizado,
+            detallesEvaluacion: traeDetallesEnPayload
+              ? eventoNormalizado.detallesEvaluacion
+              : e.detallesEvaluacion ?? null,
+          };
+        }),
       };
     });
   }, []);
@@ -139,19 +236,26 @@ export function useEventosAsistenciaSocial(
     const desuscribirSalas =
       typeof socketInstance.emit === 'function'
         ? suscribirSalasSocket(socketInstance, [
-            { sala: 'encargado', eventosJoin: ['join'], eventosLeave: ['leave'] },
-            { sala: 'sala:encargados', eventosJoin: ['unirse'], eventosLeave: ['salir'] },
-            {
-              sala: 'asistente_social',
-              eventosJoin: ['join', 'unirse'],
-              eventosLeave: ['leave', 'salir'],
-            },
+            { sala: 'asistente_social', eventosJoin: ['join', 'unirse'], eventosLeave: ['leave', 'salir'] },
+            { sala: 'sala:encargados', eventosJoin: ['join', 'unirse'], eventosLeave: ['leave', 'salir'] },
+            { sala: 'encargado', eventosJoin: ['join', 'unirse'], eventosLeave: ['leave', 'salir'] },
+            { sala: 'centro_mando', eventosJoin: ['join', 'unirse'], eventosLeave: ['leave', 'salir'] },
           ])
         : () => {};
 
-    const handleAsistenciaSocialCreada = (nuevoEvento: EventoAsistenciaSocialItem) => {
-      if (nuevoEvento && nuevoEvento.id) {
-        agregarEventoLocalmente(nuevoEvento);
+    const handleAsistenciaSocialCreada = (payload: unknown) => {
+      const evento = extraerPayloadEventoSocial(payload);
+      if (evento) {
+        agregarEventoLocalmente(evento);
+      } else {
+        fetchData();
+      }
+    };
+
+    const handleAsistenciaSocialActualizada = (payload: unknown) => {
+      const evento = extraerPayloadEventoSocial(payload);
+      if (evento) {
+        actualizarEventoLocalmente(evento);
       } else {
         fetchData();
       }
@@ -161,54 +265,17 @@ export function useEventosAsistenciaSocial(
       fetchData();
     };
 
-    const handleAsistenciaSocialActualizada = (
-      eventoActualizado: EventoAsistenciaSocialItem
-    ) => {
-      if (!eventoActualizado || !eventoActualizado.id) {
-        fetchData();
-        return;
-      }
-
-      const visibles = dataRef.current?.data ?? [];
-      const estaPresente = visibles.some((evento) => evento.id === eventoActualizado.id);
-      const coincideFiltro = !estado || eventoActualizado.estado === estado;
-
-      if (estaPresente && coincideFiltro) {
-        setData((prev) =>
-          prev
-            ? {
-                ...prev,
-                data: prev.data.map((evento) =>
-                  evento.id === eventoActualizado.id ? eventoActualizado : evento
-                ),
-              }
-            : prev
-        );
-        return;
-      }
-
-      if (estaPresente || (coincideFiltro && Boolean(estado))) {
-        fetchData();
-      }
-    };
-
     socketInstance.on('asistencia_social:creada', handleAsistenciaSocialCreada);
-    socketInstance.on(
-      'asistencia_social:actualizada',
-      handleAsistenciaSocialActualizada
-    );
+    socketInstance.on('asistencia_social:actualizada', handleAsistenciaSocialActualizada);
     socketInstance.on('evento_atp:vinculado', handleEventoAtpVinculado);
 
     return () => {
       socketInstance?.off('asistencia_social:creada', handleAsistenciaSocialCreada);
-      socketInstance?.off(
-        'asistencia_social:actualizada',
-        handleAsistenciaSocialActualizada
-      );
+      socketInstance?.off('asistencia_social:actualizada', handleAsistenciaSocialActualizada);
       socketInstance?.off('evento_atp:vinculado', handleEventoAtpVinculado);
       desuscribirSalas();
     };
-  }, [agregarEventoLocalmente, fetchData, estado]);
+  }, [agregarEventoLocalmente, actualizarEventoLocalmente, fetchData]);
 
   return {
     eventos: data?.data ?? [],
@@ -223,5 +290,6 @@ export function useEventosAsistenciaSocial(
     statusCode,
     recargar: fetchData,
     agregarEventoLocalmente,
+    actualizarEventoLocalmente,
   };
 }

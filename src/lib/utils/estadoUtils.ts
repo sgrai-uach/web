@@ -73,6 +73,15 @@ export const MAPA_ESTADOS_LEGIBLES: Record<string, string> = {
   MISION_COMPLETADA: 'Misión completada',
   MISION_RECHAZADA: 'Misión rechazada',
   MISION_CANCELADA: 'Misión cancelada',
+  DERIVACION_ASISTENCIA_SOCIAL: 'Derivación a Asistencia Social (DGRD — Ficha FIBE)',
+  ASISTENCIA_SOCIAL_ASIGNADA: 'Asistente social asignado para levantamiento FIBE',
+  ASISTENCIA_SOCIAL_CREADA: 'Evento de asistencia social registrado (FIBE)',
+  ASISTENCIA_SOCIAL_DERIVADA: 'Incidente derivado a Asistencia Social (DGRD)',
+
+  // Estados de Eventos de Asistencia Social (H25 / H28 / H31)
+  PENDIENTE: 'Pendiente',
+  EN_EVALUACION_FIBE: 'En evaluación FIBE',
+  DESCARTADO: 'Descartado',
 
   // Nivel de compromiso de vivienda (HU-38)
   SIN_DANO: 'Sin daño habitacional',
@@ -127,6 +136,45 @@ export function formatearEstado(
     .toLowerCase()
     .replace(/_/g, ' ')
     .replace(/^./, (c) => c.toUpperCase());
+}
+
+const MAPA_TIPOLOGIAS: Record<string, string> = {
+  INUNDACION: 'Inundación',
+  ANEGAMIENTO: 'Anegamiento',
+  CAIDA_ARBOL: 'Caída de Árbol',
+  CORTE_ENERGIA: 'Corte de Energía',
+  INCENDIO: 'Incendio',
+  INCENDIO_ESTRUCTURAL: 'Incendio Estructural',
+  INCENDIO_FORESTAL: 'Incendio Forestal',
+  SOCAVON: 'Socavón',
+  DESLIZAMIENTO: 'Deslizamiento',
+  DERRUMBE: 'Derrumbe',
+  OBSTRUCCION_VIA: 'Obstrucción de Vía',
+  DESBORDE_RIO: 'Desborde de Río',
+  DERRAME_SUSTANCIAS: 'Derrame de Sustancias',
+  OTRO: 'Otro',
+};
+
+export function formatearTipologia(tipologia?: string | null, fallback = 'No especificada'): string {
+  if (!tipologia || typeof tipologia !== 'string' || tipologia.trim() === '') return fallback;
+  const limpio = tipologia.trim();
+  const key = limpio.toUpperCase();
+  if (MAPA_TIPOLOGIAS[key]) return MAPA_TIPOLOGIAS[key];
+  if (/^[A-Z0-9_]+$/.test(limpio)) {
+    return limpio.toLowerCase().replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
+  }
+  return limpio;
+}
+
+export function formatearTipoRecurso(esIndividual?: boolean, tipo?: string | null): string {
+  if (typeof esIndividual === 'boolean') {
+    return esIndividual ? 'Individual' : 'Granel';
+  }
+  if (!tipo || typeof tipo !== 'string') return 'No especificado';
+  const key = tipo.trim().toUpperCase();
+  if (key === 'INDIVIDUAL' || key === 'ACTIVO_INDIVIDUAL') return 'Individual';
+  if (key === 'GRUPAL' || key === 'GRANEL' || key === 'INSUMO') return 'Granel';
+  return formatearEstado(tipo);
 }
 
 /**
@@ -236,6 +284,21 @@ export function formatearTipoMision(
   };
 
   return mapaTipos[limpio] || formatearEstado(tipo, fallback);
+}
+
+const ENUM_REEMPLAZOS: Record<string, string> = {
+  ...MAPA_ESTADOS_LEGIBLES,
+  VERIFICACION: 'Verificación',
+  ATENCION_CUADRILLA: 'Atención de Cuadrilla',
+  PREVENCION: 'Prevención',
+  RECUPERACION: 'Recuperación',
+  ASISTENCIA_SOCIAL: 'Asistencia Social',
+  INDIVIDUAL: 'Individual',
+  GRUPAL: 'Granel',
+};
+
+export function humanizarTextoConEnums(texto: string): string {
+  return texto.replace(/\b[A-Z][A-Z0-9_]{2,}\b/g, (token) => ENUM_REEMPLAZOS[token] ?? token);
 }
 
 export interface ChipEstadoMision {

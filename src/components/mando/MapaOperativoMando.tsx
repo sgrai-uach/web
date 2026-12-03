@@ -3,7 +3,11 @@
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import dynamic from 'next/dynamic';
 import type { IncidenteResumen } from '@/services/incidentesService';
-import type { EventoPrevencionDTO } from '@/types/evento-prevencion';
+import type {
+  EventoPrevencionDTO,
+  EventoPrevencionListItemDTO,
+  DetalleEventoPrevencionResponse,
+} from '@/types/evento-prevencion';
 import type { EventoRecuperacionResponse, DetalleEventoRecuperacionResponse } from '@/types/recuperacion';
 import type { CuadrillaItem } from '@/types/cuadrilla';
 import type { PatrullaVerificadoraDTO } from '@/types/patrullas';
@@ -28,7 +32,7 @@ import telemetryStyles from './MapaTelemetriaPanel.module.css';
 export interface MapaOperativoMandoProps {
   incidentes?: IncidenteResumen[];
   eventosRecuperacion?: (EventoRecuperacionResponse | DetalleEventoRecuperacionResponse)[];
-  eventosPrevencion?: EventoPrevencionDTO[];
+  eventosPrevencion?: (EventoPrevencionDTO | EventoPrevencionListItemDTO | DetalleEventoPrevencionResponse)[];
   cuadrillas?: CuadrillaItem[];
   patrullas?: PatrullaVerificadoraDTO[];
   /** Permite sobrescribir el permiso RBAC de telemetría (por defecto evalúa misiones:leer / ADMIN) */

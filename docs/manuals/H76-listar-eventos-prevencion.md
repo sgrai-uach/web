@@ -122,7 +122,13 @@ Al hacer clic en cualquier fila de la tabla o en el botón `"Detalle"`, se abre 
 
 ---
 
-## 7. Relación con Otros Repositorios y Servicios
+## 7. Continuación del Flujo Operativo (HU-33)
+
+Para asignar patrullas verificadoras disponibles y despachar materiales del inventario hacia un evento preventivo activo, presione el botón **"Asignar"** en la tabla o **"Asignar Patrulla y Recursos"** en el Drawer lateral para abrir la ficha dedicada `/eventos-atp/prevencion/[id]` (ver [Manual HU-33](H33-asignar-recursos-prevencion.md)).
+
+---
+
+## 8. Relación con Otros Repositorios y Servicios
 
 - **`sgrai-api` (Backend):**
   - Expone el endpoint `GET /api/eventos-atp/prevencion` protegido bajo el permiso RBAC `prevencion:eventos:leer`.
