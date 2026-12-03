@@ -96,6 +96,7 @@ export const MisionBitacoraSection: React.FC<MisionBitacoraSectionProps> = ({
 
               const responsable =
                 hito.registradoPorNombre ||
+                hito.registradoPor?.nombre ||
                 (config.esLlegadaTerreno || config.esAceptacion || config.esReporteTerreno
                   ? fallbackResponsable
                   : null);

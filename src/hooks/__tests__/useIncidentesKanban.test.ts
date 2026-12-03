@@ -16,11 +16,7 @@ vi.mock('@/services/incidentesService', () => ({
   DEFAULT_ENCARGADO_ID: '00000000-0000-4000-8000-000000000003',
 }));
 
-let socketCallbacks: {
-  onIncidenteCreado?: (p: any) => void;
-  onIncidenteActualizado?: (p: any) => void;
-  onMisionRechazada?: (p: any) => void;
-} = {};
+let socketCallbacks: UseEncargadoKanbanSocketOptions = {};
 
 vi.mock('@/services/misionesService', () => ({
   obtenerDetalleMision: vi.fn(),
@@ -1193,5 +1189,152 @@ describe('useIncidentesKanban - HU-20 y BUG-04', () => {
       'Asignación Aceptada por Cuadrilla'
     );
     expect(onMisionAceptada).toHaveBeenCalledWith(payloadAceptacion);
+  });
+
+  it('HU-42: resuelve incidenteId vía obtenerDetalleMision ante LLEGADA_TERRENO sin incidenteId previo, actualiza cuadrillaEnTerreno y no dispara toast falso de aceptación', async () => {
+    clearTrazabilidadCache();
+
+    vi.mocked(incidentesService.listarIncidentes).mockImplementation(async (query) => {
+      if (query?.estado === 'EN_ATENCION') {
+        return {
+          exito: true,
+          incidentes: [
+            {
+              id: 'inc-h42-live',
+              codigo: 'INC-2026-0420',
+              codigoSeguimiento: 'SEG-420',
+              tipoAfectacion: 'Inundación',
+              descripcion: 'Agua en calzada',
+              direccion: 'Av. Picarte 1500',
+              latitud: -39.82,
+              longitud: -73.24,
+              estado: 'EN_ATENCION',
+              prioridad: 'ALTA',
+              requiereAsistenciaSocial: false,
+              fuenteOrigen: 'CALL_CENTER',
+              informanteNombre: 'Vecino',
+              delegacionNombre: 'Sur',
+              totalMisiones: 1,
+              cuadrillaEnTerreno: false,
+              tieneMisionEnCurso: true,
+              creadoEn: '2026-12-01T10:00:00Z',
+              actualizadoEn: '2026-12-01T10:00:00Z',
+            },
+          ],
+          paginacion: {
+            total: 1,
+            pagina: 1,
+            limite: 20,
+            totalPaginas: 1,
+            tieneSiguiente: false,
+            tieneAnterior: false,
+          },
+          mensaje: 'OK',
+        };
+      }
+
+      return {
+        exito: true,
+        incidentes: [],
+        paginacion: {
+          total: 0,
+          pagina: 1,
+          limite: 20,
+          totalPaginas: 0,
+          tieneSiguiente: false,
+          tieneAnterior: false,
+        },
+        mensaje: 'OK',
+      };
+    });
+
+    vi.mocked(misionesService.obtenerDetalleMision).mockResolvedValueOnce({
+      exito: true,
+      mensaje: 'OK',
+      datos: {
+        id: 'mis-h42-live',
+        codigo: 'MIS-2026-0420',
+        titulo: 'Atención inundación',
+        descripcion: null,
+        tipoMision: 'ATENCION_CUADRILLA',
+        estado: 'EN_CURSO',
+        prioridad: 'ALTA',
+        justificacionRechazo: null,
+        fechaInicio: '2026-12-01T12:00:00Z',
+        fechaCierre: null,
+        creadoEn: '2026-12-01T11:00:00Z',
+        actualizadoEn: '2026-12-01T12:00:00Z',
+        creadoPor: null,
+        encargado: null,
+        incidente: {
+          id: 'inc-h42-live',
+          codigo: 'INC-2026-0420',
+          codigoSeguimiento: 'SEG-420',
+          tipoAfectacion: 'Inundación',
+          descripcion: null,
+          direccion: 'Av. Picarte 1500',
+          latitud: -39.82,
+          longitud: -73.24,
+          estado: 'EN_ATENCION',
+          prioridad: 'ALTA',
+          requiereAsistenciaSocial: false,
+          delegacionNombre: 'Sur',
+        },
+        prevencion: null,
+        cuadrilla: null,
+        patrulla: null,
+        bitacoraTiempos: [],
+        reportesTerreno: [],
+      },
+    });
+
+    const { result } = renderHook(() => useIncidentesKanban());
+
+    await waitFor(() => {
+      expect(result.current.columnas.EN_ATENCION.length).toBe(1);
+    });
+
+    const calls = vi.mocked(useEncargadoKanbanSocket).mock.calls;
+    const socketOptions = calls[calls.length - 1]?.[0] as UseEncargadoKanbanSocketOptions;
+
+    await act(async () => {
+      socketOptions.onMisionHitoRegistrado?.({
+        misionId: 'mis-h42-live',
+        codigoMision: 'MIS-2026-0420',
+        hito: 'LLEGADA_TERRENO',
+        descripcion: 'Cuadrilla reportó llegada a terreno',
+        latitud: -39.82,
+        longitud: -73.24,
+        registradoPor: { id: 'usr-1', nombre: 'Delegado Sur' },
+        registradoEn: '2026-12-01T12:00:00Z',
+        nuevoEstadoMision: 'EN_CURSO',
+      });
+      await Promise.resolve();
+    });
+
+    await waitFor(() => {
+      expect(result.current.columnas.EN_ATENCION[0].cuadrillaEnTerreno).toBe(true);
+    });
+    expect(getIncidentePorMision('mis-h42-live')).toBe('inc-h42-live');
+
+    act(() => {
+      socketOptions.onMisionActualizada?.({
+        misionId: 'mis-h42-live',
+        codigo: 'MIS-2026-0420',
+        estado: 'EN_CURSO',
+        tipoMision: 'ATENCION_CUADRILLA',
+        cuadrillaId: 'cuad-1',
+        hito: {
+          hito: 'LLEGADA_TERRENO',
+          descripcion: 'Llegada a terreno',
+        },
+      });
+    });
+
+    expect(toastMock.showInfo).toHaveBeenCalledTimes(1);
+    expect(toastMock.showInfo).toHaveBeenCalledWith(
+      expect.stringContaining('MIS-2026-0420'),
+      'Llegada a Terreno'
+    );
   });
 });

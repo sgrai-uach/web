@@ -856,6 +856,22 @@ export function useIncidentesKanban(options?: UseIncidentesKanbanOptions | strin
     [toast]
   );
 
+  const marcarCuadrillaEnTerreno = useCallback((incidenteId: string) => {
+    setColumnas((prev) => ({
+      ...prev,
+      VERIFICANDO: prev.VERIFICANDO.map((inc) =>
+        inc.id === incidenteId
+          ? { ...inc, cuadrillaEnTerreno: true, tieneMisionEnCurso: true }
+          : inc
+      ),
+      EN_ATENCION: prev.EN_ATENCION.map((inc) =>
+        inc.id === incidenteId
+          ? { ...inc, cuadrillaEnTerreno: true, tieneMisionEnCurso: true }
+          : inc
+      ),
+    }));
+  }, []);
+
   const handleMisionHitoRegistrado = useCallback(
     (payload: MisionHitoRegistradoPayload) => {
       const config = obtenerConfigHito(payload.hito);
@@ -865,16 +881,23 @@ export function useIncidentesKanban(options?: UseIncidentesKanbanOptions | strin
         const incidenteIdResuelto =
           (payload as { incidenteId?: string }).incidenteId ||
           getIncidentePorMision(payload.misionId);
+
         if (incidenteIdResuelto) {
-          setColumnas((prev) => ({
-            ...prev,
-            EN_ATENCION: prev.EN_ATENCION.map((inc) =>
-              inc.id === incidenteIdResuelto
-                ? { ...inc, cuadrillaEnTerreno: true, tieneMisionEnCurso: true }
-                : inc
-            ),
-          }));
+          marcarCuadrillaEnTerreno(incidenteIdResuelto);
+        } else {
+          obtenerDetalleMision(payload.misionId, userId)
+            .then((res) => {
+              const incId = res.datos?.incidente?.id;
+              if (res.exito && incId) {
+                vincularMisionIncidente(payload.misionId, incId);
+                marcarCuadrillaEnTerreno(incId);
+              }
+            })
+            .catch(() => {
+              // Ignorar fallo auxiliar de resolución de vínculo misión-incidente
+            });
         }
+
         toast?.showInfo(
           `La cuadrilla ha reportado su llegada a terreno para la misión ${etiquetaMision}.`,
           'Llegada a Terreno'
@@ -886,17 +909,30 @@ export function useIncidentesKanban(options?: UseIncidentesKanbanOptions | strin
         notificarToastAceptacionCuadrilla(payload.misionId, payload.codigoMision);
       }
     },
-    [notificarToastAceptacionCuadrilla, toast]
+    [marcarCuadrillaEnTerreno, notificarToastAceptacionCuadrilla, toast, userId]
   );
 
   const handleMisionActualizada = useCallback(
     (payload: MisionActualizadaPayload) => {
+      if (payload.incidenteId) {
+        vincularMisionIncidente(payload.misionId, payload.incidenteId);
+      }
+
       const esMisionCuadrilla =
         Boolean(payload.cuadrillaId) || payload.tipoMision === 'ATENCION_CUADRILLA';
       const hitoConfig = payload.hito?.hito ? obtenerConfigHito(payload.hito.hito) : null;
+
+      if (hitoConfig?.esLlegadaTerreno && esMisionCuadrilla) {
+        const incId = payload.incidenteId || getIncidentePorMision(payload.misionId);
+        if (incId) {
+          marcarCuadrillaEnTerreno(incId);
+        }
+        return;
+      }
+
       const esAceptacion =
         Boolean(hitoConfig?.esAceptacion) ||
-        (payload.estado === 'EN_CURSO' && esMisionCuadrilla);
+        (!hitoConfig && payload.estado === 'EN_CURSO' && esMisionCuadrilla);
 
       if (!esAceptacion) return;
 
@@ -910,7 +946,7 @@ export function useIncidentesKanban(options?: UseIncidentesKanbanOptions | strin
 
       onMisionAceptadaRef.current?.(payload);
     },
-    [moverIncidenteAEstado, notificarToastAceptacionCuadrilla]
+    [marcarCuadrillaEnTerreno, moverIncidenteAEstado, notificarToastAceptacionCuadrilla]
   );
 
   const { conectado, ultimoEvento } = useEncargadoKanbanSocket({

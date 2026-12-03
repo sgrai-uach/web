@@ -7,12 +7,14 @@ import type { IncidenteResumen } from '@/services/incidentesService';
 import type { EventoPrevencionDTO } from '@/types/evento-prevencion';
 import type { EventoRecuperacionResponse } from '@/types/recuperacion';
 import type { CuadrillaItem } from '@/types/cuadrilla';
+import type { PuntoEnfocadoMapa } from './MapaOperativoMando';
 
 interface MapaOperativoMandoInnerProps {
   incidentes?: IncidenteResumen[];
   eventosPrevencion?: EventoPrevencionDTO[];
   eventosRecuperacion?: EventoRecuperacionResponse[];
   cuadrillas?: CuadrillaItem[];
+  puntoEnfocado?: PuntoEnfocadoMapa | null;
 
   onSelectIncidente?: (id: string) => void;
   onSelectCuadrilla?: (cuadrillaId: string) => void;
@@ -79,6 +81,7 @@ export default function MapaOperativoMandoInner({
   eventosPrevencion = [],
   eventosRecuperacion = [],
   cuadrillas = [],
+  puntoEnfocado = null,
   onSelectIncidente,
   onSelectCuadrilla,
   mostrarIncidentes = true,
@@ -88,6 +91,7 @@ export default function MapaOperativoMandoInner({
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<L.Map | null>(null);
   const markersLayerRef = useRef<L.LayerGroup | null>(null);
+  const focusLayerRef = useRef<L.LayerGroup | null>(null);
 
   // Inicialización del mapa de Valdivia
   useEffect(() => {
@@ -115,6 +119,9 @@ export default function MapaOperativoMandoInner({
     const markersLayer = L.layerGroup().addTo(map);
     markersLayerRef.current = markersLayer;
 
+    const focusLayer = L.layerGroup().addTo(map);
+    focusLayerRef.current = focusLayer;
+
     const resizeTimeout = setTimeout(() => {
       map.invalidateSize();
     }, 200);
@@ -124,6 +131,7 @@ export default function MapaOperativoMandoInner({
       map.remove();
       mapInstanceRef.current = null;
       markersLayerRef.current = null;
+      focusLayerRef.current = null;
     };
   }, []);
 
@@ -348,6 +356,46 @@ export default function MapaOperativoMandoInner({
       });
     }
   }, [incidentes, eventosPrevencion, eventosRecuperacion, cuadrillas, mostrarIncidentes, mostrarPrevenciones, mostrarRecuperaciones, onSelectIncidente, onSelectCuadrilla]);
+
+  // Centrado y marcador contextual cuando se enfoca una coordenada desde bitácora (HU-42)
+  useEffect(() => {
+    const map = mapInstanceRef.current;
+    const focusLayer = focusLayerRef.current;
+    if (!map || !focusLayer) return;
+
+    focusLayer.clearLayers();
+    if (!puntoEnfocado) return;
+
+    const { latitud, longitud, etiqueta } = puntoEnfocado;
+    if (!Number.isFinite(latitud) || !Number.isFinite(longitud)) return;
+
+    map.setView([latitud, longitud], 16, { animate: true });
+
+    const pinSvg = `
+      <svg width="36" height="46" viewBox="0 0 36 46" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M18 0C8.05888 0 0 8.05888 0 18C0 31.5 18 46 18 46C18 46 36 31.5 36 18C36 8.05888 27.9411 0 18 0Z" fill="#4FAE9B"/>
+        <circle cx="18" cy="18" r="7" fill="#FFFFFF"/>
+        <circle cx="18" cy="18" r="3.5" fill="#14505A"/>
+      </svg>
+    `;
+
+    const icon = L.divIcon({
+      html: `<div style="display: flex; justify-content: center; align-items: center; filter: drop-shadow(0 2px 6px rgba(20,80,90,0.45));">${pinSvg}</div>`,
+      className: 'marcador-ubicacion-enfocada',
+      iconSize: [36, 46],
+      iconAnchor: [18, 46],
+      popupAnchor: [0, -42],
+    });
+
+    const marker = L.marker([latitud, longitud], { icon }).addTo(focusLayer);
+    marker.bindPopup(
+      `<div style="font-family: inherit; font-size: 12px; color: #2B2B2B;">
+        <strong style="color: #14505A;">${escapeHtml(etiqueta || 'Ubicación en Terreno')}</strong><br/>
+        <span>${latitud.toFixed(5)}, ${longitud.toFixed(5)}</span>
+      </div>`
+    );
+    marker.openPopup();
+  }, [puntoEnfocado]);
 
   return (
     <div

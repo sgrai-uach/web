@@ -11,9 +11,10 @@ import {
 } from '@/services/misionesService';
 import {
   actualizarEstadoMisionTiempoReal,
-  getEstadoTiempoRealMision,
+  getFechaInicioTiempoRealMision,
   getHitosTiempoRealMision,
   registrarHitoMisionTiempoReal,
+  resolverEstadoMisionConCache,
   subscribeMisionesRealtime,
 } from '@/lib/socket/misionesStore';
 import {
@@ -147,7 +148,8 @@ export const MisionDetalleModal: React.FC<MisionDetalleModalProps> = ({
     mision && misionId
       ? {
           ...mision,
-          estado: getEstadoTiempoRealMision(misionId) ?? mision.estado,
+          estado: resolverEstadoMisionConCache(misionId, mision.estado),
+          fechaInicio: mision.fechaInicio ?? getFechaInicioTiempoRealMision(misionId) ?? null,
           bitacoraTiempos: combinarBitacoraConTiempoReal(
             mision.bitacoraTiempos || [],
             getHitosTiempoRealMision(misionId)

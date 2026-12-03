@@ -17,7 +17,6 @@ import {
   WifiOff,
   Hourglass,
 } from 'lucide-react';
-import Heading from '@/components/ui/Heading';
 import Button from '@/components/ui/Button';
 import Chip from '@/components/ui/Chip';
 import { DrawerSectionHeader } from './DrawerSectionHeader';
@@ -39,6 +38,7 @@ import {
   obtenerVarianteChipDictamen,
   obtenerVarianteChipEstadoMision,
 } from '@/lib/utils/chipVariants';
+import { obtenerBadgeEstadoMision } from '@/lib/utils/misionHitos';
 import { TRAZABILIDAD_CONFIG } from '@/lib/socket/trazabilidadConfig';
 import {
   getSnapshotEstadosMisiones,
@@ -72,88 +72,6 @@ interface IncidenteMisionesSectionProps {
   puedeAsignar?: boolean;
 }
 
-function traducirEstadoMision(estado: string): { label: string; color: string; bg: string; borderColor: string } {
-  const mapa: Record<string, { label: string; color: string; bg: string; borderColor: string }> = {
-    PLANIFICADA: {
-      label: 'Planificada',
-      color: 'var(--color-charcoal, #3B3F45)',
-      bg: 'var(--color-bg-light, #ECEFF3)',
-      borderColor: '#CBD5E1',
-    },
-    DESPACHADA: {
-      label: 'Despachada',
-      color: 'var(--color-primary-teal, #1B6F7D)',
-      bg: 'var(--color-info-bg, #E0F2F1)',
-      borderColor: 'var(--color-primary-teal, #1B6F7D)',
-    },
-    EN_CURSO: {
-      label: 'En Curso',
-      color: 'var(--color-warning, #E65100)',
-      bg: 'var(--color-warning-bg, #FFF3E0)',
-      borderColor: 'var(--color-warning, #E65100)',
-    },
-    COMPLETADA: {
-      label: 'Completada',
-      color: 'var(--color-success, #2E7D32)',
-      bg: 'var(--color-success-bg, #E8F5E9)',
-      borderColor: 'var(--color-success, #2E7D32)',
-    },
-    RECHAZADA: {
-      label: 'Rechazada',
-      color: 'var(--color-danger, #D32F2F)',
-      bg: 'var(--color-danger-bg, #FFEBEE)',
-      borderColor: 'var(--color-danger, #D32F2F)',
-    },
-    CANCELADA: {
-      label: 'Cancelada',
-      color: 'var(--color-text-muted, #5F676E)',
-      bg: 'var(--color-bg-light, #ECEFF3)',
-      borderColor: '#CBD5E1',
-    },
-  };
-  return mapa[estado] || {
-    label: estado,
-    color: 'var(--color-text-dark, #2B2B2B)',
-    bg: '#ECEFF3',
-    borderColor: '#CBD5E1',
-  };
-}
-
-function traducirTipoMision(tipo: string): string {
-  const mapa: Record<string, string> = {
-    VERIFICACION: 'Verificación en Terreno',
-    EVALUACION_INICIAL: 'Evaluación Inicial',
-    ATENCION_CUADRILLA: 'Atención de Cuadrilla',
-    PREVENCION: 'Operación Preventiva',
-    RECUPERACION: 'Recuperación de Infraestructura',
-    ASISTENCIA_SOCIAL: 'Asistencia Social (FIBE)',
-  };
-  return mapa[tipo] || tipo;
-}
-
-function traducirPrioridad(prioridad: string): { label: string; color: string } {
-  const mapa: Record<string, { label: string; color: string }> = {
-    CRITICA: { label: 'Crítica', color: 'var(--color-danger, #D32F2F)' },
-    ALTA: { label: 'Alta', color: 'var(--color-warning, #E65100)' },
-    MEDIA: { label: 'Media', color: 'var(--color-primary-teal, #1B6F7D)' },
-    BAJA: { label: 'Baja', color: 'var(--color-text-muted, #5F676E)' },
-  };
-  return mapa[prioridad] || { label: prioridad, color: 'inherit' };
-}
-
-function traducirEstadoEquipo(estado: string): string {
-  const mapa: Record<string, string> = {
-    DISPONIBLE: 'Disponible',
-    EN_RUTA: 'En ruta',
-    EN_MISION: 'En misión',
-    EN_VERIFICACION: 'En verificación',
-    EN_TERRENO: 'En terreno',
-    OCUPADA: 'Ocupada',
-    NO_DISPONIBLE: 'No disponible',
-  };
-  return mapa[estado] || estado;
-}
-
 export const IncidenteMisionesSection: React.FC<IncidenteMisionesSectionProps> = ({
   misiones,
   reportesEvaluacionTerreno = [],
@@ -164,7 +82,9 @@ export const IncidenteMisionesSection: React.FC<IncidenteMisionesSectionProps> =
   onAsignarPatrulla,
   puedeAsignar = true,
 }) => {
-  const [estadosTiempoReal, setEstadosTiempoReal] = useState<Record<string, EstadoMision>>({});
+  const [estadosTiempoReal, setEstadosTiempoReal] = useState<Record<string, EstadoMision>>(() =>
+    getSnapshotEstadosMisiones()
+  );
 
   // Agrupar reportes de evaluación en terreno por misión (ordenados del más reciente al más antiguo)
   const reportesPorMision = useMemo(() => {
@@ -197,11 +117,6 @@ export const IncidenteMisionesSection: React.FC<IncidenteMisionesSectionProps> =
 
   useEffect(() => {
     let activo = true;
-    queueMicrotask(() => {
-      if (activo) {
-        setEstadosTiempoReal(getSnapshotEstadosMisiones());
-      }
-    });
     const unsubscribe = subscribeMisionesRealtime(() => {
       if (activo) {
         setEstadosTiempoReal(getSnapshotEstadosMisiones());
@@ -227,39 +142,39 @@ export const IncidenteMisionesSection: React.FC<IncidenteMisionesSectionProps> =
   const misionesRechazadas = misionesConEstado.filter(
     (m) => m.estadoActual === 'RECHAZADA' || Boolean(m.justificacionRechazo)
   );
-  const misionesVigentes = misionesConEstado.filter((m) => m.estadoActual !== 'RECHAZADA');
   const tieneMisionDespachada = misionesConEstado.some(
     (m) => m.estadoActual === 'DESPACHADA' || m.estadoActual === 'PLANIFICADA'
   );
   const requiereReasignacion = incidenteEstado === 'REPORTADO';
 
-  const tieneCuadrillaActiva = misiones.some(
+  const tieneCuadrillaActiva = misionesConEstado.some(
     (m) =>
       (m.tipoMision === 'ATENCION_CUADRILLA' || Boolean(m.cuadrilla)) &&
-      ['PLANIFICADA', 'DESPACHADA', 'EN_CURSO'].includes(m.estado)
+      ['PLANIFICADA', 'DESPACHADA', 'EN_CURSO', 'EN_PROCESO'].includes(m.estadoActual)
   );
 
   const tieneRechazoCuadrillaPendiente =
     (incidenteEstado === 'VERIFICANDO' || incidenteEstado === 'REPORTADO') &&
     !tieneCuadrillaActiva &&
-    misiones.some(
+    misionesConEstado.some(
       (m) =>
-        m.estado === 'RECHAZADA' &&
+        m.estadoActual === 'RECHAZADA' &&
         (m.tipoMision === 'ATENCION_CUADRILLA' || Boolean(m.cuadrilla))
     );
 
-  const misionesActivas = misiones
+  const misionesActivas = misionesConEstado
     .filter((m) => !misionesRechazadas.some((r) => r.id === m.id))
     .sort((a, b) => {
       // Priorizar misiones en proceso al tope: EN_CURSO (0) > DESPACHADA (1) > PLANIFICADA (2) > COMPLETADA (3)
       const ordenEstado: Record<string, number> = {
         EN_CURSO: 0,
+        EN_PROCESO: 0,
         DESPACHADA: 1,
         PLANIFICADA: 2,
         COMPLETADA: 3,
         CANCELADA: 4,
       };
-      return (ordenEstado[a.estado] ?? 99) - (ordenEstado[b.estado] ?? 99);
+      return (ordenEstado[a.estadoActual] ?? 99) - (ordenEstado[b.estadoActual] ?? 99);
     });
 
   // Si hay misiones en proceso, los rechazos inician colapsados para priorizar las activas.
@@ -285,10 +200,10 @@ export const IncidenteMisionesSection: React.FC<IncidenteMisionesSectionProps> =
   };
 
   const renderTarjetaMision = (
-    mision: IncidenteDetalle['misiones'][number],
+    mision: IncidenteDetalle['misiones'][number] & { estadoActual: EstadoMision },
     esDentroDeRechazos = false
   ) => {
-    const esRechazada = mision.estado === 'RECHAZADA' || Boolean(mision.justificacionRechazo);
+    const esRechazada = mision.estadoActual === 'RECHAZADA' || Boolean(mision.justificacionRechazo);
     const fechaLegible = formatFechaHora(mision.fechaInicio || mision.creadoEn);
 
     return (
@@ -317,8 +232,8 @@ export const IncidenteMisionesSection: React.FC<IncidenteMisionesSectionProps> =
           </div>
 
           {/* Chip de Estado Estilo SGRAI */}
-          <Chip variant={obtenerVarianteChipEstadoMision(mision.estado)} size="sm">
-            {formatearEstado(mision.estado)}
+          <Chip variant={obtenerVarianteChipEstadoMision(mision.estadoActual)} size="sm">
+            {obtenerBadgeEstadoMision(mision.estadoActual).label}
           </Chip>
         </div>
 

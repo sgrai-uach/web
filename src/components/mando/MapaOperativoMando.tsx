@@ -9,11 +9,18 @@ import type { CuadrillaItem } from '@/types/cuadrilla';
 import Button from '@/components/ui/Button';
 import { ShieldAlert, Truck, Layers } from 'lucide-react';
 
+export interface PuntoEnfocadoMapa {
+  latitud: number;
+  longitud: number;
+  etiqueta?: string;
+}
+
 export interface MapaOperativoMandoProps {
   incidentes?: IncidenteResumen[];
   eventosRecuperacion?: EventoRecuperacionResponse[];
   eventosPrevencion?: EventoPrevencionDTO[];
   cuadrillas?: CuadrillaItem[];
+  puntoEnfocado?: PuntoEnfocadoMapa | null;
   onSelectIncidente?: (id: string) => void;
   onSelectCuadrilla?: (cuadrillaId: string) => void;
   onCrearRecuperacion?: () => void;
@@ -53,6 +60,7 @@ export const MapaOperativoMando: React.FC<MapaOperativoMandoProps> = ({
   eventosRecuperacion = [],
   eventosPrevencion = [],
   cuadrillas = [],
+  puntoEnfocado = null,
   onSelectIncidente,
   onSelectCuadrilla,
   onCrearRecuperacion,
@@ -197,6 +205,7 @@ export const MapaOperativoMando: React.FC<MapaOperativoMandoProps> = ({
           eventosPrevencion={eventosPrevencion}
           eventosRecuperacion={eventosRecuperacion}
           cuadrillas={cuadrillas}
+          puntoEnfocado={puntoEnfocado}
           onSelectIncidente={onSelectIncidente}
           onSelectCuadrilla={onSelectCuadrilla}
           mostrarIncidentes={mostrarIncidentes}

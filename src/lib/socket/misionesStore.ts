@@ -2,6 +2,7 @@ import {
   combinarBitacoraConTiempoReal,
   convertirPayloadABitacoraHito,
   normalizarEstadoMision,
+  obtenerConfigHito,
 } from '@/lib/utils/misionHitos';
 import type {
   EstadoMision,
@@ -10,8 +11,15 @@ import type {
   MisionHitoRegistradoPayload,
 } from '@/types/misiones';
 
+const ESTADOS_TERMINALES: ReadonlySet<EstadoMision> = new Set([
+  'COMPLETADA',
+  'RECHAZADA',
+  'CANCELADA',
+]);
+
 const misionEstadoCache = new Map<string, EstadoMision>();
 const misionHitosCache = new Map<string, MisionBitacoraHito[]>();
+const misionFechaInicioCache = new Map<string, string>();
 const listeners = new Set<() => void>();
 
 function notifyListeners(): void {
@@ -24,6 +32,22 @@ function notifyListeners(): void {
   });
 }
 
+export function esEstadoMisionTerminal(estado?: string | null): boolean {
+  if (!estado) return false;
+  return ESTADOS_TERMINALES.has(normalizarEstadoMision(estado));
+}
+
+export function resolverEstadoMisionConCache(
+  misionId: string | null | undefined,
+  estadoApi: EstadoMision
+): EstadoMision {
+  if (esEstadoMisionTerminal(estadoApi)) {
+    return estadoApi;
+  }
+  if (!misionId) return estadoApi;
+  return misionEstadoCache.get(misionId) ?? estadoApi;
+}
+
 export function registrarHitoMisionTiempoReal(payload: MisionHitoRegistradoPayload): void {
   const misionId = payload.misionId?.trim();
   if (!misionId) return;
@@ -32,6 +56,13 @@ export function registrarHitoMisionTiempoReal(payload: MisionHitoRegistradoPaylo
   const actuales = misionHitosCache.get(misionId) ?? [];
   const combinados = combinarBitacoraConTiempoReal(actuales, [hitoBitacora]);
   misionHitosCache.set(misionId, combinados);
+
+  const config = obtenerConfigHito(payload.hito);
+  if ((config.esLlegadaTerreno || config.esAceptacion) && payload.registradoEn) {
+    if (!misionFechaInicioCache.has(misionId)) {
+      misionFechaInicioCache.set(misionId, payload.registradoEn);
+    }
+  }
 
   if (payload.nuevoEstadoMision) {
     misionEstadoCache.set(misionId, normalizarEstadoMision(payload.nuevoEstadoMision));
@@ -45,6 +76,10 @@ export function actualizarEstadoMisionTiempoReal(payload: MisionActualizadaPaylo
   if (!misionId || !payload.estado) return;
 
   misionEstadoCache.set(misionId, normalizarEstadoMision(payload.estado));
+
+  if (payload.fechaInicio) {
+    misionFechaInicioCache.set(misionId, payload.fechaInicio);
+  }
 
   if (payload.hito && payload.hito.hito) {
     const hitoPayload: MisionHitoRegistradoPayload = {
@@ -89,6 +124,11 @@ export function getEstadoTiempoRealMision(misionId?: string | null): EstadoMisio
   return misionEstadoCache.get(misionId);
 }
 
+export function getFechaInicioTiempoRealMision(misionId?: string | null): string | undefined {
+  if (!misionId) return undefined;
+  return misionFechaInicioCache.get(misionId);
+}
+
 export function getSnapshotEstadosMisiones(): Record<string, EstadoMision> {
   return Object.fromEntries(misionEstadoCache.entries());
 }
@@ -103,5 +143,6 @@ export function subscribeMisionesRealtime(listener: () => void): () => void {
 export function clearMisionesRealtimeStore(): void {
   misionEstadoCache.clear();
   misionHitosCache.clear();
+  misionFechaInicioCache.clear();
   notifyListeners();
 }

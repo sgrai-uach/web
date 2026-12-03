@@ -510,6 +510,16 @@ export function useEncargadoKanbanSocket({
 
       setUltimoEvento(`Misión rechazada: ${codigo}`);
 
+      if (misionId) {
+        actualizarEstadoMisionTiempoReal({
+          misionId,
+          codigo,
+          estado: 'RECHAZADA',
+          cuadrillaId: normalizedPayload.cuadrillaId ?? null,
+          actualizadoEn: rechazadoEn,
+        });
+      }
+
       if (rechazadaRef.current) {
         rechazadaRef.current(normalizedPayload);
       }

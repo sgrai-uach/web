@@ -129,6 +129,11 @@ export interface MisionBitacoraHito {
   longitud?: number | null;
   registradoPorId?: string | null;
   registradoPorNombre?: string | null;
+  registradoPor?: {
+    id: string;
+    nombre: string;
+    email?: string;
+  } | null;
   metadatos?: Record<string, unknown> | null;
 }
 

@@ -40,12 +40,11 @@ import { AsignarPatrullaModal } from './patrullas/AsignarPatrullaModal';
 import { PanelPatrullasModal } from './patrullas/PanelPatrullasModal';
 import { ModalCrearEventoPrevencion } from './ModalCrearEventoPrevencion';
 import { ModalCrearEventoRecuperacion } from './ModalCrearEventoRecuperacion';
-import { MapaOperativoMando } from './MapaOperativoMando';
+import { MapaOperativoMando, type PuntoEnfocadoMapa } from './MapaOperativoMando';
 import { KanbanViewSwitcher } from './KanbanViewSwitcher';
 import CuadrillaDetalleDrawer from '@/components/admin/cuadrillas/CuadrillaDetalleDrawer';
 import { cuadrillasService } from '@/services/cuadrillasService';
 import type { CuadrillaItem } from '@/types/cuadrilla';
-import { Zap } from 'lucide-react';
 import { usePuedeAsignarMision } from '@/hooks/usePuedeAsignarMision';
 import { usePuedeCrearEventoAtp } from '@/hooks/usePuedeCrearEventoAtp';
 import { extraerEstadoInicialNotificacion } from '@/lib/socket/trazabilidadConfig';
@@ -63,8 +62,11 @@ const TITULOS_COLUMNAS = {
 
 export const KanbanBoard: React.FC = () => {
   const { showInfo, showWarning } = useToast();
+  const setIncidenteSeleccionadoIdRef = React.useRef<(id: string | null) => void>(() => {});
+  const refrescarKpisRef = React.useRef<(silent?: boolean) => void>(() => {});
   const searchParams = useSearchParams();
   const [vistaActiva, setVistaActiva] = useState<'kanban' | 'mapa'>('kanban');
+  const [puntoEnfocadoMapa, setPuntoEnfocadoMapa] = useState<PuntoEnfocadoMapa | null>(null);
   const [misionesModalAbierto, setMisionesModalAbierto] = useState(false);
   const [patrullasModalAbierto, setPatrullasModalAbierto] = useState(false);
   const [misionSeleccionadaId, setMisionSeleccionadaId] = useState<string | null>(null);
@@ -222,7 +224,7 @@ export const KanbanBoard: React.FC = () => {
         details: detallesToast,
         action: {
           label: 'Ver incidente',
-          onClick: () => setIncidenteSeleccionadoId(payload.datos.id),
+          onClick: () => setIncidenteSeleccionadoIdRef.current(payload.datos.id),
         },
       };
 
@@ -269,7 +271,7 @@ export const KanbanBoard: React.FC = () => {
           ],
           action: {
             label: 'Ver incidente',
-            onClick: () => setIncidenteSeleccionadoId(datos.id),
+            onClick: () => setIncidenteSeleccionadoIdRef.current(datos.id),
           },
         }
       );
@@ -313,7 +315,7 @@ export const KanbanBoard: React.FC = () => {
             ],
             action: {
               label: 'Ver incidente',
-              onClick: () => setIncidenteSeleccionadoId(datos.id),
+              onClick: () => setIncidenteSeleccionadoIdRef.current(datos.id),
             },
           }
         );
@@ -341,7 +343,7 @@ export const KanbanBoard: React.FC = () => {
             ],
             action: {
               label: 'Ver incidente',
-              onClick: () => setIncidenteSeleccionadoId(datos.id),
+              onClick: () => setIncidenteSeleccionadoIdRef.current(datos.id),
             },
           }
         );
@@ -356,7 +358,7 @@ export const KanbanBoard: React.FC = () => {
             dedupKey: claveDedup,
             action: {
               label: 'Ver incidente',
-              onClick: () => setIncidenteSeleccionadoId(datos.id),
+              onClick: () => setIncidenteSeleccionadoIdRef.current(datos.id),
             },
           }
         );
@@ -386,7 +388,6 @@ export const KanbanBoard: React.FC = () => {
     return cargarCuadrillas();
   }, [cargarCuadrillas]);
 
-  const refrescarKpisRef = React.useRef<(silent?: boolean) => void>(() => {});
   const ultimosToastsRechazoRef = React.useRef<Map<string, number>>(new Map());
 
   const handleMisionRechazadaSocket = React.useCallback(
@@ -520,6 +521,10 @@ export const KanbanBoard: React.FC = () => {
   useEffect(() => {
     refrescarKpisRef.current = refrescarKpis;
   }, [refrescarKpis]);
+
+  useEffect(() => {
+    setIncidenteSeleccionadoIdRef.current = setIncidenteSeleccionadoId;
+  }, [setIncidenteSeleccionadoId]);
 
   // Hook de tiempo real para eventos de prevención (HU-30)
   usePrevencionSocket({
@@ -713,6 +718,7 @@ export const KanbanBoard: React.FC = () => {
                 eventosPrevencion={eventosPrevencion}
                 eventosRecuperacion={eventosRecuperacion}
                 cuadrillas={cuadrillasOperativas}
+                puntoEnfocado={puntoEnfocadoMapa}
                 onSelectIncidente={(incId) => setIncidenteSeleccionadoId(incId)}
                 onSelectCuadrilla={(cuadrillaId) => setCuadrillaSeleccionadaId(cuadrillaId)}
                 onCrearPrevencion={() => setModalPrevencionAbierto(true)}
@@ -729,6 +735,16 @@ export const KanbanBoard: React.FC = () => {
             userId={userId}
             onCerrar={() => setIncidenteSeleccionadoId(null)}
             onSelectCuadrilla={(cuadrillaId) => setCuadrillaSeleccionadaId(cuadrillaId)}
+            onUbicarEnMapa={(lat, lng, etiqueta) => {
+              setIncidenteSeleccionadoId(null);
+              setMisionSeleccionadaId(null);
+              setPuntoEnfocadoMapa({ latitud: lat, longitud: lng, etiqueta });
+              setVistaActiva('mapa');
+              showInfo(
+                `Coordenadas ${etiqueta ? `(${etiqueta})` : ''}: ${lat.toFixed(5)}, ${lng.toFixed(5)}`,
+                'Ubicación en Mapa Operativo'
+              );
+            }}
             onIncidenteActualizado={(incId, nuevoEstado) => {
               if (incId && nuevoEstado) {
                 moverIncidenteAEstado(incId, nuevoEstado);
@@ -781,6 +797,7 @@ export const KanbanBoard: React.FC = () => {
             userId={userId}
             onUbicarEnMapa={(lat, lng, etiqueta) => {
               setMisionSeleccionadaId(null);
+              setPuntoEnfocadoMapa({ latitud: lat, longitud: lng, etiqueta });
               setVistaActiva('mapa');
               showInfo(
                 `Coordenadas ${etiqueta ? `(${etiqueta})` : ''}: ${lat.toFixed(5)}, ${lng.toFixed(5)}`,

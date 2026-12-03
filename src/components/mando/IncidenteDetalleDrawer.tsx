@@ -45,6 +45,7 @@ import {
 import {
   normalizarPayloadHitoMision,
   normalizarPayloadMisionActualizada,
+  obtenerConfigHito,
 } from '@/lib/utils/misionHitos';
 import { TrazabilidadIcon } from './TrazabilidadIcon';
 import InlineNotice from '@/components/ui/InlineNotice';
@@ -66,6 +67,7 @@ export interface IncidenteDetalleDrawerProps {
   onCerrar: () => void;
   onSelectCuadrilla?: (cuadrillaId: string) => void;
   onIncidenteActualizado?: (incidenteId?: string, nuevoEstado?: EstadoIncidente) => void;
+  onUbicarEnMapa?: (latitud: number, longitud: number, etiqueta?: string) => void;
 }
 
 export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
@@ -75,6 +77,7 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
   onCerrar,
   onSelectCuadrilla,
   onIncidenteActualizado,
+  onUbicarEnMapa,
 }) => {
   const toast = useOptionalToast();
   const auth = useOptionalAuth();
@@ -201,6 +204,7 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
   }, [tienePermisoAsignar, detalle, misionVerificacion, tieneCuadrillaActiva]);
 
   const handleDespachoExitoso = (resultado: DespacharCuadrillaResponse['data']) => {
+    vincularMisionIncidente(resultado.mision.id, resultado.incidente.id);
     if (resultado.patrullaLiberada) {
       toast?.showSuccess(
         `Cuadrilla despachada exitosamente. La patrulla ${resultado.patrullaLiberada.nombre} ha sido liberada y ya se encuentra Disponible para nuevas asignaciones.`,
@@ -458,19 +462,45 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
       const perteneceAlIncidente = detalleActual.misiones.some(
         (m) => m.id === normalized.misionId
       );
-      if (!perteneceAlIncidente || !normalized.nuevoEstadoMision) return;
+      if (!perteneceAlIncidente) return;
+
+      const hitoConfig = obtenerConfigHito(normalized.hito);
+      if (!normalized.nuevoEstadoMision && !hitoConfig.esLlegadaTerreno) return;
 
       setDetalle((prev) => {
         if (!prev || prev.id !== incidenteId) return prev;
+        const misionTarget = prev.misiones.find((m) => m.id === normalized.misionId);
+        const esMisionCuadrilla = Boolean(
+          misionTarget &&
+            (misionTarget.tipoMision === 'ATENCION_CUADRILLA' || Boolean(misionTarget.cuadrilla))
+        );
+        const nuevoEstadoMision =
+          normalized.nuevoEstadoMision ||
+          (hitoConfig.esLlegadaTerreno ? 'EN_CURSO' : undefined);
+        const transicionaAEnAtencion =
+          esMisionCuadrilla &&
+          (hitoConfig.esLlegadaTerreno ||
+            nuevoEstadoMision === 'EN_CURSO' ||
+            nuevoEstadoMision === 'EN_PROCESO') &&
+          (prev.estado === 'VERIFICANDO' || prev.estado === 'REPORTADO');
+
         return {
           ...prev,
+          estado: transicionaAEnAtencion ? 'EN_ATENCION' : prev.estado,
+          cuadrillaEnTerreno: hitoConfig.esLlegadaTerreno ? true : prev.cuadrillaEnTerreno,
           misiones: prev.misiones.map((m) =>
             m.id === normalized.misionId
               ? {
                   ...m,
-                  estado: normalized.nuevoEstadoMision as typeof m.estado,
+                  estado: (nuevoEstadoMision ?? m.estado) as typeof m.estado,
+                  fechaInicio:
+                    m.fechaInicio ??
+                    (hitoConfig.esLlegadaTerreno || hitoConfig.esAceptacion
+                      ? normalized.registradoEn
+                      : m.fechaInicio),
                   cuadrilla:
-                    m.cuadrilla && normalized.nuevoEstadoMision === 'EN_CURSO'
+                    m.cuadrilla &&
+                    (nuevoEstadoMision === 'EN_CURSO' || nuevoEstadoMision === 'EN_PROCESO')
                       ? { ...m.cuadrilla, estado: 'EN_MISION' }
                       : m.cuadrilla,
                 }
@@ -850,6 +880,7 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
         userId={userId}
         enfocarReportes={enfocarReportesMision}
         reporteDestacadoId={reporteDestacadoId}
+        onUbicarEnMapa={onUbicarEnMapa}
         onCerrar={() => {
           setMisionSeleccionadaId(null);
           setEnfocarReportesMision(false);

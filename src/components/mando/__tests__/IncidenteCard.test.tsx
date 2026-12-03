@@ -383,4 +383,38 @@ describe('IncidenteCard', () => {
     expect(cardBox.textContent).toContain('Recibida · pendiente lectura');
     expect(screen.getByText(direccionLarga)).toBeDefined();
   });
+
+  it('HU-42: muestra el chip "En terreno" (badge-llegada-terreno) cuando cuadrillaEnTerreno es true en EN_ATENCION', () => {
+    render(
+      <IncidenteCard
+        incidente={{
+          ...mockIncidente,
+          estado: 'EN_ATENCION',
+          cuadrillaEnTerreno: true,
+        }}
+        onClick={vi.fn()}
+      />
+    );
+
+    const badge = screen.getByTestId('badge-llegada-terreno');
+    expect(badge.textContent).toContain('En terreno');
+    expect(screen.queryByTestId('badge-sin-llegada-terreno')).toBeNull();
+  });
+
+  it('HU-42: muestra el chip "Sin llegada a terreno" (badge-sin-llegada-terreno) cuando cuadrillaEnTerreno es false en EN_ATENCION', () => {
+    render(
+      <IncidenteCard
+        incidente={{
+          ...mockIncidente,
+          estado: 'EN_ATENCION',
+          cuadrillaEnTerreno: false,
+        }}
+        onClick={vi.fn()}
+      />
+    );
+
+    const badge = screen.getByTestId('badge-sin-llegada-terreno');
+    expect(badge.textContent).toContain('Sin llegada a terreno');
+    expect(screen.queryByTestId('badge-llegada-terreno')).toBeNull();
+  });
 });
