@@ -17,7 +17,9 @@ import {
   type IncidenteCreadoPayload,
   type IncidenteActualizadoPayload,
   type MisionRechazadaPayload,
+  type MisionActualizadaPayload,
   type CuadrillaActualizadaPayload,
+  type RecursoActualizadoPayload,
   type NotificacionTrazabilidadPayload,
 } from './useEncargadoKanbanSocket';
 import {
@@ -28,10 +30,7 @@ import {
 } from '@/lib/socket/trazabilidadStore';
 import { obtenerConfigHito } from '@/lib/utils/misionHitos';
 import { useOptionalToast } from '@/components/ui/Toast';
-import type {
-  MisionActualizadaPayload,
-  MisionHitoRegistradoPayload,
-} from '@/types/misiones';
+import type { MisionHitoRegistradoPayload } from '@/types/misiones';
 
 export const ESTADOS_KANBAN: EstadoIncidente[] = [
   'REPORTADO',
@@ -43,7 +42,7 @@ export const ESTADOS_KANBAN: EstadoIncidente[] = [
 
 import { catalogosService } from '@/services/catalogosService';
 import { useSimulatedSession } from '@/context/SimulatedSessionContext';
-import { fueTipologiaModificada } from '@/lib/utils/estadoUtils';
+import { esReporteCierreCuadrilla, fueTipologiaModificada } from '@/lib/utils/estadoUtils';
 
 export interface FiltrosKanban {
   busqueda: string;
@@ -54,16 +53,21 @@ export interface FiltrosKanban {
   fuenteOrigen: string; // '', 'CHATBOT', 'LLAMADA_TELEFONICA', 'FUNCIONARIO_TERRENO', 'WEB'
   delegacionId?: string;
   soloHoy?: boolean;
+  eventoAtpId?: string;
 }
 
 export interface UseIncidentesKanbanOptions {
   initialUserId?: string;
+  enabled?: boolean;
   onMisionRechazada?: (payload: MisionRechazadaPayload) => void;
   onMisionAceptada?: (payload: MisionActualizadaPayload) => void;
+  onMisionActualizada?: (payload: MisionActualizadaPayload) => void;
   onCuadrillaActualizada?: (payload: CuadrillaActualizadaPayload) => void;
+  onRecursoActualizado?: (payload: RecursoActualizadoPayload) => void;
   onReporteTerrenoRecibido?: (payload: IncidenteActualizadoPayload) => void;
   onIncidenteCreadoSocket?: (payload: IncidenteCreadoPayload) => void;
   onIncidenteActualizadoSocket?: (payload: IncidenteActualizadoPayload) => void;
+  onEventoAtpVinculado?: (payload: unknown) => void;
 }
 
 /**
@@ -85,6 +89,16 @@ function ordenarIncidentesColumna(
       return new Date(b.creadoEn).getTime() - new Date(a.creadoEn).getTime();
     });
   }
+  if (estado === 'EN_ATENCION') {
+    return [...incidentes].sort((a, b) => {
+      const aFin = a.faenasCuadrillaCompletadas ? 1 : 0;
+      const bFin = b.faenasCuadrillaCompletadas ? 1 : 0;
+      if (aFin !== bFin) {
+        return bFin - aFin; // Faenas finalizadas (1) primero
+      }
+      return new Date(b.creadoEn).getTime() - new Date(a.creadoEn).getTime();
+    });
+  }
   return incidentes;
 }
 
@@ -95,6 +109,7 @@ export function useIncidentesKanban(options?: UseIncidentesKanbanOptions | strin
     [options]
   );
   const initialUserId = optionsObj.initialUserId;
+  const enabled = optionsObj.enabled ?? true;
 
   const onMisionRechazadaRef = useRef(optionsObj.onMisionRechazada);
   useEffect(() => {
@@ -112,6 +127,16 @@ export function useIncidentesKanban(options?: UseIncidentesKanbanOptions | strin
   useEffect(() => {
     onCuadrillaActualizadaRef.current = optionsObj.onCuadrillaActualizada;
   }, [optionsObj.onCuadrillaActualizada]);
+
+  const onMisionActualizadaRef = useRef(optionsObj.onMisionActualizada);
+  useEffect(() => {
+    onMisionActualizadaRef.current = optionsObj.onMisionActualizada;
+  }, [optionsObj.onMisionActualizada]);
+
+  const onRecursoActualizadoRef = useRef(optionsObj.onRecursoActualizado);
+  useEffect(() => {
+    onRecursoActualizadoRef.current = optionsObj.onRecursoActualizado;
+  }, [optionsObj.onRecursoActualizado]);
   let sessionUserId: string | undefined;
   let sessionSetUser: ((id: string) => void) | undefined;
   try {
@@ -144,6 +169,8 @@ export function useIncidentesKanban(options?: UseIncidentesKanbanOptions | strin
   useEffect(() => {
     columnasRef.current = columnas;
   }, [columnas]);
+
+  const reportesContadosRef = useRef<Set<string>>(new Set());
 
   const [paginacionColumna, setPaginacionColumna] = useState<
     Record<EstadoIncidente, PaginacionMeta | null>
@@ -207,6 +234,10 @@ export function useIncidentesKanban(options?: UseIncidentesKanbanOptions | strin
   // Carga inicial o recarga completa por columnas
   const ejecutarConsulta = useCallback(
     async (mostrarCargando: boolean = false) => {
+      if (!enabled) {
+        setCargando(false);
+        return;
+      }
       if (mostrarCargando) {
         setCargando(true);
         setError(null);
@@ -235,6 +266,7 @@ export function useIncidentesKanban(options?: UseIncidentesKanbanOptions | strin
               tipoAfectacion: filtros.tipoAfectacion || undefined,
               busqueda: filtros.busqueda.trim() || undefined,
               soloHoy: filtros.soloHoy ? true : undefined,
+              eventoAtpId: filtros.eventoAtpId || undefined,
             },
             userId
           )
@@ -303,7 +335,26 @@ export function useIncidentesKanban(options?: UseIncidentesKanbanOptions | strin
             return true;
           });
           if (aMoverAVerificando.length > 0) {
-            nuevasColumnas.VERIFICANDO = [...aMoverAVerificando, ...nuevasColumnas.VERIFICANDO];
+            const idsEnVerificando = new Set(nuevasColumnas.VERIFICANDO.map((i) => i.id));
+            const nuevosEnVerificando = aMoverAVerificando.filter(
+              (inc) => !idsEnVerificando.has(inc.id)
+            );
+            nuevasColumnas.VERIFICANDO = ordenarIncidentesColumna(
+              [...nuevosEnVerificando, ...nuevasColumnas.VERIFICANDO],
+              'VERIFICANDO'
+            );
+            if (nuevasPaginaciones.REPORTADO) {
+              nuevasPaginaciones.REPORTADO = {
+                ...nuevasPaginaciones.REPORTADO,
+                total: Math.max(0, nuevasPaginaciones.REPORTADO.total - aMoverAVerificando.length),
+              };
+            }
+            if (nuevasPaginaciones.VERIFICANDO && nuevosEnVerificando.length > 0) {
+              nuevasPaginaciones.VERIFICANDO = {
+                ...nuevasPaginaciones.VERIFICANDO,
+                total: nuevasPaginaciones.VERIFICANDO.total + nuevosEnVerificando.length,
+              };
+            }
           }
         }
 
@@ -330,19 +381,27 @@ export function useIncidentesKanban(options?: UseIncidentesKanbanOptions | strin
         setCargando(false);
       }
     },
-    [filtros, userId]
+    [filtros, userId, enabled]
   );
 
   const cargarTablero = useCallback(() => {
     return ejecutarConsulta(true);
   }, [ejecutarConsulta]);
 
+  const ejecutarConsultaRef = useRef(ejecutarConsulta);
   useEffect(() => {
+    ejecutarConsultaRef.current = ejecutarConsulta;
+  }, [ejecutarConsulta]);
+
+  useEffect(() => {
+    if (!enabled) {
+      return;
+    }
     const timer = setTimeout(() => {
       ejecutarConsulta(false);
     }, 0);
     return () => clearTimeout(timer);
-  }, [ejecutarConsulta]);
+  }, [ejecutarConsulta, enabled]);
 
   // Cargar más registros en una columna específica (Paginación histórica)
   const cargarMas = useCallback(
@@ -369,6 +428,7 @@ export function useIncidentesKanban(options?: UseIncidentesKanbanOptions | strin
             tipoAfectacion: filtros.tipoAfectacion || undefined,
             busqueda: filtros.busqueda.trim() || undefined,
             soloHoy: filtros.soloHoy ? true : undefined,
+            eventoAtpId: filtros.eventoAtpId || undefined,
           },
           userId
         );
@@ -409,6 +469,14 @@ export function useIncidentesKanban(options?: UseIncidentesKanbanOptions | strin
       const { datos } = payload;
       if (!datos || !datos.id) return;
 
+      // Con un filtro de Evento ATP activo no se puede inferir el vínculo del
+      // payload de creación: se recarga el tablero filtrado desde la API.
+      if (filtros.eventoAtpId) {
+        cargarTablero();
+        optionsObj.onIncidenteCreadoSocket?.(payload);
+        return;
+      }
+
       // Resumen sintético para añadir a la columna REPORTADO
       const nuevoResumen: IncidenteResumen = {
         id: datos.id,
@@ -426,10 +494,18 @@ export function useIncidentesKanban(options?: UseIncidentesKanbanOptions | strin
         informanteNombre: null,
         delegacionNombre: null,
         totalMisiones: 0,
+        eventoAtpId: null,
         verificado: false,
         creadoEn: datos.creadoEn,
         actualizadoEn: datos.creadoEn,
       };
+
+      if (!columnasRef.current.REPORTADO.some((i) => i.id === nuevoResumen.id)) {
+        columnasRef.current = {
+          ...columnasRef.current,
+          REPORTADO: [nuevoResumen, ...columnasRef.current.REPORTADO],
+        };
+      }
 
       setColumnas((prev) => {
         // Evitar duplicados si ya existe
@@ -455,7 +531,7 @@ export function useIncidentesKanban(options?: UseIncidentesKanbanOptions | strin
 
       optionsObj.onIncidenteCreadoSocket?.(payload);
     },
-    [optionsObj]
+    [optionsObj, filtros.eventoAtpId, cargarTablero]
   );
 
   const handleIncidenteActualizado = useCallback(
@@ -463,17 +539,28 @@ export function useIncidentesKanban(options?: UseIncidentesKanbanOptions | strin
       const { datos } = payload;
       if (!datos || !datos.id) return;
 
+      const reporteIdClave = datos.reporteTerreno?.id
+        ? `${datos.id}:${datos.reporteTerreno.id}`
+        : null;
+      const yaContado = reporteIdClave
+        ? reportesContadosRef.current.has(reporteIdClave)
+        : false;
+      if (reporteIdClave) {
+        reportesContadosRef.current.add(reporteIdClave);
+      }
+
       let columnaOrigenDetectada: EstadoIncidente | null = null;
-      let tipoAnteriorDetectado: string | undefined;
+      let incPrevioDetectado: IncidenteResumen | undefined;
 
       for (const est of ESTADOS_KANBAN) {
         const incExistente = columnasRef.current[est].find((i) => i.id === datos.id);
         if (incExistente) {
           columnaOrigenDetectada = est;
-          tipoAnteriorDetectado = incExistente.tipoAfectacion;
+          incPrevioDetectado = incExistente;
           break;
         }
       }
+      const tipoAnteriorDetectado = incPrevioDetectado?.tipoAfectacion;
 
       setColumnas((prev) => {
         let incidenteEncontrado: IncidenteResumen | null = null;
@@ -484,10 +571,10 @@ export function useIncidentesKanban(options?: UseIncidentesKanbanOptions | strin
           const idx = prev[est].findIndex((i) => i.id === datos.id);
           if (idx !== -1) {
             columnaOrigen = est;
-            columnaOrigenDetectada = est;
             const incActual = prev[est][idx];
-            tipoAnteriorDetectado = incActual.tipoAfectacion;
-            const nuevaPrioridad = datos.prioridad || incActual.prioridad;
+            const esSintetico = Boolean(payload.esSintetico);
+            const nuevaPrioridad =
+              !esSintetico && datos.prioridad ? datos.prioridad : incActual.prioridad;
             const nuevaPrioridadSugerida =
               datos.prioridadSugerida !== undefined
                 ? datos.prioridadSugerida
@@ -497,10 +584,6 @@ export function useIncidentesKanban(options?: UseIncidentesKanbanOptions | strin
                 ? datos.justificacionPrioridad
                 : incActual.justificacionPrioridad;
             const nuevoTipo = datos.tipoAfectacion || incActual.tipoAfectacion;
-            const huboCambioPrioridad = Boolean(
-              (datos.prioridad && datos.prioridad !== incActual.prioridad) ||
-              (nuevaPrioridadSugerida && nuevaPrioridad !== nuevaPrioridadSugerida)
-            );
             const huboCambioTipologia = fueTipologiaModificada(
               incActual.tipoAfectacion,
               datos.tipoAfectacion
@@ -509,21 +592,45 @@ export function useIncidentesKanban(options?: UseIncidentesKanbanOptions | strin
               huboCambioTipologia ||
               incActual.reclasificadoEnTerreno
             );
+            const esRetornoVerificandoDesdeAtencion =
+              est === 'EN_ATENCION' && datos.nuevoEstado === 'VERIFICANDO';
+            const esRetornoAReportado =
+              est !== 'REPORTADO' && datos.nuevoEstado === 'REPORTADO';
+            const esTransicionAVerificando =
+              datos.nuevoEstado === 'VERIFICANDO' && est === 'REPORTADO';
+            const yaContabaMision = Boolean(
+              incActual.tieneMisionDespachada || (incActual.totalMisiones || 0) > 0
+            );
 
             const totalReportesPrevios = Number(incActual.totalReportesTerreno ?? 0);
             const nuevoTotalReportes = datos.reporteTerreno
-              ? Math.max(
-                  Number(datos.reporteTerreno.versionReporte || 1),
-                  totalReportesPrevios + 1
-                )
+              ? yaContado
+                ? Math.max(
+                    Number(datos.reporteTerreno.versionReporte || 1),
+                    totalReportesPrevios
+                  )
+                : Math.max(
+                    Number(datos.reporteTerreno.versionReporte || 1),
+                    totalReportesPrevios + 1
+                  )
               : totalReportesPrevios;
 
             const esCierreNoAbordable = datos.nuevoEstado === 'NO_ABORDABLE';
+            const esCierreCuadrilla = esReporteCierreCuadrilla(datos.reporteTerreno);
+            // H68: El cierre de cuadrilla nunca cierra automáticamente el incidente a RESUELTO (espera H86)
+            const estadoDestinoResuelto: EstadoIncidente =
+              esCierreCuadrilla && datos.nuevoEstado === 'RESUELTO'
+                ? (incActual.estado === 'EN_ATENCION' ? 'EN_ATENCION' : incActual.estado)
+                : datos.nuevoEstado;
             const dictamenResuelto =
               datos.dictamen ??
               datos.reporteTerreno?.dictamen ??
               incActual.dictamenTerreno ??
               (esCierreNoAbordable ? 'NO_ABORDABLE' : undefined);
+            const esCierreVerificacion =
+              esCierreNoAbordable ||
+              dictamenResuelto === 'REQUIERE_CUADRILLA' ||
+              datos.reporteTerreno?.tipoReporte === 'VERIFICACION_CIERRE';
             const motivoNoAbordableResuelto =
               datos.motivoNoAbordable !== undefined
                 ? datos.motivoNoAbordable
@@ -531,11 +638,35 @@ export function useIncidentesKanban(options?: UseIncidentesKanbanOptions | strin
                   ? datos.reporteTerreno.motivoNoAbordable
                   : incActual.motivoNoAbordable;
             const fechaCierreResuelta =
-              datos.fechaCierre !== undefined ? datos.fechaCierre : incActual.fechaCierre;
+              esCierreCuadrilla
+                ? incActual.fechaCierre
+                : datos.fechaCierre !== undefined
+                  ? datos.fechaCierre
+                  : incActual.fechaCierre;
+
+            const nuevoVerificado =
+              datos.verificado !== undefined
+                ? datos.verificado
+                : esCierreNoAbordable
+                  ? true
+                  : esSintetico
+                    ? Boolean(incActual.verificado)
+                    : Boolean(
+                        incActual.verificado ||
+                          esRetornoVerificandoDesdeAtencion ||
+                          datos.reporteTerreno ||
+                          huboCambioTipologia ||
+                          datos.justificacion
+                      );
+
+            const nuevaJustificacionReclasificacion =
+              !esSintetico && !datos.reporteTerreno && (huboCambioTipologia || datos.justificacion)
+                ? datos.justificacion || incActual.justificacionReclasificacion
+                : incActual.justificacionReclasificacion;
 
             incidenteEncontrado = {
               ...incActual,
-              estado: datos.nuevoEstado,
+              estado: estadoDestinoResuelto,
               prioridad: nuevaPrioridad,
               prioridadSugerida: nuevaPrioridadSugerida,
               justificacionPrioridad: nuevaJustificacionPrioridad,
@@ -543,31 +674,44 @@ export function useIncidentesKanban(options?: UseIncidentesKanbanOptions | strin
               requiereAsistenciaSocial:
                 datos.requiereAsistenciaSocial !== undefined
                   ? datos.requiereAsistenciaSocial
-                  : incActual.requiereAsistenciaSocial,
+                  : datos.reporteTerreno?.requiereAsistenciaSocial !== undefined
+                    ? datos.reporteTerreno.requiereAsistenciaSocial
+                    : incActual.requiereAsistenciaSocial,
               tipoAfectacion: nuevoTipo,
               tipoIncidenteId: datos.tipoIncidenteId || incActual.tipoIncidenteId,
-              verificado:
-                datos.verificado !== undefined
-                  ? datos.verificado
-                  : payload.esSintetico
-                    ? Boolean(incActual.verificado)
-                    : true,
+              verificado: nuevoVerificado,
+              faenasCuadrillaCompletadas: esCierreCuadrilla
+                ? true
+                : incActual.faenasCuadrillaCompletadas,
+              estadoTerrenoFinal: esCierreCuadrilla
+                ? datos.reporteTerreno?.estadoTerreno ?? incActual.estadoTerrenoFinal
+                : incActual.estadoTerrenoFinal,
+              horasHombreRegistradas: esCierreCuadrilla
+                ? datos.reporteTerreno?.horasHombre ?? incActual.horasHombreRegistradas
+                : incActual.horasHombreRegistradas,
               dictamenTerreno: dictamenResuelto,
               motivoNoAbordable: motivoNoAbordableResuelto,
               fechaCierre: fechaCierreResuelta,
-              tieneMisionEnCurso: esCierreNoAbordable ? false : incActual.tieneMisionEnCurso,
-              tieneMisionDespachada: esCierreNoAbordable ? false : incActual.tieneMisionDespachada,
               reclasificadoEnTerreno: reclasificado,
-              justificacionReclasificacion:
-                datos.justificacion || incActual.justificacionReclasificacion,
-              cambioPrioridadMotivo: huboCambioPrioridad
-                ? nuevaJustificacionPrioridad ||
-                  datos.justificacion ||
-                  'Ajustada tras verificación presencial en terreno'
-                : incActual.cambioPrioridadMotivo,
+              justificacionReclasificacion: nuevaJustificacionReclasificacion,
+              tieneMisionDespachada:
+                esCierreVerificacion ||
+                esTransicionAVerificando ||
+                esRetornoVerificandoDesdeAtencion ||
+                esRetornoAReportado
+                  ? false
+                  : incActual.tieneMisionDespachada,
+              tieneMisionEnCurso:
+                esCierreVerificacion || esCierreCuadrilla
+                  ? false
+                  : esTransicionAVerificando
+                    ? true
+                    : esRetornoVerificandoDesdeAtencion || esRetornoAReportado
+                      ? false
+                      : incActual.tieneMisionEnCurso,
               totalMisiones:
-                datos.nuevoEstado === 'VERIFICANDO' && est === 'REPORTADO'
-                  ? Math.max(1, (incActual.totalMisiones || 0) + 1)
+                esTransicionAVerificando && !yaContabaMision
+                  ? 1
                   : incActual.totalMisiones,
               actualizadoEn: datos.actualizadoEn || new Date().toISOString(),
             };
@@ -579,8 +723,10 @@ export function useIncidentesKanban(options?: UseIncidentesKanbanOptions | strin
           return prev;
         }
 
+        const estadoFinalColumna = incidenteEncontrado.estado;
+
         // Si el estado no cambió de columna, solo actualizarlo in situ y mantener orden de verificación
-        if (columnaOrigen === datos.nuevoEstado) {
+        if (columnaOrigen === estadoFinalColumna) {
           return {
             ...prev,
             [columnaOrigen]: ordenarIncidentesColumna(
@@ -596,23 +742,48 @@ export function useIncidentesKanban(options?: UseIncidentesKanbanOptions | strin
         return {
           ...prev,
           [columnaOrigen!]: prev[columnaOrigen!].filter((i) => i.id !== datos.id),
-          [datos.nuevoEstado]: ordenarIncidentesColumna([incidenteEncontrado, ...prev[datos.nuevoEstado]], datos.nuevoEstado),
+          [estadoFinalColumna]: ordenarIncidentesColumna([incidenteEncontrado, ...prev[estadoFinalColumna]], estadoFinalColumna),
         };
       });
 
+      // Mantener columnasRef sincronizado ante ráfagas de eventos en el mismo lote React 19
+      if (columnaOrigenDetectada && columnaOrigenDetectada !== datos.nuevoEstado && incPrevioDetectado) {
+        columnasRef.current = {
+          ...columnasRef.current,
+          [columnaOrigenDetectada]: columnasRef.current[columnaOrigenDetectada].filter(
+            (i) => i.id !== datos.id
+          ),
+          [datos.nuevoEstado]: [
+            { ...incPrevioDetectado, estado: datos.nuevoEstado },
+            ...columnasRef.current[datos.nuevoEstado],
+          ],
+        };
+      }
+
       // Actualizar dinámicamente paginacionColumna si cambió de columna
-      if (columnaOrigenDetectada && columnaOrigenDetectada !== datos.nuevoEstado) {
+      const estadoObjetivo =
+        esReporteCierreCuadrilla(datos.reporteTerreno) && datos.nuevoEstado === 'RESUELTO'
+          ? 'EN_ATENCION'
+          : datos.nuevoEstado;
+      if (columnaOrigenDetectada && columnaOrigenDetectada !== estadoObjetivo) {
         setPaginacionColumna((prev) => {
           const metaOrigen = prev[columnaOrigenDetectada!];
-          const metaDestino = prev[datos.nuevoEstado];
+          const metaDestino = prev[estadoObjetivo];
           return {
             ...prev,
             [columnaOrigenDetectada!]: metaOrigen
               ? { ...metaOrigen, total: Math.max(0, metaOrigen.total - 1) }
               : null,
-            [datos.nuevoEstado]: metaDestino
+            [estadoObjetivo]: metaDestino
               ? { ...metaDestino, total: metaDestino.total + 1 }
-              : null,
+              : {
+                  total: 1,
+                  pagina: 1,
+                  limite: 20,
+                  totalPaginas: 1,
+                  tieneSiguiente: false,
+                  tieneAnterior: false,
+                },
           };
         });
       }
@@ -640,7 +811,10 @@ export function useIncidentesKanban(options?: UseIncidentesKanbanOptions | strin
   // Función para mover un incidente de columna de forma inmediata e imperativa
   const moverIncidenteAEstado = useCallback(
     (incidenteId: string, nuevoEstado: EstadoIncidente, prioridad?: PrioridadIncidente) => {
-      let columnaOrigenDetectada: EstadoIncidente | null = null;
+      const columnaOrigenDetectada: EstadoIncidente | null =
+        ESTADOS_KANBAN.find((est) =>
+          columnasRef.current[est].some((i) => i.id === incidenteId)
+        ) ?? null;
 
       setColumnas((prev) => {
         let incidenteEncontrado: IncidenteResumen | null = null;
@@ -650,7 +824,6 @@ export function useIncidentesKanban(options?: UseIncidentesKanbanOptions | strin
           const idx = prev[est].findIndex((i) => i.id === incidenteId);
           if (idx !== -1) {
             columnaOrigen = est;
-            columnaOrigenDetectada = est;
             incidenteEncontrado = {
               ...prev[est][idx],
               estado: nuevoEstado,
@@ -685,31 +858,49 @@ export function useIncidentesKanban(options?: UseIncidentesKanbanOptions | strin
         };
       });
 
+      // Sincronizar columnasRef inmediatamente para evitar doble conteo ante eventos consecutivos
+      if (columnaOrigenDetectada && columnaOrigenDetectada !== nuevoEstado) {
+        const incRef = columnasRef.current[columnaOrigenDetectada].find(
+          (i) => i.id === incidenteId
+        );
+        if (incRef) {
+          columnasRef.current = {
+            ...columnasRef.current,
+            [columnaOrigenDetectada]: columnasRef.current[columnaOrigenDetectada].filter(
+              (i) => i.id !== incidenteId
+            ),
+            [nuevoEstado]: [
+              { ...incRef, estado: nuevoEstado, prioridad: prioridad || incRef.prioridad },
+              ...columnasRef.current[nuevoEstado],
+            ],
+          };
+        }
+      }
+
       // Actualizar contadores locales de paginación dinámicamente según origen y destino
-      setPaginacionColumna((prev) => {
-        const origen = columnaOrigenDetectada || ('REPORTADO' as EstadoIncidente);
-        if (origen === nuevoEstado) return prev;
+      if (columnaOrigenDetectada && columnaOrigenDetectada !== nuevoEstado) {
+        setPaginacionColumna((prev) => {
+          const metaOrigen = prev[columnaOrigenDetectada];
+          const metaDestino = prev[nuevoEstado];
 
-        const metaOrigen = prev[origen];
-        const metaDestino = prev[nuevoEstado];
-
-        return {
-          ...prev,
-          [origen]: metaOrigen
-            ? { ...metaOrigen, total: Math.max(0, metaOrigen.total - 1) }
-            : null,
-          [nuevoEstado]: metaDestino
-            ? { ...metaDestino, total: metaDestino.total + 1 }
-            : {
-                total: 1,
-                pagina: 1,
-                limite: 20,
-                totalPaginas: 1,
-                tieneSiguiente: false,
-                tieneAnterior: false,
-              },
-        };
-      });
+          return {
+            ...prev,
+            [columnaOrigenDetectada]: metaOrigen
+              ? { ...metaOrigen, total: Math.max(0, metaOrigen.total - 1) }
+              : null,
+            [nuevoEstado]: metaDestino
+              ? { ...metaDestino, total: metaDestino.total + 1 }
+              : {
+                  total: 1,
+                  pagina: 1,
+                  limite: 20,
+                  totalPaginas: 1,
+                  tieneSiguiente: false,
+                  tieneAnterior: false,
+                },
+          };
+        });
+      }
     },
     []
   );
@@ -717,43 +908,55 @@ export function useIncidentesKanban(options?: UseIncidentesKanbanOptions | strin
   const handleMisionRechazada = useCallback(
     (payload: MisionRechazadaPayload) => {
       if (payload.incidenteId) {
-        let columnaOrigenDetectada: EstadoIncidente | null = null;
-        let columnaDestinoDetectada: EstadoIncidente = 'REPORTADO';
+        const columnaOrigenDetectada =
+          ESTADOS_KANBAN.find((est) =>
+            columnasRef.current[est].some((i) => i.id === payload.incidenteId)
+          ) ?? null;
+
+        const incidentePrevio = columnaOrigenDetectada
+          ? columnasRef.current[columnaOrigenDetectada].find((i) => i.id === payload.incidenteId)
+          : undefined;
+
+        const esRechazoCuadrilla =
+          payload.tipoMision === 'ATENCION_CUADRILLA' ||
+          Boolean(payload.cuadrillaId || payload.cuadrillaNombre);
+
+        // Regla de Negocio H41: Si fue rechazado por cuadrilla y el incidente ya estaba verificado,
+        // retorna a VERIFICANDO; si no tenía verificación previa (o fue rechazo de patrulla), a REPORTADO.
+        const columnaDestinoDetectada: EstadoIncidente =
+          esRechazoCuadrilla && incidentePrevio?.verificado ? 'VERIFICANDO' : 'REPORTADO';
 
         setColumnas((prev) => {
           let incidenteEncontrado: IncidenteResumen | null = null;
           let columnaOrigen: EstadoIncidente | null = null;
+          let destinoFinal: EstadoIncidente | null = null;
 
           for (const est of ESTADOS_KANBAN) {
             const idx = prev[est].findIndex((i) => i.id === payload.incidenteId);
             if (idx !== -1) {
               const actual = prev[est][idx];
-              const esRechazoCuadrilla =
-                payload.tipoMision === 'ATENCION_CUADRILLA' ||
-                Boolean(payload.cuadrillaId || payload.cuadrillaNombre);
-
               const estadoDestino: EstadoIncidente =
                 esRechazoCuadrilla && actual.verificado ? 'VERIFICANDO' : 'REPORTADO';
 
-              columnaDestinoDetectada = estadoDestino;
               incidenteEncontrado = {
                 ...actual,
                 estado: estadoDestino,
                 tieneMisionDespachada: false,
+                tieneMisionEnCurso: false,
                 actualizadoEn: payload.rechazadoEn || new Date().toISOString(),
               };
               columnaOrigen = est;
-              columnaOrigenDetectada = est;
+              destinoFinal = estadoDestino;
               break;
             }
           }
 
-          if (!incidenteEncontrado || !columnaOrigen) return prev;
+          if (!incidenteEncontrado || !columnaOrigen || !destinoFinal) return prev;
 
-          if (columnaOrigen === columnaDestinoDetectada) {
+          if (columnaOrigen === destinoFinal) {
             return {
               ...prev,
-              [columnaDestinoDetectada]: prev[columnaDestinoDetectada].map((i) =>
+              [destinoFinal]: prev[destinoFinal].map((i) =>
                 i.id === payload.incidenteId ? incidenteEncontrado! : i
               ),
             };
@@ -762,34 +965,62 @@ export function useIncidentesKanban(options?: UseIncidentesKanbanOptions | strin
           return {
             ...prev,
             [columnaOrigen]: prev[columnaOrigen].filter((i) => i.id !== payload.incidenteId),
-            [columnaDestinoDetectada]: ordenarIncidentesColumna(
-              [incidenteEncontrado, ...prev[columnaDestinoDetectada]],
-              columnaDestinoDetectada
+            [destinoFinal]: ordenarIncidentesColumna(
+              [incidenteEncontrado, ...prev[destinoFinal]],
+              destinoFinal
             ),
           };
         });
 
-        setPaginacionColumna((prev) => {
-          if (!columnaOrigenDetectada || columnaOrigenDetectada === columnaDestinoDetectada) {
-            return prev;
-          }
+        // Sincronizar columnasRef antes de que llegue el evento incidente:actualizado complementario de sgrai-api
+        if (
+          columnaOrigenDetectada &&
+          columnaOrigenDetectada !== columnaDestinoDetectada &&
+          incidentePrevio
+        ) {
+          columnasRef.current = {
+            ...columnasRef.current,
+            [columnaOrigenDetectada]: columnasRef.current[columnaOrigenDetectada].filter(
+              (i) => i.id !== payload.incidenteId
+            ),
+            [columnaDestinoDetectada]: [
+              {
+                ...incidentePrevio,
+                estado: columnaDestinoDetectada,
+                tieneMisionDespachada: false,
+                tieneMisionEnCurso: false,
+              },
+              ...columnasRef.current[columnaDestinoDetectada],
+            ],
+          };
+        }
 
-          return {
+        if (!columnaOrigenDetectada) {
+          void ejecutarConsultaRef.current(false);
+        } else if (columnaOrigenDetectada !== columnaDestinoDetectada) {
+          setPaginacionColumna((prev) => ({
             ...prev,
             [columnaDestinoDetectada]: prev[columnaDestinoDetectada]
               ? {
                   ...prev[columnaDestinoDetectada]!,
                   total: prev[columnaDestinoDetectada]!.total + 1,
                 }
-              : null,
+              : {
+                  total: 1,
+                  pagina: 1,
+                  limite: 20,
+                  totalPaginas: 1,
+                  tieneSiguiente: false,
+                  tieneAnterior: false,
+                },
             [columnaOrigenDetectada]: prev[columnaOrigenDetectada]
               ? {
                   ...prev[columnaOrigenDetectada]!,
                   total: Math.max(0, prev[columnaOrigenDetectada]!.total - 1),
                 }
               : null,
-          };
-        });
+          }));
+        }
       }
 
       onMisionRechazadaRef.current?.(payload);
@@ -802,37 +1033,6 @@ export function useIncidentesKanban(options?: UseIncidentesKanbanOptions | strin
       onCuadrillaActualizadaRef.current?.(payload);
     },
     []
-  );
-
-  const marcarIncidenteMisionDespachada = useCallback(
-    (incidenteId: string, despachada: boolean = true) => {
-      setColumnas((prev) => ({
-        ...prev,
-        REPORTADO: prev.REPORTADO.map((inc) =>
-          inc.id === incidenteId ? { ...inc, tieneMisionDespachada: despachada } : inc
-        ),
-      }));
-    },
-    []
-  );
-
-  const handleTrazabilidadActualizada = useCallback(
-    (payload: NotificacionTrazabilidadPayload) => {
-      if (!payload?.misionId || getIncidentePorMision(payload.misionId)) {
-        return;
-      }
-      void obtenerDetalleMision(payload.misionId, userId)
-        .then((res) => {
-          const incId = res.exito ? res.datos?.incidente?.id : undefined;
-          if (incId) {
-            vincularMisionIncidente(payload.misionId, incId);
-          }
-        })
-        .catch(() => {
-          // Ignorar fallo auxiliar de resolución de vínculo misión-incidente
-        });
-    },
-    [userId]
   );
 
   const notificarToastAceptacionCuadrilla = useCallback(
@@ -871,6 +1071,135 @@ export function useIncidentesKanban(options?: UseIncidentesKanbanOptions | strin
       ),
     }));
   }, []);
+
+  const handleMisionActualizada = useCallback(
+    (payload: MisionActualizadaPayload) => {
+      if (payload.incidenteId) {
+        vincularMisionIncidente(payload.misionId, payload.incidenteId);
+      }
+
+      if (
+        payload.estado?.toUpperCase() === 'COMPLETADA' &&
+        payload.tipoMision === 'ATENCION_CUADRILLA' &&
+        payload.incidenteId
+      ) {
+        const repIdClave = payload.reporteTerreno?.id
+          ? `${payload.incidenteId}:${payload.reporteTerreno.id}`
+          : null;
+        const yaContado = repIdClave
+          ? reportesContadosRef.current.has(repIdClave)
+          : false;
+        if (repIdClave) {
+          reportesContadosRef.current.add(repIdClave);
+        }
+
+        setColumnas((prev) => {
+          const idx = prev.EN_ATENCION.findIndex(
+            (i) => i.id === payload.incidenteId
+          );
+          if (idx === -1) return prev;
+          const actual = prev.EN_ATENCION[idx];
+          const prevReportes = Number(actual.totalReportesTerreno ?? 0);
+          const actualizado: IncidenteResumen = {
+            ...actual,
+            faenasCuadrillaCompletadas: true,
+            tieneMisionEnCurso: false,
+            estadoTerrenoFinal:
+              payload.reporteTerreno?.estadoTerreno ?? actual.estadoTerrenoFinal,
+            horasHombreRegistradas:
+              typeof payload.reporteTerreno?.horasHombre === 'number'
+                ? payload.reporteTerreno.horasHombre
+                : actual.horasHombreRegistradas,
+            totalReportesTerreno: yaContado
+              ? Math.max(1, prevReportes)
+              : actual.faenasCuadrillaCompletadas
+                ? prevReportes
+                : Math.max(1, prevReportes + 1),
+            actualizadoEn: payload.fechaCierre || new Date().toISOString(),
+          };
+          const nuevaLista = prev.EN_ATENCION.map((item, i) =>
+            i === idx ? actualizado : item
+          );
+          return {
+            ...prev,
+            EN_ATENCION: ordenarIncidentesColumna(nuevaLista, 'EN_ATENCION'),
+          };
+        });
+        onMisionActualizadaRef.current?.(payload);
+        return;
+      }
+
+      const esMisionCuadrilla =
+        Boolean(payload.cuadrillaId) || payload.tipoMision === 'ATENCION_CUADRILLA';
+      const hitoNombre =
+        typeof payload.hito === 'string' ? payload.hito : payload.hito?.hito;
+      const hitoConfig = hitoNombre ? obtenerConfigHito(hitoNombre) : null;
+
+      if (hitoConfig?.esLlegadaTerreno && esMisionCuadrilla) {
+        const incId = payload.incidenteId || getIncidentePorMision(payload.misionId);
+        if (incId) {
+          marcarCuadrillaEnTerreno(incId);
+        }
+        onMisionActualizadaRef.current?.(payload);
+        return;
+      }
+
+      const esAceptacion =
+        Boolean(hitoConfig?.esAceptacion) ||
+        (!hitoConfig && payload.estado === 'EN_CURSO' && esMisionCuadrilla);
+
+      if (esAceptacion) {
+        if (payload.incidenteId && esMisionCuadrilla) {
+          moverIncidenteAEstado(payload.incidenteId, 'EN_ATENCION');
+        }
+        if (esMisionCuadrilla) {
+          notificarToastAceptacionCuadrilla(payload.misionId, payload.codigo);
+        }
+        onMisionAceptadaRef.current?.(payload);
+      }
+
+      onMisionActualizadaRef.current?.(payload);
+    },
+    [marcarCuadrillaEnTerreno, moverIncidenteAEstado, notificarToastAceptacionCuadrilla]
+  );
+
+  const handleRecursoActualizado = useCallback(
+    (payload: RecursoActualizadoPayload) => {
+      onRecursoActualizadoRef.current?.(payload);
+    },
+    []
+  );
+
+  const marcarIncidenteMisionDespachada = useCallback(
+    (incidenteId: string, despachada: boolean = true) => {
+      setColumnas((prev) => ({
+        ...prev,
+        REPORTADO: prev.REPORTADO.map((inc) =>
+          inc.id === incidenteId ? { ...inc, tieneMisionDespachada: despachada } : inc
+        ),
+      }));
+    },
+    []
+  );
+
+  const handleTrazabilidadActualizada = useCallback(
+    (payload: NotificacionTrazabilidadPayload) => {
+      if (!payload?.misionId || getIncidentePorMision(payload.misionId)) {
+        return;
+      }
+      void obtenerDetalleMision(payload.misionId, userId)
+        .then((res) => {
+          const incId = res.exito ? res.datos?.incidente?.id : undefined;
+          if (incId) {
+            vincularMisionIncidente(payload.misionId, incId);
+          }
+        })
+        .catch(() => {
+          // Ignorar fallo auxiliar de resolución de vínculo misión-incidente
+        });
+    },
+    [userId]
+  );
 
   const handleMisionHitoRegistrado = useCallback(
     (payload: MisionHitoRegistradoPayload) => {
@@ -912,51 +1241,16 @@ export function useIncidentesKanban(options?: UseIncidentesKanbanOptions | strin
     [marcarCuadrillaEnTerreno, notificarToastAceptacionCuadrilla, toast, userId]
   );
 
-  const handleMisionActualizada = useCallback(
-    (payload: MisionActualizadaPayload) => {
-      if (payload.incidenteId) {
-        vincularMisionIncidente(payload.misionId, payload.incidenteId);
-      }
-
-      const esMisionCuadrilla =
-        Boolean(payload.cuadrillaId) || payload.tipoMision === 'ATENCION_CUADRILLA';
-      const hitoConfig = payload.hito?.hito ? obtenerConfigHito(payload.hito.hito) : null;
-
-      if (hitoConfig?.esLlegadaTerreno && esMisionCuadrilla) {
-        const incId = payload.incidenteId || getIncidentePorMision(payload.misionId);
-        if (incId) {
-          marcarCuadrillaEnTerreno(incId);
-        }
-        return;
-      }
-
-      const esAceptacion =
-        Boolean(hitoConfig?.esAceptacion) ||
-        (!hitoConfig && payload.estado === 'EN_CURSO' && esMisionCuadrilla);
-
-      if (!esAceptacion) return;
-
-      if (payload.incidenteId && esMisionCuadrilla) {
-        moverIncidenteAEstado(payload.incidenteId, 'EN_ATENCION');
-      }
-
-      if (esMisionCuadrilla) {
-        notificarToastAceptacionCuadrilla(payload.misionId, payload.codigo);
-      }
-
-      onMisionAceptadaRef.current?.(payload);
-    },
-    [marcarCuadrillaEnTerreno, moverIncidenteAEstado, notificarToastAceptacionCuadrilla]
-  );
-
   const { conectado, ultimoEvento } = useEncargadoKanbanSocket({
     onIncidenteCreado: handleIncidenteCreado,
     onIncidenteActualizado: handleIncidenteActualizado,
     onMisionRechazada: handleMisionRechazada,
-    onCuadrillaActualizada: handleCuadrillaActualizada,
-    onNotificacionTrazabilidadActualizada: handleTrazabilidadActualizada,
-    onMisionHitoRegistrado: handleMisionHitoRegistrado,
     onMisionActualizada: handleMisionActualizada,
+    onMisionHitoRegistrado: handleMisionHitoRegistrado,
+    onCuadrillaActualizada: handleCuadrillaActualizada,
+    onRecursoActualizado: handleRecursoActualizado,
+    onNotificacionTrazabilidadActualizada: handleTrazabilidadActualizada,
+    onEventoAtpVinculado: optionsObj.onEventoAtpVinculado,
     enabled: !esForbidden,
   });
 
@@ -970,7 +1264,7 @@ export function useIncidentesKanban(options?: UseIncidentesKanbanOptions | strin
     setUserId,
     columnas,
     paginacionColumna,
-    cargando,
+    cargando: enabled ? cargando : false,
     cargandoColumna,
     error,
     esForbidden,

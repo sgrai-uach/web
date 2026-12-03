@@ -23,6 +23,7 @@ interface AsistenciaSocialTablaProps {
   onCambiarPagina: (nuevaPagina: number) => void;
   onCambiarLimite?: (nuevoLimite: number) => void;
   cargando?: boolean;
+  onEventoActualizado?: () => void;
 }
 
 function getPrioridadBadgeStyle(prioridad: PrioridadEventoSocial) {
@@ -102,6 +103,7 @@ export default function AsistenciaSocialTabla({
   onCambiarPagina,
   onCambiarLimite,
   cargando = false,
+  onEventoActualizado,
 }: AsistenciaSocialTablaProps) {
   const [eventoSeleccionado, setEventoSeleccionado] = useState<EventoAsistenciaSocialItem | null>(null);
 
@@ -354,6 +356,8 @@ export default function AsistenciaSocialTabla({
         datos={
           eventoSeleccionado
             ? {
+                id: eventoSeleccionado.id,
+                eventoAtpId: eventoSeleccionado.eventoAtpId,
                 codigo: eventoSeleccionado.codigo,
                 descripcion: eventoSeleccionado.descripcion,
                 tipoAfectacion: eventoSeleccionado.tipoAfectacion,
@@ -374,6 +378,12 @@ export default function AsistenciaSocialTabla({
               }
             : null
         }
+        onEventoAtpCambiado={(nuevoEventoAtpId) => {
+          setEventoSeleccionado((prev) =>
+            prev ? { ...prev, eventoAtpId: nuevoEventoAtpId } : prev
+          );
+          onEventoActualizado?.();
+        }}
       />
     </div>
   );

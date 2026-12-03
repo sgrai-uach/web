@@ -357,12 +357,13 @@ async function aplicarActualizacionFallback(
   const delegacionNombre =
     delegacionItem?.nombre ||
     catalogosService.resolverDelegacionNombre(payload.delegacionId) ||
-    item.delegacion.nombre;
+    item.delegacion?.nombre ||
+    'Sin delegación';
 
   const delegacionObj: DelegacionResumen = {
     id: delegacionItem?.id || payload.delegacionId,
     nombre: delegacionNombre,
-    codigo: delegacionItem?.codigo || item.delegacion.codigo,
+    codigo: delegacionItem?.codigo || item.delegacion?.codigo,
   };
 
   let delegadoObj = CANDIDATOS_DELEGADOS_FALLBACK.find((c) => c.id === payload.usuarioDelegadoId);
@@ -914,13 +915,13 @@ export const cuadrillasService = {
       resultado = resultado.filter(
         (c) =>
           c.nombre.toLowerCase().includes(qLower) ||
-          c.delegado.nombre.toLowerCase().includes(qLower) ||
-          (c.delegado.rut && c.delegado.rut.toLowerCase().includes(qLower))
+          (c.delegado?.nombre && c.delegado.nombre.toLowerCase().includes(qLower)) ||
+          (c.delegado?.rut && c.delegado.rut.toLowerCase().includes(qLower))
       );
     }
 
     if (delegacionId) {
-      resultado = resultado.filter((c) => c.delegacion.id === delegacionId);
+      resultado = resultado.filter((c) => c.delegacion?.id === delegacionId);
     }
 
     if (estado) {
@@ -1316,7 +1317,7 @@ export const cuadrillasService = {
 
       // 3. Conflicto por misiones activas (409 Conflict)
       if (response && response.status === 409) {
-        const errObj = error as { message?: string } | null;
+        const errObj = error as unknown as { message?: string } | null;
         const msg =
           errObj?.message ||
           'No es posible desactivar la cuadrilla porque posee misiones activas en curso (PLANIFICADA, DESPACHADA o EN_CURSO).';
@@ -1343,7 +1344,7 @@ export const cuadrillasService = {
         );
       }
 
-      const errObj = error as { message?: string } | null;
+      const errObj = error as unknown as { message?: string } | null;
       const mensaje =
         errObj?.message || 'Error al intentar desactivar la cuadrilla operativa. Intente nuevamente.';
       throw new CuadrillaServiceError(mensaje, response ? response.status : 500);

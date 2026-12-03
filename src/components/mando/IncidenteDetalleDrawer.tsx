@@ -13,6 +13,7 @@ import { IncidenteUbicacionSection } from './drawer/IncidenteUbicacionSection';
 import { IncidenteInformanteSection } from './drawer/IncidenteInformanteSection';
 import { IncidenteMisionesSection } from './drawer/IncidenteMisionesSection';
 import { IncidenteRecursosSection } from './drawer/IncidenteRecursosSection';
+import { VinculoEventoAtpPanel } from '@/components/eventos-atp/VinculoEventoAtpPanel';
 import { IncidenteEvidenciasSection } from './drawer/IncidenteEvidenciasSection';
 import { MisionDetalleModal } from './mision/MisionDetalleModal';
 import { ModalAsignarCuadrilla } from './ModalAsignarCuadrilla';
@@ -21,12 +22,18 @@ import { useOptionalAuth } from '@/context/AuthContext';
 import { useOptionalToast } from '@/components/ui/Toast';
 import { usePuedeAsignarMision } from '@/hooks/usePuedeAsignarMision';
 import {
+  esReporteCierreCuadrilla,
   esReporteVerificacionCierre,
   formatearEstado,
+  formatearEstadoTerreno,
+  formatearHorasHombre,
   fueTipologiaModificada,
 } from '@/lib/utils/estadoUtils';
+import { obtenerVarianteChipEstadoTerreno } from '@/lib/utils/chipVariants';
+import Chip from '@/components/ui/Chip';
 import Button from '@/components/ui/Button';
 import { getSocket } from '@/lib/socket/client';
+import { suscribirSalasSocket } from '@/lib/socket/roomManager';
 import {
   getTrazabilidadEstado,
   setTrazabilidadEstado,
@@ -68,6 +75,7 @@ export interface IncidenteDetalleDrawerProps {
   onSelectCuadrilla?: (cuadrillaId: string) => void;
   onIncidenteActualizado?: (incidenteId?: string, nuevoEstado?: EstadoIncidente) => void;
   onUbicarEnMapa?: (latitud: number, longitud: number, etiqueta?: string) => void;
+  onEventoAtpCambiado?: () => void;
 }
 
 export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
@@ -78,6 +86,7 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
   onSelectCuadrilla,
   onIncidenteActualizado,
   onUbicarEnMapa,
+  onEventoAtpCambiado,
 }) => {
   const toast = useOptionalToast();
   const auth = useOptionalAuth();
@@ -92,48 +101,92 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
   const [modalAsignarPatrullaAbierto, setModalAsignarPatrullaAbierto] = useState<boolean>(false);
   const puedeAsignar = usePuedeAsignarMision();
   const detalleRef = useRef<IncidenteDetalle | null>(null);
+  const solicitudDetalleSeqRef = useRef<number>(0);
+  const incidenteIdActualRef = useRef<string | null>(incidenteId);
 
   useEffect(() => {
     detalleRef.current = detalle;
   }, [detalle]);
 
-  // Verificación de permisos RBAC ('misiones:asignar')
-  const tienePermisoAsignar =
-    puedeAsignar ||
-    !auth ||
-    auth.tienePermiso('misiones:asignar') ||
-    auth.usuario?.rolCodigo === 'ENCARGADO' ||
-    auth.usuario?.rolCodigo === 'ADMINISTRADOR';
+  useEffect(() => {
+    incidenteIdActualRef.current = incidenteId;
+    return () => {
+      solicitudDetalleSeqRef.current += 1;
+    };
+  }, [incidenteId]);
 
-  const cargarDetalle = useCallback(() => {
-    if (!incidenteId) return;
-    setCargando(true);
-    setError(null);
+  // Verificación de permisos RBAC ('misiones:asignar'), priorizando AuthContext cuando hay usuario autenticado real
+  const tienePermisoAsignar = auth?.usuario
+    ? auth.tienePermiso('misiones:asignar') ||
+    auth.usuario.rolCodigo === 'ENCARGADO' ||
+    auth.usuario.rolCodigo === 'ADMINISTRADOR' ||
+    auth.usuario.rolCodigo === 'ADMIN'
+    : puedeAsignar;
 
-    obtenerDetalleIncidente(incidenteId, userId)
-      .then((res) => {
-        if (res.exito && res.datos) {
-          const incId = res.datos.id;
-          const misionesHidratadas = res.datos.misiones.map((m) => {
-            vincularMisionIncidente(m.id, incId);
-            if (m.trazabilidadNotificacion) {
-              setTrazabilidadEstado(m.id, m.trazabilidadNotificacion, incId);
-            }
-            const consolidado = getTrazabilidadEstado(m.id) ?? m.trazabilidadNotificacion;
-            return consolidado ? { ...m, trazabilidadNotificacion: consolidado } : m;
-          });
-          setDetalle({ ...res.datos, misiones: misionesHidratadas });
-        } else {
-          setError(res.mensaje || 'Error al obtener el detalle del incidente.');
-        }
-      })
-      .catch(() => {
-        setError('Error de comunicación con el servidor al cargar el incidente.');
-      })
-      .finally(() => {
-        setCargando(false);
-      });
-  }, [incidenteId, userId]);
+  const cargarDetalle = useCallback(
+    (silencioso = false) => {
+      if (!incidenteId) return;
+      const targetId = incidenteId;
+      const seq = ++solicitudDetalleSeqRef.current;
+      const usarSilencioso = silencioso && detalleRef.current?.id === targetId;
+
+      if (!usarSilencioso) {
+        setDetalle(null);
+        setCargando(true);
+        setError(null);
+      }
+
+      obtenerDetalleIncidente(targetId, userId)
+        .then((res) => {
+          if (
+            seq !== solicitudDetalleSeqRef.current ||
+            incidenteIdActualRef.current !== targetId
+          ) {
+            return;
+          }
+          if (res.exito && res.datos) {
+            const incId = res.datos.id;
+            const misionesHidratadas = res.datos.misiones.map((m) => {
+              vincularMisionIncidente(m.id, incId);
+              if (m.trazabilidadNotificacion) {
+                setTrazabilidadEstado(m.id, m.trazabilidadNotificacion, incId);
+              }
+              const consolidado = getTrazabilidadEstado(m.id) ?? m.trazabilidadNotificacion;
+              return consolidado ? { ...m, trazabilidadNotificacion: consolidado } : m;
+            });
+            setDetalle({ ...res.datos, misiones: misionesHidratadas });
+            setError(null);
+          } else if (!usarSilencioso) {
+            setDetalle(null);
+            setError(res.mensaje || 'Error al obtener el detalle del incidente.');
+          }
+        })
+        .catch(() => {
+          if (
+            seq !== solicitudDetalleSeqRef.current ||
+            incidenteIdActualRef.current !== targetId
+          ) {
+            return;
+          }
+          if (!usarSilencioso) {
+            setDetalle(null);
+            setError('Error de comunicación con el servidor al cargar el incidente.');
+          }
+        })
+        .finally(() => {
+          if (
+            seq !== solicitudDetalleSeqRef.current ||
+            incidenteIdActualRef.current !== targetId
+          ) {
+            return;
+          }
+          if (!usarSilencioso) {
+            setCargando(false);
+          }
+        });
+    },
+    [incidenteId, userId]
+  );
 
   useEffect(() => {
     let isMounted = true;
@@ -184,6 +237,24 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
     );
   }, [detalle]);
 
+  // Cierre de faenas de cuadrilla con incidente aún en EN_ATENCION (espera H86)
+  const misionCuadrillaCompletada = useMemo(() => {
+    if (!detalle || detalle.estado !== 'EN_ATENCION') return null;
+    const tieneActiva = detalle.misiones.some(
+      (m) =>
+        (m.tipoMision === 'ATENCION_CUADRILLA' || Boolean(m.cuadrilla)) &&
+        ['PLANIFICADA', 'DESPACHADA', 'EN_CURSO'].includes(m.estado)
+    );
+    if (tieneActiva) return null;
+    return (
+      detalle.misiones.find(
+        (m) =>
+          (m.tipoMision === 'ATENCION_CUADRILLA' || Boolean(m.cuadrilla)) &&
+          m.estado === 'COMPLETADA'
+      ) || null
+    );
+  }, [detalle]);
+
   const tieneCuadrillaActiva = useMemo(() => {
     if (!detalle?.misiones) return false;
     return detalle.misiones.some(
@@ -203,19 +274,48 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
     );
   }, [tienePermisoAsignar, detalle, misionVerificacion, tieneCuadrillaActiva]);
 
+  const ultimoReporteCuadrilla = useMemo(() => {
+    if (!detalle?.reportesEvaluacionTerreno) return null;
+    return (
+      detalle.reportesEvaluacionTerreno.find((r) => esReporteCierreCuadrilla(r)) || null
+    );
+  }, [detalle]);
+
+  const mostrarBannerFaenasCompletadas = Boolean(
+    detalle &&
+    detalle.estado === 'EN_ATENCION' &&
+    (misionCuadrillaCompletada || ultimoReporteCuadrilla) &&
+    !detalle.misiones.some(
+      (m) =>
+        (m.tipoMision === 'ATENCION_CUADRILLA' || Boolean(m.cuadrilla)) &&
+        ['PLANIFICADA', 'DESPACHADA', 'EN_CURSO'].includes(m.estado)
+    )
+  );
+
   const handleDespachoExitoso = (resultado: DespacharCuadrillaResponse['data']) => {
     vincularMisionIncidente(resultado.mision.id, resultado.incidente.id);
+    const detallesDespacho: Array<{ label: string; value: string }> = [
+      { label: 'Cuadrilla', value: resultado.cuadrilla.nombre },
+      { label: 'Misión', value: resultado.mision.codigo },
+    ];
     if (resultado.patrullaLiberada) {
-      toast?.showSuccess(
-        `Cuadrilla despachada exitosamente. La patrulla ${resultado.patrullaLiberada.nombre} ha sido liberada y ya se encuentra Disponible para nuevas asignaciones.`,
-        'Despacho Táctico Confirmado'
-      );
-    } else {
-      toast?.showSuccess(
-        `Cuadrilla '${resultado.cuadrilla.nombre}' despachada exitosamente al incidente ${resultado.incidente.codigo}.`,
-        'Despacho Táctico Confirmado'
-      );
+      detallesDespacho.push({
+        label: 'Patrulla liberada',
+        value: `${resultado.patrullaLiberada.nombre} (Disponible)`,
+      });
     }
+    toast?.showSuccess(
+      resultado.patrullaLiberada
+        ? `Cuadrilla "${resultado.cuadrilla.nombre}" despachada al incidente ${resultado.incidente.codigo}. Patrulla ${resultado.patrullaLiberada.nombre} liberada.`
+        : `Cuadrilla "${resultado.cuadrilla.nombre}" despachada exitosamente al incidente ${resultado.incidente.codigo}.`,
+      'Despacho Táctico Confirmado',
+      {
+        icon: 'cuadrilla',
+        codeBadge: resultado.incidente.codigo,
+        dedupKey: `despacho-cuadrilla:${resultado.incidente.id}:${resultado.cuadrilla.id}`,
+        details: detallesDespacho,
+      }
+    );
     cargarDetalle();
     onIncidenteActualizado?.();
   };
@@ -226,17 +326,13 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
 
     const socket = getSocket();
 
-    const asegurarSalasEncargado = () => {
-      socket.emit('join', 'encargado');
-      socket.emit('unirse', 'sala:encargados');
-    };
-
     if (!socket.connected && typeof socket.connect === 'function') {
       socket.connect();
     }
-    if (socket.connected) {
-      asegurarSalasEncargado();
-    }
+    const desuscribirSalas = suscribirSalasSocket(socket, [
+      { sala: 'encargado' },
+      { sala: 'sala:encargados' },
+    ]);
 
     const handleActualizadoSocket = (payload: unknown) => {
       const p = payload as Record<string, unknown> | null | undefined;
@@ -266,48 +362,82 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
                 ? (rawDatos.estado as IncidenteDetalle['estado'])
                 : prev.estado;
           const justificacionPrioridad =
-            typeof rawDatos?.justificacionPrioridad === 'string'
-              ? rawDatos.justificacionPrioridad
-              : prev.justificacionPrioridad;
+            rawDatos?.justificacionPrioridad === null
+              ? null
+              : typeof rawDatos?.justificacionPrioridad === 'string'
+                ? rawDatos.justificacionPrioridad
+                : prev.justificacionPrioridad;
           const prioridadSugerida =
-            typeof rawDatos?.prioridadSugerida === 'string'
-              ? (rawDatos.prioridadSugerida as IncidenteDetalle['prioridadSugerida'])
-              : prev.prioridadSugerida;
+            rawDatos?.prioridadSugerida === null
+              ? null
+              : typeof rawDatos?.prioridadSugerida === 'string'
+                ? (rawDatos.prioridadSugerida as IncidenteDetalle['prioridadSugerida'])
+                : prev.prioridadSugerida;
+          const reporteEntrante =
+            rawDatos?.reporteTerreno && typeof rawDatos.reporteTerreno === 'object'
+              ? (rawDatos.reporteTerreno as ReporteEvaluacionTerreno)
+              : null;
           const justificacion =
-            typeof rawDatos?.justificacion === 'string'
+            !reporteEntrante && typeof rawDatos?.justificacion === 'string'
               ? rawDatos.justificacion
-              : justificacionPrioridad || prev.justificacionReclasificacion;
+              : prev.justificacionReclasificacion;
           const huboCambioPrioridad = Boolean(
             (rawDatos?.prioridad && rawDatos.prioridad !== prev.prioridad) ||
-              (prioridadSugerida && nuevaPrioridad !== prioridadSugerida)
+            (prioridadSugerida && nuevaPrioridad !== prioridadSugerida)
           );
 
           let nuevosReportes = prev.reportesEvaluacionTerreno || [];
+          let nuevoUltimoReporte = prev.ultimoReporte;
           let esCierreVerificacion = nuevoEstado === 'NO_ABORDABLE';
-          let reporteEntranteRef: ReporteEvaluacionTerreno | null = null;
-          if (rawDatos?.reporteTerreno && typeof rawDatos.reporteTerreno === 'object') {
-            const repentrante = rawDatos.reporteTerreno as ReporteEvaluacionTerreno;
-            reporteEntranteRef = repentrante;
-            if (esReporteVerificacionCierre(repentrante)) {
+          let esCierreCuadrilla = false;
+          if (reporteEntrante) {
+            if (esReporteCierreCuadrilla(reporteEntrante)) {
+              esCierreCuadrilla = true;
+            } else if (esReporteVerificacionCierre(reporteEntrante)) {
               esCierreVerificacion = true;
             }
-            const yaExiste = nuevosReportes.some((r) => r.id === repentrante.id);
+            const yaExiste = nuevosReportes.some((r) => r.id === reporteEntrante.id);
             nuevosReportes = yaExiste
-              ? nuevosReportes.map((r) => (r.id === repentrante.id ? repentrante : r))
-              : [repentrante, ...nuevosReportes];
+              ? nuevosReportes.map((r) => (r.id === reporteEntrante.id ? reporteEntrante : r))
+              : [reporteEntrante, ...nuevosReportes];
+            const misionRef = prev.misiones.find((m) => m.id === reporteEntrante.misionId);
+            nuevoUltimoReporte = {
+              origen: 'REPORTE_TERRENO',
+              reporteId: reporteEntrante.id,
+              misionId: reporteEntrante.misionId,
+              misionCodigo: misionRef?.codigo || prev.ultimoReporte?.misionCodigo || '',
+              evaluadorNombre: reporteEntrante.evaluador.nombre,
+              creadoEn: reporteEntrante.creadoEn,
+              resumen:
+                reporteEntrante.accionesRealizadas ||
+                reporteEntrante.observaciones ||
+                reporteEntrante.resumenTecnico,
+              prioridadAsignada: reporteEntrante.prioridadAsignada,
+              versionReporte: reporteEntrante.versionReporte,
+              esRectificacion: reporteEntrante.esRectificacion,
+              tipoReporte: reporteEntrante.tipoReporte,
+              dictamen: reporteEntrante.dictamen,
+              motivoNoAbordable: reporteEntrante.motivoNoAbordable,
+              estadoTerreno: reporteEntrante.estadoTerreno,
+              requiereAsistenciaSocial: reporteEntrante.requiereAsistenciaSocial,
+              personasAfectadas: reporteEntrante.personasAfectadas,
+              personasAfectadasPrevias: reporteEntrante.personasAfectadasPrevias,
+              personasAfectadasModificadas: reporteEntrante.personasAfectadasModificadas,
+            };
           }
 
           const dictamenEntrante =
             typeof rawDatos?.dictamen === 'string'
               ? (rawDatos.dictamen as DictamenAtencionTerreno)
-              : reporteEntranteRef?.dictamen ?? prev.dictamenTerreno;
+              : (reporteEntrante?.dictamen as DictamenAtencionTerreno | undefined) ??
+              prev.dictamenTerreno;
 
           const motivoNoAbordableEntrante =
             typeof rawDatos?.motivoNoAbordable === 'string'
               ? rawDatos.motivoNoAbordable
               : typeof rawDatos?.motivo_no_abordable === 'string'
                 ? rawDatos.motivo_no_abordable
-                : reporteEntranteRef?.motivoNoAbordable ?? prev.motivoNoAbordable;
+                : reporteEntrante?.motivoNoAbordable ?? prev.motivoNoAbordable;
 
           const fechaCierreEntrante =
             typeof rawDatos?.fechaCierre === 'string'
@@ -316,21 +446,50 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
                 ? rawDatos.fecha_cierre
                 : prev.fechaCierre;
 
+          const estadoFinal =
+            esCierreCuadrilla && nuevoEstado === 'RESUELTO'
+              ? prev.estado
+              : nuevoEstado;
+
           return {
             ...prev,
             tipoAfectacion: nuevoTipo,
             misiones: prev.misiones.map((m) => {
+              if (esCierreCuadrilla && m.tipoMision === 'ATENCION_CUADRILLA') {
+                const coincide =
+                  (reporteEntrante?.misionId && m.id === reporteEntrante.misionId) ||
+                  ['PLANIFICADA', 'DESPACHADA', 'EN_CURSO'].includes(m.estado);
+                if (coincide) {
+                  return {
+                    ...m,
+                    estado: 'COMPLETADA',
+                    fechaCierre:
+                      fechaCierreEntrante || m.fechaCierre || new Date().toISOString(),
+                    cuadrilla: m.cuadrilla
+                      ? { ...m.cuadrilla, estado: 'DISPONIBLE' }
+                      : m.cuadrilla,
+                  };
+                }
+              }
               if (m.tipoMision === 'VERIFICACION') {
                 const tituloAct =
                   nuevoTipo && prev.codigo
                     ? `Verificación: ${nuevoTipo} - ${prev.codigo}`
                     : m.titulo;
-                if (esCierreVerificacion) {
+                const esMisionCerradaAhora =
+                  esCierreVerificacion &&
+                  (reporteEntrante?.misionId
+                    ? m.id === reporteEntrante.misionId
+                    : ['PLANIFICADA', 'DESPACHADA', 'EN_CURSO'].includes(m.estado));
+                if (esMisionCerradaAhora) {
                   return {
                     ...m,
                     titulo: tituloAct,
                     estado: 'COMPLETADA',
                     fechaCierre: fechaCierreEntrante || m.fechaCierre || new Date().toISOString(),
+                    patrulla: m.patrulla
+                      ? { ...m.patrulla, estado: 'DISPONIBLE' }
+                      : null,
                   };
                 }
                 return { ...m, titulo: tituloAct };
@@ -343,8 +502,8 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
             requiereAsistenciaSocial:
               typeof rawDatos?.requiereAsistenciaSocial === 'boolean'
                 ? rawDatos.requiereAsistenciaSocial
-                : reporteEntranteRef?.requiereAsistenciaSocial !== undefined
-                  ? reporteEntranteRef.requiereAsistenciaSocial
+                : reporteEntrante?.requiereAsistenciaSocial !== undefined
+                  ? reporteEntrante.requiereAsistenciaSocial
                   : prev.requiereAsistenciaSocial,
             verificado:
               typeof rawDatos?.verificado === 'boolean'
@@ -352,24 +511,34 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
                 : esCierreVerificacion
                   ? true
                   : prev.verificado,
+            faenasCuadrillaCompletadas: esCierreCuadrilla
+              ? true
+              : prev.faenasCuadrillaCompletadas,
+            estadoTerrenoFinal: esCierreCuadrilla
+              ? reporteEntrante?.estadoTerreno ?? prev.estadoTerrenoFinal
+              : prev.estadoTerrenoFinal,
+            horasHombreRegistradas: esCierreCuadrilla
+              ? reporteEntrante?.horasHombre ?? prev.horasHombreRegistradas
+              : prev.horasHombreRegistradas,
             dictamenTerreno: dictamenEntrante,
             motivoNoAbordable: motivoNoAbordableEntrante,
-            fechaCierre: fechaCierreEntrante,
-            estado: nuevoEstado,
+            fechaCierre: esCierreCuadrilla ? prev.fechaCierre : fechaCierreEntrante,
+            estado: estadoFinal,
             tipoIncidenteId:
               typeof rawDatos?.tipoIncidenteId === 'string'
                 ? rawDatos.tipoIncidenteId
                 : prev.tipoIncidenteId,
             reportesEvaluacionTerreno: nuevosReportes,
+            ultimoReporte: nuevoUltimoReporte,
             reclasificadoEnTerreno: Boolean(
               fueTipologiaModificada(prev.tipoAfectacion, nuevoTipo) ||
-                prev.reclasificadoEnTerreno
+              prev.reclasificadoEnTerreno
             ),
             justificacionReclasificacion: justificacion,
             cambioPrioridadMotivo: huboCambioPrioridad
               ? justificacionPrioridad ||
-                justificacion ||
-                'Ajustada tras verificación presencial en terreno'
+              justificacion ||
+              'Ajustada tras verificación presencial en terreno'
               : prev.cambioPrioridadMotivo,
             actualizadoEn:
               typeof rawDatos?.actualizadoEn === 'string'
@@ -408,6 +577,8 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
         return cambio ? { ...prev, misiones: misionesActualizadas } : prev;
       });
     };
+
+    let refrescoTimer: ReturnType<typeof setTimeout> | null = null;
 
     const handleMisionActualizada = (raw: unknown) => {
       const normalized = normalizarPayloadMisionActualizada(raw);
@@ -449,6 +620,14 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
           misiones: misionesActualizadas,
         };
       });
+
+      if (refrescoTimer) {
+        clearTimeout(refrescoTimer);
+      }
+      refrescoTimer = setTimeout(() => {
+        refrescoTimer = null;
+        cargarDetalle(true);
+      }, 80);
     };
 
     const handleMisionHito = (raw: unknown) => {
@@ -515,21 +694,13 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
       const raw = (p?.datos || p?.data || p) as Record<string, unknown> | null | undefined;
       const incId = typeof raw?.incidenteId === 'string' ? raw.incidenteId : undefined;
       if (incId === incidenteId) {
-        cargarDetalle();
-      }
-    };
-
-    const handleIncidenteActualizado = (payload: unknown) => {
-      const p = payload as Record<string, unknown> | null | undefined;
-      const raw = (p?.datos || p?.data || p) as Record<string, unknown> | null | undefined;
-      const id =
-        typeof raw?.id === 'string'
-          ? raw.id
-          : typeof raw?.incidenteId === 'string'
-            ? raw.incidenteId
-            : undefined;
-      if (id === incidenteId) {
-        cargarDetalle();
+        if (refrescoTimer) {
+          clearTimeout(refrescoTimer);
+        }
+        refrescoTimer = setTimeout(() => {
+          refrescoTimer = null;
+          cargarDetalle(true);
+        }, 80);
       }
     };
 
@@ -538,28 +709,60 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
       const candidato = (p?.datos || p?.data || rawPayload) as unknown;
       if (!esPayloadAdjuntoCreadoValido(candidato)) return;
 
-      if (candidato.incidenteId === incidenteId) {
-        cargarDetalle();
+      const coincideIncidente = candidato.incidenteId === incidenteId;
+      const coincideReporte =
+        Boolean(candidato.reporteTerrenoId) &&
+        Boolean(
+          detalleRef.current?.reportesEvaluacionTerreno?.some(
+            (r) => r.id === candidato.reporteTerrenoId
+          )
+        );
+
+      if (coincideIncidente) {
+        const nuevoAdjunto: AdjuntoEvidencia = {
+          id: candidato.id,
+          nombreArchivo: candidato.nombreArchivo,
+          url: candidato.url,
+          tipoMime: candidato.tipoMime,
+          tamanoBytes: candidato.tamanoBytes,
+          creadoEn: candidato.creadoEn,
+        };
+
+        setDetalle((prev) => {
+          if (!prev || prev.id !== incidenteId) return prev;
+          const actuales = prev.adjuntos ?? [];
+          if (actuales.some((item) => item.id === nuevoAdjunto.id)) {
+            return prev;
+          }
+          return {
+            ...prev,
+            adjuntos: [nuevoAdjunto, ...actuales],
+          };
+        });
+
+        void cargarDetalle(true);
+      } else if (coincideReporte) {
+        void cargarDetalle(true);
       }
     };
 
-    socket.on('connect', asegurarSalasEncargado);
     socket.on('incidente:actualizado', handleActualizadoSocket);
     socket.on('notificacion:trazabilidad_actualizada', handleTrazabilidad);
     socket.on('mision:actualizada', handleMisionActualizada);
     socket.on('mision:hito_registrado', handleMisionHito);
     socket.on('mision:rechazada', handleMisionRechazada);
-    socket.on('incidente:actualizado', handleIncidenteActualizado);
     socket.on('adjunto:creado', handleAdjuntoCreado);
 
     return () => {
-      socket.off('connect', asegurarSalasEncargado);
+      if (refrescoTimer) {
+        clearTimeout(refrescoTimer);
+      }
+      desuscribirSalas();
       socket.off('incidente:actualizado', handleActualizadoSocket);
       socket.off('notificacion:trazabilidad_actualizada', handleTrazabilidad);
       socket.off('mision:actualizada', handleMisionActualizada);
       socket.off('mision:hito_registrado', handleMisionHito);
       socket.off('mision:rechazada', handleMisionRechazada);
-      socket.off('incidente:actualizado', handleIncidenteActualizado);
       socket.off('adjunto:creado', handleAdjuntoCreado);
     };
   }, [incidenteId, cargarDetalle]);
@@ -601,6 +804,21 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
     onIncidenteActualizado?.(data.incidente.id, 'REPORTADO');
   };
 
+  const adjuntosConsolidados = useMemo<AdjuntoEvidencia[]>(() => {
+    if (!detalle) return [];
+    const directos = detalle.adjuntos ?? [];
+    const deReportes = (detalle.reportesEvaluacionTerreno ?? []).flatMap(
+      (rep) => rep.adjuntos ?? []
+    );
+    const mapa = new Map<string, AdjuntoEvidencia>();
+    for (const item of [...directos, ...deReportes]) {
+      if (item?.id && !mapa.has(item.id)) {
+        mapa.set(item.id, item);
+      }
+    }
+    return Array.from(mapa.values());
+  }, [detalle]);
+
   if (!incidenteId) return null;
 
   const misionPatrullaActiva = detalle?.misiones.find(
@@ -629,7 +847,7 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
             incidenteId={incidenteId}
             onCerrar={onCerrar}
             onAsignarPatrulla={() => setModalAsignarPatrullaAbierto(true)}
-            puedeAsignar={puedeAsignar}
+            puedeAsignar={tienePermisoAsignar}
           />
 
           {/* Banner informativo de cierre por No Abordabilidad en terreno (HU-39 / HU-86) */}
@@ -682,6 +900,72 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
             </div>
           )}
 
+          {/* Banner informativo de cierre de faenas por Cuadrilla (permanece en EN_ATENCION hasta H86) */}
+          {mostrarBannerFaenasCompletadas && (
+            <div
+              data-testid="banner-faenas-cuadrilla-completadas"
+              role="status"
+              style={{
+                backgroundColor: 'var(--color-info-bg, #E0F2F1)',
+                padding: 'var(--space-3, 12px) var(--space-4, 16px)',
+                borderBottom: '2px solid #B2DFDB',
+                borderLeft: '4px solid var(--color-accent-mint, #4FAE9B)',
+                borderRadius: 0,
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '6px',
+              }}
+            >
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  flexWrap: 'wrap',
+                  gap: '6px',
+                }}
+              >
+                <strong
+                  style={{
+                    fontSize: '0.875rem',
+                    color: 'var(--color-primary-teal-dark, #14505A)',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                  }}
+                >
+                  <HardHat size={15} aria-hidden="true" />
+                  <span>Faenas de cuadrilla finalizadas — Cuadrilla liberada</span>
+                </strong>
+                {misionCuadrillaCompletada?.fechaCierre && (
+                  <span style={{ fontSize: '0.75rem', color: 'var(--color-text-muted, #5F676E)' }}>
+                    Cierre faena: {new Date(misionCuadrillaCompletada.fechaCierre).toLocaleString('es-CL')}
+                  </span>
+                )}
+              </div>
+              <p style={{ margin: 0, fontSize: '0.8125rem', color: 'var(--color-text-dark, #2B2B2B)' }}>
+                La cuadrilla completó los trabajos en terreno y volvió a estado{' '}
+                <strong>Disponible</strong>. El incidente permanece{' '}
+                <strong>En Atención</strong> para evaluación y decreto de resolución final del Encargado (H86).
+              </p>
+              {ultimoReporteCuadrilla && (
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                  <Chip
+                    variant={obtenerVarianteChipEstadoTerreno(ultimoReporteCuadrilla.estadoTerreno)}
+                    size="sm"
+                  >
+                    Terreno: {formatearEstadoTerreno(ultimoReporteCuadrilla.estadoTerreno)}
+                  </Chip>
+                  {typeof ultimoReporteCuadrilla.horasHombre === 'number' && (
+                    <Chip variant="neutral" size="sm">
+                      {formatearHorasHombre(ultimoReporteCuadrilla.horasHombre)}
+                    </Chip>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+
           {/* Barra táctica de despacho de cuadrilla operativa (HU-21 / Regla ICS §3.2) */}
           {puedeDespacharCuadrilla && detalle && (
             <div
@@ -709,24 +993,9 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
                       Intervención Táctica Operativa
                     </strong>
                     {detalle.estado === 'VERIFICANDO' && estaVerificadoConcluido && (
-                      <span
-                        style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '4px',
-                          backgroundColor: 'var(--color-success-bg, #E8F5E9)',
-                          color: 'var(--color-success, #2E7D32)',
-                          border: '1px solid #C8E6C9',
-                          fontSize: '0.6875rem',
-                          fontWeight: 700,
-                          padding: '1px 6px',
-                          textTransform: 'uppercase',
-                          letterSpacing: '0.02em',
-                        }}
-                      >
-                        <CheckCircle2 size={12} />
-                        <span>Verificación Completada</span>
-                      </span>
+                      <Chip variant="success" size="sm" icon={<CheckCircle2 size={12} />}>
+                        Verificación Completada
+                      </Chip>
                     )}
                   </div>
                   <div style={{ fontSize: '0.75rem', color: 'var(--color-text-dark, #2B2B2B)', marginTop: '2px' }}>
@@ -846,7 +1115,19 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
                 />
                 <IncidenteUbicacionSection detalle={detalle} />
                 <IncidenteInformanteSection detalle={detalle} />
+                <VinculoEventoAtpPanel
+                  tipoEntidad="INCIDENTE"
+                  entidadId={detalle.id}
+                  eventoAtpId={detalle.eventoAtpId}
+                  onCambio={(nuevoEventoAtpId) => {
+                    setDetalle((prev) =>
+                      prev ? { ...prev, eventoAtpId: nuevoEventoAtpId } : prev
+                    );
+                    onEventoAtpCambiado?.();
+                  }}
+                />
                 <IncidenteMisionesSection
+                  key={detalle.id}
                   misiones={detalle.misiones}
                   reportesEvaluacionTerreno={detalle.reportesEvaluacionTerreno}
                   incidenteEstado={detalle.estado}
@@ -862,11 +1143,9 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
                   }}
                   onVerDetalleCuadrilla={onSelectCuadrilla}
                   onAsignarPatrulla={() => setModalAsignarPatrullaAbierto(true)}
-                  puedeAsignar={puedeAsignar}
+                  puedeAsignar={tienePermisoAsignar}
                 />
-                <IncidenteEvidenciasSection
-                  adjuntos={(detalle as IncidenteDetalle & { adjuntos?: AdjuntoEvidencia[] }).adjuntos}
-                />
+                <IncidenteEvidenciasSection adjuntos={adjuntosConsolidados} />
                 <IncidenteRecursosSection recursos={detalle.recursosAsociados} />
               </>
             )}
@@ -906,12 +1185,12 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
         incidente={
           detalle
             ? {
-                id: detalle.id,
-                codigo: detalle.codigo,
-                tipoAfectacion: detalle.tipoAfectacion,
-                direccion: detalle.direccion,
-                prioridad: detalle.prioridad,
-              }
+              id: detalle.id,
+              codigo: detalle.codigo,
+              tipoAfectacion: detalle.tipoAfectacion,
+              direccion: detalle.direccion,
+              prioridad: detalle.prioridad,
+            }
             : null
         }
         userId={userId}

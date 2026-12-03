@@ -388,8 +388,19 @@ export function normalizarPayloadHitoMision(raw: unknown): MisionHitoRegistradoP
  */
 export function normalizarPayloadMisionActualizada(raw: unknown): MisionActualizadaPayload | null {
   if (!raw || typeof raw !== 'object') return null;
-  const p = raw as Record<string, unknown>;
-  const misionId = typeof p.misionId === 'string' ? p.misionId.trim() : '';
+  const root = raw as Record<string, unknown>;
+  const p =
+    root.datos && typeof root.datos === 'object'
+      ? (root.datos as Record<string, unknown>)
+      : root.data && typeof root.data === 'object'
+        ? (root.data as Record<string, unknown>)
+        : root;
+  const misionId =
+    typeof p.misionId === 'string'
+      ? p.misionId.trim()
+      : typeof p.id === 'string'
+        ? p.id.trim()
+        : '';
   const estado = typeof p.estado === 'string' ? p.estado.trim() : '';
   if (!misionId || !estado) return null;
 

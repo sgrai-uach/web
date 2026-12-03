@@ -30,11 +30,11 @@ export const IncidenteDetalleHeader: React.FC<IncidenteDetalleHeaderProps> = ({
   onAsignarPatrulla,
   puedeAsignar = true,
 }) => {
+  const identificadorMostrado =
+    detalle?.codigo || codigoInicial || (incidenteId ? `ID: ${incidenteId.slice(0, 8)}` : 'Cargando caso...');
   const tieneMisionDespachada = Boolean(
     detalle?.misiones?.some((m) => m.estado === 'DESPACHADA' || m.estado === 'PLANIFICADA')
   );
-  const identificadorMostrado =
-    detalle?.codigo || codigoInicial || (incidenteId ? `ID: ${incidenteId.slice(0, 8)}` : 'Cargando caso...');
 
   return (
     <div className={styles.drawerHeader} data-testid="incidente-detalle-header">

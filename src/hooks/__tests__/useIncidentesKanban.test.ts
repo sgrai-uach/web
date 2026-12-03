@@ -3,7 +3,10 @@ import { renderHook, act, waitFor } from '@testing-library/react';
 import { useIncidentesKanban } from '../useIncidentesKanban';
 import * as incidentesService from '@/services/incidentesService';
 import * as misionesService from '@/services/misionesService';
-import { useEncargadoKanbanSocket, type UseEncargadoKanbanSocketOptions } from '../useEncargadoKanbanSocket';
+import {
+  useEncargadoKanbanSocket,
+  type UseEncargadoKanbanSocketOptions,
+} from '../useEncargadoKanbanSocket';
 import {
   clearTrazabilidadCache,
   getIncidentePorMision,
@@ -48,6 +51,14 @@ describe('useIncidentesKanban - HU-20 y BUG-04', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     clearTrazabilidadCache();
+    socketCallbacks = {};
+    vi.mocked(useEncargadoKanbanSocket).mockImplementation((opts) => {
+      socketCallbacks = opts || {};
+      return {
+        conectado: true,
+        ultimoEvento: null,
+      };
+    });
   });
 
   it('debe mover de columna e incrementar totalMisiones y actualizar paginacionColumna dinámicamente', async () => {
@@ -215,9 +226,6 @@ describe('useIncidentesKanban - HU-20 y BUG-04', () => {
     expect(tarjetaActualizada.prioridad).toBe('ALTA');
     expect(tarjetaActualizada.reclasificadoEnTerreno).toBe(true);
     expect(tarjetaActualizada.justificacionReclasificacion).toBe(
-      'Tras evaluación presencial se constata desborde de cauce con ingreso de agua a viviendas.'
-    );
-    expect(tarjetaActualizada.cambioPrioridadMotivo).toBe(
       'Tras evaluación presencial se constata desborde de cauce con ingreso de agua a viviendas.'
     );
   });
@@ -558,6 +566,7 @@ describe('useIncidentesKanban - HU-20 y BUG-04', () => {
       id: 'inc-cierre-cuadrilla',
       codigo: 'INC-2026-392',
       codigoSeguimiento: '20260392',
+      tieneMisionEnCurso: true,
       creadoEn: '2026-11-15T08:00:00Z',
     };
 
@@ -622,11 +631,12 @@ describe('useIncidentesKanban - HU-20 y BUG-04', () => {
     expect(primero.prioridad).toBe('ALTA');
     expect(primero.requiereAsistenciaSocial).toBe(true);
     expect(primero.dictamenTerreno).toBe('REQUIERE_CUADRILLA');
+    expect(primero.tieneMisionEnCurso).toBe(false);
   });
 
   it('BUG-H35-WEB-07: resuelve el vínculo misión-incidente vía obtenerDetalleMision solo si la misión no estaba vinculada', async () => {
     let socketOptions: UseEncargadoKanbanSocketOptions | undefined;
-    vi.mocked(useEncargadoKanbanSocket).mockImplementation((opts) => {
+    vi.mocked(useEncargadoKanbanSocket).mockImplementationOnce((opts) => {
       socketOptions = opts;
       return { conectado: true, ultimoEvento: null };
     });
@@ -836,12 +846,6 @@ describe('useIncidentesKanban - HU-20 y BUG-04', () => {
   });
 
   it('HU-41: revierte incidente verificado desde EN_ATENCION hacia VERIFICANDO ante mision:rechazada de cuadrilla', async () => {
-    let socketOptions: UseEncargadoKanbanSocketOptions | undefined;
-    vi.mocked(useEncargadoKanbanSocket).mockImplementation((opts) => {
-      socketOptions = opts;
-      return { conectado: true, ultimoEvento: null };
-    });
-
     const mockEnAtencion: incidentesService.IncidenteResumen = {
       id: 'inc-cuad-1',
       codigo: 'INC-2026-0001',
@@ -904,6 +908,9 @@ describe('useIncidentesKanban - HU-20 y BUG-04', () => {
       expect(result.current.columnas.EN_ATENCION.length).toBe(1);
     });
 
+    const calls = vi.mocked(useEncargadoKanbanSocket).mock.calls;
+    const socketOptions = calls[calls.length - 1]?.[0] as UseEncargadoKanbanSocketOptions;
+
     const payloadRechazo = {
       misionId: 'mis-cuad-1',
       codigo: 'MIS-2026-0005',
@@ -927,6 +934,287 @@ describe('useIncidentesKanban - HU-20 y BUG-04', () => {
     expect(result.current.columnas.VERIFICANDO[0].verificado).toBe(true);
     expect(result.current.paginacionColumna.EN_ATENCION?.total).toBe(0);
     expect(result.current.paginacionColumna.VERIFICANDO?.total).toBe(1);
+    expect(onMisionRechazadaCallback).toHaveBeenCalledWith(payloadRechazo);
+  });
+
+  it('HU-41: revierte incidente sin verificación previa desde EN_ATENCION hacia REPORTADO ante mision:rechazada de cuadrilla', async () => {
+    const mockDirecto: incidentesService.IncidenteResumen = {
+      id: 'inc-cuad-2',
+      codigo: 'INC-2026-0002',
+      codigoSeguimiento: '20002000',
+      tipoAfectacion: 'Árbol caído',
+      descripcion: 'Obstrucción de vía',
+      direccion: 'Sector Costanera',
+      latitud: -39.81,
+      longitud: -73.24,
+      estado: 'EN_ATENCION',
+      prioridad: 'MEDIA',
+      requiereAsistenciaSocial: false,
+      fuenteOrigen: 'WEB',
+      informanteNombre: 'Pedro',
+      delegacionNombre: 'Costa',
+      totalMisiones: 1,
+      verificado: false,
+      creadoEn: '2026-11-16T20:00:00Z',
+      actualizadoEn: '2026-11-16T20:00:00Z',
+    };
+
+    vi.mocked(incidentesService.listarIncidentes).mockImplementation(async (query) => {
+      if (query.estado === 'EN_ATENCION') {
+        return {
+          exito: true,
+          incidentes: [mockDirecto],
+          paginacion: {
+            total: 1,
+            pagina: 1,
+            limite: 20,
+            totalPaginas: 1,
+            tieneSiguiente: false,
+            tieneAnterior: false,
+          },
+          mensaje: 'OK',
+        };
+      }
+      return {
+        exito: true,
+        incidentes: [],
+        paginacion: {
+          total: 0,
+          pagina: 1,
+          limite: 20,
+          totalPaginas: 0,
+          tieneSiguiente: false,
+          tieneAnterior: false,
+        },
+        mensaje: 'OK',
+      };
+    });
+
+    const { result } = renderHook(() => useIncidentesKanban());
+
+    await waitFor(() => {
+      expect(result.current.columnas.EN_ATENCION.length).toBe(1);
+    });
+
+    const calls = vi.mocked(useEncargadoKanbanSocket).mock.calls;
+    const socketOptions = calls[calls.length - 1]?.[0] as UseEncargadoKanbanSocketOptions;
+
+    act(() => {
+      socketOptions?.onMisionRechazada?.({
+        misionId: 'mis-cuad-2',
+        codigo: 'MIS-2026-0006',
+        tipoMision: 'ATENCION_CUADRILLA',
+        motivo: 'Motosierra con avería en ruta',
+        cuadrillaId: 'cuad-2',
+        cuadrillaNombre: 'Cuadrilla Poda 2',
+        incidenteId: 'inc-cuad-2',
+        incidenteCodigo: 'INC-2026-0002',
+      });
+    });
+
+    expect(result.current.columnas.EN_ATENCION.length).toBe(0);
+    expect(result.current.columnas.REPORTADO.length).toBe(1);
+    expect(result.current.columnas.REPORTADO[0].estado).toBe('REPORTADO');
+    expect(result.current.paginacionColumna.EN_ATENCION?.total).toBe(0);
+    expect(result.current.paginacionColumna.REPORTADO?.total).toBe(1);
+  });
+
+
+  it('debe exponer el mensaje de error cuando listarIncidentes falla con error 500 en lugar de mostrar el tablero vacío silenciosamente', async () => {
+    vi.mocked(incidentesService.listarIncidentes).mockResolvedValue({
+      exito: false,
+      incidentes: [],
+      codigoError: 500,
+      mensaje: 'Error interno del servidor al listar incidentes',
+    });
+
+    const { result } = renderHook(() => useIncidentesKanban());
+
+    await waitFor(() => {
+      expect(result.current.cargando).toBe(false);
+    });
+
+    expect(result.current.esForbidden).toBe(false);
+    expect(result.current.error).toBe('Error interno del servidor al listar incidentes');
+  });
+
+  it('BUG-H37-WEB-01: NO debe marcar verificado ni reclasificadoEnTerreno ni duplicar totalMisiones ante incidente:actualizado sin reclasificación', async () => {
+    const mockReportadoConMision: incidentesService.IncidenteResumen = {
+      id: 'inc-h37-01',
+      codigo: 'INC-2026-3701',
+      codigoSeguimiento: '37013701',
+      tipoAfectacion: 'Anegamiento',
+      descripcion: 'Agua en calle',
+      direccion: 'Calle Picarte 100',
+      latitud: -39.814,
+      longitud: -73.245,
+      estado: 'REPORTADO',
+      prioridad: 'MEDIA',
+      requiereAsistenciaSocial: false,
+      fuenteOrigen: 'WEB',
+      informanteNombre: 'Luis',
+      delegacionNombre: 'Centro',
+      totalMisiones: 1,
+      tieneMisionDespachada: true,
+      tieneMisionEnCurso: false,
+      verificado: false,
+      reclasificadoEnTerreno: false,
+      creadoEn: '2026-11-10T10:00:00Z',
+      actualizadoEn: '2026-11-10T10:00:00Z',
+    };
+
+    vi.mocked(incidentesService.listarIncidentes).mockImplementation(async (query) => {
+      if (query.estado === 'REPORTADO') {
+        return {
+          exito: true,
+          incidentes: [mockReportadoConMision],
+          paginacion: {
+            total: 1,
+            pagina: 1,
+            limite: 20,
+            totalPaginas: 1,
+            tieneSiguiente: false,
+            tieneAnterior: false,
+          },
+          mensaje: 'OK',
+        };
+      }
+      return {
+        exito: true,
+        incidentes: [],
+        paginacion: {
+          total: 0,
+          pagina: 1,
+          limite: 20,
+          totalPaginas: 0,
+          tieneSiguiente: false,
+          tieneAnterior: false,
+        },
+        mensaje: 'OK',
+      };
+    });
+
+    const { result } = renderHook(() => useIncidentesKanban());
+
+    await waitFor(() => {
+      expect(result.current.columnas.REPORTADO.length).toBe(1);
+    });
+
+    act(() => {
+      socketCallbacks.onIncidenteActualizado?.({
+        evento: 'incidente:actualizado',
+        datos: {
+          id: 'inc-h37-01',
+          codigo: 'INC-2026-3701',
+          nuevoEstado: 'VERIFICANDO',
+          prioridad: 'MEDIA',
+          actualizadoEn: '2026-11-10T10:05:00Z',
+        },
+        emitidoEn: '2026-11-10T10:05:00Z',
+      });
+    });
+
+    expect(result.current.columnas.REPORTADO.length).toBe(0);
+    expect(result.current.columnas.VERIFICANDO.length).toBe(1);
+    const movido = result.current.columnas.VERIFICANDO[0];
+    expect(movido.verificado).toBe(false);
+    expect(movido.reclasificadoEnTerreno).toBe(false);
+    expect(movido.tieneMisionDespachada).toBe(false);
+    expect(movido.tieneMisionEnCurso).toBe(true);
+    expect(movido.totalMisiones).toBe(1);
+  });
+
+  it('debe revertir el incidente a REPORTADO, limpiar tieneMisionDespachada y actualizar contadores ante mision:rechazada (HU-69)', async () => {
+    const mockVerificando: incidentesService.IncidenteResumen = {
+      id: 'inc-200',
+      codigo: 'INC-2026-200',
+      codigoSeguimiento: '20002000',
+      tipoAfectacion: 'Derrumbe',
+      descripcion: 'Deslizamiento de tierra',
+      direccion: 'Av. Picarte 1200',
+      latitud: -39.82,
+      longitud: -73.23,
+      estado: 'VERIFICANDO',
+      prioridad: 'CRITICA',
+      requiereAsistenciaSocial: false,
+      fuenteOrigen: 'WEB',
+      informanteNombre: 'María',
+      delegacionNombre: 'Sur',
+      totalMisiones: 1,
+      tieneMisionDespachada: true,
+      creadoEn: '2026-10-01T11:00:00Z',
+      actualizadoEn: '2026-10-01T11:00:00Z',
+    };
+
+    vi.mocked(incidentesService.listarIncidentes).mockImplementation(async (query) => {
+      if (query.estado === 'VERIFICANDO') {
+        return {
+          exito: true,
+          incidentes: [mockVerificando],
+          paginacion: {
+            total: 1,
+            pagina: 1,
+            limite: 20,
+            totalPaginas: 1,
+            tieneSiguiente: false,
+            tieneAnterior: false,
+          },
+          mensaje: 'OK',
+        };
+      }
+      return {
+        exito: true,
+        incidentes: [],
+        paginacion: {
+          total: 0,
+          pagina: 1,
+          limite: 20,
+          totalPaginas: 0,
+          tieneSiguiente: false,
+          tieneAnterior: false,
+        },
+        mensaje: 'OK',
+      };
+    });
+
+    const onMisionRechazadaCallback = vi.fn();
+    const { result } = renderHook(() =>
+      useIncidentesKanban({ onMisionRechazada: onMisionRechazadaCallback })
+    );
+
+    await waitFor(() => {
+      expect(result.current.columnas.VERIFICANDO.length).toBe(1);
+    });
+
+    const calls = vi.mocked(useEncargadoKanbanSocket).mock.calls;
+    const socketOptions = calls[calls.length - 1]?.[0] as UseEncargadoKanbanSocketOptions;
+    expect(socketOptions?.onMisionRechazada).toBeDefined();
+
+    const payloadRechazo = {
+      misionId: 'mis-200',
+      codigo: 'MIS-2026-200',
+      tipoMision: 'VERIFICACION',
+      motivo: 'Patrulla con falla mecánica',
+      justificacionRechazo: 'Patrulla con falla mecánica',
+      incidenteId: 'inc-200',
+      incidenteCodigo: 'INC-2026-200',
+      rechazadoEn: '2026-10-01T12:00:00Z',
+    };
+
+    await act(async () => {
+      socketOptions.onMisionRechazada?.(payloadRechazo);
+    });
+
+    expect(result.current.columnas.VERIFICANDO.length).toBe(0);
+    expect(result.current.columnas.REPORTADO.length).toBe(1);
+
+    const incidenteRevertido = result.current.columnas.REPORTADO[0];
+    expect(incidenteRevertido.id).toBe('inc-200');
+    expect(incidenteRevertido.estado).toBe('REPORTADO');
+    expect(incidenteRevertido.tieneMisionDespachada).toBe(false);
+
+    expect(result.current.paginacionColumna.VERIFICANDO?.total).toBe(0);
+    expect(result.current.paginacionColumna.REPORTADO?.total).toBe(1);
     expect(onMisionRechazadaCallback).toHaveBeenCalledWith(payloadRechazo);
   });
 
@@ -1319,6 +1607,7 @@ describe('useIncidentesKanban - HU-20 y BUG-04', () => {
 
     act(() => {
       socketOptions.onMisionActualizada?.({
+        id: 'mis-h42-live',
         misionId: 'mis-h42-live',
         codigo: 'MIS-2026-0420',
         estado: 'EN_CURSO',
@@ -1336,5 +1625,832 @@ describe('useIncidentesKanban - HU-20 y BUG-04', () => {
       expect.stringContaining('MIS-2026-0420'),
       'Llegada a Terreno'
     );
+  });
+
+  it('BUG-H38-WEB-02: evento sintético sin prioridad conserva prioridad y verificado del incidente en Kanban', async () => {
+    const mockReportadoCritica: incidentesService.IncidenteResumen = {
+      id: 'inc-h38-sint-1',
+      codigo: 'INC-2026-3802',
+      codigoSeguimiento: '38023802',
+      tipoAfectacion: 'Inundación',
+      descripcion: 'Agua en vivienda',
+      direccion: 'Av. Francia 200',
+      latitud: -39.82,
+      longitud: -73.24,
+      estado: 'REPORTADO',
+      prioridad: 'CRITICA',
+      requiereAsistenciaSocial: false,
+      fuenteOrigen: 'WEB',
+      informanteNombre: 'Ana',
+      delegacionNombre: 'Centro',
+      totalMisiones: 1,
+      verificado: false,
+      creadoEn: '2026-11-10T10:00:00Z',
+      actualizadoEn: '2026-11-10T10:00:00Z',
+    };
+
+    vi.mocked(incidentesService.listarIncidentes).mockImplementation(async (query) => {
+      if (query.estado === 'REPORTADO') {
+        return {
+          exito: true,
+          incidentes: [mockReportadoCritica],
+          paginacion: {
+            total: 1,
+            pagina: 1,
+            limite: 20,
+            totalPaginas: 1,
+            tieneSiguiente: false,
+            tieneAnterior: false,
+          },
+          mensaje: 'OK',
+        };
+      }
+      return {
+        exito: true,
+        incidentes: [],
+        paginacion: {
+          total: 0,
+          pagina: 1,
+          limite: 20,
+          totalPaginas: 0,
+          tieneSiguiente: false,
+          tieneAnterior: false,
+        },
+        mensaje: 'OK',
+      };
+    });
+
+    const { result } = renderHook(() => useIncidentesKanban());
+
+    await waitFor(() => {
+      expect(result.current.columnas.REPORTADO.length).toBe(1);
+    });
+
+    act(() => {
+      socketCallbacks.onIncidenteActualizado?.({
+        evento: 'incidente:actualizado',
+        esSintetico: true,
+        datos: {
+          id: 'inc-h38-sint-1',
+          codigo: 'INC-2026-3802',
+          nuevoEstado: 'VERIFICANDO',
+          actualizadoEn: '2026-11-10T10:05:00Z',
+        },
+        emitidoEn: '2026-11-10T10:05:00Z',
+      });
+    });
+
+    expect(result.current.columnas.VERIFICANDO.length).toBe(1);
+    const movido = result.current.columnas.VERIFICANDO[0];
+    expect(movido.prioridad).toBe('CRITICA');
+    expect(movido.verificado).toBe(false);
+  });
+
+  it('BUG-H41-WEB-03: inicializa paginacionColumna desde null, recarga si el incidente no está en memoria y preserva verificado al volver EN_ATENCION -> VERIFICANDO', async () => {
+    const mockEnAtencionSinVerifLocal: incidentesService.IncidenteResumen = {
+      id: 'inc-h41-w03',
+      codigo: 'INC-2026-4103',
+      codigoSeguimiento: '41034103',
+      tipoAfectacion: 'Inundación',
+      descripcion: 'Aniego en vía pública',
+      direccion: 'Av. Ramón Picarte 1200',
+      latitud: -39.81,
+      longitud: -73.24,
+      estado: 'EN_ATENCION',
+      prioridad: 'ALTA',
+      requiereAsistenciaSocial: false,
+      fuenteOrigen: 'WEB',
+      informanteNombre: 'Laura',
+      delegacionNombre: 'Norte',
+      totalMisiones: 2,
+      verificado: false,
+      creadoEn: '2026-11-16T20:00:00Z',
+      actualizadoEn: '2026-11-16T20:00:00Z',
+    };
+
+    vi.mocked(incidentesService.listarIncidentes).mockImplementation(async (query) => {
+      if (query.estado === 'EN_ATENCION') {
+        return {
+          exito: true,
+          incidentes: [mockEnAtencionSinVerifLocal],
+          paginacion: {
+            total: 1,
+            pagina: 1,
+            limite: 20,
+            totalPaginas: 1,
+            tieneSiguiente: false,
+            tieneAnterior: false,
+          },
+          mensaje: 'OK',
+        };
+      }
+      return {
+        exito: false,
+        incidentes: [],
+        mensaje: 'Sin datos',
+      };
+    });
+
+    const { result } = renderHook(() => useIncidentesKanban());
+
+    await waitFor(() => {
+      expect(result.current.columnas.EN_ATENCION.length).toBe(1);
+    });
+
+    expect(result.current.paginacionColumna.REPORTADO).toBeNull();
+
+    // 1. mision:rechazada con paginacionColumna.REPORTADO en null inicializa el contador
+    act(() => {
+      socketCallbacks.onMisionRechazada?.({
+        misionId: 'mis-w03-1',
+        codigo: 'MIS-2026-4103',
+        tipoMision: 'ATENCION_CUADRILLA',
+        motivo: 'Falla mecánica',
+        cuadrillaId: 'cuad-1',
+        incidenteId: 'inc-h41-w03',
+      });
+    });
+
+    expect(result.current.columnas.REPORTADO.length).toBe(1);
+    expect(result.current.paginacionColumna.REPORTADO?.total).toBe(1);
+
+    // 2. incidente:actualizado devolviendo a VERIFICANDO desde EN_ATENCION marca verificado: true
+    act(() => {
+      socketCallbacks.onIncidenteActualizado?.({
+        evento: 'incidente:actualizado',
+        datos: {
+          id: 'inc-h41-w03',
+          codigo: 'INC-2026-4103',
+          nuevoEstado: 'VERIFICANDO',
+          prioridad: 'ALTA',
+          verificado: true,
+          actualizadoEn: '2026-11-16T23:16:00Z',
+        },
+        emitidoEn: '2026-11-16T23:16:00Z',
+      });
+    });
+
+    expect(result.current.columnas.VERIFICANDO.length).toBe(1);
+    expect(result.current.columnas.VERIFICANDO[0].verificado).toBe(true);
+    expect(result.current.paginacionColumna.VERIFICANDO?.total).toBe(1);
+
+    // 3. mision:rechazada sobre un incidente fuera de memoria dispara recarga silenciosa
+    const llamadasAntes = vi.mocked(incidentesService.listarIncidentes).mock.calls.length;
+    act(() => {
+      socketCallbacks.onMisionRechazada?.({
+        misionId: 'mis-fuera-mem',
+        codigo: 'MIS-2026-9999',
+        tipoMision: 'ATENCION_CUADRILLA',
+        motivo: 'Falla en ruta',
+        cuadrillaId: 'cuad-2',
+        incidenteId: 'inc-fuera-de-memoria',
+      });
+    });
+
+    await waitFor(() => {
+      expect(vi.mocked(incidentesService.listarIncidentes).mock.calls.length).toBeGreaterThan(
+        llamadasAntes
+      );
+    });
+  });
+
+  it('BUG-INT-29: moverIncidenteAEstado desde VERIFICANDO hacia EN_ATENCION actualiza la paginación de la columna origen real', async () => {
+    const mockReportado: incidentesService.IncidenteResumen = {
+      id: 'inc-rep-keep',
+      codigo: 'INC-2026-9001',
+      codigoSeguimiento: '90019001',
+      tipoAfectacion: 'Anegamiento',
+      descripcion: 'Anegamiento en calzada',
+      direccion: 'Av. Picarte 500',
+      latitud: -39.82,
+      longitud: -73.24,
+      estado: 'REPORTADO',
+      prioridad: 'MEDIA',
+      requiereAsistenciaSocial: false,
+      fuenteOrigen: 'WEB',
+      informanteNombre: 'Rosa',
+      delegacionNombre: 'Centro',
+      totalMisiones: 0,
+      creadoEn: '2026-11-25T10:00:00Z',
+      actualizadoEn: '2026-11-25T10:00:00Z',
+    };
+
+    const mockVerificando: incidentesService.IncidenteResumen = {
+      ...mockReportado,
+      id: 'inc-verif-move',
+      codigo: 'INC-2026-9002',
+      codigoSeguimiento: '90029002',
+      estado: 'VERIFICANDO',
+      totalMisiones: 1,
+    };
+
+    vi.mocked(incidentesService.listarIncidentes).mockImplementation(async (query) => {
+      if (query.estado === 'REPORTADO') {
+        return {
+          exito: true,
+          incidentes: [mockReportado],
+          paginacion: {
+            total: 1,
+            pagina: 1,
+            limite: 20,
+            totalPaginas: 1,
+            tieneSiguiente: false,
+            tieneAnterior: false,
+          },
+          mensaje: 'OK',
+        };
+      }
+      if (query.estado === 'VERIFICANDO') {
+        return {
+          exito: true,
+          incidentes: [mockVerificando],
+          paginacion: {
+            total: 1,
+            pagina: 1,
+            limite: 20,
+            totalPaginas: 1,
+            tieneSiguiente: false,
+            tieneAnterior: false,
+          },
+          mensaje: 'OK',
+        };
+      }
+      return {
+        exito: true,
+        incidentes: [],
+        paginacion: {
+          total: 0,
+          pagina: 1,
+          limite: 20,
+          totalPaginas: 0,
+          tieneSiguiente: false,
+          tieneAnterior: false,
+        },
+        mensaje: 'OK',
+      };
+    });
+
+    const { result } = renderHook(() => useIncidentesKanban());
+
+    await waitFor(() => {
+      expect(result.current.columnas.REPORTADO.length).toBe(1);
+      expect(result.current.columnas.VERIFICANDO.length).toBe(1);
+    });
+
+    act(() => {
+      result.current.moverIncidenteAEstado('inc-verif-move', 'EN_ATENCION');
+    });
+
+    expect(result.current.columnas.REPORTADO.length).toBe(1);
+    expect(result.current.columnas.VERIFICANDO.length).toBe(0);
+    expect(result.current.columnas.EN_ATENCION.length).toBe(1);
+    expect(result.current.paginacionColumna.REPORTADO?.total).toBe(1);
+    expect(result.current.paginacionColumna.VERIFICANDO?.total).toBe(0);
+    expect(result.current.paginacionColumna.EN_ATENCION?.total).toBe(1);
+  });
+
+  it('BUG-INT-29: incidente:actualizado actualiza paginacionColumna y enriquece tipoAnterior desde columnasRef sin depender de updater síncrono', async () => {
+    const mockReportado: incidentesService.IncidenteResumen = {
+      id: 'inc-sock-29',
+      codigo: 'INC-2026-9029',
+      codigoSeguimiento: '90299029',
+      tipoAfectacion: 'Anegamiento menor',
+      descripcion: 'Agua acumulada',
+      direccion: 'Av. Francia 900',
+      latitud: -39.82,
+      longitud: -73.24,
+      estado: 'REPORTADO',
+      prioridad: 'MEDIA',
+      requiereAsistenciaSocial: false,
+      fuenteOrigen: 'WEB',
+      informanteNombre: 'Pedro',
+      delegacionNombre: 'Sur',
+      totalMisiones: 1,
+      tieneMisionDespachada: true,
+      creadoEn: '2026-11-25T10:00:00Z',
+      actualizadoEn: '2026-11-25T10:00:00Z',
+    };
+
+    vi.mocked(incidentesService.listarIncidentes).mockImplementation(async (query) => {
+      if (query.estado === 'REPORTADO') {
+        return {
+          exito: true,
+          incidentes: [mockReportado],
+          paginacion: {
+            total: 1,
+            pagina: 1,
+            limite: 20,
+            totalPaginas: 1,
+            tieneSiguiente: false,
+            tieneAnterior: false,
+          },
+          mensaje: 'OK',
+        };
+      }
+      return {
+        exito: true,
+        incidentes: [],
+        paginacion: {
+          total: 0,
+          pagina: 1,
+          limite: 20,
+          totalPaginas: 0,
+          tieneSiguiente: false,
+          tieneAnterior: false,
+        },
+        mensaje: 'OK',
+      };
+    });
+
+    const onIncidenteActualizadoSocket = vi.fn();
+    const { result } = renderHook(() =>
+      useIncidentesKanban({ onIncidenteActualizadoSocket })
+    );
+
+    await waitFor(() => {
+      expect(result.current.columnas.REPORTADO.length).toBe(1);
+    });
+
+    act(() => {
+      socketCallbacks.onIncidenteActualizado?.({
+        evento: 'incidente:actualizado',
+        datos: {
+          id: 'inc-sock-29',
+          codigo: 'INC-2026-9029',
+          nuevoEstado: 'VERIFICANDO',
+          prioridad: 'ALTA',
+          tipoAfectacion: 'Inundación',
+          justificacion: 'Desborde de estero confirmado en terreno.',
+          actualizadoEn: '2026-11-25T10:15:00Z',
+        },
+        emitidoEn: '2026-11-25T10:15:00Z',
+      });
+    });
+
+    expect(result.current.paginacionColumna.REPORTADO?.total).toBe(0);
+    expect(result.current.paginacionColumna.VERIFICANDO?.total).toBe(1);
+    expect(onIncidenteActualizadoSocket).toHaveBeenCalledWith(
+      expect.objectContaining({
+        datos: expect.objectContaining({
+          id: 'inc-sock-29',
+          tipoAnterior: 'Anegamiento menor',
+          tipoAfectacion: 'Inundación',
+        }),
+      })
+    );
+  });
+
+  it('BUG-INT-33: evita doble conteo en paginacionColumna cuando mision:rechazada e incidente:actualizado llegan en el mismo lote React 19', async () => {
+    const mockEnAtencion: incidentesService.IncidenteResumen = {
+      id: 'inc-batch-33',
+      codigo: 'INC-2026-3301',
+      codigoSeguimiento: '33013301',
+      tipoAfectacion: 'Inundación',
+      descripcion: 'Aniego en calzada',
+      direccion: 'Av. Picarte 500',
+      latitud: -39.814,
+      longitud: -73.245,
+      estado: 'EN_ATENCION',
+      prioridad: 'ALTA',
+      requiereAsistenciaSocial: false,
+      fuenteOrigen: 'WEB',
+      informanteNombre: 'Juan',
+      delegacionNombre: 'Norte',
+      totalMisiones: 2,
+      verificado: true,
+      tieneMisionDespachada: true,
+      tieneMisionEnCurso: true,
+      creadoEn: '2026-11-26T10:00:00Z',
+      actualizadoEn: '2026-11-26T10:00:00Z',
+    };
+
+    vi.mocked(incidentesService.listarIncidentes).mockImplementation(async (query) => {
+      if (query.estado === 'EN_ATENCION') {
+        return {
+          exito: true,
+          incidentes: [mockEnAtencion],
+          paginacion: {
+            total: 1,
+            pagina: 1,
+            limite: 20,
+            totalPaginas: 1,
+            tieneSiguiente: false,
+            tieneAnterior: false,
+          },
+          mensaje: 'OK',
+        };
+      }
+      return {
+        exito: true,
+        incidentes: [],
+        paginacion: {
+          total: 0,
+          pagina: 1,
+          limite: 20,
+          totalPaginas: 0,
+          tieneSiguiente: false,
+          tieneAnterior: false,
+        },
+        mensaje: 'OK',
+      };
+    });
+
+    const { result } = renderHook(() => useIncidentesKanban());
+
+    await waitFor(() => {
+      expect(result.current.columnas.EN_ATENCION.length).toBe(1);
+    });
+
+    // Secuencia exacta emitida por rechazarMisionService en sgrai-api dentro del mismo lote
+    act(() => {
+      socketCallbacks.onMisionRechazada?.({
+        misionId: 'mis-cuad-33',
+        codigo: 'MIS-2026-3301',
+        tipoMision: 'ATENCION_CUADRILLA',
+        motivo: 'Falla hidráulica en camión tolva.',
+        cuadrillaId: 'cuad-1',
+        cuadrillaNombre: 'Cuadrilla 1',
+        incidenteId: 'inc-batch-33',
+        incidenteCodigo: 'INC-2026-3301',
+        rechazadoEn: '2026-11-26T16:00:00Z',
+      });
+      socketCallbacks.onIncidenteActualizado?.({
+        evento: 'incidente:actualizado',
+        datos: {
+          id: 'inc-batch-33',
+          codigo: 'INC-2026-3301',
+          nuevoEstado: 'VERIFICANDO',
+          prioridad: 'ALTA',
+          verificado: true,
+          actualizadoEn: '2026-11-26T16:00:00Z',
+        },
+        emitidoEn: '2026-11-26T16:00:00Z',
+      });
+    });
+
+    expect(result.current.columnas.EN_ATENCION.length).toBe(0);
+    expect(result.current.columnas.VERIFICANDO.length).toBe(1);
+    expect(result.current.columnas.VERIFICANDO[0].tieneMisionEnCurso).toBe(false);
+    expect(result.current.columnas.VERIFICANDO[0].tieneMisionDespachada).toBe(false);
+    expect(result.current.paginacionColumna.EN_ATENCION?.total).toBe(0);
+    expect(result.current.paginacionColumna.VERIFICANDO?.total).toBe(1);
+  });
+
+  it('BUG-INT-33: restablece tieneMisionEnCurso y tieneMisionDespachada en false al retornar a REPORTADO tras rechazo', async () => {
+    const mockDirectoEnCurso: incidentesService.IncidenteResumen = {
+      id: 'inc-rech-33',
+      codigo: 'INC-2026-3302',
+      codigoSeguimiento: '33023302',
+      tipoAfectacion: 'Árbol caído',
+      descripcion: 'Rama en calzada',
+      direccion: 'Av. España 200',
+      latitud: -39.81,
+      longitud: -73.24,
+      estado: 'EN_ATENCION',
+      prioridad: 'MEDIA',
+      requiereAsistenciaSocial: false,
+      fuenteOrigen: 'WEB',
+      informanteNombre: 'Ana',
+      delegacionNombre: 'Sur',
+      totalMisiones: 1,
+      verificado: false,
+      tieneMisionDespachada: true,
+      tieneMisionEnCurso: true,
+      creadoEn: '2026-11-26T10:00:00Z',
+      actualizadoEn: '2026-11-26T10:00:00Z',
+    };
+
+    vi.mocked(incidentesService.listarIncidentes).mockImplementation(async (query) => {
+      if (query.estado === 'EN_ATENCION') {
+        return {
+          exito: true,
+          incidentes: [mockDirectoEnCurso],
+          paginacion: {
+            total: 1,
+            pagina: 1,
+            limite: 20,
+            totalPaginas: 1,
+            tieneSiguiente: false,
+            tieneAnterior: false,
+          },
+          mensaje: 'OK',
+        };
+      }
+      return {
+        exito: true,
+        incidentes: [],
+        paginacion: {
+          total: 0,
+          pagina: 1,
+          limite: 20,
+          totalPaginas: 0,
+          tieneSiguiente: false,
+          tieneAnterior: false,
+        },
+        mensaje: 'OK',
+      };
+    });
+
+    const { result } = renderHook(() => useIncidentesKanban());
+
+    await waitFor(() => {
+      expect(result.current.columnas.EN_ATENCION.length).toBe(1);
+    });
+
+    act(() => {
+      socketCallbacks.onMisionRechazada?.({
+        misionId: 'mis-cuad-33-2',
+        codigo: 'MIS-2026-3302',
+        tipoMision: 'ATENCION_CUADRILLA',
+        motivo: 'Motosierra con falla.',
+        cuadrillaId: 'cuad-2',
+        cuadrillaNombre: 'Cuadrilla 2',
+        incidenteId: 'inc-rech-33',
+        incidenteCodigo: 'INC-2026-3302',
+      });
+    });
+
+    expect(result.current.columnas.REPORTADO.length).toBe(1);
+    expect(result.current.columnas.REPORTADO[0].estado).toBe('REPORTADO');
+    expect(result.current.columnas.REPORTADO[0].tieneMisionDespachada).toBe(false);
+    expect(result.current.columnas.REPORTADO[0].tieneMisionEnCurso).toBe(false);
+  });
+
+  it('HU-68: mantiene el incidente en EN_ATENCION al recibir REPORTE_CUADRILLA y marca faenasCuadrillaCompletadas', async () => {
+    let socketOptions: UseEncargadoKanbanSocketOptions | undefined;
+    vi.mocked(useEncargadoKanbanSocket).mockImplementation((opts) => {
+      socketOptions = opts;
+      return { conectado: true, ultimoEvento: null };
+    });
+
+    const mockEnAtencion: incidentesService.IncidenteResumen = {
+      id: 'inc-h68-1',
+      codigo: 'INC-2026-0068',
+      codigoSeguimiento: '68686868',
+      tipoAfectacion: 'Anegamiento',
+      descripcion: 'Anegamiento de pasaje',
+      direccion: 'Pasaje Los Robles 120',
+      latitud: -39.81,
+      longitud: -73.24,
+      estado: 'EN_ATENCION',
+      prioridad: 'ALTA',
+      requiereAsistenciaSocial: false,
+      fuenteOrigen: 'WEB',
+      informanteNombre: 'Laura',
+      delegacionNombre: 'Norte',
+      totalMisiones: 2,
+      verificado: true,
+      tieneMisionEnCurso: true,
+      creadoEn: '2026-11-18T10:00:00Z',
+      actualizadoEn: '2026-11-18T10:00:00Z',
+    };
+
+    vi.mocked(incidentesService.listarIncidentes).mockImplementation(async (query) => {
+      if (query.estado === 'EN_ATENCION') {
+        return {
+          exito: true,
+          incidentes: [mockEnAtencion],
+          paginacion: {
+            total: 1,
+            pagina: 1,
+            limite: 20,
+            totalPaginas: 1,
+            tieneSiguiente: false,
+            tieneAnterior: false,
+          },
+          mensaje: 'OK',
+        };
+      }
+      return {
+        exito: true,
+        incidentes: [],
+        paginacion: {
+          total: 0,
+          pagina: 1,
+          limite: 20,
+          totalPaginas: 0,
+          tieneSiguiente: false,
+          tieneAnterior: false,
+        },
+        mensaje: 'OK',
+      };
+    });
+
+    const onReporteTerrenoRecibido = vi.fn();
+    const { result } = renderHook(() =>
+      useIncidentesKanban({ onReporteTerrenoRecibido })
+    );
+
+    await waitFor(() => {
+      expect(result.current.columnas.EN_ATENCION.length).toBe(1);
+    });
+
+    act(() => {
+      socketOptions?.onIncidenteActualizado?.({
+        evento: 'incidente:actualizado',
+        emitidoEn: '2026-11-18T18:00:00Z',
+        datos: {
+          id: 'inc-h68-1',
+          codigo: 'INC-2026-0068',
+          nuevoEstado: 'EN_ATENCION',
+          prioridad: 'ALTA',
+          requiereAsistenciaSocial: true,
+          reporteTerreno: {
+            id: 'rep-cuad-1',
+            misionId: 'mis-cuad-1',
+            tipoReporte: 'REPORTE_CUADRILLA',
+            etiquetaReporte: 'Informe Técnico Final de Cuadrilla (Cierre de Misión)',
+            estadoTerreno: 'CONTROLADO',
+            horasHombre: 5,
+            materialesConsumidos: [{ recursoId: 'rec-1', nombre: 'Sacos', cantidad: 15, unidad: 'sacos' }],
+            versionReporte: 1,
+            esRectificacion: false,
+            prioridadSugerida: null,
+            prioridadAsignada: null,
+            justificacionPrioridad: null,
+            resumenTecnico: 'Despeje de sumidero y contención con sacos.',
+            accionesRealizadas: null,
+            danosEstimados: null,
+            observaciones: null,
+            personasAfectadas: 0,
+            requiereApoyoAdicional: false,
+            evaluacion: {},
+            evaluador: { id: 'u-del', nombre: 'Delegado' },
+            creadoEn: '2026-11-18T18:00:00Z',
+          },
+          actualizadoEn: '2026-11-18T18:00:00Z',
+        },
+      });
+    });
+
+    expect(result.current.columnas.EN_ATENCION.length).toBe(1);
+    expect(result.current.columnas.RESUELTO.length).toBe(0);
+    expect(result.current.columnas.EN_ATENCION[0].faenasCuadrillaCompletadas).toBe(true);
+    expect(result.current.columnas.EN_ATENCION[0].estadoTerrenoFinal).toBe('CONTROLADO');
+    expect(result.current.columnas.EN_ATENCION[0].horasHombreRegistradas).toBe(5);
+    expect(result.current.columnas.EN_ATENCION[0].tieneMisionEnCurso).toBe(false);
+    expect(result.current.columnas.EN_ATENCION[0].requiereAsistenciaSocial).toBe(true);
+    expect(onReporteTerrenoRecibido).toHaveBeenCalledTimes(1);
+
+    // Respaldo ante llegada posterior de mision:actualizada COMPLETADA con el mismo reporteId: no duplica totalReportesTerreno
+    const reportesTrasIncidente = result.current.columnas.EN_ATENCION[0].totalReportesTerreno;
+    act(() => {
+      socketOptions?.onMisionActualizada?.({
+        id: 'mis-cuad-1',
+        misionId: 'mis-cuad-1',
+        codigo: 'MIS-2026-0068',
+        tipoMision: 'ATENCION_CUADRILLA',
+        estado: 'COMPLETADA',
+        incidenteId: 'inc-h68-1',
+        incidenteCodigo: 'INC-2026-0068',
+        reporteTerreno: {
+          id: 'rep-cuad-1',
+          misionId: 'mis-cuad-1',
+          tipoReporte: 'REPORTE_CUADRILLA',
+          estadoTerreno: 'CONTROLADO',
+          horasHombre: 5,
+          versionReporte: 1,
+          esRectificacion: false,
+          prioridadSugerida: null,
+          prioridadAsignada: null,
+          justificacionPrioridad: null,
+          resumenTecnico: 'Despeje de sumidero y contención con sacos.',
+          accionesRealizadas: null,
+          danosEstimados: null,
+          observaciones: null,
+          personasAfectadas: 0,
+          requiereApoyoAdicional: false,
+          evaluacion: {},
+          evaluador: { id: 'u-del', nombre: 'Delegado' },
+          creadoEn: '2026-11-18T18:00:00Z',
+        },
+      });
+    });
+
+    expect(result.current.columnas.EN_ATENCION[0].totalReportesTerreno).toBe(reportesTrasIncidente);
+  });
+
+  it('HU-68: ordena arriba en EN_ATENCION los incidentes con faenasCuadrillaCompletadas y actualiza por mision:actualizada', async () => {
+    let socketOptions: UseEncargadoKanbanSocketOptions | undefined;
+    vi.mocked(useEncargadoKanbanSocket).mockImplementation((opts) => {
+      socketOptions = opts;
+      return { conectado: true, ultimoEvento: null };
+    });
+
+    const incActivo: incidentesService.IncidenteResumen = {
+      id: 'inc-activo',
+      codigo: 'INC-2026-0005',
+      codigoSeguimiento: '10000005',
+      tipoAfectacion: 'Caída de árbol',
+      descripcion: null,
+      direccion: 'Collico 230',
+      latitud: -39.8,
+      longitud: -73.22,
+      estado: 'EN_ATENCION',
+      prioridad: 'CRITICA',
+      requiereAsistenciaSocial: false,
+      fuenteOrigen: 'LLAMADA_TELEFONICA',
+      informanteNombre: 'Pedro',
+      delegacionNombre: 'Calle Calle',
+      totalMisiones: 1,
+      totalReportesTerreno: 0,
+      faenasCuadrillaCompletadas: false,
+      verificado: false,
+      creadoEn: '2026-11-19T12:00:00Z',
+      actualizadoEn: '2026-11-19T12:00:00Z',
+    };
+
+    const incCerradoDespues: incidentesService.IncidenteResumen = {
+      ...incActivo,
+      id: 'inc-0004',
+      codigo: 'INC-2026-0004',
+      codigoSeguimiento: '10000004',
+      tipoAfectacion: 'Anegamiento de calzada',
+      faenasCuadrillaCompletadas: true,
+      estadoTerrenoFinal: 'CRITICO',
+      totalReportesTerreno: 1,
+      creadoEn: '2026-11-18T10:00:00Z',
+    };
+
+    vi.mocked(incidentesService.listarIncidentes).mockImplementation(async (query) => {
+      if (query.estado === 'EN_ATENCION') {
+        return {
+          exito: true,
+          incidentes: [incActivo, incCerradoDespues],
+          paginacion: {
+            total: 2,
+            pagina: 1,
+            limite: 20,
+            totalPaginas: 1,
+            tieneSiguiente: false,
+            tieneAnterior: false,
+          },
+          mensaje: 'OK',
+        };
+      }
+      return {
+        exito: true,
+        incidentes: [],
+        paginacion: {
+          total: 0,
+          pagina: 1,
+          limite: 20,
+          totalPaginas: 0,
+          tieneSiguiente: false,
+          tieneAnterior: false,
+        },
+        mensaje: 'OK',
+      };
+    });
+
+    const { result } = renderHook(() => useIncidentesKanban());
+
+    await waitFor(() => {
+      expect(result.current.columnas.EN_ATENCION).toHaveLength(2);
+    });
+
+    // El incidente con faenas completadas queda primero en EN_ATENCION
+    expect(result.current.columnas.EN_ATENCION[0].codigo).toBe('INC-2026-0004');
+    expect(result.current.columnas.EN_ATENCION[1].codigo).toBe('INC-2026-0005');
+
+    // Si el segundo incidente recibe respaldo mision:actualizada COMPLETADA
+    act(() => {
+      socketOptions?.onMisionActualizada?.({
+        id: 'mis-0005',
+        misionId: 'mis-0005',
+        codigo: 'MIS-2026-0005',
+        tipoMision: 'ATENCION_CUADRILLA',
+        estado: 'COMPLETADA',
+        incidenteId: 'inc-activo',
+        incidenteCodigo: 'INC-2026-0005',
+        reporteTerreno: {
+          id: 'rep-0005',
+          misionId: 'mis-0005',
+          tipoReporte: 'REPORTE_CUADRILLA',
+          estadoTerreno: 'CRITICO',
+          horasHombre: 3,
+          versionReporte: 1,
+          esRectificacion: false,
+          prioridadSugerida: null,
+          prioridadAsignada: null,
+          justificacionPrioridad: null,
+          resumenTecnico: 'Árbol trozado y calzada liberada.',
+          accionesRealizadas: null,
+          danosEstimados: null,
+          observaciones: null,
+          personasAfectadas: 0,
+          requiereApoyoAdicional: false,
+          evaluacion: {},
+          evaluador: { id: 'u-del', nombre: 'Delegado' },
+          creadoEn: '2026-11-19T18:00:00Z',
+        },
+      });
+    });
+
+    const actualizado = result.current.columnas.EN_ATENCION.find((i) => i.id === 'inc-activo');
+    expect(actualizado?.faenasCuadrillaCompletadas).toBe(true);
+    expect(actualizado?.estadoTerrenoFinal).toBe('CRITICO');
+    expect(actualizado?.horasHombreRegistradas).toBe(3);
+    expect(actualizado?.totalReportesTerreno).toBe(1);
   });
 });
