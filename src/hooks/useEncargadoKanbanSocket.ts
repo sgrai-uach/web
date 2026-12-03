@@ -5,12 +5,24 @@ import { getSocket } from '@/lib/socket/client';
 import { suscribirSalasSocket } from '@/lib/socket/roomManager';
 import { esPayloadTrazabilidadValido } from '@/lib/socket/trazabilidadConfig';
 import { setTrazabilidadEstado } from '@/lib/socket/trazabilidadStore';
+import {
+  actualizarEstadoMisionTiempoReal,
+  registrarHitoMisionTiempoReal,
+} from '@/lib/socket/misionesStore';
+import {
+  normalizarPayloadHitoMision,
+  normalizarPayloadMisionActualizada,
+  obtenerConfigHito,
+} from '@/lib/utils/misionHitos';
 import type {
   EstadoIncidente,
   PrioridadIncidente,
   ReporteEvaluacionTerreno,
 } from '@/services/incidentesService';
-import type { DictamenAtencionTerreno } from '@/types/misiones';
+import type {
+  DictamenAtencionTerreno,
+  MisionHitoRegistradoPayload,
+} from '@/types/misiones';
 import {
   esJustificacionSinCambios,
   esReporteCierreCuadrilla,
@@ -90,18 +102,30 @@ export interface CuadrillaActualizadaPayload {
 }
 
 export interface MisionActualizadaPayload {
-  id: string;
+  id?: string;
   misionId: string;
-  codigo: string;
+  codigo?: string;
   tipoMision?: string;
   estado: string;
+  fechaInicio?: string | null;
   fechaCierre?: string | null;
-  hito?: string | null;
+  hito?:
+    | string
+    | {
+        id?: string;
+        hitoId?: string;
+        hito: string;
+        descripcion?: string;
+        creadoEn?: string;
+        registradoEn?: string;
+      }
+    | null;
   incidenteId?: string | null;
   incidenteCodigo?: string | null;
   cuadrillaId?: string | null;
   cuadrillaNombre?: string | null;
   reporteTerreno?: ReporteEvaluacionTerreno | null;
+  actualizadoEn?: string;
 }
 
 export interface RecursoActualizadoPayload {
@@ -115,7 +139,6 @@ export interface RecursoActualizadoPayload {
   esIndividual?: boolean;
   delegacionId?: string | null;
 }
-
 export interface NotificacionTrazabilidadPayload {
   notificacionId: string;
   misionId: string;
@@ -134,6 +157,7 @@ export interface UseEncargadoKanbanSocketOptions {
   onIncidenteActualizado?: (payload: IncidenteActualizadoPayload) => void;
   onMisionRechazada?: (payload: MisionRechazadaPayload) => void;
   onMisionActualizada?: (payload: MisionActualizadaPayload) => void;
+  onMisionHitoRegistrado?: (payload: MisionHitoRegistradoPayload) => void;
   onCuadrillaActualizada?: (payload: CuadrillaActualizadaPayload) => void;
   onRecursoActualizado?: (payload: RecursoActualizadoPayload) => void;
   onNotificacionTrazabilidadActualizada?: (payload: NotificacionTrazabilidadPayload) => void;
@@ -144,13 +168,15 @@ export interface UseEncargadoKanbanSocketOptions {
 /**
  * Hook para la conexión en tiempo real del Encargado de Centro de Mando.
  * Se une a la sala 'sala:encargados' y escucha la creación y actualización de incidentes,
- * rechazos, cierres y trazabilidad de misiones, disponibilidad de cuadrillas e inventario.
+ * aceptación y actualización de misiones (H36/H40), llegada a terreno (H42),
+ * trazabilidad (H35), rechazos y cierres de misiones, disponibilidad de cuadrillas e inventario.
  */
 export function useEncargadoKanbanSocket({
   onIncidenteCreado,
   onIncidenteActualizado,
   onMisionRechazada,
   onMisionActualizada,
+  onMisionHitoRegistrado,
   onCuadrillaActualizada,
   onRecursoActualizado,
   onNotificacionTrazabilidadActualizada,
@@ -164,6 +190,7 @@ export function useEncargadoKanbanSocket({
   const actualizadoRef = useRef(onIncidenteActualizado);
   const rechazadaRef = useRef(onMisionRechazada);
   const misionActualizadaRef = useRef(onMisionActualizada);
+  const misionHitoRef = useRef(onMisionHitoRegistrado);
   const cuadrillaActualizadaRef = useRef(onCuadrillaActualizada);
   const recursoActualizadoRef = useRef(onRecursoActualizado);
   const trazabilidadRef = useRef(onNotificacionTrazabilidadActualizada);
@@ -185,6 +212,10 @@ export function useEncargadoKanbanSocket({
   useEffect(() => {
     misionActualizadaRef.current = onMisionActualizada;
   }, [onMisionActualizada]);
+
+  useEffect(() => {
+    misionHitoRef.current = onMisionHitoRegistrado;
+  }, [onMisionHitoRegistrado]);
 
   useEffect(() => {
     cuadrillaActualizadaRef.current = onCuadrillaActualizada;
@@ -718,13 +749,13 @@ export function useEncargadoKanbanSocket({
               : undefined,
         ...(raw && 'cuadrillaId' in raw
           ? { cuadrillaId: typeof raw.cuadrillaId === 'string' ? raw.cuadrillaId : null }
-          : {}),
+          : { cuadrillaId: null }),
         ...(raw && 'cuadrillaNombre' in raw
           ? {
             cuadrillaNombre:
               typeof raw.cuadrillaNombre === 'string' ? raw.cuadrillaNombre : null,
           }
-          : {}),
+          : { cuadrillaNombre: null }),
         patrullaId: typeof raw?.patrullaId === 'string' ? raw.patrullaId : null,
         patrullaNombre: typeof raw?.patrullaNombre === 'string' ? raw.patrullaNombre : null,
         incidenteId: typeof raw?.incidenteId === 'string' ? raw.incidenteId : null,
@@ -735,6 +766,17 @@ export function useEncargadoKanbanSocket({
       };
 
       setUltimoEvento(`Misión rechazada: ${normalizedPayload.codigo}`);
+
+      if (misionId) {
+        actualizarEstadoMisionTiempoReal({
+          misionId,
+          codigo,
+          estado: 'RECHAZADA',
+          cuadrillaId: normalizedPayload.cuadrillaId ?? null,
+          actualizadoEn: normalizedPayload.rechazadoEn,
+        });
+      }
+
       if (rechazadaRef.current) {
         rechazadaRef.current(normalizedPayload);
       }
@@ -853,6 +895,47 @@ export function useEncargadoKanbanSocket({
       }
     };
 
+    const handleMisionHitoRegistrado = (payload: unknown) => {
+      const normalized = normalizarPayloadHitoMision(payload);
+      if (!normalized) return;
+
+      registrarHitoMisionTiempoReal(normalized);
+      const config = obtenerConfigHito(normalized.hito);
+      setUltimoEvento(
+        `${config.etiqueta}: ${normalized.codigoMision || normalized.misionId}`
+      );
+      if (misionHitoRef.current) {
+        misionHitoRef.current(normalized);
+      }
+    };
+
+    const handleMisionActualizadaStore = (payload: unknown) => {
+      const normalized = normalizarPayloadMisionActualizada(payload);
+      if (!normalized) return;
+
+      actualizarEstadoMisionTiempoReal(normalized);
+      if (normalized.estado === 'EN_CURSO' || normalized.estado === 'EN_PROCESO') {
+        setUltimoEvento(
+          `Misión actualizada: ${normalized.codigo || normalized.misionId} → ${normalized.estado}`
+        );
+        if (misionActualizadaRef.current) {
+          misionActualizadaRef.current({
+            id: normalized.misionId,
+            misionId: normalized.misionId,
+            codigo: normalized.codigo || '',
+            tipoMision: normalized.tipoMision,
+            estado: normalized.estado,
+            fechaInicio: normalized.fechaInicio ?? null,
+            hito: normalized.hito ?? null,
+            incidenteId: normalized.incidenteId ?? null,
+            cuadrillaId: normalized.cuadrillaId ?? null,
+            cuadrillaNombre: normalized.cuadrillaNombre ?? null,
+            actualizadoEn: normalized.actualizadoEn,
+          });
+        }
+      }
+    };
+
     const handleEventoAtpVinculado = (payload: unknown) => {
       setUltimoEvento('Evento ATP actualizado');
       eventoAtpRef.current?.(payload);
@@ -864,6 +947,8 @@ export function useEncargadoKanbanSocket({
     socket.on('incidente:actualizado', handleActualizado);
     socket.on('mision:creada', handleMisionEvent);
     socket.on('mision:actualizada', handleMisionEvent);
+    socket.on('mision:actualizada', handleMisionActualizadaStore);
+    socket.on('mision:hito_registrado', handleMisionHitoRegistrado);
     socket.on('mision:rechazada', handleMisionRechazada);
     socket.on('cuadrilla:actualizada', handleCuadrillaActualizada);
     socket.on('recurso:actualizado', handleRecursoActualizado);
@@ -877,6 +962,8 @@ export function useEncargadoKanbanSocket({
       socket.off('incidente:actualizado', handleActualizado);
       socket.off('mision:creada', handleMisionEvent);
       socket.off('mision:actualizada', handleMisionEvent);
+      socket.off('mision:actualizada', handleMisionActualizadaStore);
+      socket.off('mision:hito_registrado', handleMisionHitoRegistrado);
       socket.off('mision:rechazada', handleMisionRechazada);
       socket.off('cuadrilla:actualizada', handleCuadrillaActualizada);
       socket.off('recurso:actualizado', handleRecursoActualizado);

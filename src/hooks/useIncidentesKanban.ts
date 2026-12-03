@@ -28,6 +28,9 @@ import {
   subscribeTrazabilidad,
   vincularMisionIncidente,
 } from '@/lib/socket/trazabilidadStore';
+import { obtenerConfigHito } from '@/lib/utils/misionHitos';
+import { useOptionalToast } from '@/components/ui/Toast';
+import type { MisionHitoRegistradoPayload } from '@/types/misiones';
 
 export const ESTADOS_KANBAN: EstadoIncidente[] = [
   'REPORTADO',
@@ -57,6 +60,7 @@ export interface UseIncidentesKanbanOptions {
   initialUserId?: string;
   enabled?: boolean;
   onMisionRechazada?: (payload: MisionRechazadaPayload) => void;
+  onMisionAceptada?: (payload: MisionActualizadaPayload) => void;
   onMisionActualizada?: (payload: MisionActualizadaPayload) => void;
   onCuadrillaActualizada?: (payload: CuadrillaActualizadaPayload) => void;
   onRecursoActualizado?: (payload: RecursoActualizadoPayload) => void;
@@ -99,6 +103,7 @@ function ordenarIncidentesColumna(
 }
 
 export function useIncidentesKanban(options?: UseIncidentesKanbanOptions | string) {
+  const toast = useOptionalToast();
   const optionsObj: UseIncidentesKanbanOptions = useMemo(
     () => (typeof options === 'string' ? { initialUserId: options } : options || {}),
     [options]
@@ -110,6 +115,13 @@ export function useIncidentesKanban(options?: UseIncidentesKanbanOptions | strin
   useEffect(() => {
     onMisionRechazadaRef.current = optionsObj.onMisionRechazada;
   }, [optionsObj.onMisionRechazada]);
+
+  const onMisionAceptadaRef = useRef(optionsObj.onMisionAceptada);
+  useEffect(() => {
+    onMisionAceptadaRef.current = optionsObj.onMisionAceptada;
+  }, [optionsObj.onMisionAceptada]);
+
+  const toastAceptacionRef = useRef<Map<string, number>>(new Map());
 
   const onCuadrillaActualizadaRef = useRef(optionsObj.onCuadrillaActualizada);
   useEffect(() => {
@@ -816,6 +828,8 @@ export function useIncidentesKanban(options?: UseIncidentesKanbanOptions | strin
               ...prev[est][idx],
               estado: nuevoEstado,
               prioridad: prioridad || prev[est][idx].prioridad,
+              tieneMisionDespachada:
+                nuevoEstado === 'REPORTADO' ? prev[est][idx].tieneMisionDespachada : false,
               totalMisiones:
                 nuevoEstado === 'VERIFICANDO' && est === 'REPORTADO'
                   ? Math.max(1, (prev[est][idx].totalMisiones || 0) + 1)
@@ -1021,8 +1035,49 @@ export function useIncidentesKanban(options?: UseIncidentesKanbanOptions | strin
     []
   );
 
+  const notificarToastAceptacionCuadrilla = useCallback(
+    (misionId: string, codigo?: string) => {
+      const clave = misionId.trim();
+      const ahora = Date.now();
+      if (clave) {
+        const ultimaVez = toastAceptacionRef.current.get(clave);
+        if (ultimaVez && ahora - ultimaVez < 5000) {
+          return;
+        }
+        toastAceptacionRef.current.set(clave, ahora);
+      }
+
+      const etiquetaMision = codigo?.trim() || misionId;
+      toast?.showInfo(
+        `La cuadrilla ha aceptado la asignación de la misión ${etiquetaMision}. El equipo se encuentra Ocupado y el incidente pasa a En Atención.`,
+        'Asignación Aceptada por Cuadrilla'
+      );
+    },
+    [toast]
+  );
+
+  const marcarCuadrillaEnTerreno = useCallback((incidenteId: string) => {
+    setColumnas((prev) => ({
+      ...prev,
+      VERIFICANDO: prev.VERIFICANDO.map((inc) =>
+        inc.id === incidenteId
+          ? { ...inc, cuadrillaEnTerreno: true, tieneMisionEnCurso: true }
+          : inc
+      ),
+      EN_ATENCION: prev.EN_ATENCION.map((inc) =>
+        inc.id === incidenteId
+          ? { ...inc, cuadrillaEnTerreno: true, tieneMisionEnCurso: true }
+          : inc
+      ),
+    }));
+  }, []);
+
   const handleMisionActualizada = useCallback(
     (payload: MisionActualizadaPayload) => {
+      if (payload.incidenteId) {
+        vincularMisionIncidente(payload.misionId, payload.incidenteId);
+      }
+
       if (
         payload.estado?.toUpperCase() === 'COMPLETADA' &&
         payload.tipoMision === 'ATENCION_CUADRILLA' &&
@@ -1070,10 +1125,42 @@ export function useIncidentesKanban(options?: UseIncidentesKanbanOptions | strin
             EN_ATENCION: ordenarIncidentesColumna(nuevaLista, 'EN_ATENCION'),
           };
         });
+        onMisionActualizadaRef.current?.(payload);
+        return;
       }
+
+      const esMisionCuadrilla =
+        Boolean(payload.cuadrillaId) || payload.tipoMision === 'ATENCION_CUADRILLA';
+      const hitoNombre =
+        typeof payload.hito === 'string' ? payload.hito : payload.hito?.hito;
+      const hitoConfig = hitoNombre ? obtenerConfigHito(hitoNombre) : null;
+
+      if (hitoConfig?.esLlegadaTerreno && esMisionCuadrilla) {
+        const incId = payload.incidenteId || getIncidentePorMision(payload.misionId);
+        if (incId) {
+          marcarCuadrillaEnTerreno(incId);
+        }
+        onMisionActualizadaRef.current?.(payload);
+        return;
+      }
+
+      const esAceptacion =
+        Boolean(hitoConfig?.esAceptacion) ||
+        (!hitoConfig && payload.estado === 'EN_CURSO' && esMisionCuadrilla);
+
+      if (esAceptacion) {
+        if (payload.incidenteId && esMisionCuadrilla) {
+          moverIncidenteAEstado(payload.incidenteId, 'EN_ATENCION');
+        }
+        if (esMisionCuadrilla) {
+          notificarToastAceptacionCuadrilla(payload.misionId, payload.codigo);
+        }
+        onMisionAceptadaRef.current?.(payload);
+      }
+
       onMisionActualizadaRef.current?.(payload);
     },
-    []
+    [marcarCuadrillaEnTerreno, moverIncidenteAEstado, notificarToastAceptacionCuadrilla]
   );
 
   const handleRecursoActualizado = useCallback(
@@ -1114,11 +1201,52 @@ export function useIncidentesKanban(options?: UseIncidentesKanbanOptions | strin
     [userId]
   );
 
+  const handleMisionHitoRegistrado = useCallback(
+    (payload: MisionHitoRegistradoPayload) => {
+      const config = obtenerConfigHito(payload.hito);
+      const etiquetaMision = payload.codigoMision?.trim() || payload.misionId;
+
+      if (config.esLlegadaTerreno) {
+        const incidenteIdResuelto =
+          (payload as { incidenteId?: string }).incidenteId ||
+          getIncidentePorMision(payload.misionId);
+
+        if (incidenteIdResuelto) {
+          marcarCuadrillaEnTerreno(incidenteIdResuelto);
+        } else {
+          obtenerDetalleMision(payload.misionId, userId)
+            .then((res) => {
+              const incId = res.datos?.incidente?.id;
+              if (res.exito && incId) {
+                vincularMisionIncidente(payload.misionId, incId);
+                marcarCuadrillaEnTerreno(incId);
+              }
+            })
+            .catch(() => {
+              // Ignorar fallo auxiliar de resolución de vínculo misión-incidente
+            });
+        }
+
+        toast?.showInfo(
+          `La cuadrilla ha reportado su llegada a terreno para la misión ${etiquetaMision}.`,
+          'Llegada a Terreno'
+        );
+        return;
+      }
+
+      if (config.esAceptacion) {
+        notificarToastAceptacionCuadrilla(payload.misionId, payload.codigoMision);
+      }
+    },
+    [marcarCuadrillaEnTerreno, notificarToastAceptacionCuadrilla, toast, userId]
+  );
+
   const { conectado, ultimoEvento } = useEncargadoKanbanSocket({
     onIncidenteCreado: handleIncidenteCreado,
     onIncidenteActualizado: handleIncidenteActualizado,
     onMisionRechazada: handleMisionRechazada,
     onMisionActualizada: handleMisionActualizada,
+    onMisionHitoRegistrado: handleMisionHitoRegistrado,
     onCuadrillaActualizada: handleCuadrillaActualizada,
     onRecursoActualizado: handleRecursoActualizado,
     onNotificacionTrazabilidadActualizada: handleTrazabilidadActualizada,

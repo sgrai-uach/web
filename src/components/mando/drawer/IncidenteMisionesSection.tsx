@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import {
   Check,
   Eye,
@@ -23,6 +23,7 @@ import type {
   IncidenteDetalle,
   ReporteEvaluacionTerreno,
 } from '@/services/incidentesService';
+import type { EstadoMision } from '@/types/misiones';
 import {
   calcularComparativaPersonasAfectadas,
   esReporteCierreCuadrilla,
@@ -43,7 +44,12 @@ import {
   obtenerVarianteChipEstadoMision,
   obtenerVarianteChipEstadoTerreno,
 } from '@/lib/utils/chipVariants';
+import { obtenerBadgeEstadoMision } from '@/lib/utils/misionHitos';
 import { TRAZABILIDAD_CONFIG } from '@/lib/socket/trazabilidadConfig';
+import {
+  getSnapshotEstadosMisiones,
+  subscribeMisionesRealtime,
+} from '@/lib/socket/misionesStore';
 import { TrazabilidadIcon } from '../TrazabilidadIcon';
 import styles from '@/styles/mando.module.css';
 
@@ -107,6 +113,10 @@ export const IncidenteMisionesSection: React.FC<IncidenteMisionesSectionProps> =
   permitirMultiplesDespachos = false,
   descripcionDespacho = 'Este incidente está pendiente de evaluación inicial. Despache una patrulla disponible para verificar en terreno las necesidades reales.',
 }) => {
+  const [estadosTiempoReal, setEstadosTiempoReal] = useState<Record<string, EstadoMision>>(() =>
+    getSnapshotEstadosMisiones()
+  );
+
   // Agrupar reportes de evaluación en terreno por misión (ordenados del más reciente al más antiguo)
   const reportesPorMision = useMemo(() => {
     const mapa = new Map<string, ReporteEvaluacionTerreno[]>();
@@ -127,10 +137,35 @@ export const IncidenteMisionesSection: React.FC<IncidenteMisionesSectionProps> =
     }
     return mapa;
   }, [reportesEvaluacionTerreno]);
+
   const tieneVerificacionActiva = misiones.some(
     (m) =>
       m.tipoMision === 'VERIFICACION' &&
-      ['PLANIFICADA', 'DESPACHADA', 'EN_CURSO'].includes(m.estado)
+      ['PLANIFICADA', 'DESPACHADA', 'EN_CURSO'].includes(
+        estadosTiempoReal[m.id] || m.estado
+      )
+  );
+
+  useEffect(() => {
+    let activo = true;
+    const unsubscribe = subscribeMisionesRealtime(() => {
+      if (activo) {
+        setEstadosTiempoReal(getSnapshotEstadosMisiones());
+      }
+    });
+    return () => {
+      activo = false;
+      unsubscribe();
+    };
+  }, []);
+
+  const misionesConEstado = misiones.map((m) => ({
+    ...m,
+    estadoActual: estadosTiempoReal[m.id] ?? m.estado,
+  }));
+
+  const misionesRechazadas = misionesConEstado.filter(
+    (m) => m.estadoActual === 'RECHAZADA' || Boolean(m.justificacionRechazo)
   );
 
   const mostrarBotonDespacho =
@@ -141,38 +176,34 @@ export const IncidenteMisionesSection: React.FC<IncidenteMisionesSectionProps> =
     Boolean(onAsignarPatrulla) &&
     puedeAsignar;
 
-  const tieneCuadrillaActiva = misiones.some(
+  const tieneCuadrillaActiva = misionesConEstado.some(
     (m) =>
       (m.tipoMision === 'ATENCION_CUADRILLA' || Boolean(m.cuadrilla)) &&
-      ['PLANIFICADA', 'DESPACHADA', 'EN_CURSO'].includes(m.estado)
+      ['PLANIFICADA', 'DESPACHADA', 'EN_CURSO', 'EN_PROCESO'].includes(m.estadoActual)
   );
 
   const tieneRechazoCuadrillaPendiente =
     (incidenteEstado === 'VERIFICANDO' || incidenteEstado === 'REPORTADO') &&
     !tieneCuadrillaActiva &&
-    misiones.some(
+    misionesConEstado.some(
       (m) =>
-        m.estado === 'RECHAZADA' &&
+        m.estadoActual === 'RECHAZADA' &&
         (m.tipoMision === 'ATENCION_CUADRILLA' || Boolean(m.cuadrilla))
     );
 
-  // 1. Separar misiones rechazadas vs misiones activas / vigentes
-  const misionesRechazadas = misiones.filter(
-    (m) => m.estado === 'RECHAZADA' || Boolean(m.justificacionRechazo)
-  );
-
-  const misionesActivas = misiones
+  const misionesActivas = misionesConEstado
     .filter((m) => !misionesRechazadas.some((r) => r.id === m.id))
     .sort((a, b) => {
       // Priorizar misiones en proceso al tope: EN_CURSO (0) > DESPACHADA (1) > PLANIFICADA (2) > COMPLETADA (3)
       const ordenEstado: Record<string, number> = {
         EN_CURSO: 0,
+        EN_PROCESO: 0,
         DESPACHADA: 1,
         PLANIFICADA: 2,
         COMPLETADA: 3,
         CANCELADA: 4,
       };
-      return (ordenEstado[a.estado] ?? 99) - (ordenEstado[b.estado] ?? 99);
+      return (ordenEstado[a.estadoActual] ?? 99) - (ordenEstado[b.estadoActual] ?? 99);
     });
 
   // Si hay misiones en proceso, los rechazos inician colapsados para priorizar las activas.
@@ -198,10 +229,12 @@ export const IncidenteMisionesSection: React.FC<IncidenteMisionesSectionProps> =
   };
 
   const renderTarjetaMision = (
-    mision: IncidenteDetalle['misiones'][number] | MisionDesplegadaResumen,
+    mision: (IncidenteDetalle['misiones'][number] | MisionDesplegadaResumen) & {
+      estadoActual: EstadoMision;
+    },
     esDentroDeRechazos = false
   ) => {
-    const esRechazada = mision.estado === 'RECHAZADA' || Boolean(mision.justificacionRechazo);
+    const esRechazada = mision.estadoActual === 'RECHAZADA' || Boolean(mision.justificacionRechazo);
     const fechaLegible = formatFechaHora(mision.fechaInicio || mision.creadoEn);
 
     return (
@@ -230,8 +263,8 @@ export const IncidenteMisionesSection: React.FC<IncidenteMisionesSectionProps> =
           </div>
 
           {/* Chip de Estado Estilo SGRAI */}
-          <Chip variant={obtenerVarianteChipEstadoMision(mision.estado)} size="sm">
-            {formatearEstado(mision.estado)}
+          <Chip variant={obtenerVarianteChipEstadoMision(mision.estadoActual)} size="sm">
+            {obtenerBadgeEstadoMision(mision.estadoActual).label}
           </Chip>
         </div>
 

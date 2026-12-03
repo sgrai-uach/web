@@ -29,11 +29,18 @@ import {
 } from 'lucide-react';
 import telemetryStyles from './MapaTelemetriaPanel.module.css';
 
+export interface PuntoEnfocadoMapa {
+  latitud: number;
+  longitud: number;
+  etiqueta?: string;
+}
+
 export interface MapaOperativoMandoProps {
   incidentes?: IncidenteResumen[];
   eventosRecuperacion?: (EventoRecuperacionResponse | DetalleEventoRecuperacionResponse)[];
   eventosPrevencion?: (EventoPrevencionDTO | EventoPrevencionListItemDTO | DetalleEventoPrevencionResponse)[];
   cuadrillas?: CuadrillaItem[];
+  puntoEnfocado?: PuntoEnfocadoMapa | null;
   patrullas?: PatrullaVerificadoraDTO[];
   /** Permite sobrescribir el permiso RBAC de telemetría (por defecto evalúa misiones:leer / ADMIN) */
   telemetriaHabilitada?: boolean;
@@ -76,6 +83,7 @@ export const MapaOperativoMando: React.FC<MapaOperativoMandoProps> = ({
   eventosRecuperacion = [],
   eventosPrevencion = [],
   cuadrillas = [],
+  puntoEnfocado = null,
   patrullas = [],
   telemetriaHabilitada,
   onSelectIncidente,
@@ -456,6 +464,7 @@ export const MapaOperativoMando: React.FC<MapaOperativoMandoProps> = ({
           eventosPrevencion={eventosPrevencion}
           eventosRecuperacion={eventosRecuperacion}
           cuadrillas={cuadrillas}
+          puntoEnfocado={puntoEnfocado}
           unidadesTelemetria={mostrarControlesTelemetria ? unidadesFiltradas : []}
           onSelectIncidente={onSelectIncidente}
           onSelectCuadrilla={onSelectCuadrilla}

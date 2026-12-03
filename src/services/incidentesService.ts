@@ -32,6 +32,9 @@ export interface RiesgosActivosEvaluacion {
 export type IncidenteResumen = ListarIncidentesResponse['data'][number] & {
   tipoIncidenteId?: string | null;
   cambioPrioridadMotivo?: string | null;
+  tieneMisionDespachada?: boolean;
+  tieneMisionEnCurso?: boolean;
+  cuadrillaEnTerreno?: boolean;
 };
 export type MisionDetalle = IncidenteDetalleResponse['data']['misiones'][number];
 export type EstadoTrazabilidadNotificacion = NonNullable<
@@ -72,6 +75,9 @@ export type IncidenteDetalle = Omit<
   reportesEvaluacionTerreno?: ReporteEvaluacionTerreno[];
   ultimoReporte?: UltimoReporteIncidenteResumen | null;
   adjuntos?: AdjuntoEvidencia[];
+  tieneMisionDespachada?: boolean;
+  tieneMisionEnCurso?: boolean;
+  cuadrillaEnTerreno?: boolean;
 };
 export type PaginacionMeta = ListarIncidentesResponse['paginacion'];
 export type EstadoIncidente = IncidenteResumen['estado'];

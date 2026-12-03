@@ -149,8 +149,66 @@ export type ReporteTerrenoDetalle = Omit<
 };
 
 export type MisionBitacoraHito = MisionDetalleDataOpenApi['bitacoraTiempos'][number] & {
+  id?: string;
+  codigoHito?: string;
+  latitud?: number | null;
+  longitud?: number | null;
+  registradoPorId?: string | null;
+  registradoPorNombre?: string | null;
+  registradoPor?: {
+    id: string;
+    nombre: string;
+    email?: string;
+  } | null;
   metadatos?: Record<string, unknown> | null;
 };
+
+export interface MisionHitoRegistradoPayload {
+  misionId: string;
+  codigoMision?: string;
+  hitoId?: string;
+  hito: string;
+  descripcion: string;
+  latitud?: number | null;
+  longitud?: number | null;
+  registradoPor?: {
+    id: string;
+    nombre: string;
+  } | null;
+  registradoEn: string;
+  nuevoEstadoMision?: string;
+}
+
+export interface MisionActualizadaHitoPayload {
+  id?: string;
+  hitoId?: string;
+  hito: string;
+  descripcion: string;
+  registradoPorId?: string | null;
+  registradoPorNombre?: string | null;
+  registradoPor?: {
+    id: string;
+    nombre: string;
+  } | null;
+  latitud?: number | null;
+  longitud?: number | null;
+  creadoEn?: string;
+  registradoEn?: string;
+}
+
+export interface MisionActualizadaPayload {
+  misionId: string;
+  codigo?: string;
+  estado: string;
+  tipoMision?: TipoMision | string;
+  incidenteId?: string | null;
+  patrullaId?: string | null;
+  cuadrillaId?: string | null;
+  cuadrillaNombre?: string | null;
+  fechaInicio?: string | null;
+  hito?: MisionActualizadaHitoPayload | null;
+  actualizadoEn?: string;
+}
 
 export type IncidenteMisionResumen = NonNullable<MisionDetalleDataOpenApi['incidente']> & {
   prioridadSugerida?: string | null;
@@ -182,7 +240,7 @@ export type MisionItem = Omit<
 };
 
 export type TipoMision = MisionItem['tipoMision'];
-export type EstadoMision = MisionItem['estado'];
+export type EstadoMision = MisionItem['estado'] | 'EN_PROCESO';
 export type PrioridadMision = MisionItem['prioridad'];
 
 export interface FiltrosMisiones {

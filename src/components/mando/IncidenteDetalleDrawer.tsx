@@ -24,6 +24,7 @@ import { usePuedeAsignarMision } from '@/hooks/usePuedeAsignarMision';
 import {
   esReporteCierreCuadrilla,
   esReporteVerificacionCierre,
+  formatearEstado,
   formatearEstadoTerreno,
   formatearHorasHombre,
   fueTipologiaModificada,
@@ -44,6 +45,15 @@ import {
   extraerEstadoInicialNotificacion,
   resolverSiguienteEstadoTrazabilidad,
 } from '@/lib/socket/trazabilidadConfig';
+import {
+  actualizarEstadoMisionTiempoReal,
+  registrarHitoMisionTiempoReal,
+} from '@/lib/socket/misionesStore';
+import {
+  normalizarPayloadHitoMision,
+  normalizarPayloadMisionActualizada,
+  obtenerConfigHito,
+} from '@/lib/utils/misionHitos';
 import { TrazabilidadIcon } from './TrazabilidadIcon';
 import InlineNotice from '@/components/ui/InlineNotice';
 import {
@@ -64,6 +74,7 @@ export interface IncidenteDetalleDrawerProps {
   onCerrar: () => void;
   onSelectCuadrilla?: (cuadrillaId: string) => void;
   onIncidenteActualizado?: (incidenteId?: string, nuevoEstado?: EstadoIncidente) => void;
+  onUbicarEnMapa?: (latitud: number, longitud: number, etiqueta?: string) => void;
   onEventoAtpCambiado?: () => void;
 }
 
@@ -74,6 +85,7 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
   onCerrar,
   onSelectCuadrilla,
   onIncidenteActualizado,
+  onUbicarEnMapa,
   onEventoAtpCambiado,
 }) => {
   const toast = useOptionalToast();
@@ -212,12 +224,6 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [onCerrar, misionSeleccionadaId, modalCuadrillaAbierto, modalAsignarPatrullaAbierto]);
 
-  // 1. Visibilidad: Mostrar acción táctica de despacho en estados VERIFICANDO y REPORTADO (CA-1 HU-21)
-  const puedeDespacharCuadrilla = useMemo(() => {
-    if (!tienePermisoAsignar || !detalle) return false;
-    return detalle.estado === 'VERIFICANDO' || detalle.estado === 'REPORTADO';
-  }, [tienePermisoAsignar, detalle]);
-
   // Misión de verificación previa
   const misionVerificacion = useMemo(() => {
     if (!detalle?.misiones) return null;
@@ -242,10 +248,31 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
     if (tieneActiva) return null;
     return (
       detalle.misiones.find(
-        (m) => m.tipoMision === 'ATENCION_CUADRILLA' && m.estado === 'COMPLETADA'
+        (m) =>
+          (m.tipoMision === 'ATENCION_CUADRILLA' || Boolean(m.cuadrilla)) &&
+          m.estado === 'COMPLETADA'
       ) || null
     );
   }, [detalle]);
+
+  const tieneCuadrillaActiva = useMemo(() => {
+    if (!detalle?.misiones) return false;
+    return detalle.misiones.some(
+      (m) =>
+        (m.tipoMision === 'ATENCION_CUADRILLA' || Boolean(m.cuadrilla)) &&
+        ['PLANIFICADA', 'DESPACHADA', 'EN_CURSO'].includes(m.estado)
+    );
+  }, [detalle]);
+
+  // 1. Visibilidad: Mostrar acción táctica de despacho solo tras verificación completada y sin cuadrilla activa
+  const puedeDespacharCuadrilla = useMemo(() => {
+    if (!tienePermisoAsignar || !detalle) return false;
+    return (
+      detalle.estado === 'VERIFICANDO' &&
+      misionVerificacion?.estado === 'COMPLETADA' &&
+      !tieneCuadrillaActiva
+    );
+  }, [tienePermisoAsignar, detalle, misionVerificacion, tieneCuadrillaActiva]);
 
   const ultimoReporteCuadrilla = useMemo(() => {
     if (!detalle?.reportesEvaluacionTerreno) return null;
@@ -266,6 +293,7 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
   );
 
   const handleDespachoExitoso = (resultado: DespacharCuadrillaResponse['data']) => {
+    vincularMisionIncidente(resultado.mision.id, resultado.incidente.id);
     const detallesDespacho: Array<{ label: string; value: string }> = [
       { label: 'Cuadrilla', value: resultado.cuadrilla.nombre },
       { label: 'Misión', value: resultado.mision.codigo },
@@ -551,40 +579,121 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
     };
 
     let refrescoTimer: ReturnType<typeof setTimeout> | null = null;
+
+    const handleMisionActualizada = (raw: unknown) => {
+      const normalized = normalizarPayloadMisionActualizada(raw);
+      if (!normalized) return;
+
+      actualizarEstadoMisionTiempoReal(normalized);
+
+      const detalleActual = detalleRef.current;
+      if (!detalleActual || detalleActual.id !== incidenteId) return;
+
+      const perteneceAlIncidente =
+        normalized.incidenteId === incidenteId ||
+        detalleActual.misiones.some((m) => m.id === normalized.misionId);
+      if (!perteneceAlIncidente) return;
+
+      setDetalle((prev) => {
+        if (!prev || prev.id !== incidenteId) return prev;
+        let huboCambio = false;
+        const misionesActualizadas = prev.misiones.map((m) => {
+          if (m.id !== normalized.misionId) return m;
+          huboCambio = true;
+          const esEnCurso = normalized.estado === 'EN_CURSO' || normalized.estado === 'EN_PROCESO';
+          return {
+            ...m,
+            estado: normalized.estado as typeof m.estado,
+            cuadrilla:
+              m.cuadrilla && esEnCurso
+                ? { ...m.cuadrilla, estado: 'EN_MISION' }
+                : m.cuadrilla,
+          };
+        });
+        if (!huboCambio) return prev;
+        const esCuadrillaEnCurso =
+          (Boolean(normalized.cuadrillaId) || normalized.tipoMision === 'ATENCION_CUADRILLA') &&
+          (normalized.estado === 'EN_CURSO' || normalized.estado === 'EN_PROCESO');
+        return {
+          ...prev,
+          estado: esCuadrillaEnCurso ? 'EN_ATENCION' : prev.estado,
+          misiones: misionesActualizadas,
+        };
+      });
+
+      if (refrescoTimer) {
+        clearTimeout(refrescoTimer);
+      }
+      refrescoTimer = setTimeout(() => {
+        refrescoTimer = null;
+        cargarDetalle(true);
+      }, 80);
+    };
+
+    const handleMisionHito = (raw: unknown) => {
+      const normalized = normalizarPayloadHitoMision(raw);
+      if (!normalized) return;
+
+      registrarHitoMisionTiempoReal(normalized);
+
+      const detalleActual = detalleRef.current;
+      if (!detalleActual || detalleActual.id !== incidenteId) return;
+      const perteneceAlIncidente = detalleActual.misiones.some(
+        (m) => m.id === normalized.misionId
+      );
+      if (!perteneceAlIncidente) return;
+
+      const hitoConfig = obtenerConfigHito(normalized.hito);
+      if (!normalized.nuevoEstadoMision && !hitoConfig.esLlegadaTerreno) return;
+
+      setDetalle((prev) => {
+        if (!prev || prev.id !== incidenteId) return prev;
+        const misionTarget = prev.misiones.find((m) => m.id === normalized.misionId);
+        const esMisionCuadrilla = Boolean(
+          misionTarget &&
+            (misionTarget.tipoMision === 'ATENCION_CUADRILLA' || Boolean(misionTarget.cuadrilla))
+        );
+        const nuevoEstadoMision =
+          normalized.nuevoEstadoMision ||
+          (hitoConfig.esLlegadaTerreno ? 'EN_CURSO' : undefined);
+        const transicionaAEnAtencion =
+          esMisionCuadrilla &&
+          (hitoConfig.esLlegadaTerreno ||
+            nuevoEstadoMision === 'EN_CURSO' ||
+            nuevoEstadoMision === 'EN_PROCESO') &&
+          (prev.estado === 'VERIFICANDO' || prev.estado === 'REPORTADO');
+
+        return {
+          ...prev,
+          estado: transicionaAEnAtencion ? 'EN_ATENCION' : prev.estado,
+          cuadrillaEnTerreno: hitoConfig.esLlegadaTerreno ? true : prev.cuadrillaEnTerreno,
+          misiones: prev.misiones.map((m) =>
+            m.id === normalized.misionId
+              ? {
+                  ...m,
+                  estado: (nuevoEstadoMision ?? m.estado) as typeof m.estado,
+                  fechaInicio:
+                    m.fechaInicio ??
+                    (hitoConfig.esLlegadaTerreno || hitoConfig.esAceptacion
+                      ? normalized.registradoEn
+                      : m.fechaInicio),
+                  cuadrilla:
+                    m.cuadrilla &&
+                    (nuevoEstadoMision === 'EN_CURSO' || nuevoEstadoMision === 'EN_PROCESO')
+                      ? { ...m.cuadrilla, estado: 'EN_MISION' }
+                      : m.cuadrilla,
+                }
+              : m
+          ),
+        };
+      });
+    };
+
     const handleMisionRechazada = (payload: unknown) => {
       const p = payload as Record<string, unknown> | null | undefined;
       const raw = (p?.datos || p?.data || p) as Record<string, unknown> | null | undefined;
       const incId = typeof raw?.incidenteId === 'string' ? raw.incidenteId : undefined;
       if (incId === incidenteId) {
-        if (refrescoTimer) {
-          clearTimeout(refrescoTimer);
-        }
-        refrescoTimer = setTimeout(() => {
-          refrescoTimer = null;
-          cargarDetalle(true);
-        }, 80);
-      }
-    };
-
-    const handleMisionActualizada = (rawPayload: unknown) => {
-      const p = rawPayload as Record<string, unknown> | null | undefined;
-      const raw = (p?.datos || p?.data || p) as Record<string, unknown> | null | undefined;
-      const incId =
-        typeof raw?.incidenteId === 'string'
-          ? raw.incidenteId
-          : typeof raw?.incidente_id === 'string'
-            ? raw.incidente_id
-            : undefined;
-      const misId =
-        typeof raw?.misionId === 'string'
-          ? raw.misionId
-          : typeof raw?.id === 'string'
-            ? raw.id
-            : undefined;
-      const pertenece =
-        incId === incidenteId ||
-        (misId && detalleRef.current?.misiones.some((m) => m.id === misId));
-      if (pertenece) {
         if (refrescoTimer) {
           clearTimeout(refrescoTimer);
         }
@@ -640,6 +749,7 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
     socket.on('incidente:actualizado', handleActualizadoSocket);
     socket.on('notificacion:trazabilidad_actualizada', handleTrazabilidad);
     socket.on('mision:actualizada', handleMisionActualizada);
+    socket.on('mision:hito_registrado', handleMisionHito);
     socket.on('mision:rechazada', handleMisionRechazada);
     socket.on('adjunto:creado', handleAdjuntoCreado);
 
@@ -651,6 +761,7 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
       socket.off('incidente:actualizado', handleActualizadoSocket);
       socket.off('notificacion:trazabilidad_actualizada', handleTrazabilidad);
       socket.off('mision:actualizada', handleMisionActualizada);
+      socket.off('mision:hito_registrado', handleMisionHito);
       socket.off('mision:rechazada', handleMisionRechazada);
       socket.off('adjunto:creado', handleAdjuntoCreado);
     };
@@ -900,7 +1011,7 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
                         </span>
                       ) : (
                         <span style={{ color: 'var(--color-text-muted, #5F676E)' }}>
-                          Patrulla asignada: {misionVerificacion.patrulla.nombre} ({misionVerificacion.estado}).
+                          Patrulla asignada: {misionVerificacion.patrulla.nombre} ({formatearEstado(misionVerificacion.estado)}).
                         </span>
                       )
                     ) : (
@@ -1048,6 +1159,7 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
         userId={userId}
         enfocarReportes={enfocarReportesMision}
         reporteDestacadoId={reporteDestacadoId}
+        onUbicarEnMapa={onUbicarEnMapa}
         onCerrar={() => {
           setMisionSeleccionadaId(null);
           setEnfocarReportesMision(false);
