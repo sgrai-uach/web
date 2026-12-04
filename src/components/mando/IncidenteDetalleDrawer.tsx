@@ -599,16 +599,58 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
             : undefined;
       const pertenece =
         incId === incidenteId ||
-        (misId && detalleRef.current?.misiones.some((m) => m.id === misId));
-      if (pertenece) {
-        if (refrescoTimer) {
-          clearTimeout(refrescoTimer);
-        }
-        refrescoTimer = setTimeout(() => {
-          refrescoTimer = null;
-          cargarDetalle(true);
-        }, 80);
+        Boolean(misId && detalleRef.current?.misiones.some((m) => m.id === misId));
+      if (!pertenece) return;
+
+      const estadoMisionEv = typeof raw?.estado === 'string' ? raw.estado.toUpperCase() : '';
+      const tipoMisionEv =
+        typeof raw?.tipoMision === 'string'
+          ? raw.tipoMision
+          : typeof raw?.tipo_mision === 'string'
+            ? raw.tipo_mision
+            : '';
+      const fechaInicioEv =
+        typeof raw?.fechaInicio === 'string'
+          ? raw.fechaInicio
+          : typeof raw?.fecha_inicio === 'string'
+            ? raw.fecha_inicio
+            : undefined;
+
+      if (estadoMisionEv === 'EN_CURSO') {
+        const esCuadrillaEv = tipoMisionEv === 'ATENCION_CUADRILLA';
+        setDetalle((prev) => {
+          if (!prev || prev.id !== incidenteId) return prev;
+          return {
+            ...prev,
+            estado: esCuadrillaEv
+              ? 'EN_ATENCION'
+              : prev.estado === 'REPORTADO'
+                ? 'VERIFICANDO'
+                : prev.estado,
+            misiones: prev.misiones.map((m) => {
+              if (misId && m.id !== misId) return m;
+              if (!misId && tipoMisionEv && m.tipoMision !== tipoMisionEv) return m;
+              return {
+                ...m,
+                estado: 'EN_CURSO',
+                fechaInicio: fechaInicioEv ?? m.fechaInicio,
+                cuadrilla:
+                  esCuadrillaEv && m.cuadrilla
+                    ? { ...m.cuadrilla, estado: 'EN_MISION' }
+                    : m.cuadrilla,
+              };
+            }),
+          };
+        });
       }
+
+      if (refrescoTimer) {
+        clearTimeout(refrescoTimer);
+      }
+      refrescoTimer = setTimeout(() => {
+        refrescoTimer = null;
+        cargarDetalle(true);
+      }, 80);
     };
 
     const handleAdjuntoCreado = (rawPayload: unknown) => {
