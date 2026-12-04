@@ -139,12 +139,29 @@ export function useMisiones(
         void consultarRef.current(filtrosRef.current);
       };
 
+      const handleEventoAtpEliminado = (payload: { id?: string } | null) => {
+        if (
+          payload?.id &&
+          filtrosRef.current.eventoAtpId === payload.id
+        ) {
+          setFiltrosState((prev) => ({
+            ...prev,
+            eventoAtpId: undefined,
+            pagina: 1,
+          }));
+          return;
+        }
+        void consultarRef.current(filtrosRef.current);
+      };
+
       socket.on('mision:actualizada', handleMisionActualizada);
       socket.on('evento_atp:vinculado', handleEventoAtpVinculado);
+      socket.on('evento_atp:eliminado', handleEventoAtpEliminado);
 
       return () => {
         socket.off('mision:actualizada', handleMisionActualizada);
         socket.off('evento_atp:vinculado', handleEventoAtpVinculado);
+        socket.off('evento_atp:eliminado', handleEventoAtpEliminado);
         desuscribirSalas();
       };
     } catch {

@@ -4,6 +4,7 @@ import React, { useState, useCallback, useContext } from 'react';
 import { useSimulatedSession } from '@/context/SimulatedSessionContext';
 import { AuthContext } from '@/context/AuthContext';
 import { useEventosAsistenciaSocial } from '@/hooks/useEventosAsistenciaSocial';
+import { useEventoAtpEliminadoSocket } from '@/hooks/useEventoAtpEliminadoSocket';
 import AsistenciaSocialHeader from './AsistenciaSocialHeader';
 import AsistenciaSocialFiltros from './AsistenciaSocialFiltros';
 import AsistenciaSocialTabla from './AsistenciaSocialTabla';
@@ -55,6 +56,17 @@ export default function AsistenciaSocialClient({
     delegacionId: undefined,
     prioridad: undefined,
     estado: 'PENDIENTE',
+  });
+
+  useEventoAtpEliminadoSocket({
+    enabled: tienePermisoLectura,
+    onEliminado: (payload) => {
+      setFiltros((prev) =>
+        prev.eventoAtpId === payload.id
+          ? { ...prev, eventoAtpId: undefined, pagina: 1 }
+          : prev
+      );
+    },
   });
 
   const { eventos, meta, cargando, recargar } = useEventosAsistenciaSocial(

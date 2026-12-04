@@ -10318,7 +10318,7 @@ export interface paths {
         };
         /**
          * Listar Eventos ATP
-         * @description Lista los Eventos ATP con paginación, filtros por estado, tipo de amenaza, rango de vigencia, delegación y búsqueda textual. El filtro de fechas se aplica por superposición de vigencia. Devuelve 200 con data vacío y total 0 cuando no hay coincidencias. Requiere el permiso eventos_atp:leer o el rol Administrador.
+         * @description Lista los Eventos ATP con paginación, filtros por estado, tipo de amenaza, rango de vigencia, delegación y búsqueda textual. El filtro de fechas se aplica por superposición de vigencia. Devuelve 200 con data vacío y total 0 cuando no hay coincidencias. Requiere el permiso eventos_atp:leer, el permiso eventos_atp:vincular o el rol Administrador.
          */
         get: {
             parameters: {
@@ -10488,7 +10488,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Acceso denegado. Requiere permiso eventos_atp:leer o rol Administrador */
+                /** @description Acceso denegado. Requiere permiso eventos_atp:leer, eventos_atp:vincular o rol Administrador */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -10722,7 +10722,7 @@ export interface paths {
         };
         /**
          * Detalle de Evento ATP
-         * @description Obtiene el detalle de un Evento ATP junto con las entidades vinculadas agrupadas por tipo (incidentes, prevención, recuperación y asistencia social). Requiere el permiso eventos_atp:leer o el rol Administrador.
+         * @description Obtiene el detalle de un Evento ATP junto con las entidades vinculadas agrupadas por tipo (incidentes, prevención, recuperación y asistencia social). Requiere el permiso eventos_atp:leer, el permiso eventos_atp:vincular o el rol Administrador.
          */
         get: {
             parameters: {
@@ -10888,7 +10888,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Acceso denegado. Requiere permiso eventos_atp:leer o rol Administrador */
+                /** @description Acceso denegado. Requiere permiso eventos_atp:leer, eventos_atp:vincular o rol Administrador */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -11124,7 +11124,7 @@ export interface paths {
         };
         /**
          * Resumen de Evento ATP
-         * @description Obtiene los datos del Evento ATP y los contadores agregados de incidentes, eventos de prevención, operativos de recuperación y eventos de asistencia social. Diseñado para el drawer lateral del listado administrativo. Requiere el permiso eventos_atp:leer o el rol Administrador.
+         * @description Obtiene los datos del Evento ATP y los contadores agregados de incidentes, eventos de prevención, operativos de recuperación y eventos de asistencia social. Diseñado para el drawer lateral del listado administrativo. Requiere el permiso eventos_atp:leer, el permiso eventos_atp:vincular o el rol Administrador.
          */
         get: {
             parameters: {
@@ -11278,7 +11278,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Acceso denegado. Requiere permiso eventos_atp:leer o rol Administrador */
+                /** @description Acceso denegado. Requiere permiso eventos_atp:leer, eventos_atp:vincular o rol Administrador */
                 403: {
                     headers: {
                         [name: string]: unknown;

@@ -38,7 +38,7 @@ El rol Administrador accede automáticamente. Los demás perfiles requieren el p
 
 Si un usuario navega directamente a la ruta sin permiso, el sistema muestra la pantalla **“Acceso Restringido”** con el mensaje:
 
-> “Se requiere el permiso 'eventos_atp:leer' o el rol Administrador para consultar el catálogo y el resumen de Eventos ATP.”
+> “Se requiere el permiso 'eventos_atp:leer', el permiso 'eventos_atp:vincular' o el rol Administrador para consultar el catálogo y el resumen de Eventos ATP.”
 
 La API responde `401` sin autenticación y `403` sin permiso.
 
@@ -50,7 +50,7 @@ En la cabecera del Centro de Mando, el botón **Eventos ATP** abre directamente 
 
 | Acción | Permiso |
 |---|---|
-| Ver listado, detalle y resumen | `eventos_atp:leer` o Administrador |
+| Ver listado, detalle y resumen | `eventos_atp:leer`, `eventos_atp:vincular` o Administrador |
 | Crear Evento ATP | `eventos_atp:crear` |
 | Vincular o desvincular entidades | `eventos_atp:vincular` |
 | Dar de baja un Evento ATP | `eventos_atp:eliminar` o Administrador |
@@ -172,7 +172,7 @@ El pie de tabla permite cambiar de página y la cantidad de eventos por página 
 | Situación | Comportamiento |
 |---|---|
 | Sin sesión | Redirección a inicio de sesión o `401` en la API |
-| Sin `eventos_atp:leer` | Pantalla “Acceso Restringido” / `403` |
+| Sin `eventos_atp:leer` ni `eventos_atp:vincular` | Pantalla “Acceso Restringido” / `403` |
 | Error de red o servidor | Aviso de error en el listado |
 | Evento inexistente en el resumen | `404` en la API |
 | UUID inválido | `400` en la API |

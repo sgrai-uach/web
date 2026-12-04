@@ -149,6 +149,21 @@ export function useEventosPrevencion(options: UseEventosPrevencionOptions = {}) 
     onEventoAtpVinculado: () => {
       recargar();
     },
+    onEventoAtpEliminado: (payload) => {
+      const id =
+        payload && typeof payload === 'object' && 'id' in payload
+          ? String((payload as { id: unknown }).id)
+          : null;
+      if (id && filtros.eventoAtpId === id) {
+        setFiltros((prev) => ({
+          ...prev,
+          eventoAtpId: undefined,
+          pagina: 1,
+        }));
+        return;
+      }
+      recargar();
+    },
     enabled: autoLoad,
   });
 

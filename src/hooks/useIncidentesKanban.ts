@@ -22,6 +22,7 @@ import {
   type RecursoActualizadoPayload,
   type NotificacionTrazabilidadPayload,
 } from './useEncargadoKanbanSocket';
+import { useEventoAtpEliminadoSocket } from './useEventoAtpEliminadoSocket';
 import {
   getIncidentePorMision,
   getSnapshotTrazabilidadIncidentes,
@@ -1113,6 +1114,15 @@ export function useIncidentesKanban(options?: UseIncidentesKanbanOptions | strin
     },
     [userId]
   );
+
+  useEventoAtpEliminadoSocket({
+    enabled: !esForbidden,
+    onEliminado: (payload) => {
+      if (filtros.eventoAtpId === payload.id) {
+        setFiltros((prev) => ({ ...prev, eventoAtpId: undefined }));
+      }
+    },
+  });
 
   const { conectado, ultimoEvento } = useEncargadoKanbanSocket({
     onIncidenteCreado: handleIncidenteCreado,

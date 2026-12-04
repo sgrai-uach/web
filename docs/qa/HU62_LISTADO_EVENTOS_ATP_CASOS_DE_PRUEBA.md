@@ -8,14 +8,14 @@
 
 H62 incorpora el permiso `eventos_atp:leer` y lo asigna formalmente al rol **Administrador** y al **Encargado del Centro de Mando**. Esta asignación es parte de los criterios de aceptación de la historia, no una configuración opcional.
 
-La lectura queda separada de la creación (`eventos_atp:crear`) y de la vinculación (`eventos_atp:vincular`).
+La lectura queda separada de la creación (`eventos_atp:crear`). Se acepta `eventos_atp:leer` o `eventos_atp:vincular`, este último por compatibilidad con los selectores y paneles del contrato H60.
 
 ## Preparación
 
 1. Iniciar sesión como Administrador.
 2. Verificar que exista al menos un Evento ATP activo con entidades vinculadas y otro sin entidades.
 3. Verificar el rol Encargado con `eventos_atp:leer`.
-4. Tener disponible un usuario sin `eventos_atp:leer`.
+4. Tener disponible un usuario sin `eventos_atp:leer` ni `eventos_atp:vincular`.
 
 ## Casos de prueba
 
@@ -33,10 +33,10 @@ La lectura queda separada de la creación (`eventos_atp:crear`) y de la vinculac
 
 ### CP-WEB-H62-03 — Acceso denegado
 
-- **Dado** un usuario sin `eventos_atp:leer`,
+- **Dado** un usuario sin `eventos_atp:leer` ni `eventos_atp:vincular`,
 - **cuando** navega directamente al listado,
 - **entonces** ve la pantalla “Acceso Restringido”,
-- **y** el mensaje menciona `eventos_atp:leer`,
+- **y** el mensaje menciona ambos permisos,
 - **y** no se dispara la consulta al listado.
 
 ### CP-WEB-H62-04 — Columnas de la tabla

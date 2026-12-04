@@ -72,7 +72,7 @@ Los contadores reflejan únicamente registros vigentes y no eliminados lógicame
 
 ## 5. RBAC
 
-- Lectura: `eventos_atp:leer` o Administrador.
+- Lectura: `eventos_atp:leer`, `eventos_atp:vincular` o Administrador.
 - Creación: `eventos_atp:crear`.
 - Vinculación: `eventos_atp:vincular`.
 - Baja lógica: `eventos_atp:eliminar` o Administrador.

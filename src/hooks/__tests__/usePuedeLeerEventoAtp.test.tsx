@@ -111,6 +111,18 @@ describe('usePuedeLeerEventoAtp (H62)', () => {
     expect(result.current).toBe(true);
   });
 
+  it('debe permitir el acceso con el permiso eventos_atp:vincular por compatibilidad H60', () => {
+    const { result } = renderizarHook(
+      crearSesion({
+        usuarioActivo: usuarioEncargado,
+        permisos: new Set(['eventos_atp:vincular']),
+        hasPermission: (codigo: string) => codigo === 'eventos_atp:vincular',
+      })
+    );
+
+    expect(result.current).toBe(true);
+  });
+
   it('debe denegar el acceso sin rol ni permiso', () => {
     const { result } = renderizarHook(crearSesion());
 

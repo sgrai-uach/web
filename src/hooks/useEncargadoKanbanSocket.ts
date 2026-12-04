@@ -858,6 +858,11 @@ export function useEncargadoKanbanSocket({
       eventoAtpRef.current?.(payload);
     };
 
+    const handleEventoAtpEliminado = (payload: unknown) => {
+      setUltimoEvento('Evento ATP eliminado');
+      eventoAtpRef.current?.(payload);
+    };
+
     socket.on('connect', onConnect);
     socket.on('disconnect', onDisconnect);
     socket.on('incidente:creado', handleCreado);
@@ -869,6 +874,7 @@ export function useEncargadoKanbanSocket({
     socket.on('recurso:actualizado', handleRecursoActualizado);
     socket.on('notificacion:trazabilidad_actualizada', handleTrazabilidad);
     socket.on('evento_atp:vinculado', handleEventoAtpVinculado);
+    socket.on('evento_atp:eliminado', handleEventoAtpEliminado);
 
     return () => {
       socket.off('connect', onConnect);
@@ -882,6 +888,7 @@ export function useEncargadoKanbanSocket({
       socket.off('recurso:actualizado', handleRecursoActualizado);
       socket.off('notificacion:trazabilidad_actualizada', handleTrazabilidad);
       socket.off('evento_atp:vinculado', handleEventoAtpVinculado);
+      socket.off('evento_atp:eliminado', handleEventoAtpEliminado);
       desuscribirSalas();
     };
   }, [enabled]);

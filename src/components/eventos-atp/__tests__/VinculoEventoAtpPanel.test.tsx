@@ -170,6 +170,58 @@ describe('VinculoEventoAtpPanel (H60)', () => {
     ).not.toBeInTheDocument();
   });
 
+  it('resuelve el código ATP en modo solo lectura aunque no tenga permiso de vinculación', async () => {
+    vi.spyOn(permisoHook, 'usePuedeVincularEventoAtp').mockReturnValue(false);
+    vi.spyOn(eventosAtpService, 'obtenerEventoAtp').mockResolvedValueOnce({
+      exito: true,
+      mensaje: 'ok',
+      datos: {
+        ...eventos[0],
+        vinculos: {
+          incidentes: [],
+          eventosPrevencion: [],
+          recuperaciones: [],
+          eventosAsistenciaSocial: [],
+        },
+      },
+    });
+
+    render(
+      <VinculoEventoAtpPanel
+        tipoEntidad="EVENTO_ASISTENCIA_SOCIAL"
+        entidadId={entidadId}
+        eventoAtpId={eventoAtpId}
+      />
+    );
+
+    expect(
+      await screen.findByText(/Vinculado al Evento ATP ATP-2026-0001/i)
+    ).toBeInTheDocument();
+    expect(screen.queryByText(eventoAtpId)).not.toBeInTheDocument();
+  });
+
+  it('muestra un fallback controlado cuando no puede resolver el código ATP', async () => {
+    vi.spyOn(permisoHook, 'usePuedeVincularEventoAtp').mockReturnValue(false);
+    vi.spyOn(eventosAtpService, 'obtenerEventoAtp').mockResolvedValueOnce({
+      exito: false,
+      mensaje: 'Acceso denegado.',
+      codigoError: 403,
+    });
+
+    render(
+      <VinculoEventoAtpPanel
+        tipoEntidad="EVENTO_ASISTENCIA_SOCIAL"
+        entidadId={entidadId}
+        eventoAtpId={eventoAtpId}
+      />
+    );
+
+    expect(
+      await screen.findByText(/El código no está disponible para su perfil/i)
+    ).toBeInTheDocument();
+    expect(screen.queryByText(eventoAtpId)).not.toBeInTheDocument();
+  });
+
   it('reinicia selección y mensajes al cambiar de entidadId mientras permanece montado', async () => {
     vi.spyOn(eventosAtpService, 'vincularEntidadesEventoAtp').mockResolvedValueOnce(resultado);
 

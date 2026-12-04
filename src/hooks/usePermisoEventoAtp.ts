@@ -41,6 +41,14 @@ export function useEstadoSesionEventoAtp(): EstadoSesionEventoAtp {
  * `eventos_atp:vincular` o `eventos_atp:crear`) con política Fail-Closed.
  */
 export function usePermisoEventoAtp(permiso: string): boolean {
+  return useAlgunPermisoEventoAtp([permiso]);
+}
+
+/**
+ * Evalúa si el usuario activo posee al menos uno de los permisos indicados,
+ * manteniendo la política Fail-Closed y el bypass del rol Administrador.
+ */
+export function useAlgunPermisoEventoAtp(permisos: string[]): boolean {
   const auth = useContext(AuthContext);
   const session = useContext(SimulatedSessionContext);
 
@@ -56,7 +64,7 @@ export function usePermisoEventoAtp(permiso: string): boolean {
     return (
       auth.usuario.rolCodigo === 'ADMIN' ||
       auth.usuario.rolCodigo === 'ADMINISTRADOR' ||
-      auth.tienePermiso(permiso)
+      permisos.some((permiso) => auth.tienePermiso(permiso))
     );
   }
 
@@ -67,6 +75,6 @@ export function usePermisoEventoAtp(permiso: string): boolean {
   return (
     session.usuarioActivo.rol === 'Administrador' ||
     Boolean(session.usuarioActivo.esAdmin) ||
-    session.hasPermission(permiso)
+    permisos.some((permiso) => session.hasPermission(permiso))
   );
 }

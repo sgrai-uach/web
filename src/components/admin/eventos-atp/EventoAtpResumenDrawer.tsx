@@ -73,6 +73,7 @@ export default function EventoAtpResumenDrawer({
   const [resumen, setResumen] = useState<ResumenEventoAtp | null>(null);
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [errorEventoId, setErrorEventoId] = useState<string | null>(null);
   const [reintento, setReintento] = useState(0);
 
   useEffect(() => {
@@ -112,8 +113,10 @@ export default function EventoAtpResumenDrawer({
         if (!activo) return;
         if (respuesta.exito && respuesta.datos) {
           setResumen(respuesta.datos);
+          setErrorEventoId(null);
         } else {
           setError(respuesta.mensaje);
+          setErrorEventoId(evento.id);
         }
       })
       .catch((err: unknown) => {
@@ -123,6 +126,7 @@ export default function EventoAtpResumenDrawer({
             ? err.message
             : 'No fue posible obtener el resumen del Evento ATP.'
         );
+        setErrorEventoId(evento.id);
       })
       .finally(() => {
         if (activo) setCargando(false);
@@ -137,12 +141,17 @@ export default function EventoAtpResumenDrawer({
     return null;
   }
 
-  const datos = resumen ?? evento;
+  // Evita mostrar durante un render los datos/contadores del evento anterior
+  // cuando el usuario cambia de fila con el drawer abierto.
+  const resumenActual = resumen?.id === evento.id ? resumen : null;
+  const datos = resumenActual ?? evento;
   const delegaciones =
     datos.delegaciones.length > 0
       ? datos.delegaciones.map((delegacion) => delegacion.nombre).join(', ')
       : 'Comunal centralizado';
-  const contadores = resumen?.contadores;
+  const contadores = resumenActual?.contadores;
+  const errorActual = errorEventoId === evento.id ? error : null;
+  const cargandoActual = cargando || !resumenActual;
 
   return (
     <div
@@ -251,9 +260,7 @@ export default function EventoAtpResumenDrawer({
               Entidades asociadas
             </h3>
 
-            {cargando ? (
-              <p className={styles.loading}>Calculando contadores del evento...</p>
-            ) : error ? (
+            {errorActual ? (
               <InlineNotice variant="error">
                 <div
                   style={{
@@ -264,7 +271,7 @@ export default function EventoAtpResumenDrawer({
                     flexWrap: 'wrap',
                   }}
                 >
-                  <span>{error}</span>
+                  <span>{errorActual}</span>
                   <Button
                     variant="secondary"
                     size="sm"
@@ -274,6 +281,8 @@ export default function EventoAtpResumenDrawer({
                   </Button>
                 </div>
               </InlineNotice>
+            ) : cargandoActual ? (
+              <p className={styles.loading}>Calculando contadores del evento...</p>
             ) : contadores ? (
               <>
                 <div className={styles.countersGrid}>

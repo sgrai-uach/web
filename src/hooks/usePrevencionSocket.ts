@@ -9,6 +9,7 @@ export interface UsePrevencionSocketOptions {
   onEventoCreado?: (evento: EventoPrevencionDTO) => void;
   onPrevencionCreada?: (evento: EventoPrevencionDTO) => void;
   onEventoAtpVinculado?: (payload: unknown) => void;
+  onEventoAtpEliminado?: (payload: unknown) => void;
   enabled?: boolean;
 }
 
@@ -20,6 +21,7 @@ export function usePrevencionSocket({
   onEventoCreado,
   onPrevencionCreada,
   onEventoAtpVinculado,
+  onEventoAtpEliminado,
   enabled = true,
 }: UsePrevencionSocketOptions = {}) {
   const [conectado, setConectado] = useState(false);
@@ -28,10 +30,15 @@ export function usePrevencionSocket({
   const handler = onPrevencionCreada || onEventoCreado;
   const callbackRef = useRef(handler);
   const eventoAtpCallbackRef = useRef(onEventoAtpVinculado);
+  const eventoAtpEliminadoCallbackRef = useRef(onEventoAtpEliminado);
 
   useEffect(() => {
     eventoAtpCallbackRef.current = onEventoAtpVinculado;
   }, [onEventoAtpVinculado]);
+
+  useEffect(() => {
+    eventoAtpEliminadoCallbackRef.current = onEventoAtpEliminado;
+  }, [onEventoAtpEliminado]);
 
   useEffect(() => {
     callbackRef.current = handler;
@@ -83,14 +90,21 @@ export function usePrevencionSocket({
       eventoAtpCallbackRef.current?.(payload);
     };
 
+    const handleEventoAtpEliminado = (payload: unknown) => {
+      setUltimoEvento('Evento ATP eliminado');
+      eventoAtpEliminadoCallbackRef.current?.(payload);
+    };
+
     socket.on('prevencion:creada', handlePrevencionCreada);
     socket.on('evento_atp:vinculado', handleEventoAtpVinculado);
+    socket.on('evento_atp:eliminado', handleEventoAtpEliminado);
 
     return () => {
       socket.off('connect', onConnect);
       socket.off('disconnect', onDisconnect);
       socket.off('prevencion:creada', handlePrevencionCreada);
       socket.off('evento_atp:vinculado', handleEventoAtpVinculado);
+      socket.off('evento_atp:eliminado', handleEventoAtpEliminado);
       desuscribirSalas();
     };
   }, [enabled]);

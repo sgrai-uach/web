@@ -84,6 +84,79 @@ describe('EventoAtpResumenDrawer (H62)', () => {
     );
   });
 
+  it('no muestra datos ni contadores del evento anterior al cambiar de fila', async () => {
+    const eventoB: EventoAtpResumen = {
+      ...evento,
+      id: '50000000-0000-4000-8000-000000000002',
+      codigo: 'ATP-2026-0002',
+      nombre: 'Marejadas Costa',
+    };
+
+    let resolverB: ((value: Awaited<ReturnType<typeof eventosAtpService.obtenerResumenEventoAtp>>) => void) | undefined;
+
+    vi.mocked(eventosAtpService.obtenerResumenEventoAtp)
+      .mockResolvedValueOnce({
+        exito: true,
+        mensaje: 'ok',
+        datos: {
+          ...evento,
+          contadores: {
+            incidentes: 8,
+            eventosPrevencion: 3,
+            recuperaciones: 2,
+            eventosAsistenciaSocial: 1,
+            total: 14,
+          },
+        },
+      })
+      .mockReturnValueOnce(
+        new Promise((resolve) => {
+          resolverB = resolve;
+        })
+      );
+
+    const { rerender } = render(
+      <EventoAtpResumenDrawer
+        evento={evento}
+        isOpen
+        onClose={vi.fn()}
+        basePath="/admin/eventos-atp"
+      />
+    );
+
+    expect(await screen.findByTestId('contador-total')).toHaveTextContent('14');
+
+    rerender(
+      <EventoAtpResumenDrawer
+        evento={eventoB}
+        isOpen
+        onClose={vi.fn()}
+        basePath="/admin/eventos-atp"
+      />
+    );
+
+    // Mientras carga B no deben quedar visibles los contadores de A.
+    expect(screen.queryByTestId('contador-total')).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'ATP-2026-0002' })).toBeInTheDocument();
+
+    resolverB?.({
+      exito: true,
+      mensaje: 'ok',
+      datos: {
+        ...eventoB,
+        contadores: {
+          incidentes: 1,
+          eventosPrevencion: 0,
+          recuperaciones: 0,
+          eventosAsistenciaSocial: 0,
+          total: 1,
+        },
+      },
+    });
+
+    expect(await screen.findByTestId('contador-total')).toHaveTextContent('1');
+  });
+
   it('conserva el enlace al detalle completo del Evento ATP', async () => {
     render(
       <EventoAtpResumenDrawer

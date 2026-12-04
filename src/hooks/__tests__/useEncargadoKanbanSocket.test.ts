@@ -872,4 +872,26 @@ describe('useEncargadoKanbanSocket', () => {
     unmount();
     expect(socket.off).toHaveBeenCalledWith('evento_atp:vinculado', expect.any(Function));
   });
+
+  it('H63: invoca el callback ATP al recibir evento_atp:eliminado y limpia el listener', () => {
+    const socket = getSocket();
+    const onEventoAtpVinculado = vi.fn();
+
+    const { unmount } = renderHook(() =>
+      useEncargadoKanbanSocket({ onEventoAtpVinculado })
+    );
+
+    const payload = { id: '50000000-0000-4000-8000-000000000001' };
+    act(() => {
+      (socket as unknown as { _trigger: (ev: string, p: unknown) => void })._trigger(
+        'evento_atp:eliminado',
+        payload
+      );
+    });
+
+    expect(onEventoAtpVinculado).toHaveBeenCalledWith(payload);
+
+    unmount();
+    expect(socket.off).toHaveBeenCalledWith('evento_atp:eliminado', expect.any(Function));
+  });
 });

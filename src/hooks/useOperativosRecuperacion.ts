@@ -244,6 +244,18 @@ export function useOperativosRecuperacion({
     onEventoAtpVinculado: () => {
       setRefreshTrigger((prev) => prev + 1);
     },
+    onEventoAtpEliminado: (payload) => {
+      const id =
+        payload && typeof payload === 'object' && 'id' in payload
+          ? String((payload as { id: unknown }).id)
+          : null;
+      if (id && filtros.eventoAtpId === id) {
+        setFiltrosState((prev) => ({ ...prev, eventoAtpId: undefined }));
+        setPage(1);
+        return;
+      }
+      setRefreshTrigger((prev) => prev + 1);
+    },
   });
 
   const setFiltros = useCallback(

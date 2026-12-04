@@ -69,7 +69,7 @@ export const VinculoEventoAtpPanel: React.FC<VinculoEventoAtpPanelProps> = ({
   }, [entidadId]);
 
   useEffect(() => {
-    if (!eventoAtpId || eventoAtpCodigo || !puedeVincular) return;
+    if (!eventoAtpId || eventoAtpCodigo) return;
 
     let activo = true;
     obtenerEventoAtp(eventoAtpId).then((res) => {
@@ -81,14 +81,13 @@ export const VinculoEventoAtpPanel: React.FC<VinculoEventoAtpPanelProps> = ({
     return () => {
       activo = false;
     };
-  }, [eventoAtpId, eventoAtpCodigo, puedeVincular]);
+  }, [eventoAtpId, eventoAtpCodigo]);
 
   const codigoMostrar =
     eventoAtpCodigo ??
     (codigoResuelto && codigoResuelto.id === eventoAtpId
       ? codigoResuelto.codigo
-      : null) ??
-    eventoAtpId;
+      : null);
 
   const clave = CLAVE_POR_TIPO[tipoEntidad];
 
@@ -154,7 +153,9 @@ export const VinculoEventoAtpPanel: React.FC<VinculoEventoAtpPanelProps> = ({
       <section aria-label="Evento ATP vinculado">
         <p style={{ margin: 0, fontSize: '13px', color: '#5F676E' }}>
           {eventoAtpId
-            ? `Vinculado al Evento ATP ${codigoMostrar}.`
+            ? codigoMostrar
+              ? `Vinculado al Evento ATP ${codigoMostrar}.`
+              : 'Vinculado a un Evento ATP. El código no está disponible para su perfil.'
             : 'Sin Evento ATP vinculado.'}
         </p>
       </section>
@@ -200,7 +201,9 @@ export const VinculoEventoAtpPanel: React.FC<VinculoEventoAtpPanelProps> = ({
 
         <p style={{ margin: 0, fontSize: '13px', color: '#5F676E' }}>
           {eventoAtpId
-            ? `Actualmente vinculado a ${codigoMostrar}.`
+            ? codigoMostrar
+              ? `Actualmente vinculado a ${codigoMostrar}.`
+              : 'Actualmente vinculado a un Evento ATP.'
             : 'Sin Evento ATP vinculado.'}
         </p>
 

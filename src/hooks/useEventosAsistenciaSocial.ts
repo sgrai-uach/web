@@ -39,6 +39,7 @@ export function useEventosAsistenciaSocial(
   const [statusCode, setStatusCode] = useState<number | null>(null);
 
   const abortControllerRef = useRef<AbortController | null>(null);
+  const requestIdRef = useRef(0);
   const { pagina, limite, busqueda, delegacionId, prioridad, estado, eventoAtpId } = filtros;
 
   const fetchData = useCallback(async () => {
@@ -47,18 +48,22 @@ export function useEventosAsistenciaSocial(
     }
     const controller = new AbortController();
     abortControllerRef.current = controller;
+    const requestId = ++requestIdRef.current;
 
     setCargando(true);
     setError(null);
     setStatusCode(null);
+    setData(null);
 
     try {
       const response = await obtenerEventosAsistenciaSocial(
         { pagina, limite, busqueda, delegacionId, prioridad, estado, eventoAtpId },
         userId
       );
+      if (requestId !== requestIdRef.current) return;
       setData(response);
     } catch (err: unknown) {
+      if (requestId !== requestIdRef.current) return;
       if (err instanceof AsistenciaSocialServiceError) {
         setError(err);
         setStatusCode(err.statusCode || 500);
@@ -66,8 +71,11 @@ export function useEventosAsistenciaSocial(
         setError(err);
         setStatusCode(500);
       }
+      setData(null);
     } finally {
-      setCargando(false);
+      if (requestId === requestIdRef.current) {
+        setCargando(false);
+      }
     }
   }, [pagina, limite, busqueda, delegacionId, prioridad, estado, eventoAtpId, userId]);
 
@@ -156,12 +164,18 @@ export function useEventosAsistenciaSocial(
       fetchData();
     };
 
+    const handleEventoAtpEliminado = () => {
+      fetchData();
+    };
+
     socketInstance.on('asistencia_social:creada', handleAsistenciaSocialCreada);
     socketInstance.on('evento_atp:vinculado', handleEventoAtpVinculado);
+    socketInstance.on('evento_atp:eliminado', handleEventoAtpEliminado);
 
     return () => {
       socketInstance?.off('asistencia_social:creada', handleAsistenciaSocialCreada);
       socketInstance?.off('evento_atp:vinculado', handleEventoAtpVinculado);
+      socketInstance?.off('evento_atp:eliminado', handleEventoAtpEliminado);
       desuscribirSalas();
     };
   }, [agregarEventoLocalmente, fetchData]);

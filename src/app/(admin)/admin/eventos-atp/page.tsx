@@ -117,7 +117,7 @@ export default function EventosAtpPage() {
         <CommonAccesoDenegadoState
           rolUsuario={rolUsuario}
           modulo="el Catálogo de Eventos ATP"
-          mensajePersonalizado="Se requiere el permiso 'eventos_atp:leer' o el rol Administrador para consultar el catálogo y el resumen de Eventos ATP."
+          mensajePersonalizado="Se requiere el permiso 'eventos_atp:leer', el permiso 'eventos_atp:vincular' o el rol Administrador para consultar el catálogo y el resumen de Eventos ATP."
           botonVolverHref={panelPath}
           botonVolverTexto="Volver al Panel de Administración"
         />

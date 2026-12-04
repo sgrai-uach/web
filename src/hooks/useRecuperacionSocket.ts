@@ -16,6 +16,7 @@ export interface UseRecuperacionSocketOptions {
   onRecursoActualizado?: (payload: unknown) => void;
   onPatrullaActualizada?: (payload: unknown) => void;
   onEventoAtpVinculado?: (payload: unknown) => void;
+  onEventoAtpEliminado?: (payload: unknown) => void;
   eventoId?: string;
   enabled?: boolean;
 }
@@ -30,6 +31,7 @@ export function useRecuperacionSocket({
   onRecursoActualizado,
   onPatrullaActualizada,
   onEventoAtpVinculado,
+  onEventoAtpEliminado,
   eventoId,
   enabled = true,
 }: UseRecuperacionSocketOptions = {}) {
@@ -41,10 +43,15 @@ export function useRecuperacionSocket({
   const callbackRecursoRef = useRef(onRecursoActualizado);
   const callbackPatrullaRef = useRef(onPatrullaActualizada);
   const callbackEventoAtpRef = useRef(onEventoAtpVinculado);
+  const callbackEventoAtpEliminadoRef = useRef(onEventoAtpEliminado);
 
   useEffect(() => {
     callbackEventoAtpRef.current = onEventoAtpVinculado;
   }, [onEventoAtpVinculado]);
+
+  useEffect(() => {
+    callbackEventoAtpEliminadoRef.current = onEventoAtpEliminado;
+  }, [onEventoAtpEliminado]);
 
   useEffect(() => {
     callbackCreadaRef.current = onRecuperacionCreada;
@@ -170,8 +177,14 @@ export function useRecuperacionSocket({
       callbackEventoAtpRef.current?.(payload);
     };
 
+    const handleEventoAtpEliminado = (payload: unknown) => {
+      setUltimoEvento('Evento ATP eliminado');
+      callbackEventoAtpEliminadoRef.current?.(payload);
+    };
+
     socket.on('patrulla:actualizada', handlePatrullaActualizada);
     socket.on('evento_atp:vinculado', handleEventoAtpVinculado);
+    socket.on('evento_atp:eliminado', handleEventoAtpEliminado);
 
     return () => {
       activo = false;
@@ -182,6 +195,7 @@ export function useRecuperacionSocket({
       socket.off('recurso:actualizado', handleRecursoActualizado);
       socket.off('patrulla:actualizada', handlePatrullaActualizada);
       socket.off('evento_atp:vinculado', handleEventoAtpVinculado);
+      socket.off('evento_atp:eliminado', handleEventoAtpEliminado);
       for (const sala of SALAS_RECUPERACION) {
         const nextCount = (roomRefCounts.get(sala) ?? 1) - 1;
         if (nextCount <= 0) {
