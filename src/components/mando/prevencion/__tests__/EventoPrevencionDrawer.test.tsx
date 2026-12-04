@@ -137,6 +137,77 @@ describe('EventoPrevencionDrawer (HU-76)', () => {
     expect(onClose).toHaveBeenCalled();
   });
 
+  it('debe mostrar el botón "Editar Preventivo" cuando tiene permiso y el estado es activo (H77)', () => {
+    const onEditarEvento = vi.fn();
+    render(
+      <EventoPrevencionDrawer
+        evento={mockEventoConPuntoCritico}
+        isOpen={true}
+        onClose={vi.fn()}
+        puedeEditar={true}
+        onEditarEvento={onEditarEvento}
+      />
+    );
+
+    const btnEditar = screen.getByRole('button', { name: /Editar Preventivo/i });
+    expect(btnEditar).toBeInTheDocument();
+
+    fireEvent.click(btnEditar);
+    expect(onEditarEvento).toHaveBeenCalledWith(mockEventoConPuntoCritico);
+  });
+
+  it('debe ocultar el botón "Editar Preventivo" cuando el evento está COMPLETADA o CANCELADA (H77)', () => {
+    const { rerender } = render(
+      <EventoPrevencionDrawer
+        evento={{ ...mockEventoConPuntoCritico, estado: 'COMPLETADA' }}
+        isOpen={true}
+        onClose={vi.fn()}
+        puedeEditar={true}
+        onEditarEvento={vi.fn()}
+      />
+    );
+
+    expect(screen.queryByRole('button', { name: /Editar Preventivo/i })).not.toBeInTheDocument();
+
+    rerender(
+      <EventoPrevencionDrawer
+        evento={{ ...mockEventoConPuntoCritico, estado: 'CANCELADA' }}
+        isOpen={true}
+        onClose={vi.fn()}
+        puedeEditar={true}
+        onEditarEvento={vi.fn()}
+      />
+    );
+
+    expect(screen.queryByRole('button', { name: /Editar Preventivo/i })).not.toBeInTheDocument();
+  });
+
+  it('debe mostrar enlace "Asignar Patrulla y Recursos" cuando puedeAsignar es true y el evento está activo, y "Ver Ficha Completa" si está cerrado (HU-33)', () => {
+    const { rerender } = render(
+      <EventoPrevencionDrawer
+        evento={mockEventoConPuntoCritico}
+        isOpen={true}
+        onClose={vi.fn()}
+        puedeAsignar={true}
+      />
+    );
+
+    const linkAsignar = screen.getByRole('link', { name: /Asignar Patrulla y Recursos/i });
+    expect(linkAsignar).toHaveAttribute('href', '/eventos-atp/prevencion/ev-1');
+
+    rerender(
+      <EventoPrevencionDrawer
+        evento={{ ...mockEventoConPuntoCritico, estado: 'COMPLETADA' }}
+        isOpen={true}
+        onClose={vi.fn()}
+        puedeAsignar={true}
+      />
+    );
+
+    const linkFicha = screen.getByRole('link', { name: /Ver Ficha Completa/i });
+    expect(linkFicha).toHaveAttribute('href', '/eventos-atp/prevencion/ev-1');
+  });
+
   it('debe renderizar recursos logisticos asignados si estan presentes en el evento', () => {
     const eventoConRecursos: EventoPrevencionListItemDTO = {
       ...mockEventoConPuntoCritico,
@@ -159,6 +230,24 @@ describe('EventoPrevencionDrawer (HU-76)', () => {
     expect(screen.getByText('50 unidades')).toBeInTheDocument();
     expect(screen.getByText('Pala punta de huevo')).toBeInTheDocument();
     expect(screen.getByText('1 unidad')).toBeInTheDocument();
+  });
+
+  it('debe renderizar el estado EN_EJECUCION y prioridad mediante componentes Chip institucionales (BUG-H33-WEB-08)', () => {
+    render(
+      <EventoPrevencionDrawer
+        evento={mockEventoConPuntoCritico}
+        isOpen={true}
+        onClose={vi.fn()}
+      />
+    );
+
+    const chipEstado = screen.getByText('Estado: En Ejecución').closest('span[class]');
+    expect(chipEstado?.className).toMatch(/chip/);
+    expect(chipEstado?.className).toMatch(/warning/);
+
+    const chipPrioridad = screen.getByText('Prioridad: Alta').closest('span[class]');
+    expect(chipPrioridad?.className).toMatch(/chip/);
+    expect(chipPrioridad?.className).toMatch(/warning/);
   });
 
   it('H60: sincroniza el estado local del Evento ATP tras desvincular incluso antes de refrescar el prop', async () => {

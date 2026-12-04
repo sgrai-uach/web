@@ -61,8 +61,25 @@ const obtenerBordeSegmento = (
   return '2px dashed #CBD5E1';
 };
 
+export interface MisionDesplegadaResumen {
+  id: string;
+  codigo: string;
+  titulo: string;
+  estado: string;
+  tipoMision: string;
+  prioridad?: string | null;
+  fechaInicio?: string | null;
+  fechaCierre?: string | null;
+  creadoEn?: string | null;
+  descripcion?: string | null;
+  justificacionRechazo?: string | null;
+  trazabilidadNotificacion?: IncidenteDetalle['misiones'][number]['trazabilidadNotificacion'];
+  cuadrilla?: { id: string; nombre: string; estado: string } | null;
+  patrulla?: { id: string; nombre: string; estado: string } | null;
+}
+
 interface IncidenteMisionesSectionProps {
-  misiones: IncidenteDetalle['misiones'];
+  misiones: Array<IncidenteDetalle['misiones'][number] | MisionDesplegadaResumen>;
   reportesEvaluacionTerreno?: ReporteEvaluacionTerreno[];
   incidenteEstado?: string;
   onVerDetalleMision?: (misionId: string) => void;
@@ -70,6 +87,10 @@ interface IncidenteMisionesSectionProps {
   onVerDetalleCuadrilla?: (cuadrillaId: string) => void;
   onAsignarPatrulla?: () => void;
   puedeAsignar?: boolean;
+  tituloSeccion?: string;
+  botonDespachoLabel?: string;
+  permitirMultiplesDespachos?: boolean;
+  descripcionDespacho?: string;
 }
 
 export const IncidenteMisionesSection: React.FC<IncidenteMisionesSectionProps> = ({
@@ -81,6 +102,10 @@ export const IncidenteMisionesSection: React.FC<IncidenteMisionesSectionProps> =
   onVerDetalleCuadrilla,
   onAsignarPatrulla,
   puedeAsignar = true,
+  tituloSeccion = 'Misiones y Equipos en Terreno',
+  botonDespachoLabel = 'Despachar Patrulla Verificadora',
+  permitirMultiplesDespachos = false,
+  descripcionDespacho = 'Este incidente está pendiente de evaluación inicial. Despache una patrulla disponible para verificar en terreno las necesidades reales.',
 }) => {
   // Agrupar reportes de evaluación en terreno por misión (ordenados del más reciente al más antiguo)
   const reportesPorMision = useMemo(() => {
@@ -109,8 +134,10 @@ export const IncidenteMisionesSection: React.FC<IncidenteMisionesSectionProps> =
   );
 
   const mostrarBotonDespacho =
-    incidenteEstado === 'REPORTADO' &&
-    !tieneVerificacionActiva &&
+    (incidenteEstado === 'REPORTADO' || permitirMultiplesDespachos) &&
+    (permitirMultiplesDespachos || !tieneVerificacionActiva) &&
+    incidenteEstado !== 'COMPLETADA' &&
+    incidenteEstado !== 'CANCELADA' &&
     Boolean(onAsignarPatrulla) &&
     puedeAsignar;
 
@@ -171,7 +198,7 @@ export const IncidenteMisionesSection: React.FC<IncidenteMisionesSectionProps> =
   };
 
   const renderTarjetaMision = (
-    mision: IncidenteDetalle['misiones'][number],
+    mision: IncidenteDetalle['misiones'][number] | MisionDesplegadaResumen,
     esDentroDeRechazos = false
   ) => {
     const esRechazada = mision.estado === 'RECHAZADA' || Boolean(mision.justificacionRechazo);
@@ -1044,7 +1071,7 @@ export const IncidenteMisionesSection: React.FC<IncidenteMisionesSectionProps> =
     <div className={styles.drawerSection}>
       <DrawerSectionHeader
         icono={<Route size={18} />}
-        titulo={`Misiones y Equipos en Terreno (${misiones.length})`}
+        titulo={`${tituloSeccion} (${misiones.length})`}
       />
 
       {mostrarBotonDespacho && (
@@ -1064,17 +1091,17 @@ export const IncidenteMisionesSection: React.FC<IncidenteMisionesSectionProps> =
               margin: '0 0 10px 0',
             }}
           >
-            Este incidente está pendiente de evaluación inicial. Despache una patrulla disponible para verificar en terreno las necesidades reales.
+            {descripcionDespacho}
           </p>
           <Button
             type="button"
             variant="primary"
             size="sm"
             onClick={onAsignarPatrulla}
-            title="Despachar patrulla verificadora"
+            title={botonDespachoLabel}
           >
             <ShieldCheck size={14} style={{ marginRight: '5px' }} />
-            <span>Despachar Patrulla Verificadora</span>
+            <span>{botonDespachoLabel}</span>
           </Button>
         </div>
       )}

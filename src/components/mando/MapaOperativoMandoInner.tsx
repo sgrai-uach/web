@@ -4,7 +4,11 @@ import React, { useEffect, useRef } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import type { IncidenteResumen } from '@/services/incidentesService';
-import type { EventoPrevencionDTO } from '@/types/evento-prevencion';
+import type {
+  EventoPrevencionDTO,
+  EventoPrevencionListItemDTO,
+  DetalleEventoPrevencionResponse,
+} from '@/types/evento-prevencion';
 import type { EventoRecuperacionResponse, DetalleEventoRecuperacionResponse } from '@/types/recuperacion';
 import type { CuadrillaItem } from '@/types/cuadrilla';
 import type { UnidadTelemetriaEnriquecida } from '@/types/telemetria';
@@ -22,7 +26,7 @@ export interface SolicitudCentrarUnidad {
 
 export interface MapaOperativoMandoInnerProps {
   incidentes?: IncidenteResumen[];
-  eventosPrevencion?: EventoPrevencionDTO[];
+  eventosPrevencion?: (EventoPrevencionDTO | EventoPrevencionListItemDTO | DetalleEventoPrevencionResponse)[];
   eventosRecuperacion?: (EventoRecuperacionResponse | DetalleEventoRecuperacionResponse)[];
   cuadrillas?: CuadrillaItem[];
   unidadesTelemetria?: UnidadTelemetriaEnriquecida[];
@@ -283,6 +287,10 @@ export default function MapaOperativoMandoInner({
               .join('')
           : '<li>Equipamiento táctico estándar</li>';
 
+        const unidadPrevencionHtml = prev.patrulla
+          ? `${escapeHtml(prev.patrulla.nombre)} (<strong>${escapeHtml(prev.patrulla.estado)}</strong>)`
+          : 'Sin patrulla asignada';
+
         const popupHtml = `
           <div style="font-family: inherit; font-size: 13px; color: #2B2B2B; min-width: 250px; max-width: 280px; padding: 2px;">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; border-bottom: 2px solid #D97706; padding-bottom: 4px;">
@@ -303,13 +311,13 @@ export default function MapaOperativoMandoInner({
               <div style="color: #92400E; font-weight: 700; margin-bottom: 2px;">
                 Patrulla Asignada:
               </div>
-              <div>${escapeHtml(prev.patrulla.nombre)} (<strong>${escapeHtml(prev.patrulla.estado)}</strong>)</div>
+              <div>${unidadPrevencionHtml}</div>
               ${prev.mision ? `<div style="margin-top: 2px; color: #555;">Misión: <strong>${escapeHtml(prev.mision.codigo)}</strong> (${escapeHtml(prev.mision.estado)})</div>` : ''}
             </div>
 
             <div style="font-size: 11px; margin-bottom: 4px;">
               <strong>Instrucciones:</strong>
-              <p style="margin: 2px 0 0 0; color: #555;">${escapeHtml(prev.descripcion)}</p>
+              <p style="margin: 2px 0 0 0; color: #555;">${escapeHtml(prev.descripcion) || 'Sin instrucciones registradas'}</p>
             </div>
 
             <div style="font-size: 11px;">
@@ -317,6 +325,12 @@ export default function MapaOperativoMandoInner({
               <ul style="margin: 4px 0 0 16px; padding: 0;">
                 ${recursosList}
               </ul>
+            </div>
+
+            <div style="margin-top: 8px; padding-top: 6px; border-top: 1px solid #DFE3E8; text-align: center;">
+              <a href="/eventos-atp/prevencion/${encodeURIComponent(prev.id)}" style="display: block; background-color: #1B6F7D; color: #FFFFFF; padding: 5px 8px; text-decoration: none; font-weight: 700; font-size: 11px;">
+                Ver Detalle y Asignar Recursos &rarr;
+              </a>
             </div>
           </div>
         `;
