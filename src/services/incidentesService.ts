@@ -15,6 +15,7 @@ import type {
   DictamenAtencionTerreno,
   MaterialConsumidoDetalle,
 } from '@/types/misiones';
+import type { ResumenAsistenciaSocialIncidente } from '@/types/asistenciaSocial';
 
 export const DEFAULT_ENCARGADO_ID = '00000000-0000-4000-8000-000000000003';
 
@@ -29,9 +30,30 @@ export interface RiesgosActivosEvaluacion {
   aislamientoVial?: boolean;
 }
 
-export type IncidenteResumen = ListarIncidentesResponse['data'][number] & {
+export type IncidenteResumen = Omit<
+  ListarIncidentesResponse['data'][number],
+  'eventoAsistenciaSocial'
+> & {
   tipoIncidenteId?: string | null;
+  prioridadSugerida?: 'BAJA' | 'MEDIA' | 'ALTA' | 'CRITICA' | null;
+  justificacionPrioridad?: string | null;
+  totalReportesTerreno?: number;
+  /** Indica si la patrulla verificadora completó el informe/diagnóstico en terreno */
+  verificado?: boolean;
+  faenasCuadrillaCompletadas?: boolean;
+  estadoTerrenoFinal?: string | null;
+  horasHombreRegistradas?: number | null;
+  dictamenTerreno?: DictamenAtencionTerreno | null;
+  motivoNoAbordable?: string | null;
+  fechaCierre?: string | null;
+  reclasificadoEnTerreno?: boolean;
+  justificacionReclasificacion?: string | null;
   cambioPrioridadMotivo?: string | null;
+  tieneMisionDespachada?: boolean;
+  tieneMisionEnCurso?: boolean;
+  personasAfectadas?: number | null;
+  asistenciaSocial?: ResumenAsistenciaSocialIncidente | null;
+  eventoAsistenciaSocial?: ResumenAsistenciaSocialIncidente | null;
 };
 export type MisionDetalle = IncidenteDetalleResponse['data']['misiones'][number];
 export type EstadoTrazabilidadNotificacion = NonNullable<
@@ -60,17 +82,22 @@ export type UltimoReporteIncidenteResumen = Omit<
   personasAfectadas?: number | null;
   personasAfectadasPrevias?: number | null;
   personasAfectadasModificadas?: boolean;
-};
+}
 
 export type IncidenteDetalle = Omit<
   IncidenteDetalleResponse['data'],
-  'reportesEvaluacionTerreno' | 'ultimoReporte'
+  'reportesEvaluacionTerreno' | 'ultimoReporte' | 'eventoAsistenciaSocial'
 > & {
   tipoIncidenteId?: string | null;
   dictamenTerreno?: DictamenAtencionTerreno | null;
   cambioPrioridadMotivo?: string | null;
   reportesEvaluacionTerreno?: ReporteEvaluacionTerreno[];
   ultimoReporte?: UltimoReporteIncidenteResumen | null;
+  tieneMisionDespachada?: boolean;
+  tieneMisionEnCurso?: boolean;
+  personasAfectadas?: number | null;
+  asistenciaSocial?: ResumenAsistenciaSocialIncidente | null;
+  eventoAsistenciaSocial?: ResumenAsistenciaSocialIncidente | null;
   adjuntos?: AdjuntoEvidencia[];
 };
 export type PaginacionMeta = ListarIncidentesResponse['paginacion'];
@@ -112,6 +139,20 @@ export interface ResultadoDetalleIncidente {
   datos?: IncidenteDetalle;
   mensaje: string;
   codigoError?: number;
+}
+
+export function normalizarSocialIncidente<
+  T extends {
+    eventoAsistenciaSocial?: ResumenAsistenciaSocialIncidente | null;
+    asistenciaSocial?: ResumenAsistenciaSocialIncidente | null;
+  },
+>(incidente: T): T {
+  const social = incidente.eventoAsistenciaSocial ?? incidente.asistenciaSocial ?? null;
+  return {
+    ...incidente,
+    eventoAsistenciaSocial: social,
+    asistenciaSocial: social,
+  };
 }
 
 export const incidentesService = {
@@ -176,7 +217,7 @@ export const incidentesService = {
 
         return {
           exito: true,
-          incidentes: data.data,
+          incidentes: data.data.map(normalizarSocialIncidente),
           paginacion: paginacionEstandar,
           mensaje: data.message || 'Listado obtenido exitosamente.',
         };
@@ -250,7 +291,7 @@ export const incidentesService = {
       if (data?.data) {
         return {
           exito: true,
-          datos: data.data,
+          datos: normalizarSocialIncidente(data.data),
           mensaje: data.message || 'Detalle obtenido exitosamente.',
         };
       }

@@ -14,6 +14,7 @@ import {
   SlidersHorizontal,
   Route,
   HeartHandshake,
+  Hourglass,
   WifiOff,
 } from 'lucide-react';
 import Button from '@/components/ui/Button';
@@ -127,6 +128,12 @@ export const IncidenteMisionesSection: React.FC<IncidenteMisionesSectionProps> =
     }
     return mapa;
   }, [reportesEvaluacionTerreno]);
+  const tieneMisionDespachada = misiones.some(
+    (m) =>
+      m.tipoMision === 'VERIFICACION' &&
+      (m.estado === 'DESPACHADA' || m.estado === 'PLANIFICADA')
+  );
+
   const tieneVerificacionActiva = misiones.some(
     (m) =>
       m.tipoMision === 'VERIFICACION' &&
