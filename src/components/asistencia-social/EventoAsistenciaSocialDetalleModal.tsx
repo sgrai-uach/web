@@ -52,6 +52,8 @@ export interface DatosFichaAsistenciaSocial {
   contactoTelefono?: string | null;
   contactoRut?: string | null;
   creadoPorNombre?: string | null;
+  asignadoPorNombre?: string | null;
+  asignadoEn?: string | null;
   creadoEn?: string | null;
   actualizadoEn?: string | null;
   estado?: string;
@@ -488,6 +490,11 @@ export default function EventoAsistenciaSocialDetalleModal({
                 <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--color-text-dark, #2B2B2B)' }}>
                   {datos.asistenteSocialNombre || 'Sin asignar (Pendiente)'}
                 </div>
+                {datos.asignadoPorNombre && (
+                  <div style={{ fontSize: '11px', color: 'var(--color-text-muted, #5F676E)', marginTop: '2px' }}>
+                    Asignado por {datos.asignadoPorNombre}
+                  </div>
+                )}
               </div>
             </div>
           </div>
