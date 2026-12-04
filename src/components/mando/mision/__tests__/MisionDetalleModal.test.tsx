@@ -1888,4 +1888,47 @@ describe('Componente MisionDetalleModal (HU-17)', () => {
     liberarExterno();
     expect(mockSocketCompartido.emit).toHaveBeenCalledWith('leave', 'encargado');
   });
+
+  it('BUG-H25-WEB-04: solo recarga MisionDetalleModal ante asistencia_social:creada si el incidenteId coincide con el de la misión abierta', async () => {
+    const spyDetalle = vi
+      .spyOn(misionesService, 'obtenerDetalleMision')
+      .mockResolvedValue({
+        exito: true,
+        datos: mockMision,
+        mensaje: 'OK',
+      });
+
+    render(<MisionDetalleModal misionId={mockMision.id} onCerrar={vi.fn()} />);
+
+    await waitFor(() => {
+      expect(spyDetalle).toHaveBeenCalledTimes(1);
+      expect(screen.getByText(mockMision.codigo)).toBeDefined();
+    });
+
+    // Evento de otro incidente distinto: NO debe recargar
+    act(() => {
+      socketListeners['asistencia_social:creada']?.forEach((cb) =>
+        cb({
+          id: 'ev-otro',
+          incidenteId: 'incidente-ajeno-999',
+        })
+      );
+    });
+
+    expect(spyDetalle).toHaveBeenCalledTimes(1);
+
+    // Evento del mismo incidente de la misión abierta: SÍ debe recargar
+    act(() => {
+      socketListeners['asistencia_social:creada']?.forEach((cb) =>
+        cb({
+          id: 'ev-mismo',
+          incidenteId: mockMision.incidente!.id,
+        })
+      );
+    });
+
+    await waitFor(() => {
+      expect(spyDetalle).toHaveBeenCalledTimes(2);
+    });
+  });
 });

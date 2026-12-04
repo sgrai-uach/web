@@ -59,7 +59,7 @@ export default function AsistenciaSocialClient({
       ? undefined
       : estadoParam && ESTADOS_VALIDOS.includes(estadoParam as EstadoEventoSocial)
         ? (estadoParam as EstadoEventoSocial)
-        : 'PENDIENTE';
+        : undefined;
 
   const [filtros, setFiltros] = useState<FiltrosEventosAsistenciaSocialState>(() => ({
     pagina: 1,
@@ -102,7 +102,7 @@ export default function AsistenciaSocialClient({
       busqueda: '',
       delegacionId: undefined,
       prioridad: undefined,
-      estado: 'PENDIENTE',
+      estado: undefined,
       eventoAtpId: undefined,
     });
   }, []);
@@ -129,7 +129,7 @@ export default function AsistenciaSocialClient({
     Boolean(filtros.delegacionId) ||
     Boolean(filtros.prioridad) ||
     Boolean(filtros.eventoAtpId) ||
-    (Boolean(filtros.estado) && filtros.estado !== 'PENDIENTE');
+    Boolean(filtros.estado);
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6, 24px)' }}>

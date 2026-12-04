@@ -17,12 +17,32 @@ import type { Socket } from 'socket.io-client';
 
 type EventoSocialSocketPayload = EventoAsistenciaSocialItem & {
   detalles_evaluacion?: unknown;
+  evento?: EventoSocialSocketPayload;
+  datos?: EventoSocialSocketPayload;
+  data?: EventoSocialSocketPayload;
 };
+
+function extraerPayloadEventoSocial(raw: unknown): EventoSocialSocketPayload | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const obj = raw as Record<string, unknown>;
+  const nested =
+    obj.evento && typeof obj.evento === 'object'
+      ? (obj.evento as EventoSocialSocketPayload)
+      : obj.datos && typeof obj.datos === 'object'
+        ? (obj.datos as EventoSocialSocketPayload)
+        : obj.data && typeof obj.data === 'object'
+          ? (obj.data as EventoSocialSocketPayload)
+          : (obj as unknown as EventoSocialSocketPayload);
+  return nested && typeof nested.id === 'string' && nested.id ? nested : null;
+}
 
 function normalizarEventoDesdeSocket(
   evento: EventoSocialSocketPayload
 ): EventoAsistenciaSocialItem {
-  const { detalles_evaluacion, ...resto } = evento;
+  const { detalles_evaluacion, evento: _ev, datos: _dt, data: _da, ...resto } = evento;
+  void _ev;
+  void _dt;
+  void _da;
   return {
     ...resto,
     detallesEvaluacion: normalizarDetallesEvaluacionSocial(
@@ -111,15 +131,14 @@ export function useEventosAsistenciaSocial(
 
   const agregarEventoLocalmente = useCallback(
     (nuevoEvento: EventoAsistenciaSocialItem) => {
-      const eventoNormalizado = normalizarEventoDesdeSocket(
-        nuevoEvento as EventoSocialSocketPayload
-      );
-      if (estado && eventoNormalizado.estado !== estado) {
-        return;
-      }
+      const unwrapped = extraerPayloadEventoSocial(nuevoEvento) ?? (nuevoEvento as EventoSocialSocketPayload);
+      const eventoNormalizado = normalizarEventoDesdeSocket(unwrapped);
 
       setData((prev) => {
         if (!prev) {
+          if (estado && eventoNormalizado.estado !== estado) {
+            return prev;
+          }
           return {
             data: [eventoNormalizado],
             total: 1,
@@ -129,13 +148,32 @@ export function useEventosAsistenciaSocial(
           };
         }
 
-        // Evitar duplicados
-        if (
-          prev.data.some(
-            (e) => e.id === eventoNormalizado.id || e.codigo === eventoNormalizado.codigo
-          )
-        ) {
-          return prev;
+        const existe = prev.data.some(
+          (e) => e.id === eventoNormalizado.id || e.codigo === eventoNormalizado.codigo
+        );
+
+        // Si hay filtro de estado activo y el nuevo estado ya no coincide, remover si existía (upsert PENDIENTE -> ASIGNADO)
+        if (estado && eventoNormalizado.estado !== estado) {
+          if (!existe) return prev;
+          const filtrados = prev.data.filter(
+            (e) => e.id !== eventoNormalizado.id && e.codigo !== eventoNormalizado.codigo
+          );
+          return {
+            ...prev,
+            data: filtrados,
+            total: Math.max(0, prev.total - 1),
+          };
+        }
+
+        if (existe) {
+          return {
+            ...prev,
+            data: prev.data.map((e) =>
+              e.id === eventoNormalizado.id || e.codigo === eventoNormalizado.codigo
+                ? { ...e, ...eventoNormalizado }
+                : e
+            ),
+          };
         }
 
         return {
@@ -249,17 +287,19 @@ export function useEventosAsistenciaSocial(
           ])
         : () => {};
 
-    const handleAsistenciaSocialCreada = (nuevoEvento: EventoAsistenciaSocialItem) => {
-      if (nuevoEvento && nuevoEvento.id) {
-        agregarEventoRef.current(nuevoEvento);
+    const handleAsistenciaSocialCreada = (payload: unknown) => {
+      const evento = extraerPayloadEventoSocial(payload);
+      if (evento) {
+        agregarEventoRef.current(evento);
       } else {
         void fetchDataRef.current();
       }
     };
 
-    const handleAsistenciaSocialActualizada = (eventoActualizado: EventoAsistenciaSocialItem) => {
-      if (eventoActualizado && eventoActualizado.id) {
-        actualizarEventoRef.current(eventoActualizado);
+    const handleAsistenciaSocialActualizada = (payload: unknown) => {
+      const evento = extraerPayloadEventoSocial(payload);
+      if (evento) {
+        actualizarEventoRef.current(evento);
       } else {
         void fetchDataRef.current();
       }

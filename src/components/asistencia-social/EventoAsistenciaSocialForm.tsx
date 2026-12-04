@@ -124,6 +124,11 @@ export default function EventoAsistenciaSocialForm({
       estado?: string;
       requiereAsistenciaSocial?: boolean;
       verificado?: boolean;
+      eventoAsistenciaSocial?: {
+        id?: string;
+        codigo?: string;
+        estado?: string;
+      } | null;
     }>
   >([]);
   const [cargandoIncidentes, setCargandoIncidentes] = useState(true);
@@ -222,22 +227,45 @@ export default function EventoAsistenciaSocialForm({
             : Promise.resolve({ exito: false, mensaje: '' });
 
         const eventosPromise = obtenerEventosAsistenciaSocial(
-          { pagina: 1, limite: 50 },
+          { pagina: 1, limite: 10, incidenteId: idSeleccionado },
           effectiveUserId
         ).catch(() => null);
 
         const [resDetalle, resEventos] = await Promise.all([detallePromise, eventosPromise]);
 
+        let encontradoDuplicado: { codigo: string; estado: string } | null = null;
         if (resEventos && Array.isArray(resEventos.data)) {
           const existente = resEventos.data.find(
             (ev) => ev.incidenteId === idSeleccionado && ev.estado !== 'DESCARTADO'
           );
           if (existente) {
-            setEventoSocialDuplicado({
+            encontradoDuplicado = {
               codigo: existente.codigo,
               estado: existente.estado,
-            });
+            };
           }
+        }
+        const detalleSocial =
+          resDetalle?.exito && 'datos' in resDetalle
+            ? (
+                resDetalle.datos as
+                  | {
+                      eventoAsistenciaSocial?: {
+                        codigo: string;
+                        estado: string;
+                      } | null;
+                    }
+                  | undefined
+              )?.eventoAsistenciaSocial
+            : null;
+        if (!encontradoDuplicado && detalleSocial && detalleSocial.estado !== 'DESCARTADO') {
+          encontradoDuplicado = {
+            codigo: detalleSocial.codigo,
+            estado: detalleSocial.estado,
+          };
+        }
+        if (encontradoDuplicado) {
+          setEventoSocialDuplicado(encontradoDuplicado);
         }
 
         if (resDetalle?.exito && 'datos' in resDetalle && resDetalle.datos) {
@@ -437,6 +465,13 @@ export default function EventoAsistenciaSocialForm({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorServidor(null);
+
+    if (eventoSocialDuplicado) {
+      const msg = `Ya existe un evento social vinculado a este incidente (${eventoSocialDuplicado.codigo} — ${eventoSocialDuplicado.estado}).`;
+      setErrorServidor(msg);
+      showError(msg, 'Evento Social Duplicado');
+      return;
+    }
 
     const parsedLat = latitud === '' ? NaN : Number(latitud);
     const parsedLng = longitud === '' ? NaN : Number(longitud);
@@ -794,6 +829,10 @@ export default function EventoAsistenciaSocialForm({
                   inc.tipoAfectacion
                 }${inc.direccion ? ` (${inc.direccion})` : ''}${
                   inc.estado === 'NO_ABORDABLE' ? ' [No Abordable]' : ''
+                }${
+                  inc.eventoAsistenciaSocial && inc.eventoAsistenciaSocial.estado !== 'DESCARTADO'
+                    ? ' [Con Evento Social]'
+                    : ''
                 }`,
               })),
             ]}
@@ -1356,7 +1395,7 @@ export default function EventoAsistenciaSocialForm({
             type="submit"
             variant="primary"
             size="lg"
-            disabled={enviando}
+            disabled={enviando || Boolean(eventoSocialDuplicado)}
           >
             <Save size={16} style={{ marginRight: '6px' }} />
             <span>{enviando ? 'Guardando Evento...' : 'Guardar Evento de Asistencia Social'}</span>
@@ -1415,11 +1454,15 @@ export default function EventoAsistenciaSocialForm({
           }),
         }}
         esVistaPrevia={true}
-        onConfirmarGuardado={() => {
-          setFichaModalAbierta(false);
-          const syntheticEvent = { preventDefault: () => {} } as React.FormEvent;
-          handleSubmit(syntheticEvent);
-        }}
+        onConfirmarGuardado={
+          eventoSocialDuplicado
+            ? undefined
+            : () => {
+                setFichaModalAbierta(false);
+                const syntheticEvent = { preventDefault: () => {} } as React.FormEvent;
+                handleSubmit(syntheticEvent);
+              }
+        }
         guardando={enviando}
       />
     </form>

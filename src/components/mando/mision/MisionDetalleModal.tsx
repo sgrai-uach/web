@@ -52,9 +52,11 @@ export const MisionDetalleModal: React.FC<MisionDetalleModalProps> = ({
   const [codigoError, setCodigoError] = useState<number | undefined>(undefined);
   const seccionReportesRef = useRef<HTMLDivElement | null>(null);
   const misionRef = useRef<MisionDetalleCompleto | null>(null);
+  const incidenteIdRef = useRef<string | null>(null);
 
   useEffect(() => {
     misionRef.current = mision;
+    incidenteIdRef.current = mision?.incidente?.id ?? null;
   }, [mision]);
 
   useEffect(() => {
@@ -532,9 +534,35 @@ export const MisionDetalleModal: React.FC<MisionDetalleModalProps> = ({
       });
     };
 
+    const handleAsistenciaSocialEvento = (rawPayload: unknown) => {
+      const p = rawPayload as Record<string, unknown> | null | undefined;
+      const nested = (p?.evento || p?.datos || p?.data || p) as
+        | Record<string, unknown>
+        | null
+        | undefined;
+      const incId =
+        typeof nested?.incidenteId === 'string'
+          ? nested.incidenteId
+          : typeof nested?.incidente_id === 'string'
+            ? nested.incidente_id
+            : typeof p?.incidenteId === 'string'
+              ? p.incidenteId
+              : typeof p?.incidente_id === 'string'
+                ? p.incidente_id
+                : '';
+      if (!incId || !incidenteIdRef.current || incId !== incidenteIdRef.current) return;
+      void obtenerDetalleMision(misionId, userId).then((res) => {
+        if (res.exito && res.datos) {
+          setMision(res.datos);
+        }
+      });
+    };
+
     socket.on('adjunto:creado', handleAdjuntoCreado);
     socket.on('incidente:actualizado', handleIncidenteActualizado);
     socket.on('mision:actualizada', handleMisionActualizada);
+    socket.on('asistencia_social:creada', handleAsistenciaSocialEvento);
+    socket.on('asistencia_social:actualizada', handleAsistenciaSocialEvento);
     socket.on('mision:rechazada', handleMisionRechazada);
     return () => {
       activo = false;
@@ -542,6 +570,8 @@ export const MisionDetalleModal: React.FC<MisionDetalleModalProps> = ({
       socket.off('adjunto:creado', handleAdjuntoCreado);
       socket.off('incidente:actualizado', handleIncidenteActualizado);
       socket.off('mision:actualizada', handleMisionActualizada);
+      socket.off('asistencia_social:creada', handleAsistenciaSocialEvento);
+      socket.off('asistencia_social:actualizada', handleAsistenciaSocialEvento);
       socket.off('mision:rechazada', handleMisionRechazada);
     };
   }, [misionId, userId]);

@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { ShieldAlert, MapPin, Eye, Calendar } from 'lucide-react';
+import { ShieldAlert, MapPin, Eye, Calendar, Pencil, PackagePlus } from 'lucide-react';
 import Button from '@/components/ui/Button';
 import { Chip } from '@/components/ui/Chip';
 import { obtenerVarianteChipEstadoPrevencion } from '@/lib/utils/chipVariants';
@@ -13,6 +13,9 @@ interface EventosPrevencionTablaProps {
   eventos: EventoPrevencionListItemDTO[];
   eventoSeleccionadoId?: string | null;
   onSeleccionarEvento: (evento: EventoPrevencionListItemDTO) => void;
+  puedeEditar?: boolean;
+  puedeAsignar?: boolean;
+  onEditarEvento?: (evento: EventoPrevencionListItemDTO) => void;
   cargando?: boolean;
   tieneFiltrosActivos?: boolean;
   onLimpiarFiltros?: () => void;
@@ -38,6 +41,9 @@ export const EventosPrevencionTabla: React.FC<EventosPrevencionTablaProps> = ({
   eventos,
   eventoSeleccionadoId,
   onSeleccionarEvento,
+  puedeEditar = false,
+  puedeAsignar = false,
+  onEditarEvento,
   cargando,
   tieneFiltrosActivos,
   onLimpiarFiltros,
@@ -198,22 +204,70 @@ export const EventosPrevencionTabla: React.FC<EventosPrevencionTablaProps> = ({
                   )}
                 </td>
 
-                {/* Botón de acción hacia Drawer */}
-                <td style={{ textAlign: 'right' }}>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onSeleccionarEvento(ev);
-                    }}
-                    title={`Abrir panel de detalle para ${ev.codigo}`}
-                    aria-label={`Ver detalle de ${ev.codigo}`}
-                  >
-                    <Eye size={13} style={{ marginRight: '4px' }} />
-                    <span>Detalle</span>
-                  </Button>
+                {/* Acciones */}
+                <td style={{ textAlign: 'right' }} onClick={(e) => e.stopPropagation()}>
+                  <div className={styles.accionesGroup}>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => onSeleccionarEvento(ev)}
+                      title={`Abrir panel de detalle para ${ev.codigo}`}
+                      aria-label={`Ver detalle de ${ev.codigo}`}
+                    >
+                      <Eye size={13} style={{ marginRight: '4px' }} />
+                      <span>Detalle</span>
+                    </Button>
+
+                    {puedeAsignar && (
+                      <Button
+                        type="button"
+                        variant="teal"
+                        size="sm"
+                        href={
+                          ev.estado === 'COMPLETADA' || ev.estado === 'CANCELADA'
+                            ? undefined
+                            : `/eventos-atp/prevencion/${ev.id}`
+                        }
+                        disabled={ev.estado === 'COMPLETADA' || ev.estado === 'CANCELADA'}
+                        title={
+                          ev.estado === 'COMPLETADA' || ev.estado === 'CANCELADA'
+                            ? 'No se permite asignar recursos a eventos en estado COMPLETADA o CANCELADA.'
+                            : `Asignar patrulla y recursos a ${ev.codigo}`
+                        }
+                        aria-label={`Asignar recursos a ${ev.codigo}`}
+                      >
+                        <PackagePlus size={13} style={{ marginRight: '4px' }} aria-hidden="true" />
+                        <span>Asignar</span>
+                      </Button>
+                    )}
+
+                    {puedeEditar && onEditarEvento && (
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        size="sm"
+                        disabled={ev.estado === 'COMPLETADA' || ev.estado === 'CANCELADA'}
+                        title={
+                          ev.estado === 'COMPLETADA' || ev.estado === 'CANCELADA'
+                            ? 'No se permite editar eventos en estado COMPLETADA o CANCELADA.'
+                            : `Editar ${ev.codigo}`
+                        }
+                        onClick={() => onEditarEvento(ev)}
+                        aria-label={`Editar ${ev.codigo}`}
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '4px',
+                          backgroundColor: 'var(--color-primary-teal)',
+                          color: 'var(--color-white)',
+                        }}
+                      >
+                        <Pencil size={13} aria-hidden="true" />
+                        <span>Editar</span>
+                      </Button>
+                    )}
+                  </div>
                 </td>
               </tr>
             );

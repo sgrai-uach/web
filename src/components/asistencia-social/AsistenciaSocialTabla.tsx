@@ -503,8 +503,16 @@ export default function AsistenciaSocialTabla({
               }
             : null
         }
-        onEventoAtpCambiado={() => {
-          onEventoActualizado?.();
+        onEventoAtpCambiado={(nuevoEventoAtpId) => {
+          if (eventoSeleccionado) {
+            const actualizado: EventoAsistenciaSocialItem = {
+              ...eventoSeleccionado,
+              eventoAtpId: nuevoEventoAtpId,
+            };
+            onEventoActualizado?.(actualizado);
+          } else {
+            onEventoActualizado?.();
+          }
         }}
       />
     </div>

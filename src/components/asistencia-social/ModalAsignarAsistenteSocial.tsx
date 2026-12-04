@@ -62,7 +62,6 @@ export default function ModalAsignarAsistenteSocial({
       disponibles.some((a) => a.usuarioId === asistenteSeleccionadoId)
   );
   const asistenteSeleccionadoVigente = seleccionValida ? asistenteSeleccionadoId : '';
-
   if (!isOpen || !evento) return null;
 
   const handleConfirmar = async () => {
@@ -93,7 +92,7 @@ export default function ModalAsignarAsistenteSocial({
         setErrorMensaje(err.message);
         if (err.statusCode === 409) {
           setAsistenteSeleccionadoId('');
-          await recargar();
+          void recargar();
         }
       } else {
         setErrorMensaje('Ocurrió un error inesperado al asignar el asistente social.');

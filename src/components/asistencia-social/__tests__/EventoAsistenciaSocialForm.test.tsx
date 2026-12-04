@@ -644,6 +644,13 @@ describe('EventoAsistenciaSocialForm', () => {
     expect(screen.getByTestId('alerta-evento-social-duplicado').textContent).toContain(
       'AS-2026-0090'
     );
+    expect(
+      (
+        screen.getByRole('button', {
+          name: /Guardar Evento de Asistencia Social/i,
+        }) as HTMLButtonElement
+      ).disabled
+    ).toBe(true);
   });
 
   it('permite añadir y quitar familias de forma opcional, recalcula totales y envía detallesEvaluacion al crear', async () => {

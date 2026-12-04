@@ -37,6 +37,10 @@ export const IncidenteDetalleHeader: React.FC<IncidenteDetalleHeaderProps> = ({
   const tieneMisionDespachada = Boolean(
     detalle?.misiones?.some((m) => m.estado === 'DESPACHADA' || m.estado === 'PLANIFICADA')
   );
+  const tieneEventoSocialActivo = Boolean(
+    detalle?.eventoAsistenciaSocial &&
+      detalle.eventoAsistenciaSocial.estado !== 'DESCARTADO'
+  );
 
   return (
     <div className={styles.drawerHeader} data-testid="incidente-detalle-header">
@@ -102,7 +106,10 @@ export const IncidenteDetalleHeader: React.FC<IncidenteDetalleHeaderProps> = ({
       </div>
 
       <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-        {detalle?.requiereAsistenciaSocial && puedeCrearEventoFibe && (
+        {detalle?.requiereAsistenciaSocial &&
+          detalle.estado !== 'RESUELTO' &&
+          !tieneEventoSocialActivo &&
+          puedeCrearEventoFibe && (
           <Button
             href={`/gestion/asistente-social/nuevo?incidenteId=${detalle.id}`}
             variant="outline"

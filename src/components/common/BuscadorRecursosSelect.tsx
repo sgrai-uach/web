@@ -16,7 +16,8 @@ export interface RecursoOpcionItem {
 
 /**
  * Evalúa si un insumo o activo logístico está inhabilitado para despacho operativo:
- * - Activos individuales en estado EN_MANTENCION, NO_DISPONIBLE o ASIGNADO.
+ * - Cualquier recurso en estado EN_MANTENCION o NO_DISPONIBLE.
+ * - Activos individuales en estado ASIGNADO, con cantidadEnUso >= 1 o sin stock disponible (stock <= 0).
  * - Insumos a granel sin stock remanente disponible en bodega (stock <= 0).
  */
 export function esRecursoDeshabilitado(item: RecursoOpcionItem): boolean {
@@ -25,11 +26,15 @@ export function esRecursoDeshabilitado(item: RecursoOpcionItem): boolean {
       ? item.cantidadDisponible
       : (item.cantidadInventario ?? 0) - (item.cantidadEnUso ?? 0);
 
+  if (item.estado === 'EN_MANTENCION' || item.estado === 'NO_DISPONIBLE') {
+    return true;
+  }
+
   if (item.esIndividual) {
     return (
-      item.estado === 'EN_MANTENCION' ||
-      item.estado === 'NO_DISPONIBLE' ||
-      item.estado === 'ASIGNADO'
+      item.estado === 'ASIGNADO' ||
+      (item.cantidadEnUso ?? 0) >= 1 ||
+      stock <= 0
     );
   }
 
@@ -222,15 +227,15 @@ export const BuscadorRecursosSelect: React.FC<BuscadorRecursosSelectProps> = ({
                   </div>
 
                   <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
-                    {item.esIndividual && item.estado === 'EN_MANTENCION' ? (
+                    {item.estado === 'EN_MANTENCION' ? (
                       <span style={{ fontSize: '11px', color: '#D32F2F', fontWeight: 600 }}>
                         En Mantención
                       </span>
-                    ) : item.esIndividual && item.estado === 'NO_DISPONIBLE' ? (
+                    ) : item.estado === 'NO_DISPONIBLE' ? (
                       <span style={{ fontSize: '11px', color: '#D32F2F', fontWeight: 600 }}>
                         No Disponible
                       </span>
-                    ) : item.esIndividual && item.estado === 'ASIGNADO' ? (
+                    ) : item.esIndividual && (item.estado === 'ASIGNADO' || (item.cantidadEnUso ?? 0) >= 1) ? (
                       <span style={{ fontSize: '11px', color: '#D32F2F', fontWeight: 600 }}>
                         Asignado
                       </span>
