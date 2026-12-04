@@ -1820,6 +1820,89 @@ describe('Componente IncidenteDetalleDrawer e integración HU-17', () => {
     ).not.toBeInTheDocument();
   });
 
+  it('HU-25: muestra banner de evento social PENDIENTE con botón Asignar Asistente Social y oculta Crear Evento FIBE si ya existe evento activo', async () => {
+    vi.spyOn(incidentesService, 'obtenerDetalleIncidente').mockResolvedValueOnce({
+      exito: true,
+      mensaje: 'OK',
+      datos: {
+        id: 'inc-pend-1',
+        codigo: 'INC-2026-0008',
+        tipoAfectacion: 'Inundación',
+        descripcion: 'Agua en vivienda',
+        direccion: 'Pasaje El Canelo 45',
+        latitud: -39.84,
+        longitud: -73.23,
+        estado: 'RESUELTO',
+        prioridad: 'MEDIA',
+        personasAfectadas: 0,
+        requiereAsistenciaSocial: false,
+        asistenciaSocial: {
+          id: 'ev-pend-1',
+          codigo: 'AS-2026-0009',
+          estado: 'PENDIENTE',
+        },
+        creadoEn: '2026-11-18T10:00:00Z',
+        actualizadoEn: '2026-11-18T12:00:00Z',
+        informante: null,
+        delegacion: { id: 'del-1', nombre: 'Sur' },
+        misiones: [],
+        recursosAsociados: [],
+      } as unknown as incidentesService.IncidenteDetalle,
+    });
+
+    const { rerender } = render(
+      <IncidenteDetalleDrawer incidenteId="inc-pend-1" userId="u-1" onCerrar={vi.fn()} />
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('banner-evento-social-pendiente')).toBeInTheDocument();
+    });
+
+    expect(screen.getByTestId('banner-evento-social-pendiente')).toHaveTextContent('AS-2026-0009');
+    expect(
+      screen.getByRole('button', { name: /Asignar Asistente Social/i })
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Derivar a Asistencia Social/i })).not.toBeInTheDocument();
+
+    // En incidente NO resuelto con evento social activo, tampoco muestra Crear Evento FIBE en header
+    vi.spyOn(incidentesService, 'obtenerDetalleIncidente').mockResolvedValueOnce({
+      exito: true,
+      mensaje: 'OK',
+      datos: {
+        id: 'inc-curso-1',
+        codigo: 'INC-2026-0003',
+        tipoAfectacion: 'Inundación',
+        descripcion: 'Agua en vivienda',
+        direccion: 'Av. Picarte 100',
+        latitud: -39.81,
+        longitud: -73.24,
+        estado: 'EN_ATENCION',
+        prioridad: 'ALTA',
+        requiereAsistenciaSocial: true,
+        eventoAsistenciaSocial: {
+          id: 'ev-asig-1',
+          codigo: 'AS-2026-0011',
+          estado: 'ASIGNADO',
+          asistenteSocialId: 'asoc-1',
+          asistenteSocialNombre: 'Camila Soto Méndez',
+        },
+        creadoEn: '2026-11-18T10:00:00Z',
+        actualizadoEn: '2026-11-18T12:00:00Z',
+        informante: null,
+        delegacion: { id: 'del-1', nombre: 'Centro' },
+        misiones: [],
+        recursosAsociados: [],
+      } as unknown as incidentesService.IncidenteDetalle,
+    });
+
+    rerender(<IncidenteDetalleDrawer incidenteId="inc-curso-1" userId="u-1" onCerrar={vi.fn()} />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId('incidente-header-codigo')).toHaveTextContent('INC-2026-0003');
+    });
+    expect(screen.queryByRole('link', { name: /Crear Evento FIBE/i })).not.toBeInTheDocument();
+  });
+
   it('BUG-H41-WEB-02: ante mision:rechazada refresca silenciosamente sin ocultar detalle ni resetear el formulario de ModalAsignarCuadrilla', async () => {
     vi.spyOn(cuadrillasService, 'obtenerCuadrillas').mockResolvedValue({
       cuadrillas: [],

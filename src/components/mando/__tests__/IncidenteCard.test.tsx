@@ -506,5 +506,31 @@ describe('IncidenteCard', () => {
     expect(screen.getByTestId('badge-derivado-fibe')).toHaveTextContent('Derivado FIBE');
     expect(screen.getByTestId('resumen-derivacion-social-card')).toHaveTextContent('Camila Soto');
     expect(screen.queryByRole('button', { name: /Derivar incidente/i })).not.toBeInTheDocument();
+
+    // 5. RESUELTO con evento social PENDIENTE -> muestra chip FIBE Pendiente y botón Asignar Asistente Social
+    rerender(
+      <IncidenteCard
+        incidente={{
+          ...mockIncidente,
+          id: 'inc-pend-1',
+          codigo: 'INC-2026-0008',
+          estado: 'RESUELTO',
+          personasAfectadas: 0,
+          requiereAsistenciaSocial: false,
+          asistenciaSocial: {
+            id: 'ev-pend-1',
+            codigo: 'AS-2026-0009',
+            estado: 'PENDIENTE',
+          },
+        }}
+        onClick={vi.fn()}
+        onDerivarAsistenciaSocial={onDerivar}
+        puedeDerivarAsistenciaSocial
+      />
+    );
+    expect(screen.getByTestId('badge-evento-social-pendiente')).toHaveTextContent('FIBE Pendiente');
+    expect(
+      screen.getByRole('button', { name: /Asignar Asistente Social al incidente INC-2026-0008/i })
+    ).toBeInTheDocument();
   });
 });

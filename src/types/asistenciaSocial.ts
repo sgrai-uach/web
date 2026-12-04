@@ -166,6 +166,7 @@ export interface FiltrosEventosAsistenciaSocialState {
   delegacionId?: string;
   prioridad?: PrioridadEventoSocial;
   estado?: EstadoEventoSocial;
+  incidenteId?: string;
   eventoAtpId?: string;
 }
 

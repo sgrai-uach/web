@@ -211,6 +211,10 @@ export function filtrarEventosMock(
     filtrados = filtrados.filter((e) => e.prioridad === filtros.prioridad);
   }
 
+  if (filtros.incidenteId) {
+    filtrados = filtrados.filter((e) => e.incidenteId === filtros.incidenteId);
+  }
+
   if (filtros.eventoAtpId) {
     filtrados = filtrados.filter((e) => e.eventoAtpId === filtros.eventoAtpId);
   }
@@ -403,6 +407,7 @@ export async function obtenerEventosAsistenciaSocial(
   if (filtros.delegacionId) queryParams.delegacionId = filtros.delegacionId;
   if (filtros.prioridad) queryParams.prioridad = filtros.prioridad;
   if (filtros.busqueda) queryParams.busqueda = filtros.busqueda;
+  if (filtros.incidenteId) queryParams.incidenteId = filtros.incidenteId;
   if (filtros.eventoAtpId) queryParams.eventoAtpId = filtros.eventoAtpId;
 
   try {

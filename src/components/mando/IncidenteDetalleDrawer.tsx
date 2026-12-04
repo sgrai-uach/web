@@ -838,6 +838,54 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
                   </div>
                 );
               }
+              if (
+                elegibilidadSocial.tieneEventoPendiente &&
+                elegibilidadSocial.eventoSocial &&
+                puedeDerivarSocial
+              ) {
+                return (
+                  <div
+                    data-testid="banner-evento-social-pendiente"
+                    style={{
+                      backgroundColor: 'var(--color-warning-bg, #FFF3E0)',
+                      padding: 'var(--space-3, 12px) var(--space-4, 16px)',
+                      borderBottom: '1px solid #FFCC80',
+                      borderLeft: '4px solid var(--color-warning, #E65100)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      flexWrap: 'wrap',
+                      gap: '10px',
+                    }}
+                  >
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', flex: 1 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                        <HeartHandshake size={16} color="var(--color-warning, #E65100)" />
+                        <strong style={{ fontSize: '0.875rem', color: 'var(--color-charcoal-dark, #24272B)' }}>
+                          Evento de Asistencia Social Pendiente
+                        </strong>
+                        <Chip variant="warning" size="sm">
+                          {elegibilidadSocial.eventoSocial.codigo ?? 'PENDIENTE'}
+                        </Chip>
+                      </div>
+                      <span style={{ fontSize: '0.8125rem', color: 'var(--color-text-dark, #2B2B2B)' }}>
+                        Este incidente ya cuenta con el evento social{' '}
+                        <strong>{elegibilidadSocial.eventoSocial.codigo}</strong> en estado Pendiente.
+                        Asigna un profesional de la DGRD para iniciar el levantamiento de Ficha FIBE.
+                      </span>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="primary"
+                      size="sm"
+                      icon={<HeartHandshake size={14} />}
+                      onClick={() => setModalDerivarSocialAbierto(true)}
+                    >
+                      <span>Asignar Asistente Social</span>
+                    </Button>
+                  </div>
+                );
+              }
               if (elegibilidadSocial.elegible && puedeDerivarSocial) {
                 return (
                   <div

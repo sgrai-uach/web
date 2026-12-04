@@ -191,6 +191,17 @@ export const IncidenteCard: React.FC<IncidenteCardProps> = ({
               Derivado FIBE
             </Chip>
           )}
+          {elegibilidadSocial.tieneEventoPendiente && elegibilidadSocial.eventoSocial && (
+            <Chip
+              data-testid="badge-evento-social-pendiente"
+              variant="warning"
+              size="sm"
+              icon={<HeartHandshake size={11} strokeWidth={2.2} />}
+              title={`Evento de Asistencia Social ${elegibilidadSocial.eventoSocial.codigo} en estado Pendiente de asignación`}
+            >
+              FIBE Pendiente
+            </Chip>
+          )}
           {incidente.estado === 'NO_ABORDABLE' && (
             <Chip
               variant="danger"
@@ -457,7 +468,7 @@ export const IncidenteCard: React.FC<IncidenteCardProps> = ({
 
       {incidente.estado === 'RESUELTO' &&
         (elegibilidadSocial.yaDerivado ||
-          (elegibilidadSocial.elegible &&
+          ((elegibilidadSocial.elegible || elegibilidadSocial.tieneEventoPendiente) &&
             onDerivarAsistenciaSocial &&
             puedeDerivarAsistenciaSocial)) && (
           <div
@@ -486,6 +497,22 @@ export const IncidenteCard: React.FC<IncidenteCardProps> = ({
                     : 'Derivado a Asistencia Social (FIBE)'}
                 </span>
               </div>
+            ) : elegibilidadSocial.tieneEventoPendiente && elegibilidadSocial.eventoSocial ? (
+              <Button
+                type="button"
+                variant="primary"
+                size="sm"
+                icon={<HeartHandshake size={14} style={{ flexShrink: 0 }} />}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onDerivarAsistenciaSocial?.(incidente);
+                }}
+                style={{ width: '100%', justifyContent: 'center' }}
+                title={`Asignar asistente social al evento pendiente ${elegibilidadSocial.eventoSocial.codigo}`}
+                aria-label={`Asignar Asistente Social al incidente ${incidente.codigo}`}
+              >
+                <span>Asignar Asistente Social</span>
+              </Button>
             ) : (
               <Button
                 type="button"
