@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { useParams, usePathname } from 'next/navigation';
+import { useParams, usePathname, useRouter } from 'next/navigation';
+import { Trash2 } from 'lucide-react';
 import { Breadcrumbs } from '@/components/common/Breadcrumbs';
 import CommonAccesoDenegadoState from '@/components/common/AccesoDenegadoState';
 import PageTitleCard from '@/components/common/PageTitleCard';
@@ -11,9 +12,12 @@ import InlineNotice from '@/components/ui/InlineNotice';
 import { useToast } from '@/components/ui/Toast';
 import { getSocket } from '@/lib/socket/client';
 import { suscribirSalasSocket } from '@/lib/socket/roomManager';
+import EventoAtpEliminarModal from '@/components/admin/eventos-atp/EventoAtpEliminarModal';
 import { useEstadoSesionEventoAtp } from '@/hooks/usePermisoEventoAtp';
 import { usePuedeVincularEventoAtp } from '@/hooks/usePuedeVincularEventoAtp';
 import { usePuedeLeerEventoAtp } from '@/hooks/usePuedeLeerEventoAtp';
+import { usePuedeEliminarEventoAtp } from '@/hooks/usePuedeEliminarEventoAtp';
+import { useEventoAtpEliminadoSocket } from '@/hooks/useEventoAtpEliminadoSocket';
 import {
   desvincularEntidadesEventoAtp,
   obtenerEventoAtp,
@@ -70,9 +74,11 @@ export default function DetalleEventoAtpPage() {
   const params = useParams<{ id: string }>();
   const eventoAtpId = params?.id;
   const pathname = usePathname() || '';
+  const router = useRouter();
   const { cargandoSesion, userId, rolUsuario } = useEstadoSesionEventoAtp();
   const puedeVincular = usePuedeVincularEventoAtp();
   const puedeLeer = usePuedeLeerEventoAtp();
+  const puedeEliminar = usePuedeEliminarEventoAtp();
   const toast = useToast();
   const basePath = pathname.startsWith('/gestion')
     ? '/gestion/admin/eventos-atp'
@@ -87,6 +93,7 @@ export default function DetalleEventoAtpPage() {
   const [procesando, setProcesando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [mensaje, setMensaje] = useState<string | null>(null);
+  const [mostrarEliminar, setMostrarEliminar] = useState(false);
 
   const cargar = useCallback(
     async (silencioso = false) => {
@@ -204,6 +211,26 @@ export default function DetalleEventoAtpPage() {
       // Ignorar si no hay socket disponible en pruebas unitarias aisladas
     }
   }, [puedeVer, eventoAtpId, cargar]);
+
+  useEventoAtpEliminadoSocket({
+    enabled: puedeVer && Boolean(eventoAtpId),
+    onEliminado: (payload) => {
+      if (payload.id !== eventoAtpId) return;
+      toast.showWarning(
+        `El Evento ATP ${payload.codigo} fue dado de baja por otro usuario.`,
+        'Evento ATP eliminado'
+      );
+      router.push(basePath);
+    },
+  });
+
+  const handleEliminadoExitoso = () => {
+    toast.showSuccess(
+      'El Evento ATP fue dado de baja. Sus vínculos históricos se conservan para auditoría.',
+      'Evento ATP eliminado'
+    );
+    router.push(basePath);
+  };
 
   const toggleSeleccion = (clave: string, id: string) => {
     setSeleccion((prev) => {
@@ -326,6 +353,19 @@ export default function DetalleEventoAtpPage() {
           title={`${detalle.codigo} · ${detalle.nombre}`}
           badge={ESTADO_EVENTO_ATP_LABEL[detalle.estado]}
           description={`${obtenerEtiquetaTipoAmenaza(detalle.tipoAmenaza)} · Alerta ${obtenerEtiquetaNivelAlerta(detalle.nivelAlerta)} · ${detalle.totalVinculados} entidades vinculadas`}
+          actionSlot={
+            puedeEliminar ? (
+              <Button
+                variant="destructive"
+                size="md"
+                icon={<Trash2 size={16} />}
+                onClick={() => setMostrarEliminar(true)}
+                data-testid="btn-eliminar-evento-atp-detalle"
+              >
+                Eliminar Evento ATP
+              </Button>
+            ) : undefined
+          }
         />
       )}
 
@@ -428,6 +468,13 @@ export default function DetalleEventoAtpPage() {
           })}
         </>
       ) : null}
+
+      <EventoAtpEliminarModal
+        isOpen={mostrarEliminar && detalle !== null}
+        evento={detalle}
+        onClose={() => setMostrarEliminar(false)}
+        onEliminado={handleEliminadoExitoso}
+      />
 
       <Button href={basePath} variant="ghost" size="sm">
         ← Volver al listado de Eventos ATP

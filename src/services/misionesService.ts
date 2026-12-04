@@ -113,7 +113,7 @@ export const misionesService = {
           query,
           header: (token
             ? { authorization: `Bearer ${token}` }
-            : {}) as ListarMisionesHeader,
+            : {}) as unknown as ListarMisionesHeader,
         },
         headers: {
           'x-user-id': userId,

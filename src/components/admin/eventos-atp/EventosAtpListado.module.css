@@ -220,6 +220,23 @@
   color: var(--color-primary-teal-dark, #14505a);
 }
 
+.accionesWrapper {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+
+.tableLinkDanger {
+  color: var(--color-danger, #d32f2f);
+  font-weight: 700;
+}
+
+.tableLinkDanger:hover {
+  color: var(--color-danger-dark, #a61b1b);
+}
+
 @media (max-width: 1100px) and (min-width: 901px) {
   .table th,
   .table td {

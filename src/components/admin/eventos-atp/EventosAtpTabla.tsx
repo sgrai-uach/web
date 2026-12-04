@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { Trash2 } from 'lucide-react';
 import Button from '@/components/ui/Button';
 import Chip, { type ChipVariant } from '@/components/ui/Chip';
 import type { EventoAtpResumen, EstadoEventoAtp } from '@/types/eventoAtp';
@@ -35,6 +36,7 @@ export interface EventosAtpTablaProps {
   eventos: EventoAtpResumen[];
   basePath: string;
   onSeleccionar: (evento: EventoAtpResumen) => void;
+  onEliminar?: (evento: EventoAtpResumen) => void;
 }
 
 /**
@@ -44,6 +46,7 @@ export default function EventosAtpTabla({
   eventos,
   basePath,
   onSeleccionar,
+  onEliminar,
 }: EventosAtpTablaProps) {
   return (
     <div className={styles.tableWrapper}>
@@ -158,7 +161,10 @@ export default function EventosAtpTabla({
                   data-col="acciones"
                   className={styles.acciones}
                 >
-                  <span onClick={(event) => event.stopPropagation()}>
+                  <span
+                    className={styles.accionesWrapper}
+                    onClick={(event) => event.stopPropagation()}
+                  >
                     <Button
                       href={`${basePath}/${evento.id}`}
                       variant="ghost"
@@ -168,6 +174,19 @@ export default function EventosAtpTabla({
                     >
                       Ver detalle
                     </Button>
+                    {onEliminar ? (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className={styles.tableLinkDanger}
+                        onClick={() => onEliminar(evento)}
+                        icon={<Trash2 size={14} />}
+                        aria-label={`Eliminar el Evento ATP ${evento.codigo}`}
+                        data-testid={`btn-eliminar-evento-atp-${evento.id}`}
+                      >
+                        Eliminar
+                      </Button>
+                    ) : null}
                   </span>
                 </td>
               </tr>

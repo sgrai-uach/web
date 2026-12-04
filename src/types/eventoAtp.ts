@@ -77,6 +77,41 @@ export type EntidadVinculadaResultado =
 
 export type DelegacionEventoAtp = EventoAtpDetalle['delegaciones'][number];
 
+/* ==========================================================================
+   H63 - Baja lógica de Eventos ATP
+   ========================================================================== */
+
+type EliminarEventoAtp200 = NonNullable<
+  paths['/api/eventos-atp/{id}']['delete']['responses'][200]['content']
+>['application/json'];
+
+type EliminarEventoAtp409 = NonNullable<
+  paths['/api/eventos-atp/{id}']['delete']['responses'][409]['content']
+>['application/json'];
+
+export type EliminarEventoAtpResponse = EliminarEventoAtp200;
+
+export type EventoAtpEliminadoPayload = EliminarEventoAtp200['data'];
+
+export type DependenciasActivasEventoAtp = EliminarEventoAtp409['detalles'];
+
+export type DependenciaActivaEventoAtp =
+  DependenciasActivasEventoAtp['incidentes'][number];
+
+export type MisionActivaEventoAtp =
+  DependenciasActivasEventoAtp['misiones'][number];
+
+/**
+ * Datos mínimos que necesita el modal de baja. Sirve tanto para el listado
+ * (`EventoAtpResumen`) como para el detalle (`EventoAtpDetalleCompleto`).
+ */
+export interface EventoAtpEliminable {
+  id: string;
+  codigo: string;
+  nombre: string;
+  estado: EstadoEventoAtp;
+}
+
 export interface DelegacionEventoAtpOption {
   id: string;
   codigo?: string;

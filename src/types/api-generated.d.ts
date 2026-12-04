@@ -3405,7 +3405,7 @@ export interface paths {
         };
         /**
          * Listar misiones operativas con filtros y paginación
-         * @description Retorna una lista paginada de misiones operativas del SGRAI para el Encargado. Admite filtros combinados por estado, tipo táctico, prioridad, delegación territorial (vía incidente o patrulla/cuadrilla) y búsqueda textual libre.
+         * @description Retorna una lista paginada de misiones operativas del SGRAI para el Encargado. Admite filtros combinados por estado, tipo táctico, prioridad, delegación territorial (vía incidente o patrulla/cuadrilla), Evento ATP (vía incidente, prevención o recuperación asociados) y búsqueda textual libre.
          */
         get: {
             parameters: {
@@ -3437,10 +3437,7 @@ export interface paths {
                     /** @description Dirección de ordenamiento */
                     orden?: "asc" | "desc";
                 };
-                header: {
-                    /** @description Token Bearer JWT de sesión */
-                    authorization: string;
-                };
+                header?: never;
                 path?: never;
                 cookie?: never;
             };
@@ -5180,7 +5177,7 @@ export interface paths {
         };
         /**
          * Listar operativos de recuperación post-desastre (H73 / H34)
-         * @description Retorna una lista paginada y filtrable de todos los operativos de recuperación registrados para seguimiento en el Centro de Incidentes bajo el estándar H34 (page, limit, total, totalPages), incluyendo desglose de insumos y recursos.
+         * @description Retorna una lista paginada y filtrable de todos los operativos de recuperación registrados para seguimiento en el Centro de Incidentes bajo el estándar H34 (page, limit, total, totalPages), con soporte de filtro por Evento ATP (eventoAtpId) y desglose de insumos y recursos.
          */
         get: {
             parameters: {
@@ -5337,7 +5334,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Acceso denegado. Se requiere permiso 'recuperacion:leer', 'misiones:leer', 'recuperacion:crear' o 'misiones:asignar' */
+                /** @description Acceso denegado. Se requiere permiso 'recuperacion:leer', 'misiones:leer', 'recuperacion:crear', 'misiones:asignar' o 'eventos_atp:vincular' */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -5599,14 +5596,14 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Patrulla o recurso no encontrado en el sistema */
+                /** @description Patrulla, recurso o Evento ATP no encontrado en el sistema */
                 404: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content?: never;
                 };
-                /** @description Conflicto operativo: Patrulla no disponible o stock insuficiente en bodega */
+                /** @description Conflicto operativo: Patrulla no disponible, stock insuficiente en bodega o Evento ATP no está ACTIVO */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -5637,7 +5634,7 @@ export interface paths {
         };
         /**
          * Obtener detalle completo de operativo de recuperación (HU-32 / HU-73 / HU-74)
-         * @description Retorna la información exhaustiva de un operativo de recuperación: recursos detallados asignados, misión táctica, patrulla en terreno, fecha estimada de término y la línea de tiempo unificada del historial.
+         * @description Retorna la información exhaustiva de un operativo de recuperación: recursos detallados asignados, eventoAtpId vinculado, misión táctica, patrulla en terreno, fecha estimada de término y la línea de tiempo unificada del historial.
          */
         get: {
             parameters: {
@@ -5844,7 +5841,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Acceso denegado. Se requiere permiso 'recuperacion:leer' */
+                /** @description Acceso denegado. Se requiere permiso 'recuperacion:leer', 'misiones:leer', 'recuperacion:crear', 'misiones:asignar' o 'eventos_atp:vincular' */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -6284,7 +6281,7 @@ export interface paths {
         };
         /**
          * Listar eventos de asistencia social
-         * @description Listar eventos de asistencia social para el panel de eventos pendientes para levantamiento de FIBE.
+         * @description Listar eventos de asistencia social para el panel de eventos pendientes para levantamiento de FIBE, con soporte de filtro por Evento ATP (eventoAtpId).
          */
         get: {
             parameters: {
@@ -6304,12 +6301,7 @@ export interface paths {
                     /** @description Filtrar casos vinculados a un Evento ATP específico (H60) */
                     eventoAtpId?: string;
                 };
-                header?: {
-                    /** @description Token Bearer del usuario con permiso 'asistencia_social:leer' */
-                    authorization?: string;
-                    /** @description UUID del usuario autenticado */
-                    "x-user-id"?: string;
-                };
+                header?: never;
                 path?: never;
                 cookie?: never;
             };
@@ -6449,17 +6441,12 @@ export interface paths {
         put?: never;
         /**
          * Crear evento de asistencia social
-         * @description Registrar un nuevo evento excepcional de asistencia social para levantamiento de FIBE sin vincular a un incidente previo.
+         * @description Registrar un nuevo evento excepcional de asistencia social para levantamiento de FIBE sin vincular a un incidente previo, con vinculación opcional a un Evento ATP ACTIVO.
          */
         post: {
             parameters: {
                 query?: never;
-                header?: {
-                    /** @description Token Bearer del usuario con permiso 'asistencia_social:crear' */
-                    authorization?: string;
-                    /** @description UUID del usuario autenticado (Encargado o Administrador) */
-                    "x-user-id"?: string;
-                };
+                header?: never;
                 path?: never;
                 cookie?: never;
             };
@@ -6700,8 +6687,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Listar eventos de prevención
-         * @description Lista los eventos de prevención con filtro opcional por Evento ATP, estado y delegación. Requiere el permiso eventos_atp:vincular o un permiso de consulta del módulo.
+         * Listar eventos y misiones de prevención con paginación y filtros (H76 / H34)
+         * @description Retorna el listado paginado de eventos de prevención desplegados en puntos críticos comunales bajo el estándar H34, incluyendo delegación, estado, eventoAtpId, misión, patrulla o cuadrilla a cargo, recursos asignados y detalle georreferenciado PostGIS del punto crítico. Permite filtrar por eventoAtpId (H60).
          */
         get: {
             parameters: {
@@ -6725,7 +6712,7 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description Listado paginado de eventos de prevención */
+                /** @description Listado paginado de eventos de prevención obtenido exitosamente */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -6887,21 +6874,21 @@ export interface paths {
                         };
                     };
                 };
-                /** @description Parámetros de consulta inválidos */
+                /** @description Parámetros de consulta inválidos (delegacionId, estado, eventoAtpId o paginación) */
                 400: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content?: never;
                 };
-                /** @description No autenticado */
+                /** @description No autenticado o token de sesión inválido */
                 401: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content?: never;
                 };
-                /** @description Acceso denegado. Requiere permiso eventos_atp:vincular o un permiso de consulta del módulo */
+                /** @description Acceso denegado. Se requiere permiso 'prevencion:eventos:leer' o 'eventos_atp:vincular' */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -7149,14 +7136,14 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Patrulla, delegación, punto crítico o recurso no encontrado */
+                /** @description Patrulla, delegación, punto crítico, recurso o Evento ATP no encontrado */
                 404: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content?: never;
                 };
-                /** @description Conflicto: la patrulla verificadora no está disponible o stock insuficiente */
+                /** @description Conflicto: la patrulla verificadora no está disponible, stock insuficiente o el Evento ATP no está ACTIVO */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -10926,7 +10913,203 @@ export interface paths {
         };
         put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * Dar de baja lógicamente un Evento ATP
+         * @description Aplica la baja lógica de un Evento ATP registrado por error o ya no requerido. Requiere rol Administrador o el permiso eventos_atp:eliminar. Antes de modificar el registro valida, dentro de una transacción con bloqueo FOR UPDATE, que no existan incidentes activos (distintos de RESUELTO o NO_ABORDABLE), eventos de prevención activos, operaciones de recuperación en ejecución ni misiones en curso. Si existen operaciones activas responde 409 Conflict con el detalle estructurado de las entidades que impiden la baja. En caso exitoso aplica activo=false, eliminado_en=CURRENT_TIMESTAMP y eliminado_por_id, preserva los vínculos históricos y emite evento_atp:eliminado a las salas admin, encargado y mapa.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description UUID del Evento ATP */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Evento ATP dado de baja lógicamente */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @example Evento ATP dado de baja lógicamente exitosamente. */
+                            message: string;
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                codigo: string;
+                                nombre: string;
+                                /** @enum {boolean} */
+                                activo: false;
+                                /** Format: uuid */
+                                eliminadoPorId: string;
+                                /** Format: date-time */
+                                eliminadoEn: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Identificador inválido */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No autenticado */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Acceso denegado. Requiere permiso eventos_atp:eliminar o rol Administrador */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Evento ATP no encontrado o ya eliminado */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description El Evento ATP mantiene incidentes, prevenciones, recuperaciones o misiones activas vinculadas */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {number} */
+                            statusCode: 409;
+                            /** @enum {string} */
+                            error: "Conflict";
+                            /** @enum {string} */
+                            codigo: "EVENTO_ATP_CON_OPERACIONES_ACTIVAS";
+                            /** @example No es posible dar de baja el Evento ATP 'ATP-2026-0001' porque mantiene operaciones activas vinculadas. */
+                            message: string;
+                            detalles: {
+                                incidentes: {
+                                    /**
+                                     * Format: uuid
+                                     * @description Identificador de la entidad activa vinculada
+                                     */
+                                    id: string;
+                                    /**
+                                     * @description Código institucional de la entidad
+                                     * @example INC-2026-0001
+                                     */
+                                    codigo: string;
+                                    /**
+                                     * @description Nombre o clasificación descriptiva de la entidad
+                                     * @example Inundación
+                                     */
+                                    nombre: string | null;
+                                    /**
+                                     * @description Estado operativo actual de la entidad
+                                     * @example EN_ATENCION
+                                     */
+                                    estado: string;
+                                }[];
+                                eventosPrevencion: {
+                                    /**
+                                     * Format: uuid
+                                     * @description Identificador de la entidad activa vinculada
+                                     */
+                                    id: string;
+                                    /**
+                                     * @description Código institucional de la entidad
+                                     * @example INC-2026-0001
+                                     */
+                                    codigo: string;
+                                    /**
+                                     * @description Nombre o clasificación descriptiva de la entidad
+                                     * @example Inundación
+                                     */
+                                    nombre: string | null;
+                                    /**
+                                     * @description Estado operativo actual de la entidad
+                                     * @example EN_ATENCION
+                                     */
+                                    estado: string;
+                                }[];
+                                recuperaciones: {
+                                    /**
+                                     * Format: uuid
+                                     * @description Identificador de la entidad activa vinculada
+                                     */
+                                    id: string;
+                                    /**
+                                     * @description Código institucional de la entidad
+                                     * @example INC-2026-0001
+                                     */
+                                    codigo: string;
+                                    /**
+                                     * @description Nombre o clasificación descriptiva de la entidad
+                                     * @example Inundación
+                                     */
+                                    nombre: string | null;
+                                    /**
+                                     * @description Estado operativo actual de la entidad
+                                     * @example EN_ATENCION
+                                     */
+                                    estado: string;
+                                }[];
+                                misiones: {
+                                    /**
+                                     * Format: uuid
+                                     * @description Identificador de la entidad activa vinculada
+                                     */
+                                    id: string;
+                                    /**
+                                     * @description Código institucional de la entidad
+                                     * @example INC-2026-0001
+                                     */
+                                    codigo: string;
+                                    /**
+                                     * @description Nombre o clasificación descriptiva de la entidad
+                                     * @example Inundación
+                                     */
+                                    nombre: string | null;
+                                    /**
+                                     * @description Estado operativo actual de la entidad
+                                     * @example EN_ATENCION
+                                     */
+                                    estado: string;
+                                    /**
+                                     * @description Tipo de misión táctica
+                                     * @example ATENCION_CUADRILLA
+                                     */
+                                    tipoMision: string;
+                                }[];
+                                totales: {
+                                    incidentes: number;
+                                    eventosPrevencion: number;
+                                    recuperaciones: number;
+                                    misiones: number;
+                                    total: number;
+                                };
+                            };
+                        };
+                    };
+                };
+                /** @description Error interno del servidor */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
         options?: never;
         head?: never;
         patch?: never;
@@ -19584,6 +19767,16 @@ export interface components {
                 /** @description ¿Existe página anterior? */
                 hasPrev: boolean;
             };
+            /**
+             * @description Total general de registros coincidentes (alias raíz H34)
+             * @example 1
+             */
+            total: number;
+            /**
+             * @description Cantidad total de páginas (alias raíz H34)
+             * @example 1
+             */
+            totalPages: number;
         };
         ObtenerEventoAtpResponse: {
             /** @example Evento ATP obtenido exitosamente. */
@@ -19713,6 +19906,252 @@ export interface components {
                     }[];
                 };
                 totalVinculados: number;
+            };
+        };
+        EliminarEventoAtpResponse: {
+            /** @example Evento ATP dado de baja lógicamente exitosamente. */
+            message: string;
+            data: {
+                /** Format: uuid */
+                id: string;
+                codigo: string;
+                nombre: string;
+                /** @enum {boolean} */
+                activo: false;
+                /** Format: uuid */
+                eliminadoPorId: string;
+                /** Format: date-time */
+                eliminadoEn: string;
+            };
+        };
+        EventoAtpConflictoEliminacion: {
+            /** @enum {number} */
+            statusCode: 409;
+            /** @enum {string} */
+            error: "Conflict";
+            /** @enum {string} */
+            codigo: "EVENTO_ATP_CON_OPERACIONES_ACTIVAS";
+            /** @example No es posible dar de baja el Evento ATP 'ATP-2026-0001' porque mantiene operaciones activas vinculadas. */
+            message: string;
+            detalles: {
+                incidentes: {
+                    /**
+                     * Format: uuid
+                     * @description Identificador de la entidad activa vinculada
+                     */
+                    id: string;
+                    /**
+                     * @description Código institucional de la entidad
+                     * @example INC-2026-0001
+                     */
+                    codigo: string;
+                    /**
+                     * @description Nombre o clasificación descriptiva de la entidad
+                     * @example Inundación
+                     */
+                    nombre: string | null;
+                    /**
+                     * @description Estado operativo actual de la entidad
+                     * @example EN_ATENCION
+                     */
+                    estado: string;
+                }[];
+                eventosPrevencion: {
+                    /**
+                     * Format: uuid
+                     * @description Identificador de la entidad activa vinculada
+                     */
+                    id: string;
+                    /**
+                     * @description Código institucional de la entidad
+                     * @example INC-2026-0001
+                     */
+                    codigo: string;
+                    /**
+                     * @description Nombre o clasificación descriptiva de la entidad
+                     * @example Inundación
+                     */
+                    nombre: string | null;
+                    /**
+                     * @description Estado operativo actual de la entidad
+                     * @example EN_ATENCION
+                     */
+                    estado: string;
+                }[];
+                recuperaciones: {
+                    /**
+                     * Format: uuid
+                     * @description Identificador de la entidad activa vinculada
+                     */
+                    id: string;
+                    /**
+                     * @description Código institucional de la entidad
+                     * @example INC-2026-0001
+                     */
+                    codigo: string;
+                    /**
+                     * @description Nombre o clasificación descriptiva de la entidad
+                     * @example Inundación
+                     */
+                    nombre: string | null;
+                    /**
+                     * @description Estado operativo actual de la entidad
+                     * @example EN_ATENCION
+                     */
+                    estado: string;
+                }[];
+                misiones: {
+                    /**
+                     * Format: uuid
+                     * @description Identificador de la entidad activa vinculada
+                     */
+                    id: string;
+                    /**
+                     * @description Código institucional de la entidad
+                     * @example INC-2026-0001
+                     */
+                    codigo: string;
+                    /**
+                     * @description Nombre o clasificación descriptiva de la entidad
+                     * @example Inundación
+                     */
+                    nombre: string | null;
+                    /**
+                     * @description Estado operativo actual de la entidad
+                     * @example EN_ATENCION
+                     */
+                    estado: string;
+                    /**
+                     * @description Tipo de misión táctica
+                     * @example ATENCION_CUADRILLA
+                     */
+                    tipoMision: string;
+                }[];
+                totales: {
+                    incidentes: number;
+                    eventosPrevencion: number;
+                    recuperaciones: number;
+                    misiones: number;
+                    total: number;
+                };
+            };
+        };
+        ObtenerResumenEventoAtpResponse: {
+            /** @example Resumen de Evento ATP obtenido exitosamente. */
+            message: string;
+            data: {
+                /**
+                 * Format: uuid
+                 * @description Identificador único del Evento ATP
+                 * @example 50000000-0000-4000-8000-000000000001
+                 */
+                id: string;
+                /**
+                 * @description Código único del Evento ATP
+                 * @example ATP-2026-0001
+                 */
+                codigo: string;
+                /**
+                 * @description Nombre del evento
+                 * @example Sistema Frontal Mayo 2026
+                 */
+                nombre: string;
+                /** @description Descripción detallada del evento */
+                descripcion: string;
+                /**
+                 * @description Tipo de amenaza del evento
+                 * @example METEOROLOGICA
+                 * @enum {string}
+                 */
+                tipoAmenaza: "METEOROLOGICA" | "MAREJADAS" | "REMOCION_EN_MASA" | "INUNDACION" | "INCENDIO_FORESTAL" | "SISMICA" | "OTRO";
+                /**
+                 * @description Nivel de alerta comunal
+                 * @example AMARILLA
+                 * @enum {string}
+                 */
+                nivelAlerta: "VERDE" | "AMARILLA" | "ROJA";
+                /**
+                 * Format: date-time
+                 * @description Fecha y hora de inicio en formato ISO-8601
+                 * @example 2026-05-01T10:00:00.000Z
+                 */
+                fechaInicio: string;
+                /**
+                 * Format: date-time
+                 * @description Fecha y hora de término estimada en formato ISO-8601
+                 * @example 2026-05-03T18:00:00.000Z
+                 */
+                fechaTermino: string;
+                /**
+                 * @description Estado actual del Evento ATP
+                 * @example ACTIVO
+                 * @enum {string}
+                 */
+                estado: "ACTIVO" | "FINALIZADO" | "CANCELADO";
+                /** @description Delegaciones municipales afectadas. Arreglo vacío indica alcance comunal centralizado */
+                delegaciones: {
+                    /**
+                     * Format: uuid
+                     * @description Identificador único de la delegación municipal
+                     * @example 30000000-0000-4000-8000-000000000001
+                     */
+                    id: string;
+                    /**
+                     * @description Código institucional de la delegación
+                     * @example DEL_NORTE
+                     */
+                    codigo: string;
+                    /**
+                     * @description Nombre legible de la delegación
+                     * @example Delegación Municipal Norte
+                     */
+                    nombre: string;
+                }[];
+                /**
+                 * Format: uuid
+                 * @description Identificador del usuario que registró el evento
+                 * @example 00000000-0000-4000-8000-000000000001
+                 */
+                creadoPorId: string | null;
+                /**
+                 * Format: date-time
+                 * @description Fecha y hora de creación en formato ISO-8601
+                 * @example 2026-05-01T09:55:00.000Z
+                 */
+                creadoEn: string;
+                /**
+                 * Format: date-time
+                 * @description Fecha y hora de última actualización en formato ISO-8601
+                 * @example 2026-05-01T09:55:00.000Z
+                 */
+                actualizadoEn: string;
+                contadores: {
+                    /**
+                     * @description Cantidad de incidentes vinculados al Evento ATP
+                     * @example 8
+                     */
+                    incidentes: number;
+                    /**
+                     * @description Cantidad de eventos de prevención vinculados
+                     * @example 3
+                     */
+                    eventosPrevencion: number;
+                    /**
+                     * @description Cantidad de operativos de recuperación vinculados
+                     * @example 2
+                     */
+                    recuperaciones: number;
+                    /**
+                     * @description Cantidad de eventos de asistencia social vinculados
+                     * @example 1
+                     */
+                    eventosAsistenciaSocial: number;
+                    /**
+                     * @description Suma total de entidades vinculadas
+                     * @example 14
+                     */
+                    total: number;
+                };
             };
         };
         VincularEntidadesInput: {

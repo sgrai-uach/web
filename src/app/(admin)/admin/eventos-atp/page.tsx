@@ -8,22 +8,31 @@ import CommonAccesoDenegadoState from '@/components/common/AccesoDenegadoState';
 import Pagination from '@/components/common/Pagination';
 import Button from '@/components/ui/Button';
 import InlineNotice from '@/components/ui/InlineNotice';
+import { useOptionalToast } from '@/components/ui/Toast';
 import EventosAtpFiltros from '@/components/admin/eventos-atp/EventosAtpFiltros';
 import EventosAtpTabla from '@/components/admin/eventos-atp/EventosAtpTabla';
 import EventosAtpEmptyState from '@/components/admin/eventos-atp/EventosAtpEmptyState';
 import EventoAtpResumenDrawer from '@/components/admin/eventos-atp/EventoAtpResumenDrawer';
+import EventoAtpEliminarModal from '@/components/admin/eventos-atp/EventoAtpEliminarModal';
 import styles from '@/components/admin/eventos-atp/EventosAtpListado.module.css';
 import { useEstadoSesionEventoAtp } from '@/hooks/usePermisoEventoAtp';
 import { usePuedeLeerEventoAtp } from '@/hooks/usePuedeLeerEventoAtp';
 import { usePuedeCrearEventoAtp } from '@/hooks/usePuedeCrearEventoAtp';
+import { usePuedeEliminarEventoAtp } from '@/hooks/usePuedeEliminarEventoAtp';
 import { useEventosAtpListado } from '@/hooks/useEventosAtpListado';
-import type { EventoAtpResumen } from '@/types/eventoAtp';
+import { useEventoAtpEliminadoSocket } from '@/hooks/useEventoAtpEliminadoSocket';
+import type {
+  EventoAtpEliminadoPayload,
+  EventoAtpResumen,
+} from '@/types/eventoAtp';
 
 export default function EventosAtpPage() {
   const pathname = usePathname() || '';
   const { cargandoSesion, rolUsuario } = useEstadoSesionEventoAtp();
   const puedeLeer = usePuedeLeerEventoAtp();
   const puedeCrear = usePuedeCrearEventoAtp();
+  const puedeEliminar = usePuedeEliminarEventoAtp();
+  const toast = useOptionalToast();
 
   const panelPath = pathname.startsWith('/gestion')
     ? '/gestion/admin'
@@ -34,6 +43,8 @@ export default function EventosAtpPage() {
 
   const puedeVer = !cargandoSesion && puedeLeer;
   const [eventoSeleccionado, setEventoSeleccionado] =
+    useState<EventoAtpResumen | null>(null);
+  const [eventoAEliminar, setEventoAEliminar] =
     useState<EventoAtpResumen | null>(null);
 
   const {
@@ -49,7 +60,38 @@ export default function EventosAtpPage() {
     limpiarFiltros,
     cambiarPagina,
     cambiarLimite,
+    refrescar,
   } = useEventosAtpListado({ enabled: puedeVer });
+
+  const refrescarTrasEliminacion = (
+    eventoEliminado: EventoAtpEliminadoPayload
+  ) => {
+    if (eventoSeleccionado?.id === eventoEliminado.id) {
+      setEventoSeleccionado(null);
+    }
+    if (eventoAEliminar?.id === eventoEliminado.id) {
+      setEventoAEliminar(null);
+    }
+
+    if (eventos.length === 1 && pagina > 1) {
+      cambiarPagina(pagina - 1);
+    } else {
+      refrescar();
+    }
+  };
+
+  useEventoAtpEliminadoSocket({
+    enabled: puedeVer,
+    onEliminado: refrescarTrasEliminacion,
+  });
+
+  const handleEliminadoExitoso = (payload: EventoAtpEliminadoPayload) => {
+    refrescarTrasEliminacion(payload);
+    toast?.showSuccess(
+      `El Evento ATP ${payload.codigo} fue dado de baja. Sus vínculos históricos se conservan para auditoría.`,
+      'Evento ATP eliminado'
+    );
+  };
 
   const tieneFiltros =
     filtros.estado !== 'ACTIVO' ||
@@ -143,6 +185,7 @@ export default function EventosAtpPage() {
             eventos={eventos}
             basePath={basePath}
             onSeleccionar={setEventoSeleccionado}
+            onEliminar={puedeEliminar ? setEventoAEliminar : undefined}
           />
 
           <div className={styles.paginationWrapper}>
@@ -164,6 +207,13 @@ export default function EventosAtpPage() {
         isOpen={eventoSeleccionado !== null}
         onClose={() => setEventoSeleccionado(null)}
         basePath={basePath}
+      />
+
+      <EventoAtpEliminarModal
+        isOpen={eventoAEliminar !== null}
+        evento={eventoAEliminar}
+        onClose={() => setEventoAEliminar(null)}
+        onEliminado={handleEliminadoExitoso}
       />
     </div>
   );
