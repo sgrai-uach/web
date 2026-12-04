@@ -6423,6 +6423,17 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 estado: "PENDIENTE" | "ASIGNADO" | "EN_EVALUACION_FIBE" | "FINALIZADO" | "DESCARTADO";
+                                /**
+                                 * Format: date-time
+                                 * @description Fecha y hora del cierre formal del caso social (HU-72)
+                                 * @example 2026-11-20T15:30:00.000Z
+                                 */
+                                fechaCierre: string | null;
+                                /**
+                                 * @description Resumen opcional del dictamen final registrado al cierre (HU-72)
+                                 * @example Se entrega kit de emergencia y se deriva a DIDECO para seguimiento habitacional.
+                                 */
+                                observacionesCierre: string | null;
                                 /** @example María González */
                                 contactoNombre: string | null;
                                 /** @example +56912345678 */
@@ -6729,6 +6740,17 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 estado: "PENDIENTE" | "ASIGNADO" | "EN_EVALUACION_FIBE" | "FINALIZADO" | "DESCARTADO";
+                                /**
+                                 * Format: date-time
+                                 * @description Fecha y hora del cierre formal del caso social (HU-72)
+                                 * @example 2026-11-20T15:30:00.000Z
+                                 */
+                                fechaCierre: string | null;
+                                /**
+                                 * @description Resumen opcional del dictamen final registrado al cierre (HU-72)
+                                 * @example Se entrega kit de emergencia y se deriva a DIDECO para seguimiento habitacional.
+                                 */
+                                observacionesCierre: string | null;
                                 /** @example María González */
                                 contactoNombre: string | null;
                                 /** @example +56912345678 */
@@ -6885,14 +6907,14 @@ export interface paths {
         options?: never;
         head?: never;
         /**
-         * Asignar asistente social a evento de asistencia social
-         * @description Asigna un asistente social disponible (rol ASISTENTE_SOCIAL) a un evento de asistencia social en estado PENDIENTE, realizando la transición atómica a ASIGNADO y emitiendo el evento WebSocket asistencia_social:actualizada.
+         * Asignar asistente social o finalizar caso de asistencia social
+         * @description Operación polivalente sobre un caso de asistencia social. Si el cuerpo incluye 'asistenteSocialId', asigna un asistente social disponible (rol ASISTENTE_SOCIAL) a un evento en estado PENDIENTE y lo transiciona atómicamente a ASIGNADO (H31 / H25). Si el cuerpo incluye 'estado: FINALIZADO', cierra formalmente un caso en estado EN_EVALUACION_FIBE, persistiendo la fecha de cierre y el dictamen final opcional (H72). Ambos flujos emiten el evento WebSocket asistencia_social:actualizada.
          */
         patch: {
             parameters: {
                 query?: never;
                 header?: {
-                    /** @description Token Bearer del usuario con permiso 'asistencia_social:crear' */
+                    /** @description Token Bearer del usuario con permiso 'asistencia_social:crear' o 'asistencia_social:fibe:gestionar' */
                     authorization?: string;
                     /** @description UUID del usuario autenticado (Encargado o Administrador) */
                     "x-user-id"?: string;
@@ -6903,7 +6925,7 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            /** @description UUID del asistente social disponible a asignar */
+            /** @description UUID del asistente social disponible a asignar, o estado FINALIZADO con dictamen opcional para cerrar el caso */
             requestBody?: {
                 content: {
                     "application/json": {
@@ -6913,11 +6935,19 @@ export interface paths {
                          * @example 00000000-0000-4000-8000-000000000006
                          */
                         asistenteSocialId: string;
+                    } | {
+                        /** @enum {string} */
+                        estado: "FINALIZADO";
+                        /**
+                         * @description Resumen opcional del dictamen final de la evaluación social
+                         * @example Se entrega kit de emergencia y se deriva a DIDECO para seguimiento habitacional.
+                         */
+                        observacionesCierre?: string | null;
                     };
                 };
             };
             responses: {
-                /** @description Asistente social asignado exitosamente; evento actualizado a estado ASIGNADO */
+                /** @description Asistente social asignado (estado ASIGNADO) o caso social finalizado (estado FINALIZADO) */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -6958,6 +6988,152 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 estado: "PENDIENTE" | "ASIGNADO" | "EN_EVALUACION_FIBE" | "FINALIZADO" | "DESCARTADO";
+                                /**
+                                 * Format: date-time
+                                 * @description Fecha y hora del cierre formal del caso social (HU-72)
+                                 * @example 2026-11-20T15:30:00.000Z
+                                 */
+                                fechaCierre: string | null;
+                                /**
+                                 * @description Resumen opcional del dictamen final registrado al cierre (HU-72)
+                                 * @example Se entrega kit de emergencia y se deriva a DIDECO para seguimiento habitacional.
+                                 */
+                                observacionesCierre: string | null;
+                                /** @example María González */
+                                contactoNombre: string | null;
+                                /** @example +56912345678 */
+                                contactoTelefono: string | null;
+                                /** @example 12.345.678-9 */
+                                contactoRut: string | null;
+                                /**
+                                 * Format: uuid
+                                 * @example 30000000-0000-4000-8000-000000000001
+                                 */
+                                delegacionId: string | null;
+                                /** @example Delegación Municipal Costa */
+                                delegacionNombre: string | null;
+                                /**
+                                 * Format: uuid
+                                 * @example null
+                                 */
+                                incidenteId: string | null;
+                                /**
+                                 * @description Código del incidente vinculado si aplica
+                                 * @example INC-2026-0006
+                                 */
+                                incidenteCodigo?: string | null;
+                                /**
+                                 * Format: uuid
+                                 * @example null
+                                 */
+                                eventoAtpId?: string | null;
+                                /**
+                                 * Format: uuid
+                                 * @example null
+                                 */
+                                asistenteSocialId: string | null;
+                                /** @example null */
+                                asistenteSocialNombre: string | null;
+                                /** @description Desglose demográfico por familia y condición habitacional (null en modo aproximado) */
+                                detallesEvaluacion: {
+                                    familias?: {
+                                        id?: string;
+                                        referencia?: string;
+                                        nucleoFamiliarTotal: number;
+                                        /** @default 0 */
+                                        cantidadNinos: number | null;
+                                        /** @default 0 */
+                                        cantidadAdultosMayores: number | null;
+                                        /** @default 0 */
+                                        personasDiscapacitadas: number | null;
+                                        /** @default 0 */
+                                        personasElectrodependientes: number | null;
+                                        /** @default 0 */
+                                        mascotasAfectadas: number | null;
+                                        /** @enum {string|null} */
+                                        nivelCompromisoVivienda?: "SIN_DANO" | "LEVE" | "MODERADO" | "GRAVE_INHABITABLE" | null;
+                                        contactoNombre?: string | null;
+                                        contactoTelefono?: string | null;
+                                        contactoRut?: string | null;
+                                    }[];
+                                    nucleoFamiliarTotal?: number | null;
+                                    familiasAfectadas?: number | null;
+                                    cantidadNinos?: number | null;
+                                    cantidadAdultosMayores?: number | null;
+                                    personasDiscapacitadas?: number | null;
+                                    personasElectrodependientes?: number | null;
+                                    mascotasAfectadas?: number | null;
+                                    /** @enum {string|null} */
+                                    nivelCompromisoVivienda?: "SIN_DANO" | "LEVE" | "MODERADO" | "GRAVE_INHABITABLE" | null;
+                                    danosEstimados?: string | null;
+                                } | null;
+                                /** @description Funcionario responsable de la creación del evento */
+                                creadoPor: {
+                                    /**
+                                     * Format: uuid
+                                     * @example 00000000-0000-4000-8000-000000000003
+                                     */
+                                    id: string;
+                                    /** @example Encargado de Operaciones */
+                                    nombre: string;
+                                };
+                                /**
+                                 * Format: date-time
+                                 * @example 2026-10-05T12:00:00.000Z
+                                 */
+                                creadoEn: string;
+                                /**
+                                 * Format: date-time
+                                 * @example 2026-10-05T12:00:00.000Z
+                                 */
+                                actualizadoEn: string;
+                            };
+                        } | {
+                            /** @example Caso de asistencia social finalizado exitosamente. */
+                            message: string;
+                            data: {
+                                /**
+                                 * Format: uuid
+                                 * @example 70000000-0000-4000-8000-000000000001
+                                 */
+                                id: string;
+                                /** @example AS-2026-0001 */
+                                codigo: string;
+                                /** @example Familia de 4 integrantes con vivienda inundada. */
+                                descripcion: string;
+                                /** @example VIVIENDA_ANEGADA */
+                                tipoAfectacion: string;
+                                /** @example 4 */
+                                personasAfectadas: number;
+                                /** @example 1 */
+                                familiasAfectadas: number;
+                                /** @example Calle Los Alerces 1420, Sector Collico */
+                                direccionTexto: string;
+                                /** @example -39.8234 */
+                                latitud: number;
+                                /** @example -73.2189 */
+                                longitud: number;
+                                /**
+                                 * @example ALTA
+                                 * @enum {string}
+                                 */
+                                prioridad: "BAJA" | "MEDIA" | "ALTA" | "CRITICA";
+                                /**
+                                 * @example PENDIENTE
+                                 * @enum {string}
+                                 */
+                                estado: "PENDIENTE" | "ASIGNADO" | "EN_EVALUACION_FIBE" | "FINALIZADO" | "DESCARTADO";
+                                /**
+                                 * Format: date-time
+                                 * @description Fecha y hora del cierre formal del caso social (HU-72)
+                                 * @example 2026-11-20T15:30:00.000Z
+                                 */
+                                fechaCierre: string | null;
+                                /**
+                                 * @description Resumen opcional del dictamen final registrado al cierre (HU-72)
+                                 * @example Se entrega kit de emergencia y se deriva a DIDECO para seguimiento habitacional.
+                                 */
+                                observacionesCierre: string | null;
                                 /** @example María González */
                                 contactoNombre: string | null;
                                 /** @example +56912345678 */
@@ -7050,7 +7226,7 @@ export interface paths {
                         };
                     };
                 };
-                /** @description Identificador o cuerpo de solicitud inválido */
+                /** @description Identificador o cuerpo de solicitud inválido, o dictamen superior a 2000 caracteres */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -7064,21 +7240,21 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Acceso denegado. Se requiere permiso 'asistencia_social:crear' */
+                /** @description Acceso denegado. Se requiere permiso 'asistencia_social:crear' (asignación) o 'asistencia_social:fibe:gestionar' (cierre) */
                 403: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content?: never;
                 };
-                /** @description Evento de asistencia social o usuario asistente social no encontrado */
+                /** @description Evento, caso o usuario asistente social no encontrado */
                 404: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content?: never;
                 };
-                /** @description Conflicto de estado (evento no está en PENDIENTE) o el usuario seleccionado no tiene rol ASISTENTE_SOCIAL / no está disponible */
+                /** @description Conflicto de estado: el evento no está en PENDIENTE, el asistente no está disponible, o el caso no está en EN_EVALUACION_FIBE (codigo ESTADO_NO_FINALIZABLE) */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -17437,6 +17613,17 @@ export interface components {
              * @enum {string}
              */
             estado: "PENDIENTE" | "ASIGNADO" | "EN_EVALUACION_FIBE" | "FINALIZADO" | "DESCARTADO";
+            /**
+             * Format: date-time
+             * @description Fecha y hora del cierre formal del caso social (HU-72)
+             * @example 2026-11-20T15:30:00.000Z
+             */
+            fechaCierre: string | null;
+            /**
+             * @description Resumen opcional del dictamen final registrado al cierre (HU-72)
+             * @example Se entrega kit de emergencia y se deriva a DIDECO para seguimiento habitacional.
+             */
+            observacionesCierre: string | null;
             /** @example María González */
             contactoNombre: string | null;
             /** @example +56912345678 */
@@ -17559,6 +17746,17 @@ export interface components {
                  * @enum {string}
                  */
                 estado: "PENDIENTE" | "ASIGNADO" | "EN_EVALUACION_FIBE" | "FINALIZADO" | "DESCARTADO";
+                /**
+                 * Format: date-time
+                 * @description Fecha y hora del cierre formal del caso social (HU-72)
+                 * @example 2026-11-20T15:30:00.000Z
+                 */
+                fechaCierre: string | null;
+                /**
+                 * @description Resumen opcional del dictamen final registrado al cierre (HU-72)
+                 * @example Se entrega kit de emergencia y se deriva a DIDECO para seguimiento habitacional.
+                 */
+                observacionesCierre: string | null;
                 /** @example María González */
                 contactoNombre: string | null;
                 /** @example +56912345678 */
@@ -17750,6 +17948,17 @@ export interface components {
                  * @enum {string}
                  */
                 estado: "PENDIENTE" | "ASIGNADO" | "EN_EVALUACION_FIBE" | "FINALIZADO" | "DESCARTADO";
+                /**
+                 * Format: date-time
+                 * @description Fecha y hora del cierre formal del caso social (HU-72)
+                 * @example 2026-11-20T15:30:00.000Z
+                 */
+                fechaCierre: string | null;
+                /**
+                 * @description Resumen opcional del dictamen final registrado al cierre (HU-72)
+                 * @example Se entrega kit de emergencia y se deriva a DIDECO para seguimiento habitacional.
+                 */
+                observacionesCierre: string | null;
                 /** @example María González */
                 contactoNombre: string | null;
                 /** @example +56912345678 */
@@ -19665,6 +19874,151 @@ export interface components {
                 }[];
                 /** @description Fecha de asignación ISO 8601 */
                 asignadoEn: string;
+            };
+        };
+        FinalizarCasoSocialInput: {
+            /** @enum {string} */
+            estado: "FINALIZADO";
+            /**
+             * @description Resumen opcional del dictamen final de la evaluación social
+             * @example Se entrega kit de emergencia y se deriva a DIDECO para seguimiento habitacional.
+             */
+            observacionesCierre?: string | null;
+        };
+        FinalizarCasoSocialResponse: {
+            /** @example Caso de asistencia social finalizado exitosamente. */
+            message: string;
+            data: {
+                /**
+                 * Format: uuid
+                 * @example 70000000-0000-4000-8000-000000000001
+                 */
+                id: string;
+                /** @example AS-2026-0001 */
+                codigo: string;
+                /** @example Familia de 4 integrantes con vivienda inundada. */
+                descripcion: string;
+                /** @example VIVIENDA_ANEGADA */
+                tipoAfectacion: string;
+                /** @example 4 */
+                personasAfectadas: number;
+                /** @example 1 */
+                familiasAfectadas: number;
+                /** @example Calle Los Alerces 1420, Sector Collico */
+                direccionTexto: string;
+                /** @example -39.8234 */
+                latitud: number;
+                /** @example -73.2189 */
+                longitud: number;
+                /**
+                 * @example ALTA
+                 * @enum {string}
+                 */
+                prioridad: "BAJA" | "MEDIA" | "ALTA" | "CRITICA";
+                /**
+                 * @example PENDIENTE
+                 * @enum {string}
+                 */
+                estado: "PENDIENTE" | "ASIGNADO" | "EN_EVALUACION_FIBE" | "FINALIZADO" | "DESCARTADO";
+                /**
+                 * Format: date-time
+                 * @description Fecha y hora del cierre formal del caso social (HU-72)
+                 * @example 2026-11-20T15:30:00.000Z
+                 */
+                fechaCierre: string | null;
+                /**
+                 * @description Resumen opcional del dictamen final registrado al cierre (HU-72)
+                 * @example Se entrega kit de emergencia y se deriva a DIDECO para seguimiento habitacional.
+                 */
+                observacionesCierre: string | null;
+                /** @example María González */
+                contactoNombre: string | null;
+                /** @example +56912345678 */
+                contactoTelefono: string | null;
+                /** @example 12.345.678-9 */
+                contactoRut: string | null;
+                /**
+                 * Format: uuid
+                 * @example 30000000-0000-4000-8000-000000000001
+                 */
+                delegacionId: string | null;
+                /** @example Delegación Municipal Costa */
+                delegacionNombre: string | null;
+                /**
+                 * Format: uuid
+                 * @example null
+                 */
+                incidenteId: string | null;
+                /**
+                 * @description Código del incidente vinculado si aplica
+                 * @example INC-2026-0006
+                 */
+                incidenteCodigo?: string | null;
+                /**
+                 * Format: uuid
+                 * @example null
+                 */
+                eventoAtpId?: string | null;
+                /**
+                 * Format: uuid
+                 * @example null
+                 */
+                asistenteSocialId: string | null;
+                /** @example null */
+                asistenteSocialNombre: string | null;
+                /** @description Desglose demográfico por familia y condición habitacional (null en modo aproximado) */
+                detallesEvaluacion: {
+                    familias?: {
+                        id?: string;
+                        referencia?: string;
+                        nucleoFamiliarTotal: number;
+                        /** @default 0 */
+                        cantidadNinos: number | null;
+                        /** @default 0 */
+                        cantidadAdultosMayores: number | null;
+                        /** @default 0 */
+                        personasDiscapacitadas: number | null;
+                        /** @default 0 */
+                        personasElectrodependientes: number | null;
+                        /** @default 0 */
+                        mascotasAfectadas: number | null;
+                        /** @enum {string|null} */
+                        nivelCompromisoVivienda?: "SIN_DANO" | "LEVE" | "MODERADO" | "GRAVE_INHABITABLE" | null;
+                        contactoNombre?: string | null;
+                        contactoTelefono?: string | null;
+                        contactoRut?: string | null;
+                    }[];
+                    nucleoFamiliarTotal?: number | null;
+                    familiasAfectadas?: number | null;
+                    cantidadNinos?: number | null;
+                    cantidadAdultosMayores?: number | null;
+                    personasDiscapacitadas?: number | null;
+                    personasElectrodependientes?: number | null;
+                    mascotasAfectadas?: number | null;
+                    /** @enum {string|null} */
+                    nivelCompromisoVivienda?: "SIN_DANO" | "LEVE" | "MODERADO" | "GRAVE_INHABITABLE" | null;
+                    danosEstimados?: string | null;
+                } | null;
+                /** @description Funcionario responsable de la creación del evento */
+                creadoPor: {
+                    /**
+                     * Format: uuid
+                     * @example 00000000-0000-4000-8000-000000000003
+                     */
+                    id: string;
+                    /** @example Encargado de Operaciones */
+                    nombre: string;
+                };
+                /**
+                 * Format: date-time
+                 * @example 2026-10-05T12:00:00.000Z
+                 */
+                creadoEn: string;
+                /**
+                 * Format: date-time
+                 * @example 2026-10-05T12:00:00.000Z
+                 */
+                actualizadoEn: string;
             };
         };
         CrearEventoPrevencionInput: {

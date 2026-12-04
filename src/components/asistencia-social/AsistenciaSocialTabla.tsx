@@ -12,6 +12,7 @@ import Button from '@/components/ui/Button';
 import { MapPin, Users, Phone, User, Calendar, Eye, UserCheck, CheckCircle2 } from 'lucide-react';
 import EventoAsistenciaSocialDetalleModal from './EventoAsistenciaSocialDetalleModal';
 import ModalAsignarAsistenteSocial from './ModalAsignarAsistenteSocial';
+import ModalFinalizarCasoSocial from './ModalFinalizarCasoSocial';
 
 interface AsistenciaSocialTablaProps {
   eventos: EventoAsistenciaSocialItem[];
@@ -25,6 +26,7 @@ interface AsistenciaSocialTablaProps {
   onCambiarLimite?: (nuevoLimite: number) => void;
   cargando?: boolean;
   puedeAsignar?: boolean;
+  puedeGestionarFibe?: boolean;
   usuarioId?: string;
   onEventoActualizado?: (evento: EventoAsistenciaSocialItem) => void;
 }
@@ -107,10 +109,12 @@ export default function AsistenciaSocialTabla({
   onCambiarLimite,
   cargando = false,
   puedeAsignar = false,
+  puedeGestionarFibe = false,
   usuarioId,
   onEventoActualizado,
 }: AsistenciaSocialTablaProps) {
   const [eventoSeleccionado, setEventoSeleccionado] = useState<EventoAsistenciaSocialItem | null>(null);
+  const [casoAFinalizar, setCasoAFinalizar] = useState<EventoAsistenciaSocialItem | null>(null);
   const [eventoParaAsignar, setEventoParaAsignar] = useState<EventoAsistenciaSocialItem | null>(null);
   const [confirmacionMensaje, setConfirmacionMensaje] = useState<string | null>(null);
 
@@ -396,6 +400,24 @@ export default function AsistenciaSocialTabla({
 
                     <td style={{ padding: '12px 16px', verticalAlign: 'top', textAlign: 'right', whiteSpace: 'nowrap' }}>
                       <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', justifyContent: 'flex-end' }}>
+                        {puedeGestionarFibe && evento.estado === 'EN_EVALUACION_FIBE' && (
+                          <Button
+                            type="button"
+                            variant="primary"
+                            size="sm"
+                            onClick={() => setCasoAFinalizar(evento)}
+                            style={{
+                              padding: '4px 10px',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '5px',
+                            }}
+                            title={`Finalizar el caso social ${evento.codigo}`}
+                          >
+                            <CheckCircle2 size={14} />
+                            <span>Finalizar</span>
+                          </Button>
+                        )}
                         {puedeAsignar && evento.estado === 'PENDIENTE' && (
                           <Button
                             type="button"
@@ -492,6 +514,8 @@ export default function AsistenciaSocialTabla({
                 creadoEn: eventoSeleccionado.creadoEn,
                 actualizadoEn: eventoSeleccionado.actualizadoEn,
                 estado: eventoSeleccionado.estado,
+                fechaCierre: eventoSeleccionado.fechaCierre ?? null,
+                observacionesCierre: eventoSeleccionado.observacionesCierre ?? null,
                 asistenteSocialNombre: eventoSeleccionado.asistenteSocialNombre,
                 detallesEvaluacion: eventoSeleccionado.detallesEvaluacion ?? null,
               }
@@ -506,6 +530,27 @@ export default function AsistenciaSocialTabla({
             setEventoSeleccionado(actualizado);
             onEventoActualizado?.(actualizado);
           }
+        }}
+        puedeFinalizar={Boolean(
+          puedeGestionarFibe &&
+            eventoSeleccionado?.estado === 'EN_EVALUACION_FIBE'
+        )}
+        onSolicitarFinalizar={() => {
+          if (eventoSeleccionado) {
+            setCasoAFinalizar(eventoSeleccionado);
+            setEventoSeleccionado(null);
+          }
+        }}
+      />
+
+      <ModalFinalizarCasoSocial
+        isOpen={Boolean(casoAFinalizar)}
+        caso={casoAFinalizar}
+        usuarioId={usuarioId}
+        onClose={() => setCasoAFinalizar(null)}
+        onSuccess={(actualizado) => {
+          setCasoAFinalizar(null);
+          onEventoActualizado?.(actualizado);
         }}
       />
     </div>

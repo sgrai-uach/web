@@ -1,0 +1,30 @@
+@startuml H72-ciclo-estado-social
+title HU-72 — Ciclo de estados del caso de asistencia social hasta FINALIZADO
+
+skinparam state {
+  BackgroundColor #F7F9FA
+  BorderColor #1B6F7D
+  ArrowColor #3B3F45
+}
+
+[*] --> PENDIENTE : POST /api/eventos-atp/asistencia-social
+PENDIENTE --> ASIGNADO : Asignación de Asistente Social
+ASIGNADO --> EN_EVALUACION_FIBE : Inicio de levantamiento FIBE
+EN_EVALUACION_FIBE --> FINALIZADO : PATCH .../asistencia-social/{id}\n(observacionesCierre opcional)
+PENDIENTE --> DESCARTADO : Descarte del caso
+ASIGNADO --> DESCARTADO : Descarte del caso
+FINALIZADO --> [*] : Expediente archivado (solo lectura)
+
+note right of EN_EVALUACION_FIBE
+  Única transición implementada por HU-72.
+  Requiere permiso asistencia_social:fibe:gestionar.
+  Emite asistencia_social:actualizada.
+end note
+
+note right of FINALIZADO
+  Persiste fecha_cierre, observaciones_cierre
+  y actualizado_en dentro de una transacción
+  con bloqueo FOR UPDATE.
+end note
+
+@enduml

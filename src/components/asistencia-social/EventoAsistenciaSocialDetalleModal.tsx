@@ -16,6 +16,7 @@ import {
   Building2,
   Calendar,
   ShieldAlert,
+  CheckCircle2,
   UserCheck,
 } from 'lucide-react';
 import Modal from '@/components/common/Modal';
@@ -55,6 +56,8 @@ export interface DatosFichaAsistenciaSocial {
   creadoEn?: string | null;
   actualizadoEn?: string | null;
   estado?: string;
+  fechaCierre?: string | null;
+  observacionesCierre?: string | null;
   asistenteSocialNombre?: string | null;
   detallesEvaluacion?: DetallesEvaluacionSocialDTO | null;
 }
@@ -67,6 +70,8 @@ interface EventoAsistenciaSocialDetalleModalProps {
   onConfirmarGuardado?: () => void;
   guardando?: boolean;
   onEventoAtpCambiado?: (eventoAtpId: string | null) => void;
+  puedeFinalizar?: boolean;
+  onSolicitarFinalizar?: () => void;
 }
 
 const PRIORIDAD_STYLES: Record<string, { bg: string; color: string; border: string; label: string }> = {
@@ -170,6 +175,8 @@ export default function EventoAsistenciaSocialDetalleModal({
   onConfirmarGuardado,
   guardando = false,
   onEventoAtpCambiado,
+  puedeFinalizar = false,
+  onSolicitarFinalizar,
 }: EventoAsistenciaSocialDetalleModalProps) {
   const [copiado, setCopiado] = useState(false);
   const [eventoAtpIdActual, setEventoAtpIdActual] = useState<string | null>(
@@ -284,6 +291,19 @@ export default function EventoAsistenciaSocialDetalleModal({
           }}
         >
           {guardando ? 'Guardando Evento...' : 'Confirmar y Guardar Evento'}
+        </Button>
+      )}
+
+      {!esVistaPrevia && puedeFinalizar && onSolicitarFinalizar && (
+        <Button
+          type="button"
+          variant="primary"
+          size="md"
+          onClick={onSolicitarFinalizar}
+          disabled={guardando}
+          icon={<CheckCircle2 size={16} />}
+        >
+          Finalizar Caso Social
         </Button>
       )}
     </div>
@@ -1025,7 +1045,56 @@ export default function EventoAsistenciaSocialDetalleModal({
           )}
         </div>
 
-        {/* 4. Trazabilidad Institucional */}
+        {/* 4. Cierre del Caso Social (HU-72) */}
+        {datos.estado === 'FINALIZADO' && (
+          <div
+            style={{
+              padding: 'var(--space-4, 16px)',
+              backgroundColor: 'var(--color-success-bg, #E8F5E9)',
+              border: '1px solid #A5D6A7',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '10px' }}>
+              <CheckCircle2 size={18} color="var(--color-success, #2E7D32)" />
+              <Heading as="h4" variant="h4" color="teal" noMargin>
+                4. Cierre del Caso Social
+              </Heading>
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px' }}>
+              <div>
+                <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--color-text-muted, #5F676E)', textTransform: 'uppercase' }}>
+                  Fecha de Cierre
+                </span>
+                <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--color-text-dark, #2B2B2B)', marginTop: '2px' }}>
+                  {datos.fechaCierre
+                    ? new Date(datos.fechaCierre).toLocaleString('es-CL')
+                    : 'Sin fecha registrada'}
+                </div>
+              </div>
+
+              <div style={{ gridColumn: '1 / -1' }}>
+                <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--color-text-muted, #5F676E)', textTransform: 'uppercase' }}>
+                  Resumen de Dictamen Final
+                </span>
+                <p
+                  style={{
+                    marginTop: '4px',
+                    marginBottom: 0,
+                    fontSize: '13px',
+                    lineHeight: 1.5,
+                    color: 'var(--color-text-dark, #2B2B2B)',
+                    whiteSpace: 'pre-wrap',
+                  }}
+                >
+                  {datos.observacionesCierre || 'Sin observaciones de cierre registradas.'}
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* 5. Trazabilidad Institucional */}
         <div
           style={{
             padding: '12px 16px',

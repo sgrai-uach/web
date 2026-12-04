@@ -451,4 +451,41 @@ describe('useEventosAsistenciaSocial', () => {
     expect(socket.emit).toHaveBeenCalledWith('leave', 'encargado');
     expect(socket.emit).toHaveBeenCalledWith('salir', 'sala:encargados');
   });
+
+  it('debe actualizar reactivamente un caso al recibir asistencia_social:actualizada', async () => {
+    vi.spyOn(asistenciaSocialService, 'obtenerEventosAsistenciaSocial').mockResolvedValueOnce({
+      data: [{ ...mockItem, estado: 'EN_EVALUACION_FIBE' }],
+      total: 1,
+      pagina: 1,
+      limite: 10,
+      totalPaginas: 1,
+    });
+
+    const { result } = renderHook(() =>
+      useEventosAsistenciaSocial({ pagina: 1, limite: 10 })
+    );
+
+    await waitFor(() => {
+      expect(result.current.cargando).toBe(false);
+    });
+
+    const socket = getSocket() as unknown as {
+      _trigger: (event: string, payload?: unknown) => void;
+    };
+
+    act(() => {
+      socket._trigger('asistencia_social:actualizada', {
+        ...mockItem,
+        estado: 'FINALIZADO',
+        fechaCierre: '2026-11-20T15:30:00.000Z',
+        observacionesCierre: 'Se entrega kit de emergencia.',
+      });
+    });
+
+    expect(result.current.eventos).toHaveLength(1);
+    expect(result.current.eventos[0].estado).toBe('FINALIZADO');
+    expect(result.current.eventos[0].observacionesCierre).toBe(
+      'Se entrega kit de emergencia.'
+    );
+  });
 });
