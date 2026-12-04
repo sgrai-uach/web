@@ -78,6 +78,43 @@ describe('EventosAtpTabla (H62)', () => {
     expect(onSeleccionar).toHaveBeenCalledTimes(2);
   });
 
+  it('muestra la acción de eliminación solo cuando se provee y no abre el drawer', () => {
+    const onSeleccionar = vi.fn();
+    const onEliminar = vi.fn();
+
+    render(
+      <EventosAtpTabla
+        eventos={[eventoBase]}
+        basePath="/admin/eventos-atp"
+        onSeleccionar={onSeleccionar}
+        onEliminar={onEliminar}
+      />
+    );
+
+    const boton = screen.getByRole('button', {
+      name: /Eliminar el Evento ATP ATP-2026-0001/i,
+    });
+
+    fireEvent.click(boton);
+
+    expect(onEliminar).toHaveBeenCalledWith(eventoBase);
+    expect(onSeleccionar).not.toHaveBeenCalled();
+  });
+
+  it('oculta la acción de eliminación cuando no se provee el callback', () => {
+    render(
+      <EventosAtpTabla
+        eventos={[eventoBase]}
+        basePath="/admin/eventos-atp"
+        onSeleccionar={vi.fn()}
+      />
+    );
+
+    expect(
+      screen.queryByRole('button', { name: /Eliminar el Evento ATP/i })
+    ).not.toBeInTheDocument();
+  });
+
   it('conserva el enlace al detalle completo sin abrir el drawer', () => {
     const onSeleccionar = vi.fn();
     render(

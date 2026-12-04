@@ -15,6 +15,10 @@ vi.mock('next/navigation', () => ({
   usePathname: () => '/admin/eventos-atp',
 }));
 
+vi.mock('@/lib/socket/client', () => ({
+  getSocket: () => null,
+}));
+
 const usuarioAdmin: UsuarioSimulado = {
   id: '00000000-0000-4000-8000-000000000001',
   nombre: 'Administrador General',
@@ -316,6 +320,89 @@ describe('Página de Eventos ATP (H60)', () => {
       await screen.findByTestId('contador-incidentes')
     ).toHaveTextContent('8');
     expect(await screen.findByTestId('contador-total')).toHaveTextContent('14');
+  });
+
+  it('permite al Administrador abrir el modal y confirmar la baja lógica', async () => {
+    const listar = vi
+      .spyOn(eventosAtpService, 'listarEventosAtp')
+      .mockResolvedValue({
+        exito: true,
+        eventos: [evento],
+        meta: {
+          total: 1,
+          page: 1,
+          limit: 10,
+          totalPages: 1,
+          hasNext: false,
+          hasPrev: false,
+        },
+        mensaje: 'ok',
+      });
+    const eliminar = vi
+      .spyOn(eventosAtpService, 'eliminarEventoAtp')
+      .mockResolvedValueOnce({
+        id: evento.id,
+        codigo: evento.codigo,
+        nombre: evento.nombre,
+        activo: false,
+        eliminadoPorId: '00000000-0000-4000-8000-000000000001',
+        eliminadoEn: '2026-12-04T15:30:00.000Z',
+      });
+
+    renderPagina();
+
+    await screen.findByText('ATP-2026-0001');
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: /Eliminar el Evento ATP ATP-2026-0001/i,
+      })
+    );
+
+    expect(
+      screen.getByTestId('evento-atp-eliminar-modal')
+    ).toBeInTheDocument();
+
+    fireEvent.click(
+      screen.getByRole('button', { name: /Sí, dar de baja/i })
+    );
+
+    await waitFor(() => {
+      expect(eliminar).toHaveBeenCalledWith(evento.id);
+    });
+    await waitFor(() => {
+      expect(listar.mock.calls.length).toBeGreaterThanOrEqual(2);
+    });
+  });
+
+  it('oculta la acción de eliminación para un usuario sin permiso', async () => {
+    vi.spyOn(eventosAtpService, 'listarEventosAtp').mockResolvedValueOnce({
+      exito: true,
+      eventos: [evento],
+      meta: {
+        total: 1,
+        page: 1,
+        limit: 10,
+        totalPages: 1,
+        hasNext: false,
+        hasPrev: false,
+      },
+      mensaje: 'ok',
+    });
+
+    renderPagina(
+      crearSesion({
+        usuarioActivo: usuarioEncargado,
+        permisos: new Set<string>(['eventos_atp:leer']),
+        hasPermission: vi.fn(
+          (perm: string) => perm === 'eventos_atp:leer'
+        ),
+      })
+    );
+
+    await screen.findByText('ATP-2026-0001');
+    expect(
+      screen.queryByRole('button', { name: /Eliminar el Evento ATP/i })
+    ).not.toBeInTheDocument();
   });
 
   it('muestra el EmptyState institucional cuando no hay eventos con los filtros', async () => {
