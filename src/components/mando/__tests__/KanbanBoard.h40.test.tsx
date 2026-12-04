@@ -9,6 +9,14 @@ import { getSocket } from '@/lib/socket/client';
 
 vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(),
+  usePathname: () => '/gestion/centro-incidentes',
+}));
+
+vi.mock('@/hooks/usePermisosMando', () => ({
+  usePuedeVerKanban: () => true,
+  usePuedeLeerRecuperacion: () => true,
+  usePuedeLeerPrevencion: () => true,
+  usePuedeLeerTelemetria: () => true,
 }));
 
 vi.mock('@/lib/socket/client', () => {
