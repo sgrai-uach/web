@@ -1,7 +1,10 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import EventoAsistenciaSocialDetalleModal from '../EventoAsistenciaSocialDetalleModal';
 import type { DatosFichaAsistenciaSocial } from '../EventoAsistenciaSocialDetalleModal';
+import * as eventosAtpService from '@/services/eventosAtpService';
+import * as permisoHook from '@/hooks/usePuedeVincularEventoAtp';
+import type { ResultadoVinculacion } from '@/types/eventoAtp';
 
 describe('EventoAsistenciaSocialDetalleModal', () => {
   const datosMock: DatosFichaAsistenciaSocial = {
@@ -44,7 +47,7 @@ describe('EventoAsistenciaSocialDetalleModal', () => {
       />
     );
 
-    expect(screen.getByText(/Ficha de Asistencia Social FIBE/i)).toBeDefined();
+    expect(screen.getByText(/Detalle de Evento de Asistencia Social/i)).toBeDefined();
     expect(screen.getByText('AS-2026-0001')).toBeDefined();
     expect(screen.getByText(/Anegamiento severo de vivienda en sector Isla Teja/i)).toBeDefined();
     expect(screen.getByText('Los Robles 1025, Isla Teja')).toBeDefined();
@@ -69,7 +72,7 @@ describe('EventoAsistenciaSocialDetalleModal', () => {
       />
     );
 
-    expect(screen.getByText(/Ficha de Evento Social \(Vista Previa\)/i)).toBeDefined();
+    expect(screen.getByText(/Detalle de Evento de Asistencia Social \(Vista Previa\)/i)).toBeDefined();
     expect(screen.getByText(/Borrador en Pantalla/i)).toBeDefined();
 
     const confirmarBtn = screen.getByRole('button', { name: /Confirmar y Guardar Evento/i });
@@ -79,7 +82,7 @@ describe('EventoAsistenciaSocialDetalleModal', () => {
     expect(handleConfirmar).toHaveBeenCalledTimes(1);
   });
 
-  it('debe invocar onClose al hacer clic en Cerrar Ficha', () => {
+  it('debe invocar onClose al hacer clic en Cerrar Detalle', () => {
     const handleClose = vi.fn();
     render(
       <EventoAsistenciaSocialDetalleModal
@@ -89,8 +92,166 @@ describe('EventoAsistenciaSocialDetalleModal', () => {
       />
     );
 
-    const cerrarBtn = screen.getByRole('button', { name: /Cerrar Ficha/i });
+    const cerrarBtn = screen.getByRole('button', { name: /Cerrar Detalle/i });
     fireEvent.click(cerrarBtn);
     expect(handleClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('muestra indicador de Estimación Aproximada cuando no existen familias desglosadas', () => {
+    render(
+      <EventoAsistenciaSocialDetalleModal
+        isOpen={true}
+        onClose={vi.fn()}
+        datos={{ ...datosMock, detallesEvaluacion: null }}
+      />
+    );
+
+    expect(screen.getByTestId('ficha-desglose-demografico')).toBeDefined();
+    expect(screen.getByText(/Estimación Aproximada \(Sin desglose por familia\)/i)).toBeDefined();
+    expect(screen.getByText('No especificados')).toBeDefined();
+  });
+
+  it('muestra el desglose completo por familias, grupos vulnerables, compromiso habitacional y trazabilidad descartando aproximación previa', () => {
+    render(
+      <EventoAsistenciaSocialDetalleModal
+        isOpen={true}
+        onClose={vi.fn()}
+        datos={{
+          ...datosMock,
+          estado: 'ASIGNADO',
+          asistenteSocialNombre: 'Camila Valenzuela Castro',
+          actualizadoEn: '2026-10-05T16:30:00.000Z',
+          personasAfectadas: 99,
+          familiasAfectadas: 99,
+          detallesEvaluacion: {
+            nivelCompromisoVivienda: 'GRAVE_INHABITABLE',
+            danosEstimados: 'Pérdida total de enseres en dormitorio principal',
+            familias: [
+              {
+                referencia: 'Familia Soto',
+                nucleoFamiliarTotal: 4,
+                cantidadNinos: 2,
+                cantidadAdultosMayores: 1,
+                personasDiscapacitadas: 1,
+                personasElectrodependientes: 0,
+                mascotasAfectadas: 1,
+                nivelCompromisoVivienda: 'GRAVE_INHABITABLE',
+                contactoNombre: 'Ana Soto',
+                contactoTelefono: '+56911111111',
+              },
+              {
+                referencia: 'Familia Ríos',
+                nucleoFamiliarTotal: 2,
+                cantidadNinos: 0,
+                cantidadAdultosMayores: 1,
+                personasDiscapacitadas: 0,
+                personasElectrodependientes: 1,
+                mascotasAfectadas: 0,
+                nivelCompromisoVivienda: 'MODERADO',
+                contactoNombre: 'Pedro Ríos',
+                contactoTelefono: '+56922222222',
+              },
+            ],
+          },
+        }}
+      />
+    );
+
+    expect(screen.getByText('ASIGNADO')).toBeDefined();
+    expect(screen.getByText('Camila Valenzuela Castro')).toBeDefined();
+    expect(screen.getByText(/Desglose por Familia \(2 hogares\)/i)).toBeDefined();
+    expect(screen.getByText(/aproximación descartada/i)).toBeDefined();
+    expect(screen.getByText('Pérdida total de enseres en dormitorio principal')).toBeDefined();
+    expect(screen.getAllByText('Daño grave / Inhabitable').length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByTestId('ficha-resumen-grupos-vulnerables')).toBeDefined();
+    expect(screen.getByTestId('ficha-familia-item-0').textContent).toContain('Familia #1 — Familia Soto');
+    expect(screen.getByTestId('ficha-familia-item-1').textContent).toContain('Familia #2 — Familia Ríos');
+    expect(screen.getByTestId('detalle-contacto-familia-0').textContent).toContain('Ana Soto');
+    expect(screen.getByTestId('detalle-contacto-familia-1').textContent).toContain('Pedro Ríos');
+    expect(screen.queryByText('99')).toBeNull();
+    expect(screen.getByText(/Última actualización:/i)).toBeDefined();
+  });
+
+  it('H60: integra VinculoEventoAtpPanel solo en fichas persistidas y propaga onEventoAtpCambiado', async () => {
+    const eventoAtpId = '50000000-0000-4000-8000-000000000001';
+    vi.spyOn(permisoHook, 'usePuedeVincularEventoAtp').mockReturnValue(true);
+    vi.spyOn(eventosAtpService, 'listarEventosAtp').mockResolvedValue({
+      exito: true,
+      eventos: [
+        {
+          id: eventoAtpId,
+          codigo: 'ATP-2026-0001',
+          nombre: 'Sistema Frontal Mayo 2026',
+          descripcion: 'Sistema frontal con precipitaciones intensas.',
+          tipoAmenaza: 'METEOROLOGICA',
+          nivelAlerta: 'AMARILLA',
+          fechaInicio: '2026-05-01T10:00:00.000Z',
+          fechaTermino: '2026-05-03T18:00:00.000Z',
+          estado: 'ACTIVO',
+          delegaciones: [],
+          creadoPorId: '00000000-0000-4000-8000-000000000003',
+          creadoEn: '2026-05-01T09:55:00.000Z',
+          actualizadoEn: '2026-05-01T09:55:00.000Z',
+          totalVinculados: 0,
+        },
+      ],
+      mensaje: 'ok',
+    });
+    const vincularSpy = vi
+      .spyOn(eventosAtpService, 'vincularEntidadesEventoAtp')
+      .mockResolvedValue({
+        eventoAtpId,
+        accion: 'VINCULADO',
+        entidades: {
+          incidentes: [],
+          eventosPrevencion: [],
+          recuperaciones: [],
+          eventosAsistenciaSocial: [],
+        },
+        reasignadas: [],
+        noEncontradas: [],
+        noDesvinculadas: [],
+        vinculadoPorId: '00000000-0000-4000-8000-000000000003',
+        ocurridoEn: '2026-05-01T10:00:00.000Z',
+      } as ResultadoVinculacion);
+    const onEventoAtpCambiado = vi.fn();
+
+    const { rerender } = render(
+      <EventoAsistenciaSocialDetalleModal
+        isOpen={true}
+        onClose={vi.fn()}
+        datos={{ ...datosMock, id: 'as-1', eventoAtpId: null }}
+        esVistaPrevia={true}
+      />
+    );
+
+    expect(
+      screen.queryByLabelText(/Vincular a Evento ATP activo/i)
+    ).toBeNull();
+
+    rerender(
+      <EventoAsistenciaSocialDetalleModal
+        isOpen={true}
+        onClose={vi.fn()}
+        datos={{ ...datosMock, id: 'as-1', eventoAtpId: null }}
+        esVistaPrevia={false}
+        onEventoAtpCambiado={onEventoAtpCambiado}
+      />
+    );
+
+    const select = await screen.findByLabelText(/Vincular a Evento ATP activo/i);
+    await waitFor(() =>
+      expect(screen.getByText(/ATP-2026-0001 · Sistema Frontal/)).toBeDefined()
+    );
+
+    fireEvent.change(select, { target: { value: eventoAtpId } });
+    fireEvent.click(screen.getByRole('button', { name: /Vincular Evento ATP/i }));
+
+    await waitFor(() => {
+      expect(vincularSpy).toHaveBeenCalledWith(eventoAtpId, {
+        eventoAsistenciaSocialIds: ['as-1'],
+      });
+    });
+    expect(onEventoAtpCambiado).toHaveBeenCalledWith(eventoAtpId);
   });
 });

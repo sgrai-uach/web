@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useCallback, useContext } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { useSimulatedSession } from '@/context/SimulatedSessionContext';
 import { AuthContext } from '@/context/AuthContext';
 import { useEventosAsistenciaSocial } from '@/hooks/useEventosAsistenciaSocial';
@@ -19,9 +20,18 @@ interface AsistenciaSocialClientProps {
   basePath?: string;
 }
 
+const ESTADOS_VALIDOS: EstadoEventoSocial[] = [
+  'PENDIENTE',
+  'ASIGNADO',
+  'EN_EVALUACION_FIBE',
+  'FINALIZADO',
+  'DESCARTADO',
+];
+
 export default function AsistenciaSocialClient({
   basePath = '/gestion/asistente-social',
 }: AsistenciaSocialClientProps) {
+  const searchParams = useSearchParams();
   const { usuarioActivo, hasPermission } = useSimulatedSession();
   const auth = useContext(AuthContext);
 
@@ -48,16 +58,24 @@ export default function AsistenciaSocialClient({
     hasPermission('asistencia_social:leer') ||
     Boolean(auth?.tienePermiso && auth.tienePermiso('asistencia_social:leer'));
 
-  const [filtros, setFiltros] = useState<FiltrosEventosAsistenciaSocialState>({
+  const estadoParam = searchParams.get('estado');
+  const estadoInicial: EstadoEventoSocial | undefined =
+    estadoParam === 'TODOS'
+      ? undefined
+      : estadoParam && ESTADOS_VALIDOS.includes(estadoParam as EstadoEventoSocial)
+        ? (estadoParam as EstadoEventoSocial)
+        : undefined;
+
+  const [filtros, setFiltros] = useState<FiltrosEventosAsistenciaSocialState>(() => ({
     pagina: 1,
     limite: 10,
     busqueda: '',
     delegacionId: undefined,
     prioridad: undefined,
-    estado: 'PENDIENTE',
-  });
+    estado: estadoInicial,
+  }));
 
-  const { eventos, meta, cargando } = useEventosAsistenciaSocial(
+  const { eventos, meta, cargando, actualizarEventoLocalmente } = useEventosAsistenciaSocial(
     filtros,
     usuarioActivo.id
   );
@@ -78,6 +96,10 @@ export default function AsistenciaSocialClient({
     setFiltros((prev) => ({ ...prev, estado, pagina: 1 }));
   }, []);
 
+  const handleCambiarEventoAtp = useCallback((eventoAtpId?: string) => {
+    setFiltros((prev) => ({ ...prev, eventoAtpId, pagina: 1 }));
+  }, []);
+
   const handleLimpiarFiltros = useCallback(() => {
     setFiltros({
       pagina: 1,
@@ -85,7 +107,8 @@ export default function AsistenciaSocialClient({
       busqueda: '',
       delegacionId: undefined,
       prioridad: undefined,
-      estado: 'PENDIENTE',
+      estado: undefined,
+      eventoAtpId: undefined,
     });
   }, []);
 
@@ -110,7 +133,8 @@ export default function AsistenciaSocialClient({
     Boolean(filtros.busqueda) ||
     Boolean(filtros.delegacionId) ||
     Boolean(filtros.prioridad) ||
-    (Boolean(filtros.estado) && filtros.estado !== 'PENDIENTE');
+    Boolean(filtros.eventoAtpId) ||
+    Boolean(filtros.estado);
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6, 24px)' }}>
@@ -128,6 +152,7 @@ export default function AsistenciaSocialClient({
         onCambiarDelegacion={handleCambiarDelegacion}
         onCambiarPrioridad={handleCambiarPrioridad}
         onCambiarEstado={handleCambiarEstado}
+        onCambiarEventoAtp={handleCambiarEventoAtp}
         onLimpiarFiltros={handleLimpiarFiltros}
       />
 
@@ -145,6 +170,9 @@ export default function AsistenciaSocialClient({
           meta={meta}
           onCambiarPagina={handleCambiarPagina}
           cargando={cargando}
+          puedeAsignar={tienePermisoCrear}
+          usuarioId={usuarioActivo.id}
+          onEventoActualizado={actualizarEventoLocalmente}
         />
       )}
     </div>

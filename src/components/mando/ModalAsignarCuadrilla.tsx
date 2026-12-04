@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import Modal from '@/components/common/Modal';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
@@ -10,6 +10,7 @@ import InlineNotice from '@/components/ui/InlineNotice';
 import { cuadrillasService } from '@/services/cuadrillasService';
 import { misionesService } from '@/services/misionesService';
 import { getSocket } from '@/lib/socket/client';
+import { suscribirSalasSocket } from '@/lib/socket/roomManager';
 import type { IncidenteDetalle } from '@/services/incidentesService';
 import type { CuadrillaItem } from '@/types/cuadrilla';
 import type { PrioridadMision, DespacharCuadrillaResponse } from '@/types/misiones';
@@ -71,39 +72,61 @@ export const ModalAsignarCuadrilla: React.FC<ModalAsignarCuadrillaProps> = ({
 
   const patrullaAsignada = misionVerificacion?.patrulla;
 
-  // Cargar cuadrillas disponibles y reiniciar campos al abrir
+  // Cargar cuadrillas disponibles y reiniciar campos únicamente al abrir o cambiar de incidente.id
+  const incidenteRef = useRef(incidente);
+
   useEffect(() => {
-    if (!isOpen || !incidente) return;
+    incidenteRef.current = incidente;
+  }, [incidente]);
 
-    let isMounted = true;
+  const incidenteIdActual = incidente?.id ?? null;
 
-    Promise.resolve().then(() => {
-      if (!isMounted) return;
-      setPrioridad((incidente.prioridad as PrioridadMision) || 'MEDIA');
-      setTitulo(`Atención táctica - ${incidente.codigo}`);
+  useEffect(() => {
+    if (!isOpen || !incidenteIdActual) return;
+
+    const incActual = incidenteRef.current;
+    if (!incActual) return;
+
+    let cancelado = false;
+
+    // Diferir el reinicio de campos y la consulta mediante queueMicrotask evita
+    // renders síncronos en cascada dentro del efecto y, al prescindir de refs
+    // de bloqueo por ID, garantiza que el segundo montaje de React StrictMode
+    // ejecute normalmente la carga de cuadrillas disponibles.
+    queueMicrotask(() => {
+      if (cancelado) return;
+
+      setPrioridad((incActual.prioridad as PrioridadMision) || 'MEDIA');
+      setTitulo(`Atención táctica - ${incActual.codigo}`);
       setDescripcion('');
       setCuadrillaId('');
       setErrorApi(null);
       setErrorCargaCuadrillas(null);
+      setCuadrillasDisponibles([]);
       setCargandoCuadrillas(true);
 
-      return cuadrillasService.obtenerCuadrillas({ pagina: 1, limite: 100, estado: 'DISPONIBLE' });
-    })
-    .then((res) => {
-      if (!isMounted || !res) return;
-      setCuadrillasDisponibles(res.cuadrillas || []);
-      setCargandoCuadrillas(false);
-    })
-    .catch(() => {
-      if (!isMounted) return;
-      setErrorCargaCuadrillas('No se pudo cargar la dotación de cuadrillas disponibles.');
-      setCargandoCuadrillas(false);
+      cuadrillasService
+        .obtenerCuadrillas({
+          pagina: 1,
+          limite: 100,
+          estado: 'DISPONIBLE',
+        })
+        .then((res) => {
+          if (cancelado) return;
+          setCuadrillasDisponibles(res.cuadrillas || []);
+          setCargandoCuadrillas(false);
+        })
+        .catch(() => {
+          if (cancelado) return;
+          setErrorCargaCuadrillas('No se pudo cargar la dotación de cuadrillas disponibles.');
+          setCargandoCuadrillas(false);
+        });
     });
 
     return () => {
-      isMounted = false;
+      cancelado = true;
     };
-  }, [isOpen, incidente]);
+  }, [isOpen, incidenteIdActual]);
 
   // Refrescar lista de cuadrillas disponibles en vivo cuando alguna pasa a DISPONIBLE (H68)
   useEffect(() => {
@@ -114,17 +137,13 @@ export const ModalAsignarCuadrilla: React.FC<ModalAsignarCuadrillaProps> = ({
       const socket = getSocket();
       if (!socket || typeof socket.on !== 'function') return;
 
-      const unirseSalas = () => {
-        socket.emit('join', 'encargado');
-        socket.emit('unirse', 'sala:encargados');
-      };
-
       if (!socket.connected && typeof socket.connect === 'function') {
         socket.connect();
       }
-      if (socket.connected) {
-        unirseSalas();
-      }
+      const desuscribirSalas = suscribirSalasSocket(socket, [
+        { sala: 'encargado' },
+        { sala: 'sala:encargados' },
+      ]);
 
       const handleCuadrillaActualizada = (rawPayload: unknown) => {
         const p = rawPayload as Record<string, unknown> | null | undefined;
@@ -150,12 +169,11 @@ export const ModalAsignarCuadrilla: React.FC<ModalAsignarCuadrillaProps> = ({
         }
       };
 
-      socket.on('connect', unirseSalas);
       socket.on('cuadrilla:actualizada', handleCuadrillaActualizada);
 
       return () => {
         isMounted = false;
-        socket.off('connect', unirseSalas);
+        desuscribirSalas();
         socket.off('cuadrilla:actualizada', handleCuadrillaActualizada);
       };
     } catch {
@@ -229,16 +247,16 @@ export const ModalAsignarCuadrilla: React.FC<ModalAsignarCuadrillaProps> = ({
           </div>
         </div>
 
-        {/* Tarjeta Regla de Negocio ICS §3.2: Relevo táctico cuando la patrulla continúa activa */}
+        {/* Tarjeta informativa de relevo táctico cuando la patrulla continúa activa */}
         {patrullaAsignada && misionVerificacion?.estado !== 'COMPLETADA' && (
           <div className={styles.patrullaRelevoCard} role="status">
             <ShieldCheck size={18} aria-hidden="true" style={{ flexShrink: 0 }} />
             <div>
-              <strong>Regla de Negocio ICS §3.2 (Relevo Táctico)</strong>
+              <strong>Relevo de Patrulla en Terreno</strong>
               <div>
                 Al confirmar el despacho de la cuadrilla, la patrulla verificadora{' '}
                 <strong>{patrullaAsignada.nombre}</strong> será automáticamente relevada a estado{' '}
-                <strong>DISPONIBLE</strong> y su misión previa se marcará como <strong>COMPLETADA</strong>.
+                <strong>Disponible</strong> y su misión previa se marcará como <strong>Completada</strong>.
               </div>
             </div>
           </div>

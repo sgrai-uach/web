@@ -146,8 +146,8 @@ describe('ModalAsignarCuadrilla (HU-21 / Regla ICS §3.2)', () => {
       />
     );
 
-    // Debe mostrar la tarjeta informativa de la regla ICS §3.2 explicando que la patrulla será relevada
-    expect(screen.getByText(/Regla de Negocio ICS §3.2 \(Relevo Táctico\)/i)).toBeDefined();
+    // Debe mostrar la tarjeta informativa explicando que la patrulla será relevada
+    expect(screen.getByText(/Relevo de Patrulla en Terreno/i)).toBeDefined();
     expect(screen.getByText(/Patrulla Rápida Costa 1/i)).toBeDefined();
     expect(screen.getByText(/será automáticamente relevada a estado/i)).toBeDefined();
 
@@ -344,5 +344,74 @@ describe('ModalAsignarCuadrilla (HU-21 / Regla ICS §3.2)', () => {
       expect(spyObtener).toHaveBeenCalledTimes(2);
       expect(screen.getByText(/Cuadrilla Vías y Canales 1/i)).toBeDefined();
     });
+  });
+
+  it('carga las cuadrillas disponibles bajo React StrictMode (regresión H41)', async () => {
+    const spyObtenerCuadrillas = vi
+      .spyOn(cuadrillasService, 'obtenerCuadrillas')
+      .mockResolvedValue({
+        cuadrillas: mockCuadrillasDisponibles,
+        meta: { total: 2, pagina: 1, limite: 10, paginasTotales: 1 },
+      });
+
+    render(
+      <React.StrictMode>
+        <ModalAsignarCuadrilla
+          isOpen={true}
+          onClose={vi.fn()}
+          incidente={mockIncidenteVerificacionConcluida}
+        />
+      </React.StrictMode>
+    );
+
+    await waitFor(() => {
+      expect(spyObtenerCuadrillas).toHaveBeenCalled();
+      expect(screen.getByText(/Cuadrilla Vías y Canales 1/i)).toBeDefined();
+    });
+
+    expect(
+      screen.queryByText('No hay cuadrillas operativas disponibles en este momento.')
+    ).toBeNull();
+  });
+
+  it('BUG-H68-WEB-04: gestiona salas con roomManager sin expulsar suscriptores activos al cerrar el modal', async () => {
+    vi.spyOn(cuadrillasService, 'obtenerCuadrillas').mockResolvedValue({
+      cuadrillas: mockCuadrillasDisponibles,
+      meta: { total: 2, pagina: 1, limite: 10, paginasTotales: 1 },
+    });
+
+    const socket = getSocket() as unknown as {
+      connected: boolean;
+      on: (ev: string, cb: (...args: unknown[]) => void) => void;
+      off: (ev: string, cb: (...args: unknown[]) => void) => void;
+      emit: ReturnType<typeof vi.fn>;
+    };
+    socket.connected = true;
+
+    const { suscribirSalasSocket } = await import('@/lib/socket/roomManager');
+    const liberarKanban = suscribirSalasSocket(socket as never, [
+      { sala: 'encargado' },
+      { sala: 'sala:encargados' },
+    ]);
+
+    const { unmount } = render(
+      <ModalAsignarCuadrilla
+        isOpen={true}
+        onClose={vi.fn()}
+        incidente={mockIncidenteVerificacionConcluida}
+      />
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText(/Cuadrilla Vías y Canales 1/i)).toBeDefined();
+    });
+
+    unmount();
+
+    expect(socket.emit).not.toHaveBeenCalledWith('leave', 'encargado');
+    expect(socket.emit).not.toHaveBeenCalledWith('salir', 'sala:encargados');
+
+    liberarKanban();
+    expect(socket.emit).toHaveBeenCalledWith('leave', 'encargado');
   });
 });

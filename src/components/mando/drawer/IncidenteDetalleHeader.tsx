@@ -8,7 +8,7 @@ import {
   obtenerVarianteChipEstadoIncidente,
   obtenerVarianteChipPrioridad,
 } from '@/lib/utils/chipVariants';
-import { X, ShieldCheck, Hash } from 'lucide-react';
+import { X, ShieldCheck, Hash, HeartHandshake } from 'lucide-react';
 import type { IncidenteDetalle } from '@/services/incidentesService';
 import { formatearEstado, formatearPrioridad } from '@/lib/utils/estadoUtils';
 import styles from '@/styles/mando.module.css';
@@ -20,6 +20,7 @@ interface IncidenteDetalleHeaderProps {
   onCerrar: () => void;
   onAsignarPatrulla?: () => void;
   puedeAsignar?: boolean;
+  puedeCrearEventoFibe?: boolean;
 }
 
 export const IncidenteDetalleHeader: React.FC<IncidenteDetalleHeaderProps> = ({
@@ -29,9 +30,17 @@ export const IncidenteDetalleHeader: React.FC<IncidenteDetalleHeaderProps> = ({
   onCerrar,
   onAsignarPatrulla,
   puedeAsignar = true,
+  puedeCrearEventoFibe = false,
 }) => {
   const identificadorMostrado =
     detalle?.codigo || codigoInicial || (incidenteId ? `ID: ${incidenteId.slice(0, 8)}` : 'Cargando caso...');
+  const tieneMisionDespachada = Boolean(
+    detalle?.misiones?.some((m) => m.estado === 'DESPACHADA' || m.estado === 'PLANIFICADA')
+  );
+  const tieneEventoSocialActivo = Boolean(
+    detalle?.eventoAsistenciaSocial &&
+      detalle.eventoAsistenciaSocial.estado !== 'DESCARTADO'
+  );
 
   return (
     <div className={styles.drawerHeader} data-testid="incidente-detalle-header">
@@ -97,7 +106,21 @@ export const IncidenteDetalleHeader: React.FC<IncidenteDetalleHeaderProps> = ({
       </div>
 
       <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-        {detalle?.estado === 'REPORTADO' && onAsignarPatrulla && puedeAsignar && (
+        {detalle?.requiereAsistenciaSocial &&
+          detalle.estado !== 'RESUELTO' &&
+          !tieneEventoSocialActivo &&
+          puedeCrearEventoFibe && (
+          <Button
+            href={`/gestion/asistente-social/nuevo?incidenteId=${detalle.id}`}
+            variant="outline"
+            size="sm"
+            title="Crear evento de asistencia social (FIBE) precargado con este incidente"
+          >
+            <HeartHandshake size={14} style={{ marginRight: '5px' }} />
+            <span>Crear Evento FIBE</span>
+          </Button>
+        )}
+        {detalle?.estado === 'REPORTADO' && !tieneMisionDespachada && onAsignarPatrulla && puedeAsignar && (
           <Button
             type="button"
             variant="primary"

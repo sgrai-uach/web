@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState, useMemo, useRef } from 'react';
 import { getSocket } from '@/lib/socket/client';
+import { suscribirSalasSocket } from '@/lib/socket/roomManager';
 import {
   X,
   HardHat,
@@ -167,17 +168,13 @@ function CuadrillaDetalleDrawerContent({
       const socket = getSocket();
       if (!socket || typeof socket.on !== 'function') return;
 
-      const unirseSalas = () => {
-        socket.emit('join', 'encargado');
-        socket.emit('unirse', 'sala:encargados');
-      };
-
       if (!socket.connected && typeof socket.connect === 'function') {
         socket.connect();
       }
-      if (socket.connected) {
-        unirseSalas();
-      }
+      const desuscribirSalas = suscribirSalasSocket(socket, [
+        { sala: 'encargado' },
+        { sala: 'sala:encargados' },
+      ]);
 
       const recargarDetalle = () => {
         void cuadrillasService
@@ -222,13 +219,12 @@ function CuadrillaDetalleDrawerContent({
         }
       };
 
-      socket.on('connect', unirseSalas);
       socket.on('cuadrilla:actualizada', handleCuadrillaActualizada);
       socket.on('recurso:actualizado', handleRecursoActualizado);
 
       return () => {
         isMounted = false;
-        socket.off('connect', unirseSalas);
+        desuscribirSalas();
         socket.off('cuadrilla:actualizada', handleCuadrillaActualizada);
         socket.off('recurso:actualizado', handleRecursoActualizado);
       };

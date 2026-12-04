@@ -13,16 +13,22 @@ import { IncidenteUbicacionSection } from './drawer/IncidenteUbicacionSection';
 import { IncidenteInformanteSection } from './drawer/IncidenteInformanteSection';
 import { IncidenteMisionesSection } from './drawer/IncidenteMisionesSection';
 import { IncidenteRecursosSection } from './drawer/IncidenteRecursosSection';
+import { IncidenteBitacoraSection } from './drawer/IncidenteBitacoraSection';
+import { VinculoEventoAtpPanel } from '@/components/eventos-atp/VinculoEventoAtpPanel';
 import { IncidenteEvidenciasSection } from './drawer/IncidenteEvidenciasSection';
 import { MisionDetalleModal } from './mision/MisionDetalleModal';
 import { ModalAsignarCuadrilla } from './ModalAsignarCuadrilla';
 import { AsignarPatrullaModal } from './patrullas/AsignarPatrullaModal';
+import ModalDerivarAsistenciaSocial from './ModalDerivarAsistenciaSocial';
 import { useOptionalAuth } from '@/context/AuthContext';
 import { useOptionalToast } from '@/components/ui/Toast';
 import { usePuedeAsignarMision } from '@/hooks/usePuedeAsignarMision';
+import { usePuedeDerivarAsistenciaSocial } from '@/hooks/usePuedeDerivarAsistenciaSocial';
+import { evaluarElegibilidadDerivacionSocial } from '@/lib/utils/asistenciaSocialIncidenteUtils';
 import {
   esReporteCierreCuadrilla,
   esReporteVerificacionCierre,
+  formatearEstado,
   formatearEstadoTerreno,
   formatearHorasHombre,
   fueTipologiaModificada,
@@ -30,7 +36,9 @@ import {
 import { obtenerVarianteChipEstadoTerreno } from '@/lib/utils/chipVariants';
 import Chip from '@/components/ui/Chip';
 import Button from '@/components/ui/Button';
+import Link from 'next/link';
 import { getSocket } from '@/lib/socket/client';
+import { suscribirSalasSocket } from '@/lib/socket/roomManager';
 import {
   getTrazabilidadEstado,
   setTrazabilidadEstado,
@@ -52,7 +60,7 @@ import {
   type DictamenAtencionTerreno,
 } from '@/types/misiones';
 import type { EstadoIncidente } from '@/services/incidentesService';
-import { HardHat, CheckCircle2, Ban } from 'lucide-react';
+import { HardHat, CheckCircle2, Ban, HeartHandshake, ArrowRight } from 'lucide-react';
 import styles from '@/styles/mando.module.css';
 
 export interface IncidenteDetalleDrawerProps {
@@ -62,6 +70,7 @@ export interface IncidenteDetalleDrawerProps {
   onCerrar: () => void;
   onSelectCuadrilla?: (cuadrillaId: string) => void;
   onIncidenteActualizado?: (incidenteId?: string, nuevoEstado?: EstadoIncidente) => void;
+  onEventoAtpCambiado?: () => void;
 }
 
 export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
@@ -71,6 +80,7 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
   onCerrar,
   onSelectCuadrilla,
   onIncidenteActualizado,
+  onEventoAtpCambiado,
 }) => {
   const toast = useOptionalToast();
   const auth = useOptionalAuth();
@@ -83,54 +93,103 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
   const [reporteDestacadoId, setReporteDestacadoId] = useState<string | null>(null);
   const [modalCuadrillaAbierto, setModalCuadrillaAbierto] = useState<boolean>(false);
   const [modalAsignarPatrullaAbierto, setModalAsignarPatrullaAbierto] = useState<boolean>(false);
+  const [modalDerivarSocialAbierto, setModalDerivarSocialAbierto] = useState<boolean>(false);
   const puedeAsignar = usePuedeAsignarMision();
+  const puedeDerivarSocial = usePuedeDerivarAsistenciaSocial();
   const detalleRef = useRef<IncidenteDetalle | null>(null);
+  const solicitudDetalleSeqRef = useRef<number>(0);
+  const incidenteIdActualRef = useRef<string | null>(incidenteId);
 
   useEffect(() => {
     detalleRef.current = detalle;
   }, [detalle]);
 
-  // Verificación de permisos RBAC ('misiones:asignar')
-  const tienePermisoAsignar =
-    puedeAsignar ||
-    !auth ||
-    auth.tienePermiso('misiones:asignar') ||
-    auth.usuario?.rolCodigo === 'ENCARGADO' ||
-    auth.usuario?.rolCodigo === 'ADMINISTRADOR';
+  useEffect(() => {
+    incidenteIdActualRef.current = incidenteId;
+    return () => {
+      solicitudDetalleSeqRef.current += 1;
+    };
+  }, [incidenteId]);
 
-  const cargarDetalle = useCallback((silencioso = false) => {
-    if (!incidenteId) return;
-    if (!silencioso || !detalleRef.current) {
-      setCargando(true);
-    }
-    setError(null);
+  // Verificación de permisos RBAC ('misiones:asignar'), priorizando AuthContext cuando hay usuario autenticado real
+  const tienePermisoAsignar = auth?.usuario
+    ? auth.tienePermiso('misiones:asignar') ||
+      auth.usuario.rolCodigo === 'ENCARGADO' ||
+      auth.usuario.rolCodigo === 'ADMINISTRADOR' ||
+      auth.usuario.rolCodigo === 'ADMIN'
+    : puedeAsignar;
 
-    obtenerDetalleIncidente(incidenteId, userId)
-      .then((res) => {
-        if (res.exito && res.datos) {
-          const incId = res.datos.id;
-          const misionesHidratadas = res.datos.misiones.map((m) => {
-            vincularMisionIncidente(m.id, incId);
-            if (m.trazabilidadNotificacion) {
-              setTrazabilidadEstado(m.id, m.trazabilidadNotificacion, incId);
-            }
-            const consolidado = getTrazabilidadEstado(m.id) ?? m.trazabilidadNotificacion;
-            return consolidado ? { ...m, trazabilidadNotificacion: consolidado } : m;
-          });
-          const detalleActualizado = { ...res.datos, misiones: misionesHidratadas };
-          detalleRef.current = detalleActualizado;
-          setDetalle(detalleActualizado);
-        } else {
-          setError(res.mensaje || 'Error al obtener el detalle del incidente.');
-        }
-      })
-      .catch(() => {
-        setError('Error de comunicación con el servidor al cargar el incidente.');
-      })
-      .finally(() => {
-        setCargando(false);
-      });
-  }, [incidenteId, userId]);
+  const puedeCrearEventoFibe = auth?.usuario
+    ? auth.tienePermiso('asistencia_social:crear') ||
+      auth.usuario.rolCodigo === 'ENCARGADO' ||
+      auth.usuario.rolCodigo === 'ADMIN' ||
+      auth.usuario.rolCodigo === 'ADMINISTRADOR'
+    : false;
+
+  const cargarDetalle = useCallback(
+    (silencioso = false) => {
+      if (!incidenteId) return;
+      const targetId = incidenteId;
+      const seq = ++solicitudDetalleSeqRef.current;
+      const usarSilencioso = silencioso && detalleRef.current?.id === targetId;
+
+      if (!usarSilencioso) {
+        setDetalle(null);
+        setCargando(true);
+        setError(null);
+      }
+
+      obtenerDetalleIncidente(targetId, userId)
+        .then((res) => {
+          if (
+            seq !== solicitudDetalleSeqRef.current ||
+            incidenteIdActualRef.current !== targetId
+          ) {
+            return;
+          }
+          if (res.exito && res.datos) {
+            const incId = res.datos.id;
+            const misionesHidratadas = res.datos.misiones.map((m) => {
+              vincularMisionIncidente(m.id, incId);
+              if (m.trazabilidadNotificacion) {
+                setTrazabilidadEstado(m.id, m.trazabilidadNotificacion, incId);
+              }
+              const consolidado = getTrazabilidadEstado(m.id) ?? m.trazabilidadNotificacion;
+              return consolidado ? { ...m, trazabilidadNotificacion: consolidado } : m;
+            });
+            setDetalle({ ...res.datos, misiones: misionesHidratadas });
+            setError(null);
+          } else if (!usarSilencioso) {
+            setDetalle(null);
+            setError(res.mensaje || 'Error al obtener el detalle del incidente.');
+          }
+        })
+        .catch(() => {
+          if (
+            seq !== solicitudDetalleSeqRef.current ||
+            incidenteIdActualRef.current !== targetId
+          ) {
+            return;
+          }
+          if (!usarSilencioso) {
+            setDetalle(null);
+            setError('Error de comunicación con el servidor al cargar el incidente.');
+          }
+        })
+        .finally(() => {
+          if (
+            seq !== solicitudDetalleSeqRef.current ||
+            incidenteIdActualRef.current !== targetId
+          ) {
+            return;
+          }
+          if (!usarSilencioso) {
+            setCargando(false);
+          }
+        });
+    },
+    [incidenteId, userId]
+  );
 
   useEffect(() => {
     let isMounted = true;
@@ -142,6 +201,7 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
         setError(null);
         setModalCuadrillaAbierto(false);
         setModalAsignarPatrullaAbierto(false);
+        setModalDerivarSocialAbierto(false);
         return;
       }
       cargarDetalle();
@@ -212,13 +272,13 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
 
   const mostrarBannerFaenasCompletadas = Boolean(
     detalle &&
-      detalle.estado === 'EN_ATENCION' &&
-      (misionCuadrillaCompletada || ultimoReporteCuadrilla) &&
-      !detalle.misiones.some(
-        (m) =>
-          (m.tipoMision === 'ATENCION_CUADRILLA' || Boolean(m.cuadrilla)) &&
-          ['PLANIFICADA', 'DESPACHADA', 'EN_CURSO'].includes(m.estado)
-      )
+    detalle.estado === 'EN_ATENCION' &&
+    (misionCuadrillaCompletada || ultimoReporteCuadrilla) &&
+    !detalle.misiones.some(
+      (m) =>
+        (m.tipoMision === 'ATENCION_CUADRILLA' || Boolean(m.cuadrilla)) &&
+        ['PLANIFICADA', 'DESPACHADA', 'EN_CURSO'].includes(m.estado)
+    )
   );
 
   const handleDespachoExitoso = (resultado: DespacharCuadrillaResponse['data']) => {
@@ -254,17 +314,13 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
 
     const socket = getSocket();
 
-    const asegurarSalasEncargado = () => {
-      socket.emit('join', 'encargado');
-      socket.emit('unirse', 'sala:encargados');
-    };
-
     if (!socket.connected && typeof socket.connect === 'function') {
       socket.connect();
     }
-    if (socket.connected) {
-      asegurarSalasEncargado();
-    }
+    const desuscribirSalas = suscribirSalasSocket(socket, [
+      { sala: 'encargado' },
+      { sala: 'sala:encargados' },
+    ]);
 
     const handleActualizadoSocket = (payload: unknown) => {
       const p = payload as Record<string, unknown> | null | undefined;
@@ -294,51 +350,82 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
                 ? (rawDatos.estado as IncidenteDetalle['estado'])
                 : prev.estado;
           const justificacionPrioridad =
-            typeof rawDatos?.justificacionPrioridad === 'string'
-              ? rawDatos.justificacionPrioridad
-              : prev.justificacionPrioridad;
+            rawDatos?.justificacionPrioridad === null
+              ? null
+              : typeof rawDatos?.justificacionPrioridad === 'string'
+                ? rawDatos.justificacionPrioridad
+                : prev.justificacionPrioridad;
           const prioridadSugerida =
-            typeof rawDatos?.prioridadSugerida === 'string'
-              ? (rawDatos.prioridadSugerida as IncidenteDetalle['prioridadSugerida'])
-              : prev.prioridadSugerida;
+            rawDatos?.prioridadSugerida === null
+              ? null
+              : typeof rawDatos?.prioridadSugerida === 'string'
+                ? (rawDatos.prioridadSugerida as IncidenteDetalle['prioridadSugerida'])
+                : prev.prioridadSugerida;
+          const reporteEntrante =
+            rawDatos?.reporteTerreno && typeof rawDatos.reporteTerreno === 'object'
+              ? (rawDatos.reporteTerreno as ReporteEvaluacionTerreno)
+              : null;
           const justificacion =
-            typeof rawDatos?.justificacion === 'string'
+            !reporteEntrante && typeof rawDatos?.justificacion === 'string'
               ? rawDatos.justificacion
-              : justificacionPrioridad || prev.justificacionReclasificacion;
+              : prev.justificacionReclasificacion;
           const huboCambioPrioridad = Boolean(
             (rawDatos?.prioridad && rawDatos.prioridad !== prev.prioridad) ||
-              (prioridadSugerida && nuevaPrioridad !== prioridadSugerida)
+            (prioridadSugerida && nuevaPrioridad !== prioridadSugerida)
           );
 
           let nuevosReportes = prev.reportesEvaluacionTerreno || [];
+          let nuevoUltimoReporte = prev.ultimoReporte;
           let esCierreVerificacion = nuevoEstado === 'NO_ABORDABLE';
           let esCierreCuadrilla = false;
-          let reporteEntranteRef: ReporteEvaluacionTerreno | null = null;
-          if (rawDatos?.reporteTerreno && typeof rawDatos.reporteTerreno === 'object') {
-            const repentrante = rawDatos.reporteTerreno as ReporteEvaluacionTerreno;
-            reporteEntranteRef = repentrante;
-            if (esReporteCierreCuadrilla(repentrante)) {
+          if (reporteEntrante) {
+            if (esReporteCierreCuadrilla(reporteEntrante)) {
               esCierreCuadrilla = true;
-            } else if (esReporteVerificacionCierre(repentrante)) {
+            } else if (esReporteVerificacionCierre(reporteEntrante)) {
               esCierreVerificacion = true;
             }
-            const yaExiste = nuevosReportes.some((r) => r.id === repentrante.id);
+            const yaExiste = nuevosReportes.some((r) => r.id === reporteEntrante.id);
             nuevosReportes = yaExiste
-              ? nuevosReportes.map((r) => (r.id === repentrante.id ? repentrante : r))
-              : [repentrante, ...nuevosReportes];
+              ? nuevosReportes.map((r) => (r.id === reporteEntrante.id ? reporteEntrante : r))
+              : [reporteEntrante, ...nuevosReportes];
+            const misionRef = prev.misiones.find((m) => m.id === reporteEntrante.misionId);
+            nuevoUltimoReporte = {
+              origen: 'REPORTE_TERRENO',
+              reporteId: reporteEntrante.id,
+              misionId: reporteEntrante.misionId,
+              misionCodigo: misionRef?.codigo || prev.ultimoReporte?.misionCodigo || '',
+              evaluadorNombre: reporteEntrante.evaluador.nombre,
+              creadoEn: reporteEntrante.creadoEn,
+              resumen:
+                reporteEntrante.accionesRealizadas ||
+                reporteEntrante.observaciones ||
+                reporteEntrante.resumenTecnico,
+              prioridadAsignada: reporteEntrante.prioridadAsignada,
+              versionReporte: reporteEntrante.versionReporte,
+              esRectificacion: reporteEntrante.esRectificacion,
+              tipoReporte: reporteEntrante.tipoReporte,
+              dictamen: reporteEntrante.dictamen,
+              motivoNoAbordable: reporteEntrante.motivoNoAbordable,
+              estadoTerreno: reporteEntrante.estadoTerreno,
+              requiereAsistenciaSocial: reporteEntrante.requiereAsistenciaSocial,
+              personasAfectadas: reporteEntrante.personasAfectadas,
+              personasAfectadasPrevias: reporteEntrante.personasAfectadasPrevias,
+              personasAfectadasModificadas: reporteEntrante.personasAfectadasModificadas,
+            };
           }
 
           const dictamenEntrante =
             typeof rawDatos?.dictamen === 'string'
               ? (rawDatos.dictamen as DictamenAtencionTerreno)
-              : reporteEntranteRef?.dictamen ?? prev.dictamenTerreno;
+              : (reporteEntrante?.dictamen as DictamenAtencionTerreno | undefined) ??
+              prev.dictamenTerreno;
 
           const motivoNoAbordableEntrante =
             typeof rawDatos?.motivoNoAbordable === 'string'
               ? rawDatos.motivoNoAbordable
               : typeof rawDatos?.motivo_no_abordable === 'string'
                 ? rawDatos.motivo_no_abordable
-                : reporteEntranteRef?.motivoNoAbordable ?? prev.motivoNoAbordable;
+                : reporteEntrante?.motivoNoAbordable ?? prev.motivoNoAbordable;
 
           const fechaCierreEntrante =
             typeof rawDatos?.fechaCierre === 'string'
@@ -358,7 +445,7 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
             misiones: prev.misiones.map((m) => {
               if (esCierreCuadrilla && m.tipoMision === 'ATENCION_CUADRILLA') {
                 const coincide =
-                  (reporteEntranteRef?.misionId && m.id === reporteEntranteRef.misionId) ||
+                  (reporteEntrante?.misionId && m.id === reporteEntrante.misionId) ||
                   ['PLANIFICADA', 'DESPACHADA', 'EN_CURSO'].includes(m.estado);
                 if (coincide) {
                   return {
@@ -377,12 +464,20 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
                   nuevoTipo && prev.codigo
                     ? `Verificación: ${nuevoTipo} - ${prev.codigo}`
                     : m.titulo;
-                if (esCierreVerificacion) {
+                const esMisionCerradaAhora =
+                  esCierreVerificacion &&
+                  (reporteEntrante?.misionId
+                    ? m.id === reporteEntrante.misionId
+                    : ['PLANIFICADA', 'DESPACHADA', 'EN_CURSO'].includes(m.estado));
+                if (esMisionCerradaAhora) {
                   return {
                     ...m,
                     titulo: tituloAct,
                     estado: 'COMPLETADA',
                     fechaCierre: fechaCierreEntrante || m.fechaCierre || new Date().toISOString(),
+                    patrulla: m.patrulla
+                      ? { ...m.patrulla, estado: 'DISPONIBLE' }
+                      : null,
                   };
                 }
                 return { ...m, titulo: tituloAct };
@@ -395,8 +490,8 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
             requiereAsistenciaSocial:
               typeof rawDatos?.requiereAsistenciaSocial === 'boolean'
                 ? rawDatos.requiereAsistenciaSocial
-                : reporteEntranteRef?.requiereAsistenciaSocial !== undefined
-                  ? reporteEntranteRef.requiereAsistenciaSocial
+                : reporteEntrante?.requiereAsistenciaSocial !== undefined
+                  ? reporteEntrante.requiereAsistenciaSocial
                   : prev.requiereAsistenciaSocial,
             verificado:
               typeof rawDatos?.verificado === 'boolean'
@@ -408,10 +503,10 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
               ? true
               : prev.faenasCuadrillaCompletadas,
             estadoTerrenoFinal: esCierreCuadrilla
-              ? reporteEntranteRef?.estadoTerreno ?? prev.estadoTerrenoFinal
+              ? reporteEntrante?.estadoTerreno ?? prev.estadoTerrenoFinal
               : prev.estadoTerrenoFinal,
             horasHombreRegistradas: esCierreCuadrilla
-              ? reporteEntranteRef?.horasHombre ?? prev.horasHombreRegistradas
+              ? reporteEntrante?.horasHombre ?? prev.horasHombreRegistradas
               : prev.horasHombreRegistradas,
             dictamenTerreno: dictamenEntrante,
             motivoNoAbordable: motivoNoAbordableEntrante,
@@ -422,15 +517,16 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
                 ? rawDatos.tipoIncidenteId
                 : prev.tipoIncidenteId,
             reportesEvaluacionTerreno: nuevosReportes,
+            ultimoReporte: nuevoUltimoReporte,
             reclasificadoEnTerreno: Boolean(
               fueTipologiaModificada(prev.tipoAfectacion, nuevoTipo) ||
-                prev.reclasificadoEnTerreno
+              prev.reclasificadoEnTerreno
             ),
             justificacionReclasificacion: justificacion,
             cambioPrioridadMotivo: huboCambioPrioridad
               ? justificacionPrioridad ||
-                justificacion ||
-                'Ajustada tras verificación presencial en terreno'
+              justificacion ||
+              'Ajustada tras verificación presencial en terreno'
               : prev.cambioPrioridadMotivo,
             actualizadoEn:
               typeof rawDatos?.actualizadoEn === 'string'
@@ -470,26 +566,19 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
       });
     };
 
+    let refrescoTimer: ReturnType<typeof setTimeout> | null = null;
     const handleMisionRechazada = (payload: unknown) => {
       const p = payload as Record<string, unknown> | null | undefined;
       const raw = (p?.datos || p?.data || p) as Record<string, unknown> | null | undefined;
       const incId = typeof raw?.incidenteId === 'string' ? raw.incidenteId : undefined;
       if (incId === incidenteId) {
-        cargarDetalle();
-      }
-    };
-
-    const handleIncidenteActualizado = (payload: unknown) => {
-      const p = payload as Record<string, unknown> | null | undefined;
-      const raw = (p?.datos || p?.data || p) as Record<string, unknown> | null | undefined;
-      const id =
-        typeof raw?.id === 'string'
-          ? raw.id
-          : typeof raw?.incidenteId === 'string'
-            ? raw.incidenteId
-            : undefined;
-      if (id === incidenteId) {
-        cargarDetalle();
+        if (refrescoTimer) {
+          clearTimeout(refrescoTimer);
+        }
+        refrescoTimer = setTimeout(() => {
+          refrescoTimer = null;
+          cargarDetalle(true);
+        }, 80);
       }
     };
 
@@ -555,7 +644,13 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
         });
       }
 
-      cargarDetalle(true);
+      if (refrescoTimer) {
+        clearTimeout(refrescoTimer);
+      }
+      refrescoTimer = setTimeout(() => {
+        refrescoTimer = null;
+        cargarDetalle(true);
+      }, 80);
     };
 
     const handleAdjuntoCreado = (rawPayload: unknown) => {
@@ -563,6 +658,7 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
       const candidato = (p?.datos || p?.data || rawPayload) as unknown;
       if (!esPayloadAdjuntoCreadoValido(candidato)) return;
 
+      const coincideIncidente = candidato.incidenteId === incidenteId;
       const coincideReporte =
         Boolean(candidato.reporteTerrenoId) &&
         Boolean(
@@ -571,27 +667,72 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
           )
         );
 
-      if (candidato.incidenteId === incidenteId || coincideReporte) {
+      if (coincideIncidente) {
+        const nuevoAdjunto: AdjuntoEvidencia = {
+          id: candidato.id,
+          nombreArchivo: candidato.nombreArchivo,
+          url: candidato.url,
+          tipoMime: candidato.tipoMime,
+          tamanoBytes: candidato.tamanoBytes,
+          creadoEn: candidato.creadoEn,
+        };
+
+        setDetalle((prev) => {
+          if (!prev || prev.id !== incidenteId) return prev;
+          const actuales = prev.adjuntos ?? [];
+          if (actuales.some((item) => item.id === nuevoAdjunto.id)) {
+            return prev;
+          }
+          return {
+            ...prev,
+            adjuntos: [nuevoAdjunto, ...actuales],
+          };
+        });
+
+        void cargarDetalle(true);
+      } else if (coincideReporte) {
+        void cargarDetalle(true);
+      }
+    };
+
+    const handleAsistenciaSocialEvento = (rawPayload: unknown) => {
+      const p = rawPayload as Record<string, unknown> | null | undefined;
+      const nested = (p?.evento || p?.datos || p?.data || p) as Record<string, unknown> | null | undefined;
+      const incId =
+        typeof nested?.incidenteId === 'string'
+          ? nested.incidenteId
+          : typeof nested?.incidente_id === 'string'
+            ? nested.incidente_id
+            : typeof p?.incidenteId === 'string'
+              ? p.incidenteId
+              : typeof p?.incidente_id === 'string'
+                ? p.incidente_id
+                : undefined;
+      if (incId === incidenteId) {
         cargarDetalle();
       }
     };
 
-    socket.on('connect', asegurarSalasEncargado);
     socket.on('incidente:actualizado', handleActualizadoSocket);
     socket.on('notificacion:trazabilidad_actualizada', handleTrazabilidad);
     socket.on('mision:actualizada', handleMisionActualizada);
     socket.on('mision:rechazada', handleMisionRechazada);
-    socket.on('incidente:actualizado', handleIncidenteActualizado);
     socket.on('adjunto:creado', handleAdjuntoCreado);
+    socket.on('asistencia_social:creada', handleAsistenciaSocialEvento);
+    socket.on('asistencia_social:actualizada', handleAsistenciaSocialEvento);
 
     return () => {
-      socket.off('connect', asegurarSalasEncargado);
+      if (refrescoTimer) {
+        clearTimeout(refrescoTimer);
+      }
+      desuscribirSalas();
       socket.off('incidente:actualizado', handleActualizadoSocket);
       socket.off('notificacion:trazabilidad_actualizada', handleTrazabilidad);
       socket.off('mision:actualizada', handleMisionActualizada);
       socket.off('mision:rechazada', handleMisionRechazada);
-      socket.off('incidente:actualizado', handleIncidenteActualizado);
       socket.off('adjunto:creado', handleAdjuntoCreado);
+      socket.off('asistencia_social:creada', handleAsistenciaSocialEvento);
+      socket.off('asistencia_social:actualizada', handleAsistenciaSocialEvento);
     };
   }, [incidenteId, cargarDetalle]);
 
@@ -632,6 +773,21 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
     onIncidenteActualizado?.(data.incidente.id, 'REPORTADO');
   };
 
+  const adjuntosConsolidados = useMemo<AdjuntoEvidencia[]>(() => {
+    if (!detalle) return [];
+    const directos = detalle.adjuntos ?? [];
+    const deReportes = (detalle.reportesEvaluacionTerreno ?? []).flatMap(
+      (rep) => rep.adjuntos ?? []
+    );
+    const mapa = new Map<string, AdjuntoEvidencia>();
+    for (const item of [...directos, ...deReportes]) {
+      if (item?.id && !mapa.has(item.id)) {
+        mapa.set(item.id, item);
+      }
+    }
+    return Array.from(mapa.values());
+  }, [detalle]);
+
   if (!incidenteId) return null;
 
   const misionPatrullaActiva = detalle?.misiones.find(
@@ -660,8 +816,162 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
             incidenteId={incidenteId}
             onCerrar={onCerrar}
             onAsignarPatrulla={() => setModalAsignarPatrullaAbierto(true)}
-            puedeAsignar={puedeAsignar}
+            puedeAsignar={tienePermisoAsignar}
+            puedeCrearEventoFibe={puedeCrearEventoFibe}
           />
+
+          {/* Banner de Derivación a Asistencia Social post-resolución (HU-25) */}
+          {detalle &&
+            detalle.estado === 'RESUELTO' &&
+            (() => {
+              const elegibilidadSocial = evaluarElegibilidadDerivacionSocial(detalle);
+              if (elegibilidadSocial.yaDerivado && elegibilidadSocial.eventoSocial) {
+                return (
+                  <div
+                    data-testid="banner-derivacion-social-confirmada"
+                    style={{
+                      backgroundColor: 'var(--color-info-bg, #E0F2F1)',
+                      padding: 'var(--space-3, 12px) var(--space-4, 16px)',
+                      borderBottom: '1px solid var(--border-color-neutral, #DFE3E8)',
+                      borderLeft: '4px solid var(--color-primary-teal, #1B6F7D)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      flexWrap: 'wrap',
+                      gap: '10px',
+                    }}
+                  >
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                        <HeartHandshake size={16} color="var(--color-primary-teal, #1B6F7D)" />
+                        <strong style={{ fontSize: '0.875rem', color: 'var(--color-primary-teal-dark, #14505A)' }}>
+                          Derivado a Asistencia Social (FIBE / DGRD)
+                        </strong>
+                        <Chip variant="solid-teal" size="sm">
+                          {elegibilidadSocial.eventoSocial.codigo ?? 'ASIGNADO'}
+                        </Chip>
+                      </div>
+                      <span style={{ fontSize: '0.8125rem', color: 'var(--color-text-dark, #2B2B2B)' }}>
+                        Profesional asignado:{' '}
+                        <strong>
+                          {elegibilidadSocial.eventoSocial.asistenteSocialNombre ||
+                            elegibilidadSocial.eventoSocial.asistenteSocialId ||
+                            'Asignado'}
+                        </strong>
+                      </span>
+                    </div>
+                    <Link
+                      href={`/gestion/asistente-social?estado=${encodeURIComponent(
+                        elegibilidadSocial.eventoSocial.estado || 'ASIGNADO'
+                      )}`}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '4px',
+                        fontSize: '0.8125rem',
+                        fontWeight: 700,
+                        color: 'var(--color-primary-teal-dark, #14505A)',
+                        textDecoration: 'none',
+                      }}
+                    >
+                      <span>Ver en Panel Asistencia Social</span>
+                      <ArrowRight size={14} />
+                    </Link>
+                  </div>
+                );
+              }
+              if (
+                elegibilidadSocial.tieneEventoPendiente &&
+                elegibilidadSocial.eventoSocial &&
+                puedeDerivarSocial
+              ) {
+                return (
+                  <div
+                    data-testid="banner-evento-social-pendiente"
+                    style={{
+                      backgroundColor: 'var(--color-warning-bg, #FFF3E0)',
+                      padding: 'var(--space-3, 12px) var(--space-4, 16px)',
+                      borderBottom: '1px solid #FFCC80',
+                      borderLeft: '4px solid var(--color-warning, #E65100)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      flexWrap: 'wrap',
+                      gap: '10px',
+                    }}
+                  >
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', flex: 1 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                        <HeartHandshake size={16} color="var(--color-warning, #E65100)" />
+                        <strong style={{ fontSize: '0.875rem', color: 'var(--color-charcoal-dark, #24272B)' }}>
+                          Evento de Asistencia Social Pendiente
+                        </strong>
+                        <Chip variant="warning" size="sm">
+                          {elegibilidadSocial.eventoSocial.codigo ?? 'PENDIENTE'}
+                        </Chip>
+                      </div>
+                      <span style={{ fontSize: '0.8125rem', color: 'var(--color-text-dark, #2B2B2B)' }}>
+                        Este incidente ya cuenta con el evento social{' '}
+                        <strong>{elegibilidadSocial.eventoSocial.codigo}</strong> en estado Pendiente.
+                        Asigna un profesional de la DGRD para iniciar el levantamiento de Ficha FIBE.
+                      </span>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="primary"
+                      size="sm"
+                      icon={<HeartHandshake size={14} />}
+                      onClick={() => setModalDerivarSocialAbierto(true)}
+                    >
+                      <span>Asignar Asistente Social</span>
+                    </Button>
+                  </div>
+                );
+              }
+              if (elegibilidadSocial.elegible && puedeDerivarSocial) {
+                return (
+                  <div
+                    data-testid="banner-derivar-asistencia-social"
+                    style={{
+                      backgroundColor: 'var(--color-warning-bg, #FFF3E0)',
+                      padding: 'var(--space-3, 12px) var(--space-4, 16px)',
+                      borderBottom: '1px solid #FFCC80',
+                      borderLeft: '4px solid var(--color-warning, #E65100)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      flexWrap: 'wrap',
+                      gap: '10px',
+                    }}
+                  >
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', flex: 1 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                        <HeartHandshake size={16} color="var(--color-warning, #E65100)" />
+                        <strong style={{ fontSize: '0.875rem', color: 'var(--color-charcoal-dark, #24272B)' }}>
+                          Afectación social constatada — Pendiente derivación FIBE
+                        </strong>
+                      </div>
+                      <span style={{ fontSize: '0.8125rem', color: 'var(--color-text-dark, #2B2B2B)' }}>
+                        {elegibilidadSocial.personasAfectadas > 0
+                          ? `Se registraron ${elegibilidadSocial.personasAfectadas} persona(s) damnificada(s). `
+                          : ''}
+                        Deriva el caso a un profesional de la DGRD para levantamiento de Ficha FIBE.
+                      </span>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="primary"
+                      size="sm"
+                      icon={<HeartHandshake size={14} />}
+                      onClick={() => setModalDerivarSocialAbierto(true)}
+                    >
+                      <span>Derivar a Asistencia Social</span>
+                    </Button>
+                  </div>
+                );
+              }
+              return null;
+            })()}
 
           {/* Banner informativo de cierre por No Abordabilidad en terreno (HU-39 / HU-86) */}
           {detalle && detalle.estado === 'NO_ABORDABLE' && (
@@ -806,24 +1116,9 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
                       Intervención Táctica Operativa
                     </strong>
                     {detalle.estado === 'VERIFICANDO' && estaVerificadoConcluido && (
-                      <span
-                        style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '4px',
-                          backgroundColor: 'var(--color-success-bg, #E8F5E9)',
-                          color: 'var(--color-success, #2E7D32)',
-                          border: '1px solid #C8E6C9',
-                          fontSize: '0.6875rem',
-                          fontWeight: 700,
-                          padding: '1px 6px',
-                          textTransform: 'uppercase',
-                          letterSpacing: '0.02em',
-                        }}
-                      >
-                        <CheckCircle2 size={12} />
-                        <span>Verificación Completada</span>
-                      </span>
+                      <Chip variant="success" size="sm" icon={<CheckCircle2 size={12} />}>
+                        Verificación Completada
+                      </Chip>
                     )}
                   </div>
                   <div style={{ fontSize: '0.75rem', color: 'var(--color-text-dark, #2B2B2B)', marginTop: '2px' }}>
@@ -943,7 +1238,19 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
                 />
                 <IncidenteUbicacionSection detalle={detalle} />
                 <IncidenteInformanteSection detalle={detalle} />
+                <VinculoEventoAtpPanel
+                  tipoEntidad="INCIDENTE"
+                  entidadId={detalle.id}
+                  eventoAtpId={detalle.eventoAtpId}
+                  onCambio={(nuevoEventoAtpId) => {
+                    setDetalle((prev) =>
+                      prev ? { ...prev, eventoAtpId: nuevoEventoAtpId } : prev
+                    );
+                    onEventoAtpCambiado?.();
+                  }}
+                />
                 <IncidenteMisionesSection
+                  key={detalle.id}
                   misiones={detalle.misiones}
                   reportesEvaluacionTerreno={detalle.reportesEvaluacionTerreno}
                   incidenteEstado={detalle.estado}
@@ -959,11 +1266,10 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
                   }}
                   onVerDetalleCuadrilla={onSelectCuadrilla}
                   onAsignarPatrulla={() => setModalAsignarPatrullaAbierto(true)}
-                  puedeAsignar={puedeAsignar}
+                  puedeAsignar={tienePermisoAsignar}
                 />
-                <IncidenteEvidenciasSection
-                  adjuntos={(detalle as IncidenteDetalle & { adjuntos?: AdjuntoEvidencia[] }).adjuntos}
-                />
+                <IncidenteEvidenciasSection adjuntos={adjuntosConsolidados} />
+                <IncidenteBitacoraSection bitacoraHitos={detalle.bitacoraHitos} />
                 <IncidenteRecursosSection recursos={detalle.recursosAsociados} />
               </>
             )}
@@ -1002,16 +1308,67 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
         incidente={
           detalle
             ? {
-                id: detalle.id,
-                codigo: detalle.codigo,
-                tipoAfectacion: detalle.tipoAfectacion,
-                direccion: detalle.direccion,
-                prioridad: detalle.prioridad,
-              }
+              id: detalle.id,
+              codigo: detalle.codigo,
+              tipoAfectacion: detalle.tipoAfectacion,
+              direccion: detalle.direccion,
+              prioridad: detalle.prioridad,
+            }
             : null
         }
         userId={userId}
         onAsignacionExitosa={handleAsignacionExitosa}
+      />
+
+      {/* Modal de Derivación a Asistencia Social post-incidente (HU-25) */}
+      <ModalDerivarAsistenciaSocial
+        key={detalle?.id ?? 'sin-incidente'}
+        isOpen={modalDerivarSocialAbierto}
+        onClose={() => setModalDerivarSocialAbierto(false)}
+        incidente={detalle}
+        usuarioId={userId}
+        onDerivado={(respuesta) => {
+          const resumenSocial = {
+            id: respuesta.evento.id,
+            codigo: respuesta.evento.codigo,
+            estado: respuesta.evento.estado,
+            asistenteSocialId: respuesta.evento.asistenteSocialId ?? null,
+            asistenteSocialNombre: respuesta.evento.asistenteSocialNombre ?? null,
+            creadoEn: respuesta.evento.creadoEn,
+            actualizadoEn: respuesta.evento.actualizadoEn,
+          };
+          setDetalle((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  asistenciaSocial: resumenSocial,
+                  eventoAsistenciaSocial: resumenSocial,
+                }
+              : prev
+          );
+          toast?.showSuccess(
+            `Incidente derivado a Asistencia Social (DGRD) para levantamiento de Ficha FIBE (${respuesta.evento.codigo}).`,
+            'Derivación a Asistencia Social',
+            {
+              icon: 'asistencia_social',
+              dedupKey: `asoc-creada:${respuesta.evento.id}`,
+              details: [
+                { label: 'Evento Social', value: respuesta.evento.codigo },
+                {
+                  label: 'Asistente Social',
+                  value:
+                    respuesta.evento.asistenteSocialNombre ||
+                    respuesta.evento.asistenteSocialId ||
+                    'Asignado',
+                },
+                { label: 'Estado', value: formatearEstado(respuesta.evento.estado) },
+              ],
+            }
+          );
+          cargarDetalle();
+          onIncidenteActualizado?.();
+          setModalDerivarSocialAbierto(false);
+        }}
       />
     </>
   );

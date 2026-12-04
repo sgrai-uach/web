@@ -164,6 +164,7 @@ export function useRecursos(
 
       const desuscribirSalas = suscribirSalasSocket(socket, [
         { sala: 'encargado', eventosJoin: ['join', 'unirse'], eventosLeave: ['leave', 'salir'] },
+        { sala: 'sala:encargados', eventosJoin: ['join', 'unirse'], eventosLeave: ['leave', 'salir'] },
         { sala: 'supervisor', eventosJoin: ['join', 'unirse'], eventosLeave: ['leave', 'salir'] },
       ]);
 

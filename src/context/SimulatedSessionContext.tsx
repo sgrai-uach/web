@@ -92,8 +92,10 @@ function obtenerPermisosFallback(rol: string, esAdmin: boolean): Set<string> {
       'incidentes:avisos:verificar',
       'incidentes:avisos:descartar',
       'crear_incidente_manual',
+      'misiones:leer',
       'misiones:asignar',
       'eventos_atp:crear',
+      'eventos_atp:vincular',
       'puntos_criticos:leer',
       'puntos_criticos:crear',
       'puntos_criticos:gestionar',
@@ -103,6 +105,10 @@ function obtenerPermisosFallback(rol: string, esAdmin: boolean): Set<string> {
       'personal:gestionar',
       'asistencia_social:crear',
       'asistencia_social:leer',
+      'prevencion:eventos:leer',
+      'recuperacion:leer',
+      'recuperacion:crear',
+      'recuperacion:editar',
     ]);
   }
 
@@ -117,11 +123,17 @@ function obtenerPermisosFallback(rol: string, esAdmin: boolean): Set<string> {
 
   if (rol === 'Encargado') {
     return new Set([
+      'eventos_atp:vincular',
       'incidentes:kanban',
+      'misiones:leer',
       'misiones:asignar',
       'recursos:leer',
       'asistencia_social:crear',
       'asistencia_social:leer',
+      'prevencion:eventos:leer',
+      'recuperacion:leer',
+      'recuperacion:crear',
+      'recuperacion:editar',
     ]);
   }
 
@@ -130,7 +142,12 @@ function obtenerPermisosFallback(rol: string, esAdmin: boolean): Set<string> {
   }
 
   if (rol === 'Supervisor Estratégico' || rol === 'Supervisor') {
-    return new Set(['recursos:leer']);
+    return new Set([
+      'recursos:leer',
+      'recuperacion:leer',
+      'misiones:leer',
+      'prevencion:eventos:leer',
+    ]);
   }
 
   return new Set();
