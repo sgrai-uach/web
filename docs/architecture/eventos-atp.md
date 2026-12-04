@@ -1,7 +1,7 @@
-# Arquitectura y Contratos — Listado de Eventos ATP (H62)
+# Arquitectura y Contratos — Eventos ATP (H60–H63)
 
 > **Módulo:** Eventos ATP  
-> **Historias relacionadas:** H60, H61 y H62  
+> **Historias relacionadas:** H60, H61, H62 y H63
 > **Repositorios:** `sgrai-api` y `sgrai-web`
 
 ## 1. Vista general
@@ -75,9 +75,12 @@ Los contadores reflejan únicamente registros vigentes y no eliminados lógicame
 - Lectura: `eventos_atp:leer` o Administrador.
 - Creación: `eventos_atp:crear`.
 - Vinculación: `eventos_atp:vincular`.
-- Migración: `076_evento_atp_lectura.ts`.
+- Baja lógica: `eventos_atp:eliminar` o Administrador.
+- Migraciones: `076_evento_atp_lectura.ts` y `077_evento_atp_baja_logica.ts`.
 - Roles con lectura inicial: Administrador y Encargado del Centro de Mando.
-- Política frontend: fail-closed mediante `usePuedeLeerEventoAtp`.
+- Política frontend: fail-closed mediante `usePuedeLeerEventoAtp`,
+  `usePuedeVincularEventoAtp`, `usePuedeCrearEventoAtp` y
+  `usePuedeEliminarEventoAtp`.
 
 ## 6. Persistencia de filtros
 
@@ -104,9 +107,41 @@ Al recargar la página se reconstruye el estado desde la URL.
 | `EventosAtpEmptyState` | Estado vacío institucional |
 | `Pagination` | Paginación H34 reutilizable |
 
-## 8. Pruebas
+## 8. Baja lógica de Eventos ATP (H63)
+
+### Contrato
+
+`DELETE /api/eventos-atp/{id}`
+
+- Requiere `eventos_atp:eliminar` o rol Administrador.
+- `200`: aplica `activo=false`, `eliminado_en` y `eliminado_por_id`, preserva los vínculos históricos y emite `evento_atp:eliminado` a `admin`, `encargado` y `mapa`.
+- `404`: evento inexistente o ya dado de baja.
+- `409`: existen operaciones activas. Devuelve `detalles` con listas de `incidentes`, `eventosPrevencion`, `recuperaciones`, `misiones` y `totales`.
+
+### Criterios de bloqueo
+
+| Tipo | Condición |
+|---|---|
+| Incidente | Estado distinto de `RESUELTO` o `NO_ABORDABLE` (comparación case-insensitive). |
+| Prevención | `activo`, no eliminada y estado `PLANIFICADA` o `EN_EJECUCION`. |
+| Recuperación | No eliminada y estado `EN_EJECUCION`. |
+| Misión | `PLANIFICADA`, `DESPACHADA` o `EN_CURSO`, vinculada por incidente, prevención o recuperación. |
+
+### Frontend
+
+- `usePuedeEliminarEventoAtp` con política fail-closed.
+- `EventoAtpEliminarModal` reutilizado por listado y detalle:
+  - advertencia de baja lógica;
+  - bloqueo de botones durante la petición;
+  - render agrupado del `409`;
+  - toast de éxito.
+- El listado refresca y cierra el drawer si corresponde; el detalle redirige al catálogo.
+- `useEventoAtpEliminadoSocket` escucha el evento y mantiene las interfaces sincronizadas.
+
+## 9. Pruebas
 
 - Backend: esquema, repositorio, servicio, rutas y contrato vacío.
 - Frontend: hook de listado, filtros, tabla, drawer, servicio y página.
-- E2E: checklist manual documentada en `web/docs/qa/HU62_LISTADO_EVENTOS_ATP_CASOS_DE_PRUEBA.md`.
+- H63: pruebas de baja lógica, conflicto `409`, modal, permisos y evento WebSocket.
+- E2E: checklist manual documentada en `web/docs/qa/HU63_ELIMINAR_EVENTO_ATP_CASOS_DE_PRUEBA.md`.
 - No se incorpora Playwright como dependencia.

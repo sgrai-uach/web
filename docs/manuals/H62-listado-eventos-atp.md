@@ -17,7 +17,7 @@ Permitir que el Administrador y el Encargado del Centro de Mando consulten el ca
 - Operativos de recuperación.
 - Eventos de asistencia social.
 
-El listado es de solo lectura. La vinculación y desvinculación de entidades se realiza en la página de detalle de H60.
+El listado es de consulta general. La vinculación y desvinculación de entidades se realiza en la página de detalle de H60. Desde H63, el Administrador puede dar de baja lógicamente un Evento ATP desde la columna **Acciones** del listado o desde el detalle.
 
 ---
 
@@ -53,6 +53,7 @@ En la cabecera del Centro de Mando, el botón **Eventos ATP** abre directamente 
 | Ver listado, detalle y resumen | `eventos_atp:leer` o Administrador |
 | Crear Evento ATP | `eventos_atp:crear` |
 | Vincular o desvincular entidades | `eventos_atp:vincular` |
+| Dar de baja un Evento ATP | `eventos_atp:eliminar` o Administrador |
 
 ---
 
@@ -197,6 +198,7 @@ El endpoint de resumen usa consultas de agregación fijas, sin una consulta por 
 
 - [H60 — Vincular entidades a Eventos ATP](./H60-vincular-evento-atp.md)
 - [H61 — Crear Evento ATP](./H61-crear-evento-atp.md)
+- [H63 — Eliminar Evento ATP](./H63-eliminar-evento-atp.md)
 - [Casos de prueba QA H62](../qa/HU62_LISTADO_EVENTOS_ATP_CASOS_DE_PRUEBA.md)
 - Contrato de API: `api/docs/api/eventos-atp.md`
 - Arquitectura: `web/docs/architecture/eventos-atp.md`
