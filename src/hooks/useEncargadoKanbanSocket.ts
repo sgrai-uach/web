@@ -686,6 +686,13 @@ export function useEncargadoKanbanSocket({
         }
       }
 
+      const codigoHito =
+        typeof hitoNormalizado === 'string'
+          ? hitoNormalizado.toUpperCase()
+          : hitoNormalizado && typeof hitoNormalizado.hito === 'string'
+            ? hitoNormalizado.hito.toUpperCase()
+            : '';
+
       // Regla de Negocio (H69 / HU-40):
       // - Patrulla VERIFICACION acepta misión (EN_CURSO) -> incidente pasa a VERIFICANDO.
       // - Cuadrilla ATENCION_CUADRILLA acepta asignación (EN_CURSO) -> incidente pasa a EN_ATENCION.
@@ -693,6 +700,7 @@ export function useEncargadoKanbanSocket({
       if (
         claveEnCurso &&
         estadoMisionNorm === 'EN_CURSO' &&
+        (!codigoHito || codigoHito === 'MISION_ACEPTADA') &&
         (!tipoMision || tipoMision === 'VERIFICACION' || tipoMision === 'ATENCION_CUADRILLA')
       ) {
         const esCuadrilla = tipoMision === 'ATENCION_CUADRILLA';

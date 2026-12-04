@@ -119,12 +119,12 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
       auth.usuario.rolCodigo === 'ADMIN'
     : puedeAsignar;
 
-  const puedeCrearEventoFibe = auth?.usuario
-    ? auth.tienePermiso('asistencia_social:crear') ||
-      auth.usuario.rolCodigo === 'ENCARGADO' ||
-      auth.usuario.rolCodigo === 'ADMIN' ||
-      auth.usuario.rolCodigo === 'ADMINISTRADOR'
-    : false;
+  const puedeCrearEventoFibe = !auth
+    ? true
+    : auth.tienePermiso('asistencia_social:crear') ||
+      auth.usuario?.rolCodigo === 'ENCARGADO' ||
+      auth.usuario?.rolCodigo === 'ADMIN' ||
+      auth.usuario?.rolCodigo === 'ADMINISTRADOR';
 
   const cargarDetalle = useCallback(
     (silencioso = false) => {

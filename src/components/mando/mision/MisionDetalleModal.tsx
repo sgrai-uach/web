@@ -457,53 +457,122 @@ export const MisionDetalleModal: React.FC<MisionDetalleModalProps> = ({
 
       const evEstado = typeof rawDatos.estado === 'string' ? rawDatos.estado.toUpperCase() : '';
       const hitoRaw = rawDatos.hito as Record<string, unknown> | undefined;
-      if (evEstado !== 'COMPLETADA' && hitoRaw && typeof hitoRaw === 'object') {
+      if (
+        evEstado !== 'COMPLETADA' &&
+        (evEstado === 'EN_CURSO' || (hitoRaw && typeof hitoRaw === 'object'))
+      ) {
+        const tipoMisionEv =
+          typeof rawDatos.tipoMision === 'string'
+            ? rawDatos.tipoMision
+            : typeof rawDatos.tipo_mision === 'string'
+              ? rawDatos.tipo_mision
+              : '';
+        const fechaInicioEv =
+          typeof rawDatos.fechaInicio === 'string'
+            ? rawDatos.fechaInicio
+            : typeof rawDatos.fecha_inicio === 'string'
+              ? rawDatos.fecha_inicio
+              : undefined;
+
         setMision((prev) => {
           if (!prev) return prev;
-          const hitoId = String(hitoRaw.id || `hito-${Date.now()}`);
-          const yaExiste = prev.bitacoraTiempos.some((h) => h.id === hitoId);
-          const tsIso =
-            typeof hitoRaw.timestamp === 'string'
-              ? hitoRaw.timestamp
-              : typeof hitoRaw.creadoEn === 'string'
-                ? hitoRaw.creadoEn
-                : new Date().toISOString();
-          const fechaObj = new Date(tsIso);
-          const fechaStr =
-            typeof hitoRaw.fecha === 'string'
-              ? hitoRaw.fecha
-              : fechaObj.toISOString().slice(0, 10);
-          const horaStr =
-            typeof hitoRaw.hora === 'string'
-              ? hitoRaw.hora
-              : fechaObj.toISOString().slice(11, 19);
-          const nuevoHito: MisionDetalleCompleto['bitacoraTiempos'][number] = {
-            id: hitoId,
-            hito: String(hitoRaw.hito || 'ACTUALIZACION'),
-            descripcion:
-              typeof hitoRaw.descripcion === 'string' ? hitoRaw.descripcion : '',
-            fecha: fechaStr,
-            hora: horaStr,
-            timestamp: tsIso,
-            metadatos:
-              hitoRaw.metadatos && typeof hitoRaw.metadatos === 'object'
-                ? (hitoRaw.metadatos as Record<string, unknown>)
-                : null,
-          };
+          const esCuadrillaEv =
+            tipoMisionEv === 'ATENCION_CUADRILLA' ||
+            (!tipoMisionEv && prev.tipoMision === 'ATENCION_CUADRILLA');
           const nuevoEstado =
             typeof rawDatos.estado === 'string'
               ? (rawDatos.estado as MisionDetalleCompleto['estado'])
               : prev.estado;
+
+          let bitacoraActualizada = prev.bitacoraTiempos;
+          if ((hitoRaw && typeof hitoRaw === 'object') || evEstado === 'EN_CURSO') {
+            const codigoHito =
+              hitoRaw && typeof hitoRaw.hito === 'string'
+                ? hitoRaw.hito
+                : typeof rawDatos.hito === 'string'
+                  ? rawDatos.hito
+                  : 'MISION_ACEPTADA';
+            const codigoHitoUpper = codigoHito.toUpperCase();
+            const hitoId = String(hitoRaw?.id || `hito-${Date.now()}`);
+            const descripcionHito =
+              hitoRaw && typeof hitoRaw.descripcion === 'string'
+                ? hitoRaw.descripcion
+                : codigoHitoUpper === 'MISION_ACEPTADA'
+                  ? esCuadrillaEv
+                    ? 'Asignación Aceptada por Cuadrilla'
+                    : 'Misión Aceptada por Patrulla'
+                  : '';
+            const tsIso =
+              hitoRaw && typeof hitoRaw.timestamp === 'string'
+                ? hitoRaw.timestamp
+                : hitoRaw && typeof hitoRaw.creadoEn === 'string'
+                  ? hitoRaw.creadoEn
+                  : fechaInicioEv || new Date().toISOString();
+            const fechaObj = new Date(tsIso);
+            const fechaStr =
+              hitoRaw && typeof hitoRaw.fecha === 'string'
+                ? hitoRaw.fecha
+                : Number.isNaN(fechaObj.getTime())
+                  ? ''
+                  : fechaObj.toISOString().slice(0, 10);
+            const horaStr =
+              hitoRaw && typeof hitoRaw.hora === 'string'
+                ? hitoRaw.hora
+                : Number.isNaN(fechaObj.getTime())
+                  ? ''
+                  : fechaObj.toISOString().slice(11, 19);
+
+            const yaExiste = prev.bitacoraTiempos.some(
+              (h) =>
+                (hitoRaw?.id && h.id === String(hitoRaw.id)) ||
+                (h.hito === codigoHito && h.descripcion === descripcionHito)
+            );
+            if (!yaExiste) {
+              const nuevoHito: MisionDetalleCompleto['bitacoraTiempos'][number] = {
+                id: hitoId,
+                hito: codigoHito,
+                descripcion: descripcionHito,
+                fecha: fechaStr,
+                hora: horaStr,
+                timestamp: tsIso,
+                metadatos:
+                  hitoRaw?.metadatos && typeof hitoRaw.metadatos === 'object'
+                    ? (hitoRaw.metadatos as Record<string, unknown>)
+                    : null,
+              };
+              bitacoraActualizada = [...prev.bitacoraTiempos, nuevoHito];
+            }
+          }
+
           return {
             ...prev,
             estado: nuevoEstado,
+            fechaInicio:
+              evEstado === 'EN_CURSO' ? fechaInicioEv || prev.fechaInicio : prev.fechaInicio,
+            actualizadoEn:
+              typeof rawDatos.actualizadoEn === 'string'
+                ? rawDatos.actualizadoEn
+                : prev.actualizadoEn,
+            cuadrilla:
+              evEstado === 'EN_CURSO' && esCuadrillaEv && prev.cuadrilla
+                ? { ...prev.cuadrilla, estado: 'EN_MISION' }
+                : prev.cuadrilla,
             patrulla:
               nuevoEstado === 'COMPLETADA' && prev.patrulla
                 ? { ...prev.patrulla, estado: 'DISPONIBLE' }
                 : prev.patrulla,
-            bitacoraTiempos: yaExiste
-              ? prev.bitacoraTiempos
-              : [...prev.bitacoraTiempos, nuevoHito],
+            incidente:
+              evEstado === 'EN_CURSO' && prev.incidente
+                ? {
+                    ...prev.incidente,
+                    estado: esCuadrillaEv
+                      ? 'EN_ATENCION'
+                      : prev.incidente.estado === 'REPORTADO'
+                        ? 'VERIFICANDO'
+                        : prev.incidente.estado,
+                  }
+                : prev.incidente,
+            bitacoraTiempos: bitacoraActualizada,
           };
         });
       } else {
@@ -524,111 +593,8 @@ export const MisionDetalleModal: React.FC<MisionDetalleModalProps> = ({
           ? raw.misionId
           : typeof raw?.id === 'string'
             ? raw.id
-            : '';
-      if (idPayload !== misionId) return;
-
-      const evEstado = typeof raw?.estado === 'string' ? raw.estado.toUpperCase() : '';
-      if (evEstado === 'EN_CURSO' && raw) {
-        const tipoMisionEv =
-          typeof raw.tipoMision === 'string'
-            ? raw.tipoMision
-            : typeof raw.tipo_mision === 'string'
-              ? raw.tipo_mision
-              : '';
-        const fechaInicioEv =
-          typeof raw.fechaInicio === 'string'
-            ? raw.fechaInicio
-            : typeof raw.fecha_inicio === 'string'
-              ? raw.fecha_inicio
-              : new Date().toISOString();
-        const rawHito =
-          raw.hito && typeof raw.hito === 'object'
-            ? (raw.hito as Record<string, unknown>)
-            : null;
-        const codigoHito =
-          rawHito && typeof rawHito.hito === 'string'
-            ? rawHito.hito
-            : typeof raw.hito === 'string'
-              ? raw.hito
-              : 'MISION_ACEPTADA';
-        const codigoHitoUpper = codigoHito.toUpperCase();
-        const descripcionHitoPayload =
-          rawHito && typeof rawHito.descripcion === 'string'
-            ? rawHito.descripcion
             : undefined;
-        const hitoId =
-          rawHito && typeof rawHito.id === 'string' ? rawHito.id : undefined;
-        const hitoTimestamp =
-          rawHito && typeof rawHito.creadoEn === 'string'
-            ? rawHito.creadoEn
-            : fechaInicioEv;
-
-        const fechaObj = new Date(hitoTimestamp);
-        const horaHito = Number.isNaN(fechaObj.getTime())
-          ? ''
-          : fechaObj.toISOString().slice(11, 19);
-        const fechaHito = Number.isNaN(fechaObj.getTime())
-          ? ''
-          : fechaObj.toISOString().slice(0, 10);
-
-        setMision((prev) => {
-          if (!prev) return prev;
-          const esCuadrillaEv =
-            tipoMisionEv === 'ATENCION_CUADRILLA' ||
-            (!tipoMisionEv && prev.tipoMision === 'ATENCION_CUADRILLA');
-          const descripcionHito =
-            descripcionHitoPayload !== undefined
-              ? descripcionHitoPayload
-              : codigoHitoUpper === 'MISION_ACEPTADA'
-                ? esCuadrillaEv
-                  ? 'Asignación Aceptada por Cuadrilla'
-                  : 'Misión Aceptada por Patrulla'
-                : '';
-          const yaExisteHito = prev.bitacoraTiempos.some(
-            (h) =>
-              (hitoId && h.id === hitoId) ||
-              (h.hito === codigoHito && h.descripcion === descripcionHito)
-          );
-          const bitacoraActualizada = yaExisteHito
-            ? prev.bitacoraTiempos
-            : [
-                ...prev.bitacoraTiempos,
-                {
-                  ...(hitoId ? { id: hitoId } : {}),
-                  hito: codigoHito,
-                  fecha: fechaHito,
-                  hora: horaHito,
-                  timestamp: hitoTimestamp,
-                  descripcion: descripcionHito,
-                },
-              ];
-
-          return {
-            ...prev,
-            estado: 'EN_CURSO',
-            fechaInicio: fechaInicioEv || prev.fechaInicio,
-            actualizadoEn:
-              typeof raw.actualizadoEn === 'string' ? raw.actualizadoEn : prev.actualizadoEn,
-            cuadrilla:
-              esCuadrillaEv && prev.cuadrilla
-                ? { ...prev.cuadrilla, estado: 'EN_MISION' }
-                : prev.cuadrilla,
-            patrulla: prev.patrulla,
-            incidente: prev.incidente
-              ? {
-                  ...prev.incidente,
-                  estado: esCuadrillaEv
-                    ? 'EN_ATENCION'
-                    : prev.incidente.estado === 'REPORTADO'
-                      ? 'VERIFICANDO'
-                      : prev.incidente.estado,
-                }
-              : null,
-            bitacoraTiempos: bitacoraActualizada,
-          };
-        });
-        return;
-      }
+      if (idPayload !== misionId) return;
 
       void obtenerDetalleMision(misionId, userId).then((res) => {
         if (activo && res.exito && res.datos) {

@@ -783,7 +783,9 @@ export const KanbanBoard: React.FC = () => {
 
   const handleCuadrillaActualizadaSocket = React.useCallback(
     (payload: CuadrillaActualizadaPayload) => {
-      const esDisponible = payload.estado.toUpperCase() === 'DISPONIBLE';
+      const estadoNorm = payload.estado.toUpperCase();
+      const esDisponible = estadoNorm === 'DISPONIBLE';
+      const esEnMision = estadoNorm === 'EN_MISION';
       setCuadrillasOperativas((prev) => {
         const existe = prev.some((c) => c.id === payload.id);
         if (!existe) return prev;
@@ -793,7 +795,11 @@ export const KanbanBoard: React.FC = () => {
                 ...c,
                 estado: payload.estado as CuadrillaItem['estado'],
                 nombre: payload.nombre || c.nombre,
-                misionActiva: esDisponible ? undefined : c.misionActiva,
+                misionActiva: esDisponible
+                  ? undefined
+                  : esEnMision && c.misionActiva
+                    ? { ...c.misionActiva, estado: 'EN_CURSO' }
+                    : c.misionActiva,
               }
             : c
         );
@@ -855,12 +861,12 @@ export const KanbanBoard: React.FC = () => {
           action: incId
             ? {
                 label: 'Ver incidente',
-                onClick: () => setIncidenteSeleccionadoId(incId),
+                onClick: () => setIncidenteSeleccionadoIdRef.current?.(incId),
               }
             : undefined,
         });
 
-        setKpiRefreshTick((prev) => prev + 1);
+        refrescarKpisRef.current?.(false);
         cargarCuadrillas();
         return;
       }
