@@ -164,6 +164,7 @@ export default function EventosAtpTabla({
                   <span
                     className={styles.accionesWrapper}
                     onClick={(event) => event.stopPropagation()}
+                    onKeyDown={(event) => event.stopPropagation()}
                   >
                     <Button
                       href={`${basePath}/${evento.id}`}
