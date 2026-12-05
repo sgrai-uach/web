@@ -59,6 +59,7 @@ export interface UseIncidentesKanbanOptions {
   initialUserId?: string;
   enabled?: boolean;
   onMisionRechazada?: (payload: MisionRechazadaPayload) => void;
+  onMisionAceptada?: (payload: MisionActualizadaPayload) => void;
   onMisionActualizada?: (payload: MisionActualizadaPayload) => void;
   onCuadrillaActualizada?: (payload: CuadrillaActualizadaPayload) => void;
   onRecursoActualizado?: (payload: RecursoActualizadoPayload) => void;

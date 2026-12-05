@@ -28,7 +28,6 @@ import {
   RecursoActualizadoPayload,
   IncidenteActualizadoPayload,
   IncidenteCreadoPayload,
-  AsistenciaSocialSocketPayload,
 } from '@/hooks/useEncargadoKanbanSocket';
 import {
   esJustificacionSinCambios,
@@ -56,7 +55,7 @@ import { AsignarPatrullaModal } from './patrullas/AsignarPatrullaModal';
 import { PanelPatrullasModal } from './patrullas/PanelPatrullasModal';
 import { ModalCrearEventoPrevencion } from './ModalCrearEventoPrevencion';
 import { ModalCrearEventoRecuperacion } from './ModalCrearEventoRecuperacion';
-import { MapaOperativoMando } from './MapaOperativoMando';
+import { MapaOperativoMando, type PuntoEnfocadoMapa } from './MapaOperativoMando';
 import { KanbanViewSwitcher, type VistaCentroIncidentes } from './KanbanViewSwitcher';
 import EventosPrevencionView from './prevencion/EventosPrevencionView';
 import { OperativosRecuperacionView } from './recuperacion/OperativosRecuperacionView';
@@ -68,14 +67,12 @@ import { listarEventosRecuperacion } from '@/services/recuperacionService';
 import type { CuadrillaItem } from '@/types/cuadrilla';
 import type { PatrullaVerificadoraDTO } from '@/types/patrullas';
 import { usePuedeAsignarMision } from '@/hooks/usePuedeAsignarMision';
-import { usePuedeDerivarAsistenciaSocial } from '@/hooks/usePuedeDerivarAsistenciaSocial';
-import ModalDerivarAsistenciaSocial from './ModalDerivarAsistenciaSocial';
 import { usePuedeCrearEventoAtp } from '@/hooks/usePuedeCrearEventoAtp';
 import {
   usePuedeVerKanban,
   usePuedeLeerRecuperacion,
   usePuedeLeerPrevencion,
-  usePuedeLeerTelemetria,
+  usePuedeVerMapaEncargado,
 } from '@/hooks/usePermisosMando';
 import { extraerEstadoInicialNotificacion } from '@/lib/socket/trazabilidadConfig';
 import { setTrazabilidadEstado } from '@/lib/socket/trazabilidadStore';
@@ -92,6 +89,9 @@ const TITULOS_COLUMNAS = {
 
 export const KanbanBoard: React.FC = () => {
   const { showInfo, showWarning, showSuccess } = useToast();
+  const setIncidenteSeleccionadoIdRef = React.useRef<(id: string | null) => void>(() => { });
+  const refrescarKpisRef = React.useRef<(silent?: boolean) => void>(() => { });
+  const [puntoEnfocadoMapa, setPuntoEnfocadoMapa] = useState<PuntoEnfocadoMapa | null>(null);
   const searchParams = useSearchParams();
   const pathname = usePathname();
   const vistaParam = searchParams?.get('vista');
@@ -100,10 +100,10 @@ export const KanbanBoard: React.FC = () => {
     tabParam === 'prevencion' || vistaParam === 'prevencion'
       ? 'prevencion'
       : vistaParam === 'recuperacion' || tabParam === 'recuperacion'
-      ? 'recuperacion'
-      : vistaParam === 'mapa'
-      ? 'mapa'
-      : 'kanban';
+        ? 'recuperacion'
+        : vistaParam === 'mapa'
+          ? 'mapa'
+          : 'kanban';
   const [vistaActiva, setVistaActiva] = useState<VistaCentroIncidentes>(tabInicial);
   const [refreshKeyPrevencion, setRefreshKeyPrevencion] = useState<number>(0);
 
@@ -165,16 +165,12 @@ export const KanbanBoard: React.FC = () => {
   const [cuadrillasOperativas, setCuadrillasOperativas] = useState<CuadrillaItem[]>([]);
   const [patrullasOperativas, setPatrullasOperativas] = useState<PatrullaVerificadoraDTO[]>([]);
   const [incidenteParaAsignar, setIncidenteParaAsignar] = useState<IncidenteResumen | null>(null);
-  const [incidenteParaDerivarSocial, setIncidenteParaDerivarSocial] =
-    useState<IncidenteResumen | null>(null);
   const puedeAsignar = usePuedeAsignarMision();
-  const puedeDerivarSocial = usePuedeDerivarAsistenciaSocial();
   const puedeCrearEventoAtp = usePuedeCrearEventoAtp();
   const puedeVerKanban = usePuedeVerKanban();
   const puedeLeerRecuperacion = usePuedeLeerRecuperacion();
   const puedeLeerPrevencion = usePuedeLeerPrevencion();
-  const puedeLeerTelemetria = usePuedeLeerTelemetria();
-  const puedeVerMapa = puedeVerKanban || puedeLeerTelemetria;
+  const puedeVerMapa = usePuedeVerMapaEncargado();
 
   useEffect(() => {
     const puedeVerVista = (vista: VistaCentroIncidentes): boolean => {
@@ -197,12 +193,12 @@ export const KanbanBoard: React.FC = () => {
     const vistaFallback: VistaCentroIncidentes | null = puedeVerKanban
       ? 'kanban'
       : puedeVerMapa
-      ? 'mapa'
-      : puedeLeerRecuperacion
-      ? 'recuperacion'
-      : puedeLeerPrevencion
-      ? 'prevencion'
-      : null;
+        ? 'mapa'
+        : puedeLeerRecuperacion
+          ? 'recuperacion'
+          : puedeLeerPrevencion
+            ? 'prevencion'
+            : null;
 
     if (vistaFallback) {
       queueMicrotask(() => cambiarVistaActiva(vistaFallback));
@@ -217,9 +213,7 @@ export const KanbanBoard: React.FC = () => {
   ]);
 
   const [estadoEnfocado, setEstadoEnfocado] = useState<EstadoIncidente | null>(null);
-  const refrescarKpisRef = React.useRef<((mostrarCargando?: boolean) => void) | null>(null);
   const recargarRef = React.useRef<(() => void) | null>(null);
-  const setIncidenteSeleccionadoIdRef = React.useRef<((id: string | null) => void) | null>(null);
 
   const ultimosToastsRechazoRef = React.useRef<Map<string, number>>(new Map());
   const ultimaCargaCuadrillasRef = React.useRef<number>(0);
@@ -230,7 +224,7 @@ export const KanbanBoard: React.FC = () => {
   const cargarCuadrillas = useCallback(() => {
     const ahora = Date.now();
     if (ahora - ultimaCargaCuadrillasRef.current < 300) {
-      return () => {};
+      return () => { };
     }
     ultimaCargaCuadrillasRef.current = ahora;
 
@@ -242,15 +236,12 @@ export const KanbanBoard: React.FC = () => {
           setCuadrillasOperativas(res.cuadrillas);
         }
       })
-      .catch(() => {});
+      .catch(() => { });
     return () => {
       isMounted = false;
     };
   }, []);
 
-  useEffect(() => {
-    return cargarCuadrillas();
-  }, [cargarCuadrillas]);
   const mostrarToastCierreCuadrilla = React.useCallback(
     (params: {
       incidenteId: string;
@@ -273,13 +264,13 @@ export const KanbanBoard: React.FC = () => {
       const resumenMateriales =
         materiales.length > 0
           ? materiales
-              .slice(0, 2)
-              .map(
-                (m) =>
-                  `${m.nombre || 'Insumo'} (${formatearCantidadMaterial(m.cantidad, m.unidad)})`
-              )
-              .join(', ') +
-            (materiales.length > 2 ? ` y ${materiales.length - 2} más` : '')
+            .slice(0, 2)
+            .map(
+              (m) =>
+                `${m.nombre || 'Insumo'} (${formatearCantidadMaterial(m.cantidad, m.unidad)})`
+            )
+            .join(', ') +
+          (materiales.length > 2 ? ` y ${materiales.length - 2} más` : '')
           : 'Sin consumo de insumos';
 
       const estadoTerrenoNorm = (reporte?.estadoTerreno || '').trim().toUpperCase();
@@ -496,9 +487,8 @@ export const KanbanBoard: React.FC = () => {
         ? dictamenCierre === 'NO_ABORDABLE'
           ? `La patrulla cerró el incidente ${payload.datos.codigo || ''} declarándolo No Abordable.`
           : `La patrulla finalizó la verificación en ${payload.datos.codigo || ''}. Listo para despacho de cuadrilla.`
-        : `Se registró una ${
-            esRect ? 'rectificación' : 'evaluación inicial'
-          } para el incidente ${payload.datos.codigo || ''}.`;
+        : `Se registró una ${esRect ? 'rectificación' : 'evaluación inicial'
+        } para el incidente ${payload.datos.codigo || ''}.`;
 
       const toastOptions = {
         icon: 'reporte' as const,
@@ -661,7 +651,7 @@ export const KanbanBoard: React.FC = () => {
           setEventosPrevencion(res.data);
         }
       })
-      .catch(() => {});
+      .catch(() => { });
     return () => {
       isMounted = false;
     };
@@ -669,7 +659,7 @@ export const KanbanBoard: React.FC = () => {
   const cargarPatrullas = useCallback((usuarioId?: string) => {
     const ahora = Date.now();
     if (ahora - ultimaCargaPatrullasRef.current < 300) {
-      return () => {};
+      return () => { };
     }
     ultimaCargaPatrullasRef.current = ahora;
 
@@ -752,11 +742,11 @@ export const KanbanBoard: React.FC = () => {
           ],
           ...(payload.incidenteId
             ? {
-                action: {
-                  label: 'Ver incidente',
-                  onClick: () => setIncidenteSeleccionadoIdRef.current?.(payload.incidenteId!),
-                },
-              }
+              action: {
+                label: 'Ver incidente',
+                onClick: () => setIncidenteSeleccionadoIdRef.current?.(payload.incidenteId!),
+              },
+            }
             : {}),
         }
       );
@@ -778,17 +768,26 @@ export const KanbanBoard: React.FC = () => {
         return prev.map((c) =>
           c.id === payload.id
             ? {
-                ...c,
-                estado: payload.estado as CuadrillaItem['estado'],
-                nombre: payload.nombre || c.nombre,
-                misionActiva: esDisponible ? undefined : c.misionActiva,
-              }
+              ...c,
+              estado: payload.estado as CuadrillaItem['estado'],
+              nombre: payload.nombre || c.nombre,
+              misionActiva: esDisponible ? undefined : c.misionActiva,
+            }
             : c
         );
       });
       if (esDisponible) {
         cargarCuadrillas();
       }
+    },
+    [cargarCuadrillas]
+  );
+
+  const handleMisionAceptadaSocket = React.useCallback(
+    (_payload: MisionActualizadaPayload) => {
+      void _payload;
+      refrescarKpisRef.current?.(false);
+      cargarCuadrillas();
     },
     [cargarCuadrillas]
   );
@@ -842,31 +841,6 @@ export const KanbanBoard: React.FC = () => {
     [showWarning]
   );
 
-  const handleAsistenciaSocialCreadaSocket = React.useCallback(
-    (payload: AsistenciaSocialSocketPayload) => {
-      const detallesToast: Array<{ label: string; value: string }> = [
-        { label: 'Evento Social', value: payload.codigo || payload.id },
-        { label: 'Estado', value: formatearEstado(payload.estado) },
-      ];
-      if (payload.asistenteSocialNombre) {
-        detallesToast.push({
-          label: 'Asistente Social',
-          value: payload.asistenteSocialNombre,
-        });
-      }
-
-      showSuccess(
-        `El incidente fue derivado a Asistencia Social (DGRD) para levantamiento de Ficha FIBE.`,
-        'Derivación a Asistencia Social',
-        {
-          icon: 'asistencia_social',
-          dedupKey: `asoc-creada:${payload.id}`,
-          details: detallesToast,
-        }
-      );
-    },
-    [showSuccess]
-  );
   const {
     userId,
     setUserId,
@@ -884,7 +858,6 @@ export const KanbanBoard: React.FC = () => {
     recargar,
     moverIncidenteAEstado,
     marcarIncidenteMisionDespachada,
-    marcarIncidenteDerivadoSocial,
     conectado,
     ultimoEvento,
     totalIncidentesVisibles,
@@ -894,13 +867,13 @@ export const KanbanBoard: React.FC = () => {
   } = useIncidentesKanban({
     enabled: puedeVerKanban,
     onMisionRechazada: handleMisionRechazadaSocket,
+    onMisionAceptada: handleMisionAceptadaSocket,
     onMisionActualizada: handleMisionActualizadaSocket,
     onCuadrillaActualizada: handleCuadrillaActualizadaSocket,
     onRecursoActualizado: handleRecursoActualizadoSocket,
     onReporteTerrenoRecibido: handleReporteTerrenoRecibido,
     onIncidenteCreadoSocket: handleIncidenteCreadoSocket,
     onIncidenteActualizadoSocket: handleIncidenteActualizadoSocket,
-    onAsistenciaSocialCreada: handleAsistenciaSocialCreadaSocket,
     onEventoAtpVinculado: () => {
       recargarRef.current?.();
       refrescarKpisRef.current?.(false);
@@ -1007,14 +980,14 @@ export const KanbanBoard: React.FC = () => {
 
         const misionActualizada: EventoPrevencionListItemDTO['mision'] | undefined = rootMision
           ? {
-              id: rootMision.id,
-              codigo: rootMision.codigo,
-              titulo: rootMision.titulo,
-              estado: rootMision.estado,
-              tipoMision: rootMision.tipoMision,
-              fechaInicio: rootMision.fechaInicio ?? null,
-              fechaCierre: rootMision.fechaCierre ?? null,
-            }
+            id: rootMision.id,
+            codigo: rootMision.codigo,
+            titulo: rootMision.titulo,
+            estado: rootMision.estado,
+            tipoMision: rootMision.tipoMision,
+            fechaInicio: rootMision.fechaInicio ?? null,
+            fechaCierre: rootMision.fechaCierre ?? null,
+          }
           : undefined;
 
         setEventosPrevencion((prev) => {
@@ -1041,10 +1014,10 @@ export const KanbanBoard: React.FC = () => {
               delegacion: item.delegacion,
               puntoCritico: item.puntoCritico
                 ? {
-                    ...item.puntoCritico,
-                    latitud: item.puntoCritico.latitud ?? item.latitud,
-                    longitud: item.puntoCritico.longitud ?? item.longitud,
-                  }
+                  ...item.puntoCritico,
+                  latitud: item.puntoCritico.latitud ?? item.latitud,
+                  longitud: item.puntoCritico.longitud ?? item.longitud,
+                }
                 : null,
               patrulla: (rootPatrulla !== undefined ? rootPatrulla : item.patrulla) ?? null,
               cuadrilla: 'cuadrilla' in item ? (item.cuadrilla ?? null) : null,
@@ -1052,7 +1025,7 @@ export const KanbanBoard: React.FC = () => {
                 misionActualizada !== undefined
                   ? misionActualizada
                   : item.mision
-                  ? {
+                    ? {
                       id: item.mision.id,
                       codigo: item.mision.codigo,
                       titulo: item.mision.titulo,
@@ -1061,7 +1034,7 @@ export const KanbanBoard: React.FC = () => {
                       fechaInicio: 'fechaInicio' in item.mision ? item.mision.fechaInicio : null,
                       fechaCierre: 'fechaCierre' in item.mision ? item.mision.fechaCierre : null,
                     }
-                  : null,
+                    : null,
               recursos: Array.isArray(rootRecursos) ? rootRecursos : item.recursos,
               fechaEstimadaFin:
                 rawEv?.fechaEstimadaFin !== undefined
@@ -1220,10 +1193,10 @@ export const KanbanBoard: React.FC = () => {
       />
 
       {esForbidden &&
-      vistaActiva === 'kanban' &&
-      !puedeLeerRecuperacion &&
-      !puedeVerMapa &&
-      !puedeLeerPrevencion ? (
+        vistaActiva === 'kanban' &&
+        !puedeLeerRecuperacion &&
+        !puedeVerMapa &&
+        !puedeLeerPrevencion ? (
         <AccesoDenegado />
       ) : (
         <>
@@ -1302,10 +1275,23 @@ export const KanbanBoard: React.FC = () => {
                   eventosPrevencion={eventosPrevencion}
                   eventosRecuperacion={eventosRecuperacion}
                   cuadrillas={cuadrillasOperativas}
+                  puntoEnfocado={puntoEnfocadoMapa}
                   patrullas={patrullasOperativas}
+                  delegaciones={delegaciones}
+                  delegacionId={delegacionId}
+                  onDelegacionChange={handleDelegacionChange}
+                  puedeAsignarPatrulla={puedeAsignar}
                   onSelectIncidente={
                     puedeVerKanban ? (incId) => setIncidenteSeleccionadoId(incId) : undefined
                   }
+                  onAsignarPatrullaIncidente={(incId) => {
+                    const inc = todosLosIncidentes.find((i) => i.id === incId);
+                    if (inc) {
+                      setIncidenteParaAsignar(inc);
+                    } else {
+                      setIncidenteSeleccionadoId(incId);
+                    }
+                  }}
                   onSelectCuadrilla={(cuadrillaId) => setCuadrillaSeleccionadaId(cuadrillaId)}
                   onCrearPrevencion={
                     puedeVerKanban ? () => setModalPrevencionAbierto(true) : undefined
@@ -1337,8 +1323,6 @@ export const KanbanBoard: React.FC = () => {
                     onSeleccionarIncidente={(inc) => setIncidenteSeleccionadoId(inc.id)}
                     onAsignarPatrulla={(inc) => setIncidenteParaAsignar(inc)}
                     puedeAsignarPatrulla={puedeAsignar}
-                    onDerivarAsistenciaSocial={(inc) => setIncidenteParaDerivarSocial(inc)}
-                    puedeDerivarAsistenciaSocial={puedeDerivarSocial}
                     trazabilidadPorIncidente={trazabilidadPorIncidente}
                   />
                 ))}
@@ -1354,6 +1338,16 @@ export const KanbanBoard: React.FC = () => {
             userId={userId}
             onCerrar={() => setIncidenteSeleccionadoId(null)}
             onSelectCuadrilla={(cuadrillaId) => setCuadrillaSeleccionadaId(cuadrillaId)}
+            onUbicarEnMapa={(lat, lng, etiqueta) => {
+              setIncidenteSeleccionadoId(null);
+              setMisionSeleccionadaId(null);
+              setPuntoEnfocadoMapa({ latitud: lat, longitud: lng, etiqueta });
+              cambiarVistaActiva('mapa');
+              showInfo(
+                `Coordenadas ${etiqueta ? `(${etiqueta})` : ''}: ${lat.toFixed(5)}, ${lng.toFixed(5)}`,
+                'Ubicación en Mapa Operativo'
+              );
+            }}
             onEventoAtpCambiado={() => {
               recargar();
               refrescarKpis();
@@ -1412,47 +1406,14 @@ export const KanbanBoard: React.FC = () => {
             misionId={misionSeleccionadaId}
             onCerrar={() => setMisionSeleccionadaId(null)}
             userId={userId}
-          />
-
-          <ModalDerivarAsistenciaSocial
-            key={incidenteParaDerivarSocial?.id ?? 'sin-incidente'}
-            isOpen={!!incidenteParaDerivarSocial}
-            onClose={() => setIncidenteParaDerivarSocial(null)}
-            incidente={incidenteParaDerivarSocial}
-            usuarioId={userId}
-            onDerivado={(respuesta) => {
-              if (incidenteParaDerivarSocial) {
-                marcarIncidenteDerivadoSocial(incidenteParaDerivarSocial.id, {
-                  id: respuesta.evento.id,
-                  codigo: respuesta.evento.codigo,
-                  estado: respuesta.evento.estado,
-                  asistenteSocialId: respuesta.evento.asistenteSocialId ?? null,
-                  asistenteSocialNombre: respuesta.evento.asistenteSocialNombre ?? null,
-                  creadoEn: respuesta.evento.creadoEn,
-                  actualizadoEn: respuesta.evento.actualizadoEn,
-                });
-              }
-              showSuccess(
-                `Incidente derivado a Asistencia Social (DGRD) para levantamiento de Ficha FIBE (${respuesta.evento.codigo}).`,
-                'Derivación a Asistencia Social',
-                {
-                  icon: 'asistencia_social',
-                  dedupKey: `asoc-creada:${respuesta.evento.id}`,
-                  details: [
-                    { label: 'Evento Social', value: respuesta.evento.codigo },
-                    {
-                      label: 'Asistente Social',
-                      value:
-                        respuesta.evento.asistenteSocialNombre ||
-                        respuesta.evento.asistenteSocialId ||
-                        'Asignado',
-                    },
-                    { label: 'Estado', value: formatearEstado(respuesta.evento.estado) },
-                  ],
-                }
+            onUbicarEnMapa={(lat, lng, etiqueta) => {
+              setMisionSeleccionadaId(null);
+              setPuntoEnfocadoMapa({ latitud: lat, longitud: lng, etiqueta });
+              setVistaActiva('mapa');
+              showInfo(
+                `Coordenadas ${etiqueta ? `(${etiqueta})` : ''}: ${lat.toFixed(5)}, ${lng.toFixed(5)}`,
+                'Ubicación en Mapa Operativo'
               );
-              recargar();
-              setIncidenteParaDerivarSocial(null);
             }}
           />
 
