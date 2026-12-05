@@ -37,6 +37,7 @@ interface MisionDetalleModalProps {
   enfocarReportes?: boolean;
   reporteDestacadoId?: string | null;
   onCerrar: () => void;
+  onUbicarEnMapa?: (lat: number, lng: number, etiqueta?: string) => void;
 }
 
 export const MisionDetalleModal: React.FC<MisionDetalleModalProps> = ({

@@ -69,6 +69,7 @@ export interface IncidenteDetalleDrawerProps {
   userId: string;
   onCerrar: () => void;
   onSelectCuadrilla?: (cuadrillaId: string) => void;
+  onUbicarEnMapa?: (lat: number, lng: number, etiqueta?: string) => void;
   onIncidenteActualizado?: (incidenteId?: string, nuevoEstado?: EstadoIncidente) => void;
   onEventoAtpCambiado?: () => void;
 }

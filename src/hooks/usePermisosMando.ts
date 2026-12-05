@@ -23,10 +23,18 @@ function useTieneAlgunPermiso(permisos: string[], permitirAdmin = false): boolea
 }
 
 /**
- * Evalúa si el usuario activo tiene acceso al tablero Kanban / mapa de incidentes.
+ * Evalúa si el usuario activo tiene acceso al tablero Kanban de incidentes.
  */
 export function usePuedeVerKanban(): boolean {
   return useTieneAlgunPermiso(['incidentes:kanban', 'misiones:asignar']);
+}
+
+/**
+ * Evalúa si el usuario activo tiene acceso al Mapa Interactivo del Encargado (H19).
+ * Requiere estrictamente el permiso RBAC 'incidentes:kanban' (o rol ADMIN).
+ */
+export function usePuedeVerMapaEncargado(): boolean {
+  return useTieneAlgunPermiso(['incidentes:kanban'], true);
 }
 
 /**
