@@ -496,7 +496,7 @@ export async function eliminarEventoAtp(
     } else if (statusCode === 409) {
       mensaje =
         apiError.message ||
-        'El Evento ATP mantiene operaciones activas que impiden su baja.';
+        'El Evento ATP mantiene entidades vinculadas que impiden su baja.';
     } else {
       mensaje =
         apiError.message ||

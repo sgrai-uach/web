@@ -444,11 +444,13 @@ describe('eventosAtpService (H63) - baja lógica', () => {
       ],
       eventosPrevencion: [],
       recuperaciones: [],
+      eventosAsistenciaSocial: [],
       misiones: [],
       totales: {
         incidentes: 1,
         eventosPrevencion: 0,
         recuperaciones: 0,
+        eventosAsistenciaSocial: 0,
         misiones: 0,
         total: 1,
       },
@@ -460,7 +462,7 @@ describe('eventosAtpService (H63) - baja lógica', () => {
         error: 'Conflict',
         codigo: 'EVENTO_ATP_CON_OPERACIONES_ACTIVAS',
         message:
-          "No es posible dar de baja el Evento ATP 'ATP-2026-0001' porque mantiene operaciones activas.",
+          "No es posible dar de baja el Evento ATP 'ATP-2026-0001' porque mantiene entidades vinculadas.",
         detalles: dependencias,
       },
       response: { status: 409 } as Response,
@@ -470,7 +472,7 @@ describe('eventosAtpService (H63) - baja lógica', () => {
       name: 'EventoAtpServiceError',
       statusCode: 409,
       dependenciasActivas: dependencias,
-      message: expect.stringContaining('mantiene operaciones activas'),
+      message: expect.stringContaining('mantiene entidades vinculadas'),
     });
   });
 

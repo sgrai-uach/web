@@ -114,17 +114,18 @@ Al recargar la página se reconstruye el estado desde la URL.
 `DELETE /api/eventos-atp/{id}`
 
 - Requiere `eventos_atp:eliminar` o rol Administrador.
-- `200`: aplica `activo=false`, `eliminado_en` y `eliminado_por_id`, preserva los vínculos históricos y emite `evento_atp:eliminado` a `admin`, `encargado` y `mapa`.
+- `200`: aplica `activo=false`, `eliminado_en` y `eliminado_por_id`, solo cuando no quedan entidades vinculadas, y emite `evento_atp:eliminado` a `admin`, `encargado` y `mapa`.
 - `404`: evento inexistente o ya dado de baja.
-- `409`: existen operaciones activas. Devuelve `detalles` con listas de `incidentes`, `eventosPrevencion`, `recuperaciones`, `misiones` y `totales`.
+- `409`: existen entidades vinculadas. Devuelve `detalles` con listas de `incidentes`, `eventosPrevencion`, `recuperaciones`, `eventosAsistenciaSocial`, `misiones` y `totales`.
 
 ### Criterios de bloqueo
 
 | Tipo | Condición |
 |---|---|
-| Incidente | Estado distinto de `RESUELTO` o `NO_ABORDABLE` (comparación case-insensitive). |
-| Prevención | `activo`, no eliminada y estado `PLANIFICADA` o `EN_EJECUCION`. |
-| Recuperación | No eliminada y estado `EN_EJECUCION`. |
+| Incidente | Cualquier estado, incluidos `RESUELTO` y `NO_ABORDABLE`. |
+| Prevención | `activo = true` y no eliminada, sin importar su estado. |
+| Recuperación | No eliminada, sin importar su estado. |
+| Asistencia social | No eliminada, sin importar su estado. |
 | Misión | `PLANIFICADA`, `DESPACHADA` o `EN_CURSO`, vinculada por incidente, prevención o recuperación. |
 
 ### Frontend

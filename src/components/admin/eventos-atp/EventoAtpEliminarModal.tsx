@@ -27,29 +27,38 @@ export interface EventoAtpEliminarModalProps {
 const GRUPOS_DEPENDENCIAS: Array<{
   clave: keyof Pick<
     DependenciasActivasEventoAtp,
-    'incidentes' | 'eventosPrevencion' | 'recuperaciones' | 'misiones'
+    | 'incidentes'
+    | 'eventosPrevencion'
+    | 'recuperaciones'
+    | 'eventosAsistenciaSocial'
+    | 'misiones'
   >;
   titulo: string;
   testId: string;
 }> = [
   {
     clave: 'incidentes',
-    titulo: 'Incidentes activos',
+    titulo: 'Incidentes vinculados',
     testId: 'dependencias-incidentes',
   },
   {
     clave: 'eventosPrevencion',
-    titulo: 'Eventos de prevención activos',
+    titulo: 'Eventos de prevención vinculados',
     testId: 'dependencias-prevencion',
   },
   {
     clave: 'recuperaciones',
-    titulo: 'Operaciones de recuperación en ejecución',
+    titulo: 'Operaciones de recuperación vinculadas',
     testId: 'dependencias-recuperaciones',
   },
   {
+    clave: 'eventosAsistenciaSocial',
+    titulo: 'Eventos de asistencia social vinculados',
+    testId: 'dependencias-asistencia-social',
+  },
+  {
     clave: 'misiones',
-    titulo: 'Misiones en curso',
+    titulo: 'Misiones vinculadas',
     testId: 'dependencias-misiones',
   },
 ];
@@ -163,13 +172,13 @@ export default function EventoAtpEliminarModal({
         <div className={styles.warningBanner} role="alert">
           <AlertTriangle size={20} aria-hidden="true" />
           <div>
-            <strong>Baja lógica y preservación histórica</strong>
+            <strong>Baja lógica con protección de vínculos</strong>
             <p>
               El Evento ATP dejará de estar disponible para nuevas
-              vinculaciones y consultas operativas. Sus relaciones históricas
-              con incidentes, prevenciones, recuperaciones y asistencias
-              sociales se conservarán íntegramente para auditoría y reportería
-              SENAPRED.
+              vinculaciones y consultas operativas. Si mantiene incidentes,
+              prevenciones, recuperaciones, asistencias sociales o misiones
+              vinculadas, la baja se bloqueará para evitar referencias
+              huérfanas; desvincule esas entidades antes de reintentar.
             </p>
           </div>
         </div>
@@ -194,7 +203,7 @@ export default function EventoAtpEliminarModal({
             variant={dependencias ? 'warning' : 'error'}
             title={
               dependencias
-                ? 'Operaciones activas impiden la baja (HTTP 409)'
+                ? 'Entidades vinculadas impiden la baja (HTTP 409)'
                 : 'No fue posible dar de baja el Evento ATP'
             }
             onClose={() => {
@@ -211,11 +220,11 @@ export default function EventoAtpEliminarModal({
         {dependencias && (
           <section
             className={styles.dependenciasSection}
-            aria-label="Entidades activas que impiden la baja"
+            aria-label="Entidades vinculadas que impiden la baja"
           >
             <p className={styles.dependenciasIntro}>
-              Para continuar, finalice, reasigne o desvincule las siguientes
-              operaciones activas:
+              Para continuar, desvincule las siguientes entidades desde el
+              detalle del Evento ATP:
             </p>
 
             {GRUPOS_DEPENDENCIAS.map((grupo) => {
@@ -252,7 +261,7 @@ export default function EventoAtpEliminarModal({
             })}
 
             <p className={styles.totalDependencias}>
-              Total de operaciones activas: {dependencias.totales.total}
+              Total de entidades vinculadas: {dependencias.totales.total}
             </p>
           </section>
         )}

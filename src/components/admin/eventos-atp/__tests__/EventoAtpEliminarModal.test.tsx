@@ -47,7 +47,7 @@ describe('EventoAtpEliminarModal (H63)', () => {
     );
 
     expect(
-      screen.getByText(/Baja lógica y preservación histórica/i)
+      screen.getByText(/Baja lógica con protección de vínculos/i)
     ).toBeInTheDocument();
     expect(screen.getByText(/ATP-2026-0001/i)).toBeInTheDocument();
     expect(screen.getByText(/Activo/i)).toBeInTheDocument();
@@ -116,7 +116,7 @@ describe('EventoAtpEliminarModal (H63)', () => {
     );
   });
 
-  it('muestra el 409 con las entidades activas agrupadas y bloquea la confirmación', async () => {
+  it('muestra el 409 con las entidades vinculadas agrupadas y bloquea la confirmación', async () => {
     const dependencias = {
       incidentes: [
         {
@@ -139,7 +139,15 @@ describe('EventoAtpEliminarModal (H63)', () => {
           id: 'c0000000-0000-4000-8000-000000000001',
           codigo: 'REC-2026-0001',
           nombre: 'Despeje de vías',
-          estado: 'EN_EJECUCION',
+          estado: 'COMPLETADA',
+        },
+      ],
+      eventosAsistenciaSocial: [
+        {
+          id: 'e0000000-0000-4000-8000-000000000001',
+          codigo: 'AS-2026-0001',
+          nombre: 'Vivienda afectada',
+          estado: 'ENTREGADA',
         },
       ],
       misiones: [
@@ -155,15 +163,16 @@ describe('EventoAtpEliminarModal (H63)', () => {
         incidentes: 1,
         eventosPrevencion: 1,
         recuperaciones: 1,
+        eventosAsistenciaSocial: 1,
         misiones: 1,
-        total: 4,
+        total: 5,
       },
     };
 
     vi.mocked(eventosAtpService.eliminarEventoAtp).mockRejectedValueOnce(
       new eventosAtpService.EventoAtpServiceError({
         message:
-          "No es posible dar de baja el Evento ATP 'ATP-2026-0001' porque mantiene operaciones activas.",
+          "No es posible dar de baja el Evento ATP 'ATP-2026-0001' porque mantiene entidades vinculadas.",
         statusCode: 409,
         dependenciasActivas: dependencias,
       })
@@ -183,7 +192,7 @@ describe('EventoAtpEliminarModal (H63)', () => {
     );
 
     expect(
-      await screen.findByText(/Operaciones activas impiden la baja/i)
+      await screen.findByText(/Entidades vinculadas impiden la baja/i)
     ).toBeInTheDocument();
     expect(screen.getByTestId('dependencias-incidentes')).toHaveTextContent(
       'INC-2026-0001'
@@ -194,10 +203,13 @@ describe('EventoAtpEliminarModal (H63)', () => {
     expect(
       screen.getByTestId('dependencias-recuperaciones')
     ).toHaveTextContent('REC-2026-0001');
+    expect(
+      screen.getByTestId('dependencias-asistencia-social')
+    ).toHaveTextContent('AS-2026-0001');
     expect(screen.getByTestId('dependencias-misiones')).toHaveTextContent(
       'MIS-2026-0001'
     );
-    expect(screen.getByText(/Total de operaciones activas: 4/i)).toBeInTheDocument();
+    expect(screen.getByText(/Total de entidades vinculadas: 5/i)).toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: /Sí, dar de baja/i })
     ).toBeDisabled();

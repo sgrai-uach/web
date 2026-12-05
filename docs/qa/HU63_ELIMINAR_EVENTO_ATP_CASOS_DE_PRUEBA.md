@@ -10,7 +10,7 @@
 - Acción de eliminación visible en listado y detalle solo para Administrador.
 - Modal de confirmación con advertencia de impacto.
 - Bloqueo de botones durante la petición.
-- Manejo del `409 Conflict` con listado de entidades activas.
+- Manejo del `409 Conflict` con listado de entidades vinculadas, sin importar su estado.
 - Toast y refresco/redirección tras la baja exitosa.
 - Actualización reactiva por WebSocket.
 
@@ -23,11 +23,11 @@
 | CP-H63-WEB-03 | Acción en detalle | Sesión Administrador | Abrir detalle | Botón **Eliminar Evento ATP** visible en cabecera | Crítica |
 | CP-H63-WEB-04 | Apertura del modal | Evento visible | Clic en Eliminar | Modal muestra código, nombre, estado, advertencia de baja lógica y auditoría SENAPRED | Crítica |
 | CP-H63-WEB-05 | Cancelar | Modal abierto | Clic en Cancelar o tecla Escape | Modal se cierra sin llamar a la API | Alta |
-| CP-H63-WEB-06 | Petición en curso | Evento sin operaciones activas | Confirmar | Botones deshabilitados y texto **Eliminando...** | Alta |
-| CP-H63-WEB-07 | Baja exitosa desde listado | Evento sin operaciones activas | Confirmar | Toast de éxito, fila desaparece y listado se refresca | Crítica |
-| CP-H63-WEB-08 | Baja exitosa desde detalle | Evento sin operaciones activas | Confirmar | Toast de éxito y redirección al catálogo | Crítica |
-| CP-H63-WEB-09 | Conflicto 409 | Incidente activo vinculado | Confirmar | InlineNotice de advertencia y listado de incidentes con código y estado | Crítica |
-| CP-H63-WEB-10 | Conflicto múltiple | Incidente, prevención, recuperación y misión activos | Confirmar | Se muestran los cuatro grupos y el total de operaciones activas | Crítica |
+| CP-H63-WEB-06 | Petición en curso | Evento sin entidades vinculadas | Confirmar | Botones deshabilitados y texto **Eliminando...** | Alta |
+| CP-H63-WEB-07 | Baja exitosa desde listado | Evento sin entidades vinculadas | Confirmar | Toast de éxito, fila desaparece y listado se refresca | Crítica |
+| CP-H63-WEB-08 | Baja exitosa desde detalle | Evento sin entidades vinculadas | Confirmar | Toast de éxito y redirección al catálogo | Crítica |
+| CP-H63-WEB-09 | Conflicto 409 | Incidente vinculado, incluso `RESUELTO` | Confirmar | InlineNotice de advertencia y listado de incidentes con código y estado | Crítica |
+| CP-H63-WEB-10 | Conflicto múltiple | Incidente, prevención, recuperación, asistencia social y misión vinculados | Confirmar | Se muestran los cinco grupos y el total de entidades vinculadas | Crítica |
 | CP-H63-WEB-11 | Confirmación bloqueada tras 409 | Modal con conflicto | Observar botón confirmar | Permanece deshabilitado; solo se puede cerrar | Alta |
 | CP-H63-WEB-12 | 404 | Evento ya eliminado | Confirmar | Mensaje “no existe o ya fue dado de baja” | Alta |
 | CP-H63-WEB-13 | 403 | Usuario sin permiso | Intentar confirmar por API/UI | Mensaje que cita `eventos_atp:eliminar` | Alta |

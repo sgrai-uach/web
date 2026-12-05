@@ -10915,7 +10915,7 @@ export interface paths {
         post?: never;
         /**
          * Dar de baja lógicamente un Evento ATP
-         * @description Aplica la baja lógica de un Evento ATP registrado por error o ya no requerido. Requiere rol Administrador o el permiso eventos_atp:eliminar. Antes de modificar el registro valida, dentro de una transacción con bloqueo FOR UPDATE, que no existan incidentes activos (distintos de RESUELTO o NO_ABORDABLE), eventos de prevención activos, operaciones de recuperación en ejecución ni misiones en curso. Si existen operaciones activas responde 409 Conflict con el detalle estructurado de las entidades que impiden la baja. En caso exitoso aplica activo=false, eliminado_en=CURRENT_TIMESTAMP y eliminado_por_id, preserva los vínculos históricos y emite evento_atp:eliminado a las salas admin, encargado y mapa.
+         * @description Aplica la baja lógica de un Evento ATP registrado por error o ya no requerido. Requiere rol Administrador o el permiso eventos_atp:eliminar. Antes de modificar el registro valida, dentro de una transacción con bloqueo FOR UPDATE, que no existan entidades vinculadas: incidentes en cualquier estado, eventos de prevención activos, operaciones de recuperación, asistencias sociales o misiones vinculadas. Si existen entidades vinculadas responde 409 Conflict con el detalle estructurado de las entidades que impiden la baja. En caso exitoso aplica activo=false, eliminado_en=CURRENT_TIMESTAMP y eliminado_por_id y emite evento_atp:eliminado a las salas admin, encargado y mapa.
          */
         delete: {
             parameters: {
@@ -10994,13 +10994,13 @@ export interface paths {
                             error: "Conflict";
                             /** @enum {string} */
                             codigo: "EVENTO_ATP_CON_OPERACIONES_ACTIVAS";
-                            /** @example No es posible dar de baja el Evento ATP 'ATP-2026-0001' porque mantiene operaciones activas vinculadas. */
+                            /** @example No es posible dar de baja el Evento ATP 'ATP-2026-0001' porque mantiene entidades vinculadas. */
                             message: string;
                             detalles: {
                                 incidentes: {
                                     /**
                                      * Format: uuid
-                                     * @description Identificador de la entidad activa vinculada
+                                     * @description Identificador de la entidad vinculada
                                      */
                                     id: string;
                                     /**
@@ -11022,7 +11022,7 @@ export interface paths {
                                 eventosPrevencion: {
                                     /**
                                      * Format: uuid
-                                     * @description Identificador de la entidad activa vinculada
+                                     * @description Identificador de la entidad vinculada
                                      */
                                     id: string;
                                     /**
@@ -11044,7 +11044,29 @@ export interface paths {
                                 recuperaciones: {
                                     /**
                                      * Format: uuid
-                                     * @description Identificador de la entidad activa vinculada
+                                     * @description Identificador de la entidad vinculada
+                                     */
+                                    id: string;
+                                    /**
+                                     * @description Código institucional de la entidad
+                                     * @example INC-2026-0001
+                                     */
+                                    codigo: string;
+                                    /**
+                                     * @description Nombre o clasificación descriptiva de la entidad
+                                     * @example Inundación
+                                     */
+                                    nombre: string | null;
+                                    /**
+                                     * @description Estado operativo actual de la entidad
+                                     * @example EN_ATENCION
+                                     */
+                                    estado: string;
+                                }[];
+                                eventosAsistenciaSocial: {
+                                    /**
+                                     * Format: uuid
+                                     * @description Identificador de la entidad vinculada
                                      */
                                     id: string;
                                     /**
@@ -11066,7 +11088,7 @@ export interface paths {
                                 misiones: {
                                     /**
                                      * Format: uuid
-                                     * @description Identificador de la entidad activa vinculada
+                                     * @description Identificador de la entidad vinculada
                                      */
                                     id: string;
                                     /**
@@ -11094,6 +11116,7 @@ export interface paths {
                                     incidentes: number;
                                     eventosPrevencion: number;
                                     recuperaciones: number;
+                                    eventosAsistenciaSocial: number;
                                     misiones: number;
                                     total: number;
                                 };
@@ -19931,13 +19954,13 @@ export interface components {
             error: "Conflict";
             /** @enum {string} */
             codigo: "EVENTO_ATP_CON_OPERACIONES_ACTIVAS";
-            /** @example No es posible dar de baja el Evento ATP 'ATP-2026-0001' porque mantiene operaciones activas vinculadas. */
+            /** @example No es posible dar de baja el Evento ATP 'ATP-2026-0001' porque mantiene entidades vinculadas. */
             message: string;
             detalles: {
                 incidentes: {
                     /**
                      * Format: uuid
-                     * @description Identificador de la entidad activa vinculada
+                     * @description Identificador de la entidad vinculada
                      */
                     id: string;
                     /**
@@ -19959,7 +19982,7 @@ export interface components {
                 eventosPrevencion: {
                     /**
                      * Format: uuid
-                     * @description Identificador de la entidad activa vinculada
+                     * @description Identificador de la entidad vinculada
                      */
                     id: string;
                     /**
@@ -19981,7 +20004,29 @@ export interface components {
                 recuperaciones: {
                     /**
                      * Format: uuid
-                     * @description Identificador de la entidad activa vinculada
+                     * @description Identificador de la entidad vinculada
+                     */
+                    id: string;
+                    /**
+                     * @description Código institucional de la entidad
+                     * @example INC-2026-0001
+                     */
+                    codigo: string;
+                    /**
+                     * @description Nombre o clasificación descriptiva de la entidad
+                     * @example Inundación
+                     */
+                    nombre: string | null;
+                    /**
+                     * @description Estado operativo actual de la entidad
+                     * @example EN_ATENCION
+                     */
+                    estado: string;
+                }[];
+                eventosAsistenciaSocial: {
+                    /**
+                     * Format: uuid
+                     * @description Identificador de la entidad vinculada
                      */
                     id: string;
                     /**
@@ -20003,7 +20048,7 @@ export interface components {
                 misiones: {
                     /**
                      * Format: uuid
-                     * @description Identificador de la entidad activa vinculada
+                     * @description Identificador de la entidad vinculada
                      */
                     id: string;
                     /**
@@ -20031,6 +20076,7 @@ export interface components {
                     incidentes: number;
                     eventosPrevencion: number;
                     recuperaciones: number;
+                    eventosAsistenciaSocial: number;
                     misiones: number;
                     total: number;
                 };

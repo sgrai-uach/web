@@ -37,16 +37,15 @@ La API responde `401` sin autenticación y `403` sin permiso.
 
 ## 3. Requisitos previos para dar de baja un Evento ATP
 
-El sistema rechaza la baja con **HTTP 409 Conflict** si el Evento ATP mantiene operaciones activas vinculadas:
+El sistema rechaza la baja con **HTTP 409 Conflict** si el Evento ATP mantiene cualquier entidad vinculada:
 
-- **Incidentes activos:** cualquier incidente vinculado que no esté en estado `RESUELTO` o `NO_ABORDABLE`.
-- **Eventos de prevención activos:** eventos en estado `PLANIFICADA` o `EN_EJECUCION`.
-- **Operaciones de recuperación en ejecución:** operativos con estado `EN_EJECUCION` no eliminados lógicamente.
-- **Misiones en curso:** misiones en estado `PLANIFICADA`, `DESPACHADA` o `EN_CURSO`, vinculadas a través de su incidente, evento de prevención u operación de recuperación.
+- **Incidentes:** cualquier incidente vinculado, sin importar su estado. Esto incluye `RESUELTO` y `NO_ABORDABLE`.
+- **Eventos de prevención:** eventos activos y no eliminados lógicamente, sin importar si están `PLANIFICADA`, `EN_EJECUCION`, `COMPLETADA` o `CANCELADA`.
+- **Operaciones de recuperación:** operativos no eliminados lógicamente, sin importar su estado.
+- **Eventos de asistencia social:** casos no eliminados lógicamente, sin importar su estado.
+- **Misiones:** misiones en estado `PLANIFICADA`, `DESPACHADA` o `EN_CURSO`, vinculadas a través de su incidente, evento de prevención u operación de recuperación.
 
-Antes de eliminar, finalice, reasigne o desvincule esas operaciones.
-
-> Los incidentes `RESUELTO` o `NO_ABORDABLE`, las prevenciones y recuperaciones completadas y las misiones completadas o canceladas **no bloquean** la baja. Sus vínculos históricos se conservan intactos.
+No existe una excepción para entidades resueltas o completadas. Antes de eliminar, desvincule las entidades desde el detalle del Evento ATP (H60).
 
 ---
 
@@ -71,16 +70,17 @@ Antes de eliminar, finalice, reasigne o desvincule esas operaciones.
 3. Confirme la acción en el modal.
 4. El sistema redirige al listado y muestra la notificación de éxito.
 
-### Si existen operaciones activas
+### Si existen entidades vinculadas
 
-El modal muestra el título **“Operaciones activas impiden la baja (HTTP 409)”** y lista, agrupadas por tipo:
+El modal muestra el título **“Entidades vinculadas impiden la baja (HTTP 409)”** y lista, agrupadas por tipo:
 
-- Incidentes activos.
-- Eventos de prevención activos.
-- Operaciones de recuperación en ejecución.
-- Misiones en curso.
+- Incidentes vinculados.
+- Eventos de prevención vinculados.
+- Operaciones de recuperación vinculadas.
+- Eventos de asistencia social vinculados.
+- Misiones vinculadas.
 
-Cada elemento muestra código, nombre y estado. El botón de confirmación queda deshabilitado hasta cerrar el modal y resolver los bloqueos.
+Cada elemento muestra código, nombre y estado. El botón de confirmación queda deshabilitado hasta cerrar el modal y resolver los bloqueos desde el detalle del Evento ATP.
 
 ---
 
@@ -91,7 +91,7 @@ Cada elemento muestra código, nombre y estado. El botón de confirmación queda
 - `evento_atp.eliminado_por_id` registra al usuario responsable.
 - El Evento ATP deja de aparecer en el listado, detalle, resumen y selectores.
 - No se permite vincular nuevas entidades al evento eliminado.
-- Los registros históricos mantienen su `evento_atp_id` para auditoría.
+- La baja solo se aplica cuando no quedan entidades vinculadas, por lo que no se generan referencias huérfanas.
 - El código del evento eliminado no se reutiliza.
 
 La API emite `evento_atp:eliminado` a las salas `admin`, `encargado` y `mapa` para que las interfaces abiertas se actualicen sin recargar.
@@ -105,7 +105,7 @@ La API emite `evento_atp:eliminado` a las salas `admin`, `encargado` y `mapa` pa
 | Sin sesión | Redirección a inicio de sesión o `401` en la API |
 | Sin permiso | `403` / mensaje que cita `eventos_atp:eliminar` |
 | Evento inexistente o ya eliminado | `404` / “El Evento ATP no existe o ya fue dado de baja.” |
-| Operaciones activas | `409` con listado de entidades bloqueantes |
+| Entidades vinculadas | `409` con listado de entidades bloqueantes |
 | Error de red o servidor | Aviso de error en el modal o toast |
 
 ---
