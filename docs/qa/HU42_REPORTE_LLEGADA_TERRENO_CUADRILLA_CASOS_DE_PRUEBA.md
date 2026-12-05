@@ -5,134 +5,150 @@
 **Rama Evaluada:** `feature/H42-reporte-llegada-cuadrilla`  
 **Desarrollador Asignado:** Mayra Carrillo (`@MayraCarrillo`)  
 **Historia de Usuario:** HU-42 — *Como Delegado de cuadrilla Quiero reportar la llegada a terreno del equipo capturando la hora y coordenadas geográficas actuales Para notificar a la central que la brigada ya se encuentra en el lugar y permitir el cálculo preciso de los tiempos de respuesta del servicio.*  
-**Estado de Certificación QA:** `OBSERVADO — CHANGES REQUESTED (7 DEFECTOS ABIERTOS)`  
+**Estado de Certificación QA:** `OBSERVADO EN RE-TEST — CHANGES REQUESTED (2 DEFECTOS ABIERTOS: BUG-H42-WEB-02 Y BUG-H42-WEB-08)`  
 **Fecha de Auditoría Inicial:** `02/12/2026 20:55`  
-**Fecha de Re-Test:** `(Pendiente)`
+**Fecha de Re-Test:** `05/12/2026 20:44`
 
 ---
 
-## 1. Resumen Ejecutivo de Auditoría Técnica
+## 1. Resumen Ejecutivo de Auditoría Técnica y Ciclo de Re-Test
 
-La presente auditoría técnica evalúa la implementación de la historia de usuario **HU-42** en el cliente web institucional (`sgrai-web`), orientada a la supervisión en tiempo real en el **Centro de Mando** cuando un delegado de cuadrilla reporta su llegada física a terreno desde la PWA mediante `POST /api/misiones/{id}/llegada`. El alcance en `sgrai-web` comprende la suscripción WebSocket a los eventos `mision:hito_registrado` y `mision:actualizada`, el almacenamiento reactivo en `misionesStore.ts`, la normalización de hitos y estados en `misionHitos.ts`, el despliegue cronológico en `MisionBitacoraSection` dentro de `MisionDetalleModal`, el reflejo de estado en `MisionesTabla`, `IncidenteMisionesSection` e `IncidenteCard`, las notificaciones emergentes (Toast) en `KanbanBoard` / `useIncidentesKanban`, y la conformidad con el contrato OpenAPI de `sgrai-api` y los estándares de CI del repositorio.
+La presente auditoría técnica evalúa la implementación de la historia de usuario **HU-42** en el cliente web institucional (`sgrai-web`), orientada a la supervisión en tiempo real en el **Centro de Mando** cuando un delegado de cuadrilla reporta su llegada física a terreno desde la PWA mediante `POST /api/misiones/{id}/llegada`. El alcance en `sgrai-web` comprende la suscripción WebSocket a los eventos `mision:hito_registrado` y `mision:actualizada`, el almacenamiento reactivo en `misionesStore.ts`, la normalización de hitos y estados en `misionHitos.ts`, el despliegue cronológico en `MisionBitacoraSection` dentro de `MisionDetalleModal`, el reflejo de estado en `MisionesTabla`, `IncidenteMisionesSection` e `IncidenteCard`, el centrado cartográfico en `MapaOperativoMando`, las notificaciones emergentes (Toast) en `KanbanBoard` / `useIncidentesKanban`, y la conformidad con el contrato OpenAPI de `sgrai-api` y los estándares de CI del repositorio.
 
-Durante la ejecución inicial (`02/12/2026 20:55`), se evaluaron **21 ítems** (**7 defectos reales** y **14 casos de verificación**), arrojando un veredicto de **`CHANGES REQUESTED`** debido a fallas críticas y altas en la sincronización en tiempo real de `cuadrillaEnTerreno`, disparo espurio de toast duplicado al recibir `LLEGADA_TERRENO`, desfase del contrato OpenAPI en `src/types/api-generated.d.ts`, pérdida del responsable real (`registradoPor`) tras recargar desde API, caché de estado en `misionesStore.ts` sobrescribiendo estados finales, errores bloqueantes de análisis estático ESLint (`npm run lint` termina con código `1`), falla de centrado cartográfico en "Ubicar en mapa" y brecha de cobertura unitaria para HU-42.
+Durante la auditoría inicial (`02/12/2026 20:55`), se evaluaron **21 ítems** (**7 defectos reales** y **14 casos de verificación**), arrojando un veredicto inicial de `CHANGES REQUESTED`.
 
-| Métrica de Calidad | Auditoría Inicial (`02/12/2026 20:55`) | Estado |
-| :--- | :--- | :--- |
-| **Total de Ítems Evaluados** | 21 (`7` Defectos + `14` Casos de Prueba) | **21 Evaluados** |
-| **Casos Aprobados (`APROBADO`)** | 14 / 21 (`66.7%`) | **Parcial** |
-| **Defectos Abiertos (`ABIERTO`)** | 7 (`1` Crítico, `3` Altos, `3` Medios) | **Bloquea Merge** |
-| **Pruebas Automatizadas Focalizadas HU-42 (`-t "HU-42"`)** | 3 / 3 passing (`130` suites omitidas por filtro) | **Cobertura Insuficiente** |
-| **Suites Mando / Misiones / Incidentes (9 archivos)** | 141 / 141 tests passing (`19` warnings `act(...)` en `IncidenteMisionesSection.test.tsx`) | **Con Advertencias** |
-| **Suite Global Vitest (`npm test -- --run`)** | 133 / 133 archivos, 983 / 983 tests passing | **Cumple** |
-| **Compilación TypeScript (`npx tsc --noEmit`)** | 0 errores | **Cumple** |
-| **Análisis Estático ESLint (`npm run lint`)** | 9 errores, 12 advertencias (Exit code `1`) | **Fallido (Bloqueante)** |
-| **Build Producción (`npm run build`)** | 49 / 49 rutas compiladas (Webpack, sin `next/font/google`) | **Cumple** |
+En el ciclo de **Re-Test (`05/12/2026 20:44`)**, tras integrar el commit correctivo `fix(misiones): resolver observaciones QA de HU-42 (BUG-H42-WEB-01 a 07)` y sincronizar `origin/develop` mediante `Merge remote-tracking branch 'origin/develop' into feature/H42-reporte-llegada-cuadrilla`, se verificó el **cierre exitoso de 6 de los 7 defectos iniciales** (`BUG-H42-WEB-01`, `BUG-H42-WEB-03`, `BUG-H42-WEB-04`, `BUG-H42-WEB-05`, `BUG-H42-WEB-06` y `BUG-H42-WEB-07`), alcanzando `0` errores y `0` advertencias en ESLint, `0` warnings `act(...)` en `IncidenteMisionesSection.test.tsx`, `14` pruebas HU-42 ejecutadas bajo filtro y `56` rutas compiladas en build productivo.
+
+No obstante, persiste parcialmente **`BUG-H42-WEB-02`** (si bien el merge recuperó los campos de `develop`, `src/types/api-generated.d.ts` no fue regenerado desde el spec OpenAPI `0.13.0` vigente de `sgrai-api` y `incidentesService.ts` conserva extensiones manuales `& { ... }`) y se detectó una **nueva regresión bloqueante en CI (`BUG-H42-WEB-08`)** introducida durante la resolución de conflictos del merge en `src/components/mando/mision/__tests__/MisionDetalleModal.test.tsx` (`vi.restoreAllMocks()` en `beforeEach`), la cual hace fallar **6 de 33 pruebas** en la corrida completa de Vitest (`npm test -- --run`), incluyendo el caso de integración de HU-42 (`TC-H42-WEB-03` y `TC-H42-WEB-04`). Por lo anterior, se mantiene el veredicto **`CHANGES REQUESTED`**.
+
+| Métrica de Calidad | Auditoría Inicial (`02/12/2026 20:55`) | Re-Test (`05/12/2026 20:44`) | Estado |
+| :--- | :--- | :--- | :--- |
+| **Total de Ítems Evaluados** | 21 (`7` Defectos + `14` TCs) | 22 (`8` Defectos + `14` TCs) | **22 Evaluados** |
+| **Ítems Aprobados / Corregidos (`APROBADO`)** | 14 / 21 (`66.7%`) | 18 / 22 (`81.8%`) | **Parcial** |
+| **Defectos Abiertos (`ABIERTO`)** | 7 (`1` Crítico, `3` Altos, `3` Medios) | 2 (`1` Crítico, `1` Alto) | **Bloquea Merge** |
+| **Casos Fallidos por Regresión (`FALLIDO`)** | 0 | 2 (`TC-H42-WEB-03`, `TC-H42-WEB-04` en suite completa) | **Bloqueado por `BUG-H42-WEB-08`** |
+| **Pruebas Focalizadas `-t "HU-42"` (Aisladas)** | 3 / 3 passing (`130` suites omitidas) | 14 / 14 passing (`7` archivos, `165` omitidas) | **Cobertura Ampliada (Aislado OK)** |
+| **Suites HU-42 sin `MisionDetalleModal` (8 archivos)** | 118 / 118 (`19` warnings `act(...)`) | 137 / 137 passing (`0` warnings en `stderr`) | **Cumple** |
+| **Suite `MisionDetalleModal.test.tsx`** | 23 / 23 passing | 27 / 33 passing, **6 failed** | **Fallido (`BUG-H42-WEB-08`)** |
+| **Suite Global Vitest (`npm test -- --run`)** | 133 / 133 archivos, 983 / 983 passing | 171 passed, **1 failed (172)** — 1304 passed, **6 failed (1310)** | **Fallido (Bloqueante)** |
+| **Compilación TypeScript (`npx tsc --noEmit`)** | 0 errores | 0 errores | **Cumple** |
+| **Análisis Estático ESLint (`npm run lint`)** | 9 errores, 12 advertencias (Exit `1`) | 0 errores, 0 advertencias (Exit `0`) | **Cumple** |
+| **Build Producción (`npm run build`)** | 49 rutas compiladas (Webpack, sin `next/font/google`) | 56 rutas compiladas (Webpack, sin `next/font/google`) | **Cumple** |
 
 ---
 
-## 2. Registro Técnico de Defectos Detectados
+## 2. Registro Técnico de Defectos Detectados y Verificados
 
-### 2.1. `BUG-H42-WEB-01` (Severidad: Crítica — `ABIERTO`) — Falla de actualización en tiempo real de `cuadrillaEnTerreno` en tarjeta Kanban y disparo falso del toast de aceptación ante `LLEGADA_TERRENO`
+### 2.1. `BUG-H42-WEB-01` (Severidad: Crítica — `APROBADO / CORREGIDO`) — Actualización en tiempo real de `cuadrillaEnTerreno` y supresión de toast falso de aceptación ante `LLEGADA_TERRENO`
+- **Archivos verificados:**
+  - `src/hooks/useIncidentesKanban.ts` (líneas 1059–1242)
+  - `src/components/mando/IncidenteDetalleDrawer.tsx` (líneas 295–321 y 633–690)
+  - `src/hooks/__tests__/useIncidentesKanban.test.ts` (líneas 1482–1628)
+- **Commit de solución:** `fix(misiones): resolver observaciones QA de HU-42 (BUG-H42-WEB-01 a 07)`
+- **Resolución verificada en Re-Test (`05/12/2026 20:44`):**
+  1. En `useIncidentesKanban.ts`, `handleMisionHitoRegistrado` resuelve el identificador del incidente desde el payload o `getIncidentePorMision(payload.misionId)` y, en caso de ausencia en caché (por no haber abierto previamente el Drawer), consulta `obtenerDetalleMision(payload.misionId, userId)` para registrar el vínculo con `vincularMisionIncidente` y marcar `cuadrillaEnTerreno: true` y `tieneMisionEnCurso: true` tanto en `VERIFICANDO` como en `EN_ATENCION` mediante `marcarCuadrillaEnTerreno`.
+  2. En `handleMisionActualizada`, cuando `hitoConfig?.esLlegadaTerreno && esMisionCuadrilla`, se marca `cuadrillaEnTerreno` y se retorna antes de evaluar `esAceptacion`; además `esAceptacion` exige `Boolean(hitoConfig?.esAceptacion) || (!hitoConfig && payload.estado === 'EN_CURSO' && esMisionCuadrilla)`, eliminando el toast espurio `"Asignación Aceptada por Cuadrilla"`.
+  3. En `IncidenteDetalleDrawer.tsx`, `handleDespachoExitoso` invoca `vincularMisionIncidente(resultado.mision.id, resultado.incidente.id)` y `handleMisionHito` propaga `cuadrillaEnTerreno: true`, `fechaInicio` y la transición de `estado` a `EN_ATENCION`. Validado mediante la prueba automatizada `HU-42: resuelve incidenteId vía obtenerDetalleMision ante LLEGADA_TERRENO sin incidenteId previo, actualiza cuadrillaEnTerreno y no dispara toast falso de aceptación`.
+
+---
+
+### 2.2. `BUG-H42-WEB-02` (Severidad: Alta — `ABIERTO`) — Desfase persistente del contrato OpenAPI (`src/types/api-generated.d.ts`) respecto a `sgrai-api` (`0.13.0`) y extensión manual de tipos
 - **Archivos afectados:**
-  - `src/hooks/useIncidentesKanban.ts` (líneas 859–914)
-  - `src/components/mando/IncidenteDetalleDrawer.tsx` (líneas 203–217 y 450–481)
-- **Descripción técnica y causa raíz:**
-  1. En `sgrai-api`, `notificarHitoMisionRegistrado` emite el evento `mision:hito_registrado` con `{ misionId, codigoMision, hito, descripcion, latitud, longitud, registradoPor, registradoEn, nuevoEstadoMision }`, sin incluir `incidenteId`. En `useIncidentesKanban.ts` (líneas 865–868), `handleMisionHitoRegistrado` intenta obtener el identificador del incidente mediante `(payload as { incidenteId?: string }).incidenteId || getIncidentePorMision(payload.misionId)`. Si el Encargado no abrió previamente `IncidenteDetalleDrawer` para ese incidente en la sesión actual (único flujo que llama a `vincularMisionIncidente` para misiones de cuadrilla, dado que `ModalAsignarCuadrilla` / `handleDespachoExitoso` y `handleMisionActualizada` tampoco registran el vínculo), `getIncidentePorMision` retorna `undefined`. A diferencia de `handleTrazabilidadActualizada` (línea 824), `handleMisionHitoRegistrado` no consulta `obtenerDetalleMision(payload.misionId)` como respaldo, dejando la tarjeta en la columna `EN_ATENCION` atascada en `"Sin llegada a terreno"` (`badge-sin-llegada-terreno`) hasta recargar la página. Adicionalmente, `setColumnas` solo busca en `prev.EN_ATENCION`.
-  2. Al mismo tiempo, `reportarLlegadaCuadrillaService` emite `mision:actualizada` con `{ misionId, codigo, estado: 'EN_CURSO', cuadrillaId, hito: { hito: 'LLEGADA_TERRENO', ... } }`. En `useIncidentesKanban.ts` (líneas 896–899), `handleMisionActualizada` evalúa `const esAceptacion = Boolean(hitoConfig?.esAceptacion) || (payload.estado === 'EN_CURSO' && esMisionCuadrilla)`. Al no excluir los hitos distintos de aceptación (`!hitoConfig || hitoConfig.esAceptacion`), todo reporte de llegada dispara falsamente el toast `"Asignación Aceptada por Cuadrilla"` junto al toast `"Llegada a Terreno"` si han transcurrido más de 5 segundos desde la aceptación o tras recargar la vista.
-  3. En `IncidenteDetalleDrawer.tsx` (`handleMisionHito`, líneas 450–481), cuando llega `LLEGADA_TERRENO` con el drawer abierto, no se actualiza `detalle.cuadrillaEnTerreno`, `m.fechaInicio` ni la transición de `detalle.estado` a `'EN_ATENCION'` en caso de arribo directo desde `DESPACHADA`.
-- **Remediación sugerida:**
-  - En `handleMisionActualizada` (`useIncidentesKanban.ts`), restringir `esAceptacion` a `Boolean(hitoConfig?.esAceptacion) || (!hitoConfig && payload.estado === 'EN_CURSO' && esMisionCuadrilla)`, vincular `vincularMisionIncidente(payload.misionId, payload.incidenteId)` cuando venga `incidenteId`, y actualizar `cuadrillaEnTerreno: true` cuando `hitoConfig?.esLlegadaTerreno` sea verdadero.
-  - En `handleMisionHitoRegistrado`, resolver `incidenteId` mediante `obtenerDetalleMision(payload.misionId, userId)` cuando `getIncidentePorMision` retorne `undefined`, aplicando la actualización de `cuadrillaEnTerreno: true` sobre la tarjeta correspondiente.
-  - En `IncidenteDetalleDrawer.tsx`, vincular `vincularMisionIncidente(resultado.mision.id, resultado.incidente.id)` en `handleDespachoExitoso` y propagar `cuadrillaEnTerreno` / `fechaInicio` en `handleMisionHito`.
+  - `src/types/api-generated.d.ts` (sin cambios respecto a `develop`)
+  - `src/services/incidentesService.ts` (líneas 32–38 y 68–81)
+  - `src/types/misiones.ts` (líneas 151–164)
+- **Descripción técnica y evidencia de Re-Test (`05/12/2026 20:44`):**
+  Aunque la integración de `origin/develop` recuperó los campos transversales previos (`eventoAtpId`, `prioridadSugerida`, `justificacionPrioridad`, `totalReportesTerreno`, `dictamenTerreno`, `motivoNoAbordable`, `fechaCierre`, `tieneMisionDespachada`, `tieneMisionEnCurso` y `registradoPor` en `bitacoraTiempos`), **el archivo `src/types/api-generated.d.ts` no fue regenerado contra la especificación vigente de `sgrai-api` (`http://localhost:3001/openapi.json`, versión `0.13.0` en rama HU-42)**. Al inspeccionar el archivo generado:
+  - El path `/api/misiones/{id}/llegada` y el esquema `ReportarLlegadaResponse` siguen ausentes en `src/types/api-generated.d.ts` (ambos presentes en el `openapi.json` en vivo de `sgrai-api`).
+  - La propiedad `cuadrillaEnTerreno` sigue ausente en `src/types/api-generated.d.ts` (pese a encontrarse definida en `ListarIncidentesResponse` dentro del `openapi.json` en vivo).
+  - `src/services/incidentesService.ts` conserva la extensión manual `& { tieneMisionDespachada?: boolean; tieneMisionEnCurso?: boolean; cuadrillaEnTerreno?: boolean; }` en `IncidenteResumen` (líneas 35–37) y `IncidenteDetalle` (líneas 78–80), contraviniendo `GEMINI.md` §4 (y duplicando `tieneMisionDespachada`/`tieneMisionEnCurso` ya presentes en `api-generated.d.ts`).
+- **Remediación requerida:**
+  1. Ejecutar `npm run generate-api-types` (equivalente a `npx openapi-typescript http://localhost:3001/openapi.json -o src/types/api-generated.d.ts`) con `sgrai-api` en la rama HU-42 levantado en `:3001`.
+  2. Eliminar las propiedades extendidas manualmente en `IncidenteResumen` (`tieneMisionDespachada`, `tieneMisionEnCurso`, `cuadrillaEnTerreno`) y depurar los campos redundantes en `src/types/misiones.ts` que queden cubiertos por el contrato OpenAPI. (Nota: si el endpoint de detalle `GET /api/incidentes/{id}` en `sgrai-api` no expone `cuadrillaEnTerreno` en `IncidenteDetalleResponse`, mantener su derivación desde `misiones` o coordinar su proyección en OpenAPI antes de mergear).
 
 ---
 
-### 2.2. `BUG-H42-WEB-02` (Severidad: Alta — `ABIERTO`) — Desfase del contrato OpenAPI generado (`src/types/api-generated.d.ts`) respecto a `sgrai-api` (`0.12.0`) y extensión manual de tipos
-- **Archivos afectados:**
-  - `src/types/api-generated.d.ts`
-  - `src/services/incidentesService.ts` (líneas 123–157)
-  - `src/types/misiones.ts` (líneas 120–133)
-- **Descripción técnica y causa raíz:**
-  La especificación en vivo expuesta por `sgrai-api` (`http://localhost:3001/openapi.json`, versión `0.12.0` en `feature/H42-reporte-llegada-cuadrilla`) define el endpoint `POST /api/misiones/{id}/llegada`, la propiedad `cuadrillaEnTerreno` en `ListarIncidentesResponse` / `IncidenteDetalleResponse`, y el objeto `registradoPor` en `MisionBitacoraHitoSchema`. No obstante, `src/types/api-generated.d.ts` no fue regenerado en la rama y perdió definiciones existentes en `develop` tras la fusión intermedia (`eventoAtpId`, `prioridadSugerida`, `justificacionPrioridad`, `totalReportesTerreno`, `dictamenTerreno`, `motivoNoAbordable`, `fechaCierre`). Para suplir el desfase, `src/services/incidentesService.ts` agrega extensiones manuales `& { cuadrillaEnTerreno?: boolean; ... }`, contraviniendo la regla §4 de `GEMINI.md`.
-- **Remediación sugerida:**
-  Integrar `develop`, ejecutar la regeneración automática de tipos desde el spec OpenAPI vigente de `sgrai-api` (`npx openapi-typescript http://localhost:3001/openapi.json -o src/types/api-generated.d.ts`) y remover las propiedades redundantes extendidas manualmente sobre `IncidenteResumen` e `IncidenteDetalle`.
+### 2.3. `BUG-H42-WEB-03` (Severidad: Alta — `APROBADO / CORREGIDO`) — Preservación de `registradoPor.nombre` tras recarga desde API y precedencia de estados terminales sobre `misionesStore.ts`
+- **Archivos verificados:**
+  - `src/components/mando/mision/MisionBitacoraSection.tsx` (líneas 97–102)
+  - `src/types/misiones.ts` (líneas 151–164)
+  - `src/lib/socket/misionesStore.ts` (líneas 14–148)
+  - `src/components/mando/mision/MisionDetalleModal.tsx` (líneas 158–172)
+  - `src/components/mando/misiones/MisionesTabla.tsx` (líneas 134–136 y 271)
+  - `src/hooks/useEncargadoKanbanSocket.ts` (líneas 770–778)
+  - `src/lib/socket/__tests__/misionesStore.test.ts` (líneas 1–86)
+- **Commit de solución:** `fix(misiones): resolver observaciones QA de HU-42 (BUG-H42-WEB-01 a 07)`
+- **Resolución verificada en Re-Test (`05/12/2026 20:44`):**
+  1. `MisionBitacoraSection.tsx` resuelve `responsable` evaluando `hito.registradoPorNombre || hito.registradoPor?.nombre || ...`, preservando el nombre del funcionario devuelto por `GET /api/misiones/{id}` en recargas posteriores.
+  2. `misionesStore.ts` incorpora `ESTADOS_TERMINALES` (`COMPLETADA`, `RECHAZADA`, `CANCELADA`), `esEstadoMisionTerminal`, `resolverEstadoMisionConCache` y `misionFechaInicioCache` (`getFechaInicioTiempoRealMision`), evitando que un estado transitorio `EN_CURSO` en caché sobrescriba un estado terminal proveniente de la API REST en `MisionDetalleModal.tsx` y `MisionesTabla.tsx`. Además `MisionesTabla.tsx` (línea 271) evalúa `estadoActual === 'RECHAZADA'` y `useEncargadoKanbanSocket.ts` actualiza `misionesStore` en `handleMisionRechazada`.
+  3. Verificado en `src/lib/socket/__tests__/misionesStore.test.ts` (3/3 passing). *(Observación de mejora no bloqueante: considerar aplicar igualmente `resolverEstadoMisionConCache(m.id, m.estado)` en `IncidenteMisionesSection.tsx` línea 164 para homogeneidad total con `MisionDetalleModal` y `MisionesTabla`).*
 
 ---
 
-### 2.3. `BUG-H42-WEB-03` (Severidad: Alta — `ABIERTO`) — Pérdida del autor real del hito (`registradoPor`) tras recargar desde API y caché `misionesStore.ts` sobrescribiendo estados finales
-- **Archivos afectados:**
-  - `src/components/mando/mision/MisionBitacoraSection.tsx` (líneas 97–101)
-  - `src/types/misiones.ts` (líneas 120–133)
-  - `src/lib/socket/misionesStore.ts` (líneas 13–80)
-  - `src/components/mando/mision/MisionDetalleModal.tsx` (líneas 146–156)
-  - `src/components/mando/misiones/MisionesTabla.tsx` (líneas 133 y 268)
-  - `src/hooks/useEncargadoKanbanSocket.ts` (líneas 468–516)
-- **Descripción técnica y causa raíz:**
-  1. En las respuestas reales de `GET /api/misiones/{id}` emitidas por `sgrai-api`, los ítems de `bitacoraTiempos` incluyen el campo `registradoPor: { id, nombre, email }` en lugar de `registradoPorNombre`. Dado que `MisionBitacoraHito` en `src/types/misiones.ts` omite `registradoPor` y `MisionBitacoraSection.tsx` (línea 98) evalúa únicamente `hito.registradoPorNombre`, al recargar el detalle desde la API se descarta el autor real (por ejemplo, si un Administrador reportó la llegada conforme a `POST /api/misiones/{id}/llegada`) y se sustituye por `fallbackResponsable` (`cuadrilla.delegado.nombre`). Adicionalmente, `MisionDetalleModal.tsx` no refleja la actualización de `fechaInicio` en `misionConTiempoReal`.
-  2. `misionesStore.ts` almacena en `misionEstadoCache` el estado recibido vía socket (`EN_CURSO`), pero ni `handleRechazada` (`useEncargadoKanbanSocket.ts`) actualiza el caché a `RECHAZADA` ni `MisionDetalleModal` / `MisionesTabla` priorizan un estado terminal proveniente de la API REST (`COMPLETADA`, `RECHAZADA`, `CANCELADA`). Si la misión concluye o es rechazada después de haber emitido `EN_CURSO`, la reapertura de `MisionDetalleModal` o la recarga de `MisionesTabla` continúa mostrando `"En Trabajos de Terreno"` debido a `getEstadoTiempoRealMision(misionId) ?? mision.estado`. Además, `MisionesTabla.tsx` (línea 268) evalúa `mision.estado === 'RECHAZADA'` en lugar de `estadoActual`.
-- **Remediación sugerida:**
-  - Incorporar `registradoPor?: { id: string; nombre: string; email?: string } | null` en `MisionBitacoraHito` y resolver en `MisionBitacoraSection.tsx` mediante `hito.registradoPorNombre || hito.registradoPor?.nombre || ...`.
-  - Sincronizar `fechaInicio` en `misionesStore.ts` y `MisionDetalleModal.tsx`, actualizar `misionesStore` en `handleRechazada` / `COMPLETADA`, y no permitir que estados no terminales cacheados en memoria sobrescriban estados terminales (`COMPLETADA`, `RECHAZADA`, `CANCELADA`) retornados por la API REST.
+### 2.4. `BUG-H42-WEB-04` (Severidad: Alta — `APROBADO / CORREGIDO`) — Cumplimiento de análisis estático ESLint (`npm run lint`)
+- **Archivos verificados:**
+  - `src/components/mando/KanbanBoard.tsx`
+  - `src/components/mando/mision/MisionReportesSection.tsx`
+  - `src/components/ui/ToastItem.tsx`
+  - `src/hooks/__tests__/useIncidentesKanban.test.ts`
+  - `src/components/mando/drawer/IncidenteMisionesSection.tsx`
+  - `src/components/mando/drawer/IncidenteUltimoReporteSection.tsx`
+  - `src/components/mando/__tests__/IncidenteDetalleDrawer.test.tsx`
+- **Commit de solución:** `fix(misiones): resolver observaciones QA de HU-42 (BUG-H42-WEB-01 a 07)`
+- **Resolución verificada en Re-Test (`05/12/2026 20:44`):**
+  La ejecución de `npm run lint` finaliza con código de salida **`0`**, **`0` errores** y **`0` advertencias**, subsanando todos los bloqueos reportados en `KanbanBoard.tsx`, `MisionReportesSection.tsx`, `ToastItem.tsx`, `useIncidentesKanban.test.ts`, `IncidenteMisionesSection.tsx`, `IncidenteUltimoReporteSection.tsx` e `IncidenteDetalleDrawer.test.tsx`.
 
 ---
 
-### 2.4. `BUG-H42-WEB-04` (Severidad: Alta — `ABIERTO`) — Fallo bloqueante de análisis estático ESLint en CI (`npm run lint`: 9 errores y 12 advertencias)
-- **Archivos afectados:**
-  - `src/components/mando/KanbanBoard.tsx` (2 errores `react-hooks/immutability` en líneas 225 y 521; 4 warnings en líneas 48, 237, 279 y 367)
-  - `src/components/mando/mision/MisionReportesSection.tsx` (3 errores `react-hooks/preserve-manual-memoization` en líneas 403, 408 y 433)
-  - `src/components/ui/ToastItem.tsx` (1 error `react-hooks/purity` en línea 48)
-  - `src/hooks/__tests__/useIncidentesKanban.test.ts` (3 errores `@typescript-eslint/no-explicit-any` en líneas 20, 21 y 22)
-  - `src/components/mando/drawer/IncidenteMisionesSection.tsx` (6 warnings `@typescript-eslint/no-unused-vars` en líneas 20, 75, 122, 134, 144 y 230)
-  - `src/components/mando/drawer/IncidenteUltimoReporteSection.tsx` (1 warning en línea 16)
-  - `src/components/mando/__tests__/IncidenteDetalleDrawer.test.tsx` (1 warning en línea 3)
-- **Descripción técnica y causa raíz:**
-  La ejecución de `npm run lint` finaliza con código de salida `1` (`21 problems: 9 errors, 12 warnings`), bloqueando la integración en CI. Se detectan accesos anticipados a variables de estado/refs antes de su declaración en `KanbanBoard.tsx`, preservación fallida de `useMemo` en `MisionReportesSection.tsx`, invocación impura de `Date.now()` durante el render en `ToastItem.tsx`, tres declaraciones con tipo `any` explícito en `useIncidentesKanban.test.ts` y símbolos sin uso en `IncidenteMisionesSection.tsx` e `IncidenteUltimoReporteSection.tsx`.
-- **Remediación sugerida:**
-  Reordenar la declaración de `useIncidentesKanban` y `useIncidentesKpis` en `KanbanBoard.tsx` (o encapsular `setIncidenteSeleccionadoId` vía ref inicializado antes de los callbacks), tipar `socketCallbacks` con `UseEncargadoKanbanSocketOptions` en `useIncidentesKanban.test.ts`, inicializar `startTimeRef` dentro de `useEffect` en `ToastItem.tsx`, corregir las dependencias de `useMemo` en `MisionReportesSection.tsx` y depurar las variables e importaciones no utilizadas hasta alcanzar `0 errores` y `0 warnings`.
+### 2.5. `BUG-H42-WEB-05` (Severidad: Media — `APROBADO / CORREGIDO`) — Centrado cartográfico real en "Ubicar en mapa" y propagación desde `IncidenteDetalleDrawer`
+- **Archivos verificados:**
+  - `src/components/mando/KanbanBoard.tsx` (líneas 94, 1280, 1331–1340 y 1399–1407)
+  - `src/components/mando/MapaOperativoMando.tsx` (líneas 240–267)
+  - `src/components/mando/MapaOperativoMandoInner.tsx` (líneas 111, 154–155, 179 y 423–461)
+  - `src/components/mando/IncidenteDetalleDrawer.tsx` (líneas 70, 80 y 1162)
+- **Commit de solución:** `fix(misiones): resolver observaciones QA de HU-42 (BUG-H42-WEB-01 a 07)`
+- **Resolución verificada en Re-Test (`05/12/2026 20:44`):**
+  `KanbanBoard.tsx` gestiona el estado `puntoEnfocadoMapa` y pasa `onUbicarEnMapa` tanto a `IncidenteDetalleDrawer` (que lo propaga hacia su `MisionDetalleModal`) como al `MisionDetalleModal` raíz. Al activar la acción, `MapaOperativoMandoInner` limpia `focusLayerRef`, ejecuta `map.setView([latitud, longitud], 16, { animate: true })`, dibuja un marcador vectorial contextual en `focusLayer` y abre su popup con la etiqueta sanitizada (`escapeHtml`) y coordenadas exactas.
 
 ---
 
-### 2.5. `BUG-H42-WEB-05` (Severidad: Media — `ABIERTO`) — Acción "Ubicar en mapa" no centra las coordenadas GPS de llegada en `MapaOperativoMando` y se omite al abrir detalle desde `IncidenteDetalleDrawer`
-- **Archivos afectados:**
-  - `src/components/mando/KanbanBoard.tsx` (líneas 782–789)
-  - `src/components/mando/MapaOperativoMando.tsx` (líneas 12–22 y 194–206)
-  - `src/components/mando/MapaOperativoMandoInner.tsx` (líneas 11–22 y 101–106)
-  - `src/components/mando/IncidenteDetalleDrawer.tsx` (líneas 848–858)
-- **Descripción técnica y causa raíz:**
-  1. Conforme al manual `docs/manuals/H42-seguimiento-llegada-terreno.md` (§2 paso 3), el botón **Ubicar en mapa** debe centrar la vista cartográfica del Centro de Mando en las coordenadas reportadas. En la implementación actual, `KanbanBoard.tsx` únicamente conmuta `setVistaActiva('mapa')` y muestra una notificación Toast con el texto de las coordenadas, sin transmitir `(lat, lng)` a `MapaOperativoMando` ni `MapaOperativoMandoInner`, los cuales inicializan Leaflet de manera fija en `[-39.8142, -73.2459]`.
-  2. Cuando el Encargado abre `MisionDetalleModal` desde `IncidenteDetalleDrawer.tsx` (líneas 848–858, flujo principal desde cualquier tarjeta del Kanban), no se pasa la prop `onUbicarEnMapa`, por lo que el botón "Ubicar en mapa" no se renderiza en la bitácora.
-- **Remediación sugerida:**
-  Agregar una prop `puntoEnfocado?: { latitud: number; longitud: number; etiqueta?: string } | null` en `MapaOperativoMando` y `MapaOperativoMandoInner` para ejecutar `map.setView([lat, lng], 16)` y dibujar un marcador contextual con popup, propagar `onUbicarEnMapa` desde `KanbanBoard` hacia `IncidenteDetalleDrawer` y al `MisionDetalleModal` hijo.
+### 2.6. `BUG-H42-WEB-06` (Severidad: Media — `APROBADO / CORREGIDO`) — Consumo uniforme de `misionesConEstado`, etiqueta `"En Trabajos de Terreno"` y limpieza de warnings `act(...)` en `IncidenteMisionesSection`
+- **Archivos verificados:**
+  - `src/components/mando/drawer/IncidenteMisionesSection.tsx` (líneas 116–268)
+  - `src/components/mando/__tests__/IncidenteMisionesSection.test.tsx` (líneas 45–50)
+- **Commit de solución:** `fix(misiones): resolver observaciones QA de HU-42 (BUG-H42-WEB-01 a 07)`
+- **Resolución verificada en Re-Test (`05/12/2026 20:44`):**
+  Se reemplazó la inicialización vía `queueMicrotask` en `useEffect` por inicialización perezosa `useState(() => getSnapshotEstadosMisiones())`, eliminando por completo las 19 advertencias `act(...)` en `stderr`. Asimismo, `tieneCuadrillaActiva`, `tieneRechazoCuadrillaPendiente`, `misionesActivas` y `renderTarjetaMision` consumen `misionesConEstado` (`estadoActual`), utilizando `obtenerBadgeEstadoMision(mision.estadoActual).label` (`"En Trabajos de Terreno"`). Suite `IncidenteMisionesSection.test.tsx` (19/19) aprobada sin warnings.
 
 ---
 
-### 2.6. `BUG-H42-WEB-06` (Severidad: Media — `ABIERTO`) — `IncidenteMisionesSection.tsx` ignora `misionesConEstado` al renderizar tarjetas, expone etiqueta inconsistente `"En curso"` y genera warnings `act(...)` en pruebas
-- **Archivos afectados:**
-  - `src/components/mando/drawer/IncidenteMisionesSection.tsx` (líneas 198–263 y 287–322)
-  - `src/components/mando/__tests__/IncidenteMisionesSection.test.tsx` (19 warnings `act(...)` en `stderr`)
-- **Descripción técnica y causa raíz:**
-  1. `IncidenteMisionesSection.tsx` se suscribe a `misionesStore` (`estadosTiempoReal`) y construye `misionesConEstado` con `estadoActual: estadosTiempoReal[m.id] ?? m.estado` (línea 216), pero luego calcula `tieneCuadrillaActiva` (línea 236), `misionesActivas` (línea 251) y el chip en `renderTarjetaMision` (línea 320) utilizando la prop sin actualizar `misiones` / `mision.estado`, dejando la variable `misionesVigentes` sin uso y omitiendo los cambios en vivo provenientes del store.
-  2. El chip de estado en `renderTarjetaMision` (línea 321) muestra `{formatearEstado(mision.estado)}` (`"En curso"`), divergiendo de `MisionDetalleHeader.tsx` y `MisionesTabla.tsx`, que utilizan `obtenerBadgeEstadoMision(estado).label` (`"En Trabajos de Terreno"`).
-  3. La llamada a `queueMicrotask(() => setEstadosTiempoReal(...))` en `useEffect` provoca 19 advertencias de `act(...)` en `stderr` durante la ejecución de `IncidenteMisionesSection.test.tsx`.
-- **Remediación sugerida:**
-  Consumir `misionesConEstado` (`estadoActual`) de forma uniforme en `tieneCuadrillaActiva`, `misionesActivas` y `renderTarjetaMision`, usar `obtenerBadgeEstadoMision(estadoActual).label` para consistencia visual, inicializar `estadosTiempoReal` directamente desde `getSnapshotEstadosMisiones()` (o eliminar la actualización redundante en `useEffect`) y validar la limpieza de `stderr` en Vitest.
+### 2.7. `BUG-H42-WEB-07` (Severidad: Media — `APROBADO / CORREGIDO`) — Ampliación de cobertura unitaria de HU-42 en `useIncidentesKanban`, `IncidenteCard`, `misionHitos` y `misionesStore`
+- **Archivos verificados:**
+  - `src/lib/utils/__tests__/misionHitos.test.ts` (5 pruebas passing)
+  - `src/lib/socket/__tests__/misionesStore.test.ts` (3 pruebas passing)
+  - `src/components/mando/__tests__/IncidenteCard.test.tsx` (líneas 380–413, 2 pruebas HU-42 passing; total 21/21)
+  - `src/hooks/__tests__/useIncidentesKanban.test.ts` (líneas 1482–1628, prueba HU-42 passing; total 27/27)
+- **Commit de solución:** `fix(misiones): resolver observaciones QA de HU-42 (BUG-H42-WEB-01 a 07)`
+- **Resolución verificada en Re-Test (`05/12/2026 20:44`):**
+  Se incorporaron las cuatro suites/coberturas solicitadas, elevando los casos filtrados por `-t "HU-42"` de `3` a `14` pruebas distribuidas en `7` archivos. Todas las pruebas unitarias nuevas en `misionHitos.test.ts`, `misionesStore.test.ts`, `IncidenteCard.test.tsx` y `useIncidentesKanban.test.ts` ejecutan y aprueban al 100%.
 
 ---
 
-### 2.7. `BUG-H42-WEB-07` (Severidad: Media — `ABIERTO`) — Brecha crítica de cobertura unitaria de HU-42 en `useIncidentesKanban`, `IncidenteCard`, `misionHitos` y `misionesStore`
-- **Archivos afectados:**
-  - `src/hooks/__tests__/useIncidentesKanban.test.ts` (sin casos para `LLEGADA_TERRENO` ni `cuadrillaEnTerreno`)
-  - `src/components/mando/__tests__/IncidenteCard.test.tsx` (sin casos para `badge-llegada-terreno` y `badge-sin-llegada-terreno`)
-  - `src/lib/utils/__tests__/misionHitos.test.ts` (archivo inexistente)
-  - `src/lib/socket/__tests__/misionesStore.test.ts` (archivo inexistente)
+### 2.8. `BUG-H42-WEB-08` (Severidad: Crítica — `ABIERTO`, Nueva Regresión en Re-Test) — Fallo masivo (`6/33` tests) en `MisionDetalleModal.test.tsx` por `vi.restoreAllMocks()` en `beforeEach` tras merge con `develop`
+- **Archivo afectado:**
+  - `src/components/mando/mision/__tests__/MisionDetalleModal.test.tsx` (líneas 27–38, 1646–1648 y 1813)
 - **Descripción técnica y causa raíz:**
-  El filtro `npm test -- --run -t "HU-42"` ejecuta únicamente **3 pruebas** en todo el repositorio (`useEncargadoKanbanSocket.test.ts`, `MisionDetalleModal.test.tsx` y `MisionesModal.test.tsx`). No existen pruebas unitarias que validen:
-  - El procesamiento de `LLEGADA_TERRENO` en `useIncidentesKanban.ts` (actualización de `cuadrillaEnTerreno: true`, emisión del toast `'Llegada a Terreno'` y no duplicación del toast `'Asignación Aceptada por Cuadrilla'`).
-  - El renderizado y atributos de los chips `'En terreno'` (`badge-llegada-terreno`) y `'Sin llegada a terreno'` (`badge-sin-llegada-terreno`) en `IncidenteCard.tsx`.
-  - La normalización de payloads planos/anidados, deduplicación cronológica y formateo horario en `America/Santiago` dentro de `misionHitos.ts` y `misionesStore.ts`.
-- **Remediación sugerida:**
-  Incorporar suites unitarias dedicadas en `misionHitos.test.ts`, `misionesStore.test.ts`, `IncidenteCard.test.tsx` y `useIncidentesKanban.test.ts` cubriendo todos los flujos de arribo a terreno, casos de borde de payloads y ausencia de toasts espurios.
+  Durante la resolución de conflictos en el merge `Merge remote-tracking branch 'origin/develop' into feature/H42-reporte-llegada-cuadrilla`, se introdujo `vi.restoreAllMocks();` dentro de `beforeEach` (línea 33) manteniendo al mismo tiempo la factoría `vi.mock('@/lib/socket/client', () => ({ getSocket: vi.fn(() => mockSocket) }))` y `vi.mocked(socketClient.getSocket).mockReturnValue(mockSocket as never)` (línea 37).
+  Cuando la prueba `BUG-INT-34` (línea 1647) y `BUG-H68-WEB-03 y BUG-H68-WEB-04` (línea 1813) invocan `vi.spyOn(socketClient, 'getSocket')`, la ejecución de `vi.restoreAllMocks()` al inicio del `beforeEach` siguiente revierte el wrapper del espía y deja `socketClient.getSocket` sin método `mockReturnValue`, provocando el fallo en cascada de las **6 pruebas posteriores** en toda corrida completa del archivo o del repositorio (`npm test -- --run`):
+  1. `BUG-INT-35: resuelve URLs relativas /uploads sin hardcodear localhost:3000 y bloquea esquemas inseguros`
+  2. `BUG-H68-WEB-01: un evento incidente:actualizado con EVALUACION_PRIORIDAD no debe cerrar una misión de verificación activa`
+  3. `BUG-H68-WEB-03 y BUG-H68-WEB-04: protege la recarga post-cierre al desmontar y usa roomManager sin expulsar salas compartidas`
+  4. `HU-42: inserta reactivamente LLEGADA_TERRENO en la bitácora, muestra coordenadas, delegado y actualiza badge a En Trabajos de Terreno`
+  5. `HU-40: inserta reactivamente MISION_ACEPTADA en la bitácora y actualiza el badge a En Trabajos de Terreno`
+  6. `estandariza despacho DESPACHADA de patrulla y usa líder de patrulla como fallback en bitácora`
+  Error exacto observado: `TypeError: vi.mocked(...).mockReturnValue is not a function` en `MisionDetalleModal.test.tsx:37:39`. (El comando aislado `npm test -- --run -t "HU-42"` no detecta este fallo porque el filtro omite `BUG-INT-34`).
+- **Remediación requerida:**
+  En `src/components/mando/mision/__tests__/MisionDetalleModal.test.tsx`, retirar `vi.restoreAllMocks()` de `beforeEach` (dejando únicamente `vi.clearAllMocks()`, acorde con `develop`), y reemplazar los dos llamados a `vi.spyOn(socketClient, 'getSocket').mockReturnValue(...)` en las líneas 1646–1648 y 1813 por `vi.mocked(socketClient.getSocket).mockReturnValue(...)` (siguiendo el patrón de la línea 1494) junto con limpieza explícita de espías locales en `misionesService` si corresponde.
 
 ---
 
@@ -140,27 +156,28 @@ Durante la ejecución inicial (`02/12/2026 20:55`), se evaluaron **21 ítems** (
 
 | ID Caso | Título del Caso de Prueba | Tipo de Prueba | Nivel | Prioridad | Precondición | Datos de Prueba (Payload / Headers / Query) | Resultado Esperado | Resultado Obtenido | Estado | Fecha / Hora Ejecución | Fecha / Hora Re-Test | Solución / Commit |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **BUG-H42-WEB-01** | Actualización reactiva de `cuadrillaEnTerreno` en tarjeta Kanban y supresión de toast falso de aceptación ante `LLEGADA_TERRENO` | Tiempo Real / Reactividad UI | Hook / Integración | Crítica | Tablero Kanban cargado sin haber abierto el Drawer de detalle del incidente; misión de cuadrilla en estado `DESPACHADA` o `EN_CURSO`. | Evento `mision:hito_registrado` (`hito: 'LLEGADA_TERRENO'`, sin `incidenteId`) seguido de `mision:actualizada` (`estado: 'EN_CURSO'`, `cuadrillaId`, `hito.hito: 'LLEGADA_TERRENO'`) | La tarjeta actualiza el chip a `"En terreno"` (`cuadrillaEnTerreno: true`) resolviendo `incidenteId` si no está cacheado y se muestra únicamente el toast `"Llegada a Terreno"`. | La tarjeta permanece en `"Sin llegada a terreno"` si no se abrió el Drawer previamente, y `handleMisionActualizada` dispara un toast falso `"Asignación Aceptada por Cuadrilla"`. | ABIERTO | 02/12/2026 20:55 | (Pendiente) | Pendiente (Rechazado en Code Review) |
-| **BUG-H42-WEB-02** | Sincronización de contrato OpenAPI (`src/types/api-generated.d.ts`) respecto a `sgrai-api` `0.12.0` y eliminación de extensiones manuales | Contrato / Tipos | Estático / Integración | Alta | Backend `sgrai-api` en ejecución exponiendo `GET /openapi.json` (`v0.12.0`). | Endpoints `/api/misiones/{id}/llegada`, `/api/incidentes` (`cuadrillaEnTerreno`) y `/api/misiones/{id}` (`registradoPor`) | `api-generated.d.ts` refleja el spec vigente sin extensiones manuales `& { ... }` en `incidentesService.ts` ni pérdida de campos de `develop`. | `api-generated.d.ts` omite `/api/misiones/{id}/llegada`, `cuadrillaEnTerreno`, `registradoPor` y campos de `develop`; `incidentesService.ts` usa extensiones manuales prohibidas por `GEMINI.md` §4. | ABIERTO | 02/12/2026 20:55 | (Pendiente) | Pendiente (Rechazado en Code Review) |
-| **BUG-H42-WEB-03** | Preservación del responsable real (`registradoPor.nombre`) tras recarga desde API y precedencia de estados terminales sobre `misionesStore.ts` | Integridad de Datos / Estado | Componente / Store | Alta | Misión con hito `LLEGADA_TERRENO` registrado por Administrador o misión finalizada (`COMPLETADA` / `RECHAZADA`) tras haber estado `EN_CURSO` en caché. | Respuesta `GET /api/misiones/{id}` con `registradoPor: { id, nombre, email }` y `estado: 'COMPLETADA'` | `MisionBitacoraSection` muestra `hito.registradoPor.nombre`, `MisionDetalleModal` actualiza `fechaInicio`, y estados terminales de API prevalecen sobre caché `EN_CURSO`. | `MisionBitacoraSection` ignora `hito.registradoPor?.nombre` y muestra al delegado de fallback; `MisionDetalleModal` y `MisionesTabla` sobrescriben `COMPLETADA` con `EN_CURSO` cacheado. | ABIERTO | 02/12/2026 20:55 | (Pendiente) | Pendiente (Rechazado en Code Review) |
-| **BUG-H42-WEB-04** | Cumplimiento de análisis estático ESLint institucional (`npm run lint`) sin errores ni advertencias | Calidad de Código / CI | Estático | Alta | Repositorio `sgrai-web` en rama `feature/H42-reporte-llegada-cuadrilla`. | Ejecución de `npm run lint` | Código de salida `0` con `0` errores y `0` advertencias bloqueantes en CI. | Falla con código de salida `1` (`9` errores y `12` warnings en `KanbanBoard.tsx`, `MisionReportesSection.tsx`, `ToastItem.tsx`, `useIncidentesKanban.test.ts` e `IncidenteMisionesSection.tsx`). | ABIERTO | 02/12/2026 20:55 | (Pendiente) | Pendiente (Rechazado en Code Review) |
-| **BUG-H42-WEB-05** | Centrado cartográfico real en `(lat, lng)` al presionar "Ubicar en mapa" y disponibilidad del botón desde `IncidenteDetalleDrawer` | Funcional / GIS | Componente / Integración | Media | Detalle de misión con hito `LLEGADA_TERRENO` con coordenadas `(-39.81422, -73.24589)` abierto desde Kanban o Drawer. | Clic en botón `"Ubicar en mapa"` dentro de `MisionBitacoraSection` | El botón se renderiza tanto desde `KanbanBoard` como desde `IncidenteDetalleDrawer` y centra `MapaOperativoMando` en `(-39.81422, -73.24589)` con marcador visual. | Desde `IncidenteDetalleDrawer` no se pasa `onUbicarEnMapa` (botón ausente); desde `KanbanBoard` solo cambia la pestaña y muestra un Toast sin centrar el mapa Leaflet. | ABIERTO | 02/12/2026 20:55 | (Pendiente) | Pendiente (Rechazado en Code Review) |
-| **BUG-H42-WEB-06** | Consumo de estado reactivo `misionesConEstado`, etiqueta `"En Trabajos de Terreno"` y ausencia de warnings `act(...)` en `IncidenteMisionesSection.tsx` | Reactividad UI / Calidad | Componente / Unitario | Media | Drawer de incidente abierto o montaje de suite `IncidenteMisionesSection.test.tsx`. | Actualización de `misionesStore` a `EN_CURSO` y ejecución de Vitest en `IncidenteMisionesSection.test.tsx` | Las tarjetas de misión reflejan `estadosTiempoReal` con etiqueta `"En Trabajos de Terreno"` y la suite ejecuta con `0` warnings en `stderr`. | `misionesActivas` y `renderTarjetaMision` ignoran `misionesConEstado`, muestran `"En curso"` y la suite emite `19` advertencias `act(...)` en `stderr`. | ABIERTO | 02/12/2026 20:55 | (Pendiente) | Pendiente (Rechazado en Code Review) |
-| **BUG-H42-WEB-07** | Cobertura automatizada integral de HU-42 en `useIncidentesKanban.test.ts`, `IncidenteCard.test.tsx`, `misionHitos.test.ts` y `misionesStore.test.ts` | Calidad de Pruebas / Cobertura | Unitario | Media | Ejecución de suites unitarias en Vitest (`npm test -- --run -t "HU-42"`). | Pruebas para `LLEGADA_TERRENO` en Kanban, chips `badge-llegada-terreno` / `badge-sin-llegada-terreno`, `misionHitos` y `misionesStore` | Cobertura unitaria completa para todos los módulos introducidos o modificados por HU-42. | Solo existen `3` pruebas etiquetadas `HU-42` en el repositorio; `useIncidentesKanban.test.ts` e `IncidenteCard.test.tsx` no cubren `LLEGADA_TERRENO` y faltan suites para `misionHitos` y `misionesStore`. | ABIERTO | 02/12/2026 20:55 | (Pendiente) | Pendiente (Rechazado en Code Review) |
-| **TC-H42-WEB-01** | Suscripción de `useEncargadoKanbanSocket` a `mision:hito_registrado` y `mision:actualizada`, actualización de `misionesStore` y limpieza al desmontar | Tiempo Real / WebSocket | Hook / Unitario | Crítica | Montaje de `useEncargadoKanbanSocket` con cliente Socket.io activo. | Evento `mision:hito_registrado` (`hito: 'LLEGADA_TERRENO'`) y `mision:actualizada` (`estado: 'EN_PROCESO'`) | El hook registra listeners, actualiza `misionesStore`, actualiza `ultimoEvento` y ejecuta `socket.off` al desmontar. | Hook recibe ambos eventos, actualiza `ultimoEvento` a `'Llegada a Terreno: MIS-2026-0042'`, puebla `misionesStore` y limpia listeners al desmontar. | APROBADO | 02/12/2026 20:55 | - | feat(misiones): implementar reactividad en tiempo real de llegada a terreno (HU-42) |
-| **TC-H42-WEB-02** | Normalización defensiva de payload WebSocket `mision:hito_registrado` en variantes plana y anidada | Lógica de Dominio / Resiliencia | Utilidad / Unitario | Alta | Inspección y ejecución de `normalizarPayloadHitoMision` y `obtenerConfigHito`. | Payload plano (`hito: 'LLEGADA_TERRENO'`) y anidado (`hito: { hito: 'LLEGADA_TERRENO', creado_en, latitud, longitud }`) | Retorna `MisionHitoRegistradoPayload` tipado o `null` ante entrada inválida; `obtenerConfigHito` resuelve `etiqueta: 'Llegada a Terreno'` y `esLlegadaTerreno: true`. | Ambas variantes se normalizan correctamente y payloads nulos o sin `misionId` son descartados de forma segura. | APROBADO | 02/12/2026 20:55 | - | feat(misiones): implementar reactividad en tiempo real de llegada a terreno (HU-42) |
-| **TC-H42-WEB-03** | Inserción reactiva del hito `LLEGADA_TERRENO` en la bitácora vertical de `MisionDetalleModal` sin recargar la página | Reactividad UI / Timeline | Componente | Crítica | `MisionDetalleModal` abierto sobre misión `DESPACHADA` escuchando sala `mision:{id}`. | Evento `registrarHitoMisionTiempoReal` / `mision:hito_registrado` con `hito: 'LLEGADA_TERRENO'` | La sección `MisionBitacoraSection` inserta inmediatamente el bloque `"Llegada a Terreno"` destacando la tarjeta con borde mint. | La bitácora inserta el hito de arribo al instante sin recargar la página (`MisionDetalleModal.test.tsx`). | APROBADO | 02/12/2026 20:55 | - | feat(misiones): implementar reactividad en tiempo real de llegada a terreno (HU-42) |
-| **TC-H42-WEB-04** | Despliegue de coordenadas GPS `(latitud, longitud)` y nombre del responsable recibido por WebSocket en la bitácora | Funcional / UI | Componente | Alta | Hito `LLEGADA_TERRENO` recibido vía socket con `latitud: -39.81422`, `longitud: -73.24589` y `registradoPor.nombre: 'Carlos Muñoz'`. | Payload `mision:hito_registrado` con coordenadas numéricas y objeto `registradoPor` | La bitácora renderiza `"-39.81422, -73.24589"` en formato monoespaciado y `"Reportado por: Carlos Muñoz"`. | Coordenadas y responsable provenientes del evento WebSocket se despliegan correctamente en `MisionBitacoraSection`. | APROBADO | 02/12/2026 20:55 | - | feat(misiones): implementar reactividad en tiempo real de llegada a terreno (HU-42) |
-| **TC-H42-WEB-05** | Formateo de fecha y hora de llegada a terreno en zona horaria Chile Continental (`America/Santiago`) | Regla de Formato / Localización | Utilidad / Componente | Alta | Timestamp ISO 8601 UTC emitido por el servidor. | `timestamp: '2026-11-17T22:00:00.000Z'` procesado por `formatearFechaHoraChile` | Conversión exacta a horario de Chile Continental (`17-11-2026` y `19:00:00` en formato `es-CL` 24h). | `Intl.DateTimeFormat('es-CL', { timeZone: 'America/Santiago' })` formatea fecha y hora locales sin desfase horario. | APROBADO | 02/12/2026 20:55 | - | feat(misiones): implementar reactividad en tiempo real de llegada a terreno (HU-42) |
-| **TC-H42-WEB-06** | Transición reactiva del badge de estado en `MisionDetalleHeader` a `"En Trabajos de Terreno"` | Funcional / UI | Componente | Crítica | Misión abierta en `MisionDetalleModal` en estado `DESPACHADA` recibe `EN_CURSO` / `EN_PROCESO` / `EN_TERRENO`. | Estado `nuevoEstadoMision: 'EN_CURSO'` en `misionesStore` | `normalizarEstadoMision` y `obtenerBadgeEstadoMision` actualizan el chip de cabecera a `"En Trabajos de Terreno"` con variante `warning`. | El badge cambia reactivamente de `"Despachada"` a `"En Trabajos de Terreno"` sin recargar el modal. | APROBADO | 02/12/2026 20:55 | - | feat(misiones): implementar reactividad en tiempo real de llegada a terreno (HU-42) |
-| **TC-H42-WEB-07** | Actualización en tiempo real de fila en `MisionesTabla` (`MisionesModal`) de `"Despachada"` a `"En Trabajos de Terreno"` | Reactividad UI / Listado | Componente | Alta | `MisionesModal` abierto mostrando misión `MIS-2026-0042` en estado `DESPACHADA`. | Invocación de `actualizarEstadoMisionTiempoReal({ misionId: 'mis-tabla-h42', estado: 'EN_CURSO' })` | La fila correspondiente en `MisionesTabla` muta su badge a `"En Trabajos de Terreno"` en vivo. | Verificado en `MisionesModal.test.tsx`: el badge transiciona de `"Despachada"` a `"En Trabajos de Terreno"`. | APROBADO | 02/12/2026 20:55 | - | feat(misiones): implementar reactividad en tiempo real de llegada a terreno (HU-42) |
-| **TC-H42-WEB-08** | Estandarización de iconografía Lucide (`MapPinCheck`, `Send`, `CheckCircle2`, `FileCheck`), geometría plana (`0px`) y ausencia de emojis | Guía de Estilo / UI | Componente | Media | Inspección visual y pruebas de `MisionBitacoraSection` y `MisionDetalleHeader`. | Renderizado de bitácora con hitos `DESPACHADA`, `MISION_ACEPTADA` y `LLEGADA_TERRENO` | Uso exclusivo de iconos `lucide-react`, bordes rectos (`--radius-none: 0px`) y cero caracteres emoji. | Los hitos renderizan íconos vectoriales estandarizados (`MapPinCheck`, `Send`, `CheckCircle2`) con esquinas rectas y sin emojis. | APROBADO | 02/12/2026 20:55 | - | feat(misiones): estandarizar bitácora cronológica e iconografía entre patrulla y cuadrilla |
-| **TC-H42-WEB-09** | Renderizado condicional de chip `"En terreno"` vs `"Sin llegada a terreno"` en `IncidenteCard` según `cuadrillaEnTerreno` | Funcional / UI | Componente | Alta | Tarjeta en columna `EN_ATENCION` con `cuadrillaEnTerreno: false` o `cuadrillaEnTerreno: true`. | Props `incidente={{ estado: 'EN_ATENCION', cuadrillaEnTerreno: true/false }}` | Muestra chip `warning` `"Sin llegada a terreno"` si es `false`, y chip `success` `"En terreno"` con ícono `MapPinCheck` si es `true`. | La lógica en `IncidenteCard.tsx` renderiza ambos chips con variantes `Chip` planas y `data-testid` semánticos. | APROBADO | 02/12/2026 20:55 | - | feat(mando): agregar chip de llegada a terreno de cuadrilla en IncidenteCard |
-| **TC-H42-WEB-10** | Deduplicación y ordenamiento cronológico ascendente en `combinarBitacoraConTiempoReal` | Concurrencia / Resiliencia | Utilidad | Media | Bitácora base y buffer en tiempo real contienen el hito `LLEGADA_TERRENO` (con igual o distinto `id`). | Arreglos `baseBitacora` y `hitosTiempoReal` en `combinarBitacoraConTiempoReal` | Evita duplicados de `LLEGADA_TERRENO` y ordena los hitos ascendentemente por `timestamp`. | La función deduplica por `id` o por código único `LLEGADA_TERRENO` y ordena cronológicamente por `timestamp`. | APROBADO | 02/12/2026 20:55 | - | feat(misiones): implementar reactividad en tiempo real de llegada a terreno (HU-42) |
-| **TC-H42-WEB-11** | Compilación estricta TypeScript (`tsc --noEmit`), build productivo Webpack (`next build`) y ausencia de `next/font/google` | Build / Tipado / CI | Estático / Build | Crítica | Dependencias instaladas y fuentes locales en `src/fonts/noto-sans/`. | `npx tsc --noEmit`, `npm run build` y `grep -rn "next/font/google" src` | Compilación de TypeScript y Next.js Webpack exitosa (`0` errores) utilizando `next/font/local` (`Noto Sans`). | `tsc --noEmit` termina con exit code `0`, `npm run build` compila `49/49` rutas y `next/font/google` no figura en `src/`. | APROBADO | 02/12/2026 20:55 | - | fix(build): auto-alojar Noto Sans con next/font/local para evitar fallo de Google Fonts en Docker |
-| **TC-H42-WEB-12** | Verificación de seguridad RBAC en `POST /api/misiones/{id}/llegada` vía proxy Next.js (`401` sin token y `403` sin permiso `misiones:terreno:ejecutar`) | Seguridad / RBAC | Integración API (cURL) | Crítica | Servicios `sgrai-web` (`:3000`) y `sgrai-api` (`:3001`) activos en entorno local. | `POST /api/misiones/{id}/llegada` sin cabecera `Authorization` y con Bearer JWT de `encargado@valdivia.cl` | `401 Unauthorized` sin JWT; `403 Forbidden` para Encargado por ausencia de permiso `misiones:terreno:ejecutar`. | Respuestas verificadas vía cURL: `401` (`"Se requiere cabecera de autenticación..."`) y `403` (`"No cuenta con el permiso requerido: misiones:terreno:ejecutar"`). | APROBADO | 02/12/2026 20:55 | - | feat(misiones): implementar reactividad en tiempo real de llegada a terreno (HU-42) |
-| **TC-H42-WEB-13** | Verificación de proyección de `cuadrillaEnTerreno` y `bitacoraTiempos` en `GET /api/incidentes` y `GET /api/misiones/{id}` vía proxy | Integración API | Integración API (cURL) | Alta | Token JWT válido de `encargado@valdivia.cl` emitido por `POST /api/seguridad/login`. | `GET /api/incidentes?estado=EN_ATENCION&limit=2` y `GET /api/misiones/{id}` con `Authorization: Bearer <token>` | `200 OK` incluyendo campo booleano `cuadrillaEnTerreno` en resumen de incidentes y arreglo `bitacoraTiempos` en detalle de misión. | Ambos endpoints responden `200 OK` vía proxy Next.js retornando `cuadrillaEnTerreno` y `bitacoraTiempos` completos. | APROBADO | 02/12/2026 20:55 | - | feat(mando): agregar chip de llegada a terreno de cuadrilla en IncidenteCard |
-| **TC-H42-WEB-14** | Entrega de manual de usuario institucional de seguimiento en `/docs/manuals/H42-seguimiento-llegada-terreno.md` | Documentación / Estándar | Repositorio | Alta | Revisión de `docs/manuals/H42-seguimiento-llegada-terreno.md` respecto a `GEMINI.md` §7. | Inspección de estructura, roles, flujo numerado, casos especiales y relación entre repositorios | Manual en ruta canónica con roles, objetivo, pasos de supervisión, sin emojis y referencia a `sgrai-api` y `sgrai-pwa`. | Archivo presente (`36` líneas) documentando flujo de toast, tabla, bitácora y relación con `sgrai-api` y `sgrai-pwa`. | APROBADO | 02/12/2026 20:55 | - | feat(misiones): implementar reactividad en tiempo real de llegada a terreno (HU-42) |
+| **BUG-H42-WEB-01** | Actualización reactiva de `cuadrillaEnTerreno` en tarjeta Kanban y supresión de toast falso de aceptación ante `LLEGADA_TERRENO` | Tiempo Real / Reactividad UI | Hook / Integración | Crítica | Tablero Kanban cargado sin haber abierto el Drawer de detalle del incidente; misión de cuadrilla en estado `DESPACHADA` o `EN_CURSO`. | Evento `mision:hito_registrado` (`hito: 'LLEGADA_TERRENO'`, sin `incidenteId`) seguido de `mision:actualizada` (`estado: 'EN_CURSO'`, `cuadrillaId`, `hito.hito: 'LLEGADA_TERRENO'`) | La tarjeta actualiza el chip a `"En terreno"` (`cuadrillaEnTerreno: true`) resolviendo `incidenteId` si no está cacheado y se muestra únicamente el toast `"Llegada a Terreno"`. | En Re-Test: `handleMisionHitoRegistrado` resuelve `incidenteId` vía `obtenerDetalleMision`, marca `cuadrillaEnTerreno: true` y `handleMisionActualizada` suprime el toast falso de aceptación (`useIncidentesKanban.test.ts` passing). | APROBADO | 02/12/2026 20:55 | 05/12/2026 20:44 | fix(misiones): resolver observaciones QA de HU-42 (BUG-H42-WEB-01 a 07) |
+| **BUG-H42-WEB-02** | Sincronización de contrato OpenAPI (`src/types/api-generated.d.ts`) respecto a `sgrai-api` `0.13.0` y eliminación de extensiones manuales | Contrato / Tipos | Estático / Integración | Alta | Backend `sgrai-api` en ejecución exponiendo `GET /openapi.json` (`v0.13.0`). | Endpoints `/api/misiones/{id}/llegada`, `/api/incidentes` (`cuadrillaEnTerreno`) y `/api/misiones/{id}` (`registradoPor`) | `api-generated.d.ts` refleja el spec vigente sin extensiones manuales `& { ... }` en `incidentesService.ts` ni pérdida de campos de `develop`. | En Re-Test: El merge recuperó campos de `develop` y `registradoPor`, pero `api-generated.d.ts` no fue regenerado (siguen ausentes `/api/misiones/{id}/llegada`, `ReportarLlegadaResponse` y `cuadrillaEnTerreno`) y `incidentesService.ts` mantiene `& { ... }`. | ABIERTO | 02/12/2026 20:55 | (Pendiente) | Pendiente (Rechazado en Code Review) |
+| **BUG-H42-WEB-03** | Preservación del responsable real (`registradoPor.nombre`) tras recarga desde API y precedencia de estados terminales sobre `misionesStore.ts` | Integridad de Datos / Estado | Componente / Store | Alta | Misión con hito `LLEGADA_TERRENO` registrado por Administrador o misión finalizada (`COMPLETADA` / `RECHAZADA`) tras haber estado `EN_CURSO` en caché. | Respuesta `GET /api/misiones/{id}` con `registradoPor: { id, nombre, email }` y `estado: 'COMPLETADA'` | `MisionBitacoraSection` muestra `hito.registradoPor.nombre`, `MisionDetalleModal` actualiza `fechaInicio`, y estados terminales de API prevalecen sobre caché `EN_CURSO`. | En Re-Test: `MisionBitacoraSection` evalúa `hito.registradoPor?.nombre`; `misionesStore` implementa `resolverEstadoMisionConCache` y `misionFechaInicioCache`; `MisionesTabla` e `useEncargadoKanbanSocket` protegen estados terminales (`misionesStore.test.ts` 3/3 passing). | APROBADO | 02/12/2026 20:55 | 05/12/2026 20:44 | fix(misiones): resolver observaciones QA de HU-42 (BUG-H42-WEB-01 a 07) |
+| **BUG-H42-WEB-04** | Cumplimiento de análisis estático ESLint institucional (`npm run lint`) sin errores ni advertencias | Calidad de Código / CI | Estático | Alta | Repositorio `sgrai-web` en rama `feature/H42-reporte-llegada-cuadrilla`. | Ejecución de `npm run lint` | Código de salida `0` con `0` errores y `0` advertencias bloqueantes en CI. | En Re-Test: `npm run lint` finaliza con código de salida `0`, `0` errores y `0` advertencias en todo el repositorio. | APROBADO | 02/12/2026 20:55 | 05/12/2026 20:44 | fix(misiones): resolver observaciones QA de HU-42 (BUG-H42-WEB-01 a 07) |
+| **BUG-H42-WEB-05** | Centrado cartográfico real en `(lat, lng)` al presionar "Ubicar en mapa" y disponibilidad del botón desde `IncidenteDetalleDrawer` | Funcional / GIS | Componente / Integración | Media | Detalle de misión con hito `LLEGADA_TERRENO` con coordenadas `(-39.81422, -73.24589)` abierto desde Kanban o Drawer. | Clic en botón `"Ubicar en mapa"` dentro de `MisionBitacoraSection` | El botón se renderiza tanto desde `KanbanBoard` como desde `IncidenteDetalleDrawer` y centra `MapaOperativoMando` en `(-39.81422, -73.24589)` con marcador visual. | En Re-Test: `IncidenteDetalleDrawer` propaga `onUbicarEnMapa`; `KanbanBoard` alimenta `puntoEnfocadoMapa` y `MapaOperativoMandoInner` ejecuta `map.setView` (zoom 16), marcador SVG en `focusLayer` y popup. | APROBADO | 02/12/2026 20:55 | 05/12/2026 20:44 | fix(misiones): resolver observaciones QA de HU-42 (BUG-H42-WEB-01 a 07) |
+| **BUG-H42-WEB-06** | Consumo de estado reactivo `misionesConEstado`, etiqueta `"En Trabajos de Terreno"` y ausencia de warnings `act(...)` en `IncidenteMisionesSection.tsx` | Reactividad UI / Calidad | Componente / Unitario | Media | Drawer de incidente abierto o montaje de suite `IncidenteMisionesSection.test.tsx`. | Actualización de `misionesStore` a `EN_CURSO` y ejecución de Vitest en `IncidenteMisionesSection.test.tsx` | Las tarjetas de misión reflejan `estadosTiempoReal` con etiqueta `"En Trabajos de Terreno"` y la suite ejecuta con `0` warnings en `stderr`. | En Re-Test: `IncidenteMisionesSection` consume `misionesConEstado` con `obtenerBadgeEstadoMision(mision.estadoActual).label`, inicializa estado directo en `useState` y la suite ejecuta `19/19` con `0` warnings en `stderr`. | APROBADO | 02/12/2026 20:55 | 05/12/2026 20:44 | fix(misiones): resolver observaciones QA de HU-42 (BUG-H42-WEB-01 a 07) |
+| **BUG-H42-WEB-07** | Cobertura automatizada integral de HU-42 en `useIncidentesKanban.test.ts`, `IncidenteCard.test.tsx`, `misionHitos.test.ts` y `misionesStore.test.ts` | Calidad de Pruebas / Cobertura | Unitario | Media | Ejecución de suites unitarias en Vitest (`npm test -- --run -t "HU-42"`). | Pruebas para `LLEGADA_TERRENO` en Kanban, chips `badge-llegada-terreno` / `badge-sin-llegada-terreno`, `misionHitos` y `misionesStore` | Cobertura unitaria completa para todos los módulos introducidos o modificados por HU-42. | En Re-Test: Se crearon `misionHitos.test.ts` (5) y `misionesStore.test.ts` (3), y se agregaron pruebas HU-42 en `IncidenteCard.test.tsx` (2) y `useIncidentesKanban.test.ts` (1); el filtro `-t "HU-42"` pasa `14/14` en `7` archivos. | APROBADO | 02/12/2026 20:55 | 05/12/2026 20:44 | fix(misiones): resolver observaciones QA de HU-42 (BUG-H42-WEB-01 a 07) |
+| **BUG-H42-WEB-08** | Fallo de 6 pruebas en `MisionDetalleModal.test.tsx` (incluyendo HU-42) por `vi.restoreAllMocks()` en `beforeEach` tras merge con `develop` | Calidad de Pruebas / Regresión CI | Componente / Regresión | Crítica | Ejecución completa de `npm test -- --run` o `npx vitest run src/components/mando/mision/__tests__/MisionDetalleModal.test.tsx`. | `vi.restoreAllMocks()` en línea 33 interactuando con `vi.spyOn(socketClient, 'getSocket')` en línea 1647 (`BUG-INT-34`) | `33/33` pruebas en `MisionDetalleModal.test.tsx` y `1310/1310` en suite global aprobadas sin excepciones. | Falla en `beforeEach` (línea 37) para `6` pruebas (`BUG-INT-35`, `BUG-H68-WEB-01`, `BUG-H68-WEB-03`, `HU-42`, `HU-40`, `DESPACHADA patrulla`) con `TypeError: vi.mocked(...).mockReturnValue is not a function`. | ABIERTO | 05/12/2026 20:44 | (Pendiente) | Pendiente (Rechazado en Code Review) |
+| **TC-H42-WEB-01** | Suscripción de `useEncargadoKanbanSocket` a `mision:hito_registrado` y `mision:actualizada`, actualización de `misionesStore` y limpieza al desmontar | Tiempo Real / WebSocket | Hook / Unitario | Crítica | Montaje de `useEncargadoKanbanSocket` con cliente Socket.io activo. | Evento `mision:hito_registrado` (`hito: 'LLEGADA_TERRENO'`) y `mision:actualizada` (`estado: 'EN_PROCESO'`) | El hook registra listeners, actualiza `misionesStore`, actualiza `ultimoEvento` y ejecuta `socket.off` al desmontar. | En Re-Test: `useEncargadoKanbanSocket.test.ts` (`24/24` passing) mantiene listeners, actualiza `ultimoEvento`, sincroniza `misionesStore` y limpia suscripciones al desmontar. | APROBADO | 02/12/2026 20:55 | 05/12/2026 20:44 | feat(misiones): implementar reactividad en tiempo real de llegada a terreno (HU-42) |
+| **TC-H42-WEB-02** | Normalización defensiva de payload WebSocket `mision:hito_registrado` en variantes plana y anidada | Lógica de Dominio / Resiliencia | Utilidad / Unitario | Alta | Inspección y ejecución de `normalizarPayloadHitoMision` y `obtenerConfigHito`. | Payload plano (`hito: 'LLEGADA_TERRENO'`) y anidado (`hito: { hito: 'LLEGADA_TERRENO', creado_en, latitud, longitud }`) | Retorna `MisionHitoRegistradoPayload` tipado o `null` ante entrada inválida; `obtenerConfigHito` resuelve `etiqueta: 'Llegada a Terreno'` y `esLlegadaTerreno: true`. | En Re-Test: Verificado mediante `misionHitos.test.ts` (`5/5` passing) cubriendo normalización plana, anidada y rechazo de entradas nulas. | APROBADO | 02/12/2026 20:55 | 05/12/2026 20:44 | feat(misiones): implementar reactividad en tiempo real de llegada a terreno (HU-42) |
+| **TC-H42-WEB-03** | Inserción reactiva del hito `LLEGADA_TERRENO` en la bitácora vertical de `MisionDetalleModal` sin recargar la página | Reactividad UI / Timeline | Componente | Crítica | `MisionDetalleModal` abierto sobre misión `DESPACHADA` escuchando sala `mision:{id}`. | Evento `registrarHitoMisionTiempoReal` / `mision:hito_registrado` con `hito: 'LLEGADA_TERRENO'` | La sección `MisionBitacoraSection` inserta inmediatamente el bloque `"Llegada a Terreno"` destacando la tarjeta con borde mint. | En Re-Test: Pasa en ejecución aislada (`-t "HU-42"`), pero **falla** al ejecutar la suite completa de `MisionDetalleModal.test.tsx` y `npm test -- --run` por regresión en `beforeEach` (`BUG-H42-WEB-08`). | FALLIDO | 02/12/2026 20:55 | 05/12/2026 20:44 | Pendiente (Rechazado en Code Review) |
+| **TC-H42-WEB-04** | Despliegue de coordenadas GPS `(latitud, longitud)` y nombre del responsable recibido por WebSocket en la bitácora | Funcional / UI | Componente | Alta | Hito `LLEGADA_TERRENO` recibido vía socket con `latitud: -39.81422`, `longitud: -73.24589` y `registradoPor.nombre: 'Carlos Muñoz'`. | Payload `mision:hito_registrado` con coordenadas numéricas y objeto `registradoPor` | La bitácora renderiza `"-39.81422, -73.24589"` en formato monoespaciado y `"Reportado por: Carlos Muñoz"`. | En Re-Test: `MisionBitacoraSection` conserva el renderizado y `misionesStore.test.ts` pasa (`3/3`), pero la verificación integrada en `MisionDetalleModal.test.tsx` **falla** en corrida completa debido a `BUG-H42-WEB-08`. | FALLIDO | 02/12/2026 20:55 | 05/12/2026 20:44 | Pendiente (Rechazado en Code Review) |
+| **TC-H42-WEB-05** | Formateo de fecha y hora de llegada a terreno en zona horaria Chile Continental (`America/Santiago`) | Regla de Formato / Localización | Utilidad / Componente | Alta | Timestamp ISO 8601 UTC emitido por el servidor. | `timestamp: '2026-11-17T22:00:00.000Z'` procesado por `formatearFechaHoraChile` | Conversión exacta a horario de Chile Continental (`17-11-2026` y `19:00:00` en formato `es-CL` 24h). | En Re-Test: Certificado en `misionHitos.test.ts` (`formatea fechas ISO en zona horaria Chile Continental`): `2026-11-17T22:00:00.000Z` -> `17-11-2026` / `19:00:00`. | APROBADO | 02/12/2026 20:55 | 05/12/2026 20:44 | feat(misiones): implementar reactividad en tiempo real de llegada a terreno (HU-42) |
+| **TC-H42-WEB-06** | Transición del estado normalizado y badge institucional a `"En Trabajos de Terreno"` | Funcional / UI | Utilidad / Componente | Crítica | Misión en estado `DESPACHADA` recibe `EN_CURSO`, `EN_PROCESO` o `EN_TERRENO`. | `normalizarEstadoMision` y `obtenerBadgeEstadoMision` en `MisionDetalleHeader`, `MisionesTabla` e `IncidenteMisionesSection` | El estado normalizado mapea el chip a `"En Trabajos de Terreno"` con variante semántica `warning` sin recargar la página. | En Re-Test: Verificado al 100% en `misionHitos.test.ts`, `MisionesModal.test.tsx` (`5/5`) e `IncidenteMisionesSection.test.tsx` (`19/19`). | APROBADO | 02/12/2026 20:55 | 05/12/2026 20:44 | feat(misiones): implementar reactividad en tiempo real de llegada a terreno (HU-42) |
+| **TC-H42-WEB-07** | Actualización en tiempo real de fila en `MisionesTabla` (`MisionesModal`) de `"Despachada"` a `"En Trabajos de Terreno"` | Reactividad UI / Listado | Componente | Alta | `MisionesModal` abierto mostrando misión `MIS-2026-0042` en estado `DESPACHADA`. | Invocación de `actualizarEstadoMisionTiempoReal({ misionId: 'mis-tabla-h42', estado: 'EN_CURSO' })` | La fila correspondiente en `MisionesTabla` muta su badge a `"En Trabajos de Terreno"` en vivo. | En Re-Test: Verificado en `MisionesModal.test.tsx` (`5/5` passing sin warnings): el badge transiciona de `"Despachada"` a `"En Trabajos de Terreno"`. | APROBADO | 02/12/2026 20:55 | 05/12/2026 20:44 | feat(misiones): implementar reactividad en tiempo real de llegada a terreno (HU-42) |
+| **TC-H42-WEB-08** | Estandarización de iconografía Lucide (`MapPinCheck`, `Send`, `CheckCircle2`, `FileCheck`), geometría plana (`0px`) y ausencia de emojis | Guía de Estilo / UI | Componente | Media | Inspección visual y pruebas de `MisionBitacoraSection` y `MisionDetalleHeader`. | Renderizado de bitácora con hitos `DESPACHADA`, `MISION_ACEPTADA` y `LLEGADA_TERRENO` | Uso exclusivo de iconos `lucide-react`, bordes rectos (`--radius-none: 0px`) y cero caracteres emoji. | En Re-Test: `MisionBitacoraSection` y `IncidenteCard` mantienen íconos vectoriales estandarizados (`MapPinCheck`, `Hourglass`, `Send`, `CheckCircle2`) y geometría plana `0px`. | APROBADO | 02/12/2026 20:55 | 05/12/2026 20:44 | feat(misiones): estandarizar bitácora cronológica e iconografía entre patrulla y cuadrilla |
+| **TC-H42-WEB-09** | Renderizado condicional de chip `"En terreno"` vs `"Sin llegada a terreno"` en `IncidenteCard` según `cuadrillaEnTerreno` | Funcional / UI | Componente | Alta | Tarjeta en columna `EN_ATENCION` con `cuadrillaEnTerreno: false` o `cuadrillaEnTerreno: true`. | Props `incidente={{ estado: 'EN_ATENCION', cuadrillaEnTerreno: true/false }}` | Muestra chip `warning` `"Sin llegada a terreno"` si es `false`, y chip `success` `"En terreno"` con ícono `MapPinCheck` si es `true`. | En Re-Test: Verificado mediante `IncidenteCard.test.tsx` (`21/21` passing, incluyendo las 2 pruebas dedicadas `HU-42` para ambos chips). | APROBADO | 02/12/2026 20:55 | 05/12/2026 20:44 | feat(mando): agregar chip de llegada a terreno de cuadrilla en IncidenteCard |
+| **TC-H42-WEB-10** | Deduplicación y ordenamiento cronológico ascendente en `combinarBitacoraConTiempoReal` | Concurrencia / Resiliencia | Utilidad | Media | Bitácora base y buffer en tiempo real contienen el hito `LLEGADA_TERRENO` (con igual o distinto `id`). | Arreglos `baseBitacora` y `hitosTiempoReal` en `combinarBitacoraConTiempoReal` | Evita duplicados de `LLEGADA_TERRENO` y ordena los hitos ascendentemente por `timestamp`. | En Re-Test: Verificado mediante `misionHitos.test.ts` (`combinarBitacoraConTiempoReal` deduplica `LLEGADA_TERRENO` conservando el registro REST). | APROBADO | 02/12/2026 20:55 | 05/12/2026 20:44 | feat(misiones): implementar reactividad en tiempo real de llegada a terreno (HU-42) |
+| **TC-H42-WEB-11** | Compilación estricta TypeScript (`tsc --noEmit`), build productivo Webpack (`next build`) y ausencia de `next/font/google` | Build / Tipado / CI | Estático / Build | Crítica | Dependencias instaladas y fuentes locales en `src/fonts/noto-sans/`. | `npx tsc --noEmit`, `npm run build` y `grep -rn "next/font/google" src` | Compilación de TypeScript y Next.js Webpack exitosa (`0` errores) utilizando `next/font/local` (`Noto Sans`). | En Re-Test: `tsc --noEmit` termina con exit `0`, `npm run build` compila `56` rutas (51 estáticas prerenderizadas) y `grep -rn "next/font/google" src` retorna `OK: sin Google Fonts`. | APROBADO | 02/12/2026 20:55 | 05/12/2026 20:44 | fix(build): auto-alojar Noto Sans con next/font/local para evitar fallo de Google Fonts en Docker |
+| **TC-H42-WEB-12** | Verificación de seguridad RBAC en `POST /api/misiones/{id}/llegada` (`401` sin token y `403` sin permiso `misiones:terreno:ejecutar`) | Seguridad / RBAC | Integración API (cURL) | Crítica | Servicio `sgrai-api` (`:3001`) activo en entorno local. | `POST /api/misiones/{id}/llegada` sin cabecera `Authorization` y con Bearer JWT de `encargado@valdivia.cl` | `401 Unauthorized` sin JWT; `403 Forbidden` para Encargado por ausencia de permiso `misiones:terreno:ejecutar`. | En Re-Test (`http://localhost:3001`): `401` (`"Se requiere cabecera de autenticación..."`) y `403` (`"No cuenta con el permiso requerido: misiones:terreno:ejecutar"`). | APROBADO | 02/12/2026 20:55 | 05/12/2026 20:44 | feat(misiones): implementar reactividad en tiempo real de llegada a terreno (HU-42) |
+| **TC-H42-WEB-13** | Verificación de proyección de `cuadrillaEnTerreno` y `bitacoraTiempos` en `GET /api/incidentes` y `GET /api/misiones/{id}` | Integración API | Integración API (cURL) | Alta | Token JWT válido de `encargado@valdivia.cl` emitido por `POST /api/seguridad/login`. | `GET /api/incidentes?estado=EN_ATENCION&limit=2` y `GET /api/misiones/{id}` con `Authorization: Bearer <token>` | `200 OK` incluyendo campo booleano `cuadrillaEnTerreno` en resumen de incidentes y arreglo `bitacoraTiempos` en detalle de misión. | En Re-Test (`http://localhost:3001`): Ambos endpoints responden `200 OK` retornando `cuadrillaEnTerreno: false` y `bitacoraTiempos` completos con objeto `registradoPor`. | APROBADO | 02/12/2026 20:55 | 05/12/2026 20:44 | feat(mando): agregar chip de llegada a terreno de cuadrilla en IncidenteCard |
+| **TC-H42-WEB-14** | Entrega de manual de usuario institucional de seguimiento en `/docs/manuals/H42-seguimiento-llegada-terreno.md` | Documentación / Estándar | Repositorio | Alta | Revisión de `docs/manuals/H42-seguimiento-llegada-terreno.md` respecto a `GEMINI.md` §7. | Inspección de estructura, roles, flujo numerado, casos especiales y relación entre repositorios | Manual en ruta canónica con roles, objetivo, pasos de supervisión, sin emojis y referencia a `sgrai-api` y `sgrai-pwa`. | Archivo presente (`36` líneas) documentando flujo de toast, tabla, bitácora y relación con `sgrai-api` y `sgrai-pwa`. | APROBADO | 02/12/2026 20:55 | 05/12/2026 20:44 | feat(misiones): implementar reactividad en tiempo real de llegada a terreno (HU-42) |
 
 ---
 
@@ -168,147 +185,142 @@ Durante la ejecución inicial (`02/12/2026 20:55`), se evaluaron **21 ítems** (
 
 ````tsv
 ID Caso	Título del Caso de Prueba	Tipo de Prueba	Nivel	Prioridad	Precondición	Datos de Prueba (Payload / Headers / Query)	Resultado Esperado	Resultado Obtenido	Estado	Fecha / Hora Ejecución	Fecha / Hora Re-Test	Solución / Commit
-BUG-H42-WEB-01	Actualización reactiva de cuadrillaEnTerreno en tarjeta Kanban y supresión de toast falso de aceptación ante LLEGADA_TERRENO	Tiempo Real / Reactividad UI	Hook / Integración	Crítica	Tablero Kanban cargado sin haber abierto el Drawer de detalle del incidente; misión de cuadrilla en estado DESPACHADA o EN_CURSO.	Evento mision:hito_registrado (hito: 'LLEGADA_TERRENO', sin incidenteId) seguido de mision:actualizada (estado: 'EN_CURSO', cuadrillaId, hito.hito: 'LLEGADA_TERRENO')	La tarjeta actualiza el chip a "En terreno" (cuadrillaEnTerreno: true) resolviendo incidenteId si no está cacheado y se muestra únicamente el toast "Llegada a Terreno".	La tarjeta permanece en "Sin llegada a terreno" si no se abrió el Drawer previamente, y handleMisionActualizada dispara un toast falso "Asignación Aceptada por Cuadrilla".	ABIERTO	02/12/2026 20:55	(Pendiente)	Pendiente (Rechazado en Code Review)
-BUG-H42-WEB-02	Sincronización de contrato OpenAPI (src/types/api-generated.d.ts) respecto a sgrai-api 0.12.0 y eliminación de extensiones manuales	Contrato / Tipos	Estático / Integración	Alta	Backend sgrai-api en ejecución exponiendo GET /openapi.json (v0.12.0).	Endpoints /api/misiones/{id}/llegada, /api/incidentes (cuadrillaEnTerreno) y /api/misiones/{id} (registradoPor)	api-generated.d.ts refleja el spec vigente sin extensiones manuales & { ... } en incidentesService.ts ni pérdida de campos de develop.	api-generated.d.ts omite /api/misiones/{id}/llegada, cuadrillaEnTerreno, registradoPor y campos de develop; incidentesService.ts usa extensiones manuales prohibidas por GEMINI.md §4.	ABIERTO	02/12/2026 20:55	(Pendiente)	Pendiente (Rechazado en Code Review)
-BUG-H42-WEB-03	Preservación del responsable real (registradoPor.nombre) tras recarga desde API y precedencia de estados terminales sobre misionesStore.ts	Integridad de Datos / Estado	Componente / Store	Alta	Misión con hito LLEGADA_TERRENO registrado por Administrador o misión finalizada (COMPLETADA / RECHAZADA) tras haber estado EN_CURSO en caché.	Respuesta GET /api/misiones/{id} con registradoPor: { id, nombre, email } y estado: 'COMPLETADA'	MisionBitacoraSection muestra hito.registradoPor.nombre, MisionDetalleModal actualiza fechaInicio, y estados terminales de API prevalecen sobre caché EN_CURSO.	MisionBitacoraSection ignora hito.registradoPor?.nombre y muestra al delegado de fallback; MisionDetalleModal y MisionesTabla sobrescriben COMPLETADA con EN_CURSO cacheado.	ABIERTO	02/12/2026 20:55	(Pendiente)	Pendiente (Rechazado en Code Review)
-BUG-H42-WEB-04	Cumplimiento de análisis estático ESLint institucional (npm run lint) sin errores ni advertencias	Calidad de Código / CI	Estático	Alta	Repositorio sgrai-web en rama feature/H42-reporte-llegada-cuadrilla.	Ejecución de npm run lint	Código de salida 0 con 0 errores y 0 advertencias bloqueantes en CI.	Falla con código de salida 1 (9 errores y 12 warnings en KanbanBoard.tsx, MisionReportesSection.tsx, ToastItem.tsx, useIncidentesKanban.test.ts e IncidenteMisionesSection.tsx).	ABIERTO	02/12/2026 20:55	(Pendiente)	Pendiente (Rechazado en Code Review)
-BUG-H42-WEB-05	Centrado cartográfico real en (lat, lng) al presionar "Ubicar en mapa" y disponibilidad del botón desde IncidenteDetalleDrawer	Funcional / GIS	Componente / Integración	Media	Detalle de misión con hito LLEGADA_TERRENO con coordenadas (-39.81422, -73.24589) abierto desde Kanban o Drawer.	Clic en botón "Ubicar en mapa" dentro de MisionBitacoraSection	El botón se renderiza tanto desde KanbanBoard como desde IncidenteDetalleDrawer y centra MapaOperativoMando en (-39.81422, -73.24589) con marcador visual.	Desde IncidenteDetalleDrawer no se pasa onUbicarEnMapa (botón ausente); desde KanbanBoard solo cambia la pestaña y muestra un Toast sin centrar el mapa Leaflet.	ABIERTO	02/12/2026 20:55	(Pendiente)	Pendiente (Rechazado en Code Review)
-BUG-H42-WEB-06	Consumo de estado reactivo misionesConEstado, etiqueta "En Trabajos de Terreno" y ausencia de warnings act(...) en IncidenteMisionesSection.tsx	Reactividad UI / Calidad	Componente / Unitario	Media	Drawer de incidente abierto o montaje de suite IncidenteMisionesSection.test.tsx.	Actualización de misionesStore a EN_CURSO y ejecución de Vitest en IncidenteMisionesSection.test.tsx	Las tarjetas de misión reflejan estadosTiempoReal con etiqueta "En Trabajos de Terreno" y la suite ejecuta con 0 warnings en stderr.	misionesActivas y renderTarjetaMision ignoran misionesConEstado, muestran "En curso" y la suite emite 19 advertencias act(...) en stderr.	ABIERTO	02/12/2026 20:55	(Pendiente)	Pendiente (Rechazado en Code Review)
-BUG-H42-WEB-07	Cobertura automatizada integral de HU-42 en useIncidentesKanban.test.ts, IncidenteCard.test.tsx, misionHitos.test.ts y misionesStore.test.ts	Calidad de Pruebas / Cobertura	Unitario	Media	Ejecución de suites unitarias en Vitest (npm test -- --run -t "HU-42").	Pruebas para LLEGADA_TERRENO en Kanban, chips badge-llegada-terreno / badge-sin-llegada-terreno, misionHitos y misionesStore	Cobertura unitaria completa para todos los módulos introducidos o modificados por HU-42.	Solo existen 3 pruebas etiquetadas HU-42 en el repositorio; useIncidentesKanban.test.ts e IncidenteCard.test.tsx no cubren LLEGADA_TERRENO y faltan suites para misionHitos y misionesStore.	ABIERTO	02/12/2026 20:55	(Pendiente)	Pendiente (Rechazado en Code Review)
-TC-H42-WEB-01	Suscripción de useEncargadoKanbanSocket a mision:hito_registrado y mision:actualizada, actualización de misionesStore y limpieza al desmontar	Tiempo Real / WebSocket	Hook / Unitario	Crítica	Montaje de useEncargadoKanbanSocket con cliente Socket.io activo.	Evento mision:hito_registrado (hito: 'LLEGADA_TERRENO') y mision:actualizada (estado: 'EN_PROCESO')	El hook registra listeners, actualiza misionesStore, actualiza ultimoEvento y ejecuta socket.off al desmontar.	Hook recibe ambos eventos, actualiza ultimoEvento a 'Llegada a Terreno: MIS-2026-0042', puebla misionesStore y limpia listeners al desmontar.	APROBADO	02/12/2026 20:55	-	feat(misiones): implementar reactividad en tiempo real de llegada a terreno (HU-42)
-TC-H42-WEB-02	Normalización defensiva de payload WebSocket mision:hito_registrado en variantes plana y anidada	Lógica de Dominio / Resiliencia	Utilidad / Unitario	Alta	Inspección y ejecución de normalizarPayloadHitoMision y obtenerConfigHito.	Payload plano (hito: 'LLEGADA_TERRENO') y anidado (hito: { hito: 'LLEGADA_TERRENO', creado_en, latitud, longitud })	Retorna MisionHitoRegistradoPayload tipado o null ante entrada inválida; obtenerConfigHito resuelve etiqueta: 'Llegada a Terreno' y esLlegadaTerreno: true.	Ambas variantes se normalizan correctamente y payloads nulos o sin misionId son descartados de forma segura.	APROBADO	02/12/2026 20:55	-	feat(misiones): implementar reactividad en tiempo real de llegada a terreno (HU-42)
-TC-H42-WEB-03	Inserción reactiva del hito LLEGADA_TERRENO en la bitácora vertical de MisionDetalleModal sin recargar la página	Reactividad UI / Timeline	Componente	Crítica	MisionDetalleModal abierto sobre misión DESPACHADA escuchando sala mision:{id}.	Evento registrarHitoMisionTiempoReal / mision:hito_registrado con hito: 'LLEGADA_TERRENO'	La sección MisionBitacoraSection inserta inmediatamente el bloque "Llegada a Terreno" destacando la tarjeta con borde mint.	La bitácora inserta el hito de arribo al instante sin recargar la página (MisionDetalleModal.test.tsx).	APROBADO	02/12/2026 20:55	-	feat(misiones): implementar reactividad en tiempo real de llegada a terreno (HU-42)
-TC-H42-WEB-04	Despliegue de coordenadas GPS (latitud, longitud) y nombre del responsable recibido por WebSocket en la bitácora	Funcional / UI	Componente	Alta	Hito LLEGADA_TERRENO recibido vía socket con latitud: -39.81422, longitud: -73.24589 y registradoPor.nombre: 'Carlos Muñoz'.	Payload mision:hito_registrado con coordenadas numéricas y objeto registradoPor	La bitácora renderiza "-39.81422, -73.24589" en formato monoespaciado y "Reportado por: Carlos Muñoz".	Coordenadas y responsable provenientes del evento WebSocket se despliegan correctamente en MisionBitacoraSection.	APROBADO	02/12/2026 20:55	-	feat(misiones): implementar reactividad en tiempo real de llegada a terreno (HU-42)
-TC-H42-WEB-05	Formateo de fecha y hora de llegada a terreno en zona horaria Chile Continental (America/Santiago)	Regla de Formato / Localización	Utilidad / Componente	Alta	Timestamp ISO 8601 UTC emitido por el servidor.	timestamp: '2026-11-17T22:00:00.000Z' procesado por formatearFechaHoraChile	Conversión exacta a horario de Chile Continental (17-11-2026 y 19:00:00 en formato es-CL 24h).	Intl.DateTimeFormat('es-CL', { timeZone: 'America/Santiago' }) formatea fecha y hora locales sin desfase horario.	APROBADO	02/12/2026 20:55	-	feat(misiones): implementar reactividad en tiempo real de llegada a terreno (HU-42)
-TC-H42-WEB-06	Transición reactiva del badge de estado en MisionDetalleHeader a "En Trabajos de Terreno"	Funcional / UI	Componente	Crítica	Misión abierta en MisionDetalleModal en estado DESPACHADA recibe EN_CURSO / EN_PROCESO / EN_TERRENO.	Estado nuevoEstadoMision: 'EN_CURSO' en misionesStore	normalizarEstadoMision y obtenerBadgeEstadoMision actualizan el chip de cabecera a "En Trabajos de Terreno" con variante warning.	El badge cambia reactivamente de "Despachada" a "En Trabajos de Terreno" sin recargar el modal.	APROBADO	02/12/2026 20:55	-	feat(misiones): implementar reactividad en tiempo real de llegada a terreno (HU-42)
-TC-H42-WEB-07	Actualización en tiempo real de fila en MisionesTabla (MisionesModal) de "Despachada" a "En Trabajos de Terreno"	Reactividad UI / Listado	Componente	Alta	MisionesModal abierto mostrando misión MIS-2026-0042 en estado DESPACHADA.	Invocación de actualizarEstadoMisionTiempoReal({ misionId: 'mis-tabla-h42', estado: 'EN_CURSO' })	La fila correspondiente en MisionesTabla muta su badge a "En Trabajos de Terreno" en vivo.	Verificado en MisionesModal.test.tsx: el badge transiciona de "Despachada" a "En Trabajos de Terreno".	APROBADO	02/12/2026 20:55	-	feat(misiones): implementar reactividad en tiempo real de llegada a terreno (HU-42)
-TC-H42-WEB-08	Estandarización de iconografía Lucide (MapPinCheck, Send, CheckCircle2, FileCheck), geometría plana (0px) y ausencia de emojis	Guía de Estilo / UI	Componente	Media	Inspección visual y pruebas de MisionBitacoraSection y MisionDetalleHeader.	Renderizado de bitácora con hitos DESPACHADA, MISION_ACEPTADA y LLEGADA_TERRENO	Uso exclusivo de iconos lucide-react, bordes rectos (--radius-none: 0px) y cero caracteres emoji.	Los hitos renderizan íconos vectoriales estandarizados (MapPinCheck, Send, CheckCircle2) con esquinas rectas y sin emojis.	APROBADO	02/12/2026 20:55	-	feat(misiones): estandarizar bitácora cronológica e iconografía entre patrulla y cuadrilla
-TC-H42-WEB-09	Renderizado condicional de chip "En terreno" vs "Sin llegada a terreno" en IncidenteCard según cuadrillaEnTerreno	Funcional / UI	Componente	Alta	Tarjeta en columna EN_ATENCION con cuadrillaEnTerreno: false o cuadrillaEnTerreno: true.	Props incidente={{ estado: 'EN_ATENCION', cuadrillaEnTerreno: true/false }}	Muestra chip warning "Sin llegada a terreno" si es false, y chip success "En terreno" con ícono MapPinCheck si es true.	La lógica en IncidenteCard.tsx renderiza ambos chips con variantes Chip planas y data-testid semánticos.	APROBADO	02/12/2026 20:55	-	feat(mando): agregar chip de llegada a terreno de cuadrilla en IncidenteCard
-TC-H42-WEB-10	Deduplicación y ordenamiento cronológico ascendente en combinarBitacoraConTiempoReal	Concurrencia / Resiliencia	Utilidad	Media	Bitácora base y buffer en tiempo real contienen el hito LLEGADA_TERRENO (con igual o distinto id).	Arreglos baseBitacora y hitosTiempoReal en combinarBitacoraConTiempoReal	Evita duplicados de LLEGADA_TERRENO y ordena los hitos ascendentemente por timestamp.	La función deduplica por id o por código único LLEGADA_TERRENO y ordena cronológicamente por timestamp.	APROBADO	02/12/2026 20:55	-	feat(misiones): implementar reactividad en tiempo real de llegada a terreno (HU-42)
-TC-H42-WEB-11	Compilación estricta TypeScript (tsc --noEmit), build productivo Webpack (next build) y ausencia de next/font/google	Build / Tipado / CI	Estático / Build	Crítica	Dependencias instaladas y fuentes locales en src/fonts/noto-sans/.	npx tsc --noEmit, npm run build y grep -rn "next/font/google" src	Compilación de TypeScript y Next.js Webpack exitosa (0 errores) utilizando next/font/local (Noto Sans).	tsc --noEmit termina con exit code 0, npm run build compila 49/49 rutas y next/font/google no figura en src/.	APROBADO	02/12/2026 20:55	-	fix(build): auto-alojar Noto Sans con next/font/local para evitar fallo de Google Fonts en Docker
-TC-H42-WEB-12	Verificación de seguridad RBAC en POST /api/misiones/{id}/llegada vía proxy Next.js (401 sin token y 403 sin permiso misiones:terreno:ejecutar)	Seguridad / RBAC	Integración API (cURL)	Crítica	Servicios sgrai-web (:3000) y sgrai-api (:3001) activos en entorno local.	POST /api/misiones/{id}/llegada sin cabecera Authorization y con Bearer JWT de encargado@valdivia.cl	401 Unauthorized sin JWT; 403 Forbidden para Encargado por ausencia de permiso misiones:terreno:ejecutar.	Respuestas verificadas vía cURL: 401 ("Se requiere cabecera de autenticación...") y 403 ("No cuenta con el permiso requerido: misiones:terreno:ejecutar").	APROBADO	02/12/2026 20:55	-	feat(misiones): implementar reactividad en tiempo real de llegada a terreno (HU-42)
-TC-H42-WEB-13	Verificación de proyección de cuadrillaEnTerreno y bitacoraTiempos en GET /api/incidentes y GET /api/misiones/{id} vía proxy	Integración API	Integración API (cURL)	Alta	Token JWT válido de encargado@valdivia.cl emitido por POST /api/seguridad/login.	GET /api/incidentes?estado=EN_ATENCION&limit=2 y GET /api/misiones/{id} con Authorization: Bearer <token>	200 OK incluyendo campo booleano cuadrillaEnTerreno en resumen de incidentes y arreglo bitacoraTiempos en detalle de misión.	Ambos endpoints responden 200 OK vía proxy Next.js retornando cuadrillaEnTerreno y bitacoraTiempos completos.	APROBADO	02/12/2026 20:55	-	feat(mando): agregar chip de llegada a terreno de cuadrilla en IncidenteCard
-TC-H42-WEB-14	Entrega de manual de usuario institucional de seguimiento en /docs/manuals/H42-seguimiento-llegada-terreno.md	Documentación / Estándar	Repositorio	Alta	Revisión de docs/manuals/H42-seguimiento-llegada-terreno.md respecto a GEMINI.md §7.	Inspección de estructura, roles, flujo numerado, casos especiales y relación entre repositorios	Manual en ruta canónica con roles, objetivo, pasos de supervisión, sin emojis y referencia a sgrai-api y sgrai-pwa.	Archivo presente (36 líneas) documentando flujo de toast, tabla, bitácora y relación con sgrai-api y sgrai-pwa.	APROBADO	02/12/2026 20:55	-	feat(misiones): implementar reactividad en tiempo real de llegada a terreno (HU-42)
+BUG-H42-WEB-01	Actualización reactiva de cuadrillaEnTerreno en tarjeta Kanban y supresión de toast falso de aceptación ante LLEGADA_TERRENO	Tiempo Real / Reactividad UI	Hook / Integración	Crítica	Tablero Kanban cargado sin haber abierto el Drawer de detalle del incidente; misión de cuadrilla en estado DESPACHADA o EN_CURSO.	Evento mision:hito_registrado (hito: 'LLEGADA_TERRENO', sin incidenteId) seguido de mision:actualizada (estado: 'EN_CURSO', cuadrillaId, hito.hito: 'LLEGADA_TERRENO')	La tarjeta actualiza el chip a "En terreno" (cuadrillaEnTerreno: true) resolviendo incidenteId si no está cacheado y se muestra únicamente el toast "Llegada a Terreno".	En Re-Test: handleMisionHitoRegistrado resuelve incidenteId vía obtenerDetalleMision, marca cuadrillaEnTerreno: true y handleMisionActualizada suprime el toast falso de aceptación (useIncidentesKanban.test.ts passing).	APROBADO	02/12/2026 20:55	05/12/2026 20:44	fix(misiones): resolver observaciones QA de HU-42 (BUG-H42-WEB-01 a 07)
+BUG-H42-WEB-02	Sincronización de contrato OpenAPI (src/types/api-generated.d.ts) respecto a sgrai-api 0.13.0 y eliminación de extensiones manuales	Contrato / Tipos	Estático / Integración	Alta	Backend sgrai-api en ejecución exponiendo GET /openapi.json (v0.13.0).	Endpoints /api/misiones/{id}/llegada, /api/incidentes (cuadrillaEnTerreno) y /api/misiones/{id} (registradoPor)	api-generated.d.ts refleja el spec vigente sin extensiones manuales & { ... } en incidentesService.ts ni pérdida de campos de develop.	En Re-Test: El merge recuperó campos de develop y registradoPor, pero api-generated.d.ts no fue regenerado (siguen ausentes /api/misiones/{id}/llegada, ReportarLlegadaResponse y cuadrillaEnTerreno) y incidentesService.ts mantiene & { ... }.	ABIERTO	02/12/2026 20:55	(Pendiente)	Pendiente (Rechazado en Code Review)
+BUG-H42-WEB-03	Preservación del responsable real (registradoPor.nombre) tras recarga desde API y precedencia de estados terminales sobre misionesStore.ts	Integridad de Datos / Estado	Componente / Store	Alta	Misión con hito LLEGADA_TERRENO registrado por Administrador o misión finalizada (COMPLETADA / RECHAZADA) tras haber estado EN_CURSO en caché.	Respuesta GET /api/misiones/{id} con registradoPor: { id, nombre, email } y estado: 'COMPLETADA'	MisionBitacoraSection muestra hito.registradoPor.nombre, MisionDetalleModal actualiza fechaInicio, y estados terminales de API prevalecen sobre caché EN_CURSO.	En Re-Test: MisionBitacoraSection evalúa hito.registradoPor?.nombre; misionesStore implementa resolverEstadoMisionConCache y misionFechaInicioCache; MisionesTabla e useEncargadoKanbanSocket protegen estados terminales (misionesStore.test.ts 3/3 passing).	APROBADO	02/12/2026 20:55	05/12/2026 20:44	fix(misiones): resolver observaciones QA de HU-42 (BUG-H42-WEB-01 a 07)
+BUG-H42-WEB-04	Cumplimiento de análisis estático ESLint institucional (npm run lint) sin errores ni advertencias	Calidad de Código / CI	Estático	Alta	Repositorio sgrai-web en rama feature/H42-reporte-llegada-cuadrilla.	Ejecución de npm run lint	Código de salida 0 con 0 errores y 0 advertencias bloqueantes en CI.	En Re-Test: npm run lint finaliza con código de salida 0, 0 errores y 0 advertencias en todo el repositorio.	APROBADO	02/12/2026 20:55	05/12/2026 20:44	fix(misiones): resolver observaciones QA de HU-42 (BUG-H42-WEB-01 a 07)
+BUG-H42-WEB-05	Centrado cartográfico real en (lat, lng) al presionar "Ubicar en mapa" y disponibilidad del botón desde IncidenteDetalleDrawer	Funcional / GIS	Componente / Integración	Media	Detalle de misión con hito LLEGADA_TERRENO con coordenadas (-39.81422, -73.24589) abierto desde Kanban o Drawer.	Clic en botón "Ubicar en mapa" dentro de MisionBitacoraSection	El botón se renderiza tanto desde KanbanBoard como desde IncidenteDetalleDrawer y centra MapaOperativoMando en (-39.81422, -73.24589) con marcador visual.	En Re-Test: IncidenteDetalleDrawer propaga onUbicarEnMapa; KanbanBoard alimenta puntoEnfocadoMapa y MapaOperativoMandoInner ejecuta map.setView (zoom 16), marcador SVG en focusLayer y popup.	APROBADO	02/12/2026 20:55	05/12/2026 20:44	fix(misiones): resolver observaciones QA de HU-42 (BUG-H42-WEB-01 a 07)
+BUG-H42-WEB-06	Consumo de estado reactivo misionesConEstado, etiqueta "En Trabajos de Terreno" y ausencia de warnings act(...) en IncidenteMisionesSection.tsx	Reactividad UI / Calidad	Componente / Unitario	Media	Drawer de incidente abierto o montaje de suite IncidenteMisionesSection.test.tsx.	Actualización de misionesStore a EN_CURSO y ejecución de Vitest en IncidenteMisionesSection.test.tsx	Las tarjetas de misión reflejan estadosTiempoReal con etiqueta "En Trabajos de Terreno" y la suite ejecuta con 0 warnings en stderr.	En Re-Test: IncidenteMisionesSection consume misionesConEstado con obtenerBadgeEstadoMision(mision.estadoActual).label, inicializa estado directo en useState y la suite ejecuta 19/19 con 0 warnings en stderr.	APROBADO	02/12/2026 20:55	05/12/2026 20:44	fix(misiones): resolver observaciones QA de HU-42 (BUG-H42-WEB-01 a 07)
+BUG-H42-WEB-07	Cobertura automatizada integral de HU-42 en useIncidentesKanban.test.ts, IncidenteCard.test.tsx, misionHitos.test.ts y misionesStore.test.ts	Calidad de Pruebas / Cobertura	Unitario	Media	Ejecución de suites unitarias en Vitest (npm test -- --run -t "HU-42").	Pruebas para LLEGADA_TERRENO en Kanban, chips badge-llegada-terreno / badge-sin-llegada-terreno, misionHitos y misionesStore	Cobertura unitaria completa para todos los módulos introducidos o modificados por HU-42.	En Re-Test: Se crearon misionHitos.test.ts (5) y misionesStore.test.ts (3), y se agregaron pruebas HU-42 en IncidenteCard.test.tsx (2) y useIncidentesKanban.test.ts (1); el filtro -t "HU-42" pasa 14/14 en 7 archivos.	APROBADO	02/12/2026 20:55	05/12/2026 20:44	fix(misiones): resolver observaciones QA de HU-42 (BUG-H42-WEB-01 a 07)
+BUG-H42-WEB-08	Fallo de 6 pruebas en MisionDetalleModal.test.tsx (incluyendo HU-42) por vi.restoreAllMocks() en beforeEach tras merge con develop	Calidad de Pruebas / Regresión CI	Componente / Regresión	Crítica	Ejecución completa de npm test -- --run o npx vitest run src/components/mando/mision/__tests__/MisionDetalleModal.test.tsx.	vi.restoreAllMocks() en línea 33 interactuando con vi.spyOn(socketClient, 'getSocket') en línea 1647 (BUG-INT-34)	33/33 pruebas en MisionDetalleModal.test.tsx y 1310/1310 en suite global aprobadas sin excepciones.	Falla en beforeEach (línea 37) para 6 pruebas (BUG-INT-35, BUG-H68-WEB-01, BUG-H68-WEB-03, HU-42, HU-40, DESPACHADA patrulla) con TypeError: vi.mocked(...).mockReturnValue is not a function.	ABIERTO	05/12/2026 20:44	(Pendiente)	Pendiente (Rechazado en Code Review)
+TC-H42-WEB-01	Suscripción de useEncargadoKanbanSocket a mision:hito_registrado y mision:actualizada, actualización de misionesStore y limpieza al desmontar	Tiempo Real / WebSocket	Hook / Unitario	Crítica	Montaje de useEncargadoKanbanSocket con cliente Socket.io activo.	Evento mision:hito_registrado (hito: 'LLEGADA_TERRENO') y mision:actualizada (estado: 'EN_PROCESO')	El hook registra listeners, actualiza misionesStore, actualiza ultimoEvento y ejecuta socket.off al desmontar.	En Re-Test: useEncargadoKanbanSocket.test.ts (24/24 passing) mantiene listeners, actualiza ultimoEvento, sincroniza misionesStore y limpia suscripciones al desmontar.	APROBADO	02/12/2026 20:55	05/12/2026 20:44	feat(misiones): implementar reactividad en tiempo real de llegada a terreno (HU-42)
+TC-H42-WEB-02	Normalización defensiva de payload WebSocket mision:hito_registrado en variantes plana y anidada	Lógica de Dominio / Resiliencia	Utilidad / Unitario	Alta	Inspección y ejecución de normalizarPayloadHitoMision y obtenerConfigHito.	Payload plano (hito: 'LLEGADA_TERRENO') y anidado (hito: { hito: 'LLEGADA_TERRENO', creado_en, latitud, longitud })	Retorna MisionHitoRegistradoPayload tipado o null ante entrada inválida; obtenerConfigHito resuelve etiqueta: 'Llegada a Terreno' y esLlegadaTerreno: true.	En Re-Test: Verificado mediante misionHitos.test.ts (5/5 passing) cubriendo normalización plana, anidada y rechazo de entradas nulas.	APROBADO	02/12/2026 20:55	05/12/2026 20:44	feat(misiones): implementar reactividad en tiempo real de llegada a terreno (HU-42)
+TC-H42-WEB-03	Inserción reactiva del hito LLEGADA_TERRENO en la bitácora vertical de MisionDetalleModal sin recargar la página	Reactividad UI / Timeline	Componente	Crítica	MisionDetalleModal abierto sobre misión DESPACHADA escuchando sala mision:{id}.	Evento registrarHitoMisionTiempoReal / mision:hito_registrado con hito: 'LLEGADA_TERRENO'	La sección MisionBitacoraSection inserta inmediatamente el bloque "Llegada a Terreno" destacando la tarjeta con borde mint.	En Re-Test: Pasa en ejecución aislada (-t "HU-42"), pero falla al ejecutar la suite completa de MisionDetalleModal.test.tsx y npm test -- --run por regresión en beforeEach (BUG-H42-WEB-08).	FALLIDO	02/12/2026 20:55	05/12/2026 20:44	Pendiente (Rechazado en Code Review)
+TC-H42-WEB-04	Despliegue de coordenadas GPS (latitud, longitud) y nombre del responsable recibido por WebSocket en la bitácora	Funcional / UI	Componente	Alta	Hito LLEGADA_TERRENO recibido vía socket con latitud: -39.81422, longitud: -73.24589 y registradoPor.nombre: 'Carlos Muñoz'.	Payload mision:hito_registrado con coordenadas numéricas y objeto registradoPor	La bitácora renderiza "-39.81422, -73.24589" en formato monoespaciado y "Reportado por: Carlos Muñoz".	En Re-Test: MisionBitacoraSection conserva el renderizado y misionesStore.test.ts pasa (3/3), pero la verificación integrada en MisionDetalleModal.test.tsx falla en corrida completa debido a BUG-H42-WEB-08.	FALLIDO	02/12/2026 20:55	05/12/2026 20:44	Pendiente (Rechazado en Code Review)
+TC-H42-WEB-05	Formateo de fecha y hora de llegada a terreno en zona horaria Chile Continental (America/Santiago)	Regla de Formato / Localización	Utilidad / Componente	Alta	Timestamp ISO 8601 UTC emitido por el servidor.	timestamp: '2026-11-17T22:00:00.000Z' procesado por formatearFechaHoraChile	Conversión exacta a horario de Chile Continental (17-11-2026 y 19:00:00 en formato es-CL 24h).	En Re-Test: Certificado en misionHitos.test.ts (formatea fechas ISO en zona horaria Chile Continental): 2026-11-17T22:00:00.000Z -> 17-11-2026 / 19:00:00.	APROBADO	02/12/2026 20:55	05/12/2026 20:44	feat(misiones): implementar reactividad en tiempo real de llegada a terreno (HU-42)
+TC-H42-WEB-06	Transición del estado normalizado y badge institucional a "En Trabajos de Terreno"	Funcional / UI	Utilidad / Componente	Crítica	Misión en estado DESPACHADA recibe EN_CURSO, EN_PROCESO o EN_TERRENO.	normalizarEstadoMision y obtenerBadgeEstadoMision en MisionDetalleHeader, MisionesTabla e IncidenteMisionesSection	El estado normalizado mapea el chip a "En Trabajos de Terreno" con variante semántica warning sin recargar la página.	En Re-Test: Verificado al 100% en misionHitos.test.ts, MisionesModal.test.tsx (5/5) e IncidenteMisionesSection.test.tsx (19/19).	APROBADO	02/12/2026 20:55	05/12/2026 20:44	feat(misiones): implementar reactividad en tiempo real de llegada a terreno (HU-42)
+TC-H42-WEB-07	Actualización en tiempo real de fila en MisionesTabla (MisionesModal) de "Despachada" a "En Trabajos de Terreno"	Reactividad UI / Listado	Componente	Alta	MisionesModal abierto mostrando misión MIS-2026-0042 en estado DESPACHADA.	Invocación de actualizarEstadoMisionTiempoReal({ misionId: 'mis-tabla-h42', estado: 'EN_CURSO' })	La fila correspondiente en MisionesTabla muta su badge a "En Trabajos de Terreno" en vivo.	En Re-Test: Verificado en MisionesModal.test.tsx (5/5 passing sin warnings): el badge transiciona de "Despachada" a "En Trabajos de Terreno".	APROBADO	02/12/2026 20:55	05/12/2026 20:44	feat(misiones): implementar reactividad en tiempo real de llegada a terreno (HU-42)
+TC-H42-WEB-08	Estandarización de iconografía Lucide (MapPinCheck, Send, CheckCircle2, FileCheck), geometría plana (0px) y ausencia de emojis	Guía de Estilo / UI	Componente	Media	Inspección visual y pruebas de MisionBitacoraSection y MisionDetalleHeader.	Renderizado de bitácora con hitos DESPACHADA, MISION_ACEPTADA y LLEGADA_TERRENO	Uso exclusivo de iconos lucide-react, bordes rectos (--radius-none: 0px) y cero caracteres emoji.	En Re-Test: MisionBitacoraSection y IncidenteCard mantienen íconos vectoriales estandarizados (MapPinCheck, Hourglass, Send, CheckCircle2) y geometría plana 0px.	APROBADO	02/12/2026 20:55	05/12/2026 20:44	feat(misiones): estandarizar bitácora cronológica e iconografía entre patrulla y cuadrilla
+TC-H42-WEB-09	Renderizado condicional de chip "En terreno" vs "Sin llegada a terreno" en IncidenteCard según cuadrillaEnTerreno	Funcional / UI	Componente	Alta	Tarjeta en columna EN_ATENCION con cuadrillaEnTerreno: false o cuadrillaEnTerreno: true.	Props incidente={{ estado: 'EN_ATENCION', cuadrillaEnTerreno: true/false }}	Muestra chip warning "Sin llegada a terreno" si es false, y chip success "En terreno" con ícono MapPinCheck si es true.	En Re-Test: Verificado mediante IncidenteCard.test.tsx (21/21 passing, incluyendo las 2 pruebas dedicadas HU-42 para ambos chips).	APROBADO	02/12/2026 20:55	05/12/2026 20:44	feat(mando): agregar chip de llegada a terreno de cuadrilla en IncidenteCard
+TC-H42-WEB-10	Deduplicación y ordenamiento cronológico ascendente en combinarBitacoraConTiempoReal	Concurrencia / Resiliencia	Utilidad	Media	Bitácora base y buffer en tiempo real contienen el hito LLEGADA_TERRENO (con igual o distinto id).	Arreglos baseBitacora y hitosTiempoReal en combinarBitacoraConTiempoReal	Evita duplicados de LLEGADA_TERRENO y ordena los hitos ascendentemente por timestamp.	En Re-Test: Verificado mediante misionHitos.test.ts (combinarBitacoraConTiempoReal deduplica LLEGADA_TERRENO conservando el registro REST).	APROBADO	02/12/2026 20:55	05/12/2026 20:44	feat(misiones): implementar reactividad en tiempo real de llegada a terreno (HU-42)
+TC-H42-WEB-11	Compilación estricta TypeScript (tsc --noEmit), build productivo Webpack (next build) y ausencia de next/font/google	Build / Tipado / CI	Estático / Build	Crítica	Dependencias instaladas y fuentes locales en src/fonts/noto-sans/.	npx tsc --noEmit, npm run build y grep -rn "next/font/google" src	Compilación de TypeScript y Next.js Webpack exitosa (0 errores) utilizando next/font/local (Noto Sans).	En Re-Test: tsc --noEmit termina con exit 0, npm run build compila 56 rutas (51 estáticas prerenderizadas) y grep -rn "next/font/google" src retorna OK: sin Google Fonts.	APROBADO	02/12/2026 20:55	05/12/2026 20:44	fix(build): auto-alojar Noto Sans con next/font/local para evitar fallo de Google Fonts en Docker
+TC-H42-WEB-12	Verificación de seguridad RBAC en POST /api/misiones/{id}/llegada (401 sin token y 403 sin permiso misiones:terreno:ejecutar)	Seguridad / RBAC	Integración API (cURL)	Crítica	Servicio sgrai-api (:3001) activo en entorno local.	POST /api/misiones/{id}/llegada sin cabecera Authorization y con Bearer JWT de encargado@valdivia.cl	401 Unauthorized sin JWT; 403 Forbidden para Encargado por ausencia de permiso misiones:terreno:ejecutar.	En Re-Test (http://localhost:3001): 401 ("Se requiere cabecera de autenticación...") y 403 ("No cuenta con el permiso requerido: misiones:terreno:ejecutar").	APROBADO	02/12/2026 20:55	05/12/2026 20:44	feat(misiones): implementar reactividad en tiempo real de llegada a terreno (HU-42)
+TC-H42-WEB-13	Verificación de proyección de cuadrillaEnTerreno y bitacoraTiempos en GET /api/incidentes y GET /api/misiones/{id}	Integración API	Integración API (cURL)	Alta	Token JWT válido de encargado@valdivia.cl emitido por POST /api/seguridad/login.	GET /api/incidentes?estado=EN_ATENCION&limit=2 y GET /api/misiones/{id} con Authorization: Bearer <token>	200 OK incluyendo campo booleano cuadrillaEnTerreno en resumen de incidentes y arreglo bitacoraTiempos en detalle de misión.	En Re-Test (http://localhost:3001): Ambos endpoints responden 200 OK retornando cuadrillaEnTerreno: false y bitacoraTiempos completos con objeto registradoPor.	APROBADO	02/12/2026 20:55	05/12/2026 20:44	feat(mando): agregar chip de llegada a terreno de cuadrilla en IncidenteCard
+TC-H42-WEB-14	Entrega de manual de usuario institucional de seguimiento en /docs/manuals/H42-seguimiento-llegada-terreno.md	Documentación / Estándar	Repositorio	Alta	Revisión de docs/manuals/H42-seguimiento-llegada-terreno.md respecto a GEMINI.md §7.	Inspección de estructura, roles, flujo numerado, casos especiales y relación entre repositorios	Manual en ruta canónica con roles, objetivo, pasos de supervisión, sin emojis y referencia a sgrai-api y sgrai-pwa.	Archivo presente (36 líneas) documentando flujo de toast, tabla, bitácora y relación con sgrai-api y sgrai-pwa.	APROBADO	02/12/2026 20:55	05/12/2026 20:44	feat(misiones): implementar reactividad en tiempo real de llegada a terreno (HU-42)
 ````
 
 ---
 
-## 5. Guía de Ejecución Paso a Paso y Evidencias Técnicas Replicables
+## 5. Guía de Ejecución Paso a Paso y Evidencias Técnicas Replicables (Re-Test `05/12/2026 20:44`)
 
-### 5.1. Ejecución de Pruebas Automatizadas Focalizadas (Vitest)
+### 5.1. Ejecución de Pruebas Automatizadas (Vitest)
 
-#### Comando 1: Filtro específico de pruebas etiquetadas `HU-42` (`BUG-H42-WEB-07`)
+#### Comando 1: Filtro aislado de pruebas etiquetadas `HU-42` (`BUG-H42-WEB-07`)
 ```bash
 npm test -- --run -t "HU-42"
 ```
 
 **Resultado obtenido en consola:**
 ```text
- ✓ src/hooks/__tests__/useEncargadoKanbanSocket.test.ts > ... > HU-42: escucha mision:hito_registrado y mision:actualizada actualizando misionesStore
- ✓ src/components/mando/mision/__tests__/MisionDetalleModal.test.tsx > Componente MisionDetalleModal (HU-17) > HU-42: inserta reactivamente LLEGADA_TERRENO en la bitácora, muestra coordenadas, delegado y actualiza badge a En Trabajos de Terreno 198ms
- ✓ src/components/mando/misiones/__tests__/MisionesModal.test.tsx > MisionesModal y MisionesFiltros > HU-42: actualiza reactivamente el estado de la misión en MisionesTabla a En Trabajos de Terreno ante evento en vivo 18ms
+ ✓ src/lib/utils/__tests__/misionHitos.test.ts (5 tests) 34ms
+ ✓ src/lib/socket/__tests__/misionesStore.test.ts (3 tests) 60ms
+ ✓ src/hooks/__tests__/useEncargadoKanbanSocket.test.ts (24 tests | 23 skipped) 54ms
+ ✓ src/components/mando/__tests__/IncidenteCard.test.tsx (21 tests | 19 skipped) 105ms
+ ✓ src/components/mando/misiones/__tests__/MisionesModal.test.tsx (5 tests | 4 skipped) 165ms
+ ✓ src/hooks/__tests__/useIncidentesKanban.test.ts (27 tests | 26 skipped) 82ms
+ ✓ src/components/mando/mision/__tests__/MisionDetalleModal.test.tsx (33 tests | 32 skipped) 860ms
 
- Test Files  3 passed | 130 skipped (133)
-      Tests  3 passed | 980 skipped (983)
-   Duration  20.76s
+ Test Files  7 passed | 165 skipped (172)
+      Tests  14 passed | 1296 skipped (1310)
+   Duration  27.23s
 ```
 
-#### Comando 2: Ejecución de las 9 suites vinculadas a Centro de Mando, Misiones y Servicios (`BUG-H42-WEB-06`)
+#### Comando 2: Ejecución de las 8 suites operativas HU-42 sin `MisionDetalleModal` (`BUG-H42-WEB-06` y `BUG-H42-WEB-01`)
 ```bash
 npx vitest run \
-  src/hooks/__tests__/useEncargadoKanbanSocket.test.ts \
-  src/hooks/__tests__/useIncidentesKanban.test.ts \
-  src/components/mando/mision/__tests__/MisionDetalleModal.test.tsx \
-  src/components/mando/misiones/__tests__/MisionesModal.test.tsx \
-  src/components/mando/__tests__/IncidenteCard.test.tsx \
   src/components/mando/__tests__/IncidenteMisionesSection.test.tsx \
   src/components/mando/__tests__/IncidenteDetalleDrawer.test.tsx \
-  src/services/__tests__/misionesService.test.ts \
-  src/services/__tests__/incidentesService.test.ts
+  src/components/mando/__tests__/IncidenteCard.test.tsx \
+  src/hooks/__tests__/useIncidentesKanban.test.ts \
+  src/lib/socket/__tests__/misionesStore.test.ts \
+  src/lib/utils/__tests__/misionHitos.test.ts \
+  src/hooks/__tests__/useEncargadoKanbanSocket.test.ts \
+  src/components/mando/misiones/__tests__/MisionesModal.test.tsx
 ```
 
-**Resultado obtenido en consola:**
+**Resultado obtenido en consola (`0` warnings `act(...)` en `stderr`):**
 ```text
-stderr | src/components/mando/__tests__/IncidenteMisionesSection.test.tsx (19 advertencias act(...))
-An update to IncidenteMisionesSection inside a test was not wrapped in act(...).
+ ✓ src/lib/utils/__tests__/misionHitos.test.ts (5 tests) 99ms
+ ✓ src/lib/socket/__tests__/misionesStore.test.ts (3 tests) 172ms
+ ✓ src/hooks/__tests__/useEncargadoKanbanSocket.test.ts (24 tests) 179ms
+ ✓ src/components/mando/__tests__/IncidenteCard.test.tsx (21 tests) 656ms
+ ✓ src/components/mando/misiones/__tests__/MisionesModal.test.tsx (5 tests) 672ms
+ ✓ src/components/mando/__tests__/IncidenteMisionesSection.test.tsx (19 tests) 1033ms
+ ✓ src/hooks/__tests__/useIncidentesKanban.test.ts (27 tests) 1577ms
+ ✓ src/components/mando/__tests__/IncidenteDetalleDrawer.test.tsx (33 tests) 3606ms
 
- ✓ src/services/__tests__/incidentesService.test.ts (10 tests) 21ms
- ✓ src/services/__tests__/misionesService.test.ts (13 tests) 29ms
- ✓ src/hooks/__tests__/useEncargadoKanbanSocket.test.ts (18 tests) 143ms
- ✓ src/components/mando/__tests__/IncidenteCard.test.tsx (18 tests) 498ms
- ✓ src/components/mando/misiones/__tests__/MisionesModal.test.tsx (4 tests) 465ms
- ✓ src/hooks/__tests__/useIncidentesKanban.test.ts (14 tests) 807ms
- ✓ src/components/mando/__tests__/IncidenteMisionesSection.test.tsx (19 tests) 874ms
- ✓ src/components/mando/mision/__tests__/MisionDetalleModal.test.tsx (23 tests) 1537ms
- ✓ src/components/mando/__tests__/IncidenteDetalleDrawer.test.tsx (22 tests) 1654ms
-
- Test Files  9 passed (9)
-      Tests  141 passed (141)
-   Duration  4.92s
+ Test Files  8 passed (8)
+      Tests  137 passed (137)
+   Duration  9.28s
 ```
 
-#### Comando 3: Ejecución global del repositorio
+#### Comando 3: Ejecución focalizada de `MisionDetalleModal.test.tsx` (`BUG-H42-WEB-08`)
+```bash
+npx vitest run src/components/mando/mision/__tests__/MisionDetalleModal.test.tsx
+```
+
+**Resultado obtenido en consola (Fallido — Exit code `1`):**
+```text
+ × Componente MisionDetalleModal (HU-17) > BUG-INT-35: resuelve URLs relativas /uploads sin hardcodear localhost:3000 y bloquea esquemas inseguros
+   → vi.mocked(...).mockReturnValue is not a function
+ × Componente MisionDetalleModal (HU-17) > BUG-H68-WEB-01: un evento incidente:actualizado con EVALUACION_PRIORIDAD no debe cerrar una misión de verificación activa
+   → vi.mocked(...).mockReturnValue is not a function
+ × Componente MisionDetalleModal (HU-17) > BUG-H68-WEB-03 y BUG-H68-WEB-04: protege la recarga post-cierre al desmontar y usa roomManager sin expulsar salas compartidas
+   → vi.mocked(...).mockReturnValue is not a function
+ × Componente MisionDetalleModal (HU-17) > HU-42: inserta reactivamente LLEGADA_TERRENO en la bitácora, muestra coordenadas, delegado y actualiza badge a En Trabajos de Terreno
+   → vi.mocked(...).mockReturnValue is not a function
+ × Componente MisionDetalleModal (HU-17) > HU-40: inserta reactivamente MISION_ACEPTADA en la bitácora y actualiza el badge a En Trabajos de Terreno
+   → vi.mocked(...).mockReturnValue is not a function
+ × Componente MisionDetalleModal (HU-17) > estandariza despacho DESPACHADA de patrulla y usa líder de patrulla como fallback en bitácora
+   → vi.mocked(...).mockReturnValue is not a function
+
+TypeError: vi.mocked(...).mockReturnValue is not a function
+ ❯ src/components/mando/mision/__tests__/MisionDetalleModal.test.tsx:37:39
+
+ Test Files  1 failed (1)
+      Tests  6 failed | 27 passed (33)
+   Duration  6.66s
+```
+
+#### Comando 4: Ejecución global del repositorio
 ```bash
 npm test -- --run
 ```
 
-**Resultado obtenido en consola:**
+**Resultado obtenido en consola (Fallido — Exit code `1`):**
 ```text
- Test Files  133 passed (133)
-      Tests  983 passed (983)
-   Duration  25.00s
+ Test Files  1 failed | 171 passed (172)
+      Tests  6 failed | 1304 passed (1310)
+   Duration  47.92s
 ```
 
 ---
 
 ### 5.2. Verificación de Análisis Estático (ESLint), Tipado TypeScript y Build Productivo
 
-#### Comando 4: Análisis estático ESLint (`BUG-H42-WEB-04`)
+#### Comando 5: Análisis estático ESLint (`BUG-H42-WEB-04`)
 ```bash
 npm run lint
 ```
 
-**Resultado obtenido en consola (Fallido — Exit code `1`):**
+**Resultado obtenido en consola (`0` errores, `0` warnings):**
 ```text
-/home/ds2fery/Documentos/Proyecto/sgrai-uach/web/src/components/mando/KanbanBoard.tsx
-   48:10  warning  'Zap' is defined but never used  @typescript-eslint/no-unused-vars
-  225:26  error    `setIncidenteSeleccionadoId` is accessed before it is declared  react-hooks/immutability
-  237:5   warning  React Hook React.useCallback has a missing dependency: 'setIncidenteSeleccionadoId'  react-hooks/exhaustive-deps
-  279:5   warning  React Hook React.useCallback has a missing dependency: 'setIncidenteSeleccionadoId'  react-hooks/exhaustive-deps
-  367:5   warning  React Hook React.useCallback has a missing dependency: 'setIncidenteSeleccionadoId'  react-hooks/exhaustive-deps
-  521:5   error    `refrescarKpisRef` cannot be modified  react-hooks/immutability
-
-/home/ds2fery/Documentos/Proyecto/sgrai-uach/web/src/components/mando/__tests__/IncidenteDetalleDrawer.test.tsx
-    3:46  warning  'within' is defined but never used  @typescript-eslint/no-unused-vars
-
-/home/ds2fery/Documentos/Proyecto/sgrai-uach/web/src/components/mando/drawer/IncidenteMisionesSection.tsx
-   20:8   warning  'Heading' is defined but never used  @typescript-eslint/no-unused-vars
-   75:10  warning  'traducirEstadoMision' is defined but never used  @typescript-eslint/no-unused-vars
-  122:10  warning  'traducirTipoMision' is defined but never used  @typescript-eslint/no-unused-vars
-  134:10  warning  'traducirPrioridad' is defined but never used  @typescript-eslint/no-unused-vars
-  144:10  warning  'traducirEstadoEquipo' is defined but never used  @typescript-eslint/no-unused-vars
-  230:9   warning  'misionesVigentes' is assigned a value but never used  @typescript-eslint/no-unused-vars
-
-/home/ds2fery/Documentos/Proyecto/sgrai-uach/web/src/components/mando/drawer/IncidenteUltimoReporteSection.tsx
-   16:3   warning  'formatearEstado' is defined but never used  @typescript-eslint/no-unused-vars
-
-/home/ds2fery/Documentos/Proyecto/sgrai-uach/web/src/components/mando/mision/MisionReportesSection.tsx
-  403:74  error    Existing memoization could not be preserved  react-hooks/preserve-manual-memoization
-  408:27  error    Existing memoization could not be preserved  react-hooks/preserve-manual-memoization
-  433:26  error    Existing memoization could not be preserved  react-hooks/preserve-manual-memoization
-
-/home/ds2fery/Documentos/Proyecto/sgrai-uach/web/src/components/ui/ToastItem.tsx
-   48:39  error    Cannot call impure function during render (`Date.now`)  react-hooks/purity
-
-/home/ds2fery/Documentos/Proyecto/sgrai-uach/web/src/hooks/__tests__/useIncidentesKanban.test.ts
-   20:27  error    Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
-   21:32  error    Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
-   22:27  error    Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
-
-✖ 21 problems (9 errors, 12 warnings)
+npm notice run sgrai-web@0.9.0 lint
+npm notice run eslint
+-> Exit code: 0
 ```
 
-#### Comando 5: Verificación de tipos, build Webpack y ausencia de `next/font/google` (`TC-H42-WEB-11`)
+#### Comando 6: Verificación de tipos, build Webpack y ausencia de `next/font/google` (`TC-H42-WEB-11`)
 ```bash
 npx tsc --noEmit && npm run build && (grep -rn "next/font/google" src || echo "OK: sin Google Fonts")
 ```
@@ -317,15 +329,18 @@ npx tsc --noEmit && npm run build && (grep -rn "next/font/google" src || echo "O
 ```text
 npx tsc --noEmit -> Exit code: 0
 ▲ Next.js 16.3.4 (webpack)
-✓ Compiled successfully in 6.6s
-✓ Finished TypeScript in 6.7s
-✓ Generating static pages using 15 workers (49/49) in 794ms
+✓ Compiled successfully in 23.2s
+✓ Finished TypeScript in 27.7s
+✓ Generating static pages using 15 workers (51/51) in 3.3s
 OK: sin Google Fonts
 ```
+*(Total de rutas emitidas por Next.js build: `56` rutas).*
 
 ---
 
-### 5.3. Verificación cURL de Contratos HTTP, RBAC y OpenAPI (`TC-H42-WEB-12`, `TC-H42-WEB-13`, `BUG-H42-WEB-02`, `BUG-H42-WEB-03`)
+### 5.3. Verificación cURL de Contratos HTTP, RBAC y OpenAPI (`TC-H42-WEB-12`, `TC-H42-WEB-13`, `BUG-H42-WEB-02`)
+
+*(Nota de entorno en Re-Test: verificaciones ejecutadas directamente contra `sgrai-api` activo en `http://localhost:3001`; el servidor dev `:3000` de `sgrai-web` no estuvo levantado durante esta corrida).*
 
 #### Escenario A: Rechazo `401 Unauthorized` sin token Bearer en `POST /api/misiones/{id}/llegada`
 ```bash
@@ -344,12 +359,12 @@ content-type: application/json
 
 #### Escenario B: Autenticación como Encargado y verificación RBAC `403 Forbidden` en `POST /api/misiones/{id}/llegada`
 ```bash
-TOKEN_ENC=$(curl -s -X POST "http://localhost:3000/api/seguridad/login" \
+TOKEN_ENC=$(curl -s -X POST "http://localhost:3001/api/seguridad/login" \
   -H "Content-Type: application/json" \
   -d '{"identificador":"encargado@valdivia.cl","password":"Valdivia2026!"}' \
   | node -e "const d=JSON.parse(require('fs').readFileSync(0,'utf8')); console.log(d.data?.token || d.token || '');")
 
-curl -i -s -X POST "http://localhost:3000/api/misiones/f4140000-0000-4000-8000-000000000001/llegada" \
+curl -i -s -X POST "http://localhost:3001/api/misiones/f4140000-0000-4000-8000-000000000001/llegada" \
   -H "Authorization: Bearer $TOKEN_ENC" \
   -H "Content-Type: application/json" \
   -d '{"latitud": -39.81422, "longitud": -73.24591}'
@@ -363,12 +378,12 @@ content-type: application/json
 {"message":"No cuenta con el permiso requerido: misiones:terreno:ejecutar"}
 ```
 
-#### Escenario C: Verificación de `cuadrillaEnTerreno` en `GET /api/incidentes` y estructura de `registradoPor` en `GET /api/misiones/{id}` vía proxy
+#### Escenario C: Verificación de `cuadrillaEnTerreno` en `GET /api/incidentes` y `GET /api/misiones/{id}`
 ```bash
-curl -s "http://localhost:3000/api/incidentes?estado=EN_ATENCION&limit=2" \
+curl -s "http://localhost:3001/api/incidentes?estado=EN_ATENCION&limit=2" \
   -H "Authorization: Bearer $TOKEN_ENC"
 
-curl -s "http://localhost:3000/api/misiones/f4140000-0000-4000-8000-000000000001" \
+curl -s "http://localhost:3001/api/misiones/f4140000-0000-4000-8000-000000000001" \
   -H "Authorization: Bearer $TOKEN_ENC"
 ```
 
@@ -385,24 +400,11 @@ curl -s "http://localhost:3000/api/misiones/f4140000-0000-4000-8000-000000000001
 ```
 ```json
 {
+  "id": "f4140000-0000-4000-8000-000000000001",
+  "codigo": "MIS-H41-QA-001",
+  "tipoMision": "ATENCION_CUADRILLA",
   "estado": "DESPACHADA",
-  "fechaInicio": null,
-  "bitacoraTiempos": [
-    {
-      "id": "f4180000-0000-4000-8000-000000000002",
-      "hito": "CUADRILLA_DESPACHADA",
-      "fecha": "2026-11-26",
-      "hora": "19:31:19",
-      "timestamp": "2026-11-26T19:31:19.601Z",
-      "descripcion": "Cuadrilla H41 Beta despachada a terreno para atención táctica del incidente.",
-      "registradoPor": {
-        "id": "00000000-0000-4000-8000-000000000003",
-        "nombre": "Encargado de Operaciones",
-        "email": "encargado@valdivia.cl"
-      },
-      "metadatos": null
-    }
-  ]
+  "fechaInicio": null
 }
 ```
 
@@ -412,30 +414,35 @@ curl -s http://localhost:3001/openapi.json | node -e "
 const d = JSON.parse(require('fs').readFileSync(0,'utf8'));
 console.log('version:', d.info?.version);
 console.log('has /api/misiones/{id}/llegada:', Boolean(d.paths?.['/api/misiones/{id}/llegada']));
-console.log('incidenteResumenProps:', Object.keys(d.components?.schemas?.ListarIncidentesResponse?.properties?.data?.items?.properties || d.paths?.['/api/incidentes']?.get?.responses?.['200']?.content?.['application/json']?.schema?.properties?.data?.items?.properties || {}));
-console.log('misionDetalleBitacoraProps:', Object.keys(d.paths?.['/api/misiones/{id}']?.get?.responses?.['200']?.content?.['application/json']?.schema?.properties?.data?.properties?.bitacoraTiempos?.items?.properties || {}));
+console.log('has cuadrillaEnTerreno in ListarIncidentes:', Boolean(d.components?.schemas?.ListarIncidentesResponse?.properties?.data?.items?.properties?.cuadrillaEnTerreno));
+" && node -e "
+const s = require('fs').readFileSync('src/types/api-generated.d.ts', 'utf8');
+console.log('generated has /api/misiones/{id}/llegada:', s.includes('/api/misiones/{id}/llegada'));
+console.log('generated has cuadrillaEnTerreno:', s.includes('cuadrillaEnTerreno'));
+console.log('generated has ReportarLlegadaResponse:', s.includes('ReportarLlegadaResponse'));
 "
 ```
 
 **Resultado obtenido:**
 ```text
-version: 0.12.0
+version: 0.13.0
 has /api/misiones/{id}/llegada: true
-incidenteResumenProps: [ ..., 'tieneMisionDespachada', 'tieneMisionEnCurso', 'cuadrillaEnTerreno', ... ]
-misionDetalleBitacoraProps: [ 'id', 'hito', 'fecha', 'hora', 'timestamp', 'descripcion', 'registradoPor', 'metadatos' ]
+has cuadrillaEnTerreno in ListarIncidentes: true
+generated has /api/misiones/{id}/llegada: false
+generated has cuadrillaEnTerreno: false
+generated has ReportarLlegadaResponse: false
 ```
 
 ---
 
 ## 6. Matriz de Trazabilidad de Criterios de Aceptación (HU-42)
 
-| Criterio de Aceptación (CA) | Alcance en `sgrai-web` | Casos de Prueba Asociados | Estado Inicial | Observación Técnica de QA |
+| Criterio de Aceptación (CA) | Alcance en `sgrai-web` | Casos de Prueba Asociados | Estado Re-Test | Observación Técnica de QA |
 | :--- | :--- | :--- | :---: | :--- |
-| **CA-1:** En la pantalla de misión activa de la PWA, debe existir un botón destacado 'Llegada a Terreno'. | Contraparte web: reflejo visual en Centro de Mando al cambiar el estado tras la acción de terreno (`En Trabajos de Terreno` / `En terreno`). | `TC-H42-WEB-06`, `TC-H42-WEB-07`, `TC-H42-WEB-09`, `BUG-H42-WEB-06` | Observado | `MisionDetalleHeader` y `MisionesTabla` muestran `"En Trabajos de Terreno"`, pero `IncidenteMisionesSection` ignora `misionesConEstado` y muestra `"En curso"`. |
-| **CA-2:** Al presionar el botón, la aplicación debe solicitar las coordenadas GPS actuales mediante Geolocation API. | Contraparte web: recepción y visualización en bitácora de las coordenadas geográficas `(latitud, longitud)` y acceso a ubicación en mapa. | `TC-H42-WEB-04`, `BUG-H42-WEB-05` | Observado | La bitácora despliega `(lat, lng)` recibidas por socket, pero "Ubicar en mapa" no centra `MapaOperativoMando` ni se pasa desde `IncidenteDetalleDrawer`. |
-| **CA-3:** La PWA debe invocar `POST /api/misiones/{id}/llegada` enviando las coordenadas capturadas. | Contraparte web: sincronización de contrato OpenAPI en `src/types/api-generated.d.ts` y manejo de proyección en servicios. | `BUG-H42-WEB-02`, `TC-H42-WEB-13` | Observado | El endpoint existe en `sgrai-api` `0.12.0`, pero `src/types/api-generated.d.ts` no fue regenerado y `incidentesService.ts` usa extensiones manuales. |
-| **CA-4:** La API debe registrar un hito de tipo `LLEGADA_TERRENO` en `mision_hito` con fecha/hora actual, latitud, longitud y usuario en sesión. | Contraparte web: formateo en horario Chile Continental, deduplicación cronológica y despliegue de `registradoPor`. | `TC-H42-WEB-02`, `TC-H42-WEB-03`, `TC-H42-WEB-05`, `TC-H42-WEB-10`, `BUG-H42-WEB-03` | Observado | El socket inserta el hito con fecha `America/Santiago`, pero al recargar `GET /api/misiones/{id}` `MisionBitacoraSection` ignora `hito.registradoPor?.nombre`. |
-| **CA-5:** Debe actualizar `personal.ultima_ubicacion` y `ultima_actualizacion_ubicacion` de la cuadrilla en base de datos. | Contraparte web: reflejo operativo del arribo en tarjeta Kanban (`cuadrillaEnTerreno: true` -> `"En terreno"`). | `TC-H42-WEB-09`, `TC-H42-WEB-13`, `BUG-H42-WEB-01` | Observado | `GET /api/incidentes` retorna `cuadrillaEnTerreno`, pero `IncidenteCard` no se actualiza vía WebSocket sin apertura previa del Drawer. |
-| **CA-6:** El sistema debe emitir `mision:hito_registrado` impactando inmediatamente la línea de tiempo vertical del Encargado (H23). | Alcance directo principal en `sgrai-web` (`useEncargadoKanbanSocket`, `misionesStore`, `useIncidentesKanban`, `MisionDetalleModal`). | `TC-H42-WEB-01`, `TC-H42-WEB-03`, `TC-H42-WEB-07`, `BUG-H42-WEB-01`, `BUG-H42-WEB-03`, `BUG-H42-WEB-07` | Observado | La bitácora del modal reacciona en vivo, pero `mision:actualizada` tras llegada dispara falsamente el toast de aceptación y `misionesStore` retiene estados obsoletos ante cierres/rechazos. |
-| **CA-7:** El endpoint debe requerir el permiso RBAC `misiones:terreno:ejecutar`. | Validación de control de acceso perimetral e integración contra proxy `/api/*`. | `TC-H42-WEB-12`, `TC-H42-WEB-11`, `BUG-H42-WEB-04` | Cumple en API / Observado en CI | `POST /api/misiones/{id}/llegada` responde `401` sin JWT y `403` para Encargado (`TC-H42-WEB-12`), aunque `npm run lint` falla en `sgrai-web` (`BUG-H42-WEB-04`). |
-
+| **CA-1:** En la pantalla de misión activa de la PWA, debe existir un botón destacado 'Llegada a Terreno'. | Contraparte web: reflejo visual en Centro de Mando al cambiar el estado tras la acción de terreno (`En Trabajos de Terreno` / `En terreno`). | `TC-H42-WEB-06`, `TC-H42-WEB-07`, `TC-H42-WEB-09`, `BUG-H42-WEB-06` | Cumple | `MisionDetalleHeader`, `MisionesTabla` e `IncidenteMisionesSection` muestran `"En Trabajos de Terreno"` de forma uniforme. |
+| **CA-2:** Al presionar el botón, la aplicación debe solicitar las coordenadas GPS actuales mediante Geolocation API. | Contraparte web: recepción y visualización en bitácora de `(latitud, longitud)` y centrado cartográfico con `"Ubicar en mapa"`. | `TC-H42-WEB-04`, `BUG-H42-WEB-05`, `BUG-H42-WEB-08` | Parcial (Bloqueado en suite completa) | `"Ubicar en mapa"` centra Leaflet en `(lat, lng)` con pin y popup tanto desde Kanban como desde Drawer; la verificación integrada en `MisionDetalleModal.test.tsx` falla en corrida completa por `BUG-H42-WEB-08`. |
+| **CA-3:** La PWA debe invocar `POST /api/misiones/{id}/llegada` enviando las coordenadas capturadas. | Contraparte web: sincronización de contrato OpenAPI en `src/types/api-generated.d.ts` sin extensiones manuales. | `BUG-H42-WEB-02`, `TC-H42-WEB-13` | Observado (`BUG-H42-WEB-02`) | El endpoint y `cuadrillaEnTerreno` existen en `sgrai-api` `0.13.0`, pero `src/types/api-generated.d.ts` no ha sido regenerado y `incidentesService.ts` mantiene `& { ... }`. |
+| **CA-4:** La API debe registrar un hito de tipo `LLEGADA_TERRENO` en `mision_hito` con fecha/hora actual, latitud, longitud y usuario en sesión. | Contraparte web: formateo en horario Chile Continental, deduplicación cronológica y despliegue de `registradoPor`. | `TC-H42-WEB-02`, `TC-H42-WEB-04`, `TC-H42-WEB-05`, `TC-H42-WEB-10`, `BUG-H42-WEB-03`, `BUG-H42-WEB-08` | Parcial (Bloqueado en suite completa) | `BUG-H42-WEB-03` subsanado (`registradoPor?.nombre` y `misionHitos` verificados); el test completo en `MisionDetalleModal.test.tsx` falla por `BUG-H42-WEB-08`. |
+| **CA-5:** Debe actualizar `personal.ultima_ubicacion` y `ultima_actualizacion_ubicacion` de la cuadrilla en base de datos. | Contraparte web: reflejo operativo del arribo en tarjeta Kanban (`cuadrillaEnTerreno: true` -> `"En terreno"`). | `TC-H42-WEB-09`, `TC-H42-WEB-13`, `BUG-H42-WEB-01` | Cumple | `useIncidentesKanban.ts` resuelve `incidenteId` vía `obtenerDetalleMision` si no está cacheado y actualiza `"En terreno"` en tiempo real; `IncidenteCard.test.tsx` cubierto. |
+| **CA-6:** El sistema debe emitir `mision:hito_registrado` impactando inmediatamente la línea de tiempo vertical del Encargado (H23). | Alcance directo principal en `sgrai-web` (`useEncargadoKanbanSocket`, `misionesStore`, `useIncidentesKanban`, `MisionDetalleModal`). | `TC-H42-WEB-01`, `TC-H42-WEB-03`, `TC-H42-WEB-07`, `BUG-H42-WEB-01`, `BUG-H42-WEB-03`, `BUG-H42-WEB-07`, `BUG-H42-WEB-08` | Parcial (Bloqueado por `BUG-H42-WEB-08`) | Resuelto el toast falso y la sobrescritura de estados terminales, pero `MisionDetalleModal.test.tsx` falla `6/33` tests (incluyendo `HU-42`) en corrida global de CI. |
+| **CA-7:** El endpoint debe requerir el permiso RBAC `misiones:terreno:ejecutar`. | Validación de control de acceso perimetral, análisis estático ESLint y build de producción. | `TC-H42-WEB-11`, `TC-H42-WEB-12`, `BUG-H42-WEB-04` | Cumple | `POST /api/misiones/{id}/llegada` responde `401` sin JWT y `403` para Encargado; `npm run lint`, `tsc --noEmit` y `next build` aprueban con `0` errores. |
