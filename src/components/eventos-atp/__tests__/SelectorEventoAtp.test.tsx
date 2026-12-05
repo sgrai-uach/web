@@ -120,6 +120,8 @@ describe('SelectorEventoAtp (H60)', () => {
     const select = await screen.findByLabelText(/Evento ATP/i);
     await waitFor(() => expect(screen.getByText(/ATP-2026-0001/)).toBeInTheDocument());
 
+    expect((select as HTMLSelectElement).value).toBe(eventos[0].id);
+
     fireEvent.change(select, { target: { value: '' } });
 
     expect(onChange).toHaveBeenCalledWith(null);
@@ -193,5 +195,67 @@ describe('SelectorEventoAtp (H60)', () => {
     });
 
     await waitFor(() => expect(listar).toHaveBeenCalledTimes(3));
+  });
+
+  it('muestra como opción el evento actual aunque no esté en el catálogo', async () => {
+    vi.spyOn(eventosAtpService, 'listarEventosAtp').mockResolvedValueOnce({
+      exito: true,
+      eventos: [],
+      mensaje: 'ok',
+    });
+
+    const eventoActual = {
+      id: '50000000-0000-4000-8000-000000000099',
+      label: 'ATP-2026-0099 · Evento histórico',
+    };
+
+    render(
+      <SelectorEventoAtp
+        onChange={() => {}}
+        value={eventoActual.id}
+        eventoActual={eventoActual}
+        permitirVacio={false}
+      />
+    );
+
+    const select = (await screen.findByLabelText(
+      /Evento ATP/i
+    )) as HTMLSelectElement;
+
+    await waitFor(() =>
+      expect(screen.getByText(/ATP-2026-0099 · Evento histórico/)).toBeInTheDocument()
+    );
+    expect(select.value).toBe(eventoActual.id);
+  });
+
+  it('no duplica la opción actual cuando ya viene en el catálogo', async () => {
+    vi.spyOn(eventosAtpService, 'listarEventosAtp').mockResolvedValueOnce({
+      exito: true,
+      eventos,
+      mensaje: 'ok',
+    });
+
+    render(
+      <SelectorEventoAtp
+        onChange={() => {}}
+        value={eventos[0].id}
+        eventoActual={{
+          id: eventos[0].id,
+          label: 'Etiqueta alternativa que no debe duplicarse',
+        }}
+        permitirVacio={false}
+      />
+    );
+
+    await waitFor(() =>
+      expect(screen.getByText(/ATP-2026-0001 · Sistema Frontal Mayo 2026/)).toBeInTheDocument()
+    );
+
+    expect(
+      screen.getAllByRole('option', { name: /ATP-2026-0001 · Sistema Frontal Mayo 2026/ })
+    ).toHaveLength(1);
+    expect(
+      screen.queryByText(/Etiqueta alternativa que no debe duplicarse/)
+    ).not.toBeInTheDocument();
   });
 });

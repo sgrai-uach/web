@@ -2230,4 +2230,85 @@ describe('Componente IncidenteDetalleDrawer e integración HU-17', () => {
       expect(onEventoAtpCambiado).toHaveBeenCalled();
     });
   });
+
+  it('H60: muestra preseleccionado el Evento ATP vinculado en el drawer', async () => {
+    const eventoAtpId = '50000000-0000-4000-8000-000000000001';
+    vi.spyOn(permisoEventoAtpHook, 'usePuedeVincularEventoAtp').mockReturnValue(true);
+    vi.spyOn(eventosAtpService, 'listarEventosAtp').mockResolvedValue({
+      exito: true,
+      eventos: [
+        {
+          id: eventoAtpId,
+          codigo: 'ATP-2026-0001',
+          nombre: 'Sistema Frontal Mayo 2026',
+          descripcion: 'Sistema frontal.',
+          tipoAmenaza: 'METEOROLOGICA',
+          nivelAlerta: 'AMARILLA',
+          fechaInicio: '2026-05-01T10:00:00.000Z',
+          fechaTermino: '2026-05-03T18:00:00.000Z',
+          estado: 'ACTIVO',
+          delegaciones: [],
+          creadoPorId: '00000000-0000-4000-8000-000000000003',
+          creadoEn: '2026-05-01T09:55:00.000Z',
+          actualizadoEn: '2026-05-01T09:55:00.000Z',
+          totalVinculados: 1,
+        },
+      ],
+      mensaje: 'ok',
+    });
+    vi.spyOn(eventosAtpService, 'obtenerEventoAtp').mockResolvedValue({
+      exito: true,
+      mensaje: 'ok',
+      datos: {
+        id: eventoAtpId,
+        codigo: 'ATP-2026-0001',
+        nombre: 'Sistema Frontal Mayo 2026',
+        descripcion: 'Sistema frontal.',
+        tipoAmenaza: 'METEOROLOGICA',
+        nivelAlerta: 'AMARILLA',
+        fechaInicio: '2026-05-01T10:00:00.000Z',
+        fechaTermino: '2026-05-03T18:00:00.000Z',
+        estado: 'ACTIVO',
+        delegaciones: [],
+        creadoPorId: '00000000-0000-4000-8000-000000000003',
+        creadoEn: '2026-05-01T09:55:00.000Z',
+        actualizadoEn: '2026-05-01T09:55:00.000Z',
+        totalVinculados: 1,
+        vinculos: {
+          incidentes: [],
+          eventosPrevencion: [],
+          recuperaciones: [],
+          eventosAsistenciaSocial: [],
+        },
+      },
+    });
+    vi.spyOn(incidentesService, 'obtenerDetalleIncidente').mockResolvedValue({
+      exito: true,
+      datos: { ...mockDetalleIncidente, eventoAtpId },
+      mensaje: 'OK',
+    });
+
+    render(
+      <IncidenteDetalleDrawer
+        incidenteId={mockDetalleIncidente.id}
+        userId="user-test"
+        onCerrar={vi.fn()}
+      />
+    );
+
+    const select = (await screen.findByLabelText(
+      /Reasignar a Evento ATP activo/i
+    )) as HTMLSelectElement;
+
+    await waitFor(() => expect(select.value).toBe(eventoAtpId));
+    expect(
+      screen.getByText(/ATP-2026-0001 · Sistema Frontal Mayo 2026/)
+    ).toBeDefined();
+    expect(
+      screen.getByText(/Actualmente vinculado a ATP-2026-0001/i)
+    ).toBeDefined();
+    expect(
+      screen.getByRole('button', { name: /Reasignar Evento ATP/i })
+    ).toBeDisabled();
+  });
 });

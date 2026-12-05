@@ -28,6 +28,22 @@ const eventos: EventoAtpResumen[] = [
     actualizadoEn: '2026-05-01T09:55:00.000Z',
     totalVinculados: 1,
   },
+  {
+    id: '50000000-0000-4000-8000-000000000002',
+    codigo: 'ATP-2026-0002',
+    nombre: 'Marejadas Costa',
+    descripcion: 'Marejadas intensas en el borde costero.',
+    tipoAmenaza: 'MAREJADAS',
+    nivelAlerta: 'ROJA',
+    fechaInicio: '2026-05-04T10:00:00.000Z',
+    fechaTermino: '2026-05-05T18:00:00.000Z',
+    estado: 'ACTIVO',
+    delegaciones: [],
+    creadoPorId: '00000000-0000-4000-8000-000000000003',
+    creadoEn: '2026-05-04T09:55:00.000Z',
+    actualizadoEn: '2026-05-04T09:55:00.000Z',
+    totalVinculados: 0,
+  },
 ];
 
 const resultado: ResultadoVinculacion = {
@@ -258,5 +274,111 @@ describe('VinculoEventoAtpPanel (H60)', () => {
       ).not.toBeInTheDocument();
     });
     expect(select.value).toBe('');
+  });
+
+  it('preselecciona el Evento ATP actualmente vinculado', async () => {
+    render(
+      <VinculoEventoAtpPanel
+        tipoEntidad="INCIDENTE"
+        entidadId={entidadId}
+        eventoAtpId={eventoAtpId}
+        eventoAtpCodigo="ATP-2026-0001"
+      />
+    );
+
+    const select = (await screen.findByLabelText(
+      /Reasignar a Evento ATP activo/i
+    )) as HTMLSelectElement;
+
+    await waitFor(() =>
+      expect(
+        screen.getByText(/ATP-2026-0001 · Sistema Frontal Mayo 2026/)
+      ).toBeInTheDocument()
+    );
+
+    expect(select.value).toBe(eventoAtpId);
+    expect(
+      screen.queryByRole('option', { name: /Sin Evento ATP vinculado/i })
+    ).not.toBeInTheDocument();
+
+    const reasignar = screen.getByRole('button', {
+      name: /Reasignar Evento ATP/i,
+    });
+    expect(reasignar).toBeDisabled();
+
+    fireEvent.change(select, { target: { value: eventos[1].id } });
+
+    expect(select.value).toBe(eventos[1].id);
+    expect(reasignar).not.toBeDisabled();
+  });
+
+  it('muestra el evento actual aunque no esté en el catálogo activo', async () => {
+    vi.mocked(eventosAtpService.listarEventosAtp).mockResolvedValueOnce({
+      exito: true,
+      eventos: [],
+      mensaje: 'ok',
+    });
+    vi.spyOn(eventosAtpService, 'obtenerEventoAtp').mockResolvedValueOnce({
+      exito: true,
+      mensaje: 'ok',
+      datos: {
+        ...eventos[0],
+        estado: 'FINALIZADO',
+        vinculos: {
+          incidentes: [],
+          eventosPrevencion: [],
+          recuperaciones: [],
+          eventosAsistenciaSocial: [],
+        },
+      },
+    });
+
+    render(
+      <VinculoEventoAtpPanel
+        tipoEntidad="INCIDENTE"
+        entidadId={entidadId}
+        eventoAtpId={eventoAtpId}
+      />
+    );
+
+    const select = (await screen.findByLabelText(
+      /Reasignar a Evento ATP activo/i
+    )) as HTMLSelectElement;
+
+    expect(
+      await screen.findByText(
+        /ATP-2026-0001 · Sistema Frontal Mayo 2026 \(FINALIZADO\)/
+      )
+    ).toBeInTheDocument();
+    expect(select.value).toBe(eventoAtpId);
+    expect(screen.queryByText(eventoAtpId)).not.toBeInTheDocument();
+  });
+
+  it('actualiza el selector cuando cambia el evento vinculado', async () => {
+    const { rerender } = render(
+      <VinculoEventoAtpPanel
+        tipoEntidad="INCIDENTE"
+        entidadId={entidadId}
+        eventoAtpId={eventoAtpId}
+        eventoAtpCodigo="ATP-2026-0001"
+      />
+    );
+
+    const select = (await screen.findByLabelText(
+      /Reasignar a Evento ATP activo/i
+    )) as HTMLSelectElement;
+
+    await waitFor(() => expect(select.value).toBe(eventoAtpId));
+
+    rerender(
+      <VinculoEventoAtpPanel
+        tipoEntidad="INCIDENTE"
+        entidadId={entidadId}
+        eventoAtpId={eventos[1].id}
+        eventoAtpCodigo="ATP-2026-0002"
+      />
+    );
+
+    await waitFor(() => expect(select.value).toBe(eventos[1].id));
   });
 });
