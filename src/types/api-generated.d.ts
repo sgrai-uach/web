@@ -11448,7 +11448,7 @@ export interface paths {
         };
         /**
          * Listar Eventos ATP
-         * @description Lista los Eventos ATP con filtros por estado, delegación y búsqueda textual. Alimenta los selectores de vinculación y el listado administrativo. Requiere el permiso eventos_atp:vincular o un permiso de consulta del módulo.
+         * @description Lista los Eventos ATP con paginación, filtros por estado, tipo de amenaza, rango de vigencia, delegación y búsqueda textual. El filtro de fechas se aplica por superposición de vigencia. Devuelve 200 con data vacío y total 0 cuando no hay coincidencias. Requiere el permiso eventos_atp:leer o el rol Administrador.
          */
         get: {
             parameters: {
@@ -11457,8 +11457,14 @@ export interface paths {
                     page?: number;
                     /** @description Cantidad de elementos por página (máximo 100) */
                     limit?: number;
-                    /** @description Filtrar por estado del ciclo de vida del Evento ATP */
-                    estado?: "ACTIVO" | "FINALIZADO" | "CANCELADO";
+                    /** @description Filtrar por estado del ciclo de vida. Usar TODOS u omitir para no filtrar */
+                    estado?: "ACTIVO" | "FINALIZADO" | "CANCELADO" | "TODOS";
+                    /** @description Filtrar por tipo de amenaza homologado */
+                    tipoAmenaza?: "METEOROLOGICA" | "MAREJADAS" | "REMOCION_EN_MASA" | "INUNDACION" | "INCENDIO_FORESTAL" | "SISMICA" | "OTRO";
+                    /** @description Inicio del rango de vigencia (fecha calendario o ISO 8601). Se incluyen eventos cuyo término sea igual o posterior */
+                    fechaDesde?: string;
+                    /** @description Fin del rango de vigencia (fecha calendario o ISO 8601). Se incluyen eventos cuyo inicio sea igual o anterior */
+                    fechaHasta?: string;
                     /** @description Filtrar por delegación territorial afectada */
                     delegacionId?: string;
                     /** @description Búsqueda textual por código o nombre del evento */
@@ -11470,7 +11476,7 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description Listado paginado de Eventos ATP */
+                /** @description Listado paginado de Eventos ATP. Arreglo vacío y total 0 si no hay coincidencias */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -11585,6 +11591,16 @@ export interface paths {
                                 /** @description ¿Existe página anterior? */
                                 hasPrev: boolean;
                             };
+                            /**
+                             * @description Total general de registros coincidentes (alias raíz H34)
+                             * @example 1
+                             */
+                            total: number;
+                            /**
+                             * @description Cantidad total de páginas (alias raíz H34)
+                             * @example 1
+                             */
+                            totalPages: number;
                         };
                     };
                 };
@@ -11602,7 +11618,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Acceso denegado. Requiere permiso eventos_atp:vincular o un permiso de consulta del módulo */
+                /** @description Acceso denegado. Requiere permiso eventos_atp:leer o rol Administrador */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -11836,7 +11852,7 @@ export interface paths {
         };
         /**
          * Detalle de Evento ATP
-         * @description Obtiene el detalle de un Evento ATP junto con las entidades vinculadas agrupadas por tipo (incidentes, prevención, recuperación y asistencia social). Requiere el permiso eventos_atp:vincular o un permiso de consulta del módulo.
+         * @description Obtiene el detalle de un Evento ATP junto con las entidades vinculadas agrupadas por tipo (incidentes, prevención, recuperación y asistencia social). Requiere el permiso eventos_atp:leer o el rol Administrador.
          */
         get: {
             parameters: {
@@ -12002,7 +12018,201 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Acceso denegado. Requiere permiso eventos_atp:vincular o un permiso de consulta del módulo */
+                /** @description Acceso denegado. Requiere permiso eventos_atp:leer o rol Administrador */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Evento ATP no encontrado */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Error interno del servidor */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/eventos-atp/{id}/resumen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Resumen de Evento ATP
+         * @description Obtiene los datos del Evento ATP y los contadores agregados de incidentes, eventos de prevención, operativos de recuperación y eventos de asistencia social. Diseñado para el drawer lateral del listado administrativo. Requiere el permiso eventos_atp:leer o el rol Administrador.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description UUID del Evento ATP */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Resumen del Evento ATP con contadores por tipo de entidad */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @example Resumen de Evento ATP obtenido exitosamente. */
+                            message: string;
+                            data: {
+                                /**
+                                 * Format: uuid
+                                 * @description Identificador único del Evento ATP
+                                 * @example 50000000-0000-4000-8000-000000000001
+                                 */
+                                id: string;
+                                /**
+                                 * @description Código único del Evento ATP
+                                 * @example ATP-2026-0001
+                                 */
+                                codigo: string;
+                                /**
+                                 * @description Nombre del evento
+                                 * @example Sistema Frontal Mayo 2026
+                                 */
+                                nombre: string;
+                                /** @description Descripción detallada del evento */
+                                descripcion: string;
+                                /**
+                                 * @description Tipo de amenaza del evento
+                                 * @example METEOROLOGICA
+                                 * @enum {string}
+                                 */
+                                tipoAmenaza: "METEOROLOGICA" | "MAREJADAS" | "REMOCION_EN_MASA" | "INUNDACION" | "INCENDIO_FORESTAL" | "SISMICA" | "OTRO";
+                                /**
+                                 * @description Nivel de alerta comunal
+                                 * @example AMARILLA
+                                 * @enum {string}
+                                 */
+                                nivelAlerta: "VERDE" | "AMARILLA" | "ROJA";
+                                /**
+                                 * Format: date-time
+                                 * @description Fecha y hora de inicio en formato ISO-8601
+                                 * @example 2026-05-01T10:00:00.000Z
+                                 */
+                                fechaInicio: string;
+                                /**
+                                 * Format: date-time
+                                 * @description Fecha y hora de término estimada en formato ISO-8601
+                                 * @example 2026-05-03T18:00:00.000Z
+                                 */
+                                fechaTermino: string;
+                                /**
+                                 * @description Estado actual del Evento ATP
+                                 * @example ACTIVO
+                                 * @enum {string}
+                                 */
+                                estado: "ACTIVO" | "FINALIZADO" | "CANCELADO";
+                                /** @description Delegaciones municipales afectadas. Arreglo vacío indica alcance comunal centralizado */
+                                delegaciones: {
+                                    /**
+                                     * Format: uuid
+                                     * @description Identificador único de la delegación municipal
+                                     * @example 30000000-0000-4000-8000-000000000001
+                                     */
+                                    id: string;
+                                    /**
+                                     * @description Código institucional de la delegación
+                                     * @example DEL_NORTE
+                                     */
+                                    codigo: string;
+                                    /**
+                                     * @description Nombre legible de la delegación
+                                     * @example Delegación Municipal Norte
+                                     */
+                                    nombre: string;
+                                }[];
+                                /**
+                                 * Format: uuid
+                                 * @description Identificador del usuario que registró el evento
+                                 * @example 00000000-0000-4000-8000-000000000001
+                                 */
+                                creadoPorId: string | null;
+                                /**
+                                 * Format: date-time
+                                 * @description Fecha y hora de creación en formato ISO-8601
+                                 * @example 2026-05-01T09:55:00.000Z
+                                 */
+                                creadoEn: string;
+                                /**
+                                 * Format: date-time
+                                 * @description Fecha y hora de última actualización en formato ISO-8601
+                                 * @example 2026-05-01T09:55:00.000Z
+                                 */
+                                actualizadoEn: string;
+                                contadores: {
+                                    /**
+                                     * @description Cantidad de incidentes vinculados al Evento ATP
+                                     * @example 8
+                                     */
+                                    incidentes: number;
+                                    /**
+                                     * @description Cantidad de eventos de prevención vinculados
+                                     * @example 3
+                                     */
+                                    eventosPrevencion: number;
+                                    /**
+                                     * @description Cantidad de operativos de recuperación vinculados
+                                     * @example 2
+                                     */
+                                    recuperaciones: number;
+                                    /**
+                                     * @description Cantidad de eventos de asistencia social vinculados
+                                     * @example 1
+                                     */
+                                    eventosAsistenciaSocial: number;
+                                    /**
+                                     * @description Suma total de entidades vinculadas
+                                     * @example 14
+                                     */
+                                    total: number;
+                                };
+                            };
+                        };
+                    };
+                };
+                /** @description Identificador inválido */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No autenticado */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Acceso denegado. Requiere permiso eventos_atp:leer o rol Administrador */
                 403: {
                     headers: {
                         [name: string]: unknown;

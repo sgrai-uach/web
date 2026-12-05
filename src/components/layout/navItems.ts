@@ -142,7 +142,11 @@ export const NAV_GROUPS: NavGroup[] = [
         label: 'Eventos ATP',
         href: '/gestion/admin/eventos-atp',
         icon: Siren,
-        requiredPermissions: ['eventos_atp:vincular', 'eventos_atp:crear'],
+        requiredPermissions: [
+          'eventos_atp:leer',
+          'eventos_atp:vincular',
+          'eventos_atp:crear',
+        ],
       },
       {
         id: 'roles-permisos',

@@ -1,7 +1,7 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import '@testing-library/jest-dom/vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import EventosAtpPage from '../page';
 import { AuthContext, type AuthContextValue } from '@/context/AuthContext';
 import {
@@ -48,11 +48,17 @@ function crearSesion(overrides: Partial<SimulatedSessionContextValue> = {}) {
     setUsuarioActivo: vi.fn(),
     cambiarUsuarioPorId: vi.fn(),
     usuariosDisponibles: [],
-    permisos: new Set<string>(['eventos_atp:vincular', 'eventos_atp:crear']),
+    permisos: new Set<string>([
+      'eventos_atp:leer',
+      'eventos_atp:vincular',
+      'eventos_atp:crear',
+    ]),
     cargandoPermisos: false,
     refrescarPermisos: vi.fn(),
     hasPermission: vi.fn((perm: string) =>
-      ['eventos_atp:vincular', 'eventos_atp:crear'].includes(perm)
+      ['eventos_atp:leer', 'eventos_atp:vincular', 'eventos_atp:crear'].includes(
+        perm
+      )
     ),
     hasAnyPermission: vi.fn(() => true),
     usuarioDetalleServidor: null,
@@ -139,7 +145,7 @@ describe('Página de Eventos ATP (H60)', () => {
     expect(listar).not.toHaveBeenCalled();
   });
 
-  it('oculta el botón de creación cuando el usuario solo posee eventos_atp:vincular', async () => {
+  it('oculta el botón de creación cuando el usuario posee lectura y vinculación pero no creación', async () => {
     vi.spyOn(eventosAtpService, 'listarEventosAtp').mockResolvedValueOnce({
       exito: true,
       eventos: [evento],
@@ -157,8 +163,13 @@ describe('Página de Eventos ATP (H60)', () => {
     renderPagina(
       crearSesion({
         usuarioActivo: usuarioEncargado,
-        permisos: new Set<string>(['eventos_atp:vincular']),
-        hasPermission: vi.fn((perm: string) => perm === 'eventos_atp:vincular'),
+        permisos: new Set<string>([
+          'eventos_atp:leer',
+          'eventos_atp:vincular',
+        ]),
+        hasPermission: vi.fn((perm: string) =>
+          ['eventos_atp:leer', 'eventos_atp:vincular'].includes(perm)
+        ),
       })
     );
 
@@ -197,9 +208,11 @@ describe('Página de Eventos ATP (H60)', () => {
           email: 'encargado@valdivia.cl',
           nombre: 'Encargado Real',
           rol: 'ENCARGADO',
-          permisos: ['eventos_atp:vincular'],
+          permisos: ['eventos_atp:leer', 'eventos_atp:vincular'],
         },
-        tienePermiso: vi.fn((perm: string) => perm === 'eventos_atp:vincular'),
+        tienePermiso: vi.fn((perm: string) =>
+          ['eventos_atp:leer', 'eventos_atp:vincular'].includes(perm)
+        ),
       })
     );
 
@@ -247,23 +260,23 @@ describe('Página de Eventos ATP (H60)', () => {
     vi.spyOn(eventosAtpService, 'listarEventosAtp').mockResolvedValueOnce({
       exito: false,
       eventos: [],
-      mensaje: 'Acceso denegado. Se requiere el permiso eventos_atp:vincular.',
+      mensaje: 'Acceso denegado. Se requiere el permiso eventos_atp:leer o el rol Administrador.',
       codigoError: 403,
     });
 
     renderPagina();
 
     expect(
-      await screen.findByText(/Acceso denegado. Se requiere el permiso eventos_atp:vincular/i)
+      await screen.findByText(/Acceso Restringido/i)
     ).toBeInTheDocument();
   });
 
-  it('muestra un estado vacío cuando no hay eventos con los filtros', async () => {
+  it('abre el drawer de resumen al hacer clic en una fila y muestra los contadores', async () => {
     vi.spyOn(eventosAtpService, 'listarEventosAtp').mockResolvedValueOnce({
       exito: true,
-      eventos: [],
+      eventos: [evento],
       meta: {
-        total: 0,
+        total: 1,
         page: 1,
         limit: 10,
         totalPages: 1,
@@ -272,11 +285,68 @@ describe('Página de Eventos ATP (H60)', () => {
       },
       mensaje: 'ok',
     });
+    vi.spyOn(
+      eventosAtpService,
+      'obtenerResumenEventoAtp'
+    ).mockResolvedValueOnce({
+      exito: true,
+      mensaje: 'ok',
+      datos: {
+        ...evento,
+        contadores: {
+          incidentes: 8,
+          eventosPrevencion: 3,
+          recuperaciones: 2,
+          eventosAsistenciaSocial: 1,
+          total: 14,
+        },
+      },
+    });
 
     renderPagina();
 
+    await screen.findByText('ATP-2026-0001');
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: /Ver resumen del Evento ATP ATP-2026-0001/i,
+      })
+    );
+
     expect(
-      await screen.findByText(/No se encontraron Eventos ATP con los filtros seleccionados/i)
+      await screen.findByTestId('contador-incidentes')
+    ).toHaveTextContent('8');
+    expect(await screen.findByTestId('contador-total')).toHaveTextContent('14');
+  });
+
+  it('muestra el EmptyState institucional cuando no hay eventos con los filtros', async () => {
+    vi.spyOn(eventosAtpService, 'listarEventosAtp').mockResolvedValue({
+      exito: true,
+      eventos: [],
+      meta: {
+        total: 0,
+        page: 1,
+        limit: 10,
+        totalPages: 0,
+        hasNext: false,
+        hasPrev: false,
+      },
+      mensaje: 'ok',
+    });
+
+    renderPagina();
+
+    await waitFor(() =>
+      expect(
+        screen.getByText(/Aún no hay Eventos ATP registrados/i)
+      ).toBeInTheDocument()
+    );
+
+    fireEvent.change(screen.getByLabelText(/Buscar/i), {
+      target: { value: 'sin-coincidencias' },
+    });
+
+    expect(
+      await screen.findByText(/Sin eventos coincidentes/i)
     ).toBeInTheDocument();
   });
 });

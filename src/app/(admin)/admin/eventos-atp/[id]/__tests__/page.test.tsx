@@ -111,10 +111,15 @@ function crearSesion(overrides: Partial<SimulatedSessionContextValue> = {}) {
     setUsuarioActivo: vi.fn(),
     cambiarUsuarioPorId: vi.fn(),
     usuariosDisponibles: [],
-    permisos: new Set<string>(['eventos_atp:vincular']),
+    permisos: new Set<string>([
+      'eventos_atp:leer',
+      'eventos_atp:vincular',
+    ]),
     cargandoPermisos: false,
     refrescarPermisos: vi.fn(),
-    hasPermission: vi.fn((perm: string) => perm === 'eventos_atp:vincular'),
+    hasPermission: vi.fn((perm: string) =>
+      ['eventos_atp:leer', 'eventos_atp:vincular'].includes(perm)
+    ),
     hasAnyPermission: vi.fn(() => true),
     usuarioDetalleServidor: null,
     isMounted: true,
@@ -208,7 +213,7 @@ describe('DetalleEventoAtpPage (H60)', () => {
     expect(mockObtenerEventoAtp).not.toHaveBeenCalled();
   });
 
-  it('muestra AccesoDenegadoState si el usuario no posee eventos_atp:vincular ni eventos_atp:crear', () => {
+  it('muestra AccesoDenegadoState si el usuario no posee eventos_atp:leer', () => {
     renderPagina(
       crearSesion({
         usuarioActivo: usuarioInformante,

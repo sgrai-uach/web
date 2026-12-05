@@ -1,35 +1,30 @@
 'use client';
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { Breadcrumbs } from '@/components/common/Breadcrumbs';
 import PageTitleCard from '@/components/common/PageTitleCard';
 import CommonAccesoDenegadoState from '@/components/common/AccesoDenegadoState';
+import Pagination from '@/components/common/Pagination';
 import Button from '@/components/ui/Button';
 import InlineNotice from '@/components/ui/InlineNotice';
-import Select from '@/components/ui/Select';
-import Input from '@/components/ui/Input';
+import EventosAtpFiltros from '@/components/admin/eventos-atp/EventosAtpFiltros';
+import EventosAtpTabla from '@/components/admin/eventos-atp/EventosAtpTabla';
+import EventosAtpEmptyState from '@/components/admin/eventos-atp/EventosAtpEmptyState';
+import EventoAtpResumenDrawer from '@/components/admin/eventos-atp/EventoAtpResumenDrawer';
+import styles from '@/components/admin/eventos-atp/EventosAtpListado.module.css';
 import { useEstadoSesionEventoAtp } from '@/hooks/usePermisoEventoAtp';
-import { usePuedeVincularEventoAtp } from '@/hooks/usePuedeVincularEventoAtp';
+import { usePuedeLeerEventoAtp } from '@/hooks/usePuedeLeerEventoAtp';
 import { usePuedeCrearEventoAtp } from '@/hooks/usePuedeCrearEventoAtp';
-import { listarEventosAtp } from '@/services/eventosAtpService';
-import type {
-  EstadoEventoAtp,
-  EventoAtpResumen,
-  ListarEventosAtpQuery,
-} from '@/types/eventoAtp';
-import {
-  ESTADOS_EVENTO_ATP,
-  ESTADO_EVENTO_ATP_LABEL,
-  obtenerEtiquetaNivelAlerta,
-  obtenerEtiquetaTipoAmenaza,
-} from '@/types/eventoAtp';
+import { useEventosAtpListado } from '@/hooks/useEventosAtpListado';
+import type { EventoAtpResumen } from '@/types/eventoAtp';
 
 export default function EventosAtpPage() {
   const pathname = usePathname() || '';
   const { cargandoSesion, rolUsuario } = useEstadoSesionEventoAtp();
-  const puedeVincular = usePuedeVincularEventoAtp();
+  const puedeLeer = usePuedeLeerEventoAtp();
   const puedeCrear = usePuedeCrearEventoAtp();
+
   const panelPath = pathname.startsWith('/gestion')
     ? '/gestion/admin'
     : '/admin';
@@ -37,54 +32,39 @@ export default function EventosAtpPage() {
     ? '/gestion/admin/eventos-atp'
     : '/admin/eventos-atp';
 
-  const puedeVer = !cargandoSesion && (puedeVincular || puedeCrear);
+  const puedeVer = !cargandoSesion && puedeLeer;
+  const [eventoSeleccionado, setEventoSeleccionado] =
+    useState<EventoAtpResumen | null>(null);
 
-  const [eventos, setEventos] = useState<EventoAtpResumen[]>([]);
-  const [cargando, setCargando] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [estado, setEstado] = useState<EstadoEventoAtp | ''>('ACTIVO');
-  const [busqueda, setBusqueda] = useState('');
-  const [pagina, setPagina] = useState(1);
-  const [totalPaginas, setTotalPaginas] = useState(1);
+  const {
+    eventos,
+    meta,
+    filtros,
+    pagina,
+    limite,
+    cargando,
+    error,
+    codigoError,
+    actualizarFiltro,
+    limpiarFiltros,
+    cambiarPagina,
+    cambiarLimite,
+  } = useEventosAtpListado({ enabled: puedeVer });
 
-  const cargar = useCallback(async () => {
-    setCargando(true);
-    setError(null);
-
-    const query: ListarEventosAtpQuery = {
-      page: pagina,
-      limit: 10,
-      ...(estado ? { estado } : {}),
-      ...(busqueda.trim() ? { busqueda: busqueda.trim() } : {}),
-    };
-
-    const res = await listarEventosAtp(query);
-
-    if (res.exito) {
-      setEventos(res.eventos);
-      setTotalPaginas(res.meta?.totalPages ?? 1);
-    } else {
-      setEventos([]);
-      setError(res.mensaje);
-    }
-
-    setCargando(false);
-  }, [pagina, estado, busqueda]);
-
-  useEffect(() => {
-    if (cargandoSesion || !puedeVer) return;
-    queueMicrotask(() => {
-      void cargar();
-    });
-  }, [cargar, cargandoSesion, puedeVer]);
+  const tieneFiltros =
+    filtros.estado !== 'ACTIVO' ||
+    filtros.tipoAmenaza !== '' ||
+    filtros.fechaDesde !== '' ||
+    filtros.fechaHasta !== '' ||
+    filtros.busqueda.trim() !== '';
 
   if (cargandoSesion) {
     return null;
   }
 
-  if (!puedeVer) {
+  if (!puedeVer || codigoError === 403) {
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6, 24px)' }}>
+      <div className={styles.page}>
         <Breadcrumbs
           items={[
             { label: 'Inicio', href: '/' },
@@ -95,7 +75,7 @@ export default function EventosAtpPage() {
         <CommonAccesoDenegadoState
           rolUsuario={rolUsuario}
           modulo="el Catálogo de Eventos ATP"
-          mensajePersonalizado="Se requiere el permiso 'eventos_atp:vincular' para consultar y agrupar entidades bajo Eventos ATP."
+          mensajePersonalizado="Se requiere el permiso 'eventos_atp:leer' o el rol Administrador para consultar el catálogo y el resumen de Eventos ATP."
           botonVolverHref={panelPath}
           botonVolverTexto="Volver al Panel de Administración"
         />
@@ -104,7 +84,7 @@ export default function EventosAtpPage() {
   }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6, 24px)' }}>
+    <div className={styles.page} data-layout="wide">
       <Breadcrumbs
         items={[
           { label: 'Inicio', href: '/' },
@@ -116,112 +96,75 @@ export default function EventosAtpPage() {
       <PageTitleCard
         title="Eventos de Alerta Temprana Preventiva"
         badge="Eventos ATP"
-        description="Consulte los marcos oficiales de alerta, revise sus entidades vinculadas y gestione la agrupación transversal de incidentes, prevención, recuperación y asistencia social."
+        description="Monitoree las alertas comunales, revise su vigencia y dimensione el volumen de incidentes, prevención, recuperación y asistencia social agrupados por evento."
+        actionSlot={
+          puedeCrear ? (
+            <Button href={`${basePath}/nuevo`} variant="primary">
+              + Nuevo Evento ATP
+            </Button>
+          ) : undefined
+        }
       />
 
-      <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', alignItems: 'flex-end' }}>
-        <Select
-          id="filtro-estado-eventos-atp"
-          label="Estado"
-          value={estado}
-          onChange={(event) => {
-            setPagina(1);
-            setEstado(event.target.value as EstadoEventoAtp | '');
-          }}
-          options={[
-            { value: '', label: 'Todos los estados' },
-            ...ESTADOS_EVENTO_ATP.map((item) => ({
-              value: item.value,
-              label: item.label,
-            })),
-          ]}
-        />
+      <EventosAtpFiltros
+        filtros={filtros}
+        onCambiarEstado={(estado) => actualizarFiltro('estado', estado)}
+        onCambiarTipoAmenaza={(tipoAmenaza) =>
+          actualizarFiltro('tipoAmenaza', tipoAmenaza)
+        }
+        onCambiarFechaDesde={(fechaDesde) =>
+          actualizarFiltro('fechaDesde', fechaDesde)
+        }
+        onCambiarFechaHasta={(fechaHasta) =>
+          actualizarFiltro('fechaHasta', fechaHasta)
+        }
+        onCambiarBusqueda={(busqueda) =>
+          actualizarFiltro('busqueda', busqueda)
+        }
+        onLimpiar={limpiarFiltros}
+      />
 
-        <div style={{ minWidth: '280px', flex: 1 }}>
-          <Input
-            id="busqueda-eventos-atp"
-            label="Búsqueda"
-            type="search"
-            value={busqueda}
-            onChange={(event) => {
-              setPagina(1);
-              setBusqueda(event.target.value);
-            }}
-            placeholder="Código o nombre del evento..."
-          />
-        </div>
-
-        {puedeCrear && (
-          <Button href={`${basePath}/nuevo`} variant="primary">
-            + Nuevo Evento ATP
-          </Button>
-        )}
-      </div>
-
-      {error && <InlineNotice variant="error">{error}</InlineNotice>}
+      {error ? <InlineNotice variant="error">{error}</InlineNotice> : null}
 
       {cargando ? (
-        <p>Cargando Eventos ATP...</p>
+        <p style={{ color: 'var(--color-text-muted, #5F676E)' }}>
+          Cargando Eventos ATP...
+        </p>
       ) : eventos.length === 0 ? (
-        <InlineNotice variant="info">
-          No se encontraron Eventos ATP con los filtros seleccionados.
-        </InlineNotice>
+        <EventosAtpEmptyState
+          tieneFiltros={tieneFiltros}
+          puedeCrear={puedeCrear}
+          hrefNuevo={`${basePath}/nuevo`}
+          onLimpiarFiltros={limpiarFiltros}
+        />
       ) : (
-        <div style={{ overflowX: 'auto', border: '1px solid var(--border-color-neutral, #DFE3E8)' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '14px' }}>
-            <thead style={{ backgroundColor: 'var(--color-bg-light, #ECEFF3)' }}>
-              <tr>
-                <th style={{ textAlign: 'left', padding: '10px 12px' }}>Código</th>
-                <th style={{ textAlign: 'left', padding: '10px 12px' }}>Nombre</th>
-                <th style={{ textAlign: 'left', padding: '10px 12px' }}>Amenaza</th>
-                <th style={{ textAlign: 'left', padding: '10px 12px' }}>Alerta</th>
-                <th style={{ textAlign: 'left', padding: '10px 12px' }}>Estado</th>
-                <th style={{ textAlign: 'left', padding: '10px 12px' }}>Vinculados</th>
-                <th style={{ textAlign: 'left', padding: '10px 12px' }}>Acciones</th>
-              </tr>
-            </thead>
-            <tbody>
-              {eventos.map((evento) => (
-                <tr key={evento.id} style={{ borderTop: '1px solid var(--border-color-neutral, #DFE3E8)' }}>
-                  <td style={{ padding: '10px 12px', fontWeight: 700 }}>{evento.codigo}</td>
-                  <td style={{ padding: '10px 12px' }}>{evento.nombre}</td>
-                  <td style={{ padding: '10px 12px' }}>{obtenerEtiquetaTipoAmenaza(evento.tipoAmenaza)}</td>
-                  <td style={{ padding: '10px 12px' }}>{obtenerEtiquetaNivelAlerta(evento.nivelAlerta)}</td>
-                  <td style={{ padding: '10px 12px' }}>{ESTADO_EVENTO_ATP_LABEL[evento.estado]}</td>
-                  <td style={{ padding: '10px 12px' }}>{evento.totalVinculados}</td>
-                  <td style={{ padding: '10px 12px' }}>
-                    <Button href={`${basePath}/${evento.id}`} variant="ghost" size="sm">
-                      Ver detalle
-                    </Button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <>
+          <EventosAtpTabla
+            eventos={eventos}
+            basePath={basePath}
+            onSeleccionar={setEventoSeleccionado}
+          />
+
+          <div className={styles.paginationWrapper}>
+            <Pagination
+              paginaActual={pagina}
+              totalPaginas={meta.totalPages}
+              totalItems={meta.total}
+              limite={limite}
+              onCambiarPagina={cambiarPagina}
+              onCambiarLimite={cambiarLimite}
+              nombreEntidad="eventos ATP"
+            />
+          </div>
+        </>
       )}
 
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <span style={{ fontSize: '13px', color: '#5F676E' }}>
-          Página {pagina} de {totalPaginas}
-        </span>
-        <div style={{ display: 'flex', gap: '8px' }}>
-          <Button
-            variant="secondary"
-            onClick={() => setPagina((prev) => Math.max(1, prev - 1))}
-            disabled={pagina <= 1 || cargando}
-          >
-            Anterior
-          </Button>
-          <Button
-            variant="secondary"
-            onClick={() => setPagina((prev) => Math.min(totalPaginas, prev + 1))}
-            disabled={pagina >= totalPaginas || cargando}
-          >
-            Siguiente
-          </Button>
-        </div>
-      </div>
+      <EventoAtpResumenDrawer
+        evento={eventoSeleccionado}
+        isOpen={eventoSeleccionado !== null}
+        onClose={() => setEventoSeleccionado(null)}
+        basePath={basePath}
+      />
     </div>
   );
 }

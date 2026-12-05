@@ -71,6 +71,7 @@ import { usePuedeAsignarMision } from '@/hooks/usePuedeAsignarMision';
 import { usePuedeDerivarAsistenciaSocial } from '@/hooks/usePuedeDerivarAsistenciaSocial';
 import ModalDerivarAsistenciaSocial from './ModalDerivarAsistenciaSocial';
 import { usePuedeCrearEventoAtp } from '@/hooks/usePuedeCrearEventoAtp';
+import { usePuedeLeerEventoAtp } from '@/hooks/usePuedeLeerEventoAtp';
 import {
   usePuedeVerKanban,
   usePuedeLeerRecuperacion,
@@ -170,6 +171,7 @@ export const KanbanBoard: React.FC = () => {
   const puedeAsignar = usePuedeAsignarMision();
   const puedeDerivarSocial = usePuedeDerivarAsistenciaSocial();
   const puedeCrearEventoAtp = usePuedeCrearEventoAtp();
+  const puedeLeerEventoAtp = usePuedeLeerEventoAtp();
   const puedeVerKanban = usePuedeVerKanban();
   const puedeLeerRecuperacion = usePuedeLeerRecuperacion();
   const puedeLeerPrevencion = usePuedeLeerPrevencion();
@@ -1216,6 +1218,7 @@ export const KanbanBoard: React.FC = () => {
         onAbrirPatrullas={() => setPatrullasModalAbierto(true)}
         onOpenCrearPrevencion={() => setModalPrevencionAbierto(true)}
         onOpenCrearRecuperacion={() => setModalRecuperacionAbierto(true)}
+        puedeVerEventosAtp={puedeLeerEventoAtp}
         puedeCrearEventoAtp={puedeCrearEventoAtp}
       />
 
