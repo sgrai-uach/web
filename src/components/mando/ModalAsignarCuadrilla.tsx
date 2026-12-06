@@ -76,6 +76,7 @@ export const ModalAsignarCuadrilla: React.FC<ModalAsignarCuadrillaProps> = ({
 
   const [recursosInventario, setRecursosInventario] = useState<RecursoItem[]>([]);
   const [cargandoRecursos, setCargandoRecursos] = useState<boolean>(false);
+  const [errorCargaRecursos, setErrorCargaRecursos] = useState<string | null>(null);
   const [recursoSeleccionadoId, setRecursoSeleccionadoId] = useState<string>('');
   const [cantidadRecursoInput, setCantidadRecursoInput] = useState<number>(1);
   const [recursosAdicionales, setRecursosAdicionales] = useState<RecursoAdicionalSeleccionado[]>(
@@ -99,6 +100,7 @@ export const ModalAsignarCuadrilla: React.FC<ModalAsignarCuadrillaProps> = ({
   // Estados de envío y feedback
   const [enviando, setEnviando] = useState<boolean>(false);
   const [errorApi, setErrorApi] = useState<string | null>(null);
+  const submittingRef = useRef<boolean>(false);
 
   const incidenteRef = useRef<IncidenteDetalle | null>(incidente);
   useEffect(() => {
@@ -159,6 +161,7 @@ export const ModalAsignarCuadrilla: React.FC<ModalAsignarCuadrillaProps> = ({
         setCantidadRecursoInput(1);
         setErrorApi(null);
         setErrorCargaCuadrillas(null);
+        setErrorCargaRecursos(null);
         setCargandoCuadrillas(true);
         setCargandoRecursos(true);
 
@@ -184,6 +187,7 @@ export const ModalAsignarCuadrilla: React.FC<ModalAsignarCuadrillaProps> = ({
           .catch(() => {
             if (!isMounted) return;
             setRecursosInventario([]);
+            setErrorCargaRecursos('No se pudo cargar el inventario de recursos disponibles.');
             setCargandoRecursos(false);
           });
 
@@ -306,31 +310,51 @@ export const ModalAsignarCuadrilla: React.FC<ModalAsignarCuadrillaProps> = ({
 
   if (!isOpen || !incidente) return null;
 
+  const handleReintentarCargaRecursos = () => {
+    setErrorCargaRecursos(null);
+    setCargandoRecursos(true);
+    void getRecursos({ pagina: 1, limite: 100 }, userId)
+      .then((res) => {
+        setRecursosInventario(Array.isArray(res?.data) ? res.data : []);
+        setCargandoRecursos(false);
+      })
+      .catch(() => {
+        setRecursosInventario([]);
+        setErrorCargaRecursos('No se pudo cargar el inventario de recursos disponibles.');
+        setCargandoRecursos(false);
+      });
+  };
+
   const handleAgregarRecurso = () => {
-    if (!recursoCandidatoActual) return;
+    if (!recursoCandidatoActual || recursosAdicionales.length >= 50) return;
+    const cantidadEntera = Math.trunc(Number.isFinite(cantidadRecursoInput) ? cantidadRecursoInput : 1);
     const cantidadFinal = recursoCandidatoActual.esIndividual
       ? 1
-      : Math.max(1, Math.min(recursoCandidatoActual.cantidadDisponible, cantidadRecursoInput || 1));
-    setRecursosAdicionales((prev) => [
-      ...prev,
-      {
-        recursoId: recursoCandidatoActual.id,
-        nombre: recursoCandidatoActual.nombre,
-        cantidad: cantidadFinal,
-        cantidadDisponible: recursoCandidatoActual.cantidadDisponible,
-        esIndividual: recursoCandidatoActual.esIndividual,
-      },
-    ]);
+      : Math.max(1, Math.min(recursoCandidatoActual.cantidadDisponible, cantidadEntera || 1));
+    setRecursosAdicionales((prev) => {
+      if (prev.length >= 50) return prev;
+      return [
+        ...prev,
+        {
+          recursoId: recursoCandidatoActual.id,
+          nombre: recursoCandidatoActual.nombre,
+          cantidad: cantidadFinal,
+          cantidadDisponible: recursoCandidatoActual.cantidadDisponible,
+          esIndividual: recursoCandidatoActual.esIndividual,
+        },
+      ];
+    });
     setRecursoSeleccionadoId('');
     setCantidadRecursoInput(1);
   };
 
   const handleActualizarCantidadRecurso = (recursoIdTarget: string, nuevaCantidad: number) => {
+    const cantidadEntera = Math.trunc(Number.isFinite(nuevaCantidad) ? nuevaCantidad : 1);
     setRecursosAdicionales((prev) =>
       prev.map((item) => {
         if (item.recursoId !== recursoIdTarget) return item;
         if (item.esIndividual) return { ...item, cantidad: 1 };
-        const clamped = Math.max(1, Math.min(item.cantidadDisponible, nuevaCantidad || 1));
+        const clamped = Math.max(1, Math.min(item.cantidadDisponible, cantidadEntera || 1));
         return { ...item, cantidad: clamped };
       })
     );
@@ -342,13 +366,27 @@ export const ModalAsignarCuadrilla: React.FC<ModalAsignarCuadrillaProps> = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submittingRef.current) return;
 
     if (!cuadrillaId) {
       setErrorApi('Debe seleccionar una cuadrilla operativa para realizar el despacho.');
       return;
     }
 
+    const tituloLimpio = titulo.trim();
+    if (tituloLimpio && (tituloLimpio.length < 3 || tituloLimpio.length > 150)) {
+      setErrorApi('El título de la misión debe tener entre 3 y 150 caracteres.');
+      return;
+    }
+
+    const descripcionLimpia = descripcion.trim();
+    if (descripcionLimpia.length > 1000) {
+      setErrorApi('Las instrucciones operativas no pueden superar los 1000 caracteres.');
+      return;
+    }
+
     try {
+      submittingRef.current = true;
       setEnviando(true);
       setErrorApi(null);
 
@@ -357,14 +395,14 @@ export const ModalAsignarCuadrilla: React.FC<ModalAsignarCuadrillaProps> = ({
           tipoMision: 'ATENCION_CUADRILLA',
           incidenteId: incidente.id,
           cuadrillaId,
-          titulo: titulo.trim() || undefined,
-          descripcion: descripcion.trim() || undefined,
+          titulo: tituloLimpio || undefined,
+          descripcion: descripcionLimpia || undefined,
           prioridad,
           ...(recursosAdicionales.length > 0
             ? {
                 recursosAdicionales: recursosAdicionales.map(({ recursoId, cantidad }) => ({
                   recursoId,
-                  cantidad,
+                  cantidad: Math.trunc(cantidad),
                 })),
               }
             : {}),
@@ -384,6 +422,7 @@ export const ModalAsignarCuadrilla: React.FC<ModalAsignarCuadrillaProps> = ({
     } catch {
       setErrorApi('Ocurrió un error inesperado al comunicarse con el servidor.');
     } finally {
+      submittingRef.current = false;
       setEnviando(false);
     }
   };
@@ -581,6 +620,30 @@ export const ModalAsignarCuadrilla: React.FC<ModalAsignarCuadrillaProps> = ({
               <span>Agregar Recurso Adicional a la Cuadrilla (Opcional)</span>
             </label>
             <div className={styles.recursosAdicionalesBox}>
+              {errorCargaRecursos && (
+                <InlineNotice variant="warning">
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: '8px',
+                      flexWrap: 'wrap',
+                    }}
+                  >
+                    <span>{errorCargaRecursos}</span>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      onClick={handleReintentarCargaRecursos}
+                    >
+                      Reintentar
+                    </Button>
+                  </div>
+                </InlineNotice>
+              )}
+
               {cargandoRecursos ? (
                 <span className={styles.helperText}>Consultando inventario de recursos...</span>
               ) : (
@@ -616,9 +679,10 @@ export const ModalAsignarCuadrilla: React.FC<ModalAsignarCuadrillaProps> = ({
                       type="number"
                       aria-label="Cantidad de recurso adicional"
                       min={1}
+                      step={1}
                       max={recursoCandidatoActual?.esIndividual ? 1 : recursoCandidatoActual?.cantidadDisponible || 999}
                       value={recursoCandidatoActual?.esIndividual ? 1 : cantidadRecursoInput}
-                      onChange={(e) => setCantidadRecursoInput(Number(e.target.value))}
+                      onChange={(e) => setCantidadRecursoInput(Math.trunc(Number(e.target.value)))}
                       disabled={enviando || !recursoCandidatoActual || recursoCandidatoActual.esIndividual}
                     />
                   </div>
@@ -628,7 +692,7 @@ export const ModalAsignarCuadrilla: React.FC<ModalAsignarCuadrillaProps> = ({
                     size="sm"
                     icon={<Plus size={14} />}
                     onClick={handleAgregarRecurso}
-                    disabled={enviando || !recursoCandidatoActual}
+                    disabled={enviando || !recursoCandidatoActual || recursosAdicionales.length >= 50}
                     data-testid="btn-agregar-recurso-adicional"
                   >
                     Agregar
@@ -652,10 +716,14 @@ export const ModalAsignarCuadrilla: React.FC<ModalAsignarCuadrillaProps> = ({
                           type="number"
                           aria-label={`Cantidad para ${item.nombre}`}
                           min={1}
+                          step={1}
                           max={item.esIndividual ? 1 : item.cantidadDisponible}
                           value={item.cantidad}
                           onChange={(e) =>
-                            handleActualizarCantidadRecurso(item.recursoId, Number(e.target.value))
+                            handleActualizarCantidadRecurso(
+                              item.recursoId,
+                              Math.trunc(Number(e.target.value))
+                            )
                           }
                           disabled={enviando || item.esIndividual}
                           style={{ width: '70px' }}

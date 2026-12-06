@@ -2300,4 +2300,58 @@ describe('Componente MisionDetalleModal (HU-17)', () => {
       expect(spyDetalle).toHaveBeenCalledTimes(2);
     });
   });
+
+  it('BUG-H44-WEB-03: incidente:actualizado con SOLICITUD_APOYO mapea requiereCuadrillaAdicional y detalleApoyoRequerido sin marcar cierre', async () => {
+    const misionActiva: MisionDetalleCompleto = {
+      ...mockMision,
+      id: 'm-h44-ws',
+      tipoMision: 'ATENCION_CUADRILLA',
+      estado: 'EN_CURSO',
+      fechaCierre: null,
+      reportesTerreno: [],
+    };
+    vi.spyOn(misionesService, 'obtenerDetalleMision').mockResolvedValueOnce({
+      exito: true,
+      datos: misionActiva,
+      mensaje: 'OK',
+    });
+
+    render(<MisionDetalleModal misionId={misionActiva.id} onCerrar={vi.fn()} />);
+
+    await waitFor(() => {
+      expect(screen.getByText('En Trabajos de Terreno')).toBeDefined();
+    });
+
+    act(() => {
+      socketListeners['incidente:actualizado']?.forEach((cb) =>
+        cb({
+          evento: 'incidente:actualizado',
+          datos: {
+            id: 'inc-h44',
+            nuevoEstado: 'EN_ATENCION',
+            reporteTerreno: {
+              id: 'rep-apoyo-ws-1',
+              misionId: misionActiva.id,
+              tipoReporte: 'SOLICITUD_APOYO',
+              etiquetaReporte: 'Solicitud de Apoyo Adicional en Terreno',
+              requiereApoyoAdicional: true,
+              requiereCuadrillaAdicional: true,
+              detalleApoyoRequerido: 'Generador eléctrico urgente',
+              resumenTecnico: 'Generador eléctrico urgente',
+              personasAfectadas: 0,
+              evaluador: { id: 'u1', nombre: 'Delegado', email: '' },
+              creadoEn: '2026-11-18T16:00:00Z',
+            },
+          },
+        })
+      );
+    });
+
+    await waitFor(() => {
+      expect(screen.getByTestId('detalle-apoyo-reporte-rep-apoyo-ws-1')).toBeDefined();
+    });
+    expect(screen.getAllByText('Generador eléctrico urgente').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText('En Trabajos de Terreno')).toBeDefined();
+    expect(screen.queryByText('Completada')).toBeNull();
+  });
 });

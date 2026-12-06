@@ -29,6 +29,7 @@ import {
   calcularComparativaPersonasAfectadas,
   esReporteCierreCuadrilla,
   esReporteVerificacionCierre,
+  esSolicitudApoyoCuadrilla,
   formatearCantidadMaterial,
   formatearDictamenTerreno,
   formatearEstado,
@@ -113,7 +114,9 @@ export const IncidenteMisionesSection: React.FC<IncidenteMisionesSectionProps> =
   permitirMultiplesDespachos = false,
   descripcionDespacho = 'Este incidente está pendiente de evaluación inicial. Despache una patrulla disponible para verificar en terreno las necesidades reales.',
 }) => {
-  const [estadosTiempoReal, setEstadosTiempoReal] = useState<Record<string, EstadoMision>>({});
+  const [estadosTiempoReal, setEstadosTiempoReal] = useState<Record<string, EstadoMision>>(() =>
+    getSnapshotEstadosMisiones()
+  );
 
   // Agrupar reportes de evaluación en terreno por misión (ordenados del más reciente al más antiguo)
   const reportesPorMision = useMemo(() => {
@@ -146,11 +149,6 @@ export const IncidenteMisionesSection: React.FC<IncidenteMisionesSectionProps> =
 
   useEffect(() => {
     let activo = true;
-    queueMicrotask(() => {
-      if (activo) {
-        setEstadosTiempoReal(getSnapshotEstadosMisiones());
-      }
-    });
     const unsubscribe = subscribeMisionesRealtime(() => {
       if (activo) {
         setEstadosTiempoReal(getSnapshotEstadosMisiones());
@@ -170,7 +168,6 @@ export const IncidenteMisionesSection: React.FC<IncidenteMisionesSectionProps> =
   const misionesRechazadas = misionesConEstado.filter(
     (m) => m.estadoActual === 'RECHAZADA' || Boolean(m.justificacionRechazo)
   );
-  const misionesVigentes = misionesConEstado.filter((m) => m.estadoActual !== 'RECHAZADA');
   const tieneMisionDespachada = misionesConEstado.some(
     (m) => m.estadoActual === 'DESPACHADA' || m.estadoActual === 'PLANIFICADA'
   );
@@ -183,22 +180,22 @@ export const IncidenteMisionesSection: React.FC<IncidenteMisionesSectionProps> =
     Boolean(onAsignarPatrulla) &&
     puedeAsignar;
 
-  const tieneCuadrillaActiva = misiones.some(
+  const tieneCuadrillaActiva = misionesConEstado.some(
     (m) =>
       (m.tipoMision === 'ATENCION_CUADRILLA' || Boolean(m.cuadrilla)) &&
-      ['PLANIFICADA', 'DESPACHADA', 'EN_CURSO'].includes(m.estado)
+      ['PLANIFICADA', 'DESPACHADA', 'EN_CURSO'].includes(m.estadoActual)
   );
 
   const tieneRechazoCuadrillaPendiente =
     (incidenteEstado === 'VERIFICANDO' || incidenteEstado === 'REPORTADO') &&
     !tieneCuadrillaActiva &&
-    misiones.some(
+    misionesConEstado.some(
       (m) =>
-        m.estado === 'RECHAZADA' &&
+        m.estadoActual === 'RECHAZADA' &&
         (m.tipoMision === 'ATENCION_CUADRILLA' || Boolean(m.cuadrilla))
     );
 
-  const misionesActivas = misiones
+  const misionesActivas = misionesConEstado
     .filter((m) => !misionesRechazadas.some((r) => r.id === m.id))
     .sort((a, b) => {
       // Priorizar misiones en proceso al tope: EN_CURSO (0) > DESPACHADA (1) > PLANIFICADA (2) > COMPLETADA (3)
@@ -209,7 +206,7 @@ export const IncidenteMisionesSection: React.FC<IncidenteMisionesSectionProps> =
         COMPLETADA: 3,
         CANCELADA: 4,
       };
-      return (ordenEstado[a.estado] ?? 99) - (ordenEstado[b.estado] ?? 99);
+      return (ordenEstado[a.estadoActual] ?? 99) - (ordenEstado[b.estadoActual] ?? 99);
     });
 
   // Si hay misiones en proceso, los rechazos inician colapsados para priorizar las activas.
@@ -634,7 +631,11 @@ export const IncidenteMisionesSection: React.FC<IncidenteMisionesSectionProps> =
 
           const ultimoReporte = reportesMision[0];
           const esCierreCuadrilla = esReporteCierreCuadrilla(ultimoReporte);
-          const esCierre = !esCierreCuadrilla && esReporteVerificacionCierre(ultimoReporte);
+          const esSolicitudApoyo =
+            ultimoReporte.tipoReporte === 'SOLICITUD_APOYO' ||
+            esSolicitudApoyoCuadrilla(ultimoReporte);
+          const esCierre =
+            !esCierreCuadrilla && !esSolicitudApoyo && esReporteVerificacionCierre(ultimoReporte);
           const materialesCuadrilla = esCierreCuadrilla
             ? normalizarMaterialesConsumidos(ultimoReporte.materialesConsumidos)
             : [];
@@ -647,11 +648,13 @@ export const IncidenteMisionesSection: React.FC<IncidenteMisionesSectionProps> =
           );
           const etiquetaUltimo = esCierreCuadrilla
             ? ultimoReporte.etiquetaReporte || 'Informe Técnico Final de Cuadrilla (Cierre de Misión)'
-            : esCierre
-              ? ultimoReporte.etiquetaReporte || 'Informe de Verificación y Cierre'
-              : esRectificacion
-                ? `Reporte #${numVersion} — Rectificación Vigente`
-                : 'Reporte #1 — Evaluación Inicial';
+            : esSolicitudApoyo
+              ? ultimoReporte.etiquetaReporte || 'Solicitud de Apoyo Adicional en Terreno'
+              : esCierre
+                ? ultimoReporte.etiquetaReporte || 'Informe de Verificación y Cierre'
+                : esRectificacion
+                  ? `Reporte #${numVersion} — Rectificación Vigente`
+                  : 'Reporte #1 — Evaluación Inicial';
 
           const prioridadAjustadaManual = Boolean(
             (ultimoReporte.prioridadSugerida &&
@@ -762,6 +765,41 @@ export const IncidenteMisionesSection: React.FC<IncidenteMisionesSectionProps> =
                   </span>
                 )}
               </div>
+
+              {/* Badges de Solicitud de Apoyo Adicional (H44) */}
+              {esSolicitudApoyo && (
+                <div
+                  style={{
+                    display: 'flex',
+                    flexWrap: 'wrap',
+                    gap: '6px',
+                    marginBottom: '6px',
+                  }}
+                >
+                  <Chip variant="warning" size="sm">
+                    Apoyo solicitado
+                  </Chip>
+                  {ultimoReporte.requiereCuadrillaAdicional && (
+                    <Chip variant="danger" size="sm">
+                      Cuadrilla adicional requerida
+                    </Chip>
+                  )}
+                </div>
+              )}
+
+              {esSolicitudApoyo &&
+                (ultimoReporte.detalleApoyoRequerido || ultimoReporte.resumenTecnico) && (
+                  <p
+                    style={{
+                      margin: '0 0 6px 0',
+                      fontSize: '0.78rem',
+                      color: 'var(--color-charcoal, #3B3F45)',
+                    }}
+                  >
+                    <strong>Detalle del apoyo:</strong>{' '}
+                    {ultimoReporte.detalleApoyoRequerido || ultimoReporte.resumenTecnico}
+                  </p>
+                )}
 
               {/* Badges de Cierre de Cuadrilla (H68) */}
               {esCierreCuadrilla && (
@@ -920,8 +958,8 @@ export const IncidenteMisionesSection: React.FC<IncidenteMisionesSectionProps> =
                 </p>
               )}
 
-              {/* Resumen demográfico rápido (solo patrulla H38/H39, nunca en cierre de cuadrilla H68) */}
-              {!esCierreCuadrilla && (
+              {/* Resumen demográfico rápido (solo patrulla H38/H39, nunca en cierre de cuadrilla H68 ni solicitud de apoyo H44) */}
+              {!esCierreCuadrilla && !esSolicitudApoyo && (
               <div
                 style={{
                   display: 'flex',

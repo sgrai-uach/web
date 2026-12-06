@@ -763,5 +763,53 @@ describe('Componente IncidenteMisionesSection', () => {
       expect(bloqueUltimo.textContent).not.toContain('Núcleo familiar');
       expect(screen.getByText(/Cierre:/i)).toBeDefined();
     });
+
+    it('BUG-H44-WEB-01/06: renderiza SOLICITUD_APOYO con chips de apoyo, detalleApoyoRequerido y oculta "Núcleo familiar: 0 pers."', () => {
+      const misionEnCurso: IncidenteDetalle['misiones'][number] = {
+        id: 'mis-cuad-apoyo',
+        codigo: 'MIS-2026-0088',
+        titulo: 'Atención en Collico',
+        descripcion: null,
+        tipoMision: 'ATENCION_CUADRILLA',
+        estado: 'EN_CURSO',
+        prioridad: 'ALTA',
+        justificacionRechazo: null,
+        cuadrilla: { id: 'c1', nombre: 'Cuadrilla Sur', estado: 'EN_MISION' },
+        patrulla: null,
+        fechaInicio: '2026-11-18T14:00:00Z',
+        fechaCierre: null,
+        creadoEn: '2026-11-18T13:50:00Z',
+      };
+
+      render(
+        <IncidenteMisionesSection
+          misiones={[misionEnCurso]}
+          incidenteEstado="EN_ATENCION"
+          reportesEvaluacionTerreno={[
+            {
+              id: 'rep-apoyo-1',
+              misionId: 'mis-cuad-apoyo',
+              tipoReporte: 'SOLICITUD_APOYO',
+              etiquetaReporte: 'Solicitud de Apoyo Adicional en Terreno',
+              versionReporte: 1,
+              esRectificacion: false,
+              resumenTecnico: 'Se requiere motobomba adicional',
+              requiereApoyoAdicional: true,
+              requiereCuadrillaAdicional: true,
+              detalleApoyoRequerido: 'Motobomba de alto caudal y 1 cuadrilla extra',
+              personasAfectadas: 0,
+              evaluador: { id: 'u1', nombre: 'Delegado Sur', email: '' },
+              creadoEn: '2026-11-18T15:30:00Z',
+            },
+          ]}
+        />
+      );
+
+      const bloqueUltimo = screen.getByTestId('ultimo-reporte-mision-mis-cuad-apoyo');
+      expect(bloqueUltimo.textContent).toContain('Apoyo solicitado');
+      expect(bloqueUltimo.textContent).toContain('Cuadrilla adicional requerida');
+      expect(bloqueUltimo.textContent).toContain('Motobomba de alto caudal y 1 cuadrilla extra');
+      expect(bloqueUltimo.textContent).not.toContain('Núcleo familiar');
+    });
   });
 });

@@ -17,6 +17,7 @@ import {
   getTrazabilidadPorIncidente,
   setTrazabilidadEstado,
 } from '@/lib/socket/trazabilidadStore';
+import { clearMisionesRealtimeStore } from '@/lib/socket/misionesStore';
 
 let socketListeners: Record<string, ((...args: unknown[]) => void)[]> = {};
 const mockSocket = {
@@ -61,6 +62,7 @@ describe('Componente IncidenteDetalleDrawer e integración HU-17', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     clearTrazabilidadCache();
+    clearMisionesRealtimeStore();
     socketListeners = {};
     mockSocket.connected = true;
   });
@@ -2963,5 +2965,55 @@ describe('Componente IncidenteDetalleDrawer e integración HU-17', () => {
     expect(screen.getByTestId('incidente-bitacora-item-DERIVACION_ASISTENCIA_SOCIAL')).toBeInTheDocument();
     expect(screen.getByText(/Derivación a Asistencia Social \(DGRD — Ficha FIBE\)/i)).toBeInTheDocument();
     expect(screen.getByText(/MIS-2026-0004/)).toBeInTheDocument();
+  });
+
+  it('BUG-H44-WEB-05: oculta el banner de apoyo en RESUELTO/NO_ABORDABLE y aplica RBAC estricto para ENCARGADO sin misiones:asignar', async () => {
+    vi.spyOn(incidentesService, 'obtenerDetalleIncidente').mockResolvedValueOnce({
+      exito: true,
+      datos: {
+        ...mockDetalleIncidente,
+        estado: 'RESUELTO',
+        apoyoSolicitado: true,
+        requiereCuadrillaAdicional: true,
+        detalleApoyoRequerido: 'Refuerzo ya atendido',
+      },
+      mensaje: 'OK',
+    });
+
+    render(
+      <AuthContext.Provider
+        value={{
+          usuario: {
+            id: 'u-enc-sin-perm',
+            nombre: 'Encargado Lectura',
+            email: 'enc@valdivia.cl',
+            rut: '11.111.111-1',
+            rolId: 'r-enc',
+            rolNombre: 'Encargado',
+            rolCodigo: 'ENCARGADO',
+            permisos: ['incidentes:leer'],
+            delegacionId: null,
+            delegacionNombre: null,
+          },
+          token: 'jwt',
+          cargando: false,
+          estaAutenticado: true,
+          tienePermiso: () => false,
+          tieneAlgunPermiso: () => false,
+          login: vi.fn(),
+          logout: vi.fn(),
+          refrescarPerfil: vi.fn(),
+        }}
+      >
+        <IncidenteDetalleDrawer incidenteId={mockDetalleIncidente.id} onCerrar={vi.fn()} />
+      </AuthContext.Provider>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText(mockDetalleIncidente.codigo)).toBeInTheDocument();
+    });
+
+    expect(screen.queryByTestId('banner-apoyo-solicitado')).toBeNull();
+    expect(screen.queryByRole('button', { name: /Despachar Cuadrilla/i })).toBeNull();
   });
 });

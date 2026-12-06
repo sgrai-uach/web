@@ -715,4 +715,67 @@ describe('ModalAsignarCuadrilla (HU-21 / Regla ICS §3.2)', () => {
     liberarKanban();
     expect(socket.emit).toHaveBeenCalledWith('leave', 'encargado');
   });
+
+  it('BUG-H44-WEB-04: muestra advertencia con reintento si falla getRecursos y valida longitud de título antes de despachar', async () => {
+    vi.spyOn(cuadrillasService, 'obtenerCuadrillas').mockResolvedValue({
+      cuadrillas: [
+        {
+          id: 'c1',
+          nombre: 'Cuadrilla Norte 1',
+          estado: 'DISPONIBLE',
+          delegacion: { id: 'd1', nombre: 'Norte' },
+          trabajadores: [],
+          recursos: [],
+        } as unknown as CuadrillaItem,
+      ],
+      paginacion: { total: 1, pagina: 1, limite: 100, paginasTotales: 1 },
+    });
+
+    const spyRecursos = vi
+      .spyOn(recursosService, 'getRecursos')
+      .mockRejectedValueOnce(new Error('Error inventario'))
+      .mockResolvedValueOnce({
+        exito: true,
+        data: [],
+        meta: { total: 0, pagina: 1, limite: 100, totalPaginas: 0 },
+      } as never);
+
+    const spyDespachar = vi.spyOn(misionesService, 'despacharCuadrilla');
+
+    render(
+      <ModalAsignarCuadrilla
+        isOpen={true}
+        onClose={vi.fn()}
+        incidente={mockIncidenteVerificacionConcluida}
+      />
+    );
+
+    await waitFor(() => {
+      expect(
+        screen.getByText(/No se pudo cargar el inventario de recursos disponibles/i)
+      ).toBeDefined();
+    });
+
+    const btnReintentar = screen.getByRole('button', { name: /Reintentar/i });
+    fireEvent.click(btnReintentar);
+
+    await waitFor(() => {
+      expect(spyRecursos).toHaveBeenCalledTimes(2);
+    });
+
+    fireEvent.change(screen.getByRole('combobox', { name: /Cuadrilla Operativa/i }), {
+      target: { value: 'c1' },
+    });
+    const inputTitulo = screen.getByLabelText(/Título de la Misión/i);
+    fireEvent.change(inputTitulo, { target: { value: 'AB' } });
+
+    fireEvent.click(screen.getByRole('button', { name: /Confirmar y Despachar/i }));
+
+    await waitFor(() => {
+      expect(
+        screen.getByText(/El título de la misión debe tener entre 3 y 150 caracteres/i)
+      ).toBeDefined();
+    });
+    expect(spyDespachar).not.toHaveBeenCalled();
+  });
 });

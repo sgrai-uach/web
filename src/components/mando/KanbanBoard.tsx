@@ -578,7 +578,12 @@ export const KanbanBoard: React.FC = () => {
       const { datos } = payload;
       if (!datos) return;
 
-      if (datos.apoyoSolicitado === false) {
+      if (
+        datos.id &&
+        (datos.apoyoSolicitado === false ||
+          datos.nuevoEstado === 'RESUELTO' ||
+          datos.nuevoEstado === 'NO_ABORDABLE')
+      ) {
         setAlertasApoyoActivas((prev) =>
           prev.filter((item) => item.incidenteId !== datos.id)
         );
@@ -1659,6 +1664,11 @@ export const KanbanBoard: React.FC = () => {
               refrescarKpis();
             }}
             onIncidenteActualizado={(incId, nuevoEstado) => {
+              if (incId) {
+                setAlertasApoyoActivas((prev) =>
+                  prev.filter((item) => item.incidenteId !== incId)
+                );
+              }
               if (incId && nuevoEstado) {
                 if (nuevoEstado === 'REPORTADO') {
                   marcarIncidenteMisionDespachada(incId, true);

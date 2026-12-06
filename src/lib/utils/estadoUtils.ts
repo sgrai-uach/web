@@ -610,7 +610,7 @@ export function debeMostrarChipRequiereCuadrilla(incidente: {
 
 /**
  * Retorna peso jerárquico para ordenar cronológicamente/semánticamente reportes de terreno:
- * REPORTE_CUADRILLA (2) > VERIFICACION_CIERRE (1) > Evaluación inicial / rectificación (0).
+ * REPORTE_CUADRILLA (3) > SOLICITUD_APOYO (2) > VERIFICACION_CIERRE (1) > Evaluación inicial / rectificación (0).
  */
 export function obtenerPesoOrdenReporte(
   reporte?: {
@@ -619,9 +619,16 @@ export function obtenerPesoOrdenReporte(
     etiquetaReporte?: string | null;
     horasHombre?: number | null;
     materialesConsumidos?: unknown;
+    requiereApoyoAdicional?: boolean | null;
   } | null
 ): number {
-  if (esReporteCierreCuadrilla(reporte)) return 2;
+  if (esReporteCierreCuadrilla(reporte)) return 3;
+  if (
+    reporte?.tipoReporte?.trim().toUpperCase() === 'SOLICITUD_APOYO' ||
+    esSolicitudApoyoCuadrilla(reporte)
+  ) {
+    return 2;
+  }
   if (esReporteVerificacionCierre(reporte)) return 1;
   return 0;
 }

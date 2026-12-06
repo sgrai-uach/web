@@ -124,12 +124,9 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
       auth.tienePermiso('asistencia_social:crear')
   );
 
-  // Verificación de permisos RBAC ('misiones:asignar'), priorizando AuthContext cuando hay usuario autenticado real
+  // Verificación estricta de permisos RBAC ('misiones:asignar')
   const tienePermisoAsignar = auth?.usuario
-    ? auth.tienePermiso('misiones:asignar') ||
-      auth.usuario.rolCodigo === 'ENCARGADO' ||
-      auth.usuario.rolCodigo === 'ADMINISTRADOR' ||
-      auth.usuario.rolCodigo === 'ADMIN'
+    ? auth.tienePermiso('misiones:asignar')
     : puedeAsignar;
   const cargarDetalle = useCallback(
     (silencioso = false) => {
@@ -336,7 +333,10 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
         : prev
     );
     cargarDetalle();
-    onIncidenteActualizado?.();
+    onIncidenteActualizado?.(
+      resultado.incidente.id,
+      resultado.incidente.estado as EstadoIncidente
+    );
   };
 
   // Sincronización en tiempo real ante reclasificación, trazabilidad o cambios mientras el drawer está abierto
@@ -1228,7 +1228,10 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
           )}
 
           {/* Banner prioritario de solicitud de apoyo adicional en terreno (HU-44) */}
-          {detalle && detalle.apoyoSolicitado && (
+          {detalle &&
+            detalle.apoyoSolicitado &&
+            detalle.estado !== 'RESUELTO' &&
+            detalle.estado !== 'NO_ABORDABLE' && (
             <div
               data-testid="banner-apoyo-solicitado"
               style={{

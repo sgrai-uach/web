@@ -264,11 +264,13 @@ export const MisionDetalleModal: React.FC<MisionDetalleModalProps> = ({
       }
 
       if (candidato.reporteTerrenoId || pertenecePorIncidente || pertenecePorMision) {
-        void obtenerDetalleMision(misionId, userId).then((res) => {
-          if (activo && res.exito && res.datos) {
-            setMision(res.datos);
-          }
-        });
+        void obtenerDetalleMision(misionId, userId)
+          .then((res) => {
+            if (activo && res.exito && res.datos) {
+              setMision(res.datos);
+            }
+          })
+          .catch(() => {});
       }
     };
 
@@ -312,7 +314,11 @@ export const MisionDetalleModal: React.FC<MisionDetalleModalProps> = ({
           versionReporte: Number(repRaw.versionReporte ?? prev.reportesTerreno.length + 1),
           esRectificacion: Boolean(repRaw.esRectificacion ?? prev.reportesTerreno.length > 0),
           etiquetaReporte:
-            typeof repRaw.etiquetaReporte === 'string' ? repRaw.etiquetaReporte : undefined,
+            typeof repRaw.etiquetaReporte === 'string'
+              ? repRaw.etiquetaReporte
+              : typeof repRaw.etiqueta_reporte === 'string'
+                ? repRaw.etiqueta_reporte
+                : undefined,
           prioridadSugerida:
             (repRaw.prioridadSugerida as ReporteTerrenoDetalle['prioridadSugerida']) ?? null,
           prioridadAsignada:
@@ -352,7 +358,18 @@ export const MisionDetalleModal: React.FC<MisionDetalleModalProps> = ({
                 : null,
           accionesRealizadas:
             typeof repRaw.accionesRealizadas === 'string' ? repRaw.accionesRealizadas : null,
-          requiereApoyoAdicional: Boolean(repRaw.requiereApoyoAdicional),
+          requiereApoyoAdicional: Boolean(
+            repRaw.requiereApoyoAdicional ?? repRaw.requiere_apoyo_adicional
+          ),
+          requiereCuadrillaAdicional: Boolean(
+            repRaw.requiereCuadrillaAdicional ?? repRaw.requiere_cuadrilla_adicional
+          ),
+          detalleApoyoRequerido:
+            typeof repRaw.detalleApoyoRequerido === 'string'
+              ? repRaw.detalleApoyoRequerido
+              : typeof repRaw.detalle_apoyo_requerido === 'string'
+                ? repRaw.detalle_apoyo_requerido
+                : null,
           danosEstimados: typeof repRaw.danosEstimados === 'string' ? repRaw.danosEstimados : null,
           observaciones:
             typeof repRaw.observaciones === 'string'
@@ -507,11 +524,13 @@ export const MisionDetalleModal: React.FC<MisionDetalleModalProps> = ({
       });
 
       if (requiereRecargaPorCierreCuadrilla) {
-        void obtenerDetalleMision(misionId, userId).then((res) => {
-          if (activo && res.exito && res.datos) {
-            setMision(res.datos);
-          }
-        });
+        void obtenerDetalleMision(misionId, userId)
+          .then((res) => {
+            if (activo && res.exito && res.datos) {
+              setMision(res.datos);
+            }
+          })
+          .catch(() => {});
       }
     };
 
@@ -534,11 +553,13 @@ export const MisionDetalleModal: React.FC<MisionDetalleModalProps> = ({
       if (evMisionId !== misionId) return;
 
       if (evEstado === 'COMPLETADA') {
-        void obtenerDetalleMision(misionId, userId).then((res) => {
-          if (activo && res.exito && res.datos) {
-            setMision(res.datos);
-          }
-        });
+        void obtenerDetalleMision(misionId, userId)
+          .then((res) => {
+            if (activo && res.exito && res.datos) {
+              setMision(res.datos);
+            }
+          })
+          .catch(() => {});
         return;
       }
 
@@ -655,11 +676,13 @@ export const MisionDetalleModal: React.FC<MisionDetalleModalProps> = ({
             : '';
       if (evMisionId !== misionId) return;
 
-      void obtenerDetalleMision(misionId, userId).then((res) => {
-        if (res.exito && res.datos) {
-          setMision(res.datos);
-        }
-      });
+      void obtenerDetalleMision(misionId, userId)
+        .then((res) => {
+          if (activo && res.exito && res.datos) {
+            setMision(res.datos);
+          }
+        })
+        .catch(() => {});
     };
 
     const handleMisionRechazada = (payload: unknown) => {
@@ -673,11 +696,13 @@ export const MisionDetalleModal: React.FC<MisionDetalleModalProps> = ({
             : undefined;
       if (idPayload !== misionId) return;
 
-      void obtenerDetalleMision(misionId, userId).then((res) => {
-        if (activo && res.exito && res.datos) {
-          setMision(res.datos);
-        }
-      });
+      void obtenerDetalleMision(misionId, userId)
+        .then((res) => {
+          if (activo && res.exito && res.datos) {
+            setMision(res.datos);
+          }
+        })
+        .catch(() => {});
     };
 
     const handleAsistenciaSocialEvento = (rawPayload: unknown) => {
@@ -697,11 +722,13 @@ export const MisionDetalleModal: React.FC<MisionDetalleModalProps> = ({
                 ? p.incidente_id
                 : '';
       if (!incId || !incidenteIdRef.current || incId !== incidenteIdRef.current) return;
-      void obtenerDetalleMision(misionId, userId).then((res) => {
-        if (res.exito && res.datos) {
-          setMision(res.datos);
-        }
-      });
+      void obtenerDetalleMision(misionId, userId)
+        .then((res) => {
+          if (activo && res.exito && res.datos) {
+            setMision(res.datos);
+          }
+        })
+        .catch(() => {});
     };
 
     socket.on('adjunto:creado', handleAdjuntoCreado);

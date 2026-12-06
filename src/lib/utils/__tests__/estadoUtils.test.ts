@@ -278,7 +278,7 @@ describe('H68: utilidades para cierre de misión de cuadrilla (REPORTE_CUADRILLA
       })
     ).toBe(true);
 
-    expect(obtenerPesoOrdenReporte(repCuadrilla)).toBe(2);
+    expect(obtenerPesoOrdenReporte(repCuadrilla)).toBe(3);
     expect(obtenerPesoOrdenReporte(repPatrulla)).toBe(1);
     expect(obtenerPesoOrdenReporte(repPrioridad)).toBe(0);
 
@@ -526,5 +526,29 @@ describe('H68: utilidades para cierre de misión de cuadrilla (REPORTE_CUADRILLA
         materialesConsumidos: [{ recursoId: 'rec-1', cantidad: 2 }],
       })
     ).toBe(true);
+  });
+
+  it('BUG-H44-WEB-02: ordena jerárquicamente REPORTE_CUADRILLA (3) > SOLICITUD_APOYO (2) > VERIFICACION_CIERRE (1) > EVALUACION_PRIORIDAD (0)', () => {
+    expect(
+      esReporteCierreCuadrilla({
+        tipoReporte: 'SOLICITUD_APOYO',
+        requiereApoyoAdicional: true,
+        materialesConsumidos: [{ recursoId: 'rec-1', cantidad: 1 }],
+      })
+    ).toBe(false);
+
+    expect(
+      esReporteCierreCuadrilla({
+        tipoReporte: 'EVALUACION_PRIORIDAD',
+        materialesConsumidos: [{ recursoId: 'rec-1', cantidad: 1 }],
+      })
+    ).toBe(false);
+
+    expect(obtenerPesoOrdenReporte({ tipoReporte: 'REPORTE_CUADRILLA' })).toBe(3);
+    expect(
+      obtenerPesoOrdenReporte({ tipoReporte: 'SOLICITUD_APOYO', requiereApoyoAdicional: true })
+    ).toBe(2);
+    expect(obtenerPesoOrdenReporte({ tipoReporte: 'VERIFICACION_CIERRE' })).toBe(1);
+    expect(obtenerPesoOrdenReporte({ tipoReporte: 'EVALUACION_PRIORIDAD' })).toBe(0);
   });
 });
