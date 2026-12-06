@@ -1,0 +1,325 @@
+'use client';
+
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import {
+  incidentesService,
+  type EstadoIncidente,
+  type IncidenteResumen,
+  type PaginacionMetaH34Incidentes,
+  type PrioridadIncidente,
+} from '@/services/incidentesService';
+import { validarRangoFechasSupervision } from '@/lib/utils/timeUtils';
+
+export interface FiltrosIncidentesSupervisor {
+  delegacionId: string;
+  estado: EstadoIncidente | '';
+  prioridad: PrioridadIncidente | '';
+  tipoAfectacion: string;
+  busqueda: string;
+  fechaDesde: string;
+  fechaHasta: string;
+}
+
+export const FILTROS_SUPERVISOR_INICIALES: FiltrosIncidentesSupervisor = {
+  delegacionId: '',
+  estado: '',
+  prioridad: '',
+  tipoAfectacion: '',
+  busqueda: '',
+  fechaDesde: '',
+  fechaHasta: '',
+};
+
+export const LIMITE_POR_DEFECTO_SUPERVISOR = 20;
+export const OPCIONES_LIMITE_SUPERVISOR = [10, 20, 50, 100];
+
+const META_INICIAL: PaginacionMetaH34Incidentes = {
+  page: 1,
+  limit: LIMITE_POR_DEFECTO_SUPERVISOR,
+  total: 0,
+  totalPages: 0,
+  hasNext: false,
+  hasPrev: false,
+};
+
+const ESTADOS_VALIDOS = new Set<EstadoIncidente>([
+  'REPORTADO',
+  'VERIFICANDO',
+  'EN_ATENCION',
+  'RESUELTO',
+  'NO_ABORDABLE',
+]);
+
+const PRIORIDADES_VALIDAS = new Set<PrioridadIncidente>([
+  'BAJA',
+  'MEDIA',
+  'ALTA',
+  'CRITICA',
+]);
+
+const FECHA_CORTA_REGEX = /^\d{4}-\d{2}-\d{2}$/;
+
+function leerEstadoInicialDesdeUrl(): {
+  filtros: FiltrosIncidentesSupervisor;
+  page: number;
+  limit: number;
+} {
+  if (typeof window === 'undefined') {
+    return {
+      filtros: FILTROS_SUPERVISOR_INICIALES,
+      page: 1,
+      limit: LIMITE_POR_DEFECTO_SUPERVISOR,
+    };
+  }
+
+  const sp = new URLSearchParams(window.location.search);
+  const estadoRaw = sp.get('estado') as EstadoIncidente | null;
+  const prioridadRaw = sp.get('prioridad') as PrioridadIncidente | null;
+  const fechaDesdeRaw = sp.get('fechaDesde') || '';
+  const fechaHastaRaw = sp.get('fechaHasta') || '';
+  const pageRaw = Number(sp.get('page'));
+  const limitRaw = Number(sp.get('limit'));
+
+  return {
+    filtros: {
+      delegacionId: sp.get('delegacionId') || '',
+      estado: estadoRaw && ESTADOS_VALIDOS.has(estadoRaw) ? estadoRaw : '',
+      prioridad: prioridadRaw && PRIORIDADES_VALIDAS.has(prioridadRaw) ? prioridadRaw : '',
+      tipoAfectacion: sp.get('tipoAfectacion') || '',
+      busqueda: sp.get('busqueda') || '',
+      fechaDesde: FECHA_CORTA_REGEX.test(fechaDesdeRaw) ? fechaDesdeRaw : '',
+      fechaHasta: FECHA_CORTA_REGEX.test(fechaHastaRaw) ? fechaHastaRaw : '',
+    },
+    page: Number.isInteger(pageRaw) && pageRaw >= 1 ? pageRaw : 1,
+    limit:
+      Number.isInteger(limitRaw) && limitRaw >= 1 && limitRaw <= 100
+        ? limitRaw
+        : LIMITE_POR_DEFECTO_SUPERVISOR,
+  };
+}
+
+export interface UseIncidentesSupervisorOptions {
+  enabled?: boolean;
+}
+
+/**
+ * Hook de gestión de estado, filtros sincronizados con URL y paginación H34
+ * para el listado comunal de incidentes en modo solo lectura (H47).
+ * Envía siempre vista='supervision' al backend sin filtrar localmente.
+ */
+export function useIncidentesSupervisor({
+  enabled = true,
+}: UseIncidentesSupervisorOptions = {}) {
+  const [inicial] = useState(leerEstadoInicialDesdeUrl);
+  const [incidentes, setIncidentes] = useState<IncidenteResumen[]>([]);
+  const [meta, setMeta] = useState<PaginacionMetaH34Incidentes>({
+    ...META_INICIAL,
+    page: inicial.page,
+    limit: inicial.limit,
+  });
+  const [filtros, setFiltrosState] = useState<FiltrosIncidentesSupervisor>(inicial.filtros);
+  const [page, setPageState] = useState<number>(inicial.page);
+  const [limit, setLimitState] = useState<number>(inicial.limit);
+  const [cargando, setCargando] = useState<boolean>(enabled);
+  const [error, setError] = useState<string | null>(null);
+  const [esForbidden, setEsForbidden] = useState<boolean>(false);
+  const [refreshTrigger, setRefreshTrigger] = useState<number>(0);
+  const requestSeqRef = useRef<number>(0);
+
+  const errorRangoFechas = useMemo(
+    () => validarRangoFechasSupervision(filtros.fechaDesde, filtros.fechaHasta),
+    [filtros.fechaDesde, filtros.fechaHasta]
+  );
+
+  // Sincronización con query params de la URL (estándar H34)
+  useEffect(() => {
+    if (!enabled || typeof window === 'undefined') return;
+
+    const sp = new URLSearchParams(window.location.search);
+    const setOrDelete = (
+      key: string,
+      value: string | number | undefined,
+      defaultVal?: string | number
+    ) => {
+      if (value !== undefined && value !== '' && value !== defaultVal) {
+        sp.set(key, String(value));
+      } else {
+        sp.delete(key);
+      }
+    };
+
+    setOrDelete('page', page, 1);
+    setOrDelete('limit', limit, LIMITE_POR_DEFECTO_SUPERVISOR);
+    setOrDelete('delegacionId', filtros.delegacionId);
+    setOrDelete('estado', filtros.estado);
+    setOrDelete('prioridad', filtros.prioridad);
+    setOrDelete('tipoAfectacion', filtros.tipoAfectacion);
+    setOrDelete('busqueda', filtros.busqueda.trim());
+    setOrDelete('fechaDesde', filtros.fechaDesde);
+    setOrDelete('fechaHasta', filtros.fechaHasta);
+
+    const queryStr = sp.toString();
+    const nuevaUrl = queryStr
+      ? `${window.location.pathname}?${queryStr}`
+      : window.location.pathname;
+    window.history.replaceState(null, '', nuevaUrl);
+  }, [enabled, page, limit, filtros]);
+
+  // Consulta tipada a GET /api/incidentes?vista=supervision
+  useEffect(() => {
+    if (!enabled) {
+      setCargando(false);
+      return;
+    }
+
+    if (errorRangoFechas) {
+      setCargando(false);
+      return;
+    }
+
+    const seq = ++requestSeqRef.current;
+    let activo = true;
+
+    async function cargarIncidentes() {
+      setCargando(true);
+      setError(null);
+      setEsForbidden(false);
+
+      const res = await incidentesService.listar({
+        vista: 'supervision',
+        page,
+        limit,
+        delegacionId: filtros.delegacionId || undefined,
+        estado: filtros.estado || undefined,
+        prioridad: filtros.prioridad || undefined,
+        tipoAfectacion: filtros.tipoAfectacion || undefined,
+        busqueda: filtros.busqueda.trim() || undefined,
+        fechaDesde: filtros.fechaDesde || undefined,
+        fechaHasta: filtros.fechaHasta || undefined,
+      });
+
+      if (!activo || seq !== requestSeqRef.current) return;
+
+      if (!res.exito) {
+        if (res.codigoError === 403) {
+          setEsForbidden(true);
+        }
+        setError(res.mensaje);
+        setIncidentes([]);
+        setMeta({
+          page,
+          limit,
+          total: 0,
+          totalPages: 0,
+          hasNext: false,
+          hasPrev: false,
+        });
+      } else {
+        setIncidentes(res.incidentes);
+        if (res.meta) {
+          setMeta(res.meta);
+        } else if (res.paginacion) {
+          setMeta({
+            total: res.paginacion.total,
+            page: res.paginacion.pagina,
+            limit: res.paginacion.limite,
+            totalPages: res.paginacion.totalPaginas,
+            hasNext: res.paginacion.tieneSiguiente,
+            hasPrev: res.paginacion.tieneAnterior,
+          });
+        } else {
+          setMeta({
+            total: res.incidentes.length,
+            page,
+            limit,
+            totalPages: res.incidentes.length > 0 ? 1 : 0,
+            hasNext: false,
+            hasPrev: page > 1,
+          });
+        }
+      }
+
+      setCargando(false);
+    }
+
+    void cargarIncidentes();
+
+    return () => {
+      activo = false;
+    };
+  }, [
+    enabled,
+    page,
+    limit,
+    filtros.delegacionId,
+    filtros.estado,
+    filtros.prioridad,
+    filtros.tipoAfectacion,
+    filtros.busqueda,
+    filtros.fechaDesde,
+    filtros.fechaHasta,
+    errorRangoFechas,
+    refreshTrigger,
+  ]);
+
+  const setFiltros = useCallback(
+    (
+      updater:
+        | FiltrosIncidentesSupervisor
+        | ((prev: FiltrosIncidentesSupervisor) => FiltrosIncidentesSupervisor)
+    ) => {
+      setFiltrosState((prev) => (typeof updater === 'function' ? updater(prev) : updater));
+      setPageState(1);
+    },
+    []
+  );
+
+  const limpiarFiltros = useCallback(() => {
+    setFiltrosState(FILTROS_SUPERVISOR_INICIALES);
+    setPageState(1);
+  }, []);
+
+  const setPage = useCallback((nuevaPagina: number) => {
+    setPageState(Math.max(1, nuevaPagina));
+  }, []);
+
+  const setLimit = useCallback((nuevoLimite: number) => {
+    setLimitState(nuevoLimite);
+    setPageState(1);
+  }, []);
+
+  const recargar = useCallback(() => {
+    setRefreshTrigger((prev) => prev + 1);
+  }, []);
+
+  const hayFiltrosActivos = Boolean(
+    filtros.delegacionId ||
+      filtros.estado ||
+      filtros.prioridad ||
+      filtros.tipoAfectacion ||
+      filtros.busqueda.trim() ||
+      filtros.fechaDesde ||
+      filtros.fechaHasta
+  );
+
+  const usaVentanaPorDefecto = !filtros.fechaDesde && !filtros.fechaHasta;
+
+  return {
+    incidentes,
+    meta,
+    filtros,
+    setFiltros,
+    limpiarFiltros,
+    page,
+    setPage,
+    limit,
+    setLimit,
+    cargando,
+    error,
+    errorRangoFechas,
+    esForbidden,
+    hayFiltrosActivos,
+    usaVentanaPorDefecto,
+    recargar,
+  };
+}

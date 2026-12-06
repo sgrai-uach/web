@@ -19,3 +19,6 @@ export const RUTA_TERRENO_CUADRILLA = '/terreno/cuadrilla/misiones';
 
 /** Alta de Evento de Alerta Temprana Preventiva (H61). */
 export const RUTA_NUEVO_EVENTO_ATP = '/gestion/admin/eventos-atp/nuevo';
+
+/** Listado comunal de incidentes en modo solo lectura para Supervisor (H47). */
+export const RUTA_SUPERVISOR_INCIDENTES = '/gestion/supervisor/incidentes';

@@ -18,6 +18,7 @@ import {
   ShieldAlert,
   AlertTriangle,
   Siren,
+  FileSearch,
 } from 'lucide-react';
 import type { ComponentType } from 'react';
 import type { LucideProps } from 'lucide-react';
@@ -174,6 +175,17 @@ const MODULOS_SISTEMA: ModuloConfig[] = [
       href: '/gestion/asistente-social/nuevo',
       permiso: 'asistencia_social:crear',
     },
+  },
+  {
+    id: 'supervisor-incidentes',
+    titulo: 'Incidentes Comunales (Supervisión)',
+    descripcion:
+      'Consulta consolidada en modo solo lectura de todos los incidentes comunales, su estado canónico, tiempos de atención, bitácora y reportes técnicos.',
+    href: '/gestion/supervisor/incidentes',
+    icon: FileSearch,
+    requiredPermissions: ['incidentes:leer', 'incidentes:kanban'],
+    badge: 'Solo lectura',
+    accionPrimaria: 'Consultar Incidentes',
   },
   {
     id: 'dashboard',
