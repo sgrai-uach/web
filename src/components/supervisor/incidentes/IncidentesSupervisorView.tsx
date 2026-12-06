@@ -21,6 +21,7 @@ import { Chip } from '@/components/ui/Chip';
 import InlineNotice from '@/components/ui/InlineNotice';
 import { IncidentesSupervisorFiltros } from './IncidentesSupervisorFiltros';
 import { IncidentesSupervisorTabla } from './IncidentesSupervisorTabla';
+import { SupervisorIncidenteDrawer } from './SupervisorIncidenteDrawer';
 import styles from './IncidentesSupervisor.module.css';
 
 export interface IncidentesSupervisorViewProps {
@@ -182,6 +183,12 @@ export const IncidentesSupervisorView: React.FC<IncidentesSupervisorViewProps> =
           />
         )}
       </section>
+
+      <SupervisorIncidenteDrawer
+        incidenteResumen={incidenteSeleccionado}
+        ahoraMs={ahoraMs}
+        onCerrar={() => setIncidenteSeleccionado(null)}
+      />
     </div>
   );
 };
