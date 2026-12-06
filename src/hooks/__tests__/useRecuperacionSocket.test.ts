@@ -274,6 +274,35 @@ describe('useRecuperacionSocket (HU-29)', () => {
     expect(result.current.ultimoEvento).toContain('Recuperación actualizada: REC-2026-0001');
   });
 
+  it('debe reflejar cierre formal cuando recuperacion:actualizada trae accion CERRADA y estado COMPLETADA', () => {
+    const socket = getSocket();
+    const onRecuperacionActualizada = vi.fn();
+
+    const { result } = renderHook(() =>
+      useRecuperacionSocket({
+        onRecuperacionActualizada,
+      })
+    );
+
+    const payloadCierre = {
+      ...mockEvento,
+      estado: 'COMPLETADA' as const,
+      accion: 'CERRADA',
+      fechaCierre: '2026-11-20T18:00:00.000Z',
+      observacionesCierre: 'Operativo concluido.',
+    };
+
+    act(() => {
+      (socket as unknown as { _trigger: (ev: string, p: unknown) => void })._trigger(
+        'recuperacion:actualizada',
+        payloadCierre
+      );
+    });
+
+    expect(onRecuperacionActualizada).toHaveBeenCalledWith(payloadCierre);
+    expect(result.current.ultimoEvento).toContain('Recuperación concluida: REC-2026-0001');
+  });
+
   it('BUG-INT-30: si el socket ya está conectado al montar, emite salas y difiere setConectado(true) mediante microtask', async () => {
     const socket = getSocket() as unknown as {
       connected: boolean;

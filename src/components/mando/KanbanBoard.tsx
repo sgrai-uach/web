@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useSearchParams, usePathname } from 'next/navigation';
 import {
   useIncidentesKanban,
@@ -1079,7 +1079,24 @@ export const KanbanBoard: React.FC = () => {
     },
   });
 
-  // Hook de tiempo real para eventos de recuperación (HU-29 / HU-32)
+  // Deduplicación de notificaciones Toast por evento WebSocket (evita repetidos entre salas)
+  const toastsRecientesRef = useRef<Map<string, number>>(new Map());
+  const debeMostrarToastRecuperacion = useCallback((clave: string): boolean => {
+    const ahora = Date.now();
+    const ultimo = toastsRecientesRef.current.get(clave);
+    if (ultimo && ahora - ultimo < 3000) {
+      return false;
+    }
+    toastsRecientesRef.current.set(clave, ahora);
+    for (const [k, ts] of toastsRecientesRef.current.entries()) {
+      if (ahora - ts > 10000) {
+        toastsRecientesRef.current.delete(k);
+      }
+    }
+    return true;
+  }, []);
+
+  // Hook de tiempo real para eventos de recuperación (HU-29, HU-32, HU-74, HU-75)
   useRecuperacionSocket({
     onRecuperacionCreada: (nuevoEvento) => {
       setEventosRecuperacion((prev) => {
@@ -1087,21 +1104,23 @@ export const KanbanBoard: React.FC = () => {
         if (existe) return prev;
         return [nuevoEvento, ...prev];
       });
-      showInfo(
-        `Nuevo operativo de recuperación en ${nuevoEvento.sector}.`,
-        'Operación Territorial en Vivo',
-        {
-          icon: 'operativo',
-          codeBadge: nuevoEvento.codigo,
-          details: [
-            { label: 'Sector', value: nuevoEvento.sector },
-            ...(nuevoEvento.nombre ? [{ label: 'Operativo', value: nuevoEvento.nombre }] : []),
-          ],
-        }
-      );
+      if (debeMostrarToastRecuperacion(`creada:${nuevoEvento.id}`)) {
+        showInfo(
+          `Nuevo operativo de recuperación en ${nuevoEvento.sector}.`,
+          'Operación Territorial en Vivo',
+          {
+            icon: 'operativo',
+            codeBadge: nuevoEvento.codigo,
+            details: [
+              { label: 'Sector', value: nuevoEvento.sector },
+              ...(nuevoEvento.nombre ? [{ label: 'Operativo', value: nuevoEvento.nombre }] : []),
+            ],
+          }
+        );
+      }
     },
     onRecuperacionActualizada: (payload) => {
-      const obj = payload && typeof payload === 'object' ? (payload as Record<string, unknown>) : null;
+      const obj = payload && typeof payload === 'object' ? (payload as unknown as Record<string, unknown>) : null;
       const eventoObj =
         obj && 'evento' in obj && typeof obj.evento === 'object' && obj.evento !== null
           ? (obj.evento as Record<string, unknown>)
@@ -1110,28 +1129,61 @@ export const KanbanBoard: React.FC = () => {
         obj && 'data' in obj && typeof obj.data === 'object' && obj.data !== null
           ? (obj.data as Record<string, unknown>)
           : null;
-      const ev = (eventoObj || dataObj || obj) as EventoRecuperacionResponse | null;
-      if (ev?.id) {
-        const rootMision = obj?.mision ?? (dataObj?.mision as unknown);
-        const rootPatrulla = obj?.patrulla ?? (dataObj?.patrulla as unknown);
-        const rootRecursos = (obj?.recursos ?? dataObj?.recursos ?? obj?.recursosAsignados) as RecursoAsignadoItem[] | undefined;
+      const ev = (eventoObj || dataObj || obj) as (EventoRecuperacionResponse & { accion?: string }) | null;
+      if (!ev?.id) return;
 
-        setEventosRecuperacion((prev) =>
-          prev.map((item) => {
-            if (item.id !== ev.id) return item;
-            const updated = { ...item, ...ev };
-            if (rootMision !== undefined) {
-              updated.mision = rootMision as EventoRecuperacionResponse['mision'];
-            }
-            if (rootPatrulla !== undefined) {
-              updated.patrulla = rootPatrulla as EventoRecuperacionResponse['patrulla'];
-            }
-            if (rootRecursos !== undefined && Array.isArray(rootRecursos)) {
-              updated.recursos = rootRecursos;
-              updated.recursosAsignados = rootRecursos;
-            }
-            return updated;
-          })
+      const accion = ev.accion ?? (obj?.accion as string | undefined);
+      const esFinalizado =
+        accion === 'CERRADA' ||
+        ev.estado === 'COMPLETADA' ||
+        ev.estado === 'CANCELADA';
+
+      const rootMision = obj?.mision ?? (dataObj?.mision as unknown);
+      const rootPatrulla = obj?.patrulla ?? (dataObj?.patrulla as unknown);
+      const rootRecursos = (obj?.recursos ?? dataObj?.recursos ?? obj?.recursosAsignados) as RecursoAsignadoItem[] | undefined;
+
+      setEventosRecuperacion((prev) => {
+        if (esFinalizado) {
+          return prev.filter((item) => item.id !== ev.id);
+        }
+        const existe = prev.some((item) => item.id === ev.id);
+        if (!existe) return prev;
+        return prev.map((item) => {
+          if (item.id !== ev.id) return item;
+          const updated = { ...item, ...ev };
+          if (rootMision !== undefined) {
+            updated.mision = rootMision as EventoRecuperacionResponse['mision'];
+          }
+          if (rootPatrulla !== undefined) {
+            updated.patrulla = rootPatrulla as EventoRecuperacionResponse['patrulla'];
+          }
+          if (rootRecursos !== undefined && Array.isArray(rootRecursos)) {
+            updated.recursos = rootRecursos;
+            updated.recursosAsignados = rootRecursos;
+          }
+          return updated;
+        });
+      });
+
+      const claveToast = `act:${ev.id}:${accion || ev.estado}:${ev.actualizadoEn || ''}`;
+      if (!debeMostrarToastRecuperacion(claveToast)) {
+        return;
+      }
+
+      if (esFinalizado) {
+        showInfo(
+          `Operativo de recuperación ${ev.codigo} concluido en ${ev.sector}.`,
+          'Operativo Concluido'
+        );
+      } else if (accion === 'REPORTE_TERRENO') {
+        showInfo(
+          `La patrulla reportó el cierre en terreno para ${ev.codigo} (${ev.sector}). Listo para confirmar en Centro de Mando.`,
+          'Cierre Reportado desde Terreno'
+        );
+      } else if (accion === 'EN_EJECUCION') {
+        showInfo(
+          `El operativo ${ev.codigo} (${ev.sector}) pasó a En Ejecución.`,
+          'Operativo en Ejecución'
         );
       }
     },

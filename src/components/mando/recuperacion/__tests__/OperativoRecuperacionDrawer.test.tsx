@@ -5,6 +5,7 @@ import { OperativoRecuperacionDrawer } from '../OperativoRecuperacionDrawer';
 import * as recuperacionService from '@/services/recuperacionService';
 import * as eventosAtpService from '@/services/eventosAtpService';
 import * as permisoHook from '@/hooks/usePuedeVincularEventoAtp';
+import * as permisoCerrarHook from '@/hooks/usePuedeCerrarRecuperacion';
 import { getSocket } from '@/lib/socket/client';
 import type { OperativoRecuperacionDetalle } from '@/types/recuperacion';
 import type { ResultadoVinculacion } from '@/types/eventoAtp';
@@ -210,5 +211,49 @@ describe('OperativoRecuperacionDrawer (HU-73)', () => {
     });
 
     await waitFor(() => expect(detalleSpy).toHaveBeenCalledTimes(3));
+  });
+
+  it('debe cerrar automáticamente ModalCerrarOperativoRecuperacion si el detalle deja de estar EN_EJECUCION', async () => {
+    const eventoAtpId = '50000000-0000-4000-8000-000000000001';
+    vi.spyOn(permisoHook, 'usePuedeVincularEventoAtp').mockReturnValue(true);
+    vi.spyOn(permisoCerrarHook, 'usePuedeCerrarRecuperacion').mockReturnValue(true);
+    vi.spyOn(eventosAtpService, 'listarEventosAtp').mockResolvedValue({
+      exito: true,
+      eventos: [],
+      mensaje: 'ok',
+    });
+    const detalleSpy = vi
+      .spyOn(recuperacionService, 'obtenerDetalleOperativoRecuperacion')
+      .mockResolvedValueOnce({ ...mockDetalle, eventoAtpId })
+      .mockResolvedValueOnce({ ...mockDetalle, eventoAtpId, estado: 'COMPLETADA' });
+
+    render(<OperativoRecuperacionDrawer operativoId="op-1" onCerrar={vi.fn()} />);
+
+    const botonDeclarar = await screen.findByRole('button', {
+      name: /Declarar Concluido/i,
+    });
+    fireEvent.click(botonDeclarar);
+
+    expect(
+      await screen.findByRole('button', {
+        name: /Confirmar y Declarar Concluido/i,
+      })
+    ).toBeInTheDocument();
+
+    act(() => {
+      (getSocket() as unknown as { _trigger: (ev: string, p?: unknown) => void })._trigger(
+        'evento_atp:vinculado',
+        { eventoAtpId }
+      );
+    });
+
+    await waitFor(() => expect(detalleSpy).toHaveBeenCalledTimes(2));
+    await waitFor(() => {
+      expect(
+        screen.queryByRole('button', {
+          name: /Confirmar y Declarar Concluido/i,
+        })
+      ).not.toBeInTheDocument();
+    });
   });
 });
