@@ -1,10 +1,11 @@
 'use client';
 
-import React, { useEffect, useState, useRef } from 'react';
-import { AlertTriangle, ShieldAlert, FileQuestion } from 'lucide-react';
+import React, { useEffect, useState, useRef, useMemo } from 'react';
+import { AlertTriangle, ShieldAlert, FileQuestion, Paperclip } from 'lucide-react';
 import Button from '@/components/ui/Button';
 import Heading from '@/components/ui/Heading';
 import { getSocket } from '@/lib/socket/client';
+import { suscribirSalasSocket } from '@/lib/socket/roomManager';
 import {
   obtenerDetalleMision,
   DEFAULT_ENCARGADO_ID,
@@ -65,6 +66,13 @@ export const MisionDetalleModal: React.FC<MisionDetalleModalProps> = ({
   const [codigoError, setCodigoError] = useState<number | undefined>(undefined);
   const [, setRealtimeTick] = useState(0);
   const seccionReportesRef = useRef<HTMLDivElement | null>(null);
+  const misionRef = useRef<MisionDetalleCompleto | null>(null);
+  const incidenteIdRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    misionRef.current = mision;
+    incidenteIdRef.current = mision?.incidente?.id ?? null;
+  }, [mision]);
 
   useEffect(() => {
     let activo = true;
@@ -159,13 +167,13 @@ export const MisionDetalleModal: React.FC<MisionDetalleModalProps> = ({
         if (!seccionReportesRef.current) return;
         const targetEl = reporteDestacadoId
           ? (seccionReportesRef.current.querySelector(
-              `[data-report-id="${reporteDestacadoId}"]`
-            ) as HTMLElement | null) ||
-            (reporteDestacadoId.startsWith('reclasificacion-')
-              ? (seccionReportesRef.current.querySelector(
-                  '[data-testid="reporte-verificacion-reclasificacion"]'
-                ) as HTMLElement | null)
-              : null)
+            `[data-report-id="${reporteDestacadoId}"]`
+          ) as HTMLElement | null) ||
+          (reporteDestacadoId.startsWith('reclasificacion-')
+            ? (seccionReportesRef.current.querySelector(
+              '[data-testid="reporte-verificacion-reclasificacion"]'
+            ) as HTMLElement | null)
+            : null)
           : null;
 
         const elemToScroll = targetEl || seccionReportesRef.current;
@@ -180,28 +188,28 @@ export const MisionDetalleModal: React.FC<MisionDetalleModalProps> = ({
     }
   }, [cargando, mision, enfocarReportes, reporteDestacadoId]);
 
-  // Sincronización en tiempo real de nuevos reportes, rectificaciones y adjuntos en la misión abierta
+  // Sincronización en tiempo real de nuevos reportes, rectificaciones, rechazo y adjuntos de la misión abierta
   useEffect(() => {
     if (!misionId) return;
 
+    let activo = true;
     const socket = getSocket();
-
-    const asegurarSalasEncargado = () => {
-      socket.emit('join', 'encargado');
-      socket.emit('unirse', 'sala:encargados');
-    };
 
     if (!socket.connected && typeof socket.connect === 'function') {
       socket.connect();
     }
-    if (socket.connected) {
-      asegurarSalasEncargado();
-    }
+    const desuscribirSalas = suscribirSalasSocket(socket, [
+      { sala: 'encargado' },
+      { sala: 'sala:encargados' },
+    ]);
 
     const handleAdjuntoCreado = (rawPayload: unknown) => {
       const p = rawPayload as Record<string, unknown> | null | undefined;
       const candidato = (p?.datos || p?.data || rawPayload) as unknown;
       if (!esPayloadAdjuntoCreadoValido(candidato)) return;
+
+      const misionActual = misionRef.current;
+      if (!misionActual || misionActual.id !== misionId) return;
 
       const nuevoAdjunto: AdjuntoEvidencia = {
         id: candidato.id,
@@ -212,48 +220,52 @@ export const MisionDetalleModal: React.FC<MisionDetalleModalProps> = ({
         creadoEn: candidato.creadoEn,
       };
 
-      let requiereRecarga = false;
+      const pertenecePorReporte = Boolean(
+        candidato.reporteTerrenoId &&
+        (misionActual.reportesTerreno || []).some(
+          (r) => r.id === candidato.reporteTerrenoId
+        )
+      );
+      const pertenecePorIncidente = Boolean(
+        candidato.incidenteId && misionActual.incidente?.id === candidato.incidenteId
+      );
+      const pertenecePorMision = Boolean(
+        candidato.misionId && candidato.misionId === misionActual.id
+      );
 
-      setMision((prev) => {
-        if (!prev || prev.id !== misionId) return prev;
+      if (pertenecePorReporte) {
+        setMision((prev) => {
+          if (!prev || prev.id !== misionId) return prev;
+          return {
+            ...prev,
+            reportesTerreno: prev.reportesTerreno.map((rep) => {
+              if (rep.id !== candidato.reporteTerrenoId) return rep;
+              if (rep.adjuntos.some((a) => a.id === nuevoAdjunto.id)) return rep;
+              return {
+                ...rep,
+                adjuntos: [...rep.adjuntos, nuevoAdjunto],
+              };
+            }),
+          };
+        });
+        return;
+      }
 
-        if (candidato.reporteTerrenoId) {
-          const existeReporte = (prev.reportesTerreno || []).some(
-            (r) => r.id === candidato.reporteTerrenoId
-          );
-          if (existeReporte) {
-            return {
-              ...prev,
-              reportesTerreno: prev.reportesTerreno.map((rep) => {
-                if (rep.id !== candidato.reporteTerrenoId) return rep;
-                if (rep.adjuntos.some((a) => a.id === nuevoAdjunto.id)) return rep;
-                return {
-                  ...rep,
-                  adjuntos: [...rep.adjuntos, nuevoAdjunto],
-                };
-              }),
-            };
-          }
-          requiereRecarga = true;
-          return prev;
-        }
+      if (pertenecePorIncidente || pertenecePorMision) {
+        setMision((prev) => {
+          if (!prev || prev.id !== misionId) return prev;
+          const directos = prev.adjuntos ?? [];
+          if (directos.some((a) => a.id === nuevoAdjunto.id)) return prev;
+          return {
+            ...prev,
+            adjuntos: [nuevoAdjunto, ...directos],
+          };
+        });
+      }
 
-        if (candidato.incidenteId && prev.incidente?.id === candidato.incidenteId) {
-          requiereRecarga = true;
-          const actuales = Array.isArray(prev.adjuntos) ? prev.adjuntos : [];
-          if (!actuales.some((a) => a.id === nuevoAdjunto.id)) {
-            return {
-              ...prev,
-              adjuntos: [...actuales, nuevoAdjunto],
-            };
-          }
-        }
-        return prev;
-      });
-
-      if (requiereRecarga) {
+      if (candidato.reporteTerrenoId || pertenecePorIncidente || pertenecePorMision) {
         void obtenerDetalleMision(misionId, userId).then((res) => {
-          if (res.exito && res.datos) {
+          if (activo && res.exito && res.datos) {
             setMision(res.datos);
           }
         });
@@ -274,7 +286,11 @@ export const MisionDetalleModal: React.FC<MisionDetalleModalProps> = ({
           id: String(repRaw.id || `rep-${Date.now()}`),
           misionId,
           tipoReporte:
-            typeof repRaw.tipoReporte === 'string' ? repRaw.tipoReporte : undefined,
+            typeof repRaw.tipoReporte === 'string'
+              ? repRaw.tipoReporte
+              : typeof repRaw.tipo_reporte === 'string'
+                ? repRaw.tipo_reporte
+                : undefined,
           dictamen:
             repRaw.dictamen === 'REQUIERE_CUADRILLA' || repRaw.dictamen === 'NO_ABORDABLE'
               ? (repRaw.dictamen as DictamenAtencionTerreno)
@@ -306,22 +322,24 @@ export const MisionDetalleModal: React.FC<MisionDetalleModalProps> = ({
               ? repRaw.justificacionPrioridad
               : null,
           detallesEvaluacion:
-            repRaw.evaluacion && typeof repRaw.evaluacion === 'object'
-              ? (repRaw.evaluacion as ReporteTerrenoDetalle['detallesEvaluacion'])
-              : undefined,
+            repRaw.detallesEvaluacion && typeof repRaw.detallesEvaluacion === 'object'
+              ? (repRaw.detallesEvaluacion as ReporteTerrenoDetalle['detallesEvaluacion'])
+              : repRaw.evaluacion && typeof repRaw.evaluacion === 'object'
+                ? (repRaw.evaluacion as ReporteTerrenoDetalle['detallesEvaluacion'])
+                : undefined,
           evaluador:
             repRaw.evaluador && typeof repRaw.evaluador === 'object'
               ? {
-                  id: String((repRaw.evaluador as Record<string, unknown>).id || ''),
-                  nombre: String(
-                    (repRaw.evaluador as Record<string, unknown>).nombre || 'Patrulla en Terreno'
-                  ),
-                  email: String((repRaw.evaluador as Record<string, unknown>).email || ''),
-                  rut:
-                    typeof (repRaw.evaluador as Record<string, unknown>).rut === 'string'
-                      ? String((repRaw.evaluador as Record<string, unknown>).rut)
-                      : null,
-                }
+                id: String((repRaw.evaluador as Record<string, unknown>).id || ''),
+                nombre: String(
+                  (repRaw.evaluador as Record<string, unknown>).nombre || 'Patrulla en Terreno'
+                ),
+                email: String((repRaw.evaluador as Record<string, unknown>).email || ''),
+                rut:
+                  typeof (repRaw.evaluador as Record<string, unknown>).rut === 'string'
+                    ? String((repRaw.evaluador as Record<string, unknown>).rut)
+                    : null,
+              }
               : { id: 'patrulla', nombre: 'Patrulla en Terreno', email: '' },
           resumenTecnico: String(
             repRaw.resumenTecnico || repRaw.resumenFaenas || repRaw.resumen_faenas || ''
@@ -344,16 +362,25 @@ export const MisionDetalleModal: React.FC<MisionDetalleModalProps> = ({
                 : null,
           personasAfectadas: Number(repRaw.personasAfectadas ?? 0),
           estadoTerreno:
-            typeof repRaw.estadoTerreno === 'string' ? repRaw.estadoTerreno : 'EN_PROGRESO',
+            typeof repRaw.estadoTerreno === 'string'
+              ? repRaw.estadoTerreno
+              : typeof repRaw.estado_terreno === 'string'
+                ? repRaw.estado_terreno
+                : 'EN_PROGRESO',
           horasHombre:
             typeof repRaw.horasHombre === 'number'
               ? repRaw.horasHombre
               : typeof repRaw.horas_hombre === 'number'
                 ? repRaw.horas_hombre
                 : null,
-          materialesConsumidos: normalizarMaterialesConsumidos(
-            repRaw.materialesConsumidos ?? repRaw.materiales_consumidos
-          ),
+          ...(repRaw.materialesConsumidos !== undefined ||
+          repRaw.materiales_consumidos !== undefined
+            ? {
+                materialesConsumidos: normalizarMaterialesConsumidos(
+                  repRaw.materialesConsumidos ?? repRaw.materiales_consumidos
+                ),
+              }
+            : { materialesConsumidos: undefined }),
           adjuntos: Array.isArray(repRaw.adjuntos)
             ? (repRaw.adjuntos as AdjuntoEvidencia[])
             : [],
@@ -379,15 +406,32 @@ export const MisionDetalleModal: React.FC<MisionDetalleModalProps> = ({
           requiereRecargaPorCierreCuadrilla = true;
         }
 
+        const fechaCierreEntrante =
+          typeof rawDatos?.fechaCierre === 'string'
+            ? rawDatos.fechaCierre
+            : typeof rawDatos?.fecha_cierre === 'string'
+              ? rawDatos.fecha_cierre
+              : undefined;
+        const motivoNoAbordableEntrante =
+          typeof rawDatos?.motivoNoAbordable === 'string'
+            ? rawDatos.motivoNoAbordable
+            : typeof rawDatos?.motivo_no_abordable === 'string'
+              ? rawDatos.motivo_no_abordable
+              : nuevoReporte.motivoNoAbordable ?? undefined;
+
         return {
           ...prev,
           estado: esCierre ? 'COMPLETADA' : prev.estado,
           fechaCierre:
-            esCierre && typeof rawDatos?.fechaCierre === 'string'
-              ? rawDatos.fechaCierre
+            esCierre && fechaCierreEntrante
+              ? fechaCierreEntrante
               : esCierre && !prev.fechaCierre
                 ? new Date().toISOString()
                 : prev.fechaCierre,
+          patrulla:
+            esCierre && prev.patrulla
+              ? { ...prev.patrulla, estado: 'DISPONIBLE' }
+              : prev.patrulla,
           prioridad:
             typeof rawDatos?.prioridad === 'string'
               ? (rawDatos.prioridad as MisionDetalleCompleto['prioridad'])
@@ -396,39 +440,67 @@ export const MisionDetalleModal: React.FC<MisionDetalleModalProps> = ({
             esCierreCuadrilla && prev.cuadrilla
               ? { ...prev.cuadrilla, estado: 'DISPONIBLE' }
               : prev.cuadrilla,
-          evaluaciones: esCierreCuadrilla
+          evaluaciones: prev.evaluaciones
             ? {
-                ...(prev.evaluaciones || {}),
+              ...prev.evaluaciones,
+              ...(esCierreCuadrilla
+                ? {
+                  reporteCuadrillaEnviado: true,
+                  reporteCuadrillaEnviadoEn: nuevoReporte.creadoEn,
+                }
+                : {}),
+              ...(esCierre
+                ? {
+                  reporteVerificacionEnviado: true,
+                  dictamenVerificacion:
+                    nuevoReporte.dictamen ?? prev.evaluaciones.dictamenVerificacion,
+                }
+                : {}),
+            }
+            : esCierreCuadrilla
+              ? {
                 reporteCuadrillaEnviado: true,
                 reporteCuadrillaEnviadoEn: nuevoReporte.creadoEn,
               }
-            : prev.evaluaciones,
+              : prev.evaluaciones,
           incidente: prev.incidente
             ? {
-                ...prev.incidente,
-                estado:
-                  typeof rawDatos?.nuevoEstado === 'string'
-                    ? rawDatos.nuevoEstado
-                    : prev.incidente.estado,
-                requiereAsistenciaSocial:
-                  typeof rawDatos?.requiereAsistenciaSocial === 'boolean'
-                    ? rawDatos.requiereAsistenciaSocial
-                    : typeof nuevoReporte.requiereAsistenciaSocial === 'boolean'
-                      ? nuevoReporte.requiereAsistenciaSocial
-                      : prev.incidente.requiereAsistenciaSocial,
-                prioridad:
-                  typeof rawDatos?.prioridad === 'string'
-                    ? rawDatos.prioridad
-                    : prev.incidente.prioridad,
-                prioridadSugerida:
-                  typeof rawDatos?.prioridadSugerida === 'string'
+              ...prev.incidente,
+              estado:
+                typeof rawDatos?.nuevoEstado === 'string'
+                  ? rawDatos.nuevoEstado
+                  : prev.incidente.estado,
+              requiereAsistenciaSocial:
+                typeof rawDatos?.requiereAsistenciaSocial === 'boolean'
+                  ? rawDatos.requiereAsistenciaSocial
+                  : typeof nuevoReporte.requiereAsistenciaSocial === 'boolean'
+                    ? nuevoReporte.requiereAsistenciaSocial
+                    : prev.incidente.requiereAsistenciaSocial,
+              prioridad:
+                typeof rawDatos?.prioridad === 'string'
+                  ? rawDatos.prioridad
+                  : prev.incidente.prioridad,
+              prioridadSugerida:
+                rawDatos?.prioridadSugerida === null
+                  ? null
+                  : typeof rawDatos?.prioridadSugerida === 'string'
                     ? rawDatos.prioridadSugerida
                     : prev.incidente.prioridadSugerida,
-                justificacionPrioridad:
-                  typeof rawDatos?.justificacionPrioridad === 'string'
+              justificacionPrioridad:
+                rawDatos?.justificacionPrioridad === null
+                  ? null
+                  : typeof rawDatos?.justificacionPrioridad === 'string'
                     ? rawDatos.justificacionPrioridad
                     : prev.incidente.justificacionPrioridad,
-              }
+              motivoNoAbordable:
+                motivoNoAbordableEntrante !== undefined
+                  ? motivoNoAbordableEntrante
+                  : prev.incidente.motivoNoAbordable,
+              fechaCierre:
+                esCierre && rawDatos?.nuevoEstado === 'NO_ABORDABLE'
+                  ? fechaCierreEntrante ?? prev.incidente.fechaCierre ?? new Date().toISOString()
+                  : prev.incidente.fechaCierre,
+            }
             : null,
           reportesTerreno: nuevosReportes,
         };
@@ -436,7 +508,7 @@ export const MisionDetalleModal: React.FC<MisionDetalleModalProps> = ({
 
       if (requiereRecargaPorCierreCuadrilla) {
         void obtenerDetalleMision(misionId, userId).then((res) => {
-          if (res.exito && res.datos) {
+          if (activo && res.exito && res.datos) {
             setMision(res.datos);
           }
         });
@@ -463,7 +535,7 @@ export const MisionDetalleModal: React.FC<MisionDetalleModalProps> = ({
 
       if (evEstado === 'COMPLETADA') {
         void obtenerDetalleMision(misionId, userId).then((res) => {
-          if (res.exito && res.datos) {
+          if (activo && res.exito && res.datos) {
             setMision(res.datos);
           }
         });
@@ -590,17 +662,65 @@ export const MisionDetalleModal: React.FC<MisionDetalleModalProps> = ({
       });
     };
 
-    socket.on('connect', asegurarSalasEncargado);
+    const handleMisionRechazada = (payload: unknown) => {
+      const p = payload as Record<string, unknown> | null | undefined;
+      const raw = (p?.datos || p?.data || p) as Record<string, unknown> | null | undefined;
+      const idPayload =
+        typeof raw?.misionId === 'string'
+          ? raw.misionId
+          : typeof raw?.id === 'string'
+            ? raw.id
+            : undefined;
+      if (idPayload !== misionId) return;
+
+      void obtenerDetalleMision(misionId, userId).then((res) => {
+        if (activo && res.exito && res.datos) {
+          setMision(res.datos);
+        }
+      });
+    };
+
+    const handleAsistenciaSocialEvento = (rawPayload: unknown) => {
+      const p = rawPayload as Record<string, unknown> | null | undefined;
+      const nested = (p?.evento || p?.datos || p?.data || p) as
+        | Record<string, unknown>
+        | null
+        | undefined;
+      const incId =
+        typeof nested?.incidenteId === 'string'
+          ? nested.incidenteId
+          : typeof nested?.incidente_id === 'string'
+            ? nested.incidente_id
+            : typeof p?.incidenteId === 'string'
+              ? p.incidenteId
+              : typeof p?.incidente_id === 'string'
+                ? p.incidente_id
+                : '';
+      if (!incId || !incidenteIdRef.current || incId !== incidenteIdRef.current) return;
+      void obtenerDetalleMision(misionId, userId).then((res) => {
+        if (res.exito && res.datos) {
+          setMision(res.datos);
+        }
+      });
+    };
+
     socket.on('adjunto:creado', handleAdjuntoCreado);
     socket.on('incidente:actualizado', handleIncidenteActualizado);
     socket.on('mision:actualizada', handleMisionActualizada);
     socket.on('mision:apoyo_solicitado', handleMisionApoyoSolicitado);
+    socket.on('asistencia_social:creada', handleAsistenciaSocialEvento);
+    socket.on('asistencia_social:actualizada', handleAsistenciaSocialEvento);
+    socket.on('mision:rechazada', handleMisionRechazada);
     return () => {
-      socket.off('connect', asegurarSalasEncargado);
+      activo = false;
+      desuscribirSalas();
       socket.off('adjunto:creado', handleAdjuntoCreado);
       socket.off('incidente:actualizado', handleIncidenteActualizado);
       socket.off('mision:actualizada', handleMisionActualizada);
       socket.off('mision:apoyo_solicitado', handleMisionApoyoSolicitado);
+      socket.off('asistencia_social:creada', handleAsistenciaSocialEvento);
+      socket.off('asistencia_social:actualizada', handleAsistenciaSocialEvento);
+      socket.off('mision:rechazada', handleMisionRechazada);
     };
   }, [misionId, userId]);
 
@@ -615,6 +735,16 @@ export const MisionDetalleModal: React.FC<MisionDetalleModalProps> = ({
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [onCerrar]);
+
+  const adjuntosDirectos = useMemo<AdjuntoEvidencia[]>(() => {
+    if (!mision) return [];
+    const idsEnReportes = new Set(
+      (mision.reportesTerreno ?? []).flatMap((rep) =>
+        (rep.adjuntos ?? []).map((adj) => adj.id)
+      )
+    );
+    return (mision.adjuntos ?? []).filter((adj) => !idsEnReportes.has(adj.id));
+  }, [mision]);
 
   if (!misionId) return null;
 
@@ -657,8 +787,8 @@ export const MisionDetalleModal: React.FC<MisionDetalleModalProps> = ({
                 {codigoError === 403
                   ? 'Acceso Restringido'
                   : codigoError === 404
-                  ? 'Misión No Encontrada'
-                  : 'Error al consultar la misión'}
+                    ? 'Misión No Encontrada'
+                    : 'Error al consultar la misión'}
               </Heading>
 
               <p className={styles.emptyStateSubtitle}>{error}</p>
@@ -686,7 +816,8 @@ export const MisionDetalleModal: React.FC<MisionDetalleModalProps> = ({
                       Misión Rechazada por la Unidad en Terreno
                     </strong>
                     <span style={{ fontSize: '13px' }}>
-                      <strong>Motivo indicado:</strong> {misionConTiempoReal.justificacionRechazo}
+                      <strong>Motivo indicado:</strong>{' '}
+                      <span>{misionConTiempoReal.justificacionRechazo}</span>
                     </span>
                   </div>
                 </div>
@@ -728,29 +859,21 @@ export const MisionDetalleModal: React.FC<MisionDetalleModalProps> = ({
                 seccionRef={seccionReportesRef}
               />
 
-              {/* Evidencia multimedia preliminar (cargada durante la misión en curso antes de consolidarse en un informe) */}
-              {(() => {
-                const idsEnReportes = new Set(
-                  (misionConTiempoReal.reportesTerreno || []).flatMap((r) =>
-                    (r.adjuntos || []).map((a) => a.id)
-                  )
-                );
-                const adjuntosPreliminares = (misionConTiempoReal.adjuntos || []).filter(
-                  (a) => !idsEnReportes.has(a.id)
-                );
-                if (adjuntosPreliminares.length === 0) return null;
-                return (
-                  <div
-                    style={{
-                      padding: '12px 16px',
-                      backgroundColor: 'var(--color-bg-light, #ECEFF3)',
-                      border: '1px solid var(--border-color-neutral-dark, #CCD2D9)',
-                    }}
-                  >
-                    <MisionEvidenciasGallery adjuntos={adjuntosPreliminares} />
+              {adjuntosDirectos.length > 0 && (
+                <section className={styles.seccionBloque} aria-label="Evidencias directas de la misión">
+                  <div className={styles.seccionHeader}>
+                    <div className={styles.seccionTituloGroup}>
+                      <Paperclip size={18} color="var(--color-primary-teal, #1B6F7D)" />
+                      <Heading as="h3" variant="h4" color="teal" noMargin>
+                        Evidencias de la Misión / Incidente ({adjuntosDirectos.length})
+                      </Heading>
+                    </div>
                   </div>
-                );
-              })()}
+                  <div className={styles.seccionBody}>
+                    <MisionEvidenciasGallery adjuntos={adjuntosDirectos} />
+                  </div>
+                </section>
+              )}
             </div>
 
             <footer className={styles.modalFooter}>

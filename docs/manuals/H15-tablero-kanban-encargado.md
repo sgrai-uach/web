@@ -72,7 +72,7 @@ En la parte superior del tablero dispones de herramientas para acotar los incide
 El tablero cuenta con reactividad automática mediante WebSockets:
 
 - En el encabezado superior verás el indicador **"Tiempo Real Activo"** con un punto verde.
-- **Nuevo incidente ingresado:** Cuando un informante reporta un caso por chatbot o un operador lo ingresa en Call Center, aparece instantáneamente en la columna *Reportado* sin recargar la página.
+- **Nuevo incidente ingresado:** Cuando un informante reporta un caso por chatbot o un operador lo ingresa en Call Center, aparece instantáneamente en la columna *Pendiente / Reportado* sin recargar la página.
 - **Cambio de estado:** Cuando una patrulla o cuadrilla actualiza el avance de una misión en terreno (a través de `sgrai-pwa`), la tarjeta se desplaza automáticamente a su nueva columna operativa en el tablero.
 - **Solicitud de apoyo adicional (HU-44):** Cuando una cuadrilla solicita refuerzos desde terreno (`mision:apoyo_solicitado`), el tablero muestra una alerta prioritaria y un banner superior descartable, marca la tarjeta con el badge **"Apoyo Solicitado"** junto con el extracto del requerimiento y la prioriza en la parte superior de la columna *En Atención*. Ver [H44-solicitar-apoyo-adicional-terreno.md](H44-solicitar-apoyo-adicional-terreno.md).
 
@@ -92,3 +92,4 @@ Para responder a los requerimientos de auditoría histórica de la Municipalidad
 
 - **`sgrai-api`:** Provee los endpoints REST `/api/incidentes` y `/api/incidentes/:id`, valida permisos mediante la cabecera `X-User-Id` y emite los eventos de WebSocket `incidente:creado` e `incidente:actualizado`.
 - **`sgrai-pwa`:** Es la aplicación móvil utilizada por las patrullas verificadoras y cuadrillas en terreno, cuyas acciones actualizan el estado de los incidentes que se reflejan en este tablero en tiempo real.
+- **Derivación post-incidente (`HU-25`):** En la columna `RESUELTO`, los incidentes con personas damnificadas o marca FIBE habilitan la acción directa en [H25-derivar-asistencia-social-post-incidente.md](./H25-derivar-asistencia-social-post-incidente.md).

@@ -480,6 +480,51 @@ describe('H68: utilidades para cierre de misión de cuadrilla (REPORTE_CUADRILLA
       })
     ).toBe(false);
   });
+
+  it('HU-25: formatea hitos y estados de derivación a Asistencia Social (FIBE / DGRD)', () => {
+    expect(formatearHitoBitacora('DERIVACION_ASISTENCIA_SOCIAL')).toBe(
+      'Derivación a Asistencia Social (DGRD — Ficha FIBE)'
+    );
+    expect(formatearEstado('ASISTENCIA_SOCIAL_ASIGNADA')).toBe(
+      'Asistente social asignado para levantamiento FIBE'
+    );
+    expect(formatearEstado('PENDIENTE')).toBe('Pendiente');
+    expect(formatearEstado('EN_EVALUACION_FIBE')).toBe('En evaluación FIBE');
+  });
+
+  it('BUG-H68-WEB-01: no clasifica EVALUACION_PRIORIDAD o VERIFICACION_CIERRE ni arreglos vacíos [] como REPORTE_CUADRILLA', () => {
+    expect(
+      esReporteCierreCuadrilla({
+        tipoReporte: 'EVALUACION_PRIORIDAD',
+        materialesConsumidos: [],
+      })
+    ).toBe(false);
+
+    expect(
+      esReporteCierreCuadrilla({
+        tipoReporte: 'EVALUACION_PRIORIDAD',
+        horasHombre: 3,
+        materialesConsumidos: [{ recursoId: 'rec-1', cantidad: 2 }],
+      })
+    ).toBe(false);
+
+    expect(
+      esReporteCierreCuadrilla({
+        tipoReporte: 'VERIFICACION_CIERRE',
+        materialesConsumidos: [],
+      })
+    ).toBe(false);
+
+    expect(
+      esReporteCierreCuadrilla({
+        materialesConsumidos: [],
+      })
+    ).toBe(false);
+
+    expect(
+      esReporteCierreCuadrilla({
+        materialesConsumidos: [{ recursoId: 'rec-1', cantidad: 2 }],
+      })
+    ).toBe(true);
+  });
 });
-
-

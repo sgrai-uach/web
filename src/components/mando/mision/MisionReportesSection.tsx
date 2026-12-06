@@ -433,7 +433,7 @@ export const MisionReportesSection: React.FC<MisionReportesSectionProps> = ({
   let tipoAnteriorMeta: string | null = null;
   let tipoNuevoMeta: string | null = null;
   if (hitoReclasificacion) {
-    const match = hitoReclasificacion.descripcion.match(/Justificación:\s*(.+)$/i);
+    const match = hitoReclasificacion.descripcion.match(/Justificación:\s*([\s\S]+)$/i);
     justificacionExtraida = match ? match[1].trim() : hitoReclasificacion.descripcion;
     const meta = hitoReclasificacion.metadatos;
     if (meta && typeof meta === 'object') {
@@ -828,6 +828,12 @@ export const MisionReportesSection: React.FC<MisionReportesSectionProps> = ({
                         </Chip>
                       )}
 
+                      {!esCierreCuadrilla && reporte.estadoTerreno && (
+                        <Chip variant="neutral" size="sm" title="Estado reportado en terreno">
+                          {formatearEstado(reporte.estadoTerreno)}
+                        </Chip>
+                      )}
+
                       {!esCierreCuadrilla && !esCierre && hogaresCount ? (
                         <Chip variant="neutral" size="sm" title="Familias / Hogares evaluados en terreno">
                           {hogaresCount} {hogaresCount === 1 ? 'hogar' : 'hogares'}
@@ -1136,6 +1142,15 @@ export const MisionReportesSection: React.FC<MisionReportesSectionProps> = ({
                         }}
                       >
                         <div className={styles.dataGrid}>
+                          {reporte.estadoTerreno && (
+                            <div className={styles.dataItem}>
+                              <span className={styles.dataLabel}>Estado del Terreno</span>
+                              <span className={styles.dataValue} style={{ fontWeight: 700 }}>
+                                {formatearEstado(reporte.estadoTerreno)}
+                              </span>
+                            </div>
+                          )}
+
                           <div className={styles.dataItem}>
                             <span className={styles.dataLabel}>Personas Damnificadas</span>
                             <div

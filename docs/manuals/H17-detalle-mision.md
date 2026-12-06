@@ -40,7 +40,7 @@ Si un usuario no autorizado intenta consultar la misión, el sistema despliega u
 ### Paso 2: Presionar el Botón "Ver Detalles" en la Misión
 1. En el panel lateral, desplázate a la sección **"Misiones y Equipos en Terreno"**.
 2. Cada tarjeta de misión cuenta con un botón en la esquina inferior derecha:
-   - **`[ 👁 Ver Detalles ]`**
+   - **`[ Ver Detalles ]`**
 3. Haz clic sobre el botón de la misión que deseas auditar.
 
 ### Paso 3: Exploración de las Secciones Estructuradas en el Modal
@@ -117,9 +117,9 @@ Para garantizar una experiencia de usuario clara y sin ambigüedades:
   > **"Sin reportes aún"**  
   > *"La unidad aún no ha emitido informes técnicos en terreno. Los reportes y evaluaciones aparecerán aquí a medida que el equipo los sincronice."*
 
-- **Reporte de terreno sin fotografías adjuntas:**  
+- **Reporte de terreno sin evidencias multimedia adjuntas:**  
   Si el funcionario evaluador emitió un reporte exclusivamente textual, la sección de evidencias exhibe amigablemente:  
-  > *"Sin evidencias fotográficas adjuntas"*
+  > *"Sin evidencias multimedia adjuntas"*
 
 ---
 

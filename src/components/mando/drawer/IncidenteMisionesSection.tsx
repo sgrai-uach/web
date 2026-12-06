@@ -14,8 +14,8 @@ import {
   SlidersHorizontal,
   Route,
   HeartHandshake,
-  WifiOff,
   Hourglass,
+  WifiOff,
 } from 'lucide-react';
 import Button from '@/components/ui/Button';
 import Chip from '@/components/ui/Chip';
@@ -67,8 +67,25 @@ const obtenerBordeSegmento = (
   return '2px dashed #CBD5E1';
 };
 
+export interface MisionDesplegadaResumen {
+  id: string;
+  codigo: string;
+  titulo: string;
+  estado: string;
+  tipoMision: string;
+  prioridad?: string | null;
+  fechaInicio?: string | null;
+  fechaCierre?: string | null;
+  creadoEn?: string | null;
+  descripcion?: string | null;
+  justificacionRechazo?: string | null;
+  trazabilidadNotificacion?: IncidenteDetalle['misiones'][number]['trazabilidadNotificacion'];
+  cuadrilla?: { id: string; nombre: string; estado: string } | null;
+  patrulla?: { id: string; nombre: string; estado: string } | null;
+}
+
 interface IncidenteMisionesSectionProps {
-  misiones: IncidenteDetalle['misiones'];
+  misiones: Array<IncidenteDetalle['misiones'][number] | MisionDesplegadaResumen>;
   reportesEvaluacionTerreno?: ReporteEvaluacionTerreno[];
   incidenteEstado?: string;
   onVerDetalleMision?: (misionId: string) => void;
@@ -76,88 +93,10 @@ interface IncidenteMisionesSectionProps {
   onVerDetalleCuadrilla?: (cuadrillaId: string) => void;
   onAsignarPatrulla?: () => void;
   puedeAsignar?: boolean;
-}
-
-function traducirEstadoMision(estado: string): { label: string; color: string; bg: string; borderColor: string } {
-  const mapa: Record<string, { label: string; color: string; bg: string; borderColor: string }> = {
-    PLANIFICADA: {
-      label: 'Planificada',
-      color: 'var(--color-charcoal, #3B3F45)',
-      bg: 'var(--color-bg-light, #ECEFF3)',
-      borderColor: '#CBD5E1',
-    },
-    DESPACHADA: {
-      label: 'Despachada',
-      color: 'var(--color-primary-teal, #1B6F7D)',
-      bg: 'var(--color-info-bg, #E0F2F1)',
-      borderColor: 'var(--color-primary-teal, #1B6F7D)',
-    },
-    EN_CURSO: {
-      label: 'En Curso',
-      color: 'var(--color-warning, #E65100)',
-      bg: 'var(--color-warning-bg, #FFF3E0)',
-      borderColor: 'var(--color-warning, #E65100)',
-    },
-    COMPLETADA: {
-      label: 'Completada',
-      color: 'var(--color-success, #2E7D32)',
-      bg: 'var(--color-success-bg, #E8F5E9)',
-      borderColor: 'var(--color-success, #2E7D32)',
-    },
-    RECHAZADA: {
-      label: 'Rechazada',
-      color: 'var(--color-danger, #D32F2F)',
-      bg: 'var(--color-danger-bg, #FFEBEE)',
-      borderColor: 'var(--color-danger, #D32F2F)',
-    },
-    CANCELADA: {
-      label: 'Cancelada',
-      color: 'var(--color-text-muted, #5F676E)',
-      bg: 'var(--color-bg-light, #ECEFF3)',
-      borderColor: '#CBD5E1',
-    },
-  };
-  return mapa[estado] || {
-    label: estado,
-    color: 'var(--color-text-dark, #2B2B2B)',
-    bg: '#ECEFF3',
-    borderColor: '#CBD5E1',
-  };
-}
-
-function traducirTipoMision(tipo: string): string {
-  const mapa: Record<string, string> = {
-    VERIFICACION: 'Verificación en Terreno',
-    EVALUACION_INICIAL: 'Evaluación Inicial',
-    ATENCION_CUADRILLA: 'Atención de Cuadrilla',
-    PREVENCION: 'Operación Preventiva',
-    RECUPERACION: 'Recuperación de Infraestructura',
-    ASISTENCIA_SOCIAL: 'Asistencia Social (FIBE)',
-  };
-  return mapa[tipo] || tipo;
-}
-
-function traducirPrioridad(prioridad: string): { label: string; color: string } {
-  const mapa: Record<string, { label: string; color: string }> = {
-    CRITICA: { label: 'Crítica', color: 'var(--color-danger, #D32F2F)' },
-    ALTA: { label: 'Alta', color: 'var(--color-warning, #E65100)' },
-    MEDIA: { label: 'Media', color: 'var(--color-primary-teal, #1B6F7D)' },
-    BAJA: { label: 'Baja', color: 'var(--color-text-muted, #5F676E)' },
-  };
-  return mapa[prioridad] || { label: prioridad, color: 'inherit' };
-}
-
-function traducirEstadoEquipo(estado: string): string {
-  const mapa: Record<string, string> = {
-    DISPONIBLE: 'Disponible',
-    EN_RUTA: 'En ruta',
-    EN_MISION: 'En misión',
-    EN_VERIFICACION: 'En verificación',
-    EN_TERRENO: 'En terreno',
-    OCUPADA: 'Ocupada',
-    NO_DISPONIBLE: 'No disponible',
-  };
-  return mapa[estado] || estado;
+  tituloSeccion?: string;
+  botonDespachoLabel?: string;
+  permitirMultiplesDespachos?: boolean;
+  descripcionDespacho?: string;
 }
 
 export const IncidenteMisionesSection: React.FC<IncidenteMisionesSectionProps> = ({
@@ -169,6 +108,10 @@ export const IncidenteMisionesSection: React.FC<IncidenteMisionesSectionProps> =
   onVerDetalleCuadrilla,
   onAsignarPatrulla,
   puedeAsignar = true,
+  tituloSeccion = 'Misiones y Equipos en Terreno',
+  botonDespachoLabel = 'Despachar Patrulla Verificadora',
+  permitirMultiplesDespachos = false,
+  descripcionDespacho = 'Este incidente está pendiente de evaluación inicial. Despache una patrulla disponible para verificar en terreno las necesidades reales.',
 }) => {
   const [estadosTiempoReal, setEstadosTiempoReal] = useState<Record<string, EstadoMision>>({});
 
@@ -224,12 +167,6 @@ export const IncidenteMisionesSection: React.FC<IncidenteMisionesSectionProps> =
     estadoActual: estadosTiempoReal[m.id] ?? m.estado,
   }));
 
-  const mostrarBotonDespacho =
-    incidenteEstado === 'REPORTADO' &&
-    !tieneVerificacionActiva &&
-    Boolean(onAsignarPatrulla) &&
-    puedeAsignar;
-
   const misionesRechazadas = misionesConEstado.filter(
     (m) => m.estadoActual === 'RECHAZADA' || Boolean(m.justificacionRechazo)
   );
@@ -237,7 +174,14 @@ export const IncidenteMisionesSection: React.FC<IncidenteMisionesSectionProps> =
   const tieneMisionDespachada = misionesConEstado.some(
     (m) => m.estadoActual === 'DESPACHADA' || m.estadoActual === 'PLANIFICADA'
   );
-  const requiereReasignacion = incidenteEstado === 'REPORTADO';
+
+  const mostrarBotonDespacho =
+    (incidenteEstado === 'REPORTADO' || permitirMultiplesDespachos) &&
+    (permitirMultiplesDespachos || !tieneVerificacionActiva) &&
+    incidenteEstado !== 'COMPLETADA' &&
+    incidenteEstado !== 'CANCELADA' &&
+    Boolean(onAsignarPatrulla) &&
+    puedeAsignar;
 
   const tieneCuadrillaActiva = misiones.some(
     (m) =>
@@ -291,7 +235,7 @@ export const IncidenteMisionesSection: React.FC<IncidenteMisionesSectionProps> =
   };
 
   const renderTarjetaMision = (
-    mision: IncidenteDetalle['misiones'][number],
+    mision: IncidenteDetalle['misiones'][number] | MisionDesplegadaResumen,
     esDentroDeRechazos = false
   ) => {
     const esRechazada = mision.estado === 'RECHAZADA' || Boolean(mision.justificacionRechazo);
@@ -411,6 +355,32 @@ export const IncidenteMisionesSection: React.FC<IncidenteMisionesSectionProps> =
         )}
 
         {/* Trazabilidad de Notificación en Tiempo Real (HU-35) */}
+
+        {/* Bloque Destacado de Rechazo de Misión */}
+        {mision.justificacionRechazo && (
+          <div
+            style={{
+              marginTop: '0.6rem',
+              padding: '8px 10px',
+              backgroundColor: 'var(--color-danger-bg, #FFEBEE)',
+              border: '1px solid #FFCDD2',
+              borderLeft: '3px solid var(--color-danger, #D32F2F)',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: '5px', marginBottom: '3px' }}>
+              <AlertTriangle size={14} color="var(--color-danger, #D32F2F)" aria-hidden="true" />
+              <strong style={{ fontSize: '0.8125rem', color: 'var(--color-danger, #D32F2F)' }}>
+                {mision.cuadrilla || mision.tipoMision === 'ATENCION_CUADRILLA'
+                  ? 'Motivo de Rechazo por la Cuadrilla:'
+                  : 'Motivo de Rechazo en Terreno:'}
+              </strong>
+            </div>
+            <p style={{ margin: 0, fontSize: '0.8125rem', color: 'var(--color-charcoal, #3B3F45)' }}>
+              {mision.justificacionRechazo}
+            </p>
+          </div>
+        )}
+
         {mision.trazabilidadNotificacion ? (
           (() => {
             const tipoUnidadMision = mision.cuadrilla
@@ -657,29 +627,6 @@ export const IncidenteMisionesSection: React.FC<IncidenteMisionesSectionProps> =
           )
         )}
 
-        {/* Bloque Destacado de Rechazo de Misión */}
-        {mision.justificacionRechazo && (
-          <div
-            style={{
-              marginTop: '0.6rem',
-              padding: '8px 10px',
-              backgroundColor: 'var(--color-danger-bg, #FFEBEE)',
-              border: '1px solid #FFCDD2',
-              borderLeft: '3px solid var(--color-danger, #D32F2F)',
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '5px', marginBottom: '3px' }}>
-              <AlertTriangle size={14} color="var(--color-danger, #D32F2F)" aria-hidden="true" />
-              <strong style={{ fontSize: '0.8125rem', color: 'var(--color-danger, #D32F2F)' }}>
-                Motivo de Rechazo en Terreno:
-              </strong>
-            </div>
-            <p style={{ margin: 0, fontSize: '0.8125rem', color: 'var(--color-charcoal, #3B3F45)' }}>
-              {mision.justificacionRechazo}
-            </p>
-          </div>
-        )}
-
         {/* Acceso Directo al Último Reporte de Terreno y a Todos los Reportes de la Misión (HU-38) */}
         {(() => {
           const reportesMision = reportesPorMision.get(mision.id) || [];
@@ -894,6 +841,11 @@ export const IncidenteMisionesSection: React.FC<IncidenteMisionesSectionProps> =
                   >
                     {requiereFibeCierre ? 'Requiere Ficha FIBE' : 'No requiere Ficha FIBE'}
                   </Chip>
+                  {ultimoReporte.estadoTerreno && (
+                    <Chip variant="neutral" size="sm">
+                      Terreno: {formatearEstado(ultimoReporte.estadoTerreno)}
+                    </Chip>
+                  )}
                 </div>
               )}
 
@@ -1165,90 +1117,69 @@ export const IncidenteMisionesSection: React.FC<IncidenteMisionesSectionProps> =
     <div className={styles.drawerSection}>
       <DrawerSectionHeader
         icono={<Route size={18} />}
-        titulo={`Misiones y Equipos en Terreno (${misiones.length})`}
+        titulo={`${tituloSeccion} (${misiones.length})`}
       />
 
-      {/* Bloque de Despacho o Reasignación de Patrulla cuando el incidente está en estado REPORTADO */}
-      {requiereReasignacion && onAsignarPatrulla && (tieneMisionDespachada || puedeAsignar) && (
+      {(mostrarBotonDespacho ||
+        (tieneMisionDespachada &&
+          incidenteEstado === 'REPORTADO' &&
+          Boolean(onAsignarPatrulla) &&
+          puedeAsignar)) && (
         <div
           style={{
-            backgroundColor: tieneMisionDespachada
-              ? 'var(--color-warning-bg, #FFF3E0)'
-              : misionesRechazadas.length > 0
-              ? '#FFF8E1'
-              : '#F8FAFB',
-            border: `1px solid ${
-              tieneMisionDespachada
-                ? 'var(--color-warning, #E65100)'
-                : misionesRechazadas.length > 0
-                ? 'var(--color-warning, #E65100)'
-                : 'var(--border-color-neutral, #DFE3E8)'
-            }`,
+            backgroundColor: '#F8FAFB',
+            border: '1px solid var(--border-color-neutral, #DFE3E8)',
             padding: '12px 14px',
-            marginBottom: '1rem',
+            borderRadius: 0,
+            marginBottom: misiones.length > 0 ? '1rem' : '0',
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'flex-start', gap: '8px', marginBottom: '8px' }}>
-            {tieneMisionDespachada ? (
-              <Hourglass size={18} color="var(--color-warning, #E65100)" style={{ flexShrink: 0, marginTop: '2px' }} />
-            ) : misionesRechazadas.length > 0 ? (
-              <AlertTriangle size={18} color="var(--color-warning, #E65100)" style={{ flexShrink: 0, marginTop: '2px' }} />
-            ) : (
-              <Clock size={18} color="var(--color-primary-teal, #1B6F7D)" style={{ flexShrink: 0, marginTop: '2px' }} />
-            )}
-            <p
-              style={{
-                color: 'var(--color-text-dark, #2B2B2B)',
-                fontSize: '0.85rem',
-                margin: 0,
-                lineHeight: 1.4,
-              }}
-            >
-              {tieneMisionDespachada
-                ? 'Misión despachada a patrulla verificadora. A la espera de que la unidad confirme y acepte la misión en su dispositivo para iniciar la evaluación en terreno.'
-                : misionesRechazadas.length > 0
-                ? 'El despacho previo fue rechazado por el equipo en terreno. El incidente se mantiene en estado Reportado y requiere una nueva asignación de patrulla verificadora.'
-                : 'Este incidente está pendiente de evaluación inicial. Despache una patrulla disponible para verificar en terreno las necesidades reales.'}
-            </p>
-          </div>
-
-
-          {tieneMisionDespachada ? (
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+          <p
+            style={{
+              color: 'var(--color-text-dark, #2B2B2B)',
+              fontSize: '0.85rem',
+              margin: '0 0 10px 0',
+            }}
+          >
+            {descripcionDespacho}
+          </p>
+          {tieneMisionDespachada && !permitirMultiplesDespachos ? (
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
               <Button
                 type="button"
-                variant="outline"
+                variant="secondary"
                 size="sm"
                 disabled
-                icon={<Hourglass size={15} strokeWidth={2.25} style={{ flexShrink: 0 }} aria-hidden="true" />}
-                style={{
-                  backgroundColor: 'var(--color-warning-bg, #FFF3E0)',
-                  color: 'var(--color-warning, #E65100)',
-                  cursor: 'not-allowed',
-                  borderColor: 'var(--color-warning-border, #FFE0B2)',
-                  fontWeight: 700,
-                  opacity: 1,
-                }}
                 aria-label="Confirmación pendiente por la patrulla verificadora"
               >
+                <Hourglass size={14} style={{ marginRight: '5px' }} aria-hidden="true" />
                 <span>Confirmación Pendiente</span>
               </Button>
               <span style={{ fontSize: '0.78rem', color: 'var(--color-text-muted, #5F676E)' }}>
                 (El incidente pasará a &quot;En Verificación&quot; cuando la patrulla acepte la asignación)
               </span>
             </div>
-          ) : puedeAsignar ? (
+          ) : (
             <Button
               type="button"
               variant="primary"
               size="sm"
               onClick={onAsignarPatrulla}
-              aria-label={misionesRechazadas.length > 0 ? 'Reasignar patrulla verificadora' : 'Despachar patrulla verificadora'}
+              title={botonDespachoLabel}
+              aria-label={
+                misionesRechazadas.length > 0 && !permitirMultiplesDespachos
+                  ? 'Reasignar patrulla verificadora'
+                  : botonDespachoLabel
+              }
             >
               <ShieldCheck size={14} style={{ marginRight: '5px' }} />
-              <span>{misionesRechazadas.length > 0 ? 'Reasignar Patrulla Verificadora' : 'Despachar Patrulla Verificadora'}</span>
+              <span>
+                {misionesRechazadas.length > 0 && !permitirMultiplesDespachos
+                  ? 'Reasignar Patrulla Verificadora'
+                  : botonDespachoLabel}
+              </span>
             </Button>
-          ) : null}
+          )}
         </div>
       )}
 
@@ -1277,8 +1208,14 @@ export const IncidenteMisionesSection: React.FC<IncidenteMisionesSectionProps> =
             style={{ flexShrink: 0, marginTop: '2px' }}
           />
           <span>
-            La cuadrilla asignada previamente rechazó la misión en terreno. Revise la justificación abajo y utilice{' '}
-            <strong>Despachar Cuadrilla</strong> para reasignar la emergencia de inmediato.
+            {puedeAsignar ? (
+              <>
+                La cuadrilla asignada previamente rechazó la misión en terreno. Revise la justificación abajo y utilice{' '}
+                <strong>Despachar Cuadrilla</strong> para reasignar la emergencia de inmediato.
+              </>
+            ) : (
+              'La cuadrilla asignada previamente rechazó la misión en terreno. Revise la justificación abajo; la emergencia quedó disponible para reasignación por un Encargado autorizado.'
+            )}
           </span>
         </div>
       )}

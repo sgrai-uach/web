@@ -11,6 +11,7 @@ import { cuadrillasService } from '@/services/cuadrillasService';
 import { misionesService } from '@/services/misionesService';
 import { getRecursos } from '@/services/recursosService';
 import { getSocket } from '@/lib/socket/client';
+import { suscribirSalasSocket } from '@/lib/socket/roomManager';
 import type { IncidenteDetalle } from '@/services/incidentesService';
 import type { CuadrillaItem } from '@/types/cuadrilla';
 import type { RecursoItem } from '@/types/recurso';
@@ -134,7 +135,8 @@ export const ModalAsignarCuadrilla: React.FC<ModalAsignarCuadrillaProps> = ({
   );
 
   // Cargar cuadrillas disponibles y reiniciar campos únicamente al abrir o cambiar el ID del incidente
-  const incidenteIdActual = incidente?.id;
+  const incidenteIdActual = incidente?.id ?? null;
+
   useEffect(() => {
     const incActual = incidenteRef.current;
     if (!isOpen || !incActual || !incidenteIdActual) return;
@@ -207,17 +209,13 @@ export const ModalAsignarCuadrilla: React.FC<ModalAsignarCuadrillaProps> = ({
       const socket = getSocket();
       if (!socket || typeof socket.on !== 'function') return;
 
-      const unirseSalas = () => {
-        socket.emit('join', 'encargado');
-        socket.emit('unirse', 'sala:encargados');
-      };
-
       if (!socket.connected && typeof socket.connect === 'function') {
         socket.connect();
       }
-      if (socket.connected) {
-        unirseSalas();
-      }
+      const desuscribirSalas = suscribirSalasSocket(socket, [
+        { sala: 'encargado' },
+        { sala: 'sala:encargados' },
+      ]);
 
       const handleCuadrillaActualizada = (rawPayload: unknown) => {
         const p = rawPayload as Record<string, unknown> | null | undefined;
@@ -243,12 +241,11 @@ export const ModalAsignarCuadrilla: React.FC<ModalAsignarCuadrillaProps> = ({
         }
       };
 
-      socket.on('connect', unirseSalas);
       socket.on('cuadrilla:actualizada', handleCuadrillaActualizada);
 
       return () => {
         isMounted = false;
-        socket.off('connect', unirseSalas);
+        desuscribirSalas();
         socket.off('cuadrilla:actualizada', handleCuadrillaActualizada);
       };
     } catch {
@@ -465,7 +462,7 @@ export const ModalAsignarCuadrilla: React.FC<ModalAsignarCuadrillaProps> = ({
           <div className={styles.patrullaRelevoCard} role="status">
             <ShieldCheck size={18} aria-hidden="true" style={{ flexShrink: 0 }} />
             <div>
-              <strong>Regla de Negocio ICS §3.2 (Relevo Táctico)</strong>
+              <strong>Relevo de Patrulla en Terreno</strong>
               <div>
                 Al confirmar el despacho de la cuadrilla, la patrulla verificadora{' '}
                 <strong>{patrullaAsignada.nombre}</strong> será automáticamente relevada a estado{' '}

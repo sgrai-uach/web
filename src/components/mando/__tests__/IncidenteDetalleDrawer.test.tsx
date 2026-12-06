@@ -2,8 +2,12 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import React from 'react';
 import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
 import { IncidenteDetalleDrawer } from '../IncidenteDetalleDrawer';
+import { AuthContext } from '@/context/AuthContext';
 import * as incidentesService from '@/services/incidentesService';
 import * as misionesService from '@/services/misionesService';
+import * as eventosAtpService from '@/services/eventosAtpService';
+import * as permisoEventoAtpHook from '@/hooks/usePuedeVincularEventoAtp';
+import { cuadrillasService } from '@/services/cuadrillasService';
 import type { IncidenteDetalle } from '@/services/incidentesService';
 import type { MisionDetalleCompleto } from '@/types/misiones';
 import {
@@ -34,6 +38,10 @@ const mockSocket = {
 
 vi.mock('@/lib/socket/client', () => ({
   getSocket: () => mockSocket,
+}));
+
+vi.mock('@/hooks/usePuedeAsignarMision', () => ({
+  usePuedeAsignarMision: () => true,
 }));
 
 vi.mock('@/components/ui/Toast', () => {
@@ -1343,6 +1351,12 @@ describe('Componente IncidenteDetalleDrawer e integración HU-17', () => {
       mensaje: 'OK',
     });
 
+    const { suscribirSalasSocket } = await import('@/lib/socket/roomManager');
+    const liberarKanban = suscribirSalasSocket(mockSocket as never, [
+      { sala: 'encargado' },
+      { sala: 'sala:encargados' },
+    ]);
+
     const { unmount } = render(
       <IncidenteDetalleDrawer
         incidenteId={mockDetalleIncidente.id}
@@ -1378,6 +1392,7 @@ describe('Componente IncidenteDetalleDrawer e integración HU-17', () => {
       expect.any(Function)
     );
     expect(mockSocket.emit).not.toHaveBeenCalledWith('salir', 'sala:encargados');
+    liberarKanban();
   });
 
   it('HU-43: debe recargar el incidente y mostrar la galería al recibir adjunto:creado para el incidenteId abierto', async () => {
@@ -2073,5 +2088,880 @@ describe('Componente IncidenteDetalleDrawer e integración HU-17', () => {
       expect(screen.queryByTestId('banner-apoyo-solicitado')).toBeNull();
     });
     expect(screen.queryByTestId('badge-apoyo-adicional-despacho')).toBeNull();
+  });
+
+  it('HU-25: muestra banner de derivación social en RESUELTO elegible y oculta duplicado "Crear Evento FIBE" en cabecera', async () => {
+    vi.spyOn(incidentesService, 'obtenerDetalleIncidente').mockResolvedValueOnce({
+      exito: true,
+      mensaje: 'OK',
+      datos: {
+        id: 'inc-1',
+        codigo: 'INC-2026-0001',
+        tipoAfectacion: 'Inundación',
+        descripcion: 'Agua en vivienda',
+        direccion: 'Av. Picarte 1420',
+        latitud: -39.81,
+        longitud: -73.24,
+        estado: 'RESUELTO',
+        prioridad: 'ALTA',
+        personasAfectadas: 3,
+        requiereAsistenciaSocial: true,
+        asistenciaSocial: null,
+        creadoEn: '2026-11-18T10:00:00Z',
+        actualizadoEn: '2026-11-18T12:00:00Z',
+        informante: null,
+        delegacion: { id: 'del-1', nombre: 'Centro' },
+        misiones: [],
+        recursosAsociados: [],
+      } as unknown as incidentesService.IncidenteDetalle,
+    });
+
+    render(<IncidenteDetalleDrawer incidenteId="inc-1" onCerrar={vi.fn()} />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId('banner-derivar-asistencia-social')).toBeInTheDocument();
+    });
+
+    expect(
+      screen.getByRole('button', { name: /Derivar a Asistencia Social/i })
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Crear Evento FIBE/i })).not.toBeInTheDocument();
+  });
+
+  it('HU-25: muestra banner de confirmación cuando el incidente RESUELTO ya posee evento social ASIGNADO', async () => {
+    vi.spyOn(incidentesService, 'obtenerDetalleIncidente').mockResolvedValueOnce({
+      exito: true,
+      mensaje: 'OK',
+      datos: {
+        id: 'inc-1',
+        codigo: 'INC-2026-0001',
+        tipoAfectacion: 'Inundación',
+        descripcion: 'Agua en vivienda',
+        direccion: 'Av. Picarte 1420',
+        latitud: -39.81,
+        longitud: -73.24,
+        estado: 'RESUELTO',
+        prioridad: 'ALTA',
+        personasAfectadas: 2,
+        requiereAsistenciaSocial: true,
+        asistenciaSocial: {
+          id: 'ev-10',
+          codigo: 'AS-2026-0010',
+          estado: 'ASIGNADO',
+          asistenteSocialId: 'asoc-1',
+          asistenteSocialNombre: 'Camila Soto Méndez',
+        },
+        creadoEn: '2026-11-18T10:00:00Z',
+        actualizadoEn: '2026-11-18T12:00:00Z',
+        informante: null,
+        delegacion: { id: 'del-1', nombre: 'Centro' },
+        misiones: [],
+        recursosAsociados: [],
+      } as unknown as incidentesService.IncidenteDetalle,
+    });
+
+    render(<IncidenteDetalleDrawer incidenteId="inc-1" onCerrar={vi.fn()} />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId('banner-derivacion-social-confirmada')).toBeInTheDocument();
+    });
+
+    expect(screen.getByText(/AS-2026-0010/)).toBeInTheDocument();
+    expect(screen.getByText(/Camila Soto Méndez/)).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /Derivar a Asistencia Social/i })
+    ).not.toBeInTheDocument();
+  });
+
+  it('HU-25: muestra banner de evento social PENDIENTE con botón Asignar Asistente Social y oculta Crear Evento FIBE si ya existe evento activo', async () => {
+    vi.spyOn(incidentesService, 'obtenerDetalleIncidente').mockResolvedValueOnce({
+      exito: true,
+      mensaje: 'OK',
+      datos: {
+        id: 'inc-pend-1',
+        codigo: 'INC-2026-0008',
+        tipoAfectacion: 'Inundación',
+        descripcion: 'Agua en vivienda',
+        direccion: 'Pasaje El Canelo 45',
+        latitud: -39.84,
+        longitud: -73.23,
+        estado: 'RESUELTO',
+        prioridad: 'MEDIA',
+        personasAfectadas: 0,
+        requiereAsistenciaSocial: false,
+        asistenciaSocial: {
+          id: 'ev-pend-1',
+          codigo: 'AS-2026-0009',
+          estado: 'PENDIENTE',
+        },
+        creadoEn: '2026-11-18T10:00:00Z',
+        actualizadoEn: '2026-11-18T12:00:00Z',
+        informante: null,
+        delegacion: { id: 'del-1', nombre: 'Sur' },
+        misiones: [],
+        recursosAsociados: [],
+      } as unknown as incidentesService.IncidenteDetalle,
+    });
+
+    const { rerender } = render(
+      <IncidenteDetalleDrawer incidenteId="inc-pend-1" userId="u-1" onCerrar={vi.fn()} />
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('banner-evento-social-pendiente')).toBeInTheDocument();
+    });
+
+    expect(screen.getByTestId('banner-evento-social-pendiente')).toHaveTextContent('AS-2026-0009');
+    expect(
+      screen.getByRole('button', { name: /Asignar Asistente Social/i })
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Derivar a Asistencia Social/i })).not.toBeInTheDocument();
+
+    // En incidente NO resuelto con evento social activo, tampoco muestra Crear Evento FIBE en header
+    vi.spyOn(incidentesService, 'obtenerDetalleIncidente').mockResolvedValueOnce({
+      exito: true,
+      mensaje: 'OK',
+      datos: {
+        id: 'inc-curso-1',
+        codigo: 'INC-2026-0003',
+        tipoAfectacion: 'Inundación',
+        descripcion: 'Agua en vivienda',
+        direccion: 'Av. Picarte 100',
+        latitud: -39.81,
+        longitud: -73.24,
+        estado: 'EN_ATENCION',
+        prioridad: 'ALTA',
+        requiereAsistenciaSocial: true,
+        eventoAsistenciaSocial: {
+          id: 'ev-asig-1',
+          codigo: 'AS-2026-0011',
+          estado: 'ASIGNADO',
+          asistenteSocialId: 'asoc-1',
+          asistenteSocialNombre: 'Camila Soto Méndez',
+        },
+        creadoEn: '2026-11-18T10:00:00Z',
+        actualizadoEn: '2026-11-18T12:00:00Z',
+        informante: null,
+        delegacion: { id: 'del-1', nombre: 'Centro' },
+        misiones: [],
+        recursosAsociados: [],
+      } as unknown as incidentesService.IncidenteDetalle,
+    });
+
+    rerender(<IncidenteDetalleDrawer incidenteId="inc-curso-1" userId="u-1" onCerrar={vi.fn()} />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId('incidente-header-codigo')).toHaveTextContent('INC-2026-0003');
+    });
+    expect(screen.queryByRole('link', { name: /Crear Evento FIBE/i })).not.toBeInTheDocument();
+  });
+
+  it('BUG-H41-WEB-02: ante mision:rechazada refresca silenciosamente sin ocultar detalle ni resetear el formulario de ModalAsignarCuadrilla', async () => {
+    vi.spyOn(cuadrillasService, 'obtenerCuadrillas').mockResolvedValue({
+      cuadrillas: [],
+      meta: { total: 0, pagina: 1, limite: 100, paginasTotales: 0 },
+    } as never);
+
+    const detalleVerificando: incidentesService.IncidenteDetalle = {
+      ...mockDetalleIncidente,
+      estado: 'VERIFICANDO',
+      misiones: [
+        {
+          id: 'm-verif-1',
+          codigo: 'MIS-2026-0010',
+          titulo: 'Verificación',
+          descripcion: null,
+          tipoMision: 'VERIFICACION',
+          estado: 'COMPLETADA',
+          prioridad: 'ALTA',
+          justificacionRechazo: null,
+          patrulla: { id: 'pat-1', nombre: 'Patrulla 1', estado: 'DISPONIBLE' },
+          cuadrilla: null,
+          fechaInicio: null,
+          fechaCierre: null,
+          creadoEn: '2026-10-02T13:00:00Z',
+        },
+      ],
+    };
+
+    const detalleActualizadoTrasRechazo: incidentesService.IncidenteDetalle = {
+      ...detalleVerificando,
+      misiones: [
+        ...detalleVerificando.misiones,
+        {
+          id: 'm-rech-2',
+          codigo: 'MIS-2026-0011',
+          titulo: 'Atención',
+          descripcion: null,
+          tipoMision: 'ATENCION_CUADRILLA',
+          estado: 'RECHAZADA',
+          prioridad: 'ALTA',
+          justificacionRechazo: 'Falla hidráulica en camión tolva',
+          patrulla: null,
+          cuadrilla: { id: 'c1', nombre: 'Cuadrilla Alfa 1', estado: 'DISPONIBLE' },
+          fechaInicio: null,
+          fechaCierre: '2026-10-02T15:00:00Z',
+          creadoEn: '2026-10-02T14:30:00Z',
+        },
+      ],
+    };
+
+    vi.spyOn(incidentesService, 'obtenerDetalleIncidente')
+      .mockResolvedValueOnce({
+        exito: true,
+        datos: detalleVerificando,
+        mensaje: 'OK',
+      })
+      .mockResolvedValueOnce({
+        exito: true,
+        datos: detalleActualizadoTrasRechazo,
+        mensaje: 'OK',
+      });
+
+    render(
+      <IncidenteDetalleDrawer
+        incidenteId={detalleVerificando.id}
+        userId="user-test"
+        onCerrar={vi.fn()}
+      />
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('INC-2026-0042')).toBeDefined();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /Despachar Cuadrilla Operativa/i }));
+
+    await waitFor(() => {
+      expect(
+        screen.getByLabelText(/Instrucciones Específicas para la Cuadrilla/i)
+      ).toBeDefined();
+    });
+
+    const inputInstrucciones = screen.getByLabelText(
+      /Instrucciones Específicas para la Cuadrilla/i
+    ) as HTMLTextAreaElement;
+    fireEvent.change(inputInstrucciones, { target: { value: 'Instrucción en progreso' } });
+    expect(inputInstrucciones.value).toBe('Instrucción en progreso');
+
+    await act(async () => {
+      socketListeners['mision:rechazada']?.forEach((cb) =>
+        cb({
+          misionId: 'm-rech-2',
+          codigo: 'MIS-2026-0011',
+          incidenteId: detalleVerificando.id,
+        })
+      );
+      await new Promise((r) => setTimeout(r, 150));
+    });
+
+    await waitFor(() => {
+      expect(screen.getByTestId('aviso-rechazo-cuadrilla-reasignacion')).toBeDefined();
+    });
+
+    // No parpadeó ni reinició la descripción del modal hijo
+    expect(screen.queryByText('Cargando información detallada del incidente...')).toBeNull();
+    expect(
+      (
+        screen.getByLabelText(
+          /Instrucciones Específicas para la Cuadrilla/i
+        ) as HTMLTextAreaElement
+      ).value
+    ).toBe('Instrucción en progreso');
+  });
+
+  it('BUG-H41-WEB-05: prioriza los permisos de AuthContext autenticado sobre usePuedeAsignarMision', async () => {
+    vi.spyOn(incidentesService, 'obtenerDetalleIncidente').mockResolvedValueOnce({
+      exito: true,
+      datos: {
+        ...mockDetalleIncidente,
+        estado: 'VERIFICANDO',
+        misiones: [
+          {
+            ...mockDetalleIncidente.misiones[0],
+            estado: 'RECHAZADA',
+            justificacionRechazo: 'Falla mecánica',
+          },
+        ],
+      },
+      mensaje: 'OK',
+    });
+
+    render(
+      <AuthContext.Provider
+        value={{
+          usuario: {
+            id: 'u-callcenter',
+            nombre: 'Operador Call Center',
+            email: 'cc@valdivia.cl',
+            rut: '11.111.111-1',
+            rolId: 'r-cc',
+            rolNombre: 'Call Center',
+            rolCodigo: 'CALL_CENTER',
+            permisos: ['incidentes:leer'],
+            delegacionId: null,
+            delegacionNombre: null,
+          },
+          token: 'jwt',
+          cargando: false,
+          estaAutenticado: true,
+          tienePermiso: () => false,
+          tieneAlgunPermiso: () => false,
+          login: vi.fn(),
+          logout: vi.fn(),
+          refrescarPerfil: vi.fn(),
+        }}
+      >
+        <IncidenteDetalleDrawer
+          incidenteId={mockDetalleIncidente.id}
+          userId="u-callcenter"
+          onCerrar={vi.fn()}
+        />
+      </AuthContext.Provider>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('INC-2026-0042')).toBeDefined();
+    });
+
+    expect(screen.queryByRole('button', { name: /Despachar Cuadrilla Operativa/i })).toBeNull();
+    expect(screen.getByTestId('aviso-rechazo-cuadrilla-reasignacion').textContent).toContain(
+      'Encargado autorizado'
+    );
+  });
+
+  it('BUG-H43-WEB-01: inserta adjunto:creado optimistamente, recarga en segundo plano sin skeleton y consolida sin duplicados', async () => {
+    const adjuntoExistente = {
+      id: 'adj-rep-1',
+      nombreArchivo: 'reporte-foto.jpg',
+      url: '/uploads/evidencia/reporte-foto.jpg',
+      tipoMime: 'image/jpeg',
+      tamanoBytes: 1200,
+      creadoEn: '2026-10-02T14:15:00Z',
+    };
+
+    const detalleConReporte = {
+      ...mockDetalleIncidente,
+      adjuntos: [adjuntoExistente],
+      reportesEvaluacionTerreno: [
+        {
+          id: 'rep-1',
+          misionId: mockMisionDetalle.id,
+          evaluador: {
+            id: 'u-pat-1',
+            nombre: 'Patrulla Alfa',
+            email: 'patrulla@valdivia.cl',
+          },
+          condicionAcceso: null,
+          riesgosPresentes: [],
+          necesidadesDetectadas: [],
+          personasAfectadas: 0,
+          danosEstimados: null,
+          observaciones: null,
+          tipoReporte: 'PRELIMINAR' as const,
+          dictamen: null,
+          motivoNoAbordable: null,
+          requiereAsistenciaSocial: false,
+          resumenTecnico: null,
+          estadoTerreno: null,
+          adjuntos: [adjuntoExistente],
+          creadoEn: '2026-10-02T14:15:00Z',
+        },
+      ],
+    };
+
+    const nuevoAdjunto = {
+      id: 'adj-ws-1',
+      incidenteId: mockDetalleIncidente.id,
+      reporteTerrenoId: null,
+      misionId: mockMisionDetalle.id,
+      nombreArchivo: 'nueva-evidencia-ws.jpg',
+      url: '/uploads/evidencia/nueva-evidencia-ws.jpg',
+      tipoMime: 'image/jpeg',
+      tamanoBytes: 2400,
+      creadoEn: '2026-10-02T14:30:00Z',
+    };
+
+    vi.spyOn(incidentesService, 'obtenerDetalleIncidente')
+      .mockResolvedValueOnce({
+        exito: true,
+        datos: detalleConReporte,
+        mensaje: 'OK',
+      })
+      .mockResolvedValueOnce({
+        exito: true,
+        datos: {
+          ...detalleConReporte,
+          adjuntos: [nuevoAdjunto, adjuntoExistente],
+        },
+        mensaje: 'OK',
+      });
+
+    render(
+      <IncidenteDetalleDrawer
+        incidenteId={mockDetalleIncidente.id}
+        userId="u1"
+        onCerrar={vi.fn()}
+      />
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('INC-2026-0042')).toBeDefined();
+    });
+
+    expect(screen.getAllByText('reporte-foto.jpg')).toHaveLength(1);
+
+    await act(async () => {
+      socketListeners['adjunto:creado']?.forEach((cb) => cb({ datos: nuevoAdjunto }));
+    });
+
+    await waitFor(() => {
+      expect(screen.getByText('nueva-evidencia-ws.jpg')).toBeDefined();
+    });
+    expect(screen.queryByTestId('drawer-skeleton')).toBeNull();
+  });
+
+  it('BUG-H43-WEB-04: presionar Escape con el Lightbox abierto cierra el visor sin cerrar el Drawer', async () => {
+    const onCerrar = vi.fn();
+    vi.spyOn(incidentesService, 'obtenerDetalleIncidente').mockResolvedValueOnce({
+      exito: true,
+      datos: {
+        ...mockDetalleIncidente,
+        adjuntos: [
+          {
+            id: 'adj-esc-1',
+            nombreArchivo: 'evidencia-esc.jpg',
+            url: '/uploads/evidencia/evidencia-esc.jpg',
+            tipoMime: 'image/jpeg',
+            tamanoBytes: 1800,
+            creadoEn: '2026-10-02T14:20:00Z',
+          },
+        ],
+      },
+      mensaje: 'OK',
+    });
+
+    render(
+      <IncidenteDetalleDrawer
+        incidenteId={mockDetalleIncidente.id}
+        userId="u1"
+        onCerrar={onCerrar}
+      />
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('evidencia-esc.jpg')).toBeDefined();
+    });
+
+    fireEvent.click(screen.getByTitle(/Ver archivo evidencia-esc\.jpg/i));
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole('dialog', { name: /Visor de evidencia: evidencia-esc\.jpg/i })
+      ).toBeDefined();
+    });
+
+    fireEvent.keyDown(window, { key: 'Escape' });
+
+    await waitFor(() => {
+      expect(
+        screen.queryByRole('dialog', { name: /Visor de evidencia: evidencia-esc\.jpg/i })
+      ).toBeNull();
+    });
+    expect(onCerrar).not.toHaveBeenCalled();
+  });
+
+  it('BUG-INT-34: descarta respuesta tardía del incidente A si el usuario ya cambió al incidente B', async () => {
+    const incidenteB: incidentesService.IncidenteDetalle = {
+      ...mockDetalleIncidente,
+      id: 'i2000000-0000-4000-8000-000000000002',
+      codigo: 'INC-2026-0099',
+      tipoAfectacion: 'Deslizamiento de tierra',
+    };
+
+    let resolverIncidenteA!: (val: {
+      exito: true;
+      datos: incidentesService.IncidenteDetalle;
+      mensaje: string;
+    }) => void;
+    const promesaIncidenteA = new Promise<{
+      exito: true;
+      datos: incidentesService.IncidenteDetalle;
+      mensaje: string;
+    }>((resolve) => {
+      resolverIncidenteA = resolve;
+    });
+
+    vi.spyOn(incidentesService, 'obtenerDetalleIncidente')
+      .mockImplementationOnce(() => promesaIncidenteA)
+      .mockResolvedValueOnce({
+        exito: true,
+        datos: incidenteB,
+        mensaje: 'OK',
+      });
+
+    const { rerender } = render(
+      <IncidenteDetalleDrawer
+        incidenteId={mockDetalleIncidente.id}
+        userId="user-test"
+        onCerrar={vi.fn()}
+      />
+    );
+
+    // Esperar a que microtask dispare la consulta A antes de cambiar a B
+    await waitFor(() => {
+      expect(incidentesService.obtenerDetalleIncidente).toHaveBeenCalledTimes(1);
+    });
+
+    rerender(
+      <IncidenteDetalleDrawer
+        incidenteId={incidenteB.id}
+        userId="user-test"
+        onCerrar={vi.fn()}
+      />
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('INC-2026-0099')).toBeDefined();
+      expect(screen.getByText('Deslizamiento de tierra')).toBeDefined();
+    });
+
+    // Ahora llega tardíamente la respuesta del incidente A: NO debe sobrescribir el incidente B
+    await act(async () => {
+      resolverIncidenteA({
+        exito: true,
+        datos: mockDetalleIncidente,
+        mensaje: 'OK',
+      });
+      await Promise.resolve();
+    });
+
+    expect(screen.getByText('INC-2026-0099')).toBeDefined();
+    expect(screen.queryByText('INC-2026-0042')).toBeNull();
+  });
+
+  it('BUG-H68-WEB-03: mision:actualizada dispara recarga silenciosa debounced sin desmontar el cuerpo del drawer', async () => {
+    let resolverRefetch!: (val: {
+      exito: true;
+      datos: incidentesService.IncidenteDetalle;
+      mensaje: string;
+    }) => void;
+    const promesaRefetch = new Promise<{
+      exito: true;
+      datos: incidentesService.IncidenteDetalle;
+      mensaje: string;
+    }>((resolve) => {
+      resolverRefetch = resolve;
+    });
+
+    const spyDetalle = vi
+      .spyOn(incidentesService, 'obtenerDetalleIncidente')
+      .mockResolvedValueOnce({
+        exito: true,
+        datos: mockDetalleIncidente,
+        mensaje: 'OK',
+      })
+      .mockImplementationOnce(() => promesaRefetch);
+
+    render(
+      <AuthContext.Provider
+        value={{
+          usuario: {
+            id: 'u-encargado-fibe',
+            nombre: 'Encargado',
+            email: 'encargado@valdivia.cl',
+            rut: '11.111.111-1',
+            rolId: 'r-enc',
+            rolNombre: 'Encargado',
+            rolCodigo: 'ENCARGADO',
+            permisos: ['asistencia_social:crear'],
+            delegacionId: null,
+            delegacionNombre: null,
+          },
+          token: 'jwt',
+          cargando: false,
+          estaAutenticado: true,
+          tienePermiso: (p) => p === 'asistencia_social:crear',
+          tieneAlgunPermiso: () => true,
+          login: vi.fn(),
+          logout: vi.fn(),
+          refrescarPerfil: vi.fn(),
+        }}
+      >
+        <IncidenteDetalleDrawer
+          incidenteId={mockDetalleIncidente.id}
+          userId="user-test"
+          onCerrar={vi.fn()}
+        />
+      </AuthContext.Provider>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('INC-2026-0042')).toBeDefined();
+    });
+
+    act(() => {
+      const handler = socketListeners['mision:actualizada']?.[0];
+      handler?.({
+        evento: 'mision:actualizada',
+        datos: {
+          misionId: 'm1000000-0000-4000-8000-000000000001',
+          incidenteId: mockDetalleIncidente.id,
+          estado: 'COMPLETADA',
+        },
+      });
+    });
+
+    await waitFor(() => {
+      expect(spyDetalle).toHaveBeenCalledTimes(2);
+    });
+
+    // El contenido del drawer permanece montado mientras el refetch silencioso está en vuelo
+    expect(screen.getByText('INC-2026-0042')).toBeDefined();
+
+    await act(async () => {
+      resolverRefetch({
+        exito: true,
+        datos: mockDetalleIncidente,
+        mensaje: 'OK',
+      });
+      await Promise.resolve();
+    });
+  });
+
+  it('H60: integra VinculoEventoAtpPanel para vincular un incidente a un Evento ATP activo', async () => {
+    const eventoAtpId = '50000000-0000-4000-8000-000000000001';
+    vi.spyOn(permisoEventoAtpHook, 'usePuedeVincularEventoAtp').mockReturnValue(true);
+    vi.spyOn(eventosAtpService, 'listarEventosAtp').mockResolvedValue({
+      exito: true,
+      eventos: [
+        {
+          id: eventoAtpId,
+          codigo: 'ATP-2026-0001',
+          nombre: 'Sistema Frontal Mayo 2026',
+          descripcion: 'Sistema frontal.',
+          tipoAmenaza: 'METEOROLOGICA',
+          nivelAlerta: 'AMARILLA',
+          fechaInicio: '2026-05-01T10:00:00.000Z',
+          fechaTermino: '2026-05-03T18:00:00.000Z',
+          estado: 'ACTIVO',
+          delegaciones: [],
+          creadoPorId: '00000000-0000-4000-8000-000000000003',
+          creadoEn: '2026-05-01T09:55:00.000Z',
+          actualizadoEn: '2026-05-01T09:55:00.000Z',
+          totalVinculados: 0,
+        },
+      ],
+      mensaje: 'ok',
+    });
+    const vincularSpy = vi
+      .spyOn(eventosAtpService, 'vincularEntidadesEventoAtp')
+      .mockResolvedValue({
+        eventoAtpId,
+        accion: 'VINCULADO',
+        entidades: {
+          incidentes: [],
+          eventosPrevencion: [],
+          recuperaciones: [],
+          eventosAsistenciaSocial: [],
+        },
+        reasignadas: [],
+        noEncontradas: [],
+        noDesvinculadas: [],
+        vinculadoPorId: '00000000-0000-4000-8000-000000000003',
+        ocurridoEn: '2026-05-01T10:00:00.000Z',
+      });
+    vi.spyOn(incidentesService, 'obtenerDetalleIncidente').mockResolvedValue({
+      exito: true,
+      datos: { ...mockDetalleIncidente, eventoAtpId: null },
+      mensaje: 'OK',
+    });
+    const onEventoAtpCambiado = vi.fn();
+
+    render(
+      <IncidenteDetalleDrawer
+        incidenteId={mockDetalleIncidente.id}
+        userId="user-test"
+        onCerrar={vi.fn()}
+        onEventoAtpCambiado={onEventoAtpCambiado}
+      />
+    );
+
+    const select = await screen.findByLabelText(/Vincular a Evento ATP activo/i);
+    await waitFor(() =>
+      expect(screen.getByText(/ATP-2026-0001 · Sistema Frontal/)).toBeDefined()
+    );
+
+    fireEvent.change(select, { target: { value: eventoAtpId } });
+    fireEvent.click(screen.getByRole('button', { name: /Vincular Evento ATP/i }));
+
+    await waitFor(() => {
+      expect(vincularSpy).toHaveBeenCalledWith(eventoAtpId, {
+        incidenteIds: [mockDetalleIncidente.id],
+      });
+      expect(onEventoAtpCambiado).toHaveBeenCalled();
+    });
+  });
+
+  it('muestra acceso directo Crear Evento FIBE hacia el formulario precargado cuando requiereAsistenciaSocial es true y existe permiso asistencia_social:crear', async () => {
+    vi.spyOn(incidentesService, 'obtenerDetalleIncidente').mockResolvedValueOnce({
+      exito: true,
+      mensaje: 'OK',
+      datos: {
+        ...mockDetalleIncidente,
+        requiereAsistenciaSocial: true,
+        asistenciaSocial: null,
+      },
+    });
+
+    render(
+      <AuthContext.Provider
+        value={{
+          usuario: {
+            id: 'u-encargado',
+            nombre: 'Encargado',
+            email: 'encargado@valdivia.cl',
+            rut: '11.111.111-1',
+            rolId: 'r-enc',
+            rolNombre: 'Encargado',
+            rolCodigo: 'ENCARGADO',
+            permisos: ['asistencia_social:crear'],
+            delegacionId: null,
+            delegacionNombre: null,
+          },
+          token: 'jwt',
+          cargando: false,
+          estaAutenticado: true,
+          tienePermiso: (p) => p === 'asistencia_social:crear',
+          tieneAlgunPermiso: () => true,
+          login: vi.fn(),
+          logout: vi.fn(),
+          refrescarPerfil: vi.fn(),
+        }}
+      >
+        <IncidenteDetalleDrawer
+          incidenteId={mockDetalleIncidente.id}
+          userId="u-encargado"
+          onCerrar={vi.fn()}
+        />
+      </AuthContext.Provider>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('INC-2026-0042')).toBeDefined();
+    });
+
+    const linkCrearFibe = screen.getByRole('link', { name: /Crear Evento FIBE/i });
+    expect(linkCrearFibe.getAttribute('href')).toBe(
+      `/gestion/asistente-social/nuevo?incidenteId=${mockDetalleIncidente.id}`
+    );
+  });
+
+  it('BUG-H31-WEB-05: oculta Crear Evento FIBE sin AuthContext (fail-closed) y cuando ENCARGADO no tiene asistencia_social:crear', async () => {
+    vi.spyOn(incidentesService, 'obtenerDetalleIncidente').mockResolvedValue({
+      exito: true,
+      datos: {
+        ...mockDetalleIncidente,
+        requiereAsistenciaSocial: true,
+      },
+      mensaje: 'OK',
+    });
+
+    render(
+      <IncidenteDetalleDrawer
+        incidenteId={mockDetalleIncidente.id}
+        userId="user-test"
+        onCerrar={vi.fn()}
+      />
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('INC-2026-0042')).toBeDefined();
+    });
+    expect(screen.queryByRole('link', { name: /Crear Evento FIBE/i })).toBeNull();
+
+    render(
+      <AuthContext.Provider
+        value={{
+          usuario: {
+            id: 'u-encargado-sin-perm',
+            nombre: 'Encargado Revocado',
+            email: 'enc@valdivia.cl',
+            rut: '11.111.111-1',
+            rolId: 'r-enc',
+            rolNombre: 'Encargado',
+            rolCodigo: 'ENCARGADO',
+            permisos: ['incidentes:leer'],
+            delegacionId: null,
+            delegacionNombre: null,
+          },
+          token: 'jwt',
+          cargando: false,
+          estaAutenticado: true,
+          tienePermiso: () => false,
+          tieneAlgunPermiso: () => false,
+          login: vi.fn(),
+          logout: vi.fn(),
+          refrescarPerfil: vi.fn(),
+        }}
+      >
+        <IncidenteDetalleDrawer
+          incidenteId={mockDetalleIncidente.id}
+          userId="u-encargado-sin-perm"
+          onCerrar={vi.fn()}
+        />
+      </AuthContext.Provider>
+    );
+
+    await waitFor(() => {
+      expect(screen.getAllByText('INC-2026-0042').length).toBeGreaterThanOrEqual(2);
+    });
+    expect(screen.queryByRole('link', { name: /Crear Evento FIBE/i })).toBeNull();
+  });
+
+  it('BUG-H25-WEB-01 / WEB-04 / WEB-06: lee eventoAsistenciaSocial, muestra bitacoraHitos y usa enlace dinámico ?estado=', async () => {
+    vi.spyOn(incidentesService, 'obtenerDetalleIncidente').mockResolvedValueOnce({
+      exito: true,
+      mensaje: 'OK',
+      datos: {
+        ...mockDetalleIncidente,
+        estado: 'RESUELTO',
+        personasAfectadas: 4,
+        requiereAsistenciaSocial: true,
+        asistenciaSocial: null,
+        eventoAsistenciaSocial: {
+          id: 'ev-fibe-1',
+          codigo: 'AS-2026-0042',
+          estado: 'EN_EVALUACION_FIBE',
+          asistenteSocialId: 'asoc-1',
+          asistenteSocialNombre: 'Claudia Rojas Vidal',
+        },
+        bitacoraHitos: [
+          {
+            id: 'hito-deriv-1',
+            misionId: 'm-1',
+            misionCodigo: 'MIS-2026-0004',
+            hito: 'DERIVACION_ASISTENCIA_SOCIAL',
+            descripcion: 'Incidente derivado a Claudia Rojas Vidal (AS-2026-0042).',
+            registradoPor: 'Encargado de Operaciones',
+            creadoEn: '2026-11-21T20:00:00.000Z',
+          },
+        ],
+      } as unknown as incidentesService.IncidenteDetalle,
+    });
+
+    render(<IncidenteDetalleDrawer incidenteId={mockDetalleIncidente.id} onCerrar={vi.fn()} />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId('banner-derivacion-social-confirmada')).toBeInTheDocument();
+    });
+
+    const link = screen.getByRole('link', { name: /Ver en Panel Asistencia Social/i });
+    expect(link).toHaveAttribute('href', '/gestion/asistente-social?estado=EN_EVALUACION_FIBE');
+
+    expect(screen.getByTestId('incidente-bitacora-section')).toBeInTheDocument();
+    expect(screen.getByTestId('incidente-bitacora-item-DERIVACION_ASISTENCIA_SOCIAL')).toBeInTheDocument();
+    expect(screen.getByText(/Derivación a Asistencia Social \(DGRD — Ficha FIBE\)/i)).toBeInTheDocument();
+    expect(screen.getByText(/MIS-2026-0004/)).toBeInTheDocument();
   });
 });

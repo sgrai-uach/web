@@ -203,12 +203,13 @@ describe('IncidenteCard', () => {
 
     expect(screen.getByText('Inundación')).toBeDefined();
     expect(screen.getByText('Alta')).toBeDefined();
-    const tagVerificado = screen.getByText('Verificado');
-    expect(tagVerificado).toBeDefined();
-    expect(tagVerificado.parentElement?.getAttribute('title')).toContain(
-      'Tipología reclasificada en terreno: Desborde de río constatado en terreno'
+    expect(screen.getAllByText('Verificado')).toHaveLength(1);
+    expect(screen.getByTestId('badge-verificado')).toBeDefined();
+    const tagVerificado = screen.getByTitle(
+      /Tipología reclasificada en terreno: Desborde de río constatado en terreno/i
     );
-    expect(tagVerificado.parentElement?.getAttribute('title')).toContain('Prioridad ajustada: Alta');
+    expect(tagVerificado).toBeDefined();
+    expect(tagVerificado.getAttribute('title')).toContain('Prioridad ajustada: Alta');
   });
 
   it('NO debe renderizar botón "Asignar Patrulla" si el incidente tiene una misión en curso activa (tieneMisionEnCurso: true)', () => {
@@ -239,17 +240,38 @@ describe('IncidenteCard', () => {
     expect(btnPendiente).toBeNull();
   });
 
-  it('debe exhibir la etiqueta "Verificado" cuando verificado es true al cargar desde el servidor (paginación/refresco)', () => {
+  it('debe exhibir un único distintivo "Verificado" cuando verificado es true al cargar desde el servidor (con o sin reclasificadoEnTerreno) (BUG-H37-WEB-06)', () => {
     const incidenteVerificadoDesdeApi: IncidenteResumen = {
       ...mockIncidente,
       verificado: true,
       reclasificadoEnTerreno: false,
     };
 
-    render(<IncidenteCard incidente={incidenteVerificadoDesdeApi} onClick={vi.fn()} />);
+    const { rerender } = render(
+      <IncidenteCard incidente={incidenteVerificadoDesdeApi} onClick={vi.fn()} />
+    );
 
-    const tagVerificado = screen.getByText('Verificado');
-    expect(tagVerificado).toBeDefined();
+    expect(screen.getAllByText('Verificado')).toHaveLength(1);
+    expect(screen.getByTestId('badge-verificado')).toBeDefined();
+    expect(
+      screen.getByTitle(/Tipología constatada en terreno sin modificaciones/i)
+    ).toBeDefined();
+
+    rerender(
+      <IncidenteCard
+        incidente={{
+          ...incidenteVerificadoDesdeApi,
+          reclasificadoEnTerreno: true,
+          justificacionReclasificacion: 'Inundación verificada presencialmente por patrulla.',
+        }}
+        onClick={vi.fn()}
+      />
+    );
+
+    expect(screen.getAllByText('Verificado')).toHaveLength(1);
+    expect(
+      screen.getByTitle(/Tipología reclasificada en terreno: Inundación verificada presencialmente/i)
+    ).toBeDefined();
   });
 
   it('debe mostrar indicador de prioridad ajustada manualmente y tooltip con justificación cuando prioridad difiere de prioridadSugerida (HU-38)', () => {
@@ -603,5 +625,111 @@ describe('IncidenteCard', () => {
     expect(screen.queryByTestId('card-trazabilidad-pendiente-inc-001')).toBeNull();
     expect(screen.queryByText(/Leída por la cuadrilla/i)).toBeNull();
     expect(screen.queryByText(/SIN ACUSE/i)).toBeNull();
+  });
+
+  it('HU-25: habilita "Derivar a Asistencia Social" solo en RESUELTO con personas afectadas o requiereAsistenciaSocial y sin derivación previa', () => {
+    const onDerivar = vi.fn();
+
+    // 1. RESUELTO con personasAfectadas > 0 -> muestra botón y chip damnificados
+    const resueltoConDamnificados: IncidenteResumen = {
+      ...mockIncidente,
+      id: 'inc-res-1',
+      estado: 'RESUELTO',
+      personasAfectadas: 3,
+      requiereAsistenciaSocial: false,
+    };
+    const { rerender } = render(
+      <IncidenteCard
+        incidente={resueltoConDamnificados}
+        onClick={vi.fn()}
+        onDerivarAsistenciaSocial={onDerivar}
+        puedeDerivarAsistenciaSocial
+      />
+    );
+    expect(screen.getByTestId('badge-personas-afectadas')).toHaveTextContent('3 damnificados');
+    const btnDerivar = screen.getByRole('button', { name: /Derivar incidente/i });
+    fireEvent.click(btnDerivar);
+    expect(onDerivar).toHaveBeenCalledWith(resueltoConDamnificados);
+
+    // 2. RESUELTO sin personas afectadas ni requiereAsistenciaSocial -> NO muestra botón
+    rerender(
+      <IncidenteCard
+        incidente={{
+          ...mockIncidente,
+          id: 'inc-res-2',
+          estado: 'RESUELTO',
+          personasAfectadas: 0,
+          requiereAsistenciaSocial: false,
+        }}
+        onClick={vi.fn()}
+        onDerivarAsistenciaSocial={onDerivar}
+        puedeDerivarAsistenciaSocial
+      />
+    );
+    expect(screen.queryByRole('button', { name: /Derivar incidente/i })).not.toBeInTheDocument();
+
+    // 3. EN_ATENCION con personasAfectadas > 0 -> NO muestra botón
+    rerender(
+      <IncidenteCard
+        incidente={{
+          ...mockIncidente,
+          id: 'inc-at-1',
+          estado: 'EN_ATENCION',
+          personasAfectadas: 3,
+          requiereAsistenciaSocial: true,
+        }}
+        onClick={vi.fn()}
+        onDerivarAsistenciaSocial={onDerivar}
+        puedeDerivarAsistenciaSocial
+      />
+    );
+    expect(screen.queryByRole('button', { name: /Derivar incidente/i })).not.toBeInTheDocument();
+
+    // 4. RESUELTO ya derivado (ASIGNADO) -> muestra chip Derivado FIBE y oculta botón
+    rerender(
+      <IncidenteCard
+        incidente={{
+          ...resueltoConDamnificados,
+          asistenciaSocial: {
+            id: 'ev-1',
+            codigo: 'AS-2026-0008',
+            estado: 'ASIGNADO',
+            asistenteSocialNombre: 'Camila Soto',
+          },
+        }}
+        onClick={vi.fn()}
+        onDerivarAsistenciaSocial={onDerivar}
+        puedeDerivarAsistenciaSocial
+      />
+    );
+    expect(screen.getByTestId('badge-derivado-fibe')).toHaveTextContent('Derivado FIBE');
+    expect(screen.getByTestId('resumen-derivacion-social-card')).toHaveTextContent('Camila Soto');
+    expect(screen.queryByRole('button', { name: /Derivar incidente/i })).not.toBeInTheDocument();
+
+    // 5. RESUELTO con evento social PENDIENTE -> muestra chip FIBE Pendiente y botón Asignar Asistente Social
+    rerender(
+      <IncidenteCard
+        incidente={{
+          ...mockIncidente,
+          id: 'inc-pend-1',
+          codigo: 'INC-2026-0008',
+          estado: 'RESUELTO',
+          personasAfectadas: 0,
+          requiereAsistenciaSocial: false,
+          asistenciaSocial: {
+            id: 'ev-pend-1',
+            codigo: 'AS-2026-0009',
+            estado: 'PENDIENTE',
+          },
+        }}
+        onClick={vi.fn()}
+        onDerivarAsistenciaSocial={onDerivar}
+        puedeDerivarAsistenciaSocial
+      />
+    );
+    expect(screen.getByTestId('badge-evento-social-pendiente')).toHaveTextContent('FIBE Pendiente');
+    expect(
+      screen.getByRole('button', { name: /Asignar Asistente Social al incidente INC-2026-0008/i })
+    ).toBeInTheDocument();
   });
 });
