@@ -111,21 +111,101 @@ export function useMapaIntegralSupervisor({
   const sinPermisoSocketRef = useRef<boolean>(!enabled);
   const huboDesconexionRef = useRef<boolean>(false);
   const abortAllRef = useRef<AbortController | null>(null);
+  const abortCapaRef = useRef<Map<CapaMapaIntegralId, AbortController>>(new Map());
   const debounceTimersRef = useRef<Map<CapaMapaIntegralId, ReturnType<typeof setTimeout>>>(new Map());
+  const inactivasRecientesRef = useRef<Map<string, number>>(new Map());
+  const abandonarSalasRef = useRef<(() => void) | null>(null);
   const cargaInicialCompletadaRef = useRef<boolean>(false);
 
   const delegacionQuery = delegacionId?.trim() ? delegacionId.trim() : undefined;
+  const delegacionActivaRef = useRef<string | undefined>(delegacionQuery);
+  useEffect(() => {
+    delegacionActivaRef.current = delegacionQuery;
+  }, [delegacionQuery]);
+
+  const abortarConsultasCapas = useCallback(() => {
+    for (const controller of abortCapaRef.current.values()) {
+      controller.abort();
+    }
+    abortCapaRef.current.clear();
+  }, []);
+
+  const limpiarTimersDebounce = useCallback(() => {
+    for (const timer of debounceTimersRef.current.values()) {
+      clearTimeout(timer);
+    }
+    debounceTimersRef.current.clear();
+  }, []);
+
+  const revocarSuscripcionPorSinPermiso = useCallback(
+    (marcarForbidden: boolean) => {
+      sinPermisoSocketRef.current = true;
+      setEstadoConexion('sin_permiso');
+      if (marcarForbidden) {
+        setEsForbidden(true);
+      }
+      if (abortAllRef.current) {
+        abortAllRef.current.abort();
+        abortAllRef.current = null;
+      }
+      abortarConsultasCapas();
+      limpiarTimersDebounce();
+      setIncidentes([]);
+      setPuntosCriticos([]);
+      setRecursos([]);
+      setUnidadesTerreno([]);
+      setLimitesDelegaciones([]);
+      setTruncadoPorCapa({});
+      abandonarSalasRef.current?.();
+      abandonarSalasRef.current = null;
+    },
+    [abortarConsultasCapas, limpiarTimersDebounce]
+  );
 
   const aplicarResultadoCapa = useCallback(
     <T,>(
       capaId: CapaMapaIntegralId,
       resultado: ResultadoCapaMapa<T>,
-      setter: React.Dispatch<React.SetStateAction<T[]>>
+      setter: React.Dispatch<React.SetStateAction<T[]>>,
+      inicioConsultaMs?: number
     ) => {
       if (!activoRef.current || resultado.cancelado) return;
 
       if (resultado.exito) {
-        setter(resultado.data);
+        let datosFinales = resultado.data;
+
+        // Proteger contra snapshots REST previos a un evento telemetria:inactiva reciente
+        if (capaId === 'unidadesTerreno' && inicioConsultaMs !== undefined) {
+          const ahoraMs = Date.now();
+          for (const [clave, inactivaMs] of Array.from(inactivasRecientesRef.current.entries())) {
+            if (ahoraMs - inactivaMs > 300_000) {
+              inactivasRecientesRef.current.delete(clave);
+            }
+          }
+
+          datosFinales = (resultado.data as unknown as PosicionUnidadActivaDTO[]).map((pos) => {
+            const clave = construirClaveUnidadTelemetria(pos.tipoUnidad, pos.unidadId);
+            const inactivaMs = inactivasRecientesRef.current.get(clave);
+            const posRecibidoMs = Date.parse(pos.recibidoEn || pos.timestamp);
+            if (
+              inactivaMs !== undefined &&
+              pos.senalActiva !== false &&
+              (inactivaMs >= inicioConsultaMs ||
+                (!Number.isNaN(posRecibidoMs) && posRecibidoMs <= inactivaMs))
+            ) {
+              return {
+                ...pos,
+                senalActiva: false,
+                rumbo: null,
+                precision: null,
+                velocidad: null,
+              };
+            }
+            return pos;
+          }) as unknown as T[];
+        }
+
+        setter(datosFinales);
         setErroresPorCapa((prev) => {
           if (!(capaId in prev)) return prev;
           const next = { ...prev };
@@ -144,54 +224,120 @@ export function useMapaIntegralSupervisor({
         return;
       }
 
-      if (resultado.esForbidden) {
-        setErroresPorCapa((prev) => ({ ...prev, [capaId]: resultado.mensaje }));
-      } else {
-        setErroresPorCapa((prev) => ({ ...prev, [capaId]: resultado.mensaje }));
-      }
+      setErroresPorCapa((prev) => ({ ...prev, [capaId]: resultado.mensaje }));
     },
     []
   );
 
   const cargarCapaIndividual = useCallback(
-    async (capaId: CapaMapaIntegralId, signal?: AbortSignal) => {
-      if (!enabled) return;
-      const filtroBase = delegacionQuery ? { delegacionId: delegacionQuery } : {};
+    async (capaId: CapaMapaIntegralId) => {
+      if (!enabled || sinPermisoSocketRef.current) return;
 
+      const controllerPrevio = abortCapaRef.current.get(capaId);
+      if (controllerPrevio) {
+        controllerPrevio.abort();
+      }
+      const controller = new AbortController();
+      abortCapaRef.current.set(capaId, controller);
+
+      const delegacionEnCurso = delegacionQuery;
+      const filtroBase = delegacionEnCurso ? { delegacionId: delegacionEnCurso } : {};
+      const inicioConsultaMs = Date.now();
+
+      let res: ResultadoCapaMapa<unknown>;
       switch (capaId) {
         case 'incidentes': {
-          const res = await mapaIntegralService.listarIncidentesMapa(filtroBase, signal);
-          aplicarResultadoCapa('incidentes', res, setIncidentes);
+          const r = await mapaIntegralService.listarIncidentesMapa(filtroBase, controller.signal);
+          res = r;
+          if (
+            !activoRef.current ||
+            controller.signal.aborted ||
+            delegacionActivaRef.current !== delegacionEnCurso
+          ) {
+            return;
+          }
+          aplicarResultadoCapa('incidentes', r, setIncidentes, inicioConsultaMs);
           break;
         }
         case 'puntosCriticos': {
-          const res = await mapaIntegralService.listarPuntosCriticosMapa(filtroBase, signal);
-          aplicarResultadoCapa('puntosCriticos', res, setPuntosCriticos);
+          const r = await mapaIntegralService.listarPuntosCriticosMapa(
+            filtroBase,
+            controller.signal
+          );
+          res = r;
+          if (
+            !activoRef.current ||
+            controller.signal.aborted ||
+            delegacionActivaRef.current !== delegacionEnCurso
+          ) {
+            return;
+          }
+          aplicarResultadoCapa('puntosCriticos', r, setPuntosCriticos, inicioConsultaMs);
           break;
         }
         case 'recursos': {
-          const res = await mapaIntegralService.listarRecursosMapa(filtroBase, signal);
-          aplicarResultadoCapa('recursos', res, setRecursos);
+          const r = await mapaIntegralService.listarRecursosMapa(filtroBase, controller.signal);
+          res = r;
+          if (
+            !activoRef.current ||
+            controller.signal.aborted ||
+            delegacionActivaRef.current !== delegacionEnCurso
+          ) {
+            return;
+          }
+          aplicarResultadoCapa('recursos', r, setRecursos, inicioConsultaMs);
           break;
         }
         case 'unidadesTerreno': {
-          const res = await mapaIntegralService.listarUnidadesEnTerrenoMapa(filtroBase, signal);
-          aplicarResultadoCapa('unidadesTerreno', res, setUnidadesTerreno);
+          const r = await mapaIntegralService.listarUnidadesEnTerrenoMapa(
+            filtroBase,
+            controller.signal
+          );
+          res = r;
+          if (
+            !activoRef.current ||
+            controller.signal.aborted ||
+            delegacionActivaRef.current !== delegacionEnCurso
+          ) {
+            return;
+          }
+          aplicarResultadoCapa('unidadesTerreno', r, setUnidadesTerreno, inicioConsultaMs);
           break;
         }
         case 'delegaciones': {
-          const res = await mapaIntegralService.listarLimitesDelegaciones(filtroBase, signal);
-          aplicarResultadoCapa('delegaciones', res, setLimitesDelegaciones);
-          if (res.exito && !delegacionQuery && res.data.length > 0) {
+          const r = await mapaIntegralService.listarLimitesDelegaciones(
+            filtroBase,
+            controller.signal
+          );
+          res = r;
+          if (
+            !activoRef.current ||
+            controller.signal.aborted ||
+            delegacionActivaRef.current !== delegacionEnCurso
+          ) {
+            return;
+          }
+          aplicarResultadoCapa('delegaciones', r, setLimitesDelegaciones, inicioConsultaMs);
+          if (r.exito && !delegacionEnCurso && r.data.length > 0) {
             setDelegacionesCatalogo(
-              res.data.map((d) => ({ id: d.id, codigo: d.codigo, nombre: d.nombre }))
+              r.data.map((d) => ({ id: d.id, codigo: d.codigo, nombre: d.nombre }))
             );
           }
           break;
         }
       }
+
+      if (abortCapaRef.current.get(capaId) === controller) {
+        abortCapaRef.current.delete(capaId);
+      }
+
+      if (res.esNoAutorizado) {
+        revocarSuscripcionPorSinPermiso(false);
+      } else if (res.esForbidden && capaId === 'delegaciones') {
+        revocarSuscripcionPorSinPermiso(true);
+      }
     },
-    [enabled, delegacionQuery, aplicarResultadoCapa]
+    [enabled, delegacionQuery, aplicarResultadoCapa, revocarSuscripcionPorSinPermiso]
   );
 
   const cargarTodasLasCapas = useCallback(
@@ -205,6 +351,7 @@ export function useMapaIntegralSupervisor({
       if (abortAllRef.current) {
         abortAllRef.current.abort();
       }
+      abortarConsultasCapas();
       const controller = new AbortController();
       abortAllRef.current = controller;
 
@@ -214,7 +361,9 @@ export function useMapaIntegralSupervisor({
         setRecargando(true);
       }
 
-      const filtroBase = delegacionQuery ? { delegacionId: delegacionQuery } : {};
+      const delegacionEnCurso = delegacionQuery;
+      const filtroBase = delegacionEnCurso ? { delegacionId: delegacionEnCurso } : {};
+      const inicioConsultaMs = Date.now();
 
       const [resInc, resPc, resRec, resUni, resDel] = await Promise.all([
         mapaIntegralService.listarIncidentesMapa(filtroBase, controller.signal),
@@ -224,7 +373,11 @@ export function useMapaIntegralSupervisor({
         mapaIntegralService.listarLimitesDelegaciones(filtroBase, controller.signal),
       ]);
 
-      if (!activoRef.current || controller.signal.aborted) {
+      if (
+        !activoRef.current ||
+        controller.signal.aborted ||
+        delegacionActivaRef.current !== delegacionEnCurso
+      ) {
         return;
       }
 
@@ -242,16 +395,28 @@ export function useMapaIntegralSupervisor({
         !huboAlgunExito &&
         resultados.every((r) => r.esForbidden || r.cancelado) &&
         resultados.some((r) => r.esForbidden);
+      const todosNoAutorizado =
+        !huboAlgunExito &&
+        resultados.every((r) => r.esNoAutorizado || r.esForbidden || r.cancelado) &&
+        resultados.some((r) => r.esNoAutorizado);
 
-      setEsForbidden(todosForbidden);
+      if (todosForbidden || todosNoAutorizado) {
+        revocarSuscripcionPorSinPermiso(todosForbidden);
+        cargaInicialCompletadaRef.current = true;
+        setCargandoInicial(false);
+        setRecargando(false);
+        return;
+      }
 
-      aplicarResultadoCapa('incidentes', resInc, setIncidentes);
-      aplicarResultadoCapa('puntosCriticos', resPc, setPuntosCriticos);
-      aplicarResultadoCapa('recursos', resRec, setRecursos);
-      aplicarResultadoCapa('unidadesTerreno', resUni, setUnidadesTerreno);
-      aplicarResultadoCapa('delegaciones', resDel, setLimitesDelegaciones);
+      setEsForbidden(false);
 
-      if (resDel.exito && !delegacionQuery && resDel.data.length > 0) {
+      aplicarResultadoCapa('incidentes', resInc, setIncidentes, inicioConsultaMs);
+      aplicarResultadoCapa('puntosCriticos', resPc, setPuntosCriticos, inicioConsultaMs);
+      aplicarResultadoCapa('recursos', resRec, setRecursos, inicioConsultaMs);
+      aplicarResultadoCapa('unidadesTerreno', resUni, setUnidadesTerreno, inicioConsultaMs);
+      aplicarResultadoCapa('delegaciones', resDel, setLimitesDelegaciones, inicioConsultaMs);
+
+      if (resDel.exito && !delegacionEnCurso && resDel.data.length > 0) {
         setDelegacionesCatalogo(
           resDel.data.map((d) => ({ id: d.id, codigo: d.codigo, nombre: d.nombre }))
         );
@@ -265,11 +430,18 @@ export function useMapaIntegralSupervisor({
       setCargandoInicial(false);
       setRecargando(false);
     },
-    [enabled, delegacionQuery, aplicarResultadoCapa]
+    [
+      enabled,
+      delegacionQuery,
+      aplicarResultadoCapa,
+      abortarConsultasCapas,
+      revocarSuscripcionPorSinPermiso,
+    ]
   );
 
   const programarRefrescoCapa = useCallback(
     (capas: CapaMapaIntegralId[]) => {
+      if (sinPermisoSocketRef.current) return;
       for (const capa of capas) {
         const timerPrevio = debounceTimersRef.current.get(capa);
         if (timerPrevio) {
@@ -277,9 +449,9 @@ export function useMapaIntegralSupervisor({
         }
         const timer = setTimeout(() => {
           debounceTimersRef.current.delete(capa);
-          if (!activoRef.current || !enabled) return;
+          if (!activoRef.current || !enabled || sinPermisoSocketRef.current) return;
           void cargarCapaIndividual(capa).then(() => {
-            if (activoRef.current) {
+            if (activoRef.current && !sinPermisoSocketRef.current) {
               setUltimaActualizacion(new Date().toISOString());
             }
           });
@@ -311,25 +483,23 @@ export function useMapaIntegralSupervisor({
       void cargarTodasLasCapas(true);
     });
 
-    const timersMap = debounceTimersRef.current;
-
     return () => {
       activoRef.current = false;
       if (abortAllRef.current) {
         abortAllRef.current.abort();
         abortAllRef.current = null;
       }
-      for (const timer of timersMap.values()) {
-        clearTimeout(timer);
-      }
-      timersMap.clear();
+      abortarConsultasCapas();
+      limpiarTimersDebounce();
     };
-  }, [enabled, cargarTodasLasCapas]);
+  }, [enabled, cargarTodasLasCapas, abortarConsultasCapas, limpiarTimersDebounce]);
 
   // Suscripción en tiempo real a salas 'mapa' y 'supervisor'
   useEffect(() => {
     if (!enabled) {
       sinPermisoSocketRef.current = true;
+      abandonarSalasRef.current?.();
+      abandonarSalasRef.current = null;
       return;
     }
 
@@ -342,12 +512,26 @@ export function useMapaIntegralSupervisor({
       socket.connect();
     }
 
+    let desuscribirSalas: (() => void) | null = null;
+    let ackRechazadoSincrono = false;
+    const liberarSalasLocales = () => {
+      if (desuscribirSalas) {
+        const fn = desuscribirSalas;
+        desuscribirSalas = null;
+        fn();
+      } else {
+        ackRechazadoSincrono = true;
+      }
+      abandonarSalasRef.current = null;
+    };
+
     const manejarAckMapa = (ack?: { ok?: boolean; error?: string }) => {
       if (!montado) return;
       if (ack && ack.ok === false) {
         if (esErrorAutenticacionSocket(ack.error)) {
           sinPermisoSocketRef.current = true;
           setEstadoConexion('sin_permiso');
+          liberarSalasLocales();
         } else {
           setEstadoConexion('reconectando');
         }
@@ -358,7 +542,7 @@ export function useMapaIntegralSupervisor({
       }
     };
 
-    const desuscribirSalas = suscribirSalasSocket(socket, [
+    desuscribirSalas = suscribirSalasSocket(socket, [
       {
         sala: 'mapa',
         eventosJoin: ['join'],
@@ -371,6 +555,11 @@ export function useMapaIntegralSupervisor({
         eventosLeave: ['leave'],
       },
     ]);
+    if (ackRechazadoSincrono) {
+      liberarSalasLocales();
+    } else {
+      abandonarSalasRef.current = liberarSalasLocales;
+    }
 
     const onConnect = () => {
       if (!montado || sinPermisoSocketRef.current) return;
@@ -396,6 +585,7 @@ export function useMapaIntegralSupervisor({
       if (esErrorAutenticacionSocket(msg)) {
         sinPermisoSocketRef.current = true;
         setEstadoConexion('sin_permiso');
+        liberarSalasLocales();
         return;
       }
       huboDesconexionRef.current = true;
@@ -410,6 +600,11 @@ export function useMapaIntegralSupervisor({
 
       const claveEntrante = construirClaveUnidadTelemetria(payload.tipoUnidad, payload.unidadId);
       const entranteTsMs = obtenerMarcaTemporalMs(payload);
+
+      const inactivaPreviaMs = inactivasRecientesRef.current.get(claveEntrante);
+      if (inactivaPreviaMs !== undefined && entranteTsMs >= inactivaPreviaMs) {
+        inactivasRecientesRef.current.delete(claveEntrante);
+      }
 
       setEstadoConexion('en_vivo');
       setUltimaActualizacion(new Date().toISOString());
@@ -468,7 +663,7 @@ export function useMapaIntegralSupervisor({
     };
 
     const onTelemetriaInactiva = (payload: unknown) => {
-      if (!montado || !payload || typeof payload !== 'object') return;
+      if (!montado || sinPermisoSocketRef.current || !payload || typeof payload !== 'object') return;
       const candidate = payload as Partial<TelemetriaInactivaDTO>;
       if (
         typeof candidate.unidadId !== 'string' ||
@@ -481,6 +676,11 @@ export function useMapaIntegralSupervisor({
         candidate.tipoUnidad,
         candidate.unidadId
       );
+      const detenidoMs =
+        typeof candidate.detenidoEn === 'string' && !Number.isNaN(Date.parse(candidate.detenidoEn))
+          ? Date.parse(candidate.detenidoEn)
+          : Date.now();
+      inactivasRecientesRef.current.set(claveTarget, Math.max(Date.now(), detenidoMs));
 
       setUnidadesTerreno((prev) =>
         prev.map((u) =>
@@ -500,7 +700,7 @@ export function useMapaIntegralSupervisor({
       programarRefrescoCapa(['unidadesTerreno']);
     };
 
-    const onIncidenteActualizado = () => programarRefrescoCapa(['incidentes']);
+    const onIncidenteCambio = () => programarRefrescoCapa(['incidentes']);
     const onMisionCambio = () => programarRefrescoCapa(['incidentes', 'unidadesTerreno']);
     const onPuntoCriticoCambio = () => programarRefrescoCapa(['puntosCriticos']);
     const onRecursoCambio = () => programarRefrescoCapa(['recursos']);
@@ -514,9 +714,12 @@ export function useMapaIntegralSupervisor({
     socket.on('telemetria:posicion', onTelemetriaPosicion);
     socket.on('telemetria:inactiva', onTelemetriaInactiva);
 
-    socket.on('incidente:actualizado', onIncidenteActualizado);
+    socket.on('incidente:creado', onIncidenteCambio);
+    socket.on('incidente:actualizado', onIncidenteCambio);
     socket.on('mision:asignada', onMisionCambio);
     socket.on('mision:actualizada', onMisionCambio);
+    socket.on('mision:rechazada', onMisionCambio);
+    socket.on('mision:reasignada', onMisionCambio);
 
     socket.on('punto_critico:creado', onPuntoCriticoCambio);
     socket.on('punto_critico:actualizado', onPuntoCriticoCambio);
@@ -533,6 +736,8 @@ export function useMapaIntegralSupervisor({
     socket.on('patrulla:actualizada', onUnidadCambio);
     socket.on('patrulla:liberada', onUnidadCambio);
     socket.on('patrulla:desactivada', onUnidadCambio);
+    socket.on('cuadrilla:creada', onUnidadCambio);
+    socket.on('cuadrilla:desactivada', onUnidadCambio);
     socket.on('cuadrilla:actualizada', onCuadrillaActualizada);
 
     return () => {
@@ -544,9 +749,12 @@ export function useMapaIntegralSupervisor({
       socket.off('telemetria:posicion', onTelemetriaPosicion);
       socket.off('telemetria:inactiva', onTelemetriaInactiva);
 
-      socket.off('incidente:actualizado', onIncidenteActualizado);
+      socket.off('incidente:creado', onIncidenteCambio);
+      socket.off('incidente:actualizado', onIncidenteCambio);
       socket.off('mision:asignada', onMisionCambio);
       socket.off('mision:actualizada', onMisionCambio);
+      socket.off('mision:rechazada', onMisionCambio);
+      socket.off('mision:reasignada', onMisionCambio);
 
       socket.off('punto_critico:creado', onPuntoCriticoCambio);
       socket.off('punto_critico:actualizado', onPuntoCriticoCambio);
@@ -563,9 +771,11 @@ export function useMapaIntegralSupervisor({
       socket.off('patrulla:actualizada', onUnidadCambio);
       socket.off('patrulla:liberada', onUnidadCambio);
       socket.off('patrulla:desactivada', onUnidadCambio);
+      socket.off('cuadrilla:creada', onUnidadCambio);
+      socket.off('cuadrilla:desactivada', onUnidadCambio);
       socket.off('cuadrilla:actualizada', onCuadrillaActualizada);
 
-      desuscribirSalas();
+      liberarSalasLocales();
     };
   }, [enabled, delegacionQuery, cargarTodasLasCapas, programarRefrescoCapa]);
 

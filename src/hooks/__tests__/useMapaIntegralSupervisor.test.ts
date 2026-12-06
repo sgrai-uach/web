@@ -214,12 +214,235 @@ describe('useMapaIntegralSupervisor (HU-49)', () => {
     svcMock.listarUnidadesEnTerrenoMapa.mockResolvedValueOnce(resp403);
     svcMock.listarLimitesDelegaciones.mockResolvedValueOnce(resp403);
 
-    const { result: res403 } = renderHook(() =>
+    const { result: res403, unmount: unmount403 } = renderHook(() =>
       useMapaIntegralSupervisor({ enabled: true })
     );
     await flushAsync();
 
     expect(res403.current.esForbidden).toBe(true);
+    expect(res403.current.estadoConexion).toBe('sin_permiso');
+    expect(mockSocket.emit).toHaveBeenCalledWith('leave', 'mapa');
+    expect(mockSocket.emit).toHaveBeenCalledWith('leave', 'supervisor');
+
+    // Eventos posteriores no deben disparar nuevos refetches ni resucitar unidades tras 403
+    act(() => {
+      mockSocket._trigger('incidente:creado', { id: 'inc-blocked' });
+      vi.advanceTimersByTime(400);
+    });
+    expect(svcMock.listarIncidentesMapa).toHaveBeenCalledTimes(2);
+    unmount403();
+  });
+
+  it('BUG-H49-WEB-01: reacciona a incidente:creado, mision:rechazada y cuadrilla:desactivada, protege contra telemetria:inactiva concurrente y descarta refrescos de delegacion obsoleta', async () => {
+    let resolveInFlightUnidades!: (val: {
+      exito: true;
+      data: Array<{
+        unidadId: string;
+        tipoUnidad: 'PATRULLA';
+        lat: number;
+        lng: number;
+        timestamp: string;
+        recibidoEn: string;
+        senalActiva: boolean;
+        codigo: string;
+        nombre: string;
+        estado: string;
+        delegacion: null;
+        misionActiva: null;
+      }>;
+      meta: { total: number; devueltos: number; limite: number; truncado: boolean };
+      mensaje: string;
+    }) => void;
+
+    svcMock.listarUnidadesEnTerrenoMapa.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveInFlightUnidades = resolve;
+        })
+    );
+
+    const { result, rerender, unmount } = renderHook(
+      ({ delegacionId }: { delegacionId?: string }) =>
+        useMapaIntegralSupervisor({ enabled: true, delegacionId }),
+      { initialProps: { delegacionId: '30000000-0000-4000-8000-000000000001' } }
+    );
+
+    // Esperar a que queueMicrotask dispare cargarTodasLasCapas(true) dejando la consulta REST en vuelo
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    // Llega telemetria:inactiva mientras el fetch inicial REST sigue en vuelo con snapshot vivo
+    act(() => {
+      mockSocket._trigger('telemetria:inactiva', {
+        unidadId: 'pat-race',
+        tipoUnidad: 'PATRULLA',
+        motivo: 'MISION_FINALIZADA',
+        detenidoEn: new Date(Date.now() + 5000).toISOString(),
+      });
+    });
+
+    await act(async () => {
+      resolveInFlightUnidades({
+        exito: true,
+        data: [
+          {
+            unidadId: 'pat-race',
+            tipoUnidad: 'PATRULLA',
+            lat: -39.8142,
+            lng: -73.2459,
+            timestamp: '2026-12-01T12:00:00.000Z',
+            recibidoEn: '2026-12-01T12:00:00.000Z',
+            senalActiva: true,
+            codigo: 'PAT-RACE',
+            nombre: 'Patrulla Carrera',
+            estado: 'EN_VERIFICACION',
+            delegacion: null,
+            misionActiva: null,
+          },
+        ],
+        meta: { total: 1, devueltos: 1, limite: 2000, truncado: false },
+        mensaje: 'OK',
+      });
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    // No debe resucitar senalActiva: true para la unidad recién inactivada
+    expect(result.current.unidadesTerreno[0]?.senalActiva).toBe(false);
+
+    // Eventos de dominio faltantes deben refrescar capas correspondientes tras debounce
+    const llamadasIncAntes = svcMock.listarIncidentesMapa.mock.calls.length;
+    const llamadasUniAntes = svcMock.listarUnidadesEnTerrenoMapa.mock.calls.length;
+
+    act(() => {
+      mockSocket._trigger('incidente:creado', { id: 'inc-new' });
+      mockSocket._trigger('cuadrilla:desactivada', { id: 'cuad-off' });
+    });
+
+    await act(async () => {
+      vi.advanceTimersByTime(400);
+      await Promise.resolve();
+    });
+
+    expect(svcMock.listarIncidentesMapa.mock.calls.length).toBeGreaterThan(llamadasIncAntes);
+    expect(svcMock.listarUnidadesEnTerrenoMapa.mock.calls.length).toBeGreaterThan(llamadasUniAntes);
+
+    // Cambio de delegación mientras hay un refresco individual lento en vuelo
+    let resolveStaleIncidentes!: (val: {
+      exito: true;
+      data: Array<{
+        id: string;
+        codigo: string;
+        folio: string;
+        tipoIncidenteNombre: string;
+        tipoAfectacion: string;
+        descripcion: null;
+        direccion: string;
+        latitud: number;
+        longitud: number;
+        estado: 'REPORTADO';
+        prioridad: 'ALTA';
+        requiereAsistenciaSocial: false;
+        delegacion: null;
+        misionActiva: null;
+        creadoEn: string;
+        actualizadoEn: string;
+      }>;
+      meta: { total: number; devueltos: number; limite: number; truncado: boolean };
+      mensaje: string;
+    }) => void;
+    svcMock.listarIncidentesMapa.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveStaleIncidentes = resolve;
+        })
+    );
+
+    act(() => {
+      mockSocket._trigger('mision:rechazada', { misionId: 'm-1' });
+      vi.advanceTimersByTime(400);
+    });
+
+    // Cambiamos a otra delegación y entregamos datos válidos de la nueva delegación
+    rerender({ delegacionId: '30000000-0000-4000-8000-000000000002' });
+    await flushAsync();
+
+    await act(async () => {
+      resolveStaleIncidentes({
+        exito: true,
+        data: [
+          {
+            id: 'inc-stale-del-1',
+            codigo: 'INC-STALE',
+            folio: 'FOL-STALE',
+            tipoIncidenteNombre: 'Inundación',
+            tipoAfectacion: 'Anegamiento',
+            descripcion: null,
+            direccion: 'Obsoleto',
+            latitud: -39.8,
+            longitud: -73.2,
+            estado: 'REPORTADO',
+            prioridad: 'ALTA',
+            requiereAsistenciaSocial: false,
+            delegacion: null,
+            misionActiva: null,
+            creadoEn: '2026-12-01T12:00:00.000Z',
+            actualizadoEn: '2026-12-01T12:00:00.000Z',
+          },
+        ],
+        meta: { total: 1, devueltos: 1, limite: 2000, truncado: false },
+        mensaje: 'OK',
+      });
+      await Promise.resolve();
+    });
+
+    // La respuesta tardía de delegación 1 NO debe sobrescribir la delegación 2 actual
+    expect(result.current.incidentes).toEqual([]);
+    unmount();
+  });
+
+  it('BUG-H49-WEB-01: libera sala supervisor cuando join(mapa) es rechazado por ack o REST retorna 401', async () => {
+    mockSocket.emit.mockImplementationOnce((event: string, ...args: unknown[]) => {
+      if (event === 'join' && args[0] === 'mapa' && typeof args[1] === 'function') {
+        (args[1] as (ack: { ok: boolean; error?: string }) => void)({
+          ok: false,
+          error: "Acceso denegado a la sala 'mapa': se requiere el permiso 'geolocalizacion:mapa:leer'.",
+        });
+      }
+    });
+
+    const { result, unmount } = renderHook(() => useMapaIntegralSupervisor({ enabled: true }));
+    await flushAsync();
+
+    expect(result.current.estadoConexion).toBe('sin_permiso');
+    expect(mockSocket.emit).toHaveBeenCalledWith('leave', 'mapa');
+    expect(mockSocket.emit).toHaveBeenCalledWith('leave', 'supervisor');
+    unmount();
+
+    vi.clearAllMocks();
+    const resp401 = {
+      exito: false as const,
+      data: [],
+      esNoAutorizado: true,
+      codigoError: 401,
+      mensaje: 'Sesión expirada',
+    };
+    svcMock.listarIncidentesMapa.mockResolvedValueOnce(resp401);
+    svcMock.listarPuntosCriticosMapa.mockResolvedValueOnce(resp401);
+    svcMock.listarRecursosMapa.mockResolvedValueOnce(resp401);
+    svcMock.listarUnidadesEnTerrenoMapa.mockResolvedValueOnce(resp401);
+    svcMock.listarLimitesDelegaciones.mockResolvedValueOnce(resp401);
+
+    const { result: res401, unmount: unmount401 } = renderHook(() =>
+      useMapaIntegralSupervisor({ enabled: true })
+    );
+    await flushAsync();
+
+    expect(res401.current.estadoConexion).toBe('sin_permiso');
+    expect(mockSocket.emit).toHaveBeenCalledWith('leave', 'mapa');
+    expect(mockSocket.emit).toHaveBeenCalledWith('leave', 'supervisor');
+    unmount401();
   });
 });
 
