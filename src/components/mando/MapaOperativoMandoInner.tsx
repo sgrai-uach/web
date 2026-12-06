@@ -255,7 +255,14 @@ export default function MapaOperativoMandoInner({
     // 1. Incidentes activos
     if (mostrarIncidentes) {
       incidentes.forEach((inc) => {
-        if (!inc.latitud || !inc.longitud) return;
+        if (
+          typeof inc.latitud !== 'number' ||
+          !Number.isFinite(inc.latitud) ||
+          typeof inc.longitud !== 'number' ||
+          !Number.isFinite(inc.longitud)
+        ) {
+          return;
+        }
 
         const pinSvg = createIncidentePinSvg(inc.prioridad);
         const icon = L.divIcon({
@@ -312,10 +319,11 @@ export default function MapaOperativoMandoInner({
       puntosCriticos.forEach((punto) => {
         if (typeof punto.latitud !== 'number' || typeof punto.longitud !== 'number') return;
 
+        const prioridadClase = (punto.prioridad || 'media').trim().toLowerCase();
         const pinSvg = createPuntoCriticoPinSvg(punto.prioridad);
         const icon = L.divIcon({
           html: `<div style="display: flex; justify-content: center; align-items: center; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.32)); cursor: pointer;">${pinSvg}</div>`,
-          className: `marcador-punto-critico marcador-punto-critico-${punto.prioridad.toLowerCase()}`,
+          className: `marcador-punto-critico marcador-punto-critico-${prioridadClase}`,
           iconSize: [34, 34],
           iconAnchor: [17, 17],
           popupAnchor: [0, -18],
@@ -332,7 +340,14 @@ export default function MapaOperativoMandoInner({
     // 2b. Eventos de prevención (H30 en Centro de Mando)
     if (mostrarPrevenciones && eventosPrevencion.length > 0) {
       eventosPrevencion.forEach((prev) => {
-        if (!prev.latitud || !prev.longitud) return;
+        if (
+          typeof prev.latitud !== 'number' ||
+          !Number.isFinite(prev.latitud) ||
+          typeof prev.longitud !== 'number' ||
+          !Number.isFinite(prev.longitud)
+        ) {
+          return;
+        }
 
         const pinSvg = createPrevencionPinSvg();
         const icon = L.divIcon({
@@ -356,10 +371,11 @@ export default function MapaOperativoMandoInner({
       recursos.forEach((recurso) => {
         if (typeof recurso.latitud !== 'number' || typeof recurso.longitud !== 'number') return;
 
+        const estadoClase = (recurso.estado || 'disponible').trim().toLowerCase();
         const pinSvg = createRecursoPinSvg(recurso.estado);
         const icon = L.divIcon({
           html: `<div style="display: flex; justify-content: center; align-items: center; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.28)); cursor: pointer;">${pinSvg}</div>`,
-          className: `marcador-recurso marcador-recurso-${recurso.estado.toLowerCase()}`,
+          className: `marcador-recurso marcador-recurso-${estadoClase}`,
           iconSize: [30, 30],
           iconAnchor: [15, 15],
           popupAnchor: [0, -16],
@@ -376,7 +392,14 @@ export default function MapaOperativoMandoInner({
     // 3b. Eventos de recuperación (H29 en Centro de Mando)
     if (mostrarRecuperaciones && eventosRecuperacion && eventosRecuperacion.length > 0) {
       eventosRecuperacion.forEach((rec) => {
-        if (!rec.latitud || !rec.longitud) return;
+        if (
+          typeof rec.latitud !== 'number' ||
+          !Number.isFinite(rec.latitud) ||
+          typeof rec.longitud !== 'number' ||
+          !Number.isFinite(rec.longitud)
+        ) {
+          return;
+        }
 
         const pinSvg = createRecuperacionPinSvg();
         const icon = L.divIcon({
@@ -483,9 +506,10 @@ export default function MapaOperativoMandoInner({
     for (const unidad of unidadesVisibles) {
       const esSeleccionada = unidadSeleccionadaClave === unidad.clave;
       const iconHtml = createUnidadTelemetriaIconHtml(unidad, esSeleccionada);
+      const tipoUnidadClase = (unidad.tipoUnidad || 'patrulla').trim().toLowerCase();
       const icon = L.divIcon({
         html: iconHtml,
-        className: `marcador-telemetria marcador-telemetria-${unidad.tipoUnidad.toLowerCase()}`,
+        className: `marcador-telemetria marcador-telemetria-${tipoUnidadClase}`,
         iconSize: [44, 44],
         iconAnchor: [22, 22],
         popupAnchor: [0, -22],

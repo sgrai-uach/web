@@ -68,6 +68,22 @@
   flex-shrink: 0;
 }
 
+.swatchIncidentes {
+  background-color: var(--color-primary-teal, #1B6F7D);
+}
+
+.swatchUnidades {
+  background-color: var(--color-primary-teal-dark, #14505A);
+}
+
+.swatchPrevencion {
+  background-color: #D97706;
+}
+
+.swatchRecuperacion {
+  background-color: #0D9488;
+}
+
 .layerSwatchPolygon {
   width: 11px;
   height: 11px;
@@ -150,11 +166,31 @@
   flex-shrink: 0;
 }
 
+.diamondBaja {
+  background-color: var(--color-success, #2E7D32);
+}
+
+.diamondMedia {
+  background-color: var(--color-primary-teal, #1B6F7D);
+}
+
+.diamondAlta {
+  background-color: var(--color-warning, #E65100);
+}
+
+.diamondCritica {
+  background-color: var(--color-danger, #D32F2F);
+}
+
 .legendSquare {
   width: 10px;
   height: 10px;
   display: inline-block;
   flex-shrink: 0;
+}
+
+.squareRecurso {
+  background-color: var(--color-accent-mint, #4FAE9B);
 }
 
 .legendLiveRing {
@@ -494,5 +530,19 @@
 
 .popupListItem {
   margin-bottom: 2px;
+}
+
+.popupSignalRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.popupCodeInline {
+  font-size: 11px;
+  color: var(--color-text-muted, #5F676E);
+  margin-bottom: 0;
 }
 

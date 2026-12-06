@@ -264,6 +264,77 @@ describe('MapaOperativoMandoInner — Capas H49 y Modo Solo Lectura', () => {
 
     // Centrar en Valdivia (-39.8142, -73.2459)
     expect(flyToMock).toHaveBeenCalledWith([-39.8142, -73.2459], 13, expect.any(Object));
+
+    // Popups de unidades en terreno usan CSS Modules sin style inline en la fila de señal (BUG-H49-WEB-04)
+    const unitPopups = popupsHtml.filter((h) => h.includes('Patrulla Viva') || h.includes('Cuadrilla Persistida'));
+    expect(unitPopups).toHaveLength(2);
+    for (const h of unitPopups) {
+      expect(h).not.toContain('style="display: flex');
+      expect(h).not.toContain('style="margin-bottom: 0');
+    }
+  });
+
+  it('BUG-H49-WEB-03: resiste enums nulos en puntos críticos/recursos y soporta MultiPolygon sin abortar renderizado', () => {
+    const puntosParciales = [
+      {
+        id: 'pc-null-prio',
+        codigo: 'PC-NULL',
+        nombre: 'Sector Sin Prioridad',
+        descripcion: null,
+        tipoRiesgo: 'Desborde',
+        prioridad: undefined as unknown as PuntoCriticoMapaItem['prioridad'],
+        latitud: -39.812,
+        longitud: -73.244,
+        delegacion: null,
+        misionesPreventivasActivas: 0,
+        creadoEn: '2026-10-01T00:00:00Z',
+        actualizadoEn: null,
+      },
+    ];
+
+    const recursosParciales = [
+      {
+        id: 'rec-null-estado',
+        nombre: 'Bomba Auxiliar',
+        esIndividual: true,
+        estado: undefined as unknown as RecursoMapaItem['estado'],
+        descripcion: null,
+        detalles: {},
+        latitud: -39.813,
+        longitud: -73.245,
+        delegacion: null,
+        actualizadoEn: '2026-12-01T10:00:00Z',
+      },
+    ];
+
+    const multiPolygonDelegacion: DelegacionLimiteItem[] = [
+      {
+        id: 'del-mp',
+        codigo: 'DEL_COSTA',
+        nombre: 'Delegación Municipal Costa',
+        direccion: 'Niebla',
+        descripcion: 'Zona costera',
+        geometry: {
+          type: 'MultiPolygon',
+          coordinates: [
+            [[[-73.4, -39.85], [-73.35, -39.85], [-73.35, -39.87], [-73.4, -39.85]]],
+          ],
+        },
+      },
+    ];
+
+    render(
+      <MapaOperativoMandoInner
+        readOnly
+        puntosCriticos={puntosParciales}
+        recursos={recursosParciales}
+        limitesDelegaciones={multiPolygonDelegacion}
+      />
+    );
+
+    expect(markerMock).toHaveBeenCalledTimes(2);
+    expect(geoJsonMock).toHaveBeenCalledTimes(1);
+    expect(bindPopupMock).toHaveBeenCalledTimes(3);
   });
 });
 

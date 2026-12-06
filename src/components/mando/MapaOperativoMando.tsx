@@ -320,8 +320,7 @@ export const MapaOperativoMando: React.FC<MapaOperativoMandoProps> = ({
                   onChange={() => toggleCapaIntegral('incidentes')}
                 />
                 <span
-                  className={styles.layerSwatch}
-                  style={{ backgroundColor: '#1B6F7D' }}
+                  className={`${styles.layerSwatch} ${styles.swatchIncidentes}`}
                   aria-hidden="true"
                 />
                 <AlertTriangle size={13} aria-hidden="true" />
@@ -339,8 +338,7 @@ export const MapaOperativoMando: React.FC<MapaOperativoMandoProps> = ({
                   onChange={() => toggleCapaIntegral('puntosCriticos')}
                 />
                 <span
-                  className={styles.legendDiamond}
-                  style={{ backgroundColor: '#E65100' }}
+                  className={`${styles.legendDiamond} ${styles.diamondAlta}`}
                   aria-hidden="true"
                 />
                 <ShieldAlert size={13} aria-hidden="true" />
@@ -358,8 +356,7 @@ export const MapaOperativoMando: React.FC<MapaOperativoMandoProps> = ({
                   onChange={() => toggleCapaIntegral('recursos')}
                 />
                 <span
-                  className={styles.legendSquare}
-                  style={{ backgroundColor: '#4FAE9B' }}
+                  className={`${styles.legendSquare} ${styles.squareRecurso}`}
                   aria-hidden="true"
                 />
                 <Boxes size={13} aria-hidden="true" />
@@ -377,8 +374,7 @@ export const MapaOperativoMando: React.FC<MapaOperativoMandoProps> = ({
                   onChange={() => toggleCapaIntegral('unidadesTerreno')}
                 />
                 <span
-                  className={styles.layerSwatch}
-                  style={{ backgroundColor: '#14505A' }}
+                  className={`${styles.layerSwatch} ${styles.swatchUnidades}`}
                   aria-hidden="true"
                 />
                 <Shield size={13} aria-hidden="true" />
@@ -541,19 +537,19 @@ export const MapaOperativoMando: React.FC<MapaOperativoMandoProps> = ({
           <div className={styles.legendGroup}>
             <strong>Puntos críticos (prioridad):</strong>
             <span className={styles.legendItem}>
-              <span className={styles.legendDiamond} style={{ backgroundColor: '#2E7D32' }} />
+              <span className={`${styles.legendDiamond} ${styles.diamondBaja}`} />
               Baja
             </span>
             <span className={styles.legendItem}>
-              <span className={styles.legendDiamond} style={{ backgroundColor: '#1B6F7D' }} />
+              <span className={`${styles.legendDiamond} ${styles.diamondMedia}`} />
               Media
             </span>
             <span className={styles.legendItem}>
-              <span className={styles.legendDiamond} style={{ backgroundColor: '#E65100' }} />
+              <span className={`${styles.legendDiamond} ${styles.diamondAlta}`} />
               Alta
             </span>
             <span className={styles.legendItem}>
-              <span className={styles.legendDiamond} style={{ backgroundColor: '#D32F2F' }} />
+              <span className={`${styles.legendDiamond} ${styles.diamondCritica}`} />
               Crítica
             </span>
           </div>
@@ -717,8 +713,8 @@ export const MapaOperativoMando: React.FC<MapaOperativoMandoProps> = ({
                   size="sm"
                   onClick={handleCentrarUnidad}
                   title="Centrar el mapa sobre la unidad seleccionada"
+                  icon={<Crosshair size={13} />}
                 >
-                  <Crosshair size={13} style={{ marginRight: '5px' }} />
                   <span>{modoIntegral ? 'Ubicar unidad' : 'Centrar'}</span>
                 </Button>
               </div>
@@ -744,7 +740,9 @@ export const MapaOperativoMando: React.FC<MapaOperativoMandoProps> = ({
 
           {sinCartografiaLimites && (
             <InlineNotice variant="info">
-              Las 4 Delegaciones Municipales aún no cuentan con polígonos territoriales oficiales cargados en este entorno; se omiten los trazados sin afectar las demás capas.
+              {delegacionIdFiltro
+                ? 'La Delegación Municipal seleccionada aún no cuenta con un polígono territorial oficial cargado en este entorno; se omite el trazado sin afectar las demás capas.'
+                : 'Las 4 Delegaciones Municipales aún no cuentan con polígonos territoriales oficiales cargados en este entorno; se omiten los trazados sin afectar las demás capas.'}
             </InlineNotice>
           )}
 

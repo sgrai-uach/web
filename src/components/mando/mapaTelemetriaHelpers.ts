@@ -329,13 +329,13 @@ export function createUnidadTelemetriaPopupHtml(
           ${escapeHtml(tipoTexto)}
         </span>
       </div>
-      <div style="display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 6px;">
+      <div class="${styles.popupSignalRow}">
         <span class="${styles.popupBadge} ${senalBadgeClass}">
           ${escapeHtml(senalTexto)}
         </span>
         ${
           unidad.codigoUnidad && unidad.codigoUnidad !== unidad.nombreUnidad
-            ? `<span class="${styles.popupMuted}" style="margin-bottom: 0;">Cód.: <strong>${escapeHtml(unidad.codigoUnidad)}</strong></span>`
+            ? `<span class="${styles.popupCodeInline}">Cód.: <strong>${escapeHtml(unidad.codigoUnidad)}</strong></span>`
             : ''
         }
       </div>

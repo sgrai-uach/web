@@ -204,15 +204,19 @@ describe('MapaOperativoMando — Vista Integral Solo Lectura (HU-49)', () => {
     expect(onCambiarDelegacionFiltro).toHaveBeenCalledWith('del-1');
   });
 
-  it('muestra estado de carga, aviso de truncamiento (tope 2000), aviso de límites nulos y error parcial', () => {
-    render(
+  it('muestra estado de carga, aviso de truncamiento (tope 2000), aviso de límites nulos contextual, error parcial y botón Actualizar', () => {
+    const onRefrescar = vi.fn();
+
+    const { container, rerender } = render(
       <MapaOperativoMando
         readOnly
         modoIntegral
         telemetriaHabilitada
         limitesDelegaciones={limitesDelegaciones}
-        unidadesTerrenoExternas={[]}
+        unidadesTerrenoExternas={unidadesTerreno}
         estadoConexionExterna="en_vivo"
+        delegacionIdFiltro="del-1"
+        onRefrescar={onRefrescar}
         cargandoCapas={true}
         truncadoPorCapa={{
           incidentes: { total: 2450, devueltos: 2000, limite: 2000, truncado: true },
@@ -229,9 +233,50 @@ describe('MapaOperativoMando — Vista Integral Solo Lectura (HU-49)', () => {
     expect(screen.getByTestId('avisos-mapa-integral')).toHaveTextContent(
       /Incidentes activos: mostrando 2000 de 2450 registros \(límite 2000\)/i
     );
+
+    // Una vez terminada la carga inicial, muestra el aviso contextual de límites nulos
+    rerender(
+      <MapaOperativoMando
+        readOnly
+        modoIntegral
+        telemetriaHabilitada
+        limitesDelegaciones={limitesDelegaciones}
+        unidadesTerrenoExternas={unidadesTerreno}
+        estadoConexionExterna="en_vivo"
+        delegacionIdFiltro="del-1"
+        onRefrescar={onRefrescar}
+        cargandoCapas={false}
+        truncadoPorCapa={{
+          incidentes: { total: 2450, devueltos: 2000, limite: 2000, truncado: true },
+        }}
+        erroresPorCapa={{
+          recursos: 'Servicio temporalmente no disponible',
+        }}
+      />
+    );
+
+    expect(screen.getByTestId('avisos-mapa-integral')).toHaveTextContent(
+      /La Delegación Municipal seleccionada aún no cuenta con un polígono territorial oficial/i
+    );
     expect(screen.getByTestId('avisos-mapa-integral')).toHaveTextContent(
       /Recursos individuales: Servicio temporalmente no disponible/i
     );
+
+    // Botón Actualizar manual y filtro de unidades en terreno sin estilos inline en swatches
+    fireEvent.click(screen.getByRole('button', { name: /Actualizar capas del mapa/i }));
+    expect(onRefrescar).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByRole('button', { name: /Patrullas \(1\)/i }));
+    expect(innerPropsCapture.current?.unidadesTelemetria).toHaveLength(1);
+
+    // Al ocultar límites de delegaciones, desaparece el aviso de polígonos nulos
+    fireEvent.click(screen.getByLabelText(/Límites delegaciones \(0\/1\)/i));
+    expect(screen.getByTestId('avisos-mapa-integral')).not.toHaveTextContent(
+      /polígono territorial oficial/i
+    );
+
+    // Verificar ausencia de style="...background-color..." en indicadores H49 (BUG-H49-WEB-04)
+    expect(container.querySelectorAll('[style*="background-color"]')).toHaveLength(0);
   });
 });
 
