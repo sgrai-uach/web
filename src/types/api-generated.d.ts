@@ -1636,8 +1636,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Listar incidentes para tablero Kanban (Encargado)
-         * @description Retorna el listado paginado de incidentes registrados en el SGRAI con filtros opcionales para el tablero Kanban del Encargado.
+         * Listar incidentes paginados (Kanban Encargado y Supervisión Solo Lectura)
+         * @description Retorna el listado paginado de incidentes registrados en el SGRAI con filtros opcionales (estándar H34). Admite vista=kanban (por defecto, tablero del Encargado) o vista=supervision (H47, prioriza estados activos EN_ATENCION → VERIFICANDO → REPORTADO sobre cerrados, ordena por fecha descendente y aplica ventana por defecto de 30 días para cerrados). Requiere permiso incidentes:kanban o incidentes:leer.
          */
         get: {
             parameters: {
@@ -1646,6 +1646,8 @@ export interface paths {
                     page?: number;
                     /** @description Cantidad de elementos por página (máximo 100) */
                     limit?: number;
+                    /** @description Modo de vista del listado. 'kanban' (por defecto) conserva el orden operativo del tablero del Encargado; 'supervision' (H47) prioriza activos (EN_ATENCION → VERIFICANDO → REPORTADO) antes que cerrados, ordena por fecha descendente y aplica ventana por defecto de 30 días para incidentes cerrados. */
+                    vista?: "kanban" | "supervision";
                     /** @description Filtrar por columna/estado específico del Kanban */
                     estado?: "REPORTADO" | "VERIFICANDO" | "EN_ATENCION" | "NO_ABORDABLE" | "RESUELTO";
                     /** @description Filtrar por nivel de prioridad */
@@ -1660,6 +1662,10 @@ export interface paths {
                     fuenteOrigen?: "CHATBOT" | "LLAMADA_TELEFONICA" | "FUNCIONARIO_TERRENO" | "WEB";
                     /** @description Filtrar incidentes por fecha específica (YYYY-MM-DD) */
                     fecha?: string;
+                    /** @description Inicio inclusivo del rango de fechas de creación en zona America/Santiago (YYYY-MM-DD). Si se indica, prevalece sobre la ventana por defecto de 30 días de vista=supervision. */
+                    fechaDesde?: string;
+                    /** @description Fin inclusivo del rango de fechas de creación en zona America/Santiago (YYYY-MM-DD). Máximo 366 días respecto a fechaDesde. */
+                    fechaHasta?: string;
                     /** @description Filtrar únicamente incidentes registrados en el día actual (zona horaria Chile) */
                     soloHoy?: boolean | null;
                     /** @description Filtrar incidentes vinculados a un Evento ATP específico */
@@ -1826,7 +1832,7 @@ export interface paths {
                         };
                     };
                 };
-                /** @description Parámetros de consulta no válidos */
+                /** @description Parámetros de consulta no válidos (incluye rango fechaDesde/fechaHasta inválido) */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -1840,7 +1846,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description No cuenta con el permiso requerido: incidentes:kanban */
+                /** @description No cuenta con ninguno de los permisos requeridos: incidentes:kanban, incidentes:leer */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -1873,7 +1879,7 @@ export interface paths {
         };
         /**
          * Consultar detalle completo de un incidente
-         * @description Obtiene la información exhaustiva de un incidente específico, incluyendo informante, delegación, misiones operativas y recursos asociados.
+         * @description Obtiene la información exhaustiva de un incidente específico, incluyendo informante, delegación, misiones operativas, bitácora de hitos, reportes técnicos y recursos asociados. Requiere permiso incidentes:kanban o incidentes:leer. Para perfiles que solo poseen incidentes:leer (ej. SUPERVISOR), el RUT y teléfono del informante se entregan enmascarados y se omiten los metadatos telefónicos de Asterisk.
          */
         get: {
             parameters: {
@@ -2188,7 +2194,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description No autorizado / falta permiso incidentes:kanban */
+                /** @description No autorizado / requiere permiso incidentes:kanban o incidentes:leer */
                 403: {
                     headers: {
                         [name: string]: unknown;
