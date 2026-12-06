@@ -37,7 +37,9 @@ export default function SelectorAsistenteSocialDisponible({
     }
   }, [refreshTrigger, recargar]);
 
-  const disponibles = asistentes.filter((a) => a.estadoOperativo === 'disponible');
+  const disponibles = asistentes.filter(
+    (a) => a.estadoOperativo === 'disponible' && (a.casosFibeAsignados ?? 0) === 0
+  );
 
   return (
     <div>

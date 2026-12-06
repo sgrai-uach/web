@@ -6992,6 +6992,21 @@ export interface paths {
                                     /** @example Encargado de Operaciones */
                                     nombre: string;
                                 };
+                                /** @description Funcionario que realizó la asignación del asistente social */
+                                asignadoPor?: {
+                                    /**
+                                     * Format: uuid
+                                     * @example 00000000-0000-4000-8000-000000000003
+                                     */
+                                    id: string;
+                                    /** @example Encargado de Operaciones */
+                                    nombre: string;
+                                } | null;
+                                /**
+                                 * Format: date-time
+                                 * @example 2026-10-05T12:15:00.000Z
+                                 */
+                                asignadoEn?: string | null;
                                 /**
                                  * Format: date-time
                                  * @example 2026-10-05T12:00:00.000Z
@@ -7133,16 +7148,16 @@ export interface paths {
                         incidenteId?: string | null;
                         /**
                          * Format: uuid
-                         * @description Identificador opcional de un usuario con rol ASISTENTE_SOCIAL disponible para asignación inmediata al crear el evento (H31 Opción A)
-                         * @example null
-                         */
-                        asistenteSocialId?: string | null;
-                        /**
-                         * Format: uuid
                          * @description Evento ATP al que se vincula el caso de asistencia social (H60)
                          * @example 50000000-0000-4000-8000-000000000001
                          */
                         eventoAtpId?: string | null;
+                        /**
+                         * Format: uuid
+                         * @description Identificador opcional de un usuario con rol ASISTENTE_SOCIAL disponible para asignación inmediata al crear el evento (H31 Opción A)
+                         * @example null
+                         */
+                        asistenteSocialId?: string | null;
                         /** @description Desglose demográfico por familia y condición habitacional opcional (homologado con H38/H39). Si incluye familias, sus totales sobrescriben personasAfectadas y familiasAfectadas. */
                         detallesEvaluacion?: {
                             familias?: {
@@ -7298,6 +7313,21 @@ export interface paths {
                                     /** @example Encargado de Operaciones */
                                     nombre: string;
                                 };
+                                /** @description Funcionario que realizó la asignación del asistente social */
+                                asignadoPor?: {
+                                    /**
+                                     * Format: uuid
+                                     * @example 00000000-0000-4000-8000-000000000003
+                                     */
+                                    id: string;
+                                    /** @example Encargado de Operaciones */
+                                    nombre: string;
+                                } | null;
+                                /**
+                                 * Format: date-time
+                                 * @example 2026-10-05T12:15:00.000Z
+                                 */
+                                asignadoEn?: string | null;
                                 /**
                                  * Format: date-time
                                  * @example 2026-10-05T12:00:00.000Z
@@ -7333,7 +7363,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Asistente social o Evento ATP especificado no encontrado */
+                /** @description Asistente social, delegación, incidente o Evento ATP especificado no encontrado */
                 404: {
                     headers: {
                         [name: string]: unknown;
@@ -7382,12 +7412,7 @@ export interface paths {
         patch: {
             parameters: {
                 query?: never;
-                header?: {
-                    /** @description Token Bearer del usuario con permiso 'asistencia_social:crear' */
-                    authorization?: string;
-                    /** @description UUID del usuario autenticado (Encargado o Administrador) */
-                    "x-user-id"?: string;
-                };
+                header?: never;
                 path: {
                     /** @description UUID del evento de asistencia social */
                     id: string;
@@ -7527,6 +7552,21 @@ export interface paths {
                                     /** @example Encargado de Operaciones */
                                     nombre: string;
                                 };
+                                /** @description Funcionario que realizó la asignación del asistente social */
+                                asignadoPor?: {
+                                    /**
+                                     * Format: uuid
+                                     * @example 00000000-0000-4000-8000-000000000003
+                                     */
+                                    id: string;
+                                    /** @example Encargado de Operaciones */
+                                    nombre: string;
+                                } | null;
+                                /**
+                                 * Format: date-time
+                                 * @example 2026-10-05T12:15:00.000Z
+                                 */
+                                asignadoEn?: string | null;
                                 /**
                                  * Format: date-time
                                  * @example 2026-10-05T12:00:00.000Z
@@ -17852,16 +17892,16 @@ export interface components {
             incidenteId?: string | null;
             /**
              * Format: uuid
-             * @description Identificador opcional de un usuario con rol ASISTENTE_SOCIAL disponible para asignación inmediata al crear el evento (H31 Opción A)
-             * @example null
-             */
-            asistenteSocialId?: string | null;
-            /**
-             * Format: uuid
              * @description Evento ATP al que se vincula el caso de asistencia social (H60)
              * @example 50000000-0000-4000-8000-000000000001
              */
             eventoAtpId?: string | null;
+            /**
+             * Format: uuid
+             * @description Identificador opcional de un usuario con rol ASISTENTE_SOCIAL disponible para asignación inmediata al crear el evento (H31 Opción A)
+             * @example null
+             */
+            asistenteSocialId?: string | null;
             /** @description Desglose demográfico por familia y condición habitacional opcional (homologado con H38/H39). Si incluye familias, sus totales sobrescriben personasAfectadas y familiasAfectadas. */
             detallesEvaluacion?: {
                 familias?: {
@@ -18006,6 +18046,21 @@ export interface components {
                 /** @example Encargado de Operaciones */
                 nombre: string;
             };
+            /** @description Funcionario que realizó la asignación del asistente social */
+            asignadoPor?: {
+                /**
+                 * Format: uuid
+                 * @example 00000000-0000-4000-8000-000000000003
+                 */
+                id: string;
+                /** @example Encargado de Operaciones */
+                nombre: string;
+            } | null;
+            /**
+             * Format: date-time
+             * @example 2026-10-05T12:15:00.000Z
+             */
+            asignadoEn?: string | null;
             /**
              * Format: date-time
              * @example 2026-10-05T12:00:00.000Z
@@ -18128,6 +18183,21 @@ export interface components {
                     /** @example Encargado de Operaciones */
                     nombre: string;
                 };
+                /** @description Funcionario que realizó la asignación del asistente social */
+                asignadoPor?: {
+                    /**
+                     * Format: uuid
+                     * @example 00000000-0000-4000-8000-000000000003
+                     */
+                    id: string;
+                    /** @example Encargado de Operaciones */
+                    nombre: string;
+                } | null;
+                /**
+                 * Format: date-time
+                 * @example 2026-10-05T12:15:00.000Z
+                 */
+                asignadoEn?: string | null;
                 /**
                  * Format: date-time
                  * @example 2026-10-05T12:00:00.000Z
@@ -18147,6 +18217,154 @@ export interface components {
             limite: number;
             /** @example 1 */
             totalPaginas: number;
+        };
+        AsignarAsistenteSocialInput: {
+            /**
+             * Format: uuid
+             * @description UUID del usuario con rol ASISTENTE_SOCIAL en estado disponible
+             * @example 00000000-0000-4000-8000-000000000006
+             */
+            asistenteSocialId: string;
+        };
+        AsignarAsistenteSocialResponse: {
+            /** @example Asistente social asignado exitosamente al evento de asistencia social. */
+            message: string;
+            data: {
+                /**
+                 * Format: uuid
+                 * @example 70000000-0000-4000-8000-000000000001
+                 */
+                id: string;
+                /** @example AS-2026-0001 */
+                codigo: string;
+                /** @example Familia de 4 integrantes con vivienda inundada. */
+                descripcion: string;
+                /** @example VIVIENDA_ANEGADA */
+                tipoAfectacion: string;
+                /** @example 4 */
+                personasAfectadas: number;
+                /** @example 1 */
+                familiasAfectadas: number;
+                /** @example Calle Los Alerces 1420, Sector Collico */
+                direccionTexto: string;
+                /** @example -39.8234 */
+                latitud: number;
+                /** @example -73.2189 */
+                longitud: number;
+                /**
+                 * @example ALTA
+                 * @enum {string}
+                 */
+                prioridad: "BAJA" | "MEDIA" | "ALTA" | "CRITICA";
+                /**
+                 * @example PENDIENTE
+                 * @enum {string}
+                 */
+                estado: "PENDIENTE" | "ASIGNADO" | "EN_EVALUACION_FIBE" | "FINALIZADO" | "DESCARTADO";
+                /** @example María González */
+                contactoNombre: string | null;
+                /** @example +56912345678 */
+                contactoTelefono: string | null;
+                /** @example 12.345.678-9 */
+                contactoRut: string | null;
+                /**
+                 * Format: uuid
+                 * @example 30000000-0000-4000-8000-000000000001
+                 */
+                delegacionId: string | null;
+                /** @example Delegación Municipal Costa */
+                delegacionNombre: string | null;
+                /**
+                 * Format: uuid
+                 * @example null
+                 */
+                incidenteId: string | null;
+                /**
+                 * @description Código del incidente vinculado si aplica
+                 * @example INC-2026-0006
+                 */
+                incidenteCodigo?: string | null;
+                /**
+                 * Format: uuid
+                 * @example null
+                 */
+                eventoAtpId?: string | null;
+                /**
+                 * Format: uuid
+                 * @example null
+                 */
+                asistenteSocialId: string | null;
+                /** @example null */
+                asistenteSocialNombre: string | null;
+                /** @description Desglose demográfico por familia y condición habitacional (null en modo aproximado) */
+                detallesEvaluacion: {
+                    familias?: {
+                        id?: string;
+                        referencia?: string;
+                        nucleoFamiliarTotal: number;
+                        /** @default 0 */
+                        cantidadNinos: number | null;
+                        /** @default 0 */
+                        cantidadAdultosMayores: number | null;
+                        /** @default 0 */
+                        personasDiscapacitadas: number | null;
+                        /** @default 0 */
+                        personasElectrodependientes: number | null;
+                        /** @default 0 */
+                        mascotasAfectadas: number | null;
+                        /** @enum {string|null} */
+                        nivelCompromisoVivienda?: "SIN_DANO" | "LEVE" | "MODERADO" | "GRAVE_INHABITABLE" | null;
+                        contactoNombre?: string | null;
+                        contactoTelefono?: string | null;
+                        contactoRut?: string | null;
+                    }[];
+                    nucleoFamiliarTotal?: number | null;
+                    familiasAfectadas?: number | null;
+                    cantidadNinos?: number | null;
+                    cantidadAdultosMayores?: number | null;
+                    personasDiscapacitadas?: number | null;
+                    personasElectrodependientes?: number | null;
+                    mascotasAfectadas?: number | null;
+                    /** @enum {string|null} */
+                    nivelCompromisoVivienda?: "SIN_DANO" | "LEVE" | "MODERADO" | "GRAVE_INHABITABLE" | null;
+                    danosEstimados?: string | null;
+                } | null;
+                /** @description Funcionario responsable de la creación del evento */
+                creadoPor: {
+                    /**
+                     * Format: uuid
+                     * @example 00000000-0000-4000-8000-000000000003
+                     */
+                    id: string;
+                    /** @example Encargado de Operaciones */
+                    nombre: string;
+                };
+                /** @description Funcionario que realizó la asignación del asistente social */
+                asignadoPor?: {
+                    /**
+                     * Format: uuid
+                     * @example 00000000-0000-4000-8000-000000000003
+                     */
+                    id: string;
+                    /** @example Encargado de Operaciones */
+                    nombre: string;
+                } | null;
+                /**
+                 * Format: date-time
+                 * @example 2026-10-05T12:15:00.000Z
+                 */
+                asignadoEn?: string | null;
+                /**
+                 * Format: date-time
+                 * @example 2026-10-05T12:00:00.000Z
+                 */
+                creadoEn: string;
+                /**
+                 * Format: date-time
+                 * @example 2026-10-05T12:00:00.000Z
+                 */
+                actualizadoEn: string;
+            };
         };
         EventoAsistenciaSocialResumen: {
             /** Format: uuid */
@@ -18319,6 +18537,21 @@ export interface components {
                     /** @example Encargado de Operaciones */
                     nombre: string;
                 };
+                /** @description Funcionario que realizó la asignación del asistente social */
+                asignadoPor?: {
+                    /**
+                     * Format: uuid
+                     * @example 00000000-0000-4000-8000-000000000003
+                     */
+                    id: string;
+                    /** @example Encargado de Operaciones */
+                    nombre: string;
+                } | null;
+                /**
+                 * Format: date-time
+                 * @example 2026-10-05T12:15:00.000Z
+                 */
+                asignadoEn?: string | null;
                 /**
                  * Format: date-time
                  * @example 2026-10-05T12:00:00.000Z

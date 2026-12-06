@@ -42,7 +42,8 @@ Permitir al **Encargado** asignar formalmente un profesional con rol `ASISTENTE_
 
 ### Paso 4: Confirmación Inmediata y Tiempo Real
 1. Al confirmar, la plataforma actualiza el evento a estado **ASIGNADO** sin recargar la página, mostrando el nuevo badge y el nombre del profesional asignado en la fila correspondiente.
-2. El cambio se propaga automáticamente vía WebSocket (`asistencia_social:actualizada`) a los demás operadores conectados en Asistencia Social y Centro de Mando.
+2. El profesional pasa automáticamente a estado operativo **En Misión** y deja de aparecer en la nómina de asistentes disponibles, por lo que no puede recibir otra asignación simultánea. Para volver a estar disponible debe finalizarse el caso asignado.
+3. El cambio se propaga automáticamente vía WebSocket (`asistencia_social:actualizada`) a los demás operadores conectados en Asistencia Social y Centro de Mando.
 
 ---
 
