@@ -56,7 +56,9 @@ export default function ModalAsignarAsistenteSocial({
     busqueda: busquedaDebounced,
   });
 
-  const disponibles = asistentes.filter((a) => a.estadoOperativo === 'disponible');
+  const disponibles = asistentes.filter(
+    (a) => a.estadoOperativo === 'disponible' && (a.casosFibeAsignados ?? 0) === 0
+  );
   const seleccionValida = Boolean(
     asistenteSeleccionadoId &&
       disponibles.some((a) => a.usuarioId === asistenteSeleccionadoId)

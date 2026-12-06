@@ -398,3 +398,27 @@ curl -i -X PATCH "http://localhost:3001/api/eventos-atp/asistencia-social/700000
 | **CA-5:** El sistema emite y procesa la notificación WebSocket `asistencia_social:actualizada` hacia la sala `asistente_social` y Centro de Mando. | `TC-H31-WEB-09`, `BUG-H31-WEB-04` | Observado | **Cumple (100%)** | `useEventosAsistenciaSocial` se suscribe de forma estable vía `suscribirSalasSocket`, incorpora casos en bandeja `ASIGNADO` y preserva `detallesEvaluacion`. |
 | **CA-6:** El evento en la lista actualiza su badge de estado a `ASIGNADO` inmediatamente sin recargar. | `TC-H31-WEB-06`, `BUG-H31-WEB-04` | Observado | **Cumple (100%)** | Tanto la fila de la tabla como el modal `Ver Detalle` abierto en paralelo reflejan `ASIGNADO`, el profesional asignado y la trazabilidad sin recargar. |
 | **CA-7:** El endpoint `PATCH /api/eventos-atp/asistencia-social/{id}` y la UI requieren el permiso RBAC `asistencia_social:crear`. | `TC-H31-WEB-03`, `TC-H31-WEB-08`, `TC-H31-WEB-17`, `BUG-H31-WEB-05`, `BUG-H31-WEB-06` | Observado | **Cumple (100%)** | Política *fail-closed* unificada por `asistencia_social:crear` en `AsistenciaSocialClient` e `IncidenteDetalleDrawer`, y validada en vivo (`401`/`403`) contra `sgrai-api`. |
+
+---
+
+## 7. Adenda de Corrección — Exclusión de Asistentes con Caso Activo en Selectores (`BUG-H31-WEB-07`)
+
+**Fecha:** 06/12/2026
+
+**Estado:** 🟢 CORREGIDO
+**Severidad:** Alta (Regla de Negocio / UI)
+
+### Defecto detectado
+Los selectores de `ModalAsignarAsistenteSocial`, `SelectorAsistenteSocialDisponible` y `EventoAsistenciaSocialForm` solo filtraban por `estadoOperativo === 'disponible'`. Si el backend devolvía un estado operativo rezagado, el profesional con un caso activo seguía ofreciéndose para una nueva asignación.
+
+### Corrección aplicada
+- Los tres selectores exigen ahora `estadoOperativo === 'disponible'` **y** `casosFibeAsignados === 0`.
+- Se actualizaron los mocks de pruebas que representaban incorrectamente a un asistente con caso activo como asignable.
+- Se agregaron pruebas de regresión para verificar que un asistente con `casosFibeAsignados > 0` no se renderiza ni puede confirmarse.
+
+### Casos de prueba agregados
+- `TC-H31-WEB-19`: el modal excluye asistentes con casos FIBE activos.
+- `TC-H31-WEB-20`: el selector de creación inmediata H28 también los excluye.
+- `TC-H31-WEB-21`: el flujo H25 no permite seleccionar profesionales con caso activo.
+
+**Evidencia:** suite completa `176/176` archivos y `1378/1378` pruebas aprobadas; `tsc --noEmit`, ESLint y build de producción sin errores.

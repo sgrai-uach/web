@@ -113,7 +113,7 @@ describe('EventoAsistenciaSocialForm', () => {
           delegacionNombre: 'Delegación Municipal Costa',
           personalId: '60000000-0000-4000-8000-000000000001',
           estadoOperativo: 'disponible',
-          casosFibeAsignados: 1,
+          casosFibeAsignados: 0,
         },
       ],
       meta: { total: 1, pagina: 1, limite: 50, totalPaginas: 1 },
@@ -125,6 +125,46 @@ describe('EventoAsistenciaSocialForm', () => {
       limite: 50,
       totalPaginas: 1,
     });
+  });
+
+  it('H31: excluye del selector a asistentes con casos FIBE activos aunque el backend los marque disponibles', async () => {
+    vi.mocked(asistentesSocialesService.obtenerAsistentesSociales).mockResolvedValueOnce({
+      data: [
+        {
+          usuarioId: '50000000-0000-4000-8000-000000000001',
+          rut: '16.789.012-3',
+          nombres: 'Camila Andrea',
+          apellidos: 'Valenzuela Castro',
+          nombreCompleto: 'Camila Valenzuela Castro',
+          email: 'cvalenzuela@valdivia.cl',
+          telefono: '+56987654321',
+          delegacionId: '30000000-0000-4000-8000-000000000001',
+          delegacionCodigo: 'COSTA',
+          delegacionNombre: 'Delegación Municipal Costa',
+          personalId: '60000000-0000-4000-8000-000000000001',
+          estadoOperativo: 'disponible',
+          casosFibeAsignados: 1,
+        },
+      ],
+      meta: { total: 1, pagina: 1, limite: 50, totalPaginas: 1 },
+    });
+
+    render(<EventoAsistenciaSocialForm basePath="/gestion/asistente-social" />);
+
+    await waitFor(() => {
+      expect(
+        screen.getByText(/No existen asistentes sociales en estado disponible/i)
+      ).toBeDefined();
+    });
+
+    const asistenteSelect = screen.getByLabelText(
+      /Asistente Social Disponible/i
+    ) as HTMLSelectElement;
+    expect(
+      Array.from(asistenteSelect.options).some((option) =>
+        option.text.includes('Camila Valenzuela Castro')
+      )
+    ).toBe(false);
   });
 
   it('debe renderizar todos los campos principales del formulario incluyendo el vinculador a incidentes', async () => {

@@ -46,7 +46,7 @@ describe('ModalAsignarAsistenteSocial', () => {
       delegacionNombre: 'Delegación Municipal Costa',
       personalId: '60000000-0000-4000-8000-000000000001',
       estadoOperativo: 'disponible',
-      casosFibeAsignados: 1,
+      casosFibeAsignados: 0,
     },
   ];
 
@@ -100,6 +100,30 @@ describe('ModalAsignarAsistenteSocial', () => {
       expect(onAsignado).toHaveBeenCalledWith(actualizado);
       expect(onClose).toHaveBeenCalled();
     });
+  });
+
+  it('H31: excluye asistentes con casos FIBE activos aunque el backend los marque disponibles', async () => {
+    vi.spyOn(asistentesSocialesService, 'obtenerAsistentesSociales').mockResolvedValue({
+      data: [{ ...mockDisponibles[0], casosFibeAsignados: 1 }],
+      meta: { total: 1, pagina: 1, limite: 50, totalPaginas: 1 },
+    });
+
+    render(
+      <ModalAsignarAsistenteSocial
+        isOpen={true}
+        onClose={vi.fn()}
+        evento={mockEvento}
+        onAsignado={vi.fn()}
+      />
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText(/No hay asistentes sociales con estado disponible/i)).toBeDefined();
+    });
+    expect(screen.queryByText('Camila Valenzuela Castro')).toBeNull();
+    expect(
+      (screen.getByRole('button', { name: /Confirmar Asignación/i }) as HTMLButtonElement).disabled
+    ).toBe(true);
   });
 
   it('muestra alerta y recarga disponibles cuando ocurre un error 409 Conflict', async () => {

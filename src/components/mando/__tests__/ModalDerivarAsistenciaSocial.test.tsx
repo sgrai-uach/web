@@ -39,7 +39,7 @@ describe('ModalDerivarAsistenciaSocial (HU-25)', () => {
           delegacionId: 'del-1',
           delegacionNombre: 'Centro',
           estadoOperativo: 'disponible',
-          casosFibeAsignados: 1,
+          casosFibeAsignados: 0,
         },
         {
           usuarioId: 'asoc-2',
