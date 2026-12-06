@@ -93,9 +93,17 @@ export const SupervisorIncidenteDrawer: React.FC<SupervisorIncidenteDrawerProps>
   ahoraMs,
   onCerrar,
 }) => {
-  const [detalle, setDetalle] = useState<IncidenteDetalle | null>(null);
-  const [cargando, setCargando] = useState<boolean>(false);
-  const [error, setError] = useState<string | null>(null);
+  const [estadoDetalle, setEstadoDetalle] = useState<{
+    id: string | null;
+    detalle: IncidenteDetalle | null;
+    error: string | null;
+    retrySeq: number;
+  }>({
+    id: null,
+    detalle: null,
+    error: null,
+    retrySeq: 0,
+  });
   const [retrySeq, setRetrySeq] = useState<number>(0);
   const requestSeqRef = useRef<number>(0);
 
@@ -104,37 +112,45 @@ export const SupervisorIncidenteDrawer: React.FC<SupervisorIncidenteDrawerProps>
   // Cargar detalle completo GET /api/incidentes/{id}
   useEffect(() => {
     if (!incidenteId) {
-      setDetalle(null);
-      setError(null);
-      setCargando(false);
       return;
     }
 
     const seq = ++requestSeqRef.current;
     let activo = true;
 
-    async function cargarDetalle() {
-      setCargando(true);
-      setError(null);
-      setDetalle(null);
-
-      const res = await incidentesService.obtenerDetalle(incidenteId!);
-      if (!activo || seq !== requestSeqRef.current) return;
-
-      if (res.exito && res.datos) {
-        setDetalle(res.datos);
-      } else {
-        setError(res.mensaje || 'No fue posible cargar el detalle del incidente.');
-      }
-      setCargando(false);
-    }
-
-    void cargarDetalle();
+    void Promise.resolve()
+      .then(() => incidentesService.obtenerDetalle(incidenteId))
+      .then((res) => {
+        if (!activo || seq !== requestSeqRef.current) return;
+        if (res.exito && res.datos) {
+          setEstadoDetalle({
+            id: incidenteId,
+            detalle: res.datos,
+            error: null,
+            retrySeq,
+          });
+        } else {
+          setEstadoDetalle({
+            id: incidenteId,
+            detalle: null,
+            error: res.mensaje || 'No fue posible cargar el detalle del incidente.',
+            retrySeq,
+          });
+        }
+      });
 
     return () => {
       activo = false;
     };
   }, [incidenteId, retrySeq]);
+
+  const estaResueltoParaActual =
+    Boolean(incidenteId) &&
+    estadoDetalle.id === incidenteId &&
+    estadoDetalle.retrySeq === retrySeq;
+  const cargando = Boolean(incidenteId) && !estaResueltoParaActual;
+  const detalle = estaResueltoParaActual ? estadoDetalle.detalle : null;
+  const error = estaResueltoParaActual ? estadoDetalle.error : null;
 
   // Cierre accesible por tecla Escape y enfoque inicial
   useEffect(() => {

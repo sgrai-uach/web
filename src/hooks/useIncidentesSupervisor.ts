@@ -120,7 +120,7 @@ export function useIncidentesSupervisor({
   const [filtros, setFiltrosState] = useState<FiltrosIncidentesSupervisor>(inicial.filtros);
   const [page, setPageState] = useState<number>(inicial.page);
   const [limit, setLimitState] = useState<number>(inicial.limit);
-  const [cargando, setCargando] = useState<boolean>(enabled);
+  const [cargando, setCargando] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [esForbidden, setEsForbidden] = useState<boolean>(false);
   const [refreshTrigger, setRefreshTrigger] = useState<number>(0);
@@ -167,82 +167,77 @@ export function useIncidentesSupervisor({
 
   // Consulta tipada a GET /api/incidentes?vista=supervision
   useEffect(() => {
-    if (!enabled) {
-      setCargando(false);
-      return;
-    }
-
-    if (errorRangoFechas) {
-      setCargando(false);
+    if (!enabled || errorRangoFechas) {
       return;
     }
 
     const seq = ++requestSeqRef.current;
     let activo = true;
 
-    async function cargarIncidentes() {
-      setCargando(true);
-      setError(null);
-      setEsForbidden(false);
+    void Promise.resolve()
+      .then(() => {
+        if (!activo || seq !== requestSeqRef.current) return null;
+        setCargando(true);
+        setError(null);
+        setEsForbidden(false);
 
-      const res = await incidentesService.listar({
-        vista: 'supervision',
-        page,
-        limit,
-        delegacionId: filtros.delegacionId || undefined,
-        estado: filtros.estado || undefined,
-        prioridad: filtros.prioridad || undefined,
-        tipoAfectacion: filtros.tipoAfectacion || undefined,
-        busqueda: filtros.busqueda.trim() || undefined,
-        fechaDesde: filtros.fechaDesde || undefined,
-        fechaHasta: filtros.fechaHasta || undefined,
-      });
-
-      if (!activo || seq !== requestSeqRef.current) return;
-
-      if (!res.exito) {
-        if (res.codigoError === 403) {
-          setEsForbidden(true);
-        }
-        setError(res.mensaje);
-        setIncidentes([]);
-        setMeta({
+        return incidentesService.listar({
+          vista: 'supervision',
           page,
           limit,
-          total: 0,
-          totalPages: 0,
-          hasNext: false,
-          hasPrev: false,
+          delegacionId: filtros.delegacionId || undefined,
+          estado: filtros.estado || undefined,
+          prioridad: filtros.prioridad || undefined,
+          tipoAfectacion: filtros.tipoAfectacion || undefined,
+          busqueda: filtros.busqueda.trim() || undefined,
+          fechaDesde: filtros.fechaDesde || undefined,
+          fechaHasta: filtros.fechaHasta || undefined,
         });
-      } else {
-        setIncidentes(res.incidentes);
-        if (res.meta) {
-          setMeta(res.meta);
-        } else if (res.paginacion) {
+      })
+      .then((res) => {
+        if (!res || !activo || seq !== requestSeqRef.current) return;
+
+        if (!res.exito) {
+          if (res.codigoError === 403) {
+            setEsForbidden(true);
+          }
+          setError(res.mensaje);
+          setIncidentes([]);
           setMeta({
-            total: res.paginacion.total,
-            page: res.paginacion.pagina,
-            limit: res.paginacion.limite,
-            totalPages: res.paginacion.totalPaginas,
-            hasNext: res.paginacion.tieneSiguiente,
-            hasPrev: res.paginacion.tieneAnterior,
-          });
-        } else {
-          setMeta({
-            total: res.incidentes.length,
             page,
             limit,
-            totalPages: res.incidentes.length > 0 ? 1 : 0,
+            total: 0,
+            totalPages: 0,
             hasNext: false,
-            hasPrev: page > 1,
+            hasPrev: false,
           });
+        } else {
+          setIncidentes(res.incidentes);
+          if (res.meta) {
+            setMeta(res.meta);
+          } else if (res.paginacion) {
+            setMeta({
+              total: res.paginacion.total,
+              page: res.paginacion.pagina,
+              limit: res.paginacion.limite,
+              totalPages: res.paginacion.totalPaginas,
+              hasNext: res.paginacion.tieneSiguiente,
+              hasPrev: res.paginacion.tieneAnterior,
+            });
+          } else {
+            setMeta({
+              total: res.incidentes.length,
+              page,
+              limit,
+              totalPages: res.incidentes.length > 0 ? 1 : 0,
+              hasNext: false,
+              hasPrev: page > 1,
+            });
+          }
         }
-      }
 
-      setCargando(false);
-    }
-
-    void cargarIncidentes();
+        setCargando(false);
+      });
 
     return () => {
       activo = false;
@@ -304,6 +299,8 @@ export function useIncidentesSupervisor({
 
   const usaVentanaPorDefecto = !filtros.fechaDesde && !filtros.fechaHasta;
 
+  const cargandoEfectivo = enabled && !errorRangoFechas ? cargando : false;
+
   return {
     incidentes,
     meta,
@@ -314,7 +311,7 @@ export function useIncidentesSupervisor({
     setPage,
     limit,
     setLimit,
-    cargando,
+    cargando: cargandoEfectivo,
     error,
     errorRangoFechas,
     esForbidden,
@@ -323,3 +320,4 @@ export function useIncidentesSupervisor({
     recargar,
   };
 }
+
