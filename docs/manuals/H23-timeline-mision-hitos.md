@@ -29,7 +29,9 @@ Este manual explica cómo interpretar y utilizar la **Línea de Tiempo Operativa
 Dentro del modal de detalle de la misión, bajo la sección de *Unidad y Recursos Asignados*, se encuentra el bloque **Línea de Tiempo Operativa (N)** con los siguientes elementos en cabecera:
 - **Contador de hitos:** Indica la cantidad total de hitos cronológicos persistidos.
 - **Referencia horaria oficial:** Indica que todas las marcas temporales se presentan en **Hora local Chile (`America/Santiago`)**.
-- **Indicador `En vivo`:** Confirma que el detalle está conectado mediante WebSocket a la sala de la misión (`mision:{misionId}`) para recibir hitos en tiempo real sin recargar la página.
+- **Indicador `En vivo`:** Confirma que el detalle está conectado mediante WebSocket a la sala de la misión (`mision:{misionId}`) con confirmación positiva del servidor para recibir hitos en tiempo real sin recargar la página.
+
+![Línea de Tiempo Operativa con hitos cronológicos en Detalle de Misión](./assets/h23-timeline-mision-hitos/timeline-operativa-hitos.png)
 
 ### Paso 3: Leer Cada Hito Cronológico
 Los hitos se muestran en orden cronológico ascendente (del evento inicial más antiguo al más reciente en la parte inferior), facilitando la lectura secuencial de la atención:
@@ -55,6 +57,8 @@ Cuando la unidad en terreno registra un hito con coordenadas GPS válidas (`tien
    - *Nota:* Si el componente se consulta en un contexto aislado sin el Mapa Operativo principal, el botón despliega un mini-mapa embebido directamente bajo el hito.
 3. Si un hito no cuenta con coordenadas GPS (por ejemplo, un despacho administrativo desde oficina), el botón no se muestra.
 
+![Hito georreferenciado centrado en el Mapa Operativo del Centro de Mando](./assets/h23-timeline-mision-hitos/hito-centrado-mapa-operativo.png)
+
 ### Paso 5: Monitoreo Reactivo en Tiempo Real
 - Mientras mantenga abierto el detalle de la misión, cualquier nuevo avance ejecutado desde terreno o por otro operador dispara automáticamente el evento `mision:hito_registrado`.
 - El nuevo hito se inserta en su posición cronológica exacta (sin duplicados aunque lleguen notificaciones simultáneas) y actualiza el contador en cabecera de inmediato.
@@ -69,6 +73,8 @@ Cuando la unidad en terreno registra un hito con coordenadas GPS válidas (`tien
 | **Hito sin responsable asociado (`registradoPor: null`)** | Muestra el ícono de sistema y el texto **`Sistema / Registro automático`**. | Comportamiento normal para transiciones automáticas (como cierre por relevo o eventos de sistema). |
 | **Sin permiso `misiones:leer` (`403`) o sesión expirada (`401`)** | Si falla el detalle completo de la misión se muestra *Acceso Restringido*; si falla solo la consulta de hitos se muestra alerta roja con el motivo específico y botón **"Reintentar"**. | Verifique sus permisos con el Administrador o vuelva a iniciar sesión si su token expiró. |
 | **Error de red o falla temporal del servidor (`500`)** | Recuadro de alerta indicando *"No fue posible cargar la línea de tiempo"* y botón **"Reintentar"**. | Presione **"Reintentar"** para volver a consultar `GET /api/misiones/{id}/hitos` sin perder el contexto del modal. |
+
+![Estado vacío de Línea de Tiempo Operativa en misión sin hitos registrados](./assets/h23-timeline-mision-hitos/timeline-sin-hitos-estado-vacio.png)
 
 ---
 
