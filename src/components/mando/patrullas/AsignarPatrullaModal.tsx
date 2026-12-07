@@ -14,9 +14,10 @@ import {
 import Heading from '@/components/ui/Heading';
 import Button from '@/components/ui/Button';
 import InlineNotice from '@/components/ui/InlineNotice';
-import { useToast } from '@/components/ui/Toast';
+import { useToast, type ToastOptions } from '@/components/ui/Toast';
 import { listarPatrullasDisponibles } from '@/services/patrullasService';
 import { despacharPatrullaVerificadora } from '@/services/misionesService';
+import { formatearPrioridad, formatearTipologia } from '@/lib/utils/estadoUtils';
 import type { PatrullaVerificadoraDTO } from '@/types/patrullas';
 import type { DespacharPatrullaResponseData } from '@/types/misiones';
 import styles from './AsignarPatrullaModal.module.css';
@@ -44,8 +45,8 @@ export const AsignarPatrullaModal: React.FC<AsignarPatrullaModalProps> = ({
   userId,
   onAsignacionExitosa,
 }) => {
-  let showSuccess: (msg: string, title?: string) => void = () => {};
-  let showError: (msg: string, title?: string) => void = () => {};
+  let showSuccess: (msg: string, title?: string, options?: ToastOptions) => void = () => {};
+  let showError: (msg: string, title?: string, options?: ToastOptions) => void = () => {};
   try {
     const toast = useToast();
     showSuccess = toast.showSuccess;
@@ -185,8 +186,18 @@ export const AsignarPatrullaModal: React.FC<AsignarPatrullaModalProps> = ({
 
       if (res.exito && res.data) {
         showSuccess(
-          `Misión ${res.data.mision.codigo} creada. Patrulla "${res.data.patrulla.nombre}" despachada exitosamente.`,
-          'Despacho Confirmado'
+          `Misión ${res.data.mision.codigo} creada. Patrulla "${res.data.patrulla.nombre}" despachada al incidente ${incidente.codigo}.`,
+          'Despacho Confirmado',
+          {
+            icon: 'patrulla',
+            codeBadge: incidente.codigo,
+            priorityBadge: incidente.prioridad,
+            dedupKey: `despacho-patrulla:${res.data.mision.id}`,
+            details: [
+              { label: 'Patrulla', value: res.data.patrulla.nombre },
+              { label: 'Misión', value: res.data.mision.codigo },
+            ],
+          }
         );
         onAsignacionExitosa(res.data);
         onClose();
@@ -239,12 +250,12 @@ export const AsignarPatrullaModal: React.FC<AsignarPatrullaModalProps> = ({
             <div className={styles.incidenteResumenCard}>
               <div className={styles.incidenteHeaderRow}>
                 <span className={styles.incidenteCodigo}>Incidente: {incidente.codigo}</span>
-                <span className={styles.badgePrioridad}>Prioridad: {incidente.prioridad}</span>
+                <span className={styles.badgePrioridad}>Prioridad: {formatearPrioridad(incidente.prioridad)}</span>
               </div>
               <div className={styles.incidenteInfoGrid}>
                 <div>
                   <span className={styles.incidenteLabel}>Tipo de Afectación</span>
-                  <span>{incidente.tipoAfectacion}</span>
+                  <span>{formatearTipologia(incidente.tipoAfectacion)}</span>
                 </div>
                 <div>
                   <span className={styles.incidenteLabel}>Ubicación</span>
@@ -320,7 +331,7 @@ export const AsignarPatrullaModal: React.FC<AsignarPatrullaModalProps> = ({
                 </div>
               ) : patrullas.length === 0 ? (
                 <InlineNotice variant="info">
-                  Actualmente no existen patrullas verificadoras en estado <strong>DISPONIBLE</strong>. Todas las unidades se encuentran asignadas o fuera de servicio.
+                  Actualmente no existen patrullas verificadoras en estado <strong>Disponible</strong>. Todas las unidades se encuentran asignadas o fuera de servicio.
                 </InlineNotice>
               ) : (
                 <select

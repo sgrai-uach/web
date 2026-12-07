@@ -10,8 +10,11 @@ export type ToastIconType =
   | 'reclasificacion'
   | 'incidente'
   | 'patrulla'
+  | 'cuadrilla'
+  | 'inventario'
   | 'rechazo'
-  | 'operativo';
+  | 'operativo'
+  | 'asistencia_social';
 
 export interface ToastDetailItem {
   label: string;

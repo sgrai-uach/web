@@ -1,20 +1,24 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import { Search, X, Plus } from 'lucide-react';
 import Button from '@/components/ui/Button';
+import { SelectorEventoAtp } from '@/components/eventos-atp/SelectorEventoAtp';
 import type { CatalogoItem } from '@/types/catalogos';
 import type { EstadoEventoPrevencion } from '@/types/evento-prevencion';
+import type { EventoAtpResumen } from '@/types/eventoAtp';
 import styles from './EventosPrevencion.module.css';
 
 export interface EventosPrevencionFiltrosProps {
   busqueda: string;
   delegacionId?: string;
   estado?: EstadoEventoPrevencion;
+  eventoAtpId?: string;
   delegaciones: CatalogoItem[];
   onBusquedaChange: (busqueda: string) => void;
   onDelegacionChange: (delegacionId?: string) => void;
   onEstadoChange: (estado?: EstadoEventoPrevencion) => void;
+  onEventoAtpChange?: (eventoAtpId?: string) => void;
   onLimpiar: () => void;
   totalResultados?: number;
   onCrearNuevo?: () => void;
@@ -24,19 +28,23 @@ export const EventosPrevencionFiltros: React.FC<EventosPrevencionFiltrosProps> =
   busqueda,
   delegacionId,
   estado,
+  eventoAtpId,
   delegaciones,
   onBusquedaChange,
   onDelegacionChange,
   onEstadoChange,
+  onEventoAtpChange,
   onLimpiar,
   totalResultados,
   onCrearNuevo,
 }) => {
+  const [eventosAtp, setEventosAtp] = useState<EventoAtpResumen[]>([]);
   const hayFiltrosActivos = Boolean(
-    busqueda.trim() || delegacionId || estado
+    busqueda.trim() || delegacionId || estado || eventoAtpId
   );
 
   const delegacionSeleccionada = delegaciones.find((d) => d.id === delegacionId);
+  const eventoAtpSeleccionado = eventosAtp.find((e) => e.id === eventoAtpId);
 
   return (
     <div className={styles.filtrosCard}>
@@ -67,6 +75,16 @@ export const EventosPrevencionFiltros: React.FC<EventosPrevencionFiltrosProps> =
                 <X size={14} />
               </Button>
             )}
+          </div>
+
+          <div style={{ minWidth: '220px' }}>
+            <SelectorEventoAtp
+              id="filtro-evento-atp-prevencion"
+              label="Evento ATP"
+              value={eventoAtpId ?? null}
+              onChange={(id) => onEventoAtpChange?.(id ?? undefined)}
+              onEventosCargados={setEventosAtp}
+            />
           </div>
 
           {/* Selector de Delegación Territorial */}
@@ -197,6 +215,25 @@ export const EventosPrevencionFiltros: React.FC<EventosPrevencionFiltrosProps> =
                 type="button"
                 onClick={() => onEstadoChange(undefined)}
                 aria-label="Quitar filtro de estado"
+                style={{ padding: '0 2px', height: 'auto', minHeight: 'unset', marginLeft: '4px' }}
+              >
+                <X size={12} />
+              </Button>
+            </span>
+          )}
+
+          {eventoAtpId && (
+            <span className={styles.chipFiltro}>
+              Evento ATP:{' '}
+              {eventoAtpSeleccionado
+                ? `${eventoAtpSeleccionado.codigo} · ${eventoAtpSeleccionado.nombre}`
+                : eventoAtpId}
+              <Button
+                variant="ghost"
+                size="sm"
+                type="button"
+                onClick={() => onEventoAtpChange?.(undefined)}
+                aria-label="Quitar filtro de evento ATP"
                 style={{ padding: '0 2px', height: 'auto', minHeight: 'unset', marginLeft: '4px' }}
               >
                 <X size={12} />

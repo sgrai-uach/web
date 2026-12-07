@@ -1,10 +1,12 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { RotateCw } from 'lucide-react';
 import Button from '@/components/ui/Button';
 import { useCatalogos } from '@/hooks/useCatalogos';
 import type { FiltrosMisiones, EstadoMision, TipoMision, PrioridadMision } from '@/types/misiones';
+import { listarEventosAtp } from '@/services/eventosAtpService';
+import type { EventoAtpResumen } from '@/types/eventoAtp';
 import {
   FilterBar,
   FilterSearchInput,
@@ -56,6 +58,25 @@ export const MisionesFiltros: React.FC<MisionesFiltrosProps> = ({
   cargando,
 }) => {
   const { nombresDelegaciones } = useCatalogos();
+  const [eventosAtp, setEventosAtp] = useState<EventoAtpResumen[]>([]);
+
+  useEffect(() => {
+    let activo = true;
+    listarEventosAtp({ estado: 'ACTIVO', limit: 100 }).then((res) => {
+      if (activo) setEventosAtp(res.exito ? res.eventos : []);
+    });
+    return () => {
+      activo = false;
+    };
+  }, []);
+
+  const opcionesEventoAtp = [
+    { valor: '', etiqueta: 'Todos los Eventos ATP' },
+    ...eventosAtp.map((evento) => ({
+      valor: evento.id,
+      etiqueta: `${evento.codigo} · ${evento.nombre}`,
+    })),
+  ];
 
   const opcionesDelegacion = [
     { valor: 'TODAS', etiqueta: 'Todas las delegaciones' },
@@ -104,6 +125,16 @@ export const MisionesFiltros: React.FC<MisionesFiltrosProps> = ({
       valorVisible: filtros.delegacion,
       onRemove: () => onFiltrosChange({ delegacion: 'TODAS' }),
       esDelegacion: true,
+    });
+  }
+
+  if (filtros.eventoAtpId) {
+    const match = eventosAtp.find((e) => e.id === filtros.eventoAtpId);
+    chipsActivos.push({
+      id: 'eventoAtpId',
+      etiqueta: 'Evento ATP',
+      valorVisible: match ? match.codigo : filtros.eventoAtpId,
+      onRemove: () => onFiltrosChange({ eventoAtpId: undefined }),
     });
   }
 
@@ -168,6 +199,14 @@ export const MisionesFiltros: React.FC<MisionesFiltrosProps> = ({
           value={filtros.delegacion || 'TODAS'}
           options={opcionesDelegacion}
           onChange={(val) => onFiltrosChange({ delegacion: val })}
+        />
+
+        <FilterSelect
+          id="filtro-mision-evento-atp"
+          label="Evento ATP:"
+          value={filtros.eventoAtpId || ''}
+          options={opcionesEventoAtp}
+          onChange={(val) => onFiltrosChange({ eventoAtpId: val || undefined })}
         />
 
         <FilterSelect

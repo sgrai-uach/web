@@ -8,6 +8,8 @@ import {
   ClipboardCheck,
   Ban,
   HardHat,
+  HeartHandshake,
+  Users,
 } from 'lucide-react';
 import type {
   EstadoTrazabilidadNotificacion,
@@ -16,8 +18,12 @@ import type {
 import { TRAZABILIDAD_CONFIG } from '@/lib/socket/trazabilidadConfig';
 import { TrazabilidadIcon } from './TrazabilidadIcon';
 import { obtenerNombreDelegacion } from '@/lib/utils/delegacionUtils';
-import { formatearPrioridad } from '@/lib/utils/estadoUtils';
-import { obtenerVarianteChipPrioridad } from '@/lib/utils/chipVariants';
+import { formatearEstadoTerreno, formatearPrioridad } from '@/lib/utils/estadoUtils';
+import { evaluarElegibilidadDerivacionSocial } from '@/lib/utils/asistenciaSocialIncidenteUtils';
+import {
+  obtenerVarianteChipEstadoTerreno,
+  obtenerVarianteChipPrioridad,
+} from '@/lib/utils/chipVariants';
 import styles from '@/styles/mando.module.css';
 import Heading from '@/components/ui/Heading';
 import Button from '@/components/ui/Button';
@@ -28,6 +34,8 @@ interface IncidenteCardProps {
   onClick: (incidente: IncidenteResumen) => void;
   onAsignarPatrulla?: (incidente: IncidenteResumen) => void;
   puedeAsignarPatrulla?: boolean;
+  onDerivarAsistenciaSocial?: (incidente: IncidenteResumen) => void;
+  puedeDerivarAsistenciaSocial?: boolean;
   trazabilidadNotificacion?: EstadoTrazabilidadNotificacion;
 }
 
@@ -36,14 +44,20 @@ export const IncidenteCard: React.FC<IncidenteCardProps> = ({
   onClick,
   onAsignarPatrulla,
   puedeAsignarPatrulla = true,
+  onDerivarAsistenciaSocial,
+  puedeDerivarAsistenciaSocial = true,
   trazabilidadNotificacion,
 }) => {
+  const elegibilidadSocial = evaluarElegibilidadDerivacionSocial(incidente);
   const estadoTrazabilidad =
     trazabilidadNotificacion ?? incidente.trazabilidadNotificacion;
   const trazabilidadConfig = estadoTrazabilidad
     ? TRAZABILIDAD_CONFIG[estadoTrazabilidad]
     : undefined;
   const estaVerificado = Boolean(incidente.verificado);
+  const tieneFaenasFinalizadas = Boolean(
+    incidente.estado === 'EN_ATENCION' && incidente.faenasCuadrillaCompletadas
+  );
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter' || e.key === ' ') {
@@ -75,7 +89,7 @@ export const IncidenteCard: React.FC<IncidenteCardProps> = ({
 
   return (
     <div
-      className={`${styles.incidenteCard} ${estaVerificado ? styles.incidenteVerificado : ''}`}
+      className={`${styles.incidenteCard} ${estaVerificado ? styles.incidenteVerificado : ''} ${tieneFaenasFinalizadas ? styles.incidenteFaenasFinalizadas : ''}`}
       onClick={() => onClick(incidente)}
       onKeyDown={handleKeyDown}
       role="button"
@@ -150,6 +164,44 @@ export const IncidenteCard: React.FC<IncidenteCardProps> = ({
               FIBE
             </Chip>
           )}
+          {elegibilidadSocial.personasAfectadas > 0 && (
+            <Chip
+              data-testid="badge-personas-afectadas"
+              variant="warning"
+              size="sm"
+              icon={<Users size={11} strokeWidth={2.2} />}
+              title={`${elegibilidadSocial.personasAfectadas} persona(s) damnificada(s) registrada(s)`}
+            >
+              {elegibilidadSocial.personasAfectadas}{' '}
+              {elegibilidadSocial.personasAfectadas === 1 ? 'damnificado' : 'damnificados'}
+            </Chip>
+          )}
+          {elegibilidadSocial.yaDerivado && elegibilidadSocial.eventoSocial && (
+            <Chip
+              data-testid="badge-derivado-fibe"
+              variant="solid-teal"
+              size="sm"
+              icon={<HeartHandshake size={11} strokeWidth={2.2} />}
+              title={
+                elegibilidadSocial.eventoSocial.asistenteSocialNombre
+                  ? `Derivado a Asistencia Social (${elegibilidadSocial.eventoSocial.asistenteSocialNombre})`
+                  : 'Derivado a Asistencia Social para levantamiento de Ficha FIBE'
+              }
+            >
+              Derivado FIBE
+            </Chip>
+          )}
+          {elegibilidadSocial.tieneEventoPendiente && elegibilidadSocial.eventoSocial && (
+            <Chip
+              data-testid="badge-evento-social-pendiente"
+              variant="warning"
+              size="sm"
+              icon={<HeartHandshake size={11} strokeWidth={2.2} />}
+              title={`Evento de Asistencia Social ${elegibilidadSocial.eventoSocial.codigo} en estado Pendiente de asignación`}
+            >
+              FIBE Pendiente
+            </Chip>
+          )}
           {incidente.estado === 'NO_ABORDABLE' && (
             <Chip
               variant="danger"
@@ -194,21 +246,62 @@ export const IncidenteCard: React.FC<IncidenteCardProps> = ({
               Verificado
             </Chip>
           )}
+          {incidente.estado === 'EN_ATENCION' && incidente.faenasCuadrillaCompletadas && (
+            <Chip
+              data-testid="badge-faenas-finalizadas"
+              variant="success"
+              size="sm"
+              icon={<CheckCircle2 size={11} strokeWidth={2.2} />}
+              title="La cuadrilla completó las faenas y envió su informe técnico final. Pendiente resolución final del incidente (H86)."
+            >
+              Faenas finalizadas
+            </Chip>
+          )}
+          {incidente.estado === 'EN_ATENCION' &&
+            incidente.faenasCuadrillaCompletadas &&
+            incidente.estadoTerrenoFinal &&
+            ['CRITICO', 'INACCESIBLE', 'REQUIERE_SEGUIMIENTO'].includes(
+              incidente.estadoTerrenoFinal.trim().toUpperCase()
+            ) && (
+              <Chip
+                data-testid="badge-estado-terreno-card"
+                variant={obtenerVarianteChipEstadoTerreno(incidente.estadoTerrenoFinal)}
+                size="sm"
+                title={`Estado final del terreno reportado al cierre: ${formatearEstadoTerreno(incidente.estadoTerrenoFinal)}`}
+              >
+                Terreno: {formatearEstadoTerreno(incidente.estadoTerrenoFinal)}
+              </Chip>
+            )}
           {totalReportes > 0 && (
             <Chip
               data-testid="badge-total-reportes-terreno"
-              variant={totalReportes > 1 ? 'teal' : 'neutral'}
+              variant={
+                totalReportes > 1 &&
+                !incidente.faenasCuadrillaCompletadas &&
+                incidente.estado !== 'EN_ATENCION' &&
+                incidente.estado !== 'RESUELTO'
+                  ? 'teal'
+                  : 'neutral'
+              }
               size="sm"
               icon={<ClipboardCheck size={11} />}
               title={
                 totalReportes > 1
-                  ? `Se han recibido ${totalReportes} reportes de evaluación en terreno (último envío corresponde a Rectificación #${totalReportes})`
+                  ? incidente.faenasCuadrillaCompletadas ||
+                    incidente.estado === 'EN_ATENCION' ||
+                    incidente.estado === 'RESUELTO'
+                    ? `Se han registrado ${totalReportes} reportes técnicos en terreno`
+                    : `Se han recibido ${totalReportes} reportes de evaluación en terreno (último envío corresponde a Rectificación #${totalReportes})`
                   : 'Se ha recibido 1 reporte de evaluación inicial desde terreno'
               }
             >
               {totalReportes === 1
                 ? '1 reporte'
-                : `${totalReportes} reportes · Rectificado`}
+                : incidente.faenasCuadrillaCompletadas ||
+                    incidente.estado === 'EN_ATENCION' ||
+                    incidente.estado === 'RESUELTO'
+                  ? `${totalReportes} reportes`
+                  : `${totalReportes} reportes · Rectificado`}
             </Chip>
           )}
           {incidente.totalMisiones > 0 && (
@@ -372,6 +465,73 @@ export const IncidenteCard: React.FC<IncidenteCardProps> = ({
           ) : null}
         </div>
       )}
+
+      {incidente.estado === 'RESUELTO' &&
+        (elegibilidadSocial.yaDerivado ||
+          ((elegibilidadSocial.elegible || elegibilidadSocial.tieneEventoPendiente) &&
+            onDerivarAsistenciaSocial &&
+            puedeDerivarAsistenciaSocial)) && (
+          <div
+            style={{
+              marginTop: '0.625rem',
+              paddingTop: '0.5rem',
+              borderTop: '1px solid var(--border-color-neutral, #DFE3E8)',
+            }}
+          >
+            {elegibilidadSocial.yaDerivado && elegibilidadSocial.eventoSocial ? (
+              <div
+                data-testid="resumen-derivacion-social-card"
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  fontSize: '0.75rem',
+                  color: 'var(--color-primary-teal-dark, #14505A)',
+                  fontWeight: 600,
+                }}
+              >
+                <HeartHandshake size={13} style={{ flexShrink: 0 }} />
+                <span>
+                  {elegibilidadSocial.eventoSocial.asistenteSocialNombre
+                    ? `Asistencia Social: ${elegibilidadSocial.eventoSocial.asistenteSocialNombre}`
+                    : 'Derivado a Asistencia Social (FIBE)'}
+                </span>
+              </div>
+            ) : elegibilidadSocial.tieneEventoPendiente && elegibilidadSocial.eventoSocial ? (
+              <Button
+                type="button"
+                variant="primary"
+                size="sm"
+                icon={<HeartHandshake size={14} style={{ flexShrink: 0 }} />}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onDerivarAsistenciaSocial?.(incidente);
+                }}
+                style={{ width: '100%', justifyContent: 'center' }}
+                title={`Asignar asistente social al evento pendiente ${elegibilidadSocial.eventoSocial.codigo}`}
+                aria-label={`Asignar Asistente Social al incidente ${incidente.codigo}`}
+              >
+                <span>Asignar Asistente Social</span>
+              </Button>
+            ) : (
+              <Button
+                type="button"
+                variant="primary"
+                size="sm"
+                icon={<HeartHandshake size={14} style={{ flexShrink: 0 }} />}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onDerivarAsistenciaSocial?.(incidente);
+                }}
+                style={{ width: '100%', justifyContent: 'center' }}
+                title={`Derivar incidente ${incidente.codigo} a Asistencia Social para levantamiento FIBE`}
+                aria-label={`Derivar incidente ${incidente.codigo} a Asistencia Social`}
+              >
+                <span>Derivar a Asistencia Social</span>
+              </Button>
+            )}
+          </div>
+        )}
     </div>
   );
 };

@@ -2,20 +2,25 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
+import { ShieldPlus, RefreshCw } from 'lucide-react';
+import Heading from '@/components/ui/Heading';
+import Button from '@/components/ui/Button';
 import { useSimulatedSession } from '@/context/SimulatedSessionContext';
 import { getCatalogos, DELEGACIONES_FALLBACK } from '@/services/catalogosService';
 import type { CatalogoItem } from '@/types/catalogos';
 import type {
   FiltrosEventosPrevencionState,
   EstadoEventoPrevencion,
+  EventoPrevencionListItemDTO,
 } from '@/types/evento-prevencion';
 import { useEventosPrevencion } from '@/hooks/useEventosPrevencion';
+import { usePuedeAsignarMision } from '@/hooks/usePuedeAsignarMision';
 import Pagination from '@/components/common/Pagination';
 import AccesoDenegadoState from '@/components/common/AccesoDenegadoState';
-import Button from '@/components/ui/Button';
 import EventosPrevencionFiltros from './EventosPrevencionFiltros';
 import EventosPrevencionTabla from './EventosPrevencionTabla';
 import EventoPrevencionDrawer from './EventoPrevencionDrawer';
+import ModalEditarEventoPrevencion from './ModalEditarEventoPrevencion';
 import styles from './EventosPrevencion.module.css';
 
 export interface EventosPrevencionViewProps {
@@ -43,6 +48,16 @@ export const EventosPrevencionView: React.FC<EventosPrevencionViewProps> = ({
     isMounted &&
       (hasPermission('prevencion:eventos:leer') || esAdmin)
   );
+
+  const puedeEditar = Boolean(
+    isMounted &&
+      (hasPermission('prevencion:eventos:crear') || esAdmin)
+  );
+
+  const puedeAsignarHook = usePuedeAsignarMision();
+  const puedeAsignar = Boolean(isMounted && puedeAsignarHook);
+
+  const [eventoAEditar, setEventoAEditar] = useState<EventoPrevencionListItemDTO | null>(null);
 
   // Delegaciones para el selector
   const [delegaciones, setDelegaciones] = useState<CatalogoItem[]>(DELEGACIONES_FALLBACK);
@@ -76,6 +91,8 @@ export const EventosPrevencionView: React.FC<EventosPrevencionViewProps> = ({
     const delegacionUrl = rawDelegacion && UUID_REGEX.test(rawDelegacion) ? rawDelegacion : undefined;
     const rawEstado = searchParams?.get('estado') as EstadoEventoPrevencion;
     const estadoUrl = rawEstado && ESTADOS_VALIDOS.includes(rawEstado) ? rawEstado : undefined;
+    const rawEventoAtp = searchParams?.get('eventoAtpId') || undefined;
+    const eventoAtpUrl = rawEventoAtp && UUID_REGEX.test(rawEventoAtp) ? rawEventoAtp : undefined;
 
     return {
       pagina: Number.isNaN(pageUrl) || pageUrl < 1 ? 1 : pageUrl,
@@ -83,6 +100,7 @@ export const EventosPrevencionView: React.FC<EventosPrevencionViewProps> = ({
       busqueda: busquedaUrl,
       delegacionId: delegacionUrl,
       estado: estadoUrl,
+      eventoAtpId: eventoAtpUrl,
     };
   }, [searchParams]);
 
@@ -98,6 +116,7 @@ export const EventosPrevencionView: React.FC<EventosPrevencionViewProps> = ({
     cambiarBusqueda,
     cambiarDelegacion,
     cambiarEstado,
+    cambiarEventoAtp,
     cambiarPagina,
     cambiarLimite,
     limpiarFiltros,
@@ -143,6 +162,12 @@ export const EventosPrevencionView: React.FC<EventosPrevencionViewProps> = ({
       params.delete('estado');
     }
 
+    if (filtros.eventoAtpId) {
+      params.set('eventoAtpId', filtros.eventoAtpId);
+    } else {
+      params.delete('eventoAtpId');
+    }
+
     if (filtros.pagina > 1) {
       params.set('page', String(filtros.pagina));
     } else {
@@ -184,16 +209,58 @@ export const EventosPrevencionView: React.FC<EventosPrevencionViewProps> = ({
   }
 
   return (
-    <div className={styles.container}>
+    <section className={styles.container} aria-label="Listado de eventos de prevención">
+      <div className={styles.toolbarRow}>
+        <div className={styles.toolbarTitleGroup}>
+          <Heading as="h2" variant="h3" color="teal">
+            Eventos y Operativos de Prevención
+          </Heading>
+        </div>
+
+        <div className={styles.toolbarActions}>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              void recargar();
+            }}
+            disabled={cargando}
+          >
+            <RefreshCw
+              size={14}
+              style={{ marginRight: '6px' }}
+              className={cargando ? styles.spinIcon : undefined}
+              aria-hidden="true"
+            />
+            <span>Actualizar</span>
+          </Button>
+
+          {onAbrirCrearPrevencion && puedeEditar && (
+            <Button
+              type="button"
+              variant="primary"
+              size="sm"
+              onClick={onAbrirCrearPrevencion}
+            >
+              <ShieldPlus size={14} style={{ marginRight: '6px' }} aria-hidden="true" />
+              <span>Nuevo Evento de Prevención</span>
+            </Button>
+          )}
+        </div>
+      </div>
+
       {/* Barra de Filtros H34 */}
       <EventosPrevencionFiltros
         busqueda={filtros.busqueda}
         delegacionId={filtros.delegacionId}
         estado={filtros.estado}
+        eventoAtpId={filtros.eventoAtpId}
         delegaciones={delegaciones}
         onBusquedaChange={cambiarBusqueda}
         onDelegacionChange={cambiarDelegacion}
         onEstadoChange={cambiarEstado}
+        onEventoAtpChange={cambiarEventoAtp}
         onLimpiar={limpiarFiltros}
         totalResultados={meta.total}
         onCrearNuevo={onAbrirCrearPrevencion}
@@ -228,6 +295,9 @@ export const EventosPrevencionView: React.FC<EventosPrevencionViewProps> = ({
           eventos={eventos}
           eventoSeleccionadoId={eventoSeleccionado?.id}
           onSeleccionarEvento={(ev) => setEventoSeleccionado(ev)}
+          puedeEditar={puedeEditar}
+          puedeAsignar={puedeAsignar}
+          onEditarEvento={(ev) => setEventoAEditar(ev)}
           cargando={cargando}
           tieneFiltrosActivos={hayFiltrosActivos}
           onLimpiarFiltros={limpiarFiltros}
@@ -255,8 +325,31 @@ export const EventosPrevencionView: React.FC<EventosPrevencionViewProps> = ({
         evento={eventoSeleccionado}
         isOpen={Boolean(eventoSeleccionado)}
         onClose={() => setEventoSeleccionado(null)}
+        puedeEditar={puedeEditar}
+        puedeAsignar={puedeAsignar}
+        onEditarEvento={(ev) => setEventoAEditar(ev)}
+        onEventoAtpCambiado={(nuevoEventoAtpId) => {
+          setEventoSeleccionado((prev) =>
+            prev ? { ...prev, eventoAtpId: nuevoEventoAtpId } : null
+          );
+          void recargar();
+        }}
       />
-    </div>
+
+      {/* Modal de Edición de Evento Preventivo (H77) */}
+      {eventoAEditar && (
+        <ModalEditarEventoPrevencion
+          key={eventoAEditar.id}
+          isOpen={Boolean(eventoAEditar)}
+          evento={eventoAEditar}
+          onClose={() => setEventoAEditar(null)}
+          onSuccess={() => {
+            void recargar();
+          }}
+          userId={usuarioActivo?.id}
+        />
+      )}
+    </section>
   );
 };
 

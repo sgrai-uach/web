@@ -1312,6 +1312,212 @@ describe('Componente MisionDetalleModal (HU-17)', () => {
     expect(screen.getByText('Descargar PDF')).toBeDefined();
   });
 
+  it('HU-68: renderiza informe técnico final de cuadrilla con insumos consumidos, horas hombre, unidad en equipo y actualiza vía WebSocket + adjunto:creado', async () => {
+    const misionCuadrillaBase: MisionDetalleCompleto = {
+      ...mockMision,
+      id: 'm-h68-con-insumos',
+      codigo: 'MIS-2026-0068',
+      tipoMision: 'ATENCION_CUADRILLA',
+      estado: 'EN_CURSO',
+      cuadrilla: {
+        id: 'c001',
+        nombre: 'Cuadrilla Alfa 1',
+        estado: 'EN_MISION',
+        delegacionNombre: 'Collico',
+        delegado: {
+          id: 'u002',
+          nombre: 'Carlos Delegado',
+          email: 'carlos@valdivia.cl',
+        },
+        recursos: [
+          {
+            id: 'r-sacos',
+            nombre: 'Sacos de arena',
+            tipo: 'INSUMO',
+            esIndividual: false,
+            unidad: 'sacos',
+            cantidadAsignada: 25,
+          },
+        ],
+      },
+      reportesTerreno: [],
+    };
+
+    const misionCuadrillaCerrada: MisionDetalleCompleto = {
+      ...misionCuadrillaBase,
+      estado: 'COMPLETADA',
+      fechaCierre: '2026-11-18T19:00:00.000Z',
+      cuadrilla: {
+        ...misionCuadrillaBase.cuadrilla!,
+        estado: 'DISPONIBLE',
+        recursos: [],
+      },
+      evaluaciones: {
+        reporteCuadrillaEnviado: true,
+        reporteCuadrillaEnviadoEn: '2026-11-18T19:00:00.000Z',
+      },
+      reportesTerreno: [
+        {
+          id: 'rep-h68-1',
+          misionId: 'm-h68-con-insumos',
+          tipoReporte: 'REPORTE_CUADRILLA',
+          etiquetaReporte: 'Informe Técnico Final de Cuadrilla (Cierre de Misión)',
+          evaluador: {
+            id: 'u002',
+            nombre: 'Carlos Delegado',
+            email: 'carlos@valdivia.cl',
+            rut: '12.345.678-9',
+          },
+          resumenTecnico: 'Contención perimetral y despeje total de sumidero de aguas lluvias.',
+          accionesRealizadas: null,
+          requiereApoyoAdicional: true,
+          danosEstimados: 'Tapa de cámara fracturada',
+          observaciones: 'Se solicita reposición de tapa metálica.',
+          personasAfectadas: 0,
+          estadoTerreno: 'REQUIERE_SEGUIMIENTO',
+          horasHombre: 6.5,
+          materialesConsumidos: [
+            {
+              recursoId: 'r-sacos',
+              nombre: 'Sacos de arena',
+              cantidad: 25,
+              unidad: 'sacos',
+              observacion: 'Instalados en acceso principal',
+            },
+          ],
+          adjuntos: [],
+          creadoEn: '2026-11-18T19:00:00.000Z',
+          actualizadoEn: '2026-11-18T19:00:00.000Z',
+        },
+      ],
+    };
+
+    vi.spyOn(misionesService, 'obtenerDetalleMision')
+      .mockResolvedValueOnce({
+        exito: true,
+        datos: misionCuadrillaBase,
+        mensaje: 'OK',
+      })
+      .mockResolvedValueOnce({
+        exito: true,
+        datos: misionCuadrillaCerrada,
+        mensaje: 'OK',
+      });
+
+    render(<MisionDetalleModal misionId="m-h68-con-insumos" onCerrar={vi.fn()} />);
+
+    await waitFor(() => {
+      expect(screen.getByText('25 sacos')).toBeDefined();
+    });
+
+    // Simular cierre de cuadrilla vía WebSocket incidente:actualizado
+    const incHandler = socketListeners['incidente:actualizado']?.[0];
+    expect(incHandler).toBeDefined();
+
+    act(() => {
+      incHandler?.({
+        evento: 'incidente:actualizado',
+        datos: {
+          id: 'i001',
+          codigo: 'INC-2026-0042',
+          nuevoEstado: 'EN_ATENCION',
+          fechaCierre: '2026-11-18T19:00:00.000Z',
+          reporteTerreno: misionCuadrillaCerrada.reportesTerreno[0],
+        },
+      });
+    });
+
+    await waitFor(() => {
+      expect(screen.getByTestId('reporte-cierre-cuadrilla-rep-h68-1')).toBeDefined();
+    });
+
+    expect(screen.getByTestId('badge-estado-terreno-rep-h68-1').textContent).toContain(
+      'Estado terreno: Requiere seguimiento'
+    );
+    expect(screen.getByTestId('badge-horas-hombre-rep-h68-1').textContent).toContain(
+      '6,5 horas hombre'
+    );
+    const tablaMat = screen.getByTestId('tabla-materiales-consumidos-rep-h68-1');
+    expect(tablaMat.textContent).toContain('Sacos de arena');
+    expect(tablaMat.textContent).toContain('25 sacos');
+    expect(tablaMat.textContent).toContain('Instalados en acceso principal');
+    expect(screen.getByText('Completada')).toBeDefined();
+    expect(screen.getByText('Disponible')).toBeDefined();
+
+    // Evidencia multimedia posterior al cierre vinculada al reporte de cuadrilla (HU-43 + HU-68)
+    const adjHandler = socketListeners['adjunto:creado']?.[0];
+    act(() => {
+      adjHandler?.({
+        id: 'adj-cuad-ws',
+        nombreArchivo: 'trabajo_final.jpg',
+        url: '/uploads/evidencia/trabajo_final.jpg',
+        tipoMime: 'image/jpeg',
+        tamanoBytes: 150000,
+        incidenteId: 'i001',
+        reporteTerrenoId: 'rep-h68-1',
+        creadoEn: '2026-11-18T19:05:00.000Z',
+      });
+    });
+
+    await waitFor(() => {
+      expect(screen.getByText('trabajo_final.jpg')).toBeDefined();
+    });
+  });
+
+  it('HU-68: renderiza informe técnico final de cuadrilla sin consumo de insumos mostrando estado vacío limpio', async () => {
+    const misionSinInsumos: MisionDetalleCompleto = {
+      ...mockMision,
+      id: 'm-h68-sin-insumos',
+      codigo: 'MIS-2026-0069',
+      tipoMision: 'ATENCION_CUADRILLA',
+      estado: 'COMPLETADA',
+      reportesTerreno: [
+        {
+          id: 'rep-h68-vacio',
+          misionId: 'm-h68-sin-insumos',
+          tipoReporte: 'REPORTE_CUADRILLA',
+          etiquetaReporte: 'Informe Técnico Final de Cuadrilla (Cierre de Misión)',
+          evaluador: {
+            id: 'u002',
+            nombre: 'Carlos Delegado',
+            email: 'carlos@valdivia.cl',
+          },
+          resumenTecnico: 'Corte y retiro manual de rama caída sin uso de consumibles.',
+          accionesRealizadas: null,
+          requiereApoyoAdicional: false,
+          danosEstimados: null,
+          observaciones: null,
+          personasAfectadas: 0,
+          estadoTerreno: 'CONTROLADO',
+          horasHombre: 2,
+          materialesConsumidos: [],
+          adjuntos: [],
+          creadoEn: '2026-11-18T20:00:00.000Z',
+          actualizadoEn: '2026-11-18T20:00:00.000Z',
+        },
+      ],
+    };
+
+    vi.spyOn(misionesService, 'obtenerDetalleMision').mockResolvedValueOnce({
+      exito: true,
+      datos: misionSinInsumos,
+      mensaje: 'OK',
+    });
+
+    render(<MisionDetalleModal misionId="m-h68-sin-insumos" onCerrar={vi.fn()} />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId('reporte-cierre-cuadrilla-rep-h68-vacio')).toBeDefined();
+    });
+
+    expect(screen.getByTestId('tabla-materiales-consumidos-rep-h68-vacio').textContent).toContain(
+      'No se registró consumo de insumos materiales durante esta faena.'
+    );
+    expect(screen.getByTestId('badge-estado-terreno-rep-h68-vacio').textContent).toContain(
+      'Estado terreno: Controlado'
+    );
+  });
+
   it('BUG-H37-WEB-05: selecciona el hito TIPOLOGIA_RECLASIFICADA más reciente y extrae justificaciones multilínea con saltos de línea', async () => {
     const mockMisionDosReclasificaciones: MisionDetalleCompleto = {
       ...mockMision,
@@ -1655,5 +1861,197 @@ describe('Componente MisionDetalleModal (HU-17)', () => {
     );
     expect(resolverUrlEvidencia('javascript:alert(1)')).toBe('');
     expect(resolverUrlEvidencia('data:text/html,<script>alert(1)</script>')).toBe('');
+  });
+
+  it('BUG-H68-WEB-01: un evento incidente:actualizado con EVALUACION_PRIORIDAD no debe cerrar una misión de verificación activa', async () => {
+    const misionVerifActiva: MisionDetalleCompleto = {
+      ...mockMision,
+      id: 'm-verif-hu38',
+      tipoMision: 'VERIFICACION',
+      estado: 'EN_CURSO',
+      fechaCierre: null,
+      reportesTerreno: [],
+    };
+    vi.spyOn(misionesService, 'obtenerDetalleMision').mockResolvedValueOnce({
+      exito: true,
+      datos: misionVerifActiva,
+      mensaje: 'OK',
+    });
+
+    render(<MisionDetalleModal misionId={misionVerifActiva.id} onCerrar={vi.fn()} />);
+
+    await waitFor(() => {
+      expect(screen.getByText('En curso')).toBeDefined();
+    });
+
+    act(() => {
+      socketListeners['incidente:actualizado']?.forEach((cb) =>
+        cb({
+          evento: 'incidente:actualizado',
+          datos: {
+            id: 'inc-hu38',
+            nuevoEstado: 'VERIFICANDO',
+            prioridad: 'ALTA',
+            reporteTerreno: {
+              id: 'rep-eval-prio-1',
+              misionId: misionVerifActiva.id,
+              tipoReporte: 'EVALUACION_PRIORIDAD',
+              versionReporte: 1,
+              esRectificacion: false,
+              resumenTecnico: 'Evaluación inicial en terreno sin cierre.',
+              personasAfectadas: 3,
+              evaluador: { id: 'u-p', nombre: 'Patrulla 1', email: '' },
+              creadoEn: '2026-11-18T15:00:00.000Z',
+            },
+          },
+        })
+      );
+    });
+
+    await waitFor(() => {
+      expect(screen.getByText('Evaluación inicial en terreno sin cierre.')).toBeDefined();
+    });
+    expect(screen.getByText('En curso')).toBeDefined();
+    expect(screen.queryByText('Completada')).toBeNull();
+    expect(screen.queryByTestId('reporte-cierre-cuadrilla-rep-eval-prio-1')).toBeNull();
+  });
+
+  it('BUG-H68-WEB-03 y BUG-H68-WEB-04: protege la recarga post-cierre al desmontar y usa roomManager sin expulsar salas compartidas', async () => {
+    const mockSocketCompartido = {
+      connected: true,
+      on: vi.fn((event: string, cb: (...args: unknown[]) => void) => {
+        if (!socketListeners[event]) socketListeners[event] = [];
+        socketListeners[event].push(cb);
+        return mockSocketCompartido;
+      }),
+      off: vi.fn((event: string, cb: (...args: unknown[]) => void) => {
+        if (socketListeners[event]) {
+          socketListeners[event] = socketListeners[event].filter((h) => h !== cb);
+        }
+        return mockSocketCompartido;
+      }),
+      emit: vi.fn(),
+    };
+    vi.spyOn(socketClient, 'getSocket').mockReturnValue(mockSocketCompartido as never);
+
+    let resolverRecarga!: (val: {
+      exito: true;
+      datos: MisionDetalleCompleto;
+      mensaje: string;
+    }) => void;
+    const promesaRecarga = new Promise<{
+      exito: true;
+      datos: MisionDetalleCompleto;
+      mensaje: string;
+    }>((resolve) => {
+      resolverRecarga = resolve;
+    });
+
+    vi.spyOn(misionesService, 'obtenerDetalleMision')
+      .mockResolvedValueOnce({
+        exito: true,
+        datos: { ...mockMision, tipoMision: 'ATENCION_CUADRILLA', estado: 'EN_CURSO' },
+        mensaje: 'OK',
+      })
+      .mockImplementationOnce(() => promesaRecarga);
+
+    const { suscribirSalasSocket } = await import('@/lib/socket/roomManager');
+    const liberarExterno = suscribirSalasSocket(mockSocketCompartido as never, [
+      { sala: 'encargado' },
+      { sala: 'sala:encargados' },
+    ]);
+
+    const { unmount } = render(
+      <MisionDetalleModal misionId={mockMision.id} onCerrar={vi.fn()} />
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('MIS-2026-0001')).toBeDefined();
+    });
+
+    act(() => {
+      socketListeners['incidente:actualizado']?.forEach((cb) =>
+        cb({
+          evento: 'incidente:actualizado',
+          datos: {
+            id: 'inc-1',
+            nuevoEstado: 'EN_ATENCION',
+            reporteTerreno: {
+              id: 'rep-cuad-unmount',
+              misionId: mockMision.id,
+              tipoReporte: 'REPORTE_CUADRILLA',
+              estadoTerreno: 'CONTROLADO',
+              horasHombre: 4,
+              resumenFaenas: 'Faena terminada antes de desmontar.',
+              materialesConsumidos: [],
+              evaluador: { id: 'u-c', nombre: 'Cuadrilla 1', email: '' },
+              creadoEn: '2026-11-18T18:00:00.000Z',
+            },
+          },
+        })
+      );
+    });
+
+    unmount();
+
+    // No debe emitir leave/salir porque el suscriptor externo sigue activo
+    expect(mockSocketCompartido.emit).not.toHaveBeenCalledWith('leave', 'encargado');
+    expect(mockSocketCompartido.emit).not.toHaveBeenCalledWith('salir', 'sala:encargados');
+
+    // Resolver recarga tardía tras desmontar no debe fallar
+    await act(async () => {
+      resolverRecarga({
+        exito: true,
+        datos: { ...mockMision, estado: 'COMPLETADA' },
+        mensaje: 'OK',
+      });
+      await Promise.resolve();
+    });
+
+    liberarExterno();
+    expect(mockSocketCompartido.emit).toHaveBeenCalledWith('leave', 'encargado');
+  });
+
+  it('BUG-H25-WEB-04: solo recarga MisionDetalleModal ante asistencia_social:creada si el incidenteId coincide con el de la misión abierta', async () => {
+    const spyDetalle = vi
+      .spyOn(misionesService, 'obtenerDetalleMision')
+      .mockResolvedValue({
+        exito: true,
+        datos: mockMision,
+        mensaje: 'OK',
+      });
+
+    render(<MisionDetalleModal misionId={mockMision.id} onCerrar={vi.fn()} />);
+
+    await waitFor(() => {
+      expect(spyDetalle).toHaveBeenCalledTimes(1);
+      expect(screen.getByText(mockMision.codigo)).toBeDefined();
+    });
+
+    // Evento de otro incidente distinto: NO debe recargar
+    act(() => {
+      socketListeners['asistencia_social:creada']?.forEach((cb) =>
+        cb({
+          id: 'ev-otro',
+          incidenteId: 'incidente-ajeno-999',
+        })
+      );
+    });
+
+    expect(spyDetalle).toHaveBeenCalledTimes(1);
+
+    // Evento del mismo incidente de la misión abierta: SÍ debe recargar
+    act(() => {
+      socketListeners['asistencia_social:creada']?.forEach((cb) =>
+        cb({
+          id: 'ev-mismo',
+          incidenteId: mockMision.incidente!.id,
+        })
+      );
+    });
+
+    await waitFor(() => {
+      expect(spyDetalle).toHaveBeenCalledTimes(2);
+    });
   });
 });

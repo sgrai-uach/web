@@ -9,7 +9,41 @@ vi.mock('@/hooks/useCatalogos', () => ({
   }),
 }));
 
+vi.mock('@/services/eventosAtpService', () => ({
+  listarEventosAtp: vi.fn().mockResolvedValue({
+    exito: true,
+    eventos: [
+      {
+        id: '50000000-0000-4000-8000-000000000001',
+        codigo: 'ATP-2026-0001',
+        nombre: 'Sistema Frontal Mayo 2026',
+        descripcion: 'Sistema frontal con precipitaciones intensas.',
+        tipoAmenaza: 'METEOROLOGICA',
+        nivelAlerta: 'AMARILLA',
+        fechaInicio: '2026-05-01T10:00:00.000Z',
+        fechaTermino: '2026-05-03T18:00:00.000Z',
+        estado: 'ACTIVO',
+        delegaciones: [],
+        creadoPorId: '00000000-0000-4000-8000-000000000003',
+        creadoEn: '2026-05-01T09:55:00.000Z',
+        actualizadoEn: '2026-05-01T09:55:00.000Z',
+        totalVinculados: 0,
+      },
+    ],
+    mensaje: 'ok',
+  }),
+}));
+
 describe('KanbanFiltros', () => {
+  const renderFiltros = async (ui: React.ReactElement) => {
+    const result = render(ui);
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    return result;
+  };
+
   beforeEach(() => {
     vi.useFakeTimers();
   });
@@ -18,11 +52,11 @@ describe('KanbanFiltros', () => {
     vi.useRealTimers();
   });
 
-  it('debe renderizar búsqueda, delegación territorial por nombre, prioridad, tipo y botonera de estados', () => {
+  it('debe renderizar búsqueda, delegación territorial por nombre, prioridad, tipo y botonera de estados', async () => {
     const onFiltrosChange = vi.fn();
     const onRecargar = vi.fn();
 
-    render(
+    await renderFiltros(
       <KanbanFiltros
         filtros={{
           busqueda: '',
@@ -46,11 +80,11 @@ describe('KanbanFiltros', () => {
     expect(screen.getByLabelText(/Filtrar incidentes solo de hoy/i)).toBeDefined();
   });
 
-  it('debe emitir cambios de búsqueda con debounce de 300ms', () => {
+  it('debe emitir cambios de búsqueda con debounce de 300ms', async () => {
     const onFiltrosChange = vi.fn();
     const onRecargar = vi.fn();
 
-    render(
+    await renderFiltros(
       <KanbanFiltros
         filtros={{
           busqueda: '',
@@ -82,10 +116,10 @@ describe('KanbanFiltros', () => {
     );
   });
 
-  it('debe emitir delegación por nombre humano al seleccionar una opción', () => {
+  it('debe emitir delegación por nombre humano al seleccionar una opción', async () => {
     const onFiltrosChange = vi.fn();
 
-    render(
+    await renderFiltros(
       <KanbanFiltros
         filtros={{
           busqueda: '',
@@ -111,10 +145,10 @@ describe('KanbanFiltros', () => {
     );
   });
 
-  it('debe emitir estado al presionar un botón segmentado para aislar u ocultar columnas', () => {
+  it('debe emitir estado al presionar un botón segmentado para aislar u ocultar columnas', async () => {
     const onFiltrosChange = vi.fn();
 
-    render(
+    await renderFiltros(
       <KanbanFiltros
         filtros={{
           busqueda: '',
@@ -140,10 +174,10 @@ describe('KanbanFiltros', () => {
     );
   });
 
-  it('debe emitir soloHoy al alternar el checkbox de jornada de hoy', () => {
+  it('debe emitir soloHoy al alternar el checkbox de jornada de hoy', async () => {
     const onFiltrosChange = vi.fn();
 
-    render(
+    await renderFiltros(
       <KanbanFiltros
         filtros={{
           busqueda: '',
@@ -170,11 +204,11 @@ describe('KanbanFiltros', () => {
     );
   });
 
-  it('debe mostrar chips de filtros activos con nombres y permitir restablecer todos los filtros con onLimpiarFiltros', () => {
+  it('debe mostrar chips de filtros activos con nombres y permitir restablecer todos los filtros con onLimpiarFiltros', async () => {
     const onFiltrosChange = vi.fn();
     const onLimpiarFiltros = vi.fn();
 
-    render(
+    await renderFiltros(
       <KanbanFiltros
         filtros={{
           busqueda: 'Picarte',
@@ -203,10 +237,10 @@ describe('KanbanFiltros', () => {
     expect(onLimpiarFiltros).toHaveBeenCalled();
   });
 
-  it('debe restablecer filtros a los valores por defecto cuando no se provee onLimpiarFiltros', () => {
+  it('debe restablecer filtros a los valores por defecto cuando no se provee onLimpiarFiltros', async () => {
     const onFiltrosChange = vi.fn();
 
-    render(
+    await renderFiltros(
       <KanbanFiltros
         filtros={{
           busqueda: 'Picarte',
@@ -238,8 +272,8 @@ describe('KanbanFiltros', () => {
     });
   });
 
-  it('debe mostrar los números de elementos en las opciones segmentadas cuando se provee contadoresPorEstado (F-06)', () => {
-    render(
+  it('debe mostrar los números de elementos en las opciones segmentadas cuando se provee contadoresPorEstado (F-06)', async () => {
+    await renderFiltros(
       <KanbanFiltros
         filtros={{
           busqueda: '',
@@ -269,10 +303,10 @@ describe('KanbanFiltros', () => {
     expect(screen.getByText('1')).toBeInTheDocument();
   });
 
-  it('debe mostrar chip de "Solo hoy" y permitir desmarcarlo desde el chip (F-04)', () => {
+  it('debe mostrar chip de "Solo hoy" y permitir desmarcarlo desde el chip (F-04)', async () => {
     const onFiltrosChange = vi.fn();
 
-    render(
+    await renderFiltros(
       <KanbanFiltros
         filtros={{
           busqueda: '',
@@ -293,6 +327,42 @@ describe('KanbanFiltros', () => {
 
     expect(onFiltrosChange).toHaveBeenCalledWith(
       expect.objectContaining({ soloHoy: false })
+    );
+  });
+
+  it('debe mostrar y emitir el filtro de Evento ATP (H60)', async () => {
+    const onFiltrosChange = vi.fn();
+
+    await renderFiltros(
+      <KanbanFiltros
+        filtros={{
+          busqueda: '',
+          delegacion: 'TODAS',
+          estado: 'TODOS',
+          prioridad: '',
+          tipoAfectacion: '',
+          fuenteOrigen: '',
+          eventoAtpId: undefined,
+        }}
+        onFiltrosChange={onFiltrosChange}
+      />
+    );
+
+    const select = screen.getByLabelText(/Evento ATP/i);
+    expect(select).toBeInTheDocument();
+
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    fireEvent.change(select, {
+      target: { value: '50000000-0000-4000-8000-000000000001' },
+    });
+
+    expect(onFiltrosChange).toHaveBeenCalledWith(
+      expect.objectContaining({
+        eventoAtpId: '50000000-0000-4000-8000-000000000001',
+      })
     );
   });
 });

@@ -376,9 +376,6 @@ describe('Servicio API Misiones - listar y obtenerDetalle (Contrato OpenAPI + JW
             tipoMision: 'VERIFICACION',
             prioridad: 'ALTA',
           },
-          header: {
-            authorization: 'Bearer jwt-token-misiones',
-          },
         },
         headers: expect.objectContaining({
           'x-user-id': DEFAULT_ENCARGADO_ID,
@@ -416,7 +413,6 @@ describe('Servicio API Misiones - listar y obtenerDetalle (Contrato OpenAPI + JW
             page: 1,
             limit: 10,
           },
-          header: {},
         },
         headers: {
           'x-user-id': DEFAULT_ENCARGADO_ID,
