@@ -184,6 +184,30 @@ describe('GestionModulosGrid — RBAC', () => {
     expect(screen.getByText('Inventario Logístico')).toBeInTheDocument();
     expect(screen.getByText('Roles y Seguridad (RBAC)')).toBeInTheDocument();
   });
+
+  it('habilita la tarjeta Dashboard Estratégico para SUPERVISOR con dashboard:estadisticas:leer (H45)', () => {
+    const authVal = createAuthContextValue({
+      id: 'usr-sup',
+      rut: '77.777.777-7',
+      nombre: 'Supervisor Estratégico',
+      email: 'supervisor@valdivia.cl',
+      rolId: 'rol-sup',
+      rolNombre: 'Supervisor Estratégico',
+      rolCodigo: 'SUPERVISOR',
+      delegacionId: null,
+      permisos: ['dashboard:estadisticas:leer'],
+    });
+
+    render(
+      <AuthContext.Provider value={authVal}>
+        <GestionModulosGrid />
+      </AuthContext.Provider>
+    );
+
+    expect(screen.getByText('Dashboard Estratégico')).toBeInTheDocument();
+    const linkDashboard = screen.getByRole('link', { name: /Abrir Dashboard/i });
+    expect(linkDashboard).toHaveAttribute('href', '/gestion/dashboard');
+  });
 });
 
 describe('GestionResumenEstados — Métricas condicionales', () => {

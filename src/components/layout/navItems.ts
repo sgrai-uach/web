@@ -95,8 +95,6 @@ export const NAV_GROUPS: NavGroup[] = [
         label: 'Dashboard y Reportes',
         href: '/gestion/dashboard',
         icon: BarChart3,
-        disabled: true,
-        badge: 'Próx.',
         requiredPermissions: ['dashboard:estadisticas:leer', 'reportes:senapred:exportar'],
       },
     ],

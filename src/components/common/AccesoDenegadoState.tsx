@@ -21,6 +21,7 @@ const DICCIONARIO_PERMISOS_LEGIBLES: Record<string, string> = {
   'personal:gestionar': 'Administración de Cuentas y Personal',
   'prevencion:eventos:leer': 'Visualización y seguimiento de eventos y misiones preventivas en puntos críticos',
   'misiones:leer': 'Supervisión y Consulta de Misiones Tácticas',
+  'dashboard:estadisticas:leer': 'Visualización del Dashboard Estadístico de Gestión',
 };
 
 export interface AccesoDenegadoStateProps {

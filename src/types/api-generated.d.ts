@@ -13394,6 +13394,88 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/dashboard/estadisticas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Obtener estadísticas agregadas del dashboard gerencial (H45)
+         * @description Retorna KPIs consolidados, nivel de consumo de inventario y alertas BAJO_STOCK, incidentes mensuales por estado y tipología, y tiempos promedio de respuesta y resolución por delegación municipal. Requiere permiso 'dashboard:estadisticas:leer'.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Filtrar por UUID de delegación territorial */
+                    delegacionId?: string;
+                    /** @description Inicio inclusivo del rango de fechas en zona America/Santiago (YYYY-MM-DD) */
+                    fechaDesde?: string;
+                    /** @description Fin inclusivo del rango de fechas en zona America/Santiago (YYYY-MM-DD). Máximo 366 días respecto a fechaDesde. */
+                    fechaHasta?: string;
+                    /** @description Filtrar registros vinculados a un Evento ATP específico */
+                    eventoAtpId?: string;
+                    /** @description Búsqueda textual libre sanitizada sobre códigos, títulos o descripciones */
+                    busqueda?: string;
+                    /** @description Período predefinido o personalizado de análisis temporal */
+                    periodo?: "mes_actual" | "trimestre" | "anio" | "personalizado";
+                    /** @description Estado operativo canónico del incidente */
+                    estado?: "REPORTADO" | "VERIFICANDO" | "EN_ATENCION" | "NO_ABORDABLE" | "RESUELTO";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Estadísticas del dashboard obtenidas exitosamente */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DashboardEstadisticasResponse"];
+                    };
+                };
+                /** @description Parámetros de consulta inválidos (rango > 366 días, fechas inválidas o UUID inválido) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No autenticado / token Bearer ausente o inválido */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Acceso denegado. Se requiere el permiso 'dashboard:estadisticas:leer'. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Error interno del servidor al calcular estadísticas del dashboard */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -22942,6 +23024,236 @@ export interface components {
                 /** Format: date-time */
                 ocurridoEn: string;
             };
+        };
+        DashboardEstadisticasQuery: {
+            /**
+             * Format: uuid
+             * @description Filtrar por UUID de delegación territorial
+             * @example 30000000-0000-4000-8000-000000000001
+             */
+            delegacionId?: string;
+            /**
+             * @description Inicio inclusivo del rango de fechas en zona America/Santiago (YYYY-MM-DD)
+             * @example 2026-10-01
+             */
+            fechaDesde?: string;
+            /**
+             * @description Fin inclusivo del rango de fechas en zona America/Santiago (YYYY-MM-DD). Máximo 366 días respecto a fechaDesde.
+             * @example 2026-10-31
+             */
+            fechaHasta?: string;
+            /**
+             * Format: uuid
+             * @description Filtrar registros vinculados a un Evento ATP específico
+             * @example 50000000-0000-4000-8000-000000000001
+             */
+            eventoAtpId?: string;
+            /**
+             * @description Búsqueda textual libre sanitizada sobre códigos, títulos o descripciones
+             * @example Valdivia
+             */
+            busqueda?: string;
+            /**
+             * @description Período predefinido o personalizado de análisis temporal
+             * @example mes_actual
+             * @enum {string}
+             */
+            periodo?: "mes_actual" | "trimestre" | "anio" | "personalizado";
+            /**
+             * @description Estado operativo canónico del incidente
+             * @example EN_ATENCION
+             * @enum {string}
+             */
+            estado?: "REPORTADO" | "VERIFICANDO" | "EN_ATENCION" | "NO_ABORDABLE" | "RESUELTO";
+        };
+        DashboardKpis: {
+            /** @example 42 */
+            totalIncidentes: number;
+            /** @example 11 */
+            incidentesActivos: number;
+            /** @example 28 */
+            incidentesResueltos: number;
+            /** @example 3 */
+            incidentesNoAbordables: number;
+            /** @example 66.7 */
+            tasaResolucionPorcentaje: number;
+            /** @example 56 */
+            misionesTotales: number;
+            /** @example 39 */
+            misionesCompletadas: number;
+            /** @example 24.5 */
+            tiempoPromedioRespuestaMin: number | null;
+            /** @example 186.2 */
+            tiempoPromedioResolucionMin: number | null;
+            /** @example 38.5 */
+            consumoInventarioPorcentaje: number;
+            /** @example 4 */
+            recursosBajoStockTotal: number;
+        };
+        ResumenInventarioDashboard: {
+            /** @example 35 */
+            totalRecursos: number;
+            /** @example 520 */
+            totalUnidadesInventario: number;
+            /** @example 200 */
+            totalUnidadesEnUso: number;
+            /** @example 320 */
+            totalUnidadesDisponible: number;
+            /** @example 38.5 */
+            porcentajeConsumo: number;
+            porEstado: {
+                DISPONIBLE: number;
+                ASIGNADO: number;
+                BAJO_STOCK: number;
+                EN_MANTENCION: number;
+                NO_DISPONIBLE: number;
+            };
+            consumoPorDelegacion: components["schemas"]["ConsumoInventarioDelegacionItem"][];
+            alertasBajoStock: components["schemas"]["AlertaBajoStockItem"][];
+        };
+        ConsumoInventarioDelegacionItem: {
+            /** Format: uuid */
+            delegacionId: string | null;
+            /** @example Delegación Norte */
+            delegacionNombre: string;
+            /** @example 10 */
+            totalRecursos: number;
+            /** @example 150 */
+            unidadesInventario: number;
+            /** @example 75 */
+            unidadesEnUso: number;
+            /** @example 75 */
+            unidadesDisponible: number;
+            /** @example 50 */
+            porcentajeConsumo: number;
+            /** @example 2 */
+            recursosBajoStock: number;
+        };
+        AlertaBajoStockItem: {
+            /** Format: uuid */
+            id: string;
+            /** @example Sacos de Arena */
+            nombre: string;
+            esIndividual: boolean;
+            /** Format: uuid */
+            delegacionId: string | null;
+            /** @example Delegación Norte */
+            delegacionNombre: string | null;
+            /** @example 40 */
+            cantidadInventario: number;
+            /** @example 32 */
+            cantidadEnUso: number;
+            /** @example 8 */
+            cantidadDisponible: number;
+            /** @example 10 */
+            cantidadMinima: number;
+            /** @example 80 */
+            porcentajeUso: number;
+            /**
+             * @description Estado operativo calculado del recurso logístico
+             * @example BAJO_STOCK
+             * @enum {string}
+             */
+            estadoOperativo: "DISPONIBLE" | "ASIGNADO" | "BAJO_STOCK" | "EN_MANTENCION" | "NO_DISPONIBLE";
+        };
+        IncidenteMensualItem: {
+            /** @example 2026-10 */
+            mes: string;
+            /** @example Oct 2026 */
+            etiqueta: string;
+            /** @example 14 */
+            total: number;
+            porEstado: {
+                REPORTADO: number;
+                VERIFICANDO: number;
+                EN_ATENCION: number;
+                RESUELTO: number;
+                NO_ABORDABLE: number;
+            };
+            porTipologia: {
+                /** @example Inundación */
+                tipologia: string;
+                /** @example 6 */
+                cantidad: number;
+            }[];
+        };
+        IncidenteTipologiaItem: {
+            /** Format: uuid */
+            tipoIncidenteId: string | null;
+            /** @example Inundación */
+            tipologia: string;
+            /** @example 18 */
+            total: number;
+            /** @example 42.9 */
+            porcentaje: number;
+        };
+        TiempoDelegacionItem: {
+            /** Format: uuid */
+            delegacionId: string | null;
+            /** @example DEL_NORTE */
+            delegacionCodigo: string | null;
+            /** @example Delegación Norte */
+            delegacionNombre: string;
+            /** @example 15 */
+            totalIncidentes: number;
+            /** @example 14 */
+            incidentesConRespuesta: number;
+            /** @example 10 */
+            incidentesResueltos: number;
+            /** @example 19.4 */
+            tiempoPromedioRespuestaMin: number | null;
+            /** @example 162.5 */
+            tiempoPromedioResolucionMin: number | null;
+        };
+        DashboardEstadisticasData: {
+            filtrosAplicados: components["schemas"]["FiltrosAplicadosDashboard"];
+            kpis: components["schemas"]["DashboardKpis"];
+            inventario: components["schemas"]["ResumenInventarioDashboard"];
+            incidentesMensuales: components["schemas"]["IncidenteMensualItem"][];
+            incidentesPorEstado: {
+                REPORTADO: number;
+                VERIFICANDO: number;
+                EN_ATENCION: number;
+                RESUELTO: number;
+                NO_ABORDABLE: number;
+            };
+            incidentesPorTipologia: components["schemas"]["IncidenteTipologiaItem"][];
+            tiemposPorDelegacion: components["schemas"]["TiempoDelegacionItem"][];
+            /**
+             * Format: date-time
+             * @example 2026-12-07T18:15:00.000Z
+             */
+            actualizadoEn: string;
+        };
+        FiltrosAplicadosDashboard: {
+            /**
+             * @description Período predefinido o personalizado de análisis temporal
+             * @example mes_actual
+             * @enum {string}
+             */
+            periodo: "mes_actual" | "trimestre" | "anio" | "personalizado";
+            /** @example 2026-12-01 */
+            fechaDesde: string;
+            /** @example 2026-12-07 */
+            fechaHasta: string;
+            /** @example America/Santiago */
+            zonaHoraria: string;
+            /** Format: uuid */
+            delegacionId: string | null;
+            /**
+             * @description Estado operativo canónico del incidente
+             * @example EN_ATENCION
+             * @enum {string|null}
+             */
+            estado: "REPORTADO" | "VERIFICANDO" | "EN_ATENCION" | "NO_ABORDABLE" | "RESUELTO" | null;
+            /** Format: uuid */
+            eventoAtpId: string | null;
+            busqueda: string | null;
+        };
+        DashboardEstadisticasResponse: {
+            /** @example Estadísticas del dashboard obtenidas exitosamente. */
+            message: string;
+            data: components["schemas"]["DashboardEstadisticasData"];
         };
         MensajeGenericoResponse: {
             /**
