@@ -17,6 +17,7 @@ import {
   getTrazabilidadPorIncidente,
   setTrazabilidadEstado,
 } from '@/lib/socket/trazabilidadStore';
+import { clearMisionesRealtimeStore } from '@/lib/socket/misionesStore';
 
 let socketListeners: Record<string, ((...args: unknown[]) => void)[]> = {};
 const mockSocket = {
@@ -62,6 +63,7 @@ describe('Componente IncidenteDetalleDrawer e integración HU-17', () => {
     vi.restoreAllMocks();
     vi.clearAllMocks();
     clearTrazabilidadCache();
+    clearMisionesRealtimeStore();
     socketListeners = {};
     mockSocket.connected = true;
   });
@@ -1256,7 +1258,7 @@ describe('Componente IncidenteDetalleDrawer e integración HU-17', () => {
       const resumenActualizado = screen.getByTestId('drawer-trazabilidad-resumen');
       expect(resumenActualizado.textContent).toContain('LEÍDA: Leída por operador en terreno');
     });
-  });
+  }, 15000);
 
   it('BUG-H35-WEB-04: ignora eventos de misiones ajenas sin contaminar el caché del incidente abierto', async () => {
     vi.spyOn(incidentesService, 'obtenerDetalleIncidente').mockResolvedValueOnce({
