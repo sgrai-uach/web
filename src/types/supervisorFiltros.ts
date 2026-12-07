@@ -12,7 +12,7 @@ export interface FiltrosSupervisorState {
   busqueda: string;
 }
 
-export type VistaSupervisor = 'dashboard' | 'incidentes' | 'misiones' | 'mapa';
+export type VistaSupervisor = 'dashboard' | 'incidentes' | 'misiones' | 'mapa' | 'reportes';
 
 export interface OpcionEstadoSupervisor {
   valor: string;
@@ -132,7 +132,9 @@ export function esRutaModuloSupervision(ruta: string): boolean {
     ruta === '/gestion/supervisor' ||
     ruta.startsWith('/gestion/supervisor/') ||
     ruta === '/gestion/dashboard' ||
-    ruta.startsWith('/gestion/dashboard/')
+    ruta.startsWith('/gestion/dashboard/') ||
+    ruta === '/gestion/reportes' ||
+    ruta.startsWith('/gestion/reportes/')
   );
 }
 
