@@ -5,6 +5,7 @@ import { Filter, RotateCcw, X } from 'lucide-react';
 import Button from '@/components/ui/Button';
 import Chip from '@/components/ui/Chip';
 import Input from '@/components/ui/Input';
+import { FilterSearchInput } from '@/components/common/filters/FilterSearchInput';
 import Select from '@/components/ui/Select';
 import type { FiltrosEventosAtp } from '@/hooks/useEventosAtpListado';
 import {
@@ -40,7 +41,7 @@ export default function EventosAtpFiltros({
   onLimpiar,
 }: EventosAtpFiltrosProps) {
   const tieneFiltros =
-    filtros.estado !== 'ACTIVO' ||
+    filtros.estado !== 'TODOS' ||
     filtros.tipoAmenaza !== '' ||
     filtros.fechaDesde !== '' ||
     filtros.fechaHasta !== '' ||
@@ -98,13 +99,14 @@ export default function EventosAtpFiltros({
           onChange={(event) => onCambiarFechaHasta(event.target.value)}
         />
 
-        <Input
+        <FilterSearchInput
           id="busqueda-eventos-atp"
           label="Buscar"
-          type="search"
           value={filtros.busqueda}
-          onChange={(event) => onCambiarBusqueda(event.target.value)}
+          onChange={onCambiarBusqueda}
           placeholder="Código o nombre del evento..."
+          debounceMs={300}
+          ariaLabel="Buscar"
         />
       </div>
 
@@ -129,14 +131,17 @@ export default function EventosAtpFiltros({
         <div className={styles.activeFilters} aria-label="Filtros aplicados">
           <span className={styles.activeFiltersLabel}>Aplicados:</span>
 
-          {filtros.estado !== 'ACTIVO' ? (
+          {filtros.estado !== 'TODOS' ? (
             <Chip
               variant="neutral"
               size="sm"
-              onClick={() => onCambiarEstado('ACTIVO')}
+              onClick={() => onCambiarEstado('TODOS')}
               icon={<X size={11} />}
             >
-              Estado: {filtros.estado === 'TODOS' ? 'Todos' : filtros.estado}
+              Estado:{' '}
+              {ESTADOS_FILTRO_EVENTO_ATP.find(
+                (item) => item.value === filtros.estado
+              )?.label ?? filtros.estado}
             </Chip>
           ) : null}
 

@@ -112,7 +112,7 @@ const evento = {
   totalVinculados: 4,
 };
 
-describe('Página de Eventos ATP (H60)', () => {
+describe('Página de Eventos ATP (H62)', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
   });
@@ -244,7 +244,7 @@ describe('Página de Eventos ATP (H60)', () => {
     );
 
     expect(listar).toHaveBeenCalledWith(
-      expect.objectContaining({ page: 1, limit: 10, estado: 'ACTIVO' })
+      expect.objectContaining({ page: 1, limit: 10, estado: 'TODOS' })
     );
     expect(screen.getByText('4')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Ver detalle/i })).toHaveAttribute(
@@ -269,6 +269,43 @@ describe('Página de Eventos ATP (H60)', () => {
     expect(
       await screen.findByText(/Acceso Restringido/i)
     ).toBeInTheDocument();
+  });
+
+  it('muestra solo el error con Reintentar y no un EmptyState falso ante 500', async () => {
+    const listar = vi
+      .spyOn(eventosAtpService, 'listarEventosAtp')
+      .mockResolvedValue({
+        exito: false,
+        eventos: [],
+        mensaje: 'Error interno del servidor.',
+        codigoError: 500,
+      });
+
+    renderPagina();
+
+    expect(await screen.findByText('Error interno del servidor.')).toBeInTheDocument();
+    expect(
+      screen.queryByText(/Aún no hay Eventos ATP registrados/i)
+    ).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Reintentar/i }));
+
+    await waitFor(() => expect(listar).toHaveBeenCalledTimes(2));
+  });
+
+  it('usa la ruta existente del panel de gestión en el acceso denegado', () => {
+    renderPagina(
+      crearSesion({
+        usuarioActivo: usuarioInformante,
+        permisos: new Set<string>(),
+        hasPermission: vi.fn(() => false),
+      })
+    );
+
+    const enlace = screen.getByRole('link', {
+      name: /Volver al Panel de Administración/i,
+    });
+    expect(enlace).toHaveAttribute('href', '/gestion');
   });
 
   it('abre el drawer de resumen al hacer clic en una fila y muestra los contadores', async () => {
@@ -307,7 +344,7 @@ describe('Página de Eventos ATP (H60)', () => {
 
     await screen.findByText('ATP-2026-0001');
     fireEvent.click(
-      screen.getByRole('button', {
+      screen.getByRole('row', {
         name: /Ver resumen del Evento ATP ATP-2026-0001/i,
       })
     );

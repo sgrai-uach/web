@@ -32,7 +32,7 @@ describe('EventosAtpFiltros (H62)', () => {
     expect(screen.getByLabelText('Buscar')).toBeInTheDocument();
   });
 
-  it('notifica los cambios de filtros', () => {
+  it('notifica los cambios de filtros', async () => {
     const props = renderFiltros();
 
     fireEvent.change(screen.getByLabelText('Estado'), {
@@ -55,7 +55,35 @@ describe('EventosAtpFiltros (H62)', () => {
     expect(props.onCambiarTipoAmenaza).toHaveBeenCalledWith('INUNDACION');
     expect(props.onCambiarFechaDesde).toHaveBeenCalledWith('2026-05-01');
     expect(props.onCambiarFechaHasta).toHaveBeenCalledWith('2026-05-31');
+    await new Promise((resolve) => setTimeout(resolve, 350));
     expect(props.onCambiarBusqueda).toHaveBeenCalledWith('frontal');
+  });
+
+  it('permite remover cada chip de filtro individualmente', () => {
+    const props = renderFiltros({
+      filtros: {
+        estado: 'FINALIZADO',
+        tipoAmenaza: 'METEOROLOGICA',
+        fechaDesde: '2026-05-01',
+        fechaHasta: '2026-05-31',
+        busqueda: 'frontal',
+      },
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /Estado: Finalizado/i }));
+    expect(props.onCambiarEstado).toHaveBeenCalledWith('TODOS');
+
+    fireEvent.click(screen.getByRole('button', { name: /Amenaza:/i }));
+    expect(props.onCambiarTipoAmenaza).toHaveBeenCalledWith('');
+
+    fireEvent.click(screen.getByRole('button', { name: /Desde: 2026-05-01/i }));
+    expect(props.onCambiarFechaDesde).toHaveBeenCalledWith('');
+
+    fireEvent.click(screen.getByRole('button', { name: /Hasta: 2026-05-31/i }));
+    expect(props.onCambiarFechaHasta).toHaveBeenCalledWith('');
+
+    fireEvent.click(screen.getByRole('button', { name: /Búsqueda: frontal/i }));
+    expect(props.onCambiarBusqueda).toHaveBeenCalledWith('');
   });
 
   it('muestra chips removibles y limpia cuando hay filtros activos', () => {

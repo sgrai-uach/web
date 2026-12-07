@@ -18,6 +18,7 @@ import { usePuedeLeerEventoAtp } from '@/hooks/usePuedeLeerEventoAtp';
 import { usePuedeCrearEventoAtp } from '@/hooks/usePuedeCrearEventoAtp';
 import { useEventosAtpListado } from '@/hooks/useEventosAtpListado';
 import type { EventoAtpResumen } from '@/types/eventoAtp';
+import { RUTA_INICIO_GESTION } from '@/lib/constants/routes';
 
 export default function EventosAtpPage() {
   const pathname = usePathname() || '';
@@ -25,9 +26,6 @@ export default function EventosAtpPage() {
   const puedeLeer = usePuedeLeerEventoAtp();
   const puedeCrear = usePuedeCrearEventoAtp();
 
-  const panelPath = pathname.startsWith('/gestion')
-    ? '/gestion/admin'
-    : '/admin';
   const basePath = pathname.startsWith('/gestion')
     ? '/gestion/admin/eventos-atp'
     : '/admin/eventos-atp';
@@ -49,10 +47,11 @@ export default function EventosAtpPage() {
     limpiarFiltros,
     cambiarPagina,
     cambiarLimite,
+    refrescar,
   } = useEventosAtpListado({ enabled: puedeVer });
 
   const tieneFiltros =
-    filtros.estado !== 'ACTIVO' ||
+    filtros.estado !== 'TODOS' ||
     filtros.tipoAmenaza !== '' ||
     filtros.fechaDesde !== '' ||
     filtros.fechaHasta !== '' ||
@@ -76,7 +75,7 @@ export default function EventosAtpPage() {
           rolUsuario={rolUsuario}
           modulo="el Catálogo de Eventos ATP"
           mensajePersonalizado="Se requiere el permiso 'eventos_atp:leer' o el rol Administrador para consultar el catálogo y el resumen de Eventos ATP."
-          botonVolverHref={panelPath}
+          botonVolverHref={RUTA_INICIO_GESTION}
           botonVolverTexto="Volver al Panel de Administración"
         />
       </div>
@@ -124,13 +123,20 @@ export default function EventosAtpPage() {
         onLimpiar={limpiarFiltros}
       />
 
-      {error ? <InlineNotice variant="error">{error}</InlineNotice> : null}
+      {error ? (
+        <InlineNotice variant="error">
+          <div className={styles.errorAction}>
+            <span>{error}</span>
+            <Button variant="secondary" size="sm" onClick={refrescar}>
+              Reintentar
+            </Button>
+          </div>
+        </InlineNotice>
+      ) : null}
 
       {cargando ? (
-        <p style={{ color: 'var(--color-text-muted, #5F676E)' }}>
-          Cargando Eventos ATP...
-        </p>
-      ) : eventos.length === 0 ? (
+        <p className={styles.loadingText}>Cargando Eventos ATP...</p>
+      ) : error ? null : eventos.length === 0 && meta.total === 0 ? (
         <EventosAtpEmptyState
           tieneFiltros={tieneFiltros}
           puedeCrear={puedeCrear}

@@ -58,16 +58,19 @@ describe('useEventosAtpListado (H62)', () => {
 
     const { result } = renderHook(() => useEventosAtpListado());
     await waitFor(() =>
-      expect(eventosAtpService.listarEventosAtp).toHaveBeenCalledWith({
-        page: 2,
-        limit: 20,
-        estado: 'TODOS',
-        tipoAmenaza: undefined,
-        fechaDesde: '2026-05-01',
-        fechaHasta: '2026-05-31',
-        busqueda: 'frontal',
-      })
+      expect(eventosAtpService.listarEventosAtp).toHaveBeenCalledWith(
+        expect.objectContaining({
+          page: 2,
+          limit: 20,
+          estado: 'TODOS',
+          busqueda: 'frontal',
+          fechaDesde: expect.any(String),
+          fechaHasta: expect.any(String),
+        })
+      )
     );
+
+    await waitFor(() => expect(result.current.pagina).toBe(1));
 
     expect(result.current.eventos).toHaveLength(1);
     expect(result.current.meta.total).toBe(1);
@@ -106,7 +109,7 @@ describe('useEventosAtpListado (H62)', () => {
 
     await waitFor(() => {
       const params = new URLSearchParams(window.location.search);
-      expect(params.get('estado')).toBe('TODOS');
+      expect(params.get('estado')).toBeNull();
       expect(params.get('tipoAmenaza')).toBeNull();
       expect(params.get('fechaDesde')).toBeNull();
     });

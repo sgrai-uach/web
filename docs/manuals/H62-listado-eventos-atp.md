@@ -25,10 +25,11 @@ El listado es de solo lectura. La vinculación y desvinculación de entidades se
 
 ### Permiso requerido
 
-H62 incorpora el permiso **`eventos_atp:leer`**. La migración `076_evento_atp_lectura.ts` lo crea y lo asigna a:
+H62 incorpora el permiso **`eventos_atp:leer`**. La migración `089_evento_atp_lectura.ts` lo crea y lo asigna a:
 
 - Rol **Administrador**.
 - Rol **Encargado del Centro de Mando** (`ENCARGADO`).
+- Rol **Supervisor** (`SUPERVISOR`).
 
 Esta asignación es parte de los criterios de aceptación de H62 y no una configuración opcional.
 
@@ -62,15 +63,13 @@ Al ingresar a `/gestion/admin/eventos-atp` se muestra una tabla con:
 
 | Columna | Contenido |
 |---|---|
-| Código | Código oficial `ATP-AAAA-####` |
-| Nombre del evento | Nombre descriptivo del fenómeno |
-| Tipo de amenaza | Clasificación homologada |
-| Nivel de alerta | Badge temático: Verde, Amarilla o Roja |
-| Inicio | Fecha y hora de inicio |
-| Término | Fecha y hora estimada de término |
-| Estado | `ACTIVO`, `FINALIZADO` o `CANCELADO` |
-| Delegaciones afectadas | Delegaciones o “Comunal centralizado” |
+| Evento | Código oficial `ATP-AAAA-####` y nombre del fenómeno |
+| Clasificación | Tipo de amenaza y badge de nivel de alerta |
+| Vigencia | Fecha y hora de inicio y término |
+| Estado | Activo, Finalizado o Cancelado |
+| Delegaciones | Delegaciones afectadas o “Comunal centralizado” |
 | Entidades | Total de entidades vinculadas |
+| Acciones | Enlace “Ver detalle” hacia la ficha H60 |
 
 La tabla se ordena por fecha de inicio descendente.
 
@@ -86,7 +85,7 @@ Permite seleccionar:
 - Finalizado.
 - Todos.
 
-Por defecto se muestran los eventos activos.
+Por defecto se muestran todos los eventos. La opción Activo permite restringir a las alertas vigentes.
 
 ### Tipo de amenaza
 
@@ -139,7 +138,7 @@ El drawer se cierra con el botón **Cerrar**, con la tecla `Escape` o haciendo c
 
 ### Ver detalle completo
 
-El botón **Ver detalle completo** del drawer navega a la página de detalle H60, donde se pueden vincular o desvincular entidades según los permisos del usuario. Este enlace también está disponible en la columna **Acciones** de la tabla.
+El botón **Ver detalle** de la tabla y el enlace **Ver detalle completo** del drawer navegan a la página de detalle H60, donde se pueden vincular o desvincular entidades según los permisos del usuario. Este enlace también está disponible en la columna **Acciones** de la tabla.
 
 ---
 

@@ -326,6 +326,22 @@ describe('eventosAtpService (H60) - listado, detalle y vinculación', () => {
     });
   });
 
+  it.each([401, 403, 404, 500])(
+    'traduce el error %s al obtener el resumen de un Evento ATP',
+    async (status) => {
+      vi.spyOn(apiClient, 'GET').mockResolvedValueOnce({
+        error: { message: `Error ${status}` },
+        response: { status } as Response,
+      } as never);
+
+      const resultado = await obtenerResumenEventoAtp(eventoAtpId);
+
+      expect(resultado.exito).toBe(false);
+      expect(resultado.codigoError).toBe(status);
+      expect(resultado.mensaje.length).toBeGreaterThan(0);
+    }
+  );
+
   it('vincula entidades a un Evento ATP', async () => {
     vi.spyOn(apiClient, 'POST').mockResolvedValueOnce({
       data: {

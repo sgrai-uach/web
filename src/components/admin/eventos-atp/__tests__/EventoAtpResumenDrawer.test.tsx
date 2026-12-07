@@ -1,7 +1,7 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import '@testing-library/jest-dom/vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import EventoAtpResumenDrawer from '../EventoAtpResumenDrawer';
 import * as eventosAtpService from '@/services/eventosAtpService';
 import type { EventoAtpResumen } from '@/types/eventoAtp';
@@ -101,6 +101,7 @@ describe('EventoAtpResumenDrawer (H62)', () => {
       'href',
       `/gestion/admin/eventos-atp/${evento.id}`
     );
+    await screen.findByTestId('contador-total');
   });
 
   it('muestra el error y permite reintentar la carga del resumen', async () => {
@@ -156,7 +157,113 @@ describe('EventoAtpResumenDrawer (H62)', () => {
       />
     );
 
+    await screen.findByTestId('contador-total');
     fireEvent.keyDown(window, { key: 'Escape' });
+
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it('no muestra contadores del evento anterior al abrir un evento distinto', async () => {
+    const eventoB: EventoAtpResumen = {
+      ...evento,
+      id: '50000000-0000-4000-8000-000000000002',
+      codigo: 'ATP-2026-0002',
+      nombre: 'Evento B',
+      totalVinculados: 2,
+    };
+
+    let resolverB: ((valor: Awaited<ReturnType<typeof eventosAtpService.obtenerResumenEventoAtp>>) => void) | undefined;
+
+    vi.mocked(eventosAtpService.obtenerResumenEventoAtp).mockImplementation((id) => {
+      if (id === eventoB.id) {
+        return new Promise((resolve) => {
+          resolverB = resolve;
+        });
+      }
+
+      return Promise.resolve({
+        exito: true,
+        mensaje: 'ok',
+        datos: {
+          ...evento,
+          contadores: {
+            incidentes: 8,
+            eventosPrevencion: 3,
+            recuperaciones: 2,
+            eventosAsistenciaSocial: 1,
+            total: 14,
+          },
+        },
+      });
+    });
+
+    const { rerender } = render(
+      <EventoAtpResumenDrawer
+        evento={evento}
+        isOpen
+        onClose={vi.fn()}
+        basePath="/admin/eventos-atp"
+      />
+    );
+
+    await waitFor(() =>
+      expect(screen.getByTestId('contador-total')).toHaveTextContent('14')
+    );
+
+    rerender(
+      <EventoAtpResumenDrawer
+        evento={eventoB}
+        isOpen
+        onClose={vi.fn()}
+        basePath="/admin/eventos-atp"
+      />
+    );
+
+    expect(screen.getByText('ATP-2026-0002')).toBeInTheDocument();
+    expect(screen.queryByTestId('contador-total')).not.toBeInTheDocument();
+
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    await act(async () => {
+      resolverB?.({
+        exito: true,
+        mensaje: 'ok',
+        datos: {
+          ...eventoB,
+          contadores: {
+            incidentes: 1,
+            eventosPrevencion: 1,
+            recuperaciones: 0,
+            eventosAsistenciaSocial: 0,
+            total: 2,
+          },
+        },
+      });
+    });
+
+    await waitFor(() =>
+      expect(screen.getByTestId('contador-total')).toHaveTextContent('2')
+    );
+  });
+
+  it('cierra el drawer al hacer clic en el backdrop', async () => {
+    const onClose = vi.fn();
+
+    render(
+      <EventoAtpResumenDrawer
+        evento={evento}
+        isOpen
+        onClose={onClose}
+        basePath="/admin/eventos-atp"
+      />
+    );
+
+    await screen.findByTestId('contador-total');
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('evento-atp-resumen-drawer'));
+    });
 
     expect(onClose).toHaveBeenCalled();
   });

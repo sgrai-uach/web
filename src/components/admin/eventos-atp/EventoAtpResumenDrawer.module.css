@@ -216,6 +216,14 @@
   flex-shrink: 0;
 }
 
+.errorAction {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
 .loading {
   color: var(--color-text-muted, #5f676e);
   font-size: var(--font-size-base, 14px);

@@ -31,7 +31,7 @@ Página /gestion/admin/eventos-atp
 ### `GET /api/eventos-atp`
 
 - Paginación H34: `page`, `limit`, `meta`, `total`, `totalPages`.
-- Filtros: `estado`, `tipoAmenaza`, `fechaDesde`, `fechaHasta`, `delegacionId`, `busqueda`.
+- Filtros: `estado`, `tipoAmenaza`, `fechaDesde`, `fechaHasta`, `busqueda`. El parámetro `delegacionId` existe en la API, pero no se expone en la interfaz H62.
 - Semántica de fechas: superposición de vigencia.
 - Respuesta vacía: `200` con `data: []`, `total: 0`, `meta.total: 0`.
 - Cada elemento incluye `totalVinculados`, calculado con agregación por tabla.
@@ -75,8 +75,8 @@ Los contadores reflejan únicamente registros vigentes y no eliminados lógicame
 - Lectura: `eventos_atp:leer` o Administrador.
 - Creación: `eventos_atp:crear`.
 - Vinculación: `eventos_atp:vincular`.
-- Migración: `076_evento_atp_lectura.ts`.
-- Roles con lectura inicial: Administrador y Encargado del Centro de Mando.
+- Migración: `089_evento_atp_lectura.ts`.
+- Roles con lectura inicial: Administrador, Encargado del Centro de Mando y Supervisor.
 - Política frontend: fail-closed mediante `usePuedeLeerEventoAtp`.
 
 ## 6. Persistencia de filtros

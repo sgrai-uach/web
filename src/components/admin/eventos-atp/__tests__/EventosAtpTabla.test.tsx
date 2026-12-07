@@ -68,14 +68,15 @@ describe('EventosAtpTabla (H62)', () => {
       />
     );
 
-    const fila = screen.getByRole('button', {
+    const fila = screen.getByRole('row', {
       name: /Ver resumen del Evento ATP ATP-2026-0001/i,
     });
 
     fireEvent.click(fila);
     fireEvent.keyDown(fila, { key: 'Enter' });
+    fireEvent.keyDown(fila, { key: ' ' });
 
-    expect(onSeleccionar).toHaveBeenCalledTimes(2);
+    expect(onSeleccionar).toHaveBeenCalledTimes(3);
   });
 
   it('conserva el enlace al detalle completo sin abrir el drawer', () => {

@@ -14,6 +14,7 @@ import { suscribirSalasSocket } from '@/lib/socket/roomManager';
 import { useEstadoSesionEventoAtp } from '@/hooks/usePermisoEventoAtp';
 import { usePuedeVincularEventoAtp } from '@/hooks/usePuedeVincularEventoAtp';
 import { usePuedeLeerEventoAtp } from '@/hooks/usePuedeLeerEventoAtp';
+import detailStyles from '@/components/admin/eventos-atp/EventoAtpDetalle.module.css';
 import {
   desvincularEntidadesEventoAtp,
   obtenerEventoAtp,
@@ -87,6 +88,7 @@ export default function DetalleEventoAtpPage() {
   const [procesando, setProcesando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [mensaje, setMensaje] = useState<string | null>(null);
+  const [esForbidden, setEsForbidden] = useState(false);
 
   const cargar = useCallback(
     async (silencioso = false) => {
@@ -96,32 +98,33 @@ export default function DetalleEventoAtpPage() {
         setCargando(true);
       }
       setError(null);
+      setEsForbidden(false);
 
-      const [resDetalle, resInc, resPrev, resRec, resAsis] =
-        await Promise.allSettled([
-          obtenerEventoAtp(eventoAtpId),
-          listarIncidentes({ page: 1, limit: 100 }, userId),
-          listarEventosPrevencion({ page: 1, limit: 100 }),
-          listarOperativosRecuperacion({ page: 1, limit: 100 }),
-          obtenerEventosAsistenciaSocial({ pagina: 1, limite: 100 }, userId),
-        ]);
+      const resDetalle = await obtenerEventoAtp(eventoAtpId);
 
-      if (
-        resDetalle.status !== 'fulfilled' ||
-        !resDetalle.value.exito ||
-        !resDetalle.value.datos
-      ) {
-        setError(
-          resDetalle.status === 'fulfilled'
-            ? resDetalle.value.mensaje
-            : 'No fue posible obtener el detalle del Evento ATP.'
-        );
+      if (!resDetalle.exito || !resDetalle.datos) {
+        setEsForbidden(resDetalle.codigoError === 403);
+        setError(resDetalle.mensaje);
         setDetalle(null);
         setCargando(false);
         return;
       }
 
-      setDetalle(resDetalle.value.datos);
+      setDetalle(resDetalle.datos);
+
+      if (!puedeVincular) {
+        setCandidatos({});
+        setSeleccion({});
+        setCargando(false);
+        return;
+      }
+
+      const [resInc, resPrev, resRec, resAsis] = await Promise.allSettled([
+        listarIncidentes({ page: 1, limit: 100 }, userId),
+        listarEventosPrevencion({ page: 1, limit: 100 }),
+        listarOperativosRecuperacion({ page: 1, limit: 100 }),
+        obtenerEventosAsistenciaSocial({ pagina: 1, limite: 100 }, userId),
+      ]);
 
       setCandidatos({
         INCIDENTE:
@@ -164,7 +167,7 @@ export default function DetalleEventoAtpPage() {
 
       setCargando(false);
     },
-    [eventoAtpId, userId, puedeVer]
+    [eventoAtpId, userId, puedeVer, puedeVincular]
   );
 
   useEffect(() => {
@@ -259,7 +262,7 @@ export default function DetalleEventoAtpPage() {
   };
 
   const handleDesvincular = async () => {
-    if (!eventoAtpId || totalSeleccionados === 0) return;
+    if (!puedeVincular || !eventoAtpId || totalSeleccionados === 0) return;
     setProcesando(true);
     setError(null);
     setMensaje(null);
@@ -284,9 +287,9 @@ export default function DetalleEventoAtpPage() {
     return null;
   }
 
-  if (!puedeVer) {
+  if (!puedeVer || esForbidden) {
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6, 24px)' }}>
+      <div className={detailStyles.page}>
         <Breadcrumbs
           items={[
             { label: 'Inicio', href: '/' },
@@ -311,7 +314,7 @@ export default function DetalleEventoAtpPage() {
   const esAtpActivo = detalle?.estado === 'ACTIVO';
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6, 24px)' }}>
+    <div className={detailStyles.page}>
       <Breadcrumbs
         items={[
           { label: 'Inicio', href: '/' },
@@ -339,87 +342,95 @@ export default function DetalleEventoAtpPage() {
       )}
 
       {cargando ? (
-        <p>Cargando detalle del Evento ATP...</p>
+        <p className={detailStyles.loadingText}>Cargando detalle del Evento ATP...</p>
       ) : detalle ? (
         <>
-          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-            <Button
-              variant="primary"
-              onClick={handleVincular}
-              disabled={
-                !puedeVincular ||
-                totalSeleccionados === 0 ||
-                procesando ||
-                !esAtpActivo
-              }
-            >
-              Vincular seleccionados ({totalSeleccionados})
-            </Button>
-            <Button
-              variant="secondary"
-              onClick={handleDesvincular}
-              disabled={!puedeVincular || totalSeleccionados === 0 || procesando}
-            >
-              Desvincular seleccionados
-            </Button>
-          </div>
+          {puedeVincular ? (
+            <div className={detailStyles.actions}>
+              <Button
+                variant="primary"
+                onClick={handleVincular}
+                disabled={
+                  totalSeleccionados === 0 || procesando || !esAtpActivo
+                }
+              >
+                Vincular seleccionados ({totalSeleccionados})
+              </Button>
+              <Button
+                variant="secondary"
+                onClick={handleDesvincular}
+                disabled={totalSeleccionados === 0 || procesando}
+              >
+                Desvincular seleccionados
+              </Button>
+            </div>
+          ) : null}
 
           {GRUPOS.map((grupo) => {
             const vinculadas = detalle.vinculos[grupo.campoVinculos] ?? [];
             const vinculadasIds = new Set(vinculadas.map((item) => item.id));
-            const disponibles = (candidatos[grupo.tipo] ?? []).filter(
-              (item) => !vinculadasIds.has(item.id)
-            );
+            const disponibles = puedeVincular
+              ? (candidatos[grupo.tipo] ?? []).filter(
+                  (item) => !vinculadasIds.has(item.id)
+                )
+              : [];
 
             return (
-              <section
-                key={grupo.tipo}
-                style={{
-                  border: '1px solid var(--border-color-neutral, #DFE3E8)',
-                  padding: '16px',
-                  backgroundColor: '#FFFFFF',
-                }}
-              >
+              <section key={grupo.tipo} className={detailStyles.section}>
                 <Heading as="h2" variant="h4" color="teal" noMargin>
                   {grupo.titulo} ({vinculadas.length} vinculadas)
                 </Heading>
 
-                {vinculadas.length === 0 && disponibles.length === 0 ? (
-                  <p style={{ margin: 0, fontSize: '13px', color: '#5F676E' }}>
-                    Sin entidades disponibles.
+                {puedeVincular ? (
+                  vinculadas.length === 0 && disponibles.length === 0 ? (
+                    <p className={detailStyles.emptyText}>
+                      Sin entidades disponibles.
+                    </p>
+                  ) : (
+                    <div className={detailStyles.groupGrid}>
+                      {vinculadas.map((item) => (
+                        <label key={`v-${item.id}`} className={detailStyles.item}>
+                          <input
+                            type="checkbox"
+                            checked={(seleccion[grupo.clave] ?? new Set()).has(item.id)}
+                            onChange={() => toggleSeleccion(grupo.clave, item.id)}
+                            disabled={procesando}
+                          />
+                          <span>
+                            <strong>{item.codigo}</strong> · {item.nombre ?? 'Sin nombre'}
+                            <em className={detailStyles.linkVinculada}>(vinculada)</em>
+                          </span>
+                        </label>
+                      ))}
+
+                      {disponibles.map((item) => (
+                        <label key={`d-${item.id}`} className={detailStyles.item}>
+                          <input
+                            type="checkbox"
+                            checked={(seleccion[grupo.clave] ?? new Set()).has(item.id)}
+                            onChange={() => toggleSeleccion(grupo.clave, item.id)}
+                            disabled={procesando || !esAtpActivo}
+                          />
+                          <span>
+                            <strong>{item.codigo}</strong> · {item.nombre ?? 'Sin nombre'}
+                            {item.eventoAtpId && item.eventoAtpId !== eventoAtpId && (
+                              <em className={detailStyles.linkOtroEvento}>(otro evento ATP)</em>
+                            )}
+                          </span>
+                        </label>
+                      ))}
+                    </div>
+                  )
+                ) : vinculadas.length === 0 ? (
+                  <p className={detailStyles.emptyText}>
+                    Sin entidades vinculadas.
                   </p>
                 ) : (
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '8px' }}>
+                  <div className={detailStyles.groupGrid}>
                     {vinculadas.map((item) => (
-                      <label key={`v-${item.id}`} style={{ display: 'flex', gap: '8px', alignItems: 'center', fontSize: '13px' }}>
-                        <input
-                          type="checkbox"
-                          checked={(seleccion[grupo.clave] ?? new Set()).has(item.id)}
-                          onChange={() => toggleSeleccion(grupo.clave, item.id)}
-                          disabled={!puedeVincular || procesando}
-                        />
-                        <span>
-                          <strong>{item.codigo}</strong> · {item.nombre ?? 'Sin nombre'}
-                          <em style={{ marginLeft: '6px', color: '#1B6F7D' }}>(vinculada)</em>
-                        </span>
-                      </label>
-                    ))}
-
-                    {disponibles.map((item) => (
-                      <label key={`d-${item.id}`} style={{ display: 'flex', gap: '8px', alignItems: 'center', fontSize: '13px' }}>
-                        <input
-                          type="checkbox"
-                          checked={(seleccion[grupo.clave] ?? new Set()).has(item.id)}
-                          onChange={() => toggleSeleccion(grupo.clave, item.id)}
-                          disabled={!puedeVincular || procesando || !esAtpActivo}
-                        />
-                        <span>
-                          <strong>{item.codigo}</strong> · {item.nombre ?? 'Sin nombre'}
-                          {item.eventoAtpId && item.eventoAtpId !== eventoAtpId && (
-                            <em style={{ marginLeft: '6px', color: '#B45309' }}>(otro evento ATP)</em>
-                          )}
-                        </span>
-                      </label>
+                      <div key={`v-${item.id}`} className={detailStyles.itemReadonly}>
+                        <strong>{item.codigo}</strong> · {item.nombre ?? 'Sin nombre'}
+                      </div>
                     ))}
                   </div>
                 )}

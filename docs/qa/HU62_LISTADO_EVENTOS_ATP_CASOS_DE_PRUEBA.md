@@ -23,6 +23,16 @@
 
 ---
 
+## Correcciones aplicadas para Re-Test (07/12/2026)
+
+- `BUG-H62-WEB-01`: rama sincronizada con `develop`; contratos OpenAPI vigentes.
+- `BUG-H62-WEB-02`: retorno de acceso denegado corregido a `RUTA_INICIO_GESTION`.
+- `BUG-H62-WEB-03`: error con botón Reintentar, sin `EmptyState` falso y con corrección de página fuera de rango.
+- `BUG-H62-WEB-04`: filtros coherentes con estado inicial `TODOS`, fechas convertidas a límites locales ISO y búsqueda con debounce de 300 ms.
+- `BUG-H62-WEB-05`: drawer aislado por `evento.id`, sin contadores obsoletos y pruebas sin advertencias `act(...)`.
+- `BUG-H62-WEB-06`: menús alineados con `eventos_atp:leer`, detalle de solo lectura sin consultas de candidatos, fila sin `role="button"` y uso de `Heading`/CSS Modules.
+- `BUG-H62-WEB-07`: manual actualizado a 7 columnas y Sentence Case; pruebas de error, paginación, chips, cambio A→B, backdrop/Espacio y errores del resumen agregadas.
+
 ## 1. Resumen Ejecutivo de Calidad
 
 | Métrica | Resultado | Observaciones |
