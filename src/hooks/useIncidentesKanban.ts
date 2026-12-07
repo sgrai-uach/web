@@ -624,6 +624,12 @@ export function useIncidentesKanban(options?: UseIncidentesKanbanOptions | strin
               esCierreCuadrilla && datos.nuevoEstado === 'RESUELTO'
                 ? (incActual.estado === 'EN_ATENCION' ? 'EN_ATENCION' : incActual.estado)
                 : datos.nuevoEstado;
+            const esInicioNuevaMision =
+              !esCierreCuadrilla &&
+              !esCierreNoAbordable &&
+              (Boolean(payload.esSintetico) ||
+                (estadoDestinoResuelto === 'EN_ATENCION' && est !== 'EN_ATENCION') ||
+                (estadoDestinoResuelto === 'VERIFICANDO' && est === 'REPORTADO'));
             const dictamenResuelto =
               datos.dictamen ??
               datos.reporteTerreno?.dictamen ??
@@ -684,7 +690,9 @@ export function useIncidentesKanban(options?: UseIncidentesKanbanOptions | strin
               verificado: nuevoVerificado,
               faenasCuadrillaCompletadas: esCierreCuadrilla
                 ? true
-                : incActual.faenasCuadrillaCompletadas,
+                : esInicioNuevaMision
+                  ? false
+                  : incActual.faenasCuadrillaCompletadas,
               estadoTerrenoFinal: esCierreCuadrilla
                 ? datos.reporteTerreno?.estadoTerreno ?? incActual.estadoTerrenoFinal
                 : incActual.estadoTerrenoFinal,
@@ -700,13 +708,14 @@ export function useIncidentesKanban(options?: UseIncidentesKanbanOptions | strin
                 esCierreVerificacion ||
                 esTransicionAVerificando ||
                 esRetornoVerificandoDesdeAtencion ||
-                esRetornoAReportado
+                esRetornoAReportado ||
+                esInicioNuevaMision
                   ? false
                   : incActual.tieneMisionDespachada,
               tieneMisionEnCurso:
                 esCierreVerificacion || esCierreCuadrilla
                   ? false
-                  : esTransicionAVerificando
+                  : esTransicionAVerificando || esInicioNuevaMision
                     ? true
                     : esRetornoVerificandoDesdeAtencion || esRetornoAReportado
                       ? false
@@ -714,7 +723,9 @@ export function useIncidentesKanban(options?: UseIncidentesKanbanOptions | strin
               totalMisiones:
                 esTransicionAVerificando && !yaContabaMision
                   ? 1
-                  : incActual.totalMisiones,
+                  : esInicioNuevaMision && estadoDestinoResuelto === 'EN_ATENCION'
+                    ? Math.max(1, incActual.totalMisiones || 0)
+                    : incActual.totalMisiones,
               ...(datos.eventoAsistenciaSocial !== undefined
                 ? {
                     eventoAsistenciaSocial: datos.eventoAsistenciaSocial,
