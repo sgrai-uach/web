@@ -51,7 +51,6 @@ export type IncidenteResumen = Omit<
   cambioPrioridadMotivo?: string | null;
   tieneMisionDespachada?: boolean;
   tieneMisionEnCurso?: boolean;
-  cuadrillaEnTerreno?: boolean;
   personasAfectadas?: number | null;
   asistenciaSocial?: ResumenAsistenciaSocialIncidente | null;
   eventoAsistenciaSocial?: ResumenAsistenciaSocialIncidente | null;
@@ -100,7 +99,6 @@ export type IncidenteDetalle = Omit<
   asistenciaSocial?: ResumenAsistenciaSocialIncidente | null;
   eventoAsistenciaSocial?: ResumenAsistenciaSocialIncidente | null;
   adjuntos?: AdjuntoEvidencia[];
-  cuadrillaEnTerreno?: boolean;
 };
 export type PaginacionMeta = ListarIncidentesResponse['paginacion'];
 export type EstadoIncidente = IncidenteResumen['estado'];

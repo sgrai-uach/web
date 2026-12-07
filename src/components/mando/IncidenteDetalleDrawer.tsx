@@ -682,7 +682,6 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
         return {
           ...prev,
           estado: transicionaAEnAtencion ? 'EN_ATENCION' : prev.estado,
-          cuadrillaEnTerreno: hitoConfig.esLlegadaTerreno ? true : prev.cuadrillaEnTerreno,
           misiones: prev.misiones.map((m) =>
             m.id === normalized.misionId
               ? {
