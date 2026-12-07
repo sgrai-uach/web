@@ -272,3 +272,4 @@ CP-H47-WEB-15	Verificación estática integral (tsc, eslint, sin next/font/googl
 | **CA-5** | Filtros sincronizados con URL por delegación municipal, estado, prioridad, tipología, rango de fechas (con validación y aviso de 30 días) y buscador libre por folio o dirección. | `CP-H47-WEB-07`, `CP-H47-WEB-08`, `BUG-H47-WEB-04` | **CUMPLIDO** |
 | **CA-6** | Despliegue del componente institucional `EmptyState` cuando no existen resultados coincidentes (sin confundirlo con errores HTTP). | `CP-H47-WEB-09`, `BUG-H47-WEB-03` | **CUMPLIDO** |
 | **CA-7** | Acceso protegido por permiso de lectura de incidentes (`incidentes:leer` / `incidentes:kanban` / `ADMIN`), registro en menú lateral/portal y manejo limpio de `403 Forbidden`. | `CP-H47-WEB-10`, `CP-H47-WEB-11`, `CP-H47-WEB-14`, `BUG-H47-WEB-01` | **CUMPLIDO** |
+
