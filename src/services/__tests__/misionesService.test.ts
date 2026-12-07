@@ -468,4 +468,53 @@ describe('Servicio API Misiones - listar y obtenerDetalle (Contrato OpenAPI + JW
     expect(res.exito).toBe(true);
     expect(res.datos?.codigo).toBe('MIS-2026-0100');
   });
+
+  it('debe enviar delegacionId UUID, fechaDesde, fechaHasta, eventoAtpId y busqueda en misionesService.listar (H51)', async () => {
+    vi.mocked(apiClient.GET).mockResolvedValueOnce({
+      data: {
+        message: 'OK',
+        data: [],
+        meta: {
+          total: 0,
+          page: 1,
+          limit: 20,
+          totalPages: 0,
+          hasNext: false,
+          hasPrev: false,
+        },
+      },
+      error: undefined,
+      response: { ok: true, status: 200 } as Response,
+    });
+
+    await misionesService.listar({
+      busqueda: 'Picarte',
+      estado: 'EN_CURSO',
+      tipoMision: 'TODOS',
+      prioridad: '',
+      delegacion: 'TODAS',
+      delegacionId: '30000000-0000-4000-8000-000000000001',
+      fechaDesde: '2026-10-01',
+      fechaHasta: '2026-10-31',
+      eventoAtpId: '50000000-0000-4000-8000-000000000001',
+      page: 1,
+      limit: 20,
+    });
+
+    expect(apiClient.GET).toHaveBeenCalledWith(
+      '/api/misiones',
+      expect.objectContaining({
+        params: expect.objectContaining({
+          query: expect.objectContaining({
+            delegacionId: '30000000-0000-4000-8000-000000000001',
+            estado: 'EN_CURSO',
+            fechaDesde: '2026-10-01',
+            fechaHasta: '2026-10-31',
+            eventoAtpId: '50000000-0000-4000-8000-000000000001',
+            busqueda: 'Picarte',
+          }),
+        }),
+      })
+    );
+  });
 });

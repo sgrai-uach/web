@@ -1,0 +1,106 @@
+import React from 'react';
+import '@testing-library/jest-dom/vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { BarraFiltrosSupervisor } from '../BarraFiltrosSupervisor';
+import {
+  FILTROS_SUPERVISOR_VACIOS,
+  OPCIONES_ESTADO_MISIONES_SUPERVISOR,
+} from '@/types/supervisorFiltros';
+
+vi.mock('@/hooks/useCatalogos', () => ({
+  useCatalogos: () => ({
+    delegaciones: [
+      { id: '30000000-0000-4000-8000-000000000001', codigo: 'NORTE', nombre: 'Norte' },
+      { id: '30000000-0000-4000-8000-000000000002', codigo: 'SUR', nombre: 'Sur' },
+    ],
+    resolverNombre: (id: string) =>
+      id === '30000000-0000-4000-8000-000000000001' ? 'Norte' : 'Sur',
+  }),
+}));
+
+vi.mock('@/services/eventosAtpService', () => ({
+  listarEventosAtp: vi.fn().mockResolvedValue({
+    exito: true,
+    eventos: [
+      {
+        id: '50000000-0000-4000-8000-000000000001',
+        codigo: 'ATP-2026-001',
+        nombre: 'Sistema Frontal Valdivia',
+      },
+    ],
+  }),
+}));
+
+describe('BarraFiltrosSupervisor (H51)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('renderiza todos los controles estandarizados con accesibilidad y sin emojis', async () => {
+    const onCambioFiltro = vi.fn();
+    const onLimpiarFiltros = vi.fn();
+
+    const { container } = render(
+      <BarraFiltrosSupervisor
+        vista="misiones"
+        filtros={FILTROS_SUPERVISOR_VACIOS}
+        onCambioFiltro={onCambioFiltro}
+        onLimpiarFiltros={onLimpiarFiltros}
+        opcionesEstado={OPCIONES_ESTADO_MISIONES_SUPERVISOR}
+      />
+    );
+
+    expect(screen.getByLabelText(/Búsqueda libre/i)).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: /Delegación Municipal/i })).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: /Estado de la entidad/i })).toBeInTheDocument();
+    expect(screen.getByLabelText(/Fecha desde/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/Fecha hasta/i)).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: /Evento ATP vinculado/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Limpiar Filtros/i })).toBeDisabled();
+
+    // Verifica ausencia de emojis comunes
+    expect(container.textContent).not.toMatch(/[\u{1F300}-\u{1FAFF}]/u);
+
+    await waitFor(() => {
+      expect(screen.getByRole('combobox', { name: /Evento ATP vinculado/i })).toBeInTheDocument();
+    });
+  });
+
+  it('dispara cambios en filtros, muestra error de rango de fechas y ejecuta Limpiar Filtros', async () => {
+    const onCambioFiltro = vi.fn();
+    const onLimpiarFiltros = vi.fn();
+
+    render(
+      <BarraFiltrosSupervisor
+        vista="incidentes"
+        filtros={{
+          delegacionId: '30000000-0000-4000-8000-000000000001',
+          estado: 'EN_CURSO',
+          fechaDesde: '2026-10-15',
+          fechaHasta: '2026-10-01',
+          eventoAtpId: '',
+          busqueda: 'Picarte',
+        }}
+        onCambioFiltro={onCambioFiltro}
+        onLimpiarFiltros={onLimpiarFiltros}
+        opcionesEstado={OPCIONES_ESTADO_MISIONES_SUPERVISOR}
+        errorRangoFechas='La fecha "Desde" no puede ser posterior a la fecha "Hasta".'
+      />
+    );
+
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'La fecha "Desde" no puede ser posterior a la fecha "Hasta".'
+    );
+
+    fireEvent.change(screen.getByLabelText(/Fecha desde/i), {
+      target: { value: '2026-10-01' },
+    });
+    expect(onCambioFiltro).toHaveBeenCalledWith('fechaDesde', '2026-10-01');
+
+    const limpiarBtn = screen.getByRole('button', { name: 'Limpiar Filtros' });
+    expect(limpiarBtn).toBeEnabled();
+    fireEvent.click(limpiarBtn);
+    expect(onLimpiarFiltros).toHaveBeenCalledTimes(1);
+  });
+});

@@ -5,10 +5,11 @@ import AppSidebar from '../AppSidebar';
 import { AuthContext, type AuthContextValue } from '@/context/AuthContext';
 
 let currentPathname = '/gestion/callcenter';
+const mockPush = vi.fn();
 
 vi.mock('next/navigation', () => ({
   usePathname: () => currentPathname,
-  useRouter: () => ({ push: vi.fn() }),
+  useRouter: () => ({ push: mockPush }),
 }));
 
 function renderSidebar(
@@ -205,5 +206,41 @@ describe('AppSidebar — Control de Acceso y Visibilidad RBAC en Portal de Gesti
     fireEvent.click(toggleBtn);
 
     expect(mockToggle).toHaveBeenCalledTimes(1);
+  });
+
+  it('debe preservar filtros transversales en URL al navegar entre vistas del módulo de supervisión (H51)', () => {
+    currentPathname = '/gestion/supervisor/incidentes';
+    window.history.replaceState(
+      {},
+      '',
+      '/gestion/supervisor/incidentes?delegacionId=30000000-0000-4000-8000-000000000001&estado=EN_ATENCION&fechaDesde=2026-10-01&busqueda=Picarte'
+    );
+
+    renderSidebar({
+      usuario: {
+        id: 'usr-sup',
+        rut: '55555555-5',
+        nombre: 'Supervisor',
+        email: 'supervisor@valdivia.cl',
+        rolId: 'rol-sup',
+        rolNombre: 'Supervisor',
+        rolCodigo: 'SUPERVISOR',
+        delegacionId: null,
+        permisos: ['misiones:leer'],
+      },
+    });
+
+    const enlaceMisiones = screen.getByRole('link', { name: /Supervisión de Misiones/i });
+    fireEvent.click(enlaceMisiones);
+
+    expect(mockPush).toHaveBeenCalledTimes(1);
+    const urlDestino = mockPush.mock.calls[0]?.[0] as string;
+    expect(urlDestino).toContain('/gestion/supervisor/misiones?');
+    expect(urlDestino).toContain('delegacionId=30000000-0000-4000-8000-000000000001');
+    expect(urlDestino).toContain('fechaDesde=2026-10-01');
+    expect(urlDestino).toContain('busqueda=Picarte');
+    expect(urlDestino).not.toContain('estado=');
+
+    window.history.replaceState({}, '', '/');
   });
 });

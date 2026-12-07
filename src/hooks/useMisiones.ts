@@ -19,6 +19,7 @@ export const FILTROS_MISIONES_DEFECTO: FiltrosMisiones = {
 
 export interface UseMisionesOptions {
   initialLimit?: number;
+  filtrosExternos?: Partial<Omit<FiltrosMisiones, 'page' | 'limit'>>;
 }
 
 export function useMisiones(
@@ -33,6 +34,18 @@ export function useMisiones(
   );
 
   const [filtros, setFiltrosState] = useState<FiltrosMisiones>(filtrosIniciales);
+  const filtrosExternos = opciones?.filtrosExternos;
+  const filtrosEfectivos = useMemo<FiltrosMisiones>(
+    () =>
+      filtrosExternos
+        ? {
+            ...filtros,
+            ...filtrosExternos,
+          }
+        : filtros,
+    [filtros, filtrosExternos]
+  );
+
   const [misiones, setMisiones] = useState<MisionItem[]>([]);
   const [meta, setMeta] = useState({
     total: 0,
@@ -46,10 +59,10 @@ export function useMisiones(
   const [error, setError] = useState<string | null>(null);
   const [codigoError, setCodigoError] = useState<number | null>(null);
 
-  const filtrosRef = useRef(filtros);
+  const filtrosRef = useRef(filtrosEfectivos);
   useEffect(() => {
-    filtrosRef.current = filtros;
-  }, [filtros]);
+    filtrosRef.current = filtrosEfectivos;
+  }, [filtrosEfectivos]);
 
   const consultar = useCallback(
     async (filtrosActuales: FiltrosMisiones) => {
@@ -86,7 +99,7 @@ export function useMisiones(
 
     const timer = setTimeout(() => {
       if (activo) {
-        void consultar(filtros);
+        void consultar(filtrosEfectivos);
       }
     }, 0);
 
@@ -94,7 +107,7 @@ export function useMisiones(
       activo = false;
       clearTimeout(timer);
     };
-  }, [enabled, consultar, filtros]);
+  }, [enabled, consultar, filtrosEfectivos]);
 
   // Suscripción en tiempo real a mision:actualizada (H68)
   useEffect(() => {
@@ -187,6 +200,9 @@ export function useMisiones(
         nuevos.tipoMision !== prev.tipoMision ||
         nuevos.prioridad !== prev.prioridad ||
         nuevos.delegacion !== prev.delegacion ||
+        nuevos.delegacionId !== prev.delegacionId ||
+        nuevos.fechaDesde !== prev.fechaDesde ||
+        nuevos.fechaHasta !== prev.fechaHasta ||
         nuevos.eventoAtpId !== prev.eventoAtpId ||
         nuevos.limit !== prev.limit
       ) {
@@ -209,19 +225,22 @@ export function useMisiones(
   }, [filtrosIniciales]);
 
   const recargar = useCallback(async () => {
-    await consultar(filtros);
-  }, [consultar, filtros]);
+    await consultar(filtrosEfectivos);
+  }, [consultar, filtrosEfectivos]);
 
   const hayFiltrosActivos = useMemo(() => {
     return (
-      Boolean(filtros.busqueda.trim()) ||
-      filtros.estado !== 'TODOS' ||
-      filtros.tipoMision !== 'TODOS' ||
-      Boolean(filtros.prioridad) ||
-      filtros.delegacion !== 'TODAS' ||
-      Boolean(filtros.eventoAtpId)
+      Boolean(filtrosEfectivos.busqueda.trim()) ||
+      filtrosEfectivos.estado !== 'TODOS' ||
+      filtrosEfectivos.tipoMision !== 'TODOS' ||
+      Boolean(filtrosEfectivos.prioridad) ||
+      filtrosEfectivos.delegacion !== 'TODAS' ||
+      Boolean(filtrosEfectivos.delegacionId) ||
+      Boolean(filtrosEfectivos.fechaDesde) ||
+      Boolean(filtrosEfectivos.fechaHasta) ||
+      Boolean(filtrosEfectivos.eventoAtpId)
     );
-  }, [filtros]);
+  }, [filtrosEfectivos]);
 
   return {
     misiones,
@@ -229,7 +248,7 @@ export function useMisiones(
     cargando,
     error,
     codigoError,
-    filtros,
+    filtros: filtrosEfectivos,
     setFiltros,
     cambiarPagina,
     cambiarLimite,

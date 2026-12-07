@@ -92,8 +92,18 @@ export const misionesService = {
       query.eventoAtpId = filtros.eventoAtpId;
     }
 
-    // Traducción transparente del nombre legible de delegación a UUID
-    if (filtros.delegacion && filtros.delegacion !== 'TODAS') {
+    if (filtros.fechaDesde?.trim()) {
+      query.fechaDesde = filtros.fechaDesde.trim();
+    }
+
+    if (filtros.fechaHasta?.trim()) {
+      query.fechaHasta = filtros.fechaHasta.trim();
+    }
+
+    // Priorizar UUID canónico de delegación (H51) y preservar traducción por nombre para Encargado
+    if (filtros.delegacionId?.trim()) {
+      query.delegacionId = filtros.delegacionId.trim();
+    } else if (filtros.delegacion && filtros.delegacion !== 'TODAS') {
       const delegacionId = catalogosService.resolverDelegacionId(filtros.delegacion);
       if (delegacionId) {
         query.delegacionId = delegacionId;

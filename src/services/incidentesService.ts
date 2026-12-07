@@ -110,7 +110,10 @@ export type ListarIncidentesQuery = NonNullable<
 > & {
   soloHoy?: boolean;
   fecha?: string;
+  fechaDesde?: string;
+  fechaHasta?: string;
   delegacionId?: string;
+  eventoAtpId?: string;
   fuenteOrigen?: 'CHATBOT' | 'LLAMADA_TELEFONICA' | 'FUNCIONARIO_TERRENO' | 'WEB';
 };
 
