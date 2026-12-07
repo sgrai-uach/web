@@ -36,6 +36,7 @@ export interface ResultadoListarMisiones {
     hasPrev: boolean;
   };
   mensaje: string;
+  codigoError?: number;
 }
 
 export interface ResultadoDetalleMision {
@@ -136,6 +137,7 @@ export const misionesService = {
             hasPrev: false,
           },
           mensaje: msg,
+          codigoError: status,
         };
       }
 
@@ -175,6 +177,7 @@ export const misionesService = {
           hasPrev: false,
         },
         mensaje: 'Error de conexión con el servidor municipal.',
+        codigoError: 500,
       };
     }
   },
@@ -213,7 +216,7 @@ export const misionesService = {
           exito: false,
           codigoError: 403,
           mensaje:
-            'No tienes permisos de Encargado o Administrador para visualizar el detalle de esta misión.',
+            'No tienes permisos suficientes (misiones:leer) para visualizar el detalle de esta misión.',
         };
       }
 

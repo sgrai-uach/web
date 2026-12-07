@@ -3450,8 +3450,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Listar misiones operativas con filtros y paginación
-         * @description Retorna una lista paginada de misiones operativas del SGRAI para el Encargado. Admite filtros combinados por estado, tipo táctico, prioridad, delegación territorial (vía incidente o patrulla/cuadrilla), Evento ATP (vía incidente, prevención o recuperación asociados) y búsqueda textual libre.
+         * Listar misiones operativas con filtros y paginación (H34 / H48 / H60)
+         * @description Retorna una lista paginada de misiones operativas del SGRAI para Encargado (H34) y Supervisor en modo solo lectura (H48). Admite filtros combinados por estado, tipo táctico, prioridad, delegación territorial (vía incidente, evento de prevención, punto crítico, recuperación o patrulla/cuadrilla), Evento ATP (H60) y búsqueda textual libre. Requiere permiso RBAC 'misiones:leer' (habilitado para SUPERVISOR, ENCARGADO y ADMIN), o permisos de terreno ('misiones:terreno:verificar', 'misiones:terreno:ejecutar', 'reportes:crear') para sincronización móvil.
          */
         get: {
             parameters: {
@@ -3541,6 +3541,42 @@ export interface paths {
                                 incidenteCodigo?: string | null;
                                 /** @description Tipo de afectación actual del incidente asociado */
                                 incidenteTipoAfectacion?: string | null;
+                                /**
+                                 * Format: uuid
+                                 * @description UUID del punto crítico de prevención asociado si aplica
+                                 */
+                                prevencionId?: string | null;
+                                /** @description Código del punto crítico preventivo asociado (ej. PREV-001) */
+                                prevencionCodigo?: string | null;
+                                /** @description Nombre del punto crítico preventivo asociado */
+                                prevencionNombre?: string | null;
+                                /**
+                                 * Format: uuid
+                                 * @description UUID del evento de prevención asociado si aplica
+                                 */
+                                eventoPrevencionId?: string | null;
+                                /** @description Código del evento de prevención asociado (ej. EPREV-2026-001) */
+                                eventoPrevencionCodigo?: string | null;
+                                /** @description Nombre del evento de prevención asociado */
+                                eventoPrevencionNombre?: string | null;
+                                /**
+                                 * Format: uuid
+                                 * @description UUID del operativo de recuperación asociado si aplica
+                                 */
+                                recuperacionId?: string | null;
+                                /** @description Código del operativo de recuperación asociado (ej. REC-2026-001) */
+                                recuperacionCodigo?: string | null;
+                                /** @description Nombre del operativo de recuperación asociado */
+                                recuperacionNombre?: string | null;
+                                /**
+                                 * Format: uuid
+                                 * @description UUID del Evento ATP vinculado a la entidad de origen (incidente, prevención o recuperación)
+                                 */
+                                eventoAtpId?: string | null;
+                                /** @description Código oficial del Evento ATP vinculado (ej. ATP-2026-001) */
+                                eventoAtpCodigo?: string | null;
+                                /** @description Nombre descriptivo del Evento ATP vinculado */
+                                eventoAtpNombre?: string | null;
                                 /** Format: uuid */
                                 cuadrillaId?: string | null;
                                 cuadrillaNombre?: string | null;
@@ -3583,6 +3619,13 @@ export interface paths {
                 };
                 /** @description No autenticado o token ausente/inválido */
                 401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Acceso denegado. No cuenta con el permiso requerido: misiones:leer */
+                403: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -14018,6 +14061,42 @@ export interface components {
                 incidenteCodigo?: string | null;
                 /** @description Tipo de afectación actual del incidente asociado */
                 incidenteTipoAfectacion?: string | null;
+                /**
+                 * Format: uuid
+                 * @description UUID del punto crítico de prevención asociado si aplica
+                 */
+                prevencionId?: string | null;
+                /** @description Código del punto crítico preventivo asociado (ej. PREV-001) */
+                prevencionCodigo?: string | null;
+                /** @description Nombre del punto crítico preventivo asociado */
+                prevencionNombre?: string | null;
+                /**
+                 * Format: uuid
+                 * @description UUID del evento de prevención asociado si aplica
+                 */
+                eventoPrevencionId?: string | null;
+                /** @description Código del evento de prevención asociado (ej. EPREV-2026-001) */
+                eventoPrevencionCodigo?: string | null;
+                /** @description Nombre del evento de prevención asociado */
+                eventoPrevencionNombre?: string | null;
+                /**
+                 * Format: uuid
+                 * @description UUID del operativo de recuperación asociado si aplica
+                 */
+                recuperacionId?: string | null;
+                /** @description Código del operativo de recuperación asociado (ej. REC-2026-001) */
+                recuperacionCodigo?: string | null;
+                /** @description Nombre del operativo de recuperación asociado */
+                recuperacionNombre?: string | null;
+                /**
+                 * Format: uuid
+                 * @description UUID del Evento ATP vinculado a la entidad de origen (incidente, prevención o recuperación)
+                 */
+                eventoAtpId?: string | null;
+                /** @description Código oficial del Evento ATP vinculado (ej. ATP-2026-001) */
+                eventoAtpCodigo?: string | null;
+                /** @description Nombre descriptivo del Evento ATP vinculado */
+                eventoAtpNombre?: string | null;
                 /** Format: uuid */
                 cuadrillaId?: string | null;
                 cuadrillaNombre?: string | null;
@@ -14092,6 +14171,42 @@ export interface components {
             incidenteCodigo?: string | null;
             /** @description Tipo de afectación actual del incidente asociado */
             incidenteTipoAfectacion?: string | null;
+            /**
+             * Format: uuid
+             * @description UUID del punto crítico de prevención asociado si aplica
+             */
+            prevencionId?: string | null;
+            /** @description Código del punto crítico preventivo asociado (ej. PREV-001) */
+            prevencionCodigo?: string | null;
+            /** @description Nombre del punto crítico preventivo asociado */
+            prevencionNombre?: string | null;
+            /**
+             * Format: uuid
+             * @description UUID del evento de prevención asociado si aplica
+             */
+            eventoPrevencionId?: string | null;
+            /** @description Código del evento de prevención asociado (ej. EPREV-2026-001) */
+            eventoPrevencionCodigo?: string | null;
+            /** @description Nombre del evento de prevención asociado */
+            eventoPrevencionNombre?: string | null;
+            /**
+             * Format: uuid
+             * @description UUID del operativo de recuperación asociado si aplica
+             */
+            recuperacionId?: string | null;
+            /** @description Código del operativo de recuperación asociado (ej. REC-2026-001) */
+            recuperacionCodigo?: string | null;
+            /** @description Nombre del operativo de recuperación asociado */
+            recuperacionNombre?: string | null;
+            /**
+             * Format: uuid
+             * @description UUID del Evento ATP vinculado a la entidad de origen (incidente, prevención o recuperación)
+             */
+            eventoAtpId?: string | null;
+            /** @description Código oficial del Evento ATP vinculado (ej. ATP-2026-001) */
+            eventoAtpCodigo?: string | null;
+            /** @description Nombre descriptivo del Evento ATP vinculado */
+            eventoAtpNombre?: string | null;
             /** Format: uuid */
             cuadrillaId?: string | null;
             cuadrillaNombre?: string | null;

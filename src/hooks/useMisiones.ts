@@ -17,22 +17,34 @@ export const FILTROS_MISIONES_DEFECTO: FiltrosMisiones = {
   limit: 10,
 };
 
+export interface UseMisionesOptions {
+  initialLimit?: number;
+}
+
 export function useMisiones(
   userId: string = DEFAULT_ENCARGADO_ID,
-  enabled: boolean = true
+  enabled: boolean = true,
+  opciones?: UseMisionesOptions
 ) {
-  const [filtros, setFiltrosState] = useState<FiltrosMisiones>(FILTROS_MISIONES_DEFECTO);
+  const limiteInicial = opciones?.initialLimit ?? FILTROS_MISIONES_DEFECTO.limit;
+  const filtrosIniciales = useMemo<FiltrosMisiones>(
+    () => ({ ...FILTROS_MISIONES_DEFECTO, limit: limiteInicial }),
+    [limiteInicial]
+  );
+
+  const [filtros, setFiltrosState] = useState<FiltrosMisiones>(filtrosIniciales);
   const [misiones, setMisiones] = useState<MisionItem[]>([]);
   const [meta, setMeta] = useState({
     total: 0,
     page: 1,
-    limit: 10,
+    limit: limiteInicial,
     totalPages: 1,
     hasNext: false,
     hasPrev: false,
   });
   const [cargando, setCargando] = useState<boolean>(enabled);
   const [error, setError] = useState<string | null>(null);
+  const [codigoError, setCodigoError] = useState<number | null>(null);
 
   const filtrosRef = useRef(filtros);
   useEffect(() => {
@@ -43,6 +55,7 @@ export function useMisiones(
     async (filtrosActuales: FiltrosMisiones) => {
       setCargando(true);
       setError(null);
+      setCodigoError(null);
       try {
         const res = await misionesService.listar(filtrosActuales, userId);
         if (res.exito) {
@@ -50,9 +63,11 @@ export function useMisiones(
           setMeta(res.meta);
         } else {
           setError(res.mensaje);
+          setCodigoError(res.codigoError ?? null);
         }
       } catch {
         setError('Error al consultar misiones.');
+        setCodigoError(500);
       } finally {
         setCargando(false);
       }
@@ -95,6 +110,7 @@ export function useMisiones(
       const desuscribirSalas = suscribirSalasSocket(socket, [
         { sala: 'encargado', eventosJoin: ['join'], eventosLeave: ['leave'] },
         { sala: 'sala:encargados', eventosJoin: ['unirse'], eventosLeave: ['salir'] },
+        { sala: 'supervisor', eventosJoin: ['join', 'unirse'], eventosLeave: ['leave', 'salir'] },
       ]);
 
       const handleMisionActualizada = (rawPayload: unknown) => {
@@ -139,12 +155,20 @@ export function useMisiones(
         void consultarRef.current(filtrosRef.current);
       };
 
+      const handleRecargarListado = () => {
+        void consultarRef.current(filtrosRef.current);
+      };
+
       socket.on('mision:actualizada', handleMisionActualizada);
       socket.on('evento_atp:vinculado', handleEventoAtpVinculado);
+      socket.on('mision:asignada', handleRecargarListado);
+      socket.on('mision:rechazada', handleRecargarListado);
 
       return () => {
         socket.off('mision:actualizada', handleMisionActualizada);
         socket.off('evento_atp:vinculado', handleEventoAtpVinculado);
+        socket.off('mision:asignada', handleRecargarListado);
+        socket.off('mision:rechazada', handleRecargarListado);
         desuscribirSalas();
       };
     } catch {
@@ -181,8 +205,8 @@ export function useMisiones(
   }, []);
 
   const limpiarFiltros = useCallback(() => {
-    setFiltrosState(FILTROS_MISIONES_DEFECTO);
-  }, []);
+    setFiltrosState(filtrosIniciales);
+  }, [filtrosIniciales]);
 
   const recargar = useCallback(async () => {
     await consultar(filtros);
@@ -204,6 +228,7 @@ export function useMisiones(
     meta,
     cargando,
     error,
+    codigoError,
     filtros,
     setFiltros,
     cambiarPagina,

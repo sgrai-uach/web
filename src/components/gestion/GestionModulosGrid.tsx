@@ -18,6 +18,7 @@ import {
   ShieldAlert,
   AlertTriangle,
   Siren,
+  Compass,
 } from 'lucide-react';
 import type { ComponentType } from 'react';
 import type { LucideProps } from 'lucide-react';
@@ -174,6 +175,17 @@ const MODULOS_SISTEMA: ModuloConfig[] = [
       href: '/gestion/asistente-social/nuevo',
       permiso: 'asistencia_social:crear',
     },
+  },
+  {
+    id: 'supervisor-misiones',
+    titulo: 'Supervisión de Misiones',
+    descripcion:
+      'Listado consolidado en modo solo lectura de misiones tácticas desplegadas en terreno, con inspección de bitácora de hitos e informes técnicos.',
+    href: '/gestion/supervisor/misiones',
+    icon: Compass,
+    requiredPermissions: ['misiones:leer'],
+    badge: 'Solo lectura',
+    accionPrimaria: 'Ver Listado de Misiones',
   },
   {
     id: 'dashboard',
