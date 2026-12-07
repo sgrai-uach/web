@@ -1,4 +1,22 @@
 import type { paths } from '@/types/api-generated';
+import {
+  EstadoIncidenteEnum,
+  EstadoRecursoEnum,
+  ModoGraficoMensualEnum,
+  ModoPanelInventarioEnum,
+  OPCIONES_PERIODO_DASHBOARD_ENUM,
+  PeriodoDashboardEnum,
+  type OpcionPeriodoDashboard,
+} from '@/lib/constants/dashboardEnums';
+
+export {
+  EstadoIncidenteEnum,
+  EstadoRecursoEnum,
+  ModoGraficoMensualEnum,
+  ModoPanelInventarioEnum,
+  PeriodoDashboardEnum,
+};
+export type { OpcionPeriodoDashboard };
 
 export type DashboardEstadisticasQuery = NonNullable<
   paths['/api/dashboard/estadisticas']['get']['parameters']['query']
@@ -18,22 +36,13 @@ export type IncidenteTipologiaItem = DashboardEstadisticasData['incidentesPorTip
 export type TiempoDelegacionItem = DashboardEstadisticasData['tiemposPorDelegacion'][number];
 export type ConteoEstadosIncidente = DashboardEstadisticasData['incidentesPorEstado'];
 
-export type PeriodoDashboard = 'mes_actual' | 'trimestre' | 'anio' | 'personalizado';
+export type PeriodoDashboard = PeriodoDashboardEnum;
 
-export interface OpcionPeriodoDashboard {
-  valor: PeriodoDashboard;
-  etiqueta: string;
-}
-
-export const OPCIONES_PERIODO_DASHBOARD: readonly OpcionPeriodoDashboard[] = [
-  { valor: 'mes_actual', etiqueta: 'Mes actual' },
-  { valor: 'trimestre', etiqueta: 'Trimestre' },
-  { valor: 'anio', etiqueta: 'Año' },
-  { valor: 'personalizado', etiqueta: 'Personalizado' },
-] as const;
+export const OPCIONES_PERIODO_DASHBOARD: readonly OpcionPeriodoDashboard[] =
+  OPCIONES_PERIODO_DASHBOARD_ENUM;
 
 export interface FiltrosDashboardConsulta {
-  periodo?: PeriodoDashboard;
+  periodo?: PeriodoDashboardEnum;
   delegacionId?: string;
   estado?: string;
   fechaDesde?: string;
@@ -42,8 +51,23 @@ export interface FiltrosDashboardConsulta {
   busqueda?: string;
 }
 
+const MESES_CORTOS_ES = [
+  'ene',
+  'feb',
+  'mar',
+  'abr',
+  'may',
+  'jun',
+  'jul',
+  'ago',
+  'sep',
+  'oct',
+  'nov',
+  'dic',
+] as const;
+
 /**
- * Retorna la fecha calendario actual (YYYY-MM-DD) en zona horaria America/Santiago.
+ * Retorna la fecha calendario actual (YYYY-MM-DD) en zona horaria de Chile.
  */
 export function obtenerFechaHoyChile(ahora: Date = new Date()): string {
   const formateador = new Intl.DateTimeFormat('en-CA', {
@@ -59,21 +83,21 @@ export function obtenerFechaHoyChile(ahora: Date = new Date()): string {
  * Calcula fechaDesde y fechaHasta (YYYY-MM-DD) para un preset temporal rápido.
  */
 export function calcularRangoPresetDashboard(
-  preset: Exclude<PeriodoDashboard, 'personalizado'>,
+  preset: Exclude<PeriodoDashboardEnum, PeriodoDashboardEnum.PERSONALIZADO>,
   hoyYmd: string = obtenerFechaHoyChile()
 ): { fechaDesde: string; fechaHasta: string } {
   const [anioStr, mesStr] = hoyYmd.split('-');
   const anio = Number(anioStr);
   const mes = Number(mesStr);
 
-  if (preset === 'mes_actual') {
+  if (preset === PeriodoDashboardEnum.MES_ACTUAL) {
     return {
       fechaDesde: `${anioStr}-${mesStr}-01`,
       fechaHasta: hoyYmd,
     };
   }
 
-  if (preset === 'trimestre') {
+  if (preset === PeriodoDashboardEnum.TRIMESTRE) {
     let mesInicio = mes - 2;
     let anioInicio = anio;
     if (mesInicio <= 0) {
@@ -100,22 +124,26 @@ export function detectarPresetDesdeFechas(
   fechaDesde: string,
   fechaHasta: string,
   hoyYmd: string = obtenerFechaHoyChile()
-): PeriodoDashboard {
+): PeriodoDashboardEnum {
   const desde = fechaDesde.trim();
   const hasta = fechaHasta.trim();
 
   if (!desde && !hasta) {
-    return 'mes_actual';
+    return PeriodoDashboardEnum.MES_ACTUAL;
   }
 
-  for (const preset of ['mes_actual', 'trimestre', 'anio'] as const) {
+  for (const preset of [
+    PeriodoDashboardEnum.MES_ACTUAL,
+    PeriodoDashboardEnum.TRIMESTRE,
+    PeriodoDashboardEnum.ANIO,
+  ] as const) {
     const rango = calcularRangoPresetDashboard(preset, hoyYmd);
     if (rango.fechaDesde === desde && rango.fechaHasta === hasta) {
       return preset;
     }
   }
 
-  return 'personalizado';
+  return PeriodoDashboardEnum.PERSONALIZADO;
 }
 
 /**
@@ -134,4 +162,53 @@ export function formatearDuracionMinutos(minutos: number | null | undefined): st
   const horas = Math.floor(totalMin / 60);
   const restoMin = totalMin % 60;
   return `${horas} h ${String(restoMin).padStart(2, '0')} min`;
+}
+
+/**
+ * Formatea una duración en minutos para marcas de eje Y (ej. '0 min', '2 h 40 m', '5 h').
+ */
+export function formatearEjeDuracion(minutos: number): string {
+  if (!Number.isFinite(minutos) || minutos <= 0) {
+    return '0 min';
+  }
+  const totalMin = Math.round(minutos);
+  if (totalMin < 60) {
+    return `${totalMin} min`;
+  }
+  const horas = Math.floor(totalMin / 60);
+  const resto = totalMin % 60;
+  return resto === 0 ? `${horas} h` : `${horas} h ${resto} m`;
+}
+
+/**
+ * Formatea una fecha YYYY-MM-DD a texto legible en español (ej. '1 dic 2026').
+ */
+export function formatearFechaCortaChile(fechaYmd: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(fechaYmd.trim());
+  if (!match) {
+    return fechaYmd;
+  }
+  const anio = match[1];
+  const mesIdx = Number(match[2]) - 1;
+  const dia = Number(match[3]);
+  const mesCorto = MESES_CORTOS_ES[mesIdx] ?? match[2];
+  return `${dia} ${mesCorto} ${anio}`;
+}
+
+/**
+ * Abrevia el nombre oficial de una delegación territorial eliminando prefijos repetitivos.
+ */
+export function abreviarNombreDelegacion(nombre: string | null | undefined): string {
+  const limpio = (nombre ?? '').trim();
+  if (!limpio) {
+    return 'Sin delegación';
+  }
+  return limpio.replace(/^Delegación\s+(Municipal\s+)?/i, '') || limpio;
+}
+
+/**
+ * Retorna la forma singular o plural de un sustantivo según la cantidad.
+ */
+export function pluralizar(cantidad: number, singular: string, plural: string): string {
+  return `${cantidad} ${cantidad === 1 ? singular : plural}`;
 }

@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import {
   formatearDuracionMinutos,
+  pluralizar,
   type DashboardKpis,
   type ResumenInventarioDashboard,
 } from '@/types/dashboard';
@@ -38,7 +39,8 @@ export const DashboardKpiGrid: React.FC<DashboardKpiGridProps> = ({
         </div>
         <div className={styles.kpiValue}>{kpis.totalIncidentes}</div>
         <div className={styles.kpiMeta}>
-          {kpis.incidentesActivos} activos · {kpis.incidentesResueltos} resueltos (
+          {pluralizar(kpis.incidentesActivos, 'activo', 'activos')} ·{' '}
+          {pluralizar(kpis.incidentesResueltos, 'resuelto', 'resueltos')} (
           {kpis.tasaResolucionPorcentaje}%)
         </div>
       </article>
@@ -91,7 +93,7 @@ export const DashboardKpiGrid: React.FC<DashboardKpiGridProps> = ({
         </div>
         <div className={styles.kpiMeta}>
           {tieneBajoStock
-            ? 'Recursos en umbral crítico (BAJO_STOCK)'
+            ? 'Recursos por debajo del stock mínimo'
             : 'Sin recursos en alerta de bajo stock'}
         </div>
       </article>
@@ -107,7 +109,7 @@ export const DashboardKpiGrid: React.FC<DashboardKpiGridProps> = ({
           {formatearDuracionMinutos(kpis.tiempoPromedioRespuestaMin)}
         </div>
         <div className={styles.kpiMeta}>
-          Desde reporte hasta inicio/despacho de misión
+          Desde reporte hasta inicio o despacho de misión
         </div>
       </article>
 

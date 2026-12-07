@@ -75,7 +75,7 @@ export const dashboardService = {
           status === 401
             ? 'Sesión no válida o expirada al consultar el dashboard estadístico.'
             : status === 403
-              ? 'No cuentas con el permiso requerido (dashboard:estadisticas:leer) para acceder al dashboard estadístico.'
+              ? 'No cuentas con permisos de visualización del Dashboard Estadístico de Gestión.'
               : status === 400
                 ? mensajeApi || 'Los filtros temporales o territoriales ingresados no son válidos.'
                 : mensajeApi || `Error ${status} al obtener estadísticas del dashboard.`;

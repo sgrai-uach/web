@@ -1,7 +1,13 @@
 'use client';
 
 import React, { Suspense, useCallback, useMemo } from 'react';
-import { AlertTriangle, CalendarRange, Inbox, RotateCw } from 'lucide-react';
+import {
+  AlertTriangle,
+  CalendarRange,
+  Compass,
+  Inbox,
+  RotateCw,
+} from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useFiltrosSupervisor } from '@/hooks/useFiltrosSupervisor';
 import { useDashboardEstadisticas } from '@/hooks/useDashboardEstadisticas';
@@ -22,10 +28,11 @@ import { DashboardSkeleton } from '@/components/supervisor/dashboard/DashboardSk
 import { OPCIONES_ESTADO_INCIDENTES_SUPERVISOR } from '@/types/supervisorFiltros';
 import {
   OPCIONES_PERIODO_DASHBOARD,
+  PeriodoDashboardEnum,
   calcularRangoPresetDashboard,
   detectarPresetDesdeFechas,
+  formatearFechaCortaChile,
   type FiltrosDashboardConsulta,
-  type PeriodoDashboard,
 } from '@/types/dashboard';
 import styles from '@/components/supervisor/dashboard/DashboardEstadistico.module.css';
 
@@ -45,6 +52,7 @@ function DashboardEstadisticoContenido() {
     actualizarFiltro,
     actualizarFiltros,
     limpiarFiltros,
+    construirHrefConFiltros,
   } = useFiltrosSupervisor({
     vista: 'dashboard',
     estadosPermitidos: ESTADOS_INCIDENTE_PERMITIDOS,
@@ -62,7 +70,7 @@ function DashboardEstadisticoContenido() {
   const filtrosConsulta: FiltrosDashboardConsulta = useMemo(() => {
     const rangoDefecto =
       !filtrosAplicados.fechaDesde && !filtrosAplicados.fechaHasta
-        ? { periodo: 'mes_actual' as const }
+        ? { periodo: PeriodoDashboardEnum.MES_ACTUAL }
         : { periodo: presetActivo };
 
     return {
@@ -84,8 +92,8 @@ function DashboardEstadisticoContenido() {
     );
 
   const manejarCambioPreset = useCallback(
-    (nuevoPreset: PeriodoDashboard) => {
-      if (nuevoPreset === 'personalizado') {
+    (nuevoPreset: PeriodoDashboardEnum) => {
+      if (nuevoPreset === PeriodoDashboardEnum.PERSONALIZADO) {
         if (typeof document !== 'undefined') {
           const inputDesde = document.getElementById(
             'supervisor-dashboard-fecha-desde'
@@ -151,6 +159,16 @@ function DashboardEstadisticoContenido() {
           </Chip>
         }
         description="Monitoreo analítico de consumo de inventario municipal, evolución mensual de incidentes por tipología/estado y tiempos promedio de respuesta por delegación."
+        actionSlot={
+          <Button
+            variant="outline"
+            size="sm"
+            href={construirHrefConFiltros('/gestion/supervisor/misiones')}
+            icon={<Compass size={14} />}
+          >
+            Ver misiones del período
+          </Button>
+        }
       />
 
       <BarraFiltrosSupervisor
@@ -164,7 +182,7 @@ function DashboardEstadisticoContenido() {
         placeholderBusqueda="Buscar por código, tipología, dirección o recurso..."
         cargando={cargando}
         onRefrescar={() => void recargar()}
-        filtrosAdicionales={
+        filtrosSuperiores={
           <SegmentedButtonGroup
             id="supervisor-dashboard-periodo"
             label="Período rápido:"
@@ -181,9 +199,9 @@ function DashboardEstadisticoContenido() {
           <span className={styles.rangoResumenTexto}>
             <CalendarRange size={15} aria-hidden="true" />
             <span>
-              Período analizado: {estadisticas.filtrosAplicados.fechaDesde} al{' '}
-              {estadisticas.filtrosAplicados.fechaHasta} (
-              {estadisticas.filtrosAplicados.zonaHoraria})
+              Período analizado:{' '}
+              {formatearFechaCortaChile(estadisticas.filtrosAplicados.fechaDesde)} al{' '}
+              {formatearFechaCortaChile(estadisticas.filtrosAplicados.fechaHasta)} · Hora de Chile
             </span>
           </span>
           <span>
@@ -237,6 +255,13 @@ function DashboardEstadisticoContenido() {
           >
             <IncidentesMensualesChart
               meses={estadisticas.incidentesMensuales}
+              estadoSeleccionado={filtrosAplicados.estado}
+              onSeleccionarEstado={(nuevoEstado) =>
+                actualizarFiltro('estado', nuevoEstado)
+              }
+              onCambiarATrimestre={() =>
+                manejarCambioPreset(PeriodoDashboardEnum.TRIMESTRE)
+              }
               onLimpiarFiltros={limpiarFiltros}
             />
 
@@ -247,6 +272,10 @@ function DashboardEstadisticoContenido() {
 
             <TiemposDelegacionChart
               delegaciones={estadisticas.tiemposPorDelegacion}
+              delegacionSeleccionadaId={filtrosAplicados.delegacionId}
+              onSeleccionarDelegacion={(nuevaDelegacionId) =>
+                actualizarFiltro('delegacionId', nuevaDelegacionId)
+              }
               onLimpiarFiltros={limpiarFiltros}
             />
 

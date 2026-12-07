@@ -206,7 +206,16 @@ describe('SupervisorDashboardPage (/gestion/dashboard — H45)', () => {
     await waitFor(() => {
       expect(screen.getByText('Dashboard Estadístico de Gestión')).toBeInTheDocument();
       expect(screen.getByText('Generador 5kW')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Mes actual' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Trimestre' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Año' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Personalizado' })).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: /Ver misiones del período/i })).toBeInTheDocument();
+      expect(screen.getByText(/1 dic 2026 al 7 dic 2026 · Hora de Chile/i)).toBeInTheDocument();
     });
+
+    expect(document.body.textContent).not.toContain('BAJO_STOCK');
+    expect(document.body.textContent).not.toContain('America/Santiago');
   });
 
   it('sincroniza URLSearchParams al seleccionar el preset Trimestre y al limpiar filtros', async () => {

@@ -19,21 +19,21 @@ Proveer al **Supervisor Estratégico** un tablero analítico de solo lectura que
 1. **Tarjetas KPI Superiores:**
    - **Total Incidentes:** Cantidad total de incidentes registrados en el período seleccionado, junto al desglose de activos, resueltos y tasa de resolución (`%`).
    - **Consumo Inventario:** Porcentaje global de unidades actualmente asignadas o en uso en terreno respecto al total inventariado.
-   - **Alertas Bajo Stock:** Cantidad de recursos activos en estado operativo `BAJO_STOCK` (cuando su stock disponible es menor o igual al umbral mínimo configurado).
+   - **Alertas Bajo Stock:** Cantidad de recursos activos cuyo stock disponible es menor o igual al umbral mínimo configurado.
    - **Tiempo Respuesta Prom.:** Tiempo promedio (en minutos u horas) desde el reporte del incidente hasta el despacho/inicio de su primera misión no cancelada.
-   - **Tiempo Resolución Prom.:** Tiempo promedio desde el reporte hasta el cierre formal (`RESUELTO`) del incidente.
-2. **Incidentes Mensuales por Estado:** Gráfico de barras apiladas por mes calendario que permite identificar picos estacionales y proporción de incidentes resueltos vs. activos.
-3. **Incidentes por Tipología:** Ranking horizontal de categorías de afectación (Inundación, Caída de árbol, etc.) con su conteo y porcentaje sobre el total del período.
-4. **Tiempos Promedio por Delegación:** Comparativa entre tiempo de respuesta inicial y resolución por delegación territorial (`Norte`, `Sur`, `Costa`, `Calle Calle`), indicando la muestra (`n`) de cada territorio.
-5. **Consumo de Inventario y Alertas `BAJO_STOCK`:** Barra proporcional por estado operativo del equipamiento y tabla priorizada de recursos que requieren reposición.
+   - **Tiempo Resolución Prom.:** Tiempo promedio desde el reporte hasta el cierre formal (`Resuelto`) del incidente.
+2. **Incidentes Mensuales (Por estado / Por tipología):** Gráfico de barras apiladas por mes calendario con selector de agrupación y vista de desglose cuando se consulta un único mes. Permite hacer clic en un estado de la leyenda para filtrar el dashboard (*cross-filtering*).
+3. **Incidentes por Tipología:** Ranking horizontal proporcional de categorías de afectación con indicador de tipología predominante y cobertura del top 3.
+4. **Tiempos Promedio por Delegación:** Comparativa gráfica y tabla resumen exacta entre tiempo de respuesta inicial y resolución por delegación territorial (`Norte`, `Sur`, `Costa`, `Calle Calle`). Al hacer clic en una delegación, filtra el dashboard por ese territorio.
+5. **Consumo de Inventario y Alertas (Alertas / Por delegación):** Barra proporcional por estado operativo del equipamiento con pestañas para inspeccionar tanto las alertas de reposición como el porcentaje de consumo por delegación.
 
 ---
 
 ## 3. Pasos para Consultar y Filtrar el Dashboard
 
 1. **Ingresar al módulo:** Desde el menú lateral en la sección **Estratégico → Dashboard y Reportes**, o desde el Portal de Gestión en la tarjeta **Dashboard Estratégico**.
-2. **Seleccionar período rápido:** Use los botones **Mes actual**, **Trimestre**, **Año** o **Personalizado** en la barra superior. El rango por defecto al ingresar sin parámetros es **Mes actual**.
-3. **Segmentar por criterios H51:** Combine el período con **Delegación Municipal**, **Estado**, **Evento ATP** o **Búsqueda libre**. Todos los filtros se sincronizan con la URL del navegador (`?delegacionId=...&fechaDesde=...`) para compartir enlaces o recargar sin perder contexto.
+2. **Seleccionar período rápido:** Use los botones **Mes actual**, **Trimestre**, **Año** o **Personalizado** en la cabecera superior de filtros. El rango por defecto al ingresar sin parámetros es **Mes actual**.
+3. **Segmentar y explorar:** Combine el período con **Delegación Municipal**, **Estado**, **Evento ATP**, **Búsqueda libre** o haga clic directamente en una delegación o estado dentro de los gráficos. Todos los filtros se sincronizan con la URL del navegador para compartir enlaces o navegar hacia **Ver misiones del período** preservando el contexto.
 4. **Actualizar o limpiar filtros:** Pulse **Actualizar** para refrescar los cálculos desde el servidor o **Limpiar Filtros** para volver al estado inicial.
 
 ---

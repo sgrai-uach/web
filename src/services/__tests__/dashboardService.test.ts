@@ -115,7 +115,7 @@ describe('dashboardService (H45)', () => {
     const res403 = await dashboardService.obtenerEstadisticas({}, 'usr-sin-permiso');
     expect(res403.exito).toBe(false);
     expect(res403.codigoError).toBe(403);
-    expect(res403.mensaje).toContain('dashboard:estadisticas:leer');
+    expect(res403.mensaje).toContain('Dashboard Estadístico de Gestión');
 
     mockGet.mockResolvedValueOnce({
       data: undefined,

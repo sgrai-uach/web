@@ -1,7 +1,7 @@
 import React from 'react';
 import '@testing-library/jest-dom/vitest';
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { DashboardKpiGrid } from '../DashboardKpiGrid';
 import { IncidentesMensualesChart } from '../IncidentesMensualesChart';
 import { IncidentesTipologiaChart } from '../IncidentesTipologiaChart';
@@ -22,10 +22,10 @@ const DATOS_MOCK: DashboardEstadisticasData = {
   },
   kpis: {
     totalIncidentes: 25,
-    incidentesActivos: 7,
-    incidentesResueltos: 16,
+    incidentesActivos: 1,
+    incidentesResueltos: 22,
     incidentesNoAbordables: 2,
-    tasaResolucionPorcentaje: 64,
+    tasaResolucionPorcentaje: 88,
     misionesTotales: 32,
     misionesCompletadas: 22,
     tiempoPromedioRespuestaMin: 22,
@@ -46,14 +46,25 @@ const DATOS_MOCK: DashboardEstadisticasData = {
       EN_MANTENCION: 0,
       NO_DISPONIBLE: 0,
     },
-    consumoPorDelegacion: [],
+    consumoPorDelegacion: [
+      {
+        delegacionId: 'del-1',
+        delegacionNombre: 'Delegación Municipal Norte',
+        totalRecursos: 6,
+        unidadesInventario: 100,
+        unidadesEnUso: 70,
+        unidadesDisponible: 30,
+        porcentajeConsumo: 70,
+        recursosBajoStock: 1,
+      },
+    ],
     alertasBajoStock: [
       {
         id: 'rec-1',
         nombre: 'Sacos de Arena',
         esIndividual: false,
         delegacionId: 'del-1',
-        delegacionNombre: 'Delegación Norte',
+        delegacionNombre: 'Delegación Municipal Norte',
         cantidadInventario: 50,
         cantidadEnUso: 42,
         cantidadDisponible: 8,
@@ -106,7 +117,7 @@ const DATOS_MOCK: DashboardEstadisticasData = {
     {
       delegacionId: 'del-1',
       delegacionCodigo: 'DEL_NORTE',
-      delegacionNombre: 'Delegación Norte',
+      delegacionNombre: 'Delegación Municipal Norte',
       totalIncidentes: 15,
       incidentesConRespuesta: 14,
       incidentesResueltos: 10,
@@ -118,55 +129,84 @@ const DATOS_MOCK: DashboardEstadisticasData = {
 };
 
 describe('Componentes visuales del Dashboard Estadístico (H45)', () => {
-  it('renderiza las 5 tarjetas KPI con tiempos formateados y consumo de inventario', () => {
-    render(
+  it('renderiza las 5 tarjetas KPI sin exponer enums técnicos como BAJO_STOCK', () => {
+    const { container } = render(
       <DashboardKpiGrid kpis={DATOS_MOCK.kpis} inventario={DATOS_MOCK.inventario} />
     );
 
     expect(screen.getByText('Total Incidentes')).toBeInTheDocument();
-    expect(screen.getByText('25')).toBeInTheDocument();
+    expect(screen.getByText('1 activo · 22 resueltos (88%)')).toBeInTheDocument();
     expect(screen.getByText('55%')).toBeInTheDocument();
-    expect(screen.getByText('Alertas Bajo Stock')).toBeInTheDocument();
     expect(screen.getByText('22 min')).toBeInTheDocument();
     expect(screen.getByText('3 h 05 min')).toBeInTheDocument();
+    expect(container.textContent).not.toContain('BAJO_STOCK');
   });
 
-  it('renderiza los gráficos SVG de incidentes mensuales, tipología y tiempos por delegación', () => {
+  it('permite alternar Por estado / Por tipología, usar vista de 1 mes y cross-filtering', () => {
+    const onSeleccionarEstado = vi.fn();
+    const onCambiarATrimestre = vi.fn();
+
+    render(
+      <IncidentesMensualesChart
+        meses={[DATOS_MOCK.incidentesMensuales[0]]}
+        onSeleccionarEstado={onSeleccionarEstado}
+        onCambiarATrimestre={onCambiarATrimestre}
+      />
+    );
+
+    // En modo 1 mes aparece el desglose y el botón Ver últimos 3 meses
+    expect(screen.getByText('Desglose de Oct 2026')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Ver últimos 3 meses/i }));
+    expect(onCambiarATrimestre).toHaveBeenCalledTimes(1);
+
+    // Cross-filtering al pulsar en un estado de la leyenda
+    fireEvent.click(screen.getByRole('button', { name: 'Resuelto' }));
+    expect(onSeleccionarEstado).toHaveBeenCalledWith('RESUELTO');
+
+    // Cambiar a Por tipología
+    fireEvent.click(screen.getByRole('button', { name: 'Por tipología' }));
+    expect(screen.getByText('Incidentes Mensuales por Tipología')).toBeInTheDocument();
+  });
+
+  it('renderiza tipologías con resumen predominante y tiempos por delegación interactivos', () => {
+    const onSeleccionarDelegacion = vi.fn();
+
     render(
       <>
-        <IncidentesMensualesChart meses={DATOS_MOCK.incidentesMensuales} />
         <IncidentesTipologiaChart tipologias={DATOS_MOCK.incidentesPorTipologia} />
-        <TiemposDelegacionChart delegaciones={DATOS_MOCK.tiemposPorDelegacion} />
+        <TiemposDelegacionChart
+          delegaciones={DATOS_MOCK.tiemposPorDelegacion}
+          onSeleccionarDelegacion={onSeleccionarDelegacion}
+        />
       </>
     );
 
-    expect(
-      screen.getByRole('img', {
-        name: /Gráfico de barras apiladas de incidentes mensuales por estado/i,
-      })
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole('img', {
-        name: /Gráfico de barras horizontales de incidentes por tipología/i,
-      })
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole('img', {
-        name: /Gráfico comparativo de tiempos promedio de respuesta y resolución/i,
-      })
-    ).toBeInTheDocument();
-    expect(screen.getByText('Oct 2026')).toBeInTheDocument();
-    expect(screen.getByText('Inundación')).toBeInTheDocument();
-    expect(screen.getByText('Norte')).toBeInTheDocument();
+    expect(screen.getByText(/Predominante:/i)).toBeInTheDocument();
+    expect(screen.getByText('Inundación (60%)')).toBeInTheDocument();
+
+    // Abreviación de "Delegación Municipal Norte" -> "Norte"
+    const celdasNorte = screen.getAllByText('Norte');
+    expect(celdasNorte.length).toBeGreaterThan(0);
+
+    fireEvent.click(celdasNorte[celdasNorte.length - 1]);
+    expect(onSeleccionarDelegacion).toHaveBeenCalledWith('del-1');
   });
 
-  it('renderiza el panel de inventario y la tabla de alertas BAJO_STOCK', () => {
-    render(<InventarioConsumoPanel inventario={DATOS_MOCK.inventario} />);
+  it('renderiza InventarioConsumoPanel con pestañas Alertas / Por delegación sin BAJO_STOCK', () => {
+    const { container } = render(
+      <InventarioConsumoPanel inventario={DATOS_MOCK.inventario} />
+    );
 
+    expect(container.textContent).not.toContain('BAJO_STOCK');
     expect(screen.getByText('Sacos de Arena')).toBeInTheDocument();
-    expect(screen.getByText('Delegación Norte')).toBeInTheDocument();
+    expect(screen.getByText('Norte')).toBeInTheDocument();
     expect(screen.getByText('8 / 10')).toBeInTheDocument();
     expect(screen.getByText('Bajo Stock')).toBeInTheDocument();
+
+    // Cambiar a vista Por delegación
+    fireEvent.click(screen.getByRole('button', { name: 'Por delegación' }));
+    expect(screen.getByText('Consumo de inventario por delegación')).toBeInTheDocument();
+    expect(screen.getByText('70% (70/100 u.)')).toBeInTheDocument();
   });
 
   it('muestra EmptyState en los gráficos cuando no existen incidentes ni recursos', () => {
