@@ -247,7 +247,7 @@ describe('useEncargadoKanbanSocket', () => {
       );
     });
 
-    expect(onMisionRechazada).toHaveBeenCalledWith(payload);
+    expect(onMisionRechazada).toHaveBeenCalledWith(expect.objectContaining(payload));
   });
 
   it('debe deduplicar eventos de mision:rechazada recibidos repetidamente dentro de la ventana de tiempo', () => {
@@ -564,7 +564,7 @@ describe('useEncargadoKanbanSocket', () => {
     });
 
     expect(onMisionRechazada).toHaveBeenCalledTimes(1);
-    expect(onMisionRechazada).toHaveBeenCalledWith(payload);
+    expect(onMisionRechazada).toHaveBeenCalledWith(expect.objectContaining(payload));
     expect(result.current.ultimoEvento).toBe('Misión rechazada: MIS-2026-0005');
   });
 
@@ -752,6 +752,68 @@ describe('useEncargadoKanbanSocket', () => {
     );
   });
 
+  it('HU-25: normaliza y deduplica eventos asistencia_social:creada y asistencia_social:actualizada', async () => {
+    const { getSocket } = await import('@/lib/socket/client');
+    const socket = getSocket() as unknown as {
+      _trigger: (ev: string, p: unknown) => void;
+    };
+
+    const onAsistenciaSocialCreada = vi.fn();
+    const onAsistenciaSocialActualizada = vi.fn();
+
+    renderHook(() =>
+      useEncargadoKanbanSocket({
+        onAsistenciaSocialCreada,
+        onAsistenciaSocialActualizada,
+      })
+    );
+
+    const payloadCreada = {
+      evento: {
+        id: 'ev-soc-25',
+        codigo: 'AS-2026-0025',
+        incidente_id: 'inc-res-25',
+        asistente_social_id: 'asoc-1',
+        asistente_social_nombre: 'Camila Soto',
+        estado: 'ASIGNADO',
+      },
+    };
+
+    act(() => {
+      socket._trigger('asistencia_social:creada', payloadCreada);
+      socket._trigger('asistencia_social:creada', payloadCreada); // duplicado
+    });
+
+    expect(onAsistenciaSocialCreada).toHaveBeenCalledTimes(1);
+    expect(onAsistenciaSocialCreada).toHaveBeenCalledWith(
+      expect.objectContaining({
+        id: 'ev-soc-25',
+        codigo: 'AS-2026-0025',
+        incidenteId: 'inc-res-25',
+        asistenteSocialId: 'asoc-1',
+        asistenteSocialNombre: 'Camila Soto',
+        estado: 'ASIGNADO',
+      })
+    );
+
+    act(() => {
+      socket._trigger('asistencia_social:actualizada', {
+        id: 'ev-soc-25',
+        codigo: 'AS-2026-0025',
+        incidenteId: 'inc-res-25',
+        estado: 'EN_EVALUACION_FIBE',
+        actualizadoEn: '2026-11-21T16:00:00Z',
+      });
+    });
+
+    expect(onAsistenciaSocialActualizada).toHaveBeenCalledWith(
+      expect.objectContaining({
+        id: 'ev-soc-25',
+        estado: 'EN_EVALUACION_FIBE',
+      })
+    );
+  });
+
   it('BUG-H68-WEB-01: no reclasifica EVALUACION_PRIORIDAD sin materialesConsumidos como cierre de cuadrilla', () => {
     const socket = getSocket();
     const onIncidenteActualizado = vi.fn();
@@ -871,5 +933,91 @@ describe('useEncargadoKanbanSocket', () => {
 
     unmount();
     expect(socket.off).toHaveBeenCalledWith('evento_atp:vinculado', expect.any(Function));
+  });
+
+  it('HU-40 / BUG-H40-WEB-03: sintetiza incidente EN_ATENCION, respeta ausencia de prioridad sin forzar MEDIA e ignora hitos distintos de MISION_ACEPTADA', () => {
+    const socket = getSocket();
+    const onIncidenteActualizado = vi.fn();
+    const onMisionActualizada = vi.fn();
+    const onCuadrillaActualizada = vi.fn();
+
+    const { result } = renderHook(() =>
+      useEncargadoKanbanSocket({
+        onIncidenteActualizado,
+        onMisionActualizada,
+        onCuadrillaActualizada,
+      })
+    );
+
+    const trigger = (socket as unknown as { _trigger: (ev: string, p: unknown) => void })._trigger;
+
+    // 1. Hito LLEGADA_A_SITIO mientras está EN_CURSO NO debe disparar aceptación
+    act(() => {
+      trigger('mision:actualizada', {
+        misionId: '70000000-0000-4000-8000-000000000002',
+        codigo: 'MIS-2026-0006',
+        estado: 'EN_CURSO',
+        tipoMision: 'ATENCION_CUADRILLA',
+        incidenteId: '30000000-0000-4000-8000-000000000002',
+        hito: { hito: 'LLEGADA_A_SITIO', descripcion: 'Llegada a sitio' },
+      });
+    });
+    expect(onIncidenteActualizado).not.toHaveBeenCalled();
+    expect(onMisionActualizada).not.toHaveBeenCalled();
+
+    // 2. Misión EN_CURSO sin prioridad no debe inyectar prioridad: 'MEDIA'
+    act(() => {
+      trigger('mision:actualizada', {
+        misionId: '70000000-0000-4000-8000-000000000001',
+        codigo: 'MIS-2026-0005',
+        estado: 'EN_CURSO',
+        tipoMision: 'ATENCION_CUADRILLA',
+        cuadrillaId: '50000000-0000-4000-8000-000000000001',
+        cuadrillaNombre: 'Cuadrilla Vías y Canales 1',
+        patrullaId: null,
+        patrullaNombre: null,
+        incidenteId: '30000000-0000-4000-8000-000000000001',
+        incidenteCodigo: 'INC-2026-0001',
+        fechaInicio: '2026-11-22T14:00:00.000Z',
+        hito: {
+          id: '80000000-0000-4000-8000-000000000010',
+          hito: 'MISION_ACEPTADA',
+          descripcion: 'Asignación Aceptada por Cuadrilla',
+          registradoPorId: 'd0000000-0000-4000-8000-000000000001',
+          creadoEn: '2026-11-22T14:00:00.000Z',
+        },
+        actualizadoEn: '2026-11-22T14:00:00.000Z',
+      });
+
+      trigger('cuadrilla:actualizada', {
+        id: '50000000-0000-4000-8000-000000000001',
+        nombre: 'Cuadrilla Vías y Canales 1',
+        estado: 'EN_MISION',
+        delegacionId: 'd1000000-0000-4000-8000-000000000001',
+      });
+    });
+
+    expect(onIncidenteActualizado).toHaveBeenCalledTimes(1);
+    const payloadSintetico = onIncidenteActualizado.mock.calls[0][0];
+    expect(payloadSintetico.esSintetico).toBe(true);
+    expect(payloadSintetico.datos.nuevoEstado).toBe('EN_ATENCION');
+    expect(payloadSintetico.datos).not.toHaveProperty('prioridad');
+
+    expect(onMisionActualizada).toHaveBeenCalledWith(
+      expect.objectContaining({
+        misionId: '70000000-0000-4000-8000-000000000001',
+        estado: 'EN_CURSO',
+        tipoMision: 'ATENCION_CUADRILLA',
+      })
+    );
+    expect(onCuadrillaActualizada).toHaveBeenCalledWith({
+      id: '50000000-0000-4000-8000-000000000001',
+      nombre: 'Cuadrilla Vías y Canales 1',
+      estado: 'EN_MISION',
+      delegacionId: 'd1000000-0000-4000-8000-000000000001',
+    });
+    expect(result.current.ultimoEvento).toBe(
+      'Cuadrilla Cuadrilla Vías y Canales 1 en misión activa'
+    );
   });
 });
