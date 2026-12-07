@@ -2810,7 +2810,7 @@ describe('Componente IncidenteDetalleDrawer e integración HU-17', () => {
       expect(screen.getByText(/Estado:\s*En atención/i)).toBeDefined();
     });
     expect(screen.queryByText(/Cargando información detallada del incidente/i)).toBeNull();
-    expect(screen.getByText('En curso')).toBeDefined();
+    expect(screen.getByText('En Trabajos de Terreno')).toBeDefined();
     expect(screen.getByText('(En misión)')).toBeDefined();
 
     await waitFor(() => {
@@ -2827,6 +2827,6 @@ describe('Componente IncidenteDetalleDrawer e integración HU-17', () => {
     });
 
     expect(screen.getByText(/Estado:\s*En atención/i)).toBeDefined();
-    expect(screen.getByText('En curso')).toBeDefined();
+    expect(screen.getByText('En Trabajos de Terreno')).toBeDefined();
   });
 });

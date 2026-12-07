@@ -1183,7 +1183,7 @@ export function useIncidentesKanban(options?: UseIncidentesKanbanOptions | strin
         if (payload.incidenteId && esMisionCuadrilla) {
           moverIncidenteAEstado(payload.incidenteId, 'EN_ATENCION');
         }
-        if (esMisionCuadrilla) {
+        if (esMisionCuadrilla && !onMisionActualizadaRef.current) {
           notificarToastAceptacionCuadrilla(payload.misionId, payload.codigo);
         }
         onMisionAceptadaRef.current?.(payload);

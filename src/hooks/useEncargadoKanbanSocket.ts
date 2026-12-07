@@ -625,6 +625,11 @@ export function useEncargadoKanbanSocket({
     };
 
     const handleMisionEvent = (payload: unknown) => {
+      const normalizedStore = normalizarPayloadMisionActualizada(payload);
+      if (normalizedStore) {
+        actualizarEstadoMisionTiempoReal(normalizedStore);
+      }
+
       const p = payload as Record<string, unknown> | null | undefined;
       const raw = (p?.datos || p?.data || p) as Record<string, unknown> | null | undefined;
       const misionId =
@@ -720,7 +725,7 @@ export function useEncargadoKanbanSocket({
       const claveEnCurso = misionId || codigoMision || incidenteId;
       if (
         claveEnCurso &&
-        estadoMisionNorm === 'EN_CURSO' &&
+        (estadoMisionNorm === 'EN_CURSO' || estadoMisionNorm === 'EN_PROCESO') &&
         (!codigoHito || codigoHito === 'MISION_ACEPTADA') &&
         (!tipoMision || tipoMision === 'VERIFICACION' || tipoMision === 'ATENCION_CUADRILLA')
       ) {
@@ -1048,33 +1053,6 @@ export function useEncargadoKanbanSocket({
       }
     };
 
-    const handleMisionActualizadaStore = (payload: unknown) => {
-      const normalized = normalizarPayloadMisionActualizada(payload);
-      if (!normalized) return;
-
-      actualizarEstadoMisionTiempoReal(normalized);
-      if (normalized.estado === 'EN_CURSO' || normalized.estado === 'EN_PROCESO') {
-        setUltimoEvento(
-          `Misión actualizada: ${normalized.codigo || normalized.misionId} → ${normalized.estado}`
-        );
-        if (misionActualizadaRef.current) {
-          misionActualizadaRef.current({
-            id: normalized.misionId,
-            misionId: normalized.misionId,
-            codigo: normalized.codigo || '',
-            tipoMision: normalized.tipoMision,
-            estado: normalized.estado,
-            fechaInicio: normalized.fechaInicio ?? null,
-            hito: normalized.hito ?? null,
-            incidenteId: normalized.incidenteId ?? null,
-            cuadrillaId: normalized.cuadrillaId ?? null,
-            cuadrillaNombre: normalized.cuadrillaNombre ?? null,
-            actualizadoEn: normalized.actualizadoEn,
-          });
-        }
-      }
-    };
-
     const normalizarAsistenciaSocialPayload = (
       payload: unknown
     ): AsistenciaSocialSocketPayload | null => {
@@ -1185,7 +1163,6 @@ export function useEncargadoKanbanSocket({
     socket.on('incidente:actualizado', handleActualizado);
     socket.on('mision:creada', handleMisionEvent);
     socket.on('mision:actualizada', handleMisionEvent);
-    socket.on('mision:actualizada', handleMisionActualizadaStore);
     socket.on('mision:hito_registrado', handleMisionHitoRegistrado);
     socket.on('mision:rechazada', handleMisionRechazada);
     socket.on('cuadrilla:actualizada', handleCuadrillaActualizada);
@@ -1202,7 +1179,6 @@ export function useEncargadoKanbanSocket({
       socket.off('incidente:actualizado', handleActualizado);
       socket.off('mision:creada', handleMisionEvent);
       socket.off('mision:actualizada', handleMisionEvent);
-      socket.off('mision:actualizada', handleMisionActualizadaStore);
       socket.off('mision:hito_registrado', handleMisionHitoRegistrado);
       socket.off('mision:rechazada', handleMisionRechazada);
       socket.off('cuadrilla:actualizada', handleCuadrillaActualizada);

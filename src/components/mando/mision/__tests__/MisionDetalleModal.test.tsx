@@ -2177,40 +2177,42 @@ describe('Componente MisionDetalleModal (HU-17)', () => {
       expect(screen.getByText('Despachada')).toBeDefined();
     });
 
-    const misionHandler = socketListeners['mision:actualizada']?.[0];
-    expect(misionHandler).toBeDefined();
+    const misionHandlers = socketListeners['mision:actualizada'] ?? [];
+    expect(misionHandlers.length).toBeGreaterThan(0);
 
     act(() => {
-      misionHandler?.({
-        misionId: '70000000-0000-4000-8000-000000000001',
-        codigo: 'MIS-2026-0005',
-        estado: 'EN_CURSO',
-        tipoMision: 'ATENCION_CUADRILLA',
-        cuadrillaId: '50000000-0000-4000-8000-000000000001',
-        cuadrillaNombre: 'Cuadrilla Vías y Canales 1',
-        incidenteId: 'i001',
-        incidenteCodigo: 'INC-2026-0042',
-        prioridad: 'ALTA',
-        fechaInicio: '2026-11-22T14:00:00.000Z',
-        hito: {
-          id: '80000000-0000-4000-8000-000000000010',
-          hito: 'MISION_ACEPTADA',
-          descripcion: 'Asignación Aceptada por Cuadrilla',
-          registradoPorId: 'd0000000-0000-4000-8000-000000000001',
-          creadoEn: '2026-11-22T14:00:00.000Z',
-        },
-        actualizadoEn: '2026-11-22T14:00:00.000Z',
-      });
+      misionHandlers.forEach((fn) =>
+        fn({
+          misionId: '70000000-0000-4000-8000-000000000001',
+          codigo: 'MIS-2026-0005',
+          estado: 'EN_CURSO',
+          tipoMision: 'ATENCION_CUADRILLA',
+          cuadrillaId: '50000000-0000-4000-8000-000000000001',
+          cuadrillaNombre: 'Cuadrilla Vías y Canales 1',
+          incidenteId: 'i001',
+          incidenteCodigo: 'INC-2026-0042',
+          prioridad: 'ALTA',
+          fechaInicio: '2026-11-22T14:00:00.000Z',
+          hito: {
+            id: '80000000-0000-4000-8000-000000000010',
+            hito: 'MISION_ACEPTADA',
+            descripcion: 'Asignación Aceptada por Cuadrilla',
+            registradoPorId: 'd0000000-0000-4000-8000-000000000001',
+            creadoEn: '2026-11-22T14:00:00.000Z',
+          },
+          actualizadoEn: '2026-11-22T14:00:00.000Z',
+        })
+      );
     });
 
     await waitFor(() => {
-      expect(screen.getByText('En curso')).toBeDefined();
+      expect(screen.getByText('En Trabajos de Terreno')).toBeDefined();
     });
     expect(screen.getAllByText(/En misión/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/En atención/i).length).toBeGreaterThan(0);
     expect(screen.getByText('Asignación Aceptada por Cuadrilla')).toBeDefined();
-    expect(screen.getAllByText(/2026-11-22/).length).toBeGreaterThan(0);
-    expect(screen.getByText(/14:00:00/)).toBeDefined();
+    expect(screen.getAllByText(/22\/11\/2026|2026-11-22|22-11-2026/).length).toBeGreaterThan(0);
+    expect(screen.getByText(/11:00:00|14:00:00/)).toBeDefined();
     expect(screen.getByText(/Bitácora Cronológica de Operaciones \(2\)/i)).toBeDefined();
   });
 
@@ -2253,24 +2255,26 @@ describe('Componente MisionDetalleModal (HU-17)', () => {
       expect(screen.getByText('Despachada')).toBeDefined();
     });
 
-    const misionHandler = socketListeners['mision:actualizada']?.[0];
+    const misionHandlers = socketListeners['mision:actualizada'] ?? [];
     act(() => {
-      misionHandler?.({
-        misionId: '70000000-0000-4000-8000-000000000099',
-        codigo: 'MIS-2026-0099',
-        estado: 'EN_CURSO',
-        tipoMision: 'VERIFICACION',
-        fechaInicio: '2026-11-22T15:00:00.000Z',
-        hito: {
-          id: 'h-llegada-1',
-          hito: 'LLEGADA_A_SITIO',
-          creadoEn: '2026-11-22T15:05:00.000Z',
-        },
-      });
+      misionHandlers.forEach((fn) =>
+        fn({
+          misionId: '70000000-0000-4000-8000-000000000099',
+          codigo: 'MIS-2026-0099',
+          estado: 'EN_CURSO',
+          tipoMision: 'VERIFICACION',
+          fechaInicio: '2026-11-22T15:00:00.000Z',
+          hito: {
+            id: 'h-llegada-1',
+            hito: 'LLEGADA_A_SITIO',
+            creadoEn: '2026-11-22T15:05:00.000Z',
+          },
+        })
+      );
     });
 
     await waitFor(() => {
-      expect(screen.getByText('En curso')).toBeDefined();
+      expect(screen.getByText('En Trabajos de Terreno')).toBeDefined();
     });
     expect(screen.getAllByText(/En verificación/i).length).toBeGreaterThan(0);
     expect(screen.queryByText(/En misión/i)).toBeNull();

@@ -601,11 +601,12 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
       actualizarEstadoMisionTiempoReal(normalized);
 
       const detalleActual = detalleRef.current;
-      if (!detalleActual || detalleActual.id !== incidenteId) return;
-
       const perteneceAlIncidente =
         normalized.incidenteId === incidenteId ||
-        detalleActual.misiones.some((m) => m.id === normalized.misionId);
+        Boolean(
+          detalleActual?.id === incidenteId &&
+            detalleActual.misiones.some((m) => m.id === normalized.misionId)
+        );
       if (!perteneceAlIncidente) return;
 
       setDetalle((prev) => {
@@ -618,6 +619,7 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
           return {
             ...m,
             estado: normalized.estado as typeof m.estado,
+            fechaInicio: normalized.fechaInicio ?? m.fechaInicio,
             cuadrilla:
               m.cuadrilla && esEnCurso
                 ? { ...m.cuadrilla, estado: 'EN_MISION' }
