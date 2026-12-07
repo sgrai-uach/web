@@ -100,8 +100,6 @@ export type IncidenteDetalle = Omit<
   asistenciaSocial?: ResumenAsistenciaSocialIncidente | null;
   eventoAsistenciaSocial?: ResumenAsistenciaSocialIncidente | null;
   adjuntos?: AdjuntoEvidencia[];
-  tieneMisionDespachada?: boolean;
-  tieneMisionEnCurso?: boolean;
   cuadrillaEnTerreno?: boolean;
 };
 export type PaginacionMeta = ListarIncidentesResponse['paginacion'];

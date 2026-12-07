@@ -130,7 +130,6 @@ export interface MisionActualizadaPayload {
   cuadrillaNombre?: string | null;
   patrullaId?: string | null;
   patrullaNombre?: string | null;
-  actualizadoEn?: string;
   reporteTerreno?: ReporteEvaluacionTerreno | null;
   actualizadoEn?: string;
 }
