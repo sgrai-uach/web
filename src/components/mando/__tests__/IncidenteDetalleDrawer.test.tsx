@@ -3016,4 +3016,115 @@ describe('Componente IncidenteDetalleDrawer e integración HU-17', () => {
     expect(screen.queryByTestId('banner-apoyo-solicitado')).toBeNull();
     expect(screen.queryByRole('button', { name: /Despachar Cuadrilla/i })).toBeNull();
   });
+
+  it('BUG-H44-WEB-02: oculta "Personas afectadas: 0" en IncidenteUltimoReporteSection cuando el último reporte es SOLICITUD_APOYO (con ultimoReporte y en fallback desde reportesEvaluacionTerreno)', async () => {
+    const detalleFallbackSinUltimo: IncidenteDetalle = {
+      ...mockDetalleIncidente,
+      estado: 'EN_ATENCION',
+      apoyoSolicitado: true,
+      requiereCuadrillaAdicional: false,
+      detalleApoyoRequerido: 'Se solicita motoniveladora adicional',
+      ultimoReporte: null,
+      reportesEvaluacionTerreno: [
+        {
+          id: 'rep-verif-previo',
+          misionId: 'm1000000-0000-4000-8000-000000000001',
+          tipoReporte: 'VERIFICACION_CIERRE',
+          dictamen: 'REQUIERE_CUADRILLA',
+          etiquetaReporte: 'Informe de Verificación y Cierre',
+          resumenTecnico: 'Verificación completada',
+          accionesRealizadas: null,
+          danosEstimados: null,
+          observaciones: null,
+          personasAfectadas: 3,
+          requiereApoyoAdicional: false,
+          evaluador: { id: 'u-pat', nombre: 'Patrulla 1', email: 'pat@valdivia.cl' },
+          versionReporte: 1,
+          esRectificacion: false,
+          creadoEn: '2026-11-23T19:00:00.000Z',
+        },
+        {
+          id: 'rep-apoyo-fallback',
+          misionId: 'm1000000-0000-4000-8000-000000000001',
+          tipoReporte: 'SOLICITUD_APOYO',
+          etiquetaReporte: null,
+          resumenTecnico: 'Se solicita motoniveladora adicional',
+          accionesRealizadas: null,
+          danosEstimados: null,
+          observaciones: null,
+          personasAfectadas: 0,
+          requiereApoyoAdicional: true,
+          requiereCuadrillaAdicional: false,
+          detalleApoyoRequerido: 'Se solicita motoniveladora adicional',
+          evaluador: { id: 'u-cuad', nombre: 'Juan Pérez', email: 'juan@valdivia.cl' },
+          versionReporte: 1,
+          esRectificacion: false,
+          creadoEn: '2026-11-23T20:15:00.000Z',
+        },
+      ],
+    };
+
+    const detalleConUltimoExplicito: IncidenteDetalle = {
+      ...detalleFallbackSinUltimo,
+      ultimoReporte: {
+        origen: 'REPORTE_TERRENO',
+        reporteId: 'rep-apoyo-fallback',
+        misionId: 'm1000000-0000-4000-8000-000000000001',
+        misionCodigo: 'MIS-2026-0001',
+        evaluadorNombre: 'Juan Pérez',
+        creadoEn: '2026-11-23T20:15:00.000Z',
+        resumen: 'Se solicita motoniveladora adicional',
+        prioridadAsignada: null,
+        versionReporte: 1,
+        esRectificacion: false,
+        tipoReporte: 'SOLICITUD_APOYO',
+        requiereApoyoAdicional: true,
+        requiereCuadrillaAdicional: false,
+        detalleApoyoRequerido: 'Se solicita motoniveladora adicional',
+        personasAfectadas: 0,
+      },
+    };
+
+    vi.spyOn(incidentesService, 'obtenerDetalleIncidente')
+      .mockResolvedValueOnce({
+        exito: true,
+        datos: detalleFallbackSinUltimo,
+        mensaje: 'OK',
+      })
+      .mockResolvedValueOnce({
+        exito: true,
+        datos: detalleConUltimoExplicito,
+        mensaje: 'OK',
+      });
+
+    const { unmount } = render(
+      <IncidenteDetalleDrawer incidenteId={mockDetalleIncidente.id} onCerrar={vi.fn()} />
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('incidente-ultimo-reporte-section')).toBeInTheDocument();
+    });
+
+    const seccionFallback = screen.getByTestId('incidente-ultimo-reporte-section');
+    expect(seccionFallback.textContent).toContain('Solicitud de Apoyo Adicional en Terreno');
+    expect(screen.getByTestId('ultimo-reporte-badge-apoyo').textContent).toContain('Apoyo Solicitado');
+    expect(screen.getByTestId('ultimo-reporte-detalle-apoyo').textContent).toContain(
+      'Se solicita motoniveladora adicional'
+    );
+    expect(seccionFallback.textContent).not.toContain('Personas afectadas');
+    expect(seccionFallback.textContent).not.toContain('0 personas');
+
+    unmount();
+
+    render(<IncidenteDetalleDrawer incidenteId={mockDetalleIncidente.id} onCerrar={vi.fn()} />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId('ultimo-reporte-badge-apoyo')).toBeInTheDocument();
+    });
+
+    const seccionExplicita = screen.getByTestId('incidente-ultimo-reporte-section');
+    expect(seccionExplicita.textContent).toContain('Solicitud de Apoyo Adicional en Terreno');
+    expect(seccionExplicita.textContent).not.toContain('Personas afectadas');
+    expect(seccionExplicita.textContent).not.toContain('0 personas');
+  });
 });

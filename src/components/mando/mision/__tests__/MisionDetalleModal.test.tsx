@@ -2354,4 +2354,69 @@ describe('Componente MisionDetalleModal (HU-17)', () => {
     expect(screen.getByText('En Trabajos de Terreno')).toBeDefined();
     expect(screen.queryByText('Completada')).toBeNull();
   });
+
+  it('BUG-H44-WEB-02: renderiza chip Solicitud de Apoyo Adicional en Terreno y oculta "Personas Afectadas: 0" y "Daños Estimados" en MisionReportesSection para SOLICITUD_APOYO', async () => {
+    const misionConSolicitudApoyo: MisionDetalleCompleto = {
+      ...mockMision,
+      id: 'm-h44-bug02',
+      codigo: 'MIS-2026-0045',
+      tipoMision: 'ATENCION_CUADRILLA',
+      estado: 'EN_CURSO',
+      fechaCierre: null,
+      reportesTerreno: [
+        {
+          id: 'rep-apoyo-bug02',
+          misionId: 'm-h44-bug02',
+          tipoReporte: 'SOLICITUD_APOYO',
+          etiquetaReporte: null,
+          versionReporte: null,
+          evaluador: {
+            id: 'u-del-02',
+            nombre: 'Carlos Rojas',
+            email: 'carlos@valdivia.cl',
+          },
+          resumenTecnico: 'Se requiere camión aljibe de refuerzo',
+          accionesRealizadas: null,
+          requiereApoyoAdicional: true,
+          requiereCuadrillaAdicional: false,
+          detalleApoyoRequerido: 'Se requiere camión aljibe de refuerzo',
+          danosEstimados: null,
+          observaciones: null,
+          personasAfectadas: 0,
+          detallesEvaluacion: null,
+          adjuntos: [],
+          creadoEn: '2026-11-23T21:00:00.000Z',
+          actualizadoEn: '2026-11-23T21:00:00.000Z',
+        },
+      ],
+    };
+
+    vi.spyOn(misionesService, 'obtenerDetalleMision').mockResolvedValueOnce({
+      exito: true,
+      datos: misionConSolicitudApoyo,
+      mensaje: 'OK',
+    });
+
+    render(<MisionDetalleModal misionId="m-h44-bug02" onCerrar={vi.fn()} />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId('badge-tipo-solicitud-apoyo-rep-apoyo-bug02')).toBeDefined();
+    });
+
+    expect(
+      screen.getByTestId('badge-tipo-solicitud-apoyo-rep-apoyo-bug02').textContent
+    ).toContain('Solicitud de Apoyo Adicional en Terreno');
+    expect(screen.queryByText('Reporte #1 (Inicial)')).toBeNull();
+    expect(screen.getByTestId('badge-apoyo-reporte-rep-apoyo-bug02').textContent).toContain(
+      'Apoyo Solicitado'
+    );
+    expect(screen.getByTestId('detalle-apoyo-reporte-rep-apoyo-bug02').textContent).toContain(
+      'Se requiere camión aljibe de refuerzo'
+    );
+
+    const card = screen.getByTestId('reporte-terreno-card-rep-apoyo-bug02');
+    expect(card.textContent).not.toContain('Personas Afectadas');
+    expect(card.textContent).not.toContain('Daños Estimados');
+    expect(card.textContent).not.toContain('Sin daños mayores reportados');
+  });
 });

@@ -160,6 +160,32 @@ export const IncidenteUltimoReporteSection: React.FC<IncidenteUltimoReporteSecti
     return esSolicitudApoyoCuadrilla(reporteEvaluarApoyo);
   }, [ultimoReporte, reporteTerrenoReciente]);
 
+  const esSolicitudApoyo = React.useMemo(() => {
+    if (
+      !ultimoReporte ||
+      ultimoReporte.origen === 'RECLASIFICACION' ||
+      esCierreCuadrilla ||
+      esCierre
+    ) {
+      return false;
+    }
+    const tipoNorm = (
+      reporteTerrenoReciente?.tipoReporte ??
+      ultimoReporte.tipoReporte ??
+      ''
+    )
+      .trim()
+      .toUpperCase();
+    if (tipoNorm === 'SOLICITUD_APOYO') return true;
+    return requiereApoyoActual;
+  }, [
+    ultimoReporte,
+    esCierreCuadrilla,
+    esCierre,
+    reporteTerrenoReciente,
+    requiereApoyoActual,
+  ]);
+
   const requiereCuadrillaAdicionalActual = React.useMemo(() => {
     if (!requiereApoyoActual) return false;
     return Boolean(
@@ -248,7 +274,7 @@ export const IncidenteUltimoReporteSection: React.FC<IncidenteUltimoReporteSecti
     if (esCierre) {
       return reporteTerrenoReciente?.etiquetaReporte || 'Informe de Verificación y Cierre';
     }
-    if (ultimoReporte.tipoReporte === 'SOLICITUD_APOYO') {
+    if (esSolicitudApoyo) {
       return (
         reporteTerrenoReciente?.etiquetaReporte ||
         ultimoReporte.etiquetaReporte ||
@@ -259,7 +285,7 @@ export const IncidenteUltimoReporteSection: React.FC<IncidenteUltimoReporteSecti
     return ultimoReporte.esRectificacion || ver > 1
       ? `Reporte #${ver} (Rectificación)`
       : 'Reporte #1 (Inicial)';
-  }, [ultimoReporte, detalle.reclasificacionTipologia, esCierre, esCierreCuadrilla, reporteTerrenoReciente]);
+  }, [ultimoReporte, detalle.reclasificacionTipologia, esCierre, esCierreCuadrilla, esSolicitudApoyo, reporteTerrenoReciente]);
 
   const fechaLegible = React.useMemo(() => {
     if (!ultimoReporte?.creadoEn) return '';
@@ -336,6 +362,25 @@ export const IncidenteUltimoReporteSection: React.FC<IncidenteUltimoReporteSecti
         familiasDesglose: null,
         accionesTexto: resumenFaenas,
         etiquetaAcciones: 'Resumen de faenas ejecutadas',
+      };
+    }
+
+    if (esSolicitudApoyo) {
+      const textoObs =
+        reporteTerrenoReciente?.observaciones?.trim() ||
+        reporteTerrenoReciente?.accionesRealizadas?.trim() ||
+        reporteTerrenoReciente?.resumenTecnico?.trim() ||
+        ultimoReporte.resumen?.trim() ||
+        null;
+      const accionesTexto =
+        textoObs && detalleApoyoActual && textoObs === detalleApoyoActual.trim()
+          ? null
+          : textoObs;
+      return {
+        itemsBasicos: [],
+        familiasDesglose: null,
+        accionesTexto,
+        etiquetaAcciones: 'Observaciones / Contexto en terreno',
       };
     }
 
@@ -459,6 +504,8 @@ export const IncidenteUltimoReporteSection: React.FC<IncidenteUltimoReporteSecti
     reporteTerrenoReciente,
     esCierre,
     esCierreCuadrilla,
+    esSolicitudApoyo,
+    detalleApoyoActual,
     estadoTerrenoCuadrilla,
     horasHombreCuadrilla,
     materialesCuadrilla.length,

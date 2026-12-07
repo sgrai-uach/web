@@ -702,6 +702,11 @@ export const MisionReportesSection: React.FC<MisionReportesSectionProps> = ({
               const esDestacado = reporteDestacadoId === reporte.id;
               const esCierreCuadrilla = esReporteCierreCuadrilla(reporte);
               const esCierre = !esCierreCuadrilla && esReporteVerificacionCierre(reporte);
+              const esSolicitudApoyo = esSolicitudApoyoCuadrilla(reporte);
+              const esTipoSolicitudApoyo =
+                !esCierreCuadrilla &&
+                !esCierre &&
+                (reporte.tipoReporte?.trim().toUpperCase() === 'SOLICITUD_APOYO' || esSolicitudApoyo);
               const materialesConsumidos = esCierreCuadrilla
                 ? normalizarMaterialesConsumidos(reporte.materialesConsumidos)
                 : [];
@@ -719,8 +724,6 @@ export const MisionReportesSection: React.FC<MisionReportesSectionProps> = ({
                 evalNorm?.familias && evalNorm.familias.length > 0
                   ? evalNorm.familias.length
                   : evalNorm?.familiasAfectadas;
-
-              const esSolicitudApoyo = esSolicitudApoyoCuadrilla(reporte);
 
               const borderLeftColor = esSolicitudApoyo
                 ? 'var(--color-danger, #D32F2F)'
@@ -754,7 +757,7 @@ export const MisionReportesSection: React.FC<MisionReportesSectionProps> = ({
                   onToggle={() => toggleDesplegable(reporte.id, estaAbierto)}
                   ariaLabel={`${estaAbierto ? 'Colapsar' : 'Desplegar'} informe técnico de ${reporte.evaluador.nombre}`}
                   icono={
-                    esCierreCuadrilla ? (
+                    esCierreCuadrilla || esTipoSolicitudApoyo ? (
                       <HardHat size={16} color="var(--color-primary-teal, #1B6F7D)" />
                     ) : (
                       <User size={16} color="var(--color-primary-teal, #1B6F7D)" />
@@ -762,7 +765,7 @@ export const MisionReportesSection: React.FC<MisionReportesSectionProps> = ({
                   }
                   autorNombre={reporte.evaluador.nombre}
                   autorSubtitulo={
-                    esCierreCuadrilla && cuadrilla?.nombre
+                    (esCierreCuadrilla || esTipoSolicitudApoyo) && cuadrilla?.nombre
                       ? `(${cuadrilla.nombre}${reporte.evaluador.rut ? ` · RUT: ${reporte.evaluador.rut}` : ''})`
                       : reporte.evaluador.rut
                         ? `(RUT: ${reporte.evaluador.rut})`
@@ -814,6 +817,14 @@ export const MisionReportesSection: React.FC<MisionReportesSectionProps> = ({
                             </Chip>
                           )}
                         </>
+                      ) : esTipoSolicitudApoyo ? (
+                        <Chip
+                          variant="teal"
+                          size="sm"
+                          data-testid={`badge-tipo-solicitud-apoyo-${reporte.id}`}
+                        >
+                          {reporte.etiquetaReporte || 'Solicitud de Apoyo Adicional en Terreno'}
+                        </Chip>
                       ) : (
                         tieneEvaluacionPrioridad && (
                           <Chip variant={esRectificacion ? 'teal' : 'neutral'} size="sm">
@@ -834,7 +845,7 @@ export const MisionReportesSection: React.FC<MisionReportesSectionProps> = ({
                         </Chip>
                       )}
 
-                      {!esCierreCuadrilla && !esCierre && hogaresCount ? (
+                      {!esCierreCuadrilla && !esCierre && !esTipoSolicitudApoyo && hogaresCount ? (
                         <Chip variant="neutral" size="sm" title="Familias / Hogares evaluados en terreno">
                           {hogaresCount} {hogaresCount === 1 ? 'hogar' : 'hogares'}
                         </Chip>
@@ -1337,7 +1348,7 @@ export const MisionReportesSection: React.FC<MisionReportesSectionProps> = ({
                         )}
 
                       {/* Desglose Demográfico y de Vulnerabilidad en Terreno (HU-38) */}
-                      {evalNorm && (
+                      {!esTipoSolicitudApoyo && evalNorm && (
                         <div
                           data-testid={`desglose-evaluacion-terreno-${reporte.id}`}
                           style={{
@@ -1660,7 +1671,7 @@ export const MisionReportesSection: React.FC<MisionReportesSectionProps> = ({
                         </div>
                       )}
 
-                      {(!evalNorm || reporte.danosEstimados) && (
+                      {!esTipoSolicitudApoyo && (!evalNorm || reporte.danosEstimados) && (
                         <div className={styles.dataGrid}>
                           {!evalNorm && (
                             <div className={styles.dataItem}>
