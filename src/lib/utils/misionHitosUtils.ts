@@ -197,6 +197,7 @@ export function obtenerVarianteChipHito(codigoHito?: string | null): ChipVariant
     case 'VERIFICACION_COMPLETADA':
     case 'VERIFICACION_FINALIZADA':
     case 'MISION_CERRADA':
+    case 'CIERRE_MISION':
     case 'MISION_COMPLETADA':
     case 'EVALUACION_FINALIZADA':
     case 'PATRULLA_LIBERADA':
@@ -205,6 +206,8 @@ export function obtenerVarianteChipHito(codigoHito?: string | null): ChipVariant
     case 'LLEGADA_TERRENO':
     case 'LLEGADA_A_SITIO':
     case 'MISION_ACEPTADA':
+    case 'PATRULLA_EN_TRANSITO':
+    case 'DESPLIEGUE_INICIO':
     case 'EN_RUTA':
     case 'REPORTE_PARCIAL':
     case 'PRIORIDAD_RECTIFICADA':

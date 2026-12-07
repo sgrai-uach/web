@@ -103,7 +103,7 @@ export const MisionTimeline: React.FC<MisionTimelineProps> = ({
           <span className={styles.timezoneNote} title="Zona horaria oficial aplicada: America/Santiago">
             Hora local Chile (America/Santiago)
           </span>
-          {conectado && (
+          {conectado && !error && (
             <Chip
               variant="success"
               size="sm"

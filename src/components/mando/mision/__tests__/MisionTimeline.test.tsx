@@ -4,6 +4,8 @@ import { render, screen, fireEvent, waitFor, act } from '@testing-library/react'
 import { MisionTimeline } from '../MisionTimeline';
 import * as misionesService from '@/services/misionesService';
 import * as socketClient from '@/lib/socket/client';
+import { suscribirSalasSocket } from '@/lib/socket/roomManager';
+import { obtenerVarianteChipHito } from '@/lib/utils/misionHitosUtils';
 import type { MisionHitoTimelineItem } from '@/types/misiones';
 
 vi.mock('next/dynamic', () => ({
@@ -29,11 +31,16 @@ vi.mock('next/dynamic', () => ({
 }));
 
 let socketListeners: Record<string, ((...args: unknown[]) => void)[]> = {};
+let nextRoomJoinAck: { ok: boolean; error?: string } = { ok: true };
 
 const mockSocket = {
   connected: true,
   connect: vi.fn(),
-  emit: vi.fn(),
+  emit: vi.fn((_event: string, _room: unknown, maybeAck?: unknown) => {
+    if (typeof maybeAck === 'function') {
+      (maybeAck as (ack: { ok: boolean; error?: string }) => void)(nextRoomJoinAck);
+    }
+  }),
   on: vi.fn((event: string, handler: (...args: unknown[]) => void) => {
     if (!socketListeners[event]) socketListeners[event] = [];
     socketListeners[event].push(handler);
@@ -82,6 +89,7 @@ describe('Componente MisionTimeline (HU-23)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     socketListeners = {};
+    nextRoomJoinAck = { ok: true };
     mockSocket.connected = true;
     vi.mocked(socketClient.getSocket).mockReturnValue(mockSocket as never);
   });
@@ -342,15 +350,30 @@ describe('Componente MisionTimeline (HU-23)', () => {
       mensaje: 'OK',
     });
 
+    const liberarSuscriptorExterno = suscribirSalasSocket(mockSocket as never, [
+      { sala: 'encargado' },
+      { sala: 'sala:encargados' },
+    ]);
+
     const { unmount } = render(<MisionTimeline misionId="mision-hu23-1" />);
 
     await waitFor(() => {
       expect(screen.getByTestId('timeline-hito-h-10')).toBeInTheDocument();
     });
 
-    expect(mockSocket.emit).toHaveBeenCalledWith('join', 'mision:mision-hu23-1');
-    expect(mockSocket.emit).toHaveBeenCalledWith('unirse', 'mision:mision-hu23-1');
-    expect(screen.getByTestId('mision-timeline-live-badge')).toHaveTextContent('En vivo');
+    expect(mockSocket.emit).toHaveBeenCalledWith(
+      'join',
+      'mision:mision-hu23-1',
+      expect.any(Function)
+    );
+    expect(mockSocket.emit).toHaveBeenCalledWith(
+      'unirse',
+      'mision:mision-hu23-1',
+      expect.any(Function)
+    );
+    await waitFor(() => {
+      expect(screen.getByTestId('mision-timeline-live-badge')).toHaveTextContent('En vivo');
+    });
 
     const hitoOtraMision = crearHitoMock({
       id: 'h-ajeno',
@@ -411,5 +434,48 @@ describe('Componente MisionTimeline (HU-23)', () => {
     expect(mockSocket.emit).toHaveBeenCalledWith('leave', 'mision:mision-hu23-1');
     expect(mockSocket.emit).toHaveBeenCalledWith('salir', 'mision:mision-hu23-1');
     expect(mockSocket.emit).not.toHaveBeenCalledWith('salir', 'sala:encargados');
+    liberarSuscriptorExterno();
+    expect(mockSocket.emit).toHaveBeenCalledWith('salir', 'sala:encargados');
+  });
+
+  it('BUG-H23-WEB-02: oculta badge "En vivo" si el servidor rechaza ACK en sala mision:{id} o si falla la petición REST', async () => {
+    nextRoomJoinAck = {
+      ok: false,
+      error: "Se requiere autenticación JWT para suscribirse a la sala 'mision:mision-hu23-ack'.",
+    };
+
+    vi.spyOn(misionesService, 'obtenerHitosMision').mockResolvedValueOnce({
+      exito: true,
+      data: [crearHitoMock({ id: 'h-ack-1', misionId: 'mision-hu23-ack' })],
+      mensaje: 'OK',
+    });
+
+    const { rerender } = render(<MisionTimeline misionId="mision-hu23-ack" />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId('timeline-hito-h-ack-1')).toBeInTheDocument();
+    });
+    expect(screen.queryByTestId('mision-timeline-live-badge')).not.toBeInTheDocument();
+
+    // Incluso con ACK válido, si REST retorna error (403/500), el badge En vivo no debe mostrarse
+    nextRoomJoinAck = { ok: true };
+    vi.spyOn(misionesService, 'obtenerHitosMision').mockResolvedValueOnce({
+      exito: false,
+      data: [],
+      codigoError: 403,
+      mensaje: 'Sin permiso misiones:leer',
+    });
+
+    rerender(<MisionTimeline misionId="mision-hu23-err" />);
+    await waitFor(() => {
+      expect(screen.getByTestId('mision-timeline-error')).toBeInTheDocument();
+    });
+    expect(screen.queryByTestId('mision-timeline-live-badge')).not.toBeInTheDocument();
+  });
+
+  it('BUG-H23-WEB-04: asigna variantes semánticas correctas para PATRULLA_EN_TRANSITO, DESPLIEGUE_INICIO y CIERRE_MISION', () => {
+    expect(obtenerVarianteChipHito('PATRULLA_EN_TRANSITO')).toBe('warning');
+    expect(obtenerVarianteChipHito('DESPLIEGUE_INICIO')).toBe('warning');
+    expect(obtenerVarianteChipHito('CIERRE_MISION')).toBe('success');
   });
 });

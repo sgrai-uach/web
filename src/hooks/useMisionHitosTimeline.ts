@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getSocket } from '@/lib/socket/client';
+import { suscribirSalasSocket } from '@/lib/socket/roomManager';
 import {
   DEFAULT_ENCARGADO_ID,
   obtenerHitosMision,
@@ -154,21 +155,50 @@ export function useMisionHitosTimeline({
     const salaMision = `mision:${targetId}`;
     const socket = getSocket();
 
-    const unirseASalas = () => {
-      socket.emit('join', 'encargado');
-      socket.emit('unirse', 'sala:encargados');
-      socket.emit('join', salaMision);
-      socket.emit('unirse', salaMision);
+    const desuscribirSalasCompartidas = suscribirSalasSocket(socket, [
+      { sala: 'encargado' },
+      { sala: 'sala:encargados' },
+    ]);
+
+    const unirSalaMisionConAck = () => {
+      let respondido = false;
+      const manejarAckSala = (ack?: { ok?: boolean; error?: string }) => {
+        if (!activo || misionIdActualRef.current !== targetId) return;
+        if (ack && ack.ok === false) {
+          respondido = true;
+          queueMicrotask(() => {
+            if (activo && misionIdActualRef.current === targetId) {
+              setConectado(false);
+            }
+          });
+          return;
+        }
+        if (ack?.ok === true && !respondido) {
+          respondido = true;
+          queueMicrotask(() => {
+            if (activo && misionIdActualRef.current === targetId) {
+              setConectado(true);
+            }
+          });
+        }
+      };
+
+      socket.emit('join', salaMision, manejarAckSala);
+      socket.emit('unirse', salaMision, manejarAckSala);
     };
 
     const onConnect = () => {
       if (!activo) return;
-      setConectado(true);
-      unirseASalas();
+      unirSalaMisionConAck();
       if (estuvoDesconectadoRef.current) {
         estuvoDesconectadoRef.current = false;
         void ejecutarCarga(targetId, true);
       }
+    };
+
+    const onConnectError = () => {
+      if (!activo) return;
+      setConectado(false);
     };
 
     const onDisconnect = () => {
@@ -182,12 +212,7 @@ export function useMisionHitosTimeline({
     }
 
     if (socket.connected) {
-      unirseASalas();
-      queueMicrotask(() => {
-        if (activo) {
-          setConectado(true);
-        }
-      });
+      unirSalaMisionConAck();
     }
 
     const handleHitoRegistrado = (rawPayload: unknown) => {
@@ -210,12 +235,15 @@ export function useMisionHitosTimeline({
     };
 
     socket.on('connect', onConnect);
+    socket.on('connect_error', onConnectError);
     socket.on('disconnect', onDisconnect);
     socket.on('mision:hito_registrado', handleHitoRegistrado);
 
     return () => {
       activo = false;
+      desuscribirSalasCompartidas();
       socket.off('connect', onConnect);
+      socket.off('connect_error', onConnectError);
       socket.off('disconnect', onDisconnect);
       socket.off('mision:hito_registrado', handleHitoRegistrado);
       socket.emit('leave', salaMision);
