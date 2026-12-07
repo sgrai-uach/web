@@ -205,7 +205,6 @@ export interface EditarEventoPrevencionPayload {
   descripcion?: string;
   prioridad?: PrioridadEventoPrevencion;
   fechaEstimadaFin?: string | null;
-  recursos?: ItemRecursoSolicitadoPrevencion[];
 }
 
 export interface EditarEventoPrevencionResponse {
