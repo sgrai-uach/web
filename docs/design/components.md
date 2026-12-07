@@ -147,3 +147,26 @@ export default function MiComponente() {
   };
 }
 ```
+
+---
+
+## 5. `<BarraFiltrosSupervisor />` (H51)
+
+Componente modular de cabecera para las vistas del módulo de Supervisión (`src/components/supervisor/BarraFiltrosSupervisor.tsx`), construido sobre `FilterBar`, `FilterSearchInput`, `FilterSelect`, `ActiveFilterChips`, `<Button />`, CSS Modules (`BarraFiltrosSupervisor.module.css`) y tokens institucionales (`--radius-none: 0px`, `--color-primary-teal`, `--color-danger`).
+
+### 5.1 Props Principales
+| Prop | Tipo | Descripción |
+|---|---|---|
+| `vista` | `'dashboard' \| 'incidentes' \| 'misiones' \| 'mapa'` | Identifica la vista actual para persistencia de colapso e IDs accesibles. |
+| `filtros` | `FiltrosSupervisorState` | Estado actual de los 6 criterios homogéneos. |
+| `onCambioFiltro` | `(campo, valor) => void` | Callback invocado al modificar cualquier criterio. |
+| `onLimpiarFiltros` | `() => void` | Restablece todos los filtros y parámetros de la URL en un clic. |
+| `opcionesEstado` | `readonly OpcionEstadoSupervisor[]` | Opciones de estado según la entidad de la vista (opcional). |
+| `errorRangoFechas` | `string \| null` | Muestra alerta accesible (`role="alert"`) y marca los inputs de fecha con `aria-invalid`. |
+| `filtrosAdicionales` | `React.ReactNode` | Slot opcional para controles propios de la vista (ej. `tipoMision`, `prioridad`). |
+| `chipsAdicionales` | `ActiveChipItem[]` | Chips activos para filtros adicionales de la vista. |
+
+### 5.2 Reglas de UI y Accesibilidad
+- **Cero emojis:** Utiliza exclusivamente íconos vectoriales de `lucide-react` (`Calendar`, `FilterX`, `RotateCw`, `AlertCircle`).
+- **Botón visible "Limpiar Filtros":** Ubicado en la cabecera de la barra; se habilita cuando existe al menos un filtro estándar o adicional activo.
+- **Estado vacío consistente:** Cuando la combinación de filtros no arroja resultados, las vistas deben desplegar `<EmptyState />` con acción directa hacia `onLimpiarFiltros`.

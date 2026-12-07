@@ -133,3 +133,22 @@ export default function IncidentesPage() {
   );
 }
 ```
+
+---
+
+## 5. Estándar de Filtros Homogéneos de Supervisión (H51)
+
+Todas las vistas del módulo de Supervisión (`/gestion/dashboard`, `/gestion/supervisor/incidentes`, `/gestion/supervisor/misiones` y `/gestion/supervisor/mapa`) comparten una infraestructura unificada de filtrado basada en `URLSearchParams`:
+
+- **Contratos y utilitarios puros (`src/types/supervisorFiltros.ts`):**
+  - `FiltrosSupervisorState`: `{ delegacionId, estado, fechaDesde, fechaHasta, eventoAtpId, busqueda }`.
+  - `parsearFiltrosSupervisorDesdeSearchParams`: valida UUIDs (`delegacionId`, `eventoAtpId`), fechas calendario reales (`YYYY-MM-DD`), estados permitidos por vista y texto libre (máx. 120 caracteres).
+  - `serializarFiltrosSupervisorASearchParams`: preserva parámetros específicos de la vista (ej. `tipoMision`, `limit`) y reinicia `page` al modificar criterios.
+  - `construirUrlSupervisorConFiltros`: propaga los filtros transversales (`delegacionId`, `fechaDesde`, `fechaHasta`, `eventoAtpId`, `busqueda`) al navegar entre vistas del módulo desde `AppSidebar` o enlaces internos, omitiendo `estado` al cambiar de entidad.
+- **Hook compartido (`src/hooks/useFiltrosSupervisor.ts`):**
+  - Sincroniza bidireccionalmente el estado con `useSearchParams()` y `useRouter().replace(..., { scroll: false })`.
+  - Aplica *debounce* de 300 ms en `busqueda` exponiendo `filtros` (inmediato para el input) y `filtrosAplicados` (para consultas `openapi-fetch`).
+  - Valida el rango de fechas en cliente (`fechaDesde <= fechaHasta`, máximo 366 días) mediante `errorRangoFechas`.
+  - Requiere que toda página cliente que lo consuma esté envuelta en un límite `<Suspense>` de React para compatibilidad con `next build`.
+- **Componente unificado (`src/components/supervisor/BarraFiltrosSupervisor.tsx`):**
+  - Integra `useCatalogos()` (delegaciones por UUID), `listarEventosAtp()` (Eventos ATP), selector de estado configurable por entidad, rango de fechas y slot `filtrosAdicionales` para filtros propios de cada vista.
