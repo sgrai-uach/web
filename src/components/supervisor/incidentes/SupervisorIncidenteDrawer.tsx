@@ -64,18 +64,7 @@ const DynamicIncidenteMiniMapa = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div
-        style={{
-          height: '220px',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          backgroundColor: 'var(--color-bg-light, #ECEFF3)',
-          color: 'var(--color-text-muted, #5F676E)',
-          fontSize: '0.8125rem',
-          border: '1px solid var(--border-color-neutral-dark, #CCD2D9)',
-        }}
-      >
+      <div className={styles.mapLoadingFallback}>
         Cargando mapa de solo lectura...
       </div>
     ),
@@ -137,6 +126,15 @@ export const SupervisorIncidenteDrawer: React.FC<SupervisorIncidenteDrawerProps>
             retrySeq,
           });
         }
+      })
+      .catch(() => {
+        if (!activo || seq !== requestSeqRef.current) return;
+        setEstadoDetalle({
+          id: incidenteId,
+          detalle: null,
+          error: 'Error inesperado al consultar el detalle del incidente.',
+          retrySeq,
+        });
       });
 
     return () => {
@@ -275,20 +273,20 @@ export const SupervisorIncidenteDrawer: React.FC<SupervisorIncidenteDrawerProps>
               >
                 {codigoMostrado}
               </Heading>
-              <Chip variant="solid-teal" size="sm" icon={<Eye size={12} />}>
+              <Chip variant="solid-teal" size="md" icon={<Eye size={13} />}>
                 Solo lectura
               </Chip>
             </div>
 
             <div className={styles.drawerBadges}>
-              <Chip variant={obtenerVarianteChipEstadoIncidente(estadoActual)} size="sm">
+              <Chip variant={obtenerVarianteChipEstadoIncidente(estadoActual)} size="md">
                 Estado: {formatearEstado(estadoActual)}
               </Chip>
-              <Chip variant={obtenerVarianteChipPrioridad(prioridadActual)} size="sm">
+              <Chip variant={obtenerVarianteChipPrioridad(prioridadActual)} size="md">
                 Prioridad: {formatearPrioridad(prioridadActual)}
               </Chip>
               {detalle?.requiereAsistenciaSocial && (
-                <Chip variant="warning" size="sm">
+                <Chip variant="warning" size="md">
                   Requiere FIBE
                 </Chip>
               )}
@@ -509,13 +507,13 @@ export const SupervisorIncidenteDrawer: React.FC<SupervisorIncidenteDrawerProps>
                   {detalle.ultimoReporte && (
                     <div className={styles.reportHighlightBox} data-testid="drawer-ultimo-reporte">
                       <div className={styles.reportItemHeader}>
-                        <strong style={{ fontSize: '0.85rem', color: 'var(--color-primary-teal-dark, #14505A)' }}>
+                        <strong className={styles.reportHeaderTitle}>
                           {detalle.ultimoReporte.etiquetaReporte ||
                             (detalle.ultimoReporte.origen === 'RECLASIFICACION'
                               ? 'Reclasificación en Terreno'
                               : 'Último Reporte Técnico')}
                         </strong>
-                        <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                        <div className={styles.chipGroupInline}>
                           {detalle.ultimoReporte.misionCodigo && (
                             <Chip variant="neutral" size="sm">
                               {detalle.ultimoReporte.misionCodigo}
@@ -539,7 +537,7 @@ export const SupervisorIncidenteDrawer: React.FC<SupervisorIncidenteDrawerProps>
                         </div>
                       </div>
 
-                      <p style={{ margin: 0, fontSize: '0.8125rem', lineHeight: 1.5 }}>
+                      <p className={styles.reportBodyText}>
                         {detalle.ultimoReporte.resumen}
                       </p>
 
@@ -606,7 +604,7 @@ export const SupervisorIncidenteDrawer: React.FC<SupervisorIncidenteDrawerProps>
                       {reportesTerreno.map((rep) => (
                         <article key={rep.id} className={styles.reportItem}>
                           <div className={styles.reportItemHeader}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                            <div className={styles.chipGroupInline}>
                               <Chip variant="teal" size="sm">
                                 {rep.etiquetaReporte || `Reporte #${rep.versionReporte}`}
                               </Chip>
@@ -624,21 +622,21 @@ export const SupervisorIncidenteDrawer: React.FC<SupervisorIncidenteDrawerProps>
                                 </Chip>
                               )}
                             </div>
-                            <span style={{ fontSize: '0.75rem', color: 'var(--color-text-muted, #5F676E)' }}>
+                            <span className={styles.reportTimestamp}>
                               {formatearFechaHoraChile(rep.creadoEn)}
                             </span>
                           </div>
 
-                          <p style={{ margin: 0, fontSize: '0.8125rem', lineHeight: 1.45 }}>
+                          <p className={styles.reportBodyText}>
                             {rep.accionesRealizadas || rep.resumenTecnico || rep.observaciones}
                           </p>
 
                           {rep.danosEstimados && (
-                            <span style={{ fontSize: '0.78rem', color: 'var(--color-text-muted, #5F676E)' }}>
+                            <span className={styles.reportMetaText}>
                               Daños estimados: {rep.danosEstimados}
                             </span>
                           )}
-                          <span style={{ fontSize: '0.75rem', color: 'var(--color-text-muted, #5F676E)' }}>
+                          <span className={styles.reportMetaText}>
                             Evaluador: {rep.evaluador?.nombre || 'No registrado'}
                           </span>
                         </article>
@@ -658,13 +656,7 @@ export const SupervisorIncidenteDrawer: React.FC<SupervisorIncidenteDrawerProps>
                       icono={<History size={16} />}
                       titulo="Bitácora Operativa del Incidente (0)"
                     />
-                    <p
-                      style={{
-                        margin: 0,
-                        fontSize: '0.8125rem',
-                        color: 'var(--color-text-muted, #5F676E)',
-                      }}
-                    >
+                    <p className={styles.emptyNoteText}>
                       Aún no se registran hitos operativos en la bitácora de este incidente.
                     </p>
                   </>
@@ -686,8 +678,8 @@ export const SupervisorIncidenteDrawer: React.FC<SupervisorIncidenteDrawerProps>
                     {detalle.misiones.map((mision) => (
                       <article key={mision.id} className={styles.missionItem}>
                         <div className={styles.missionTopRow}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-                            <strong style={{ fontSize: '0.82rem', color: 'var(--color-primary-teal-dark, #14505A)' }}>
+                          <div className={styles.chipGroupInline}>
+                            <strong className={styles.missionCode}>
                               {mision.codigo}
                             </strong>
                             <Chip variant="neutral" size="sm">
@@ -699,7 +691,7 @@ export const SupervisorIncidenteDrawer: React.FC<SupervisorIncidenteDrawerProps>
                           </Chip>
                         </div>
 
-                        <span style={{ fontSize: '0.8125rem', color: 'var(--color-text-dark, #2B2B2B)' }}>
+                        <span className={styles.missionTitle}>
                           {mision.titulo}
                         </span>
 
@@ -724,7 +716,7 @@ export const SupervisorIncidenteDrawer: React.FC<SupervisorIncidenteDrawerProps>
                         {mision.justificacionRechazo && (
                           <div className={styles.reportDangerBox}>
                             <span className={styles.dataLabel}>
-                              <AlertTriangle size={12} style={{ verticalAlign: 'middle', marginRight: '4px' }} />
+                              <AlertTriangle size={12} className={styles.inlineIcon} aria-hidden="true" />
                               Motivo de rechazo
                             </span>
                             <span className={styles.dataValue}>{mision.justificacionRechazo}</span>

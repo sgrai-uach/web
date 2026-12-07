@@ -130,9 +130,8 @@ export const IncidentesSupervisorTabla: React.FC<IncidentesSupervisorTablaProps>
                   <tr
                     key={incidente.id}
                     tabIndex={0}
-                    role="button"
                     aria-label={`Ver detalle del incidente ${incidente.codigo}, ${formatearTipologia(incidente.tipoAfectacion)}, estado ${formatearEstado(incidente.estado)}`}
-                    aria-pressed={seleccionado}
+                    aria-selected={seleccionado}
                     data-testid={`fila-incidente-${incidente.codigo}`}
                     className={`${styles.tableRowInteractive} ${
                       seleccionado ? styles.tableRowSelected : ''

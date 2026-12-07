@@ -662,5 +662,88 @@ describe('H47 — IncidentesSupervisorView (Listado Comunal de Incidentes Solo L
       'Fecha y hora de creación',
       'Tiempo transcurrido',
     ]);
+    // BUG-H47-WEB-05: preservar rol nativo row de <tr> sin sobreescribir con role="button"
+    expect(fila.getAttribute('role')).toBeNull();
+  });
+
+  it('BUG-H47-WEB-03: ante error HTTP no-403 despliega estado de error con Reintentar sin mostrar EmptyState falso', async () => {
+    vi.mocked(incidentesService.listar).mockResolvedValueOnce({
+      exito: false,
+      incidentes: [],
+      codigoError: 500,
+      mensaje: 'Fallo temporal de base de datos',
+    });
+
+    renderView();
+
+    await waitFor(() => {
+      expect(screen.getByTestId('error-listado-supervisor')).toBeInTheDocument();
+    });
+    expect(screen.getByText(/Fallo temporal de base de datos/i)).toBeInTheDocument();
+    expect(
+      screen.queryByText(/No existen incidentes registrados en este período/i)
+    ).not.toBeInTheDocument();
+
+    // Reintentar recupera el listado
+    fireEvent.click(screen.getByTestId('btn-reintentar-listado-supervisor'));
+
+    await waitFor(() => {
+      expect(screen.getByTestId('fila-incidente-INC-2026-0101')).toBeInTheDocument();
+    });
+  });
+
+  it('BUG-H47-WEB-04: sanea delegacionId no UUID y limit no soportado en URL y sincroniza ante evento popstate', async () => {
+    window.history.replaceState(
+      null,
+      '',
+      '/gestion/supervisor/incidentes?delegacionId=invalido&limit=15&page=1'
+    );
+
+    renderView();
+
+    await waitFor(() => {
+      expect(incidentesService.listar).toHaveBeenCalledWith(
+        expect.objectContaining({
+          vista: 'supervision',
+          page: 1,
+          limit: 20,
+          delegacionId: undefined,
+        })
+      );
+    });
+
+    // Simular navegación Atrás/Adelante del historial (popstate)
+    window.history.replaceState(null, '', '/gestion/supervisor/incidentes?estado=VERIFICANDO&limit=50');
+    fireEvent(window, new PopStateEvent('popstate'));
+
+    await waitFor(() => {
+      expect(incidentesService.listar).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          vista: 'supervision',
+          estado: 'VERIFICANDO',
+          limit: 50,
+        })
+      );
+    });
+  });
+
+  it('BUG-H47-WEB-05: maneja rechazo inesperado al abrir drawer mostrando alerta con botón Reintentar', async () => {
+    vi.mocked(incidentesService.obtenerDetalle).mockRejectedValueOnce(new Error('Network down'));
+
+    renderView();
+
+    const fila = await screen.findByTestId('fila-incidente-INC-2026-0102');
+    fireEvent.click(fila);
+
+    await waitFor(() => {
+      expect(screen.getByTestId('drawer-error')).toBeInTheDocument();
+    });
+    expect(screen.getByText(/Error inesperado al consultar el detalle/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Reintentar/i }));
+
+    await waitFor(() => {
+      expect(screen.getByTestId('drawer-reporte-tecnico-section')).toBeInTheDocument();
+    });
   });
 });

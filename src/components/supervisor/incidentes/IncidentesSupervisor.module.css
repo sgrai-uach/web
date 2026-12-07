@@ -463,6 +463,76 @@
   border: 1px solid var(--border-color-neutral, #DFE3E8);
 }
 
+.errorStateBox {
+  padding: var(--space-5, 20px);
+  background-color: var(--color-white, #FFFFFF);
+  border: 1px solid var(--border-color-neutral, #DFE3E8);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3, 12px);
+}
+
+.mapLoadingFallback {
+  height: 220px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--color-bg-light, #ECEFF3);
+  color: var(--color-text-muted, #5F676E);
+  font-size: var(--font-size-sm, 0.8125rem);
+  border: 1px solid var(--border-color-neutral-dark, #CCD2D9);
+}
+
+.reportHeaderTitle {
+  font-size: 0.85rem;
+  color: var(--color-primary-teal-dark, #14505A);
+}
+
+.chipGroupInline {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.reportBodyText {
+  margin: 0;
+  font-size: var(--font-size-sm, 0.8125rem);
+  line-height: 1.5;
+  color: var(--color-text-dark, #2B2B2B);
+}
+
+.reportTimestamp {
+  font-size: var(--font-size-xs, 0.75rem);
+  color: var(--color-text-muted, #5F676E);
+}
+
+.reportMetaText {
+  font-size: var(--font-size-xs, 0.75rem);
+  color: var(--color-text-muted, #5F676E);
+}
+
+.emptyNoteText {
+  margin: 0;
+  font-size: var(--font-size-sm, 0.8125rem);
+  color: var(--color-text-muted, #5F676E);
+}
+
+.missionCode {
+  font-size: var(--font-size-sm, 0.8125rem);
+  color: var(--color-primary-teal-dark, #14505A);
+}
+
+.missionTitle {
+  font-size: var(--font-size-sm, 0.8125rem);
+  color: var(--color-text-dark, #2B2B2B);
+}
+
+.inlineIcon {
+  vertical-align: middle;
+  margin-right: 4px;
+}
+
 .spinner {
   animation: spinIcon 0.9s linear infinite;
 }

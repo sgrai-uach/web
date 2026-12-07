@@ -58,6 +58,7 @@ const PRIORIDADES_VALIDAS = new Set<PrioridadIncidente>([
 ]);
 
 const FECHA_CORTA_REGEX = /^\d{4}-\d{2}-\d{2}$/;
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function leerEstadoInicialDesdeUrl(): {
   filtros: FiltrosIncidentesSupervisor;
@@ -73,6 +74,7 @@ function leerEstadoInicialDesdeUrl(): {
   }
 
   const sp = new URLSearchParams(window.location.search);
+  const delegacionRaw = (sp.get('delegacionId') || '').trim();
   const estadoRaw = sp.get('estado') as EstadoIncidente | null;
   const prioridadRaw = sp.get('prioridad') as PrioridadIncidente | null;
   const fechaDesdeRaw = sp.get('fechaDesde') || '';
@@ -82,7 +84,7 @@ function leerEstadoInicialDesdeUrl(): {
 
   return {
     filtros: {
-      delegacionId: sp.get('delegacionId') || '',
+      delegacionId: UUID_REGEX.test(delegacionRaw) ? delegacionRaw : '',
       estado: estadoRaw && ESTADOS_VALIDOS.has(estadoRaw) ? estadoRaw : '',
       prioridad: prioridadRaw && PRIORIDADES_VALIDAS.has(prioridadRaw) ? prioridadRaw : '',
       tipoAfectacion: sp.get('tipoAfectacion') || '',
@@ -91,10 +93,9 @@ function leerEstadoInicialDesdeUrl(): {
       fechaHasta: FECHA_CORTA_REGEX.test(fechaHastaRaw) ? fechaHastaRaw : '',
     },
     page: Number.isInteger(pageRaw) && pageRaw >= 1 ? pageRaw : 1,
-    limit:
-      Number.isInteger(limitRaw) && limitRaw >= 1 && limitRaw <= 100
-        ? limitRaw
-        : LIMITE_POR_DEFECTO_SUPERVISOR,
+    limit: OPCIONES_LIMITE_SUPERVISOR.includes(limitRaw)
+      ? limitRaw
+      : LIMITE_POR_DEFECTO_SUPERVISOR,
   };
 }
 
@@ -164,6 +165,23 @@ export function useIncidentesSupervisor({
       : window.location.pathname;
     window.history.replaceState(null, '', nuevaUrl);
   }, [enabled, page, limit, filtros]);
+
+  // Sincronización ante navegación del historial del navegador (Atrás / Adelante)
+  useEffect(() => {
+    if (!enabled || typeof window === 'undefined') return;
+
+    const handlePopState = () => {
+      const estadoUrl = leerEstadoInicialDesdeUrl();
+      setFiltrosState(estadoUrl.filtros);
+      setPageState(estadoUrl.page);
+      setLimitState(estadoUrl.limit);
+    };
+
+    window.addEventListener('popstate', handlePopState);
+    return () => {
+      window.removeEventListener('popstate', handlePopState);
+    };
+  }, [enabled]);
 
   // Consulta tipada a GET /api/incidentes?vista=supervision
   useEffect(() => {
@@ -236,6 +254,20 @@ export function useIncidentesSupervisor({
           }
         }
 
+        setCargando(false);
+      })
+      .catch(() => {
+        if (!activo || seq !== requestSeqRef.current) return;
+        setError('Error inesperado al consultar el listado de incidentes.');
+        setIncidentes([]);
+        setMeta({
+          page,
+          limit,
+          total: 0,
+          totalPages: 0,
+          hasNext: false,
+          hasPrev: false,
+        });
         setCargando(false);
       });
 

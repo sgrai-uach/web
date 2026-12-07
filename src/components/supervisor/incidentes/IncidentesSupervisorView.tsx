@@ -153,36 +153,54 @@ export const IncidentesSupervisorView: React.FC<IncidentesSupervisorViewProps> =
         onLimpiarFiltros={limpiarFiltros}
       />
 
-      {error && !esForbidden && (
-        <InlineNotice variant="error" title="No fue posible cargar el listado">
-          {error}
-        </InlineNotice>
-      )}
-
-      <section className={styles.tableSection} aria-label="Resultados de incidentes comunales">
-        <IncidentesSupervisorTabla
-          incidentes={incidentes}
-          cargando={cargando}
-          hayFiltrosActivos={hayFiltrosActivos}
-          incidenteSeleccionadoId={incidenteSeleccionado?.id ?? null}
-          ahoraMs={ahoraMs}
-          onSeleccionarIncidente={setIncidenteSeleccionado}
-          onLimpiarFiltros={limpiarFiltros}
-        />
-
-        {!cargando && meta.total > 0 && (
-          <Pagination
-            paginaActual={meta.page}
-            totalPaginas={meta.totalPages}
-            totalItems={meta.total}
-            limite={meta.limit}
-            opcionesLimite={OPCIONES_LIMITE_SUPERVISOR}
-            onCambiarPagina={setPage}
-            onCambiarLimite={setLimit}
-            nombreEntidad="incidentes"
+      {error && !esForbidden && !cargando ? (
+        <section
+          className={styles.errorStateBox}
+          aria-label="Error al cargar el listado de incidentes"
+          data-testid="error-listado-supervisor"
+        >
+          <InlineNotice variant="error" title="No fue posible cargar el listado">
+            {error}
+          </InlineNotice>
+          <div>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              icon={<RefreshCw size={14} />}
+              onClick={recargar}
+              data-testid="btn-reintentar-listado-supervisor"
+            >
+              Reintentar
+            </Button>
+          </div>
+        </section>
+      ) : (
+        <section className={styles.tableSection} aria-label="Resultados de incidentes comunales">
+          <IncidentesSupervisorTabla
+            incidentes={incidentes}
+            cargando={cargando}
+            hayFiltrosActivos={hayFiltrosActivos}
+            incidenteSeleccionadoId={incidenteSeleccionado?.id ?? null}
+            ahoraMs={ahoraMs}
+            onSeleccionarIncidente={setIncidenteSeleccionado}
+            onLimpiarFiltros={limpiarFiltros}
           />
-        )}
-      </section>
+
+          {!cargando && meta.total > 0 && (
+            <Pagination
+              paginaActual={meta.page}
+              totalPaginas={meta.totalPages}
+              totalItems={meta.total}
+              limite={meta.limit}
+              opcionesLimite={OPCIONES_LIMITE_SUPERVISOR}
+              onCambiarPagina={setPage}
+              onCambiarLimite={setLimit}
+              nombreEntidad="incidentes"
+            />
+          )}
+        </section>
+      )}
 
       <SupervisorIncidenteDrawer
         incidenteResumen={incidenteSeleccionado}
