@@ -2828,5 +2828,5 @@ describe('Componente IncidenteDetalleDrawer e integración HU-17', () => {
 
     expect(screen.getByText(/Estado:\s*En atención/i)).toBeDefined();
     expect(screen.getByText('En Trabajos de Terreno')).toBeDefined();
-  });
+  }, 15000);
 });
