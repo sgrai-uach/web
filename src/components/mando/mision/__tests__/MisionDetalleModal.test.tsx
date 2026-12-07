@@ -30,8 +30,13 @@ vi.mock('@/lib/socket/client', () => ({
 
 describe('Componente MisionDetalleModal (HU-17)', () => {
   beforeEach(() => {
-    vi.restoreAllMocks();
     vi.clearAllMocks();
+    const detalleSpy = misionesService.obtenerDetalleMision as unknown as {
+      mockReset?: () => void;
+    };
+    if (typeof detalleSpy.mockReset === 'function') {
+      detalleSpy.mockReset();
+    }
     socketListeners = {};
     mockSocket.connected = true;
     vi.mocked(socketClient.getSocket).mockReturnValue(mockSocket as never);
@@ -1643,9 +1648,7 @@ describe('Componente MisionDetalleModal (HU-17)', () => {
       }),
       emit: vi.fn(),
     };
-    vi
-      .spyOn(socketClient, 'getSocket')
-      .mockReturnValue(mockSocketLocal as never);
+    vi.mocked(socketClient.getSocket).mockReturnValue(mockSocketLocal as never);
 
     const misionB: MisionDetalleCompleto = {
       ...mockMision,
@@ -1810,7 +1813,7 @@ describe('Componente MisionDetalleModal (HU-17)', () => {
       }),
       emit: vi.fn(),
     };
-    vi.spyOn(socketClient, 'getSocket').mockReturnValue(mockSocketCompartido as never);
+    vi.mocked(socketClient.getSocket).mockReturnValue(mockSocketCompartido as never);
 
     let resolverRecarga!: (val: {
       exito: true;

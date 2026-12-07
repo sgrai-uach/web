@@ -39,13 +39,14 @@ export function esEstadoMisionTerminal(estado?: string | null): boolean {
 
 export function resolverEstadoMisionConCache(
   misionId: string | null | undefined,
-  estadoApi: EstadoMision
+  estadoApi: EstadoMision | string
 ): EstadoMision {
-  if (esEstadoMisionTerminal(estadoApi)) {
-    return estadoApi;
+  const normalizado = normalizarEstadoMision(estadoApi);
+  if (esEstadoMisionTerminal(normalizado)) {
+    return normalizado;
   }
-  if (!misionId) return estadoApi;
-  return misionEstadoCache.get(misionId) ?? estadoApi;
+  if (!misionId) return normalizado;
+  return misionEstadoCache.get(misionId) ?? normalizado;
 }
 
 export function registrarHitoMisionTiempoReal(payload: MisionHitoRegistradoPayload): void {
