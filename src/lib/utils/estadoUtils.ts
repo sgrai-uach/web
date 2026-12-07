@@ -73,6 +73,15 @@ export const MAPA_ESTADOS_LEGIBLES: Record<string, string> = {
   MISION_COMPLETADA: 'Misión completada',
   MISION_RECHAZADA: 'Misión rechazada',
   MISION_CANCELADA: 'Misión cancelada',
+  DERIVACION_ASISTENCIA_SOCIAL: 'Derivación a Asistencia Social (DGRD — Ficha FIBE)',
+  ASISTENCIA_SOCIAL_ASIGNADA: 'Asistente social asignado para levantamiento FIBE',
+  ASISTENCIA_SOCIAL_CREADA: 'Evento de asistencia social registrado (FIBE)',
+  ASISTENCIA_SOCIAL_DERIVADA: 'Incidente derivado a Asistencia Social (DGRD)',
+
+  // Estados de Eventos de Asistencia Social (H25 / H28 / H31)
+  PENDIENTE: 'Pendiente',
+  EN_EVALUACION_FIBE: 'En evaluación FIBE',
+  DESCARTADO: 'Descartado',
 
   // Nivel de compromiso de vivienda (HU-38)
   SIN_DANO: 'Sin daño habitacional',
@@ -448,6 +457,20 @@ export function formatearNombrePatrulla(
   const limpio = nombre.trim();
   if (!limpio) return fallback;
   return /^patrulla\b/i.test(limpio) ? limpio : `Patrulla ${limpio}`;
+}
+
+/**
+ * Formatea el nombre de una cuadrilla operativa evitando duplicar el prefijo
+ * "Cuadrilla" cuando el nombre registrado ya lo incluye (ej. "Cuadrilla Vías y Canales 1").
+ */
+export function formatearNombreCuadrilla(
+  nombre?: string | null,
+  fallback = 'Cuadrilla Operativa'
+): string {
+  if (!nombre || typeof nombre !== 'string') return fallback;
+  const limpio = nombre.trim();
+  if (!limpio) return fallback;
+  return /^cuadrilla\b/i.test(limpio) ? limpio : `Cuadrilla ${limpio}`;
 }
 
 /**

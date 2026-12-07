@@ -1,27 +1,44 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, fireEvent, act } from '@testing-library/react';
 import AsistenciaSocialClient from '../AsistenciaSocialClient';
+import { AuthContext } from '@/context/AuthContext';
 import * as asistenciaSocialService from '@/services/asistenciaSocialService';
+import * as asistentesSocialesService from '@/services/asistentesSocialesService';
 import type { EventoAsistenciaSocialItem } from '@/types/asistenciaSocial';
+import type { AsistenteSocialItem } from '@/types/asistenteSocialPersonal';
 
 let mockRol = 'Encargado';
 let mockHasPermission = vi.fn(() => true);
+let mockSearchParams = new URLSearchParams();
 
-vi.mock('@/context/SimulatedSessionContext', () => ({
-  useSimulatedSession: () => ({
-    usuarioActivo: {
-      id: '00000000-0000-4000-8000-000000000003',
-      nombre: 'Encargado de Operaciones',
-      rol: mockRol,
-      esAdmin: false,
-    },
-    hasPermission: (perm: string) => mockHasPermission(perm),
-  }),
+vi.mock('next/navigation', () => ({
+  useSearchParams: () => mockSearchParams,
 }));
+
+vi.mock('@/context/SimulatedSessionContext', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/context/SimulatedSessionContext')>();
+  return {
+    ...actual,
+    useSimulatedSession: () => ({
+      usuarioActivo: {
+        id: '00000000-0000-4000-8000-000000000003',
+        nombre: 'Encargado de Operaciones',
+        rol: mockRol,
+        esAdmin: false,
+      },
+      hasPermission: (perm: string) => mockHasPermission(perm),
+    }),
+  };
+});
+
+const socketHandlers: Record<string, (payload: unknown) => void> = {};
 
 vi.mock('@/lib/socket/client', () => ({
   getSocket: () => ({
-    on: vi.fn(),
+    connected: true,
+    on: (ev: string, cb: (payload: unknown) => void) => {
+      socketHandlers[ev] = cb;
+    },
     off: vi.fn(),
     emit: vi.fn(),
   }),
@@ -32,6 +49,7 @@ describe('AsistenciaSocialClient', () => {
     vi.clearAllMocks();
     mockRol = 'Encargado';
     mockHasPermission = vi.fn(() => true);
+    mockSearchParams = new URLSearchParams();
   });
 
   const mockItem: EventoAsistenciaSocialItem = {
@@ -106,5 +124,216 @@ describe('AsistenciaSocialClient', () => {
     expect(
       screen.getByText(/Se requieren credenciales de Encargado, Administrador o Asistente Social/i)
     ).toBeDefined();
+  });
+
+  it('oculta el botón Asignar Asistente cuando el usuario solo tiene asistencia_social:leer', async () => {
+    mockRol = 'Asistente Social';
+    mockHasPermission = vi.fn((perm: string) => perm === 'asistencia_social:leer');
+
+    vi.spyOn(asistenciaSocialService, 'obtenerEventosAsistenciaSocial').mockResolvedValueOnce({
+      data: [mockItem],
+      total: 1,
+      pagina: 1,
+      limite: 10,
+      totalPaginas: 1,
+    });
+
+    render(<AsistenciaSocialClient basePath="/gestion/asistente-social" />);
+
+    await waitFor(() => {
+      expect(screen.getByText('AS-2026-0001')).toBeDefined();
+    });
+
+    expect(screen.queryByRole('button', { name: /Asignar Asistente/i })).toBeNull();
+  });
+
+  it('abre el modal desde Asignar Asistente, confirma y actualiza el badge a ASIGNADO inmediatamente', async () => {
+    vi.spyOn(asistenciaSocialService, 'obtenerEventosAsistenciaSocial').mockResolvedValueOnce({
+      data: [mockItem],
+      total: 1,
+      pagina: 1,
+      limite: 10,
+      totalPaginas: 1,
+    });
+
+    const mockDisponibles: AsistenteSocialItem[] = [
+      {
+        usuarioId: '50000000-0000-4000-8000-000000000001',
+        rut: '16.789.012-3',
+        nombres: 'Camila Andrea',
+        apellidos: 'Valenzuela Castro',
+        nombreCompleto: 'Camila Valenzuela Castro',
+        email: 'cvalenzuela@valdivia.cl',
+        telefono: '+56987654321',
+        delegacionId: null,
+        delegacionCodigo: null,
+        delegacionNombre: 'Delegación Municipal Costa',
+        personalId: '60000000-0000-4000-8000-000000000001',
+        estadoOperativo: 'disponible',
+        casosFibeAsignados: 0,
+      },
+    ];
+
+    vi.spyOn(asistentesSocialesService, 'obtenerAsistentesSociales').mockResolvedValue({
+      data: mockDisponibles,
+      meta: { total: 1, pagina: 1, limite: 50, totalPaginas: 1 },
+    });
+
+    vi.spyOn(asistenciaSocialService, 'asignarAsistenteSocial').mockResolvedValueOnce({
+      ...mockItem,
+      estado: 'ASIGNADO',
+      asistenteSocialId: '50000000-0000-4000-8000-000000000001',
+      asistenteSocialNombre: 'Camila Valenzuela Castro',
+    });
+
+    render(<AsistenciaSocialClient basePath="/gestion/asistente-social" />);
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /Asignar Asistente/i })).toBeDefined();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /Asignar Asistente/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText('Camila Valenzuela Castro')).toBeDefined();
+    });
+
+    fireEvent.click(screen.getByRole('radio'));
+    fireEvent.click(screen.getByRole('button', { name: /Confirmar Asignación/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText('ASIGNADO')).toBeDefined();
+      expect(screen.getByText(/Asig\.: Camila Valenzuela Castro/i)).toBeDefined();
+      expect(screen.queryByRole('button', { name: /Asignar Asistente/i })).toBeNull();
+    });
+  });
+
+  it('inicializa el filtro de estado con ?estado=ASIGNADO desde searchParams', async () => {
+    mockSearchParams = new URLSearchParams('estado=ASIGNADO');
+    const spyObtener = vi
+      .spyOn(asistenciaSocialService, 'obtenerEventosAsistenciaSocial')
+      .mockResolvedValueOnce({
+        data: [],
+        total: 0,
+        pagina: 1,
+        limite: 10,
+        totalPaginas: 1,
+      });
+
+    render(<AsistenciaSocialClient basePath="/gestion/asistente-social" />);
+
+    await waitFor(() => {
+      expect(spyObtener).toHaveBeenCalledWith(
+        expect.objectContaining({ estado: 'ASIGNADO' }),
+        '00000000-0000-4000-8000-000000000003'
+      );
+    });
+  });
+
+  it('BUG-H31-WEB-04: actualiza en vivo el modal de detalle abierto cuando llega asistencia_social:actualizada', async () => {
+    vi.spyOn(asistenciaSocialService, 'obtenerEventosAsistenciaSocial').mockResolvedValueOnce({
+      data: [mockItem],
+      total: 1,
+      pagina: 1,
+      limite: 10,
+      totalPaginas: 1,
+    });
+
+    render(<AsistenciaSocialClient basePath="/gestion/asistente-social" />);
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /Ver Detalle/i })).toBeDefined();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /Ver Detalle/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/Sin asignar \(Pendiente\)/i)).toBeDefined();
+    });
+
+    act(() => {
+      socketHandlers['asistencia_social:actualizada']?.({
+        ...mockItem,
+        estado: 'ASIGNADO',
+        asistenteSocialId: '50000000-0000-4000-8000-000000000001',
+        asistenteSocialNombre: 'Camila Valenzuela Castro',
+        asignadoPor: { id: 'u-1', nombre: 'Encargado de Operaciones' },
+      });
+    });
+
+    await waitFor(() => {
+      expect(screen.getAllByText('Camila Valenzuela Castro').length).toBeGreaterThanOrEqual(1);
+      expect(screen.queryByText(/Sin asignar \(Pendiente\)/i)).toBeNull();
+    });
+  });
+
+  it('BUG-H31-WEB-05: con AuthContext autenticado sin permiso asistencia_social:crear oculta Nuevo Evento Social y Asignar Asistente', async () => {
+    vi.spyOn(asistenciaSocialService, 'obtenerEventosAsistenciaSocial').mockResolvedValueOnce({
+      data: [mockItem],
+      total: 1,
+      pagina: 1,
+      limite: 10,
+      totalPaginas: 1,
+    });
+
+    render(
+      <AuthContext.Provider
+        value={{
+          usuario: {
+            id: 'u-encargado-rev',
+            nombre: 'Encargado Sin Crear',
+            email: 'enc@valdivia.cl',
+            rut: '11.111.111-1',
+            rolId: 'r-enc',
+            rolNombre: 'Encargado',
+            rolCodigo: 'ENCARGADO',
+            permisos: ['asistencia_social:leer'],
+            delegacionId: null,
+            delegacionNombre: null,
+          },
+          token: 'jwt',
+          cargando: false,
+          estaAutenticado: true,
+          tienePermiso: (p) => p === 'asistencia_social:leer',
+          tieneAlgunPermiso: (ps) => ps.includes('asistencia_social:leer'),
+          login: vi.fn(),
+          logout: vi.fn(),
+          refrescarPerfil: vi.fn(),
+        }}
+      >
+        <AsistenciaSocialClient basePath="/gestion/asistente-social" />
+      </AuthContext.Provider>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('AS-2026-0001')).toBeDefined();
+    });
+
+    expect(screen.queryByRole('link', { name: /Nuevo Evento Social/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Asignar Asistente/i })).toBeNull();
+  });
+
+  it('inicializa el filtro de estado en "Todos los estados" (undefined) por defecto', async () => {
+    const spyObtener = vi
+      .spyOn(asistenciaSocialService, 'obtenerEventosAsistenciaSocial')
+      .mockResolvedValueOnce({
+        data: [],
+        total: 0,
+        pagina: 1,
+        limite: 10,
+        totalPaginas: 1,
+      });
+
+    render(<AsistenciaSocialClient basePath="/gestion/asistente-social" />);
+
+    const selectEstado = screen.getByLabelText(/Estado del Caso/i) as HTMLSelectElement;
+    expect(selectEstado.value).toBe('');
+
+    await waitFor(() => {
+      expect(spyObtener).toHaveBeenCalledWith(
+        expect.objectContaining({ estado: undefined }),
+        '00000000-0000-4000-8000-000000000003'
+      );
+    });
   });
 });

@@ -2076,4 +2076,204 @@ describe('Componente MisionDetalleModal (HU-17)', () => {
     expect(screen.getByText('Misión Aceptada por Unidad')).toBeDefined();
     expect(screen.getByText(/Reportado por: Laura Gómez/)).toBeDefined();
   });
+
+  it('BUG-H25-WEB-04: solo recarga MisionDetalleModal ante asistencia_social:creada si el incidenteId coincide con el de la misión abierta', async () => {
+    const spyDetalle = vi
+      .spyOn(misionesService, 'obtenerDetalleMision')
+      .mockResolvedValue({
+        exito: true,
+        datos: mockMision,
+        mensaje: 'OK',
+      });
+
+    render(<MisionDetalleModal misionId={mockMision.id} onCerrar={vi.fn()} />);
+
+    await waitFor(() => {
+      expect(spyDetalle).toHaveBeenCalledTimes(1);
+      expect(screen.getByText(mockMision.codigo)).toBeDefined();
+    });
+
+    // Evento de otro incidente distinto: NO debe recargar
+    act(() => {
+      socketListeners['asistencia_social:creada']?.forEach((cb) =>
+        cb({
+          id: 'ev-otro',
+          incidenteId: 'incidente-ajeno-999',
+        })
+      );
+    });
+
+    expect(spyDetalle).toHaveBeenCalledTimes(1);
+
+    // Evento del mismo incidente de la misión abierta: SÍ debe recargar
+    act(() => {
+      socketListeners['asistencia_social:creada']?.forEach((cb) =>
+        cb({
+          id: 'ev-mismo',
+          incidenteId: mockMision.incidente!.id,
+        })
+      );
+    });
+
+    await waitFor(() => {
+      expect(spyDetalle).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  it('HU-40: actualiza estado a EN_CURSO, cuadrilla EN_MISION, fechaInicio y agrega hito Asignación Aceptada por Cuadrilla en bitácora con fecha YYYY-MM-DD', async () => {
+    const misionDespachada: MisionDetalleCompleto = {
+      ...mockMision,
+      id: '70000000-0000-4000-8000-000000000001',
+      codigo: 'MIS-2026-0005',
+      tipoMision: 'ATENCION_CUADRILLA',
+      estado: 'DESPACHADA',
+      fechaInicio: null,
+      patrulla: null,
+      incidente: mockMision.incidente
+        ? {
+            ...mockMision.incidente,
+            estado: 'VERIFICANDO',
+          }
+        : null,
+      cuadrilla: {
+        id: '50000000-0000-4000-8000-000000000001',
+        nombre: 'Cuadrilla Vías y Canales 1',
+        estado: 'DISPONIBLE',
+        delegacionNombre: 'Norte',
+        delegado: {
+          id: 'd0000000-0000-4000-8000-000000000001',
+          nombre: 'Andrés Morales',
+          email: 'andres@valdivia.cl',
+        },
+        integrantes: [],
+        recursos: [],
+      },
+      bitacoraTiempos: [
+        {
+          id: 'h-desp-1',
+          hito: 'MISION_DESPACHADA',
+          fecha: '2026-11-22',
+          hora: '13:30:00',
+          timestamp: '2026-11-22T13:30:00.000Z',
+          descripcion: 'Cuadrilla despachada al sector',
+        },
+      ],
+    };
+
+    vi.spyOn(misionesService, 'obtenerDetalleMision').mockResolvedValueOnce({
+      exito: true,
+      datos: misionDespachada,
+      mensaje: 'OK',
+    });
+
+    render(
+      <MisionDetalleModal
+        misionId="70000000-0000-4000-8000-000000000001"
+        onCerrar={vi.fn()}
+      />
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('Despachada')).toBeDefined();
+    });
+
+    const misionHandler = socketListeners['mision:actualizada']?.[0];
+    expect(misionHandler).toBeDefined();
+
+    act(() => {
+      misionHandler?.({
+        misionId: '70000000-0000-4000-8000-000000000001',
+        codigo: 'MIS-2026-0005',
+        estado: 'EN_CURSO',
+        tipoMision: 'ATENCION_CUADRILLA',
+        cuadrillaId: '50000000-0000-4000-8000-000000000001',
+        cuadrillaNombre: 'Cuadrilla Vías y Canales 1',
+        incidenteId: 'i001',
+        incidenteCodigo: 'INC-2026-0042',
+        prioridad: 'ALTA',
+        fechaInicio: '2026-11-22T14:00:00.000Z',
+        hito: {
+          id: '80000000-0000-4000-8000-000000000010',
+          hito: 'MISION_ACEPTADA',
+          descripcion: 'Asignación Aceptada por Cuadrilla',
+          registradoPorId: 'd0000000-0000-4000-8000-000000000001',
+          creadoEn: '2026-11-22T14:00:00.000Z',
+        },
+        actualizadoEn: '2026-11-22T14:00:00.000Z',
+      });
+    });
+
+    await waitFor(() => {
+      expect(screen.getByText('En curso')).toBeDefined();
+    });
+    expect(screen.getAllByText(/En misión/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/En atención/i).length).toBeGreaterThan(0);
+    expect(screen.getByText('Asignación Aceptada por Cuadrilla')).toBeDefined();
+    expect(screen.getAllByText(/2026-11-22/).length).toBeGreaterThan(0);
+    expect(screen.getByText(/14:00:00/)).toBeDefined();
+    expect(screen.getByText(/Bitácora Cronológica de Operaciones \(2\)/i)).toBeDefined();
+  });
+
+  it('BUG-H40-WEB-04: conserva patrulla en EN_VERIFICACION al aceptar misión VERIFICACION y no usa fallback de cuadrilla para otros hitos', async () => {
+    const misionPatrullaDespachada: MisionDetalleCompleto = {
+      ...mockMision,
+      id: '70000000-0000-4000-8000-000000000099',
+      codigo: 'MIS-2026-0099',
+      tipoMision: 'VERIFICACION',
+      estado: 'DESPACHADA',
+      fechaInicio: null,
+      cuadrilla: null,
+      patrulla: {
+        id: 'pat-99',
+        nombre: 'Patrulla Costa-1',
+        estado: 'EN_VERIFICACION',
+        delegacionNombre: 'Costa',
+        lider: { id: 'u-1', nombre: 'Líder', email: 'lider@valdivia.cl' },
+      },
+      incidente: mockMision.incidente
+        ? { ...mockMision.incidente, estado: 'VERIFICANDO' }
+        : null,
+      bitacoraTiempos: [],
+    };
+
+    vi.spyOn(misionesService, 'obtenerDetalleMision').mockResolvedValueOnce({
+      exito: true,
+      datos: misionPatrullaDespachada,
+      mensaje: 'OK',
+    });
+
+    render(
+      <MisionDetalleModal
+        misionId="70000000-0000-4000-8000-000000000099"
+        onCerrar={vi.fn()}
+      />
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('Despachada')).toBeDefined();
+    });
+
+    const misionHandler = socketListeners['mision:actualizada']?.[0];
+    act(() => {
+      misionHandler?.({
+        misionId: '70000000-0000-4000-8000-000000000099',
+        codigo: 'MIS-2026-0099',
+        estado: 'EN_CURSO',
+        tipoMision: 'VERIFICACION',
+        fechaInicio: '2026-11-22T15:00:00.000Z',
+        hito: {
+          id: 'h-llegada-1',
+          hito: 'LLEGADA_A_SITIO',
+          creadoEn: '2026-11-22T15:05:00.000Z',
+        },
+      });
+    });
+
+    await waitFor(() => {
+      expect(screen.getByText('En curso')).toBeDefined();
+    });
+    expect(screen.getAllByText(/En verificación/i).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/En misión/i)).toBeNull();
+    expect(screen.queryByText('Asignación Aceptada por Cuadrilla')).toBeNull();
+  });
 });

@@ -14,6 +14,7 @@ import {
   SlidersHorizontal,
   Route,
   HeartHandshake,
+  Hourglass,
   WifiOff,
 } from 'lucide-react';
 import Button from '@/components/ui/Button';

@@ -1266,11 +1266,36 @@ describe('Componente IncidenteDetalleDrawer e integración HU-17', () => {
     });
 
     render(
-      <IncidenteDetalleDrawer
-        incidenteId={mockDetalleIncidente.id}
-        userId="user-test"
-        onCerrar={vi.fn()}
-      />
+      <AuthContext.Provider
+        value={{
+          usuario: {
+            id: 'u-encargado-fibe',
+            nombre: 'Encargado',
+            email: 'encargado@valdivia.cl',
+            rut: '11.111.111-1',
+            rolId: 'r-enc',
+            rolNombre: 'Encargado',
+            rolCodigo: 'ENCARGADO',
+            permisos: ['asistencia_social:crear'],
+            delegacionId: null,
+            delegacionNombre: null,
+          },
+          token: 'jwt',
+          cargando: false,
+          estaAutenticado: true,
+          tienePermiso: (p) => p === 'asistencia_social:crear',
+          tieneAlgunPermiso: () => true,
+          login: vi.fn(),
+          logout: vi.fn(),
+          refrescarPerfil: vi.fn(),
+        }}
+      >
+        <IncidenteDetalleDrawer
+          incidenteId={mockDetalleIncidente.id}
+          userId="user-test"
+          onCerrar={vi.fn()}
+        />
+      </AuthContext.Provider>
     );
 
     await waitFor(() => {
@@ -1324,11 +1349,36 @@ describe('Componente IncidenteDetalleDrawer e integración HU-17', () => {
     });
 
     render(
-      <IncidenteDetalleDrawer
-        incidenteId={mockDetalleIncidente.id}
-        userId="user-test"
-        onCerrar={vi.fn()}
-      />
+      <AuthContext.Provider
+        value={{
+          usuario: {
+            id: 'u-encargado-fibe',
+            nombre: 'Encargado',
+            email: 'encargado@valdivia.cl',
+            rut: '11.111.111-1',
+            rolId: 'r-enc',
+            rolNombre: 'Encargado',
+            rolCodigo: 'ENCARGADO',
+            permisos: ['asistencia_social:crear'],
+            delegacionId: null,
+            delegacionNombre: null,
+          },
+          token: 'jwt',
+          cargando: false,
+          estaAutenticado: true,
+          tienePermiso: (p) => p === 'asistencia_social:crear',
+          tieneAlgunPermiso: () => true,
+          login: vi.fn(),
+          logout: vi.fn(),
+          refrescarPerfil: vi.fn(),
+        }}
+      >
+        <IncidenteDetalleDrawer
+          incidenteId={mockDetalleIncidente.id}
+          userId="user-test"
+          onCerrar={vi.fn()}
+        />
+      </AuthContext.Provider>
     );
 
     await waitFor(() => {
@@ -1493,6 +1543,59 @@ describe('Componente IncidenteDetalleDrawer e integración HU-17', () => {
     expect(screen.queryByText('INC-2026-0042')).toBeNull();
   });
 
+  it('muestra acceso directo Crear Evento FIBE hacia el formulario precargado cuando requiereAsistenciaSocial es true', async () => {
+    vi.spyOn(incidentesService, 'obtenerDetalleIncidente').mockResolvedValueOnce({
+      exito: true,
+      datos: {
+        ...mockDetalleIncidente,
+        requiereAsistenciaSocial: true,
+      },
+      mensaje: 'OK',
+    });
+
+    render(
+      <AuthContext.Provider
+        value={{
+          usuario: {
+            id: 'u-encargado-fibe',
+            nombre: 'Encargado',
+            email: 'encargado@valdivia.cl',
+            rut: '11.111.111-1',
+            rolId: 'r-enc',
+            rolNombre: 'Encargado',
+            rolCodigo: 'ENCARGADO',
+            permisos: ['asistencia_social:crear'],
+            delegacionId: null,
+            delegacionNombre: null,
+          },
+          token: 'jwt',
+          cargando: false,
+          estaAutenticado: true,
+          tienePermiso: (p) => p === 'asistencia_social:crear',
+          tieneAlgunPermiso: () => true,
+          login: vi.fn(),
+          logout: vi.fn(),
+          refrescarPerfil: vi.fn(),
+        }}
+      >
+        <IncidenteDetalleDrawer
+          incidenteId={mockDetalleIncidente.id}
+          userId="user-test"
+          onCerrar={vi.fn()}
+        />
+      </AuthContext.Provider>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('INC-2026-0042')).toBeDefined();
+    });
+
+    const linkCrearFibe = screen.getByRole('link', { name: /Crear Evento FIBE/i });
+    expect(linkCrearFibe.getAttribute('href')).toBe(
+      `/gestion/asistente-social/nuevo?incidenteId=${mockDetalleIncidente.id}`
+    );
+  });
+
   it('HU-43: debe recargar el incidente y mostrar la galería al recibir adjunto:creado para el incidenteId abierto', async () => {
     const detalleConAdjunto = {
       ...mockDetalleIncidente,
@@ -1522,11 +1625,36 @@ describe('Componente IncidenteDetalleDrawer e integración HU-17', () => {
       });
 
     render(
-      <IncidenteDetalleDrawer
-        incidenteId={mockDetalleIncidente.id}
-        userId="user-test"
-        onCerrar={vi.fn()}
-      />
+      <AuthContext.Provider
+        value={{
+          usuario: {
+            id: 'u-encargado-fibe',
+            nombre: 'Encargado',
+            email: 'encargado@valdivia.cl',
+            rut: '11.111.111-1',
+            rolId: 'r-enc',
+            rolNombre: 'Encargado',
+            rolCodigo: 'ENCARGADO',
+            permisos: ['asistencia_social:crear'],
+            delegacionId: null,
+            delegacionNombre: null,
+          },
+          token: 'jwt',
+          cargando: false,
+          estaAutenticado: true,
+          tienePermiso: (p) => p === 'asistencia_social:crear',
+          tieneAlgunPermiso: () => true,
+          login: vi.fn(),
+          logout: vi.fn(),
+          refrescarPerfil: vi.fn(),
+        }}
+      >
+        <IncidenteDetalleDrawer
+          incidenteId={mockDetalleIncidente.id}
+          userId="user-test"
+          onCerrar={vi.fn()}
+        />
+      </AuthContext.Provider>
     );
 
     await waitFor(() => {
@@ -1707,6 +1835,172 @@ describe('Componente IncidenteDetalleDrawer e integración HU-17', () => {
     await waitFor(() => {
       expect(spyDetalle).toHaveBeenCalledTimes(2);
     });
+  });
+
+  it('HU-25: muestra banner de derivación social en RESUELTO elegible y oculta duplicado "Crear Evento FIBE" en cabecera', async () => {
+    vi.spyOn(incidentesService, 'obtenerDetalleIncidente').mockResolvedValueOnce({
+      exito: true,
+      mensaje: 'OK',
+      datos: {
+        id: 'inc-1',
+        codigo: 'INC-2026-0001',
+        tipoAfectacion: 'Inundación',
+        descripcion: 'Agua en vivienda',
+        direccion: 'Av. Picarte 1420',
+        latitud: -39.81,
+        longitud: -73.24,
+        estado: 'RESUELTO',
+        prioridad: 'ALTA',
+        personasAfectadas: 3,
+        requiereAsistenciaSocial: true,
+        asistenciaSocial: null,
+        creadoEn: '2026-11-18T10:00:00Z',
+        actualizadoEn: '2026-11-18T12:00:00Z',
+        informante: null,
+        delegacion: { id: 'del-1', nombre: 'Centro' },
+        misiones: [],
+        recursosAsociados: [],
+      } as unknown as incidentesService.IncidenteDetalle,
+    });
+
+    render(<IncidenteDetalleDrawer incidenteId="inc-1" onCerrar={vi.fn()} />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId('banner-derivar-asistencia-social')).toBeInTheDocument();
+    });
+
+    expect(
+      screen.getByRole('button', { name: /Derivar a Asistencia Social/i })
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Crear Evento FIBE/i })).not.toBeInTheDocument();
+  });
+
+  it('HU-25: muestra banner de confirmación cuando el incidente RESUELTO ya posee evento social ASIGNADO', async () => {
+    vi.spyOn(incidentesService, 'obtenerDetalleIncidente').mockResolvedValueOnce({
+      exito: true,
+      mensaje: 'OK',
+      datos: {
+        id: 'inc-1',
+        codigo: 'INC-2026-0001',
+        tipoAfectacion: 'Inundación',
+        descripcion: 'Agua en vivienda',
+        direccion: 'Av. Picarte 1420',
+        latitud: -39.81,
+        longitud: -73.24,
+        estado: 'RESUELTO',
+        prioridad: 'ALTA',
+        personasAfectadas: 2,
+        requiereAsistenciaSocial: true,
+        asistenciaSocial: {
+          id: 'ev-10',
+          codigo: 'AS-2026-0010',
+          estado: 'ASIGNADO',
+          asistenteSocialId: 'asoc-1',
+          asistenteSocialNombre: 'Camila Soto Méndez',
+        },
+        creadoEn: '2026-11-18T10:00:00Z',
+        actualizadoEn: '2026-11-18T12:00:00Z',
+        informante: null,
+        delegacion: { id: 'del-1', nombre: 'Centro' },
+        misiones: [],
+        recursosAsociados: [],
+      } as unknown as incidentesService.IncidenteDetalle,
+    });
+
+    render(<IncidenteDetalleDrawer incidenteId="inc-1" onCerrar={vi.fn()} />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId('banner-derivacion-social-confirmada')).toBeInTheDocument();
+    });
+
+    expect(screen.getByText(/AS-2026-0010/)).toBeInTheDocument();
+    expect(screen.getByText(/Camila Soto Méndez/)).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /Derivar a Asistencia Social/i })
+    ).not.toBeInTheDocument();
+  });
+
+  it('HU-25: muestra banner de evento social PENDIENTE con botón Asignar Asistente Social y oculta Crear Evento FIBE si ya existe evento activo', async () => {
+    vi.spyOn(incidentesService, 'obtenerDetalleIncidente').mockResolvedValueOnce({
+      exito: true,
+      mensaje: 'OK',
+      datos: {
+        id: 'inc-pend-1',
+        codigo: 'INC-2026-0008',
+        tipoAfectacion: 'Inundación',
+        descripcion: 'Agua en vivienda',
+        direccion: 'Pasaje El Canelo 45',
+        latitud: -39.84,
+        longitud: -73.23,
+        estado: 'RESUELTO',
+        prioridad: 'MEDIA',
+        personasAfectadas: 0,
+        requiereAsistenciaSocial: false,
+        asistenciaSocial: {
+          id: 'ev-pend-1',
+          codigo: 'AS-2026-0009',
+          estado: 'PENDIENTE',
+        },
+        creadoEn: '2026-11-18T10:00:00Z',
+        actualizadoEn: '2026-11-18T12:00:00Z',
+        informante: null,
+        delegacion: { id: 'del-1', nombre: 'Sur' },
+        misiones: [],
+        recursosAsociados: [],
+      } as unknown as incidentesService.IncidenteDetalle,
+    });
+
+    const { rerender } = render(
+      <IncidenteDetalleDrawer incidenteId="inc-pend-1" userId="u-1" onCerrar={vi.fn()} />
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('banner-evento-social-pendiente')).toBeInTheDocument();
+    });
+
+    expect(screen.getByTestId('banner-evento-social-pendiente')).toHaveTextContent('AS-2026-0009');
+    expect(
+      screen.getByRole('button', { name: /Asignar Asistente Social/i })
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Derivar a Asistencia Social/i })).not.toBeInTheDocument();
+
+    // En incidente NO resuelto con evento social activo, tampoco muestra Crear Evento FIBE en header
+    vi.spyOn(incidentesService, 'obtenerDetalleIncidente').mockResolvedValueOnce({
+      exito: true,
+      mensaje: 'OK',
+      datos: {
+        id: 'inc-curso-1',
+        codigo: 'INC-2026-0003',
+        tipoAfectacion: 'Inundación',
+        descripcion: 'Agua en vivienda',
+        direccion: 'Av. Picarte 100',
+        latitud: -39.81,
+        longitud: -73.24,
+        estado: 'EN_ATENCION',
+        prioridad: 'ALTA',
+        requiereAsistenciaSocial: true,
+        eventoAsistenciaSocial: {
+          id: 'ev-asig-1',
+          codigo: 'AS-2026-0011',
+          estado: 'ASIGNADO',
+          asistenteSocialId: 'asoc-1',
+          asistenteSocialNombre: 'Camila Soto Méndez',
+        },
+        creadoEn: '2026-11-18T10:00:00Z',
+        actualizadoEn: '2026-11-18T12:00:00Z',
+        informante: null,
+        delegacion: { id: 'del-1', nombre: 'Centro' },
+        misiones: [],
+        recursosAsociados: [],
+      } as unknown as incidentesService.IncidenteDetalle,
+    });
+
+    rerender(<IncidenteDetalleDrawer incidenteId="inc-curso-1" userId="u-1" onCerrar={vi.fn()} />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId('incidente-header-codigo')).toHaveTextContent('INC-2026-0003');
+    });
+    expect(screen.queryByRole('link', { name: /Crear Evento FIBE/i })).not.toBeInTheDocument();
   });
 
   it('BUG-H41-WEB-02: ante mision:rechazada refresca silenciosamente sin ocultar detalle ni resetear el formulario de ModalAsignarCuadrilla', async () => {
@@ -2117,11 +2411,36 @@ describe('Componente IncidenteDetalleDrawer e integración HU-17', () => {
       .mockImplementationOnce(() => promesaRefetch);
 
     render(
-      <IncidenteDetalleDrawer
-        incidenteId={mockDetalleIncidente.id}
-        userId="user-test"
-        onCerrar={vi.fn()}
-      />
+      <AuthContext.Provider
+        value={{
+          usuario: {
+            id: 'u-encargado-fibe',
+            nombre: 'Encargado',
+            email: 'encargado@valdivia.cl',
+            rut: '11.111.111-1',
+            rolId: 'r-enc',
+            rolNombre: 'Encargado',
+            rolCodigo: 'ENCARGADO',
+            permisos: ['asistencia_social:crear'],
+            delegacionId: null,
+            delegacionNombre: null,
+          },
+          token: 'jwt',
+          cargando: false,
+          estaAutenticado: true,
+          tienePermiso: (p) => p === 'asistencia_social:crear',
+          tieneAlgunPermiso: () => true,
+          login: vi.fn(),
+          logout: vi.fn(),
+          refrescarPerfil: vi.fn(),
+        }}
+      >
+        <IncidenteDetalleDrawer
+          incidenteId={mockDetalleIncidente.id}
+          userId="user-test"
+          onCerrar={vi.fn()}
+        />
+      </AuthContext.Provider>
     );
 
     await waitFor(() => {
@@ -2229,5 +2548,285 @@ describe('Componente IncidenteDetalleDrawer e integración HU-17', () => {
       });
       expect(onEventoAtpCambiado).toHaveBeenCalled();
     });
+  });
+
+  it('muestra acceso directo Crear Evento FIBE hacia el formulario precargado cuando requiereAsistenciaSocial es true y existe permiso asistencia_social:crear', async () => {
+    vi.spyOn(incidentesService, 'obtenerDetalleIncidente').mockResolvedValueOnce({
+      exito: true,
+      mensaje: 'OK',
+      datos: {
+        ...mockDetalleIncidente,
+        requiereAsistenciaSocial: true,
+        asistenciaSocial: null,
+      },
+    });
+
+    render(
+      <AuthContext.Provider
+        value={{
+          usuario: {
+            id: 'u-encargado',
+            nombre: 'Encargado',
+            email: 'encargado@valdivia.cl',
+            rut: '11.111.111-1',
+            rolId: 'r-enc',
+            rolNombre: 'Encargado',
+            rolCodigo: 'ENCARGADO',
+            permisos: ['asistencia_social:crear'],
+            delegacionId: null,
+            delegacionNombre: null,
+          },
+          token: 'jwt',
+          cargando: false,
+          estaAutenticado: true,
+          tienePermiso: (p) => p === 'asistencia_social:crear',
+          tieneAlgunPermiso: () => true,
+          login: vi.fn(),
+          logout: vi.fn(),
+          refrescarPerfil: vi.fn(),
+        }}
+      >
+        <IncidenteDetalleDrawer
+          incidenteId={mockDetalleIncidente.id}
+          userId="u-encargado"
+          onCerrar={vi.fn()}
+        />
+      </AuthContext.Provider>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('INC-2026-0042')).toBeDefined();
+    });
+
+    const linkCrearFibe = screen.getByRole('link', { name: /Crear Evento FIBE/i });
+    expect(linkCrearFibe.getAttribute('href')).toBe(
+      `/gestion/asistente-social/nuevo?incidenteId=${mockDetalleIncidente.id}`
+    );
+  });
+
+  it('BUG-H31-WEB-05: oculta Crear Evento FIBE sin AuthContext (fail-closed) y cuando ENCARGADO no tiene asistencia_social:crear', async () => {
+    vi.spyOn(incidentesService, 'obtenerDetalleIncidente').mockResolvedValue({
+      exito: true,
+      datos: {
+        ...mockDetalleIncidente,
+        requiereAsistenciaSocial: true,
+      },
+      mensaje: 'OK',
+    });
+
+    render(
+      <IncidenteDetalleDrawer
+        incidenteId={mockDetalleIncidente.id}
+        userId="user-test"
+        onCerrar={vi.fn()}
+      />
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('INC-2026-0042')).toBeDefined();
+    });
+    expect(screen.queryByRole('link', { name: /Crear Evento FIBE/i })).toBeNull();
+
+    render(
+      <AuthContext.Provider
+        value={{
+          usuario: {
+            id: 'u-encargado-sin-perm',
+            nombre: 'Encargado Revocado',
+            email: 'enc@valdivia.cl',
+            rut: '11.111.111-1',
+            rolId: 'r-enc',
+            rolNombre: 'Encargado',
+            rolCodigo: 'ENCARGADO',
+            permisos: ['incidentes:leer'],
+            delegacionId: null,
+            delegacionNombre: null,
+          },
+          token: 'jwt',
+          cargando: false,
+          estaAutenticado: true,
+          tienePermiso: () => false,
+          tieneAlgunPermiso: () => false,
+          login: vi.fn(),
+          logout: vi.fn(),
+          refrescarPerfil: vi.fn(),
+        }}
+      >
+        <IncidenteDetalleDrawer
+          incidenteId={mockDetalleIncidente.id}
+          userId="u-encargado-sin-perm"
+          onCerrar={vi.fn()}
+        />
+      </AuthContext.Provider>
+    );
+
+    await waitFor(() => {
+      expect(screen.getAllByText('INC-2026-0042').length).toBeGreaterThanOrEqual(2);
+    });
+    expect(screen.queryByRole('link', { name: /Crear Evento FIBE/i })).toBeNull();
+  });
+
+  it('BUG-H25-WEB-01 / WEB-04 / WEB-06: lee eventoAsistenciaSocial, muestra bitacoraHitos y usa enlace dinámico ?estado=', async () => {
+    vi.spyOn(incidentesService, 'obtenerDetalleIncidente').mockResolvedValueOnce({
+      exito: true,
+      mensaje: 'OK',
+      datos: {
+        ...mockDetalleIncidente,
+        estado: 'RESUELTO',
+        personasAfectadas: 4,
+        requiereAsistenciaSocial: true,
+        asistenciaSocial: null,
+        eventoAsistenciaSocial: {
+          id: 'ev-fibe-1',
+          codigo: 'AS-2026-0042',
+          estado: 'EN_EVALUACION_FIBE',
+          asistenteSocialId: 'asoc-1',
+          asistenteSocialNombre: 'Claudia Rojas Vidal',
+        },
+        bitacoraHitos: [
+          {
+            id: 'hito-deriv-1',
+            misionId: 'm-1',
+            misionCodigo: 'MIS-2026-0004',
+            hito: 'DERIVACION_ASISTENCIA_SOCIAL',
+            descripcion: 'Incidente derivado a Claudia Rojas Vidal (AS-2026-0042).',
+            registradoPor: 'Encargado de Operaciones',
+            creadoEn: '2026-11-21T20:00:00.000Z',
+          },
+        ],
+      } as unknown as incidentesService.IncidenteDetalle,
+    });
+
+    render(<IncidenteDetalleDrawer incidenteId={mockDetalleIncidente.id} onCerrar={vi.fn()} />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId('banner-derivacion-social-confirmada')).toBeInTheDocument();
+    });
+
+    const link = screen.getByRole('link', { name: /Ver en Panel Asistencia Social/i });
+    expect(link).toHaveAttribute('href', '/gestion/asistente-social?estado=EN_EVALUACION_FIBE');
+
+    expect(screen.getByTestId('incidente-bitacora-section')).toBeInTheDocument();
+    expect(screen.getByTestId('incidente-bitacora-item-DERIVACION_ASISTENCIA_SOCIAL')).toBeInTheDocument();
+    expect(screen.getByText(/Derivación a Asistencia Social \(DGRD — Ficha FIBE\)/i)).toBeInTheDocument();
+    expect(screen.getByText(/MIS-2026-0004/)).toBeInTheDocument();
+  });
+
+  it('HU-40 / BUG-H40-WEB-02: actualiza optimísticamente ante ráfaga dual mision:actualizada + incidente:actualizado sin mostrar spinner bloqueante', async () => {
+    const detalleVerificando: incidentesService.IncidenteDetalle = {
+      ...mockDetalleIncidente,
+      estado: 'VERIFICANDO',
+      misiones: [
+        {
+          ...mockDetalleIncidente.misiones[0],
+          estado: 'DESPACHADA',
+          fechaInicio: null,
+          cuadrilla: {
+            id: 'c1',
+            nombre: 'Cuadrilla Alfa 1',
+            estado: 'DISPONIBLE',
+          },
+        },
+      ],
+    };
+
+    const detalleEnAtencion: incidentesService.IncidenteDetalle = {
+      ...detalleVerificando,
+      estado: 'EN_ATENCION',
+      misiones: [
+        {
+          ...detalleVerificando.misiones[0],
+          estado: 'EN_CURSO',
+          fechaInicio: '2026-11-22T14:00:00Z',
+          cuadrilla: {
+            id: 'c1',
+            nombre: 'Cuadrilla Alfa 1',
+            estado: 'EN_MISION',
+          },
+        },
+      ],
+    };
+
+    let resolverRecarga!: (val: incidentesService.ResultadoDetalleIncidente) => void;
+    const promesaRecarga = new Promise<incidentesService.ResultadoDetalleIncidente>((resolve) => {
+      resolverRecarga = resolve;
+    });
+
+    const spyDetalle = vi
+      .spyOn(incidentesService, 'obtenerDetalleIncidente')
+      .mockResolvedValueOnce({
+        exito: true,
+        datos: detalleVerificando,
+        mensaje: 'OK',
+      })
+      .mockImplementationOnce(() => promesaRecarga);
+
+    render(
+      <IncidenteDetalleDrawer
+        incidenteId="i1000000-0000-4000-8000-000000000001"
+        incidenteCodigo="INC-2026-0042"
+        userId="user-test"
+        onCerrar={vi.fn()}
+      />
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('Despachada')).toBeDefined();
+    });
+    expect(screen.getByText(/Estado:\s*En verificación/i)).toBeDefined();
+
+    const misionHandlers = socketListeners['mision:actualizada'] ?? [];
+    const incidenteHandlers = socketListeners['incidente:actualizado'] ?? [];
+    expect(misionHandlers.length).toBeGreaterThan(0);
+    expect(incidenteHandlers).toHaveLength(1);
+
+    act(() => {
+      misionHandlers.forEach((fn) =>
+        fn({
+          misionId: 'm1000000-0000-4000-8000-000000000001',
+          codigo: 'MIS-2026-0001',
+          estado: 'EN_CURSO',
+          tipoMision: 'ATENCION_CUADRILLA',
+          incidenteId: 'i1000000-0000-4000-8000-000000000001',
+          fechaInicio: '2026-11-22T14:00:00Z',
+        })
+      );
+      incidenteHandlers.forEach((fn) =>
+        fn({
+          evento: 'incidente:actualizado',
+          datos: {
+            id: 'i1000000-0000-4000-8000-000000000001',
+            codigo: 'INC-2026-0042',
+            nuevoEstado: 'EN_ATENCION',
+            prioridad: 'ALTA',
+            actualizadoEn: '2026-11-22T14:00:00Z',
+          },
+        })
+      );
+    });
+
+    // Actualización optimista inmediata sin mostrar spinner bloqueante
+    await waitFor(() => {
+      expect(screen.getByText(/Estado:\s*En atención/i)).toBeDefined();
+    });
+    expect(screen.queryByText(/Cargando información detallada del incidente/i)).toBeNull();
+    expect(screen.getByText('En curso')).toBeDefined();
+    expect(screen.getByText('(En misión)')).toBeDefined();
+
+    await waitFor(() => {
+      expect(spyDetalle).toHaveBeenCalledTimes(2);
+    });
+
+    await act(async () => {
+      resolverRecarga({
+        exito: true,
+        datos: detalleEnAtencion,
+        mensaje: 'OK',
+      });
+      await Promise.resolve();
+    });
+
+    expect(screen.getByText(/Estado:\s*En atención/i)).toBeDefined();
+    expect(screen.getByText('En curso')).toBeDefined();
   });
 });
