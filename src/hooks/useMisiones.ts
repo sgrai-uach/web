@@ -32,7 +32,7 @@ const MAPA_SALAS_MISIONES: Record<SalaMisionesSocket, SalaSuscripcionConfig> = {
 export interface UseMisionesOptions {
   initialLimit?: number;
   rooms?: SalaMisionesSocket[];
-  filtrosExternos?: Partial<Omit<FiltrosMisiones, 'page' | 'limit'>>;
+  filtrosExternos?: Partial<FiltrosMisiones>;
 }
 
 export function useMisiones(
@@ -48,6 +48,35 @@ export function useMisiones(
 
   const [filtros, setFiltrosState] = useState<FiltrosMisiones>(filtrosIniciales);
   const filtrosExternos = opciones?.filtrosExternos;
+  const claveFiltrosExternosSinPagina = useMemo(() => {
+    if (!filtrosExternos) return '';
+    return JSON.stringify({
+      busqueda: filtrosExternos.busqueda ?? '',
+      estado: filtrosExternos.estado ?? '',
+      tipoMision: filtrosExternos.tipoMision ?? '',
+      prioridad: filtrosExternos.prioridad ?? '',
+      delegacion: filtrosExternos.delegacion ?? '',
+      delegacionId: filtrosExternos.delegacionId ?? '',
+      fechaDesde: filtrosExternos.fechaDesde ?? '',
+      fechaHasta: filtrosExternos.fechaHasta ?? '',
+      eventoAtpId: filtrosExternos.eventoAtpId ?? '',
+    });
+  }, [filtrosExternos]);
+
+  const [claveAnteriorSinPagina, setClaveAnteriorSinPagina] = useState(
+    claveFiltrosExternosSinPagina
+  );
+  if (
+    filtrosExternos &&
+    filtrosExternos.page === undefined &&
+    claveAnteriorSinPagina !== claveFiltrosExternosSinPagina
+  ) {
+    setClaveAnteriorSinPagina(claveFiltrosExternosSinPagina);
+    if (filtros.page !== 1) {
+      setFiltrosState((prev) => ({ ...prev, page: 1 }));
+    }
+  }
+
   const filtrosEfectivos = useMemo<FiltrosMisiones>(
     () =>
       filtrosExternos
@@ -273,11 +302,17 @@ export function useMisiones(
   }, []);
 
   const cambiarPagina = useCallback((nuevaPagina: number) => {
-    setFiltrosState((prev) => ({ ...prev, page: nuevaPagina }));
+    setFiltrosState((prev) =>
+      prev.page === nuevaPagina ? prev : { ...prev, page: nuevaPagina }
+    );
   }, []);
 
   const cambiarLimite = useCallback((nuevoLimite: number) => {
-    setFiltrosState((prev) => ({ ...prev, limit: nuevoLimite, page: 1 }));
+    setFiltrosState((prev) =>
+      prev.limit === nuevoLimite && prev.page === 1
+        ? prev
+        : { ...prev, limit: nuevoLimite, page: 1 }
+    );
   }, []);
 
   const limpiarFiltros = useCallback(() => {

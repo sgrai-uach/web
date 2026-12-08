@@ -4,13 +4,14 @@
 > **Historia de Usuario:** H51 — Filtros en vistas del Supervisor  
 > **Rol Destinatario:** Supervisor Estratégico  
 > **Sistema:** SGRAI — Dirección de Gestión de Riesgos de Desastres, Municipalidad de Valdivia  
-> **Vistas Alcanzadas:** Misiones (`/gestion/supervisor/misiones`), Incidentes (`/gestion/supervisor/incidentes`), Mapa (`/gestion/supervisor/mapa`) y Dashboard (`/gestion/dashboard`)
+> **Vista Integrada en esta Rama:** Misiones (`/gestion/supervisor/misiones`)  
+> **Vistas Transversales que Consumen el Mismo Contrato:** Dashboard (`/gestion/dashboard`, rama hija `H45`), Incidentes (`/gestion/supervisor/incidentes`, `H47`) y Mapa (`/gestion/supervisor/mapa`, `H49`) tras su convergencia en `develop`.
 
 ---
 
 ## 1. Objetivo de la Funcionalidad
 
-Proveer al **Supervisor Estratégico** una barra de filtros uniforme, predecible y compartible mediante URL en todas las vistas del módulo de supervisión, permitiendo focalizar análisis por delegación municipal, estado operativo, rango de fechas, Evento ATP y búsqueda textual sin perder el contexto al recargar o cambiar de vista.
+Proveer al **Supervisor Estratégico** una barra de filtros uniforme, predecible y compartible mediante URL para el módulo de supervisión. En esta rama (`H51`), la barra unificada y la sincronización bidireccional con `URLSearchParams` quedan operativas en `/gestion/supervisor/misiones`, mientras que el contrato compartido (`useFiltrosSupervisor` y `BarraFiltrosSupervisor`) queda listo para su consumo transversal por Dashboard (`H45`, rama derivada sobre `H51`), Incidentes (`H47`) y Mapa (`H49`) una vez converjan en `develop`.
 
 ---
 

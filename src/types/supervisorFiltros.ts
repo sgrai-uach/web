@@ -128,11 +128,12 @@ export function validarRangoFechasFiltrosSupervisor(
  * Indica si una ruta pertenece al módulo de Supervisión (Dashboard, Incidentes, Misiones o Mapa).
  */
 export function esRutaModuloSupervision(ruta: string): boolean {
+  const rutaLimpia = ruta.split('?')[0].split('#')[0];
   return (
-    ruta === '/gestion/supervisor' ||
-    ruta.startsWith('/gestion/supervisor/') ||
-    ruta === '/gestion/dashboard' ||
-    ruta.startsWith('/gestion/dashboard/')
+    rutaLimpia === '/gestion/supervisor' ||
+    rutaLimpia.startsWith('/gestion/supervisor/') ||
+    rutaLimpia === '/gestion/dashboard' ||
+    rutaLimpia.startsWith('/gestion/dashboard/')
   );
 }
 
@@ -255,10 +256,13 @@ export function construirUrlSupervisorConFiltros(
   return queryFinal ? `${rutaBase}?${queryFinal}` : rutaBase;
 }
 
-export function contarFiltrosSupervisorActivos(filtros: FiltrosSupervisorState): number {
+export function contarFiltrosSupervisorActivos(
+  filtros: FiltrosSupervisorState,
+  opciones?: { incluirEstado?: boolean }
+): number {
   let total = 0;
   if (filtros.delegacionId.trim()) total += 1;
-  if (filtros.estado.trim()) total += 1;
+  if (opciones?.incluirEstado !== false && filtros.estado.trim()) total += 1;
   if (filtros.fechaDesde.trim() || filtros.fechaHasta.trim()) total += 1;
   if (filtros.eventoAtpId.trim()) total += 1;
   if (filtros.busqueda.trim()) total += 1;

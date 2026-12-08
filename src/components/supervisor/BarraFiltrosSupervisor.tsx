@@ -61,6 +61,7 @@ export const BarraFiltrosSupervisor: React.FC<BarraFiltrosSupervisorProps> = ({
 }) => {
   const { delegaciones, resolverNombre } = useCatalogos();
   const [eventosAtp, setEventosAtp] = useState<EventoAtpResumen[]>([]);
+  const [cargandoEventosAtp, setCargandoEventosAtp] = useState<boolean>(true);
 
   useEffect(() => {
     let montado = true;
@@ -73,6 +74,11 @@ export const BarraFiltrosSupervisor: React.FC<BarraFiltrosSupervisorProps> = ({
       .catch(() => {
         if (montado) {
           setEventosAtp([]);
+        }
+      })
+      .finally(() => {
+        if (montado) {
+          setCargandoEventosAtp(false);
         }
       });
 
@@ -94,12 +100,23 @@ export const BarraFiltrosSupervisor: React.FC<BarraFiltrosSupervisorProps> = ({
     ...opcionesEstado,
   ];
 
+  const etiquetaEventoFallback = cargandoEventosAtp
+    ? 'Cargando Evento ATP...'
+    : 'Evento ATP seleccionado';
+
+  const eventoAtpSeleccionado = filtros.eventoAtpId
+    ? eventosAtp.find((e) => e.id === filtros.eventoAtpId)
+    : undefined;
+
   const opcionesEventoAtp = [
     { valor: '', etiqueta: 'Todos los Eventos ATP' },
     ...eventosAtp.map((evento) => ({
       valor: evento.id,
       etiqueta: `${evento.codigo} · ${evento.nombre}`,
     })),
+    ...(filtros.eventoAtpId && !eventoAtpSeleccionado
+      ? [{ valor: filtros.eventoAtpId, etiqueta: etiquetaEventoFallback }]
+      : []),
   ];
 
   const chipsActivos: ActiveChipItem[] = [];
@@ -156,18 +173,20 @@ export const BarraFiltrosSupervisor: React.FC<BarraFiltrosSupervisorProps> = ({
   }
 
   if (filtros.eventoAtpId) {
-    const evento = eventosAtp.find((e) => e.id === filtros.eventoAtpId);
     chipsActivos.push({
       id: 'eventoAtpId',
       etiqueta: 'Evento ATP',
-      valorVisible: evento ? `${evento.codigo} · ${evento.nombre}` : filtros.eventoAtpId,
+      valorVisible: eventoAtpSeleccionado
+        ? `${eventoAtpSeleccionado.codigo} · ${eventoAtpSeleccionado.nombre}`
+        : etiquetaEventoFallback,
       onRemove: () => onCambioFiltro('eventoAtpId', ''),
     });
   }
 
   const todosLosChips = [...chipsActivos, ...chipsAdicionales];
   const totalActivos =
-    contarFiltrosSupervisorActivos(filtros) + chipsAdicionales.length;
+    contarFiltrosSupervisorActivos(filtros, { incluirEstado: mostrarEstado }) +
+    chipsAdicionales.length;
   const hayAlgunFiltroActivo = totalActivos > 0 || hayFiltrosAdicionalesActivos;
 
   const errorFechaId = `supervisor-filtros-${vista}-error-fecha`;
@@ -216,6 +235,7 @@ export const BarraFiltrosSupervisor: React.FC<BarraFiltrosSupervisorProps> = ({
             onChange={(valor) => onCambioFiltro('busqueda', valor)}
             placeholder={placeholderBusqueda}
             debounceMs={debounceBusquedaMs}
+            maxLength={120}
             ariaLabel="Búsqueda libre de registros"
           />
         </div>
