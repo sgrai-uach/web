@@ -32,12 +32,12 @@ Permitir al Supervisor Estratégico generar, descargar y auditar el **Informe Al
 
 ## 3. Interpretación de Secciones del Informe
 
-- **Sección I (Identificación):** Jurisdicción (Región de Los Ríos / Provincia de Valdivia / Comuna de Valdivia), período, filtros, usuario solicitante y Folio de Auditoría.
+- **Sección I (Identificación):** Banda superior destacada con **Fecha y Hora de Emisión** (Chile) y período informado, más jurisdicción (Región de Los Ríos / Provincia de Valdivia / Comuna de Valdivia), delegación y Evento ATP.
 - **Sección II (Resumen Comunal de Eventos):** Incidentes por estado ICS, prioridad, tipología, delegación y operativos de prevención y recuperación.
 - **Sección III (Catastro de Personas y Familias):** Personas afectadas, familias, niños, adultos mayores, personas con discapacidad, electrodependientes, mascotas y casos FIBE (aplicando regla anti-doble conteo cuando un incidente cuenta con ficha social).
 - **Sección IV (Evaluación Habitacional):** Clasificación oficial SENAPRED de viviendas en *Sin daño*, *Daño Menor (habitable)*, *Daño Mayor (no habitable)* y *Destruida / Inhabitable*.
 - **Sección V (Despliegue de Recursos y Cuadrillas):** Misiones desplegadas, cuadrillas movilizadas con horas-hombre, patrullas verificadoras e insumos logísticos movilizados y consumidos.
-- **Sección VI (Validación y Auditoría):** Bloque de firma institucional y trazabilidad persistente.
+- **Sección VI (Datos de Emisión y Trazabilidad):** Identificación completa de quien emitió el informe (nombre, RUT, rol institucional, correo, delegación), fecha/hora de emisión, Folio de Auditoría y archivo generado.
 
 ---
 
