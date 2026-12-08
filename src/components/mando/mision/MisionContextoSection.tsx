@@ -4,7 +4,11 @@ import React from 'react';
 import { AlertCircle, MapPin } from 'lucide-react';
 import Heading from '@/components/ui/Heading';
 import Chip from '@/components/ui/Chip';
-import type { IncidenteMisionResumen, PrevencionMisionResumen } from '@/types/misiones';
+import type {
+  IncidenteMisionResumen,
+  PrevencionMisionResumen,
+  TipoMision,
+} from '@/types/misiones';
 import { formatearEstado, formatearPrioridad, formatearTipologia } from '@/lib/utils/estadoUtils';
 import styles from '@/styles/mision-detalle.module.css';
 
@@ -12,20 +16,38 @@ interface MisionContextoSectionProps {
   incidente: IncidenteMisionResumen | null;
   prevencion: PrevencionMisionResumen | null;
   descripcionMision: string | null;
+  tipoMision?: TipoMision;
+  tieneContextoAlternativo?: boolean;
 }
 
 export const MisionContextoSection: React.FC<MisionContextoSectionProps> = ({
   incidente,
   prevencion,
   descripcionMision,
+  tipoMision,
+  tieneContextoAlternativo = false,
 }) => {
+  if (!incidente && !prevencion && tieneContextoAlternativo && !descripcionMision) {
+    return null;
+  }
+
+  const tituloSeccion = incidente
+    ? 'Incidente Operativo Asociado'
+    : prevencion
+      ? 'Punto Crítico Preventivo Asociado'
+      : tieneContextoAlternativo
+        ? 'Instrucciones de la Misión'
+        : tipoMision && tipoMision !== 'PREVENCION'
+          ? 'Contexto Operativo de la Misión'
+          : 'Punto Crítico Preventivo Asociado';
+
   return (
     <div className={styles.seccionBloque}>
       <div className={styles.seccionHeader}>
         <div className={styles.seccionTituloGroup}>
           <AlertCircle size={18} color="var(--color-primary-teal, #1B6F7D)" />
           <Heading as="h3" variant="h4" color="teal" noMargin>
-            {incidente ? 'Incidente Operativo Asociado' : 'Punto Crítico Preventivo Asociado'}
+            {tituloSeccion}
           </Heading>
         </div>
         {incidente && incidente.requiereAsistenciaSocial && (
@@ -146,7 +168,7 @@ export const MisionContextoSection: React.FC<MisionContextoSectionProps> = ({
           </div>
         )}
 
-        {!incidente && !prevencion && (
+        {!incidente && !prevencion && !tieneContextoAlternativo && (
           <p style={{ margin: 0, fontSize: '13px', color: 'var(--color-text-muted, #5F676E)' }}>
             Misión operativa independiente sin incidente ni punto preventivo asociado.
           </p>

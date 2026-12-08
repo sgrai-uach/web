@@ -124,4 +124,132 @@ describe('useMisiones hook (H68)', () => {
       );
     });
   });
+
+  it('BUG-H48-WEB-01: mantiene cargando=true en transición enabled: false -> true y limpia misiones ante error', async () => {
+    let resolverFetch!: (v: Awaited<ReturnType<typeof misionesService.listar>>) => void;
+    vi.mocked(misionesService.listar).mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolverFetch = resolve;
+        })
+    );
+
+    const { result, rerender } = renderHook(
+      ({ enabled }: { enabled: boolean }) => useMisiones('sup-1', enabled),
+      { initialProps: { enabled: false } }
+    );
+
+    expect(result.current.cargando).toBe(false);
+
+    rerender({ enabled: true });
+    expect(result.current.cargando).toBe(true);
+
+    await waitFor(() => {
+      expect(misionesService.listar).toHaveBeenCalledTimes(1);
+    });
+
+    await act(async () => {
+      resolverFetch({
+        exito: true,
+        data: [
+          {
+            id: 'm-ok',
+            codigo: 'MIS-1',
+            titulo: 'Misión 1',
+            tipoMision: 'VERIFICACION',
+            estado: 'EN_CURSO',
+            prioridad: 'ALTA',
+            creadoEn: '2026-12-01T10:00:00Z',
+          },
+        ],
+        meta: { total: 1, page: 1, limit: 10, totalPages: 1, hasNext: false, hasPrev: false },
+        mensaje: 'OK',
+      });
+    });
+
+    await waitFor(() => {
+      expect(result.current.cargando).toBe(false);
+    });
+    expect(result.current.misiones).toHaveLength(1);
+
+    vi.mocked(misionesService.listar).mockResolvedValueOnce({
+      exito: false,
+      data: [],
+      meta: { total: 0, page: 1, limit: 10, totalPages: 1, hasNext: false, hasPrev: false },
+      mensaje: 'Error 500 al consultar misiones.',
+      codigoError: 500,
+    });
+
+    await act(async () => {
+      await result.current.recargar();
+    });
+
+    expect(result.current.error).toContain('500');
+    expect(result.current.misiones).toEqual([]);
+  });
+
+  it('BUG-H48-WEB-04: suscribe solo sala supervisor cuando se especifica, consolida ráfagas y actualiza fechaInicio en vivo', async () => {
+    vi.mocked(misionesService.listar).mockResolvedValue({
+      exito: true,
+      data: [
+        {
+          id: 'm-live-1',
+          codigo: 'MIS-2026-0077',
+          titulo: 'Verificación',
+          tipoMision: 'VERIFICACION',
+          estado: 'DESPACHADA',
+          prioridad: 'ALTA',
+          fechaInicio: null,
+          creadoEn: '2026-12-01T10:00:00Z',
+        },
+      ],
+      meta: { total: 1, page: 1, limit: 20, totalPages: 1, hasNext: false, hasPrev: false },
+      mensaje: 'OK',
+    });
+
+    const { result } = renderHook(() =>
+      useMisiones('sup-1', true, { initialLimit: 20, rooms: ['supervisor'] })
+    );
+
+    await waitFor(() => {
+      expect(result.current.cargando).toBe(false);
+    });
+
+    const socket = getSocket() as unknown as {
+      emit: ReturnType<typeof vi.fn>;
+      _trigger: (ev: string, data: unknown) => void;
+    };
+
+    const salasJoin = socket.emit.mock.calls.map((c: unknown[]) => c[1]);
+    expect(salasJoin).toContain('supervisor');
+    expect(salasJoin).not.toContain('encargado');
+    expect(salasJoin).not.toContain('sala:encargados');
+
+    // Sincronización en vivo de fechaInicio
+    act(() => {
+      socket._trigger('mision:actualizada', {
+        id: 'm-live-1',
+        estado: 'EN_CURSO',
+        fechaInicio: '2026-12-01T10:15:00.000Z',
+      });
+    });
+
+    expect(result.current.misiones[0].estado).toBe('EN_CURSO');
+    expect(result.current.misiones[0].fechaInicio).toBe('2026-12-01T10:15:00.000Z');
+
+    // Ráfaga de 3 eventos mision:asignada consolida en 1 recarga HTTP mediante debounce
+    const llamadasAntes = vi.mocked(misionesService.listar).mock.calls.length;
+    act(() => {
+      socket._trigger('mision:asignada', { id: 'm-a' });
+      socket._trigger('mision:asignada', { id: 'm-b' });
+      socket._trigger('mision:asignada', { id: 'm-c' });
+    });
+
+    await waitFor(
+      () => {
+        expect(vi.mocked(misionesService.listar).mock.calls.length).toBe(llamadasAntes + 1);
+      },
+      { timeout: 1500 }
+    );
+  });
 });

@@ -24,6 +24,15 @@ import type {
 
 export const DEFAULT_ENCARGADO_ID = '00000000-0000-4000-8000-000000000003';
 
+function obtenerTokenSesion(): string | null {
+  return (
+    getAuthCookie() ||
+    (typeof window !== 'undefined'
+      ? localStorage.getItem('sgrai_auth_token') || localStorage.getItem('token')
+      : null)
+  );
+}
+
 export interface ResultadoListarMisiones {
   exito: boolean;
   data: MisionItem[];
@@ -101,11 +110,7 @@ export const misionesService = {
     }
 
     try {
-      const token =
-        getAuthCookie() ||
-        (typeof window !== 'undefined'
-          ? localStorage.getItem('sgrai_auth_token') || localStorage.getItem('token')
-          : null);
+      const token = obtenerTokenSesion();
 
       const { data, error, response } = await apiClient.GET('/api/misiones', {
         params: {
@@ -203,12 +208,15 @@ export const misionesService = {
     }
 
     try {
+      const token = obtenerTokenSesion();
       const { data, error, response } = await apiClient.GET('/api/misiones/{id}', {
         params: {
           path: { id: idLimpio },
-          header: { 'x-user-id': userId },
         },
-        headers: { 'x-user-id': userId },
+        headers: {
+          'x-user-id': userId,
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
       });
 
       if (response?.status === 403) {
