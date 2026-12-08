@@ -78,7 +78,8 @@ describe('AppSidebar — Control de Acceso y Visibilidad RBAC en Portal de Gesti
     expect(screen.getByText('Asistencia Social')).toBeDefined();
 
     // Módulos estratégicos y administrativos
-    expect(screen.getByText('Dashboard y Reportes')).toBeDefined();
+    expect(screen.getByText('Dashboard Estadístico')).toBeDefined();
+    expect(screen.getByText('Reportes SENAPRED')).toBeDefined();
     expect(screen.getByText('Gestión de Personal')).toBeDefined();
     expect(screen.getByText('Inventario Logístico')).toBeDefined();
     expect(screen.getByText('Roles y Permisos')).toBeDefined();
@@ -244,7 +245,7 @@ describe('AppSidebar — Control de Acceso y Visibilidad RBAC en Portal de Gesti
     window.history.replaceState({}, '', '/');
   });
 
-  it('habilita Dashboard y Reportes hacia /gestion/dashboard para SUPERVISOR y preserva filtros H51 (H45)', () => {
+  it('habilita Dashboard Estadístico hacia /gestion/dashboard y Reportes SENAPRED hacia /gestion/reportes preservando filtros H51', () => {
     currentPathname = '/gestion/supervisor/misiones';
     window.history.replaceState(
       {},
@@ -262,18 +263,25 @@ describe('AppSidebar — Control de Acceso y Visibilidad RBAC en Portal de Gesti
         rolNombre: 'Supervisor Estratégico',
         rolCodigo: 'SUPERVISOR',
         delegacionId: null,
-        permisos: ['misiones:leer', 'dashboard:estadisticas:leer'],
+        permisos: [
+          'misiones:leer',
+          'dashboard:estadisticas:leer',
+          'reportes:senapred:exportar',
+        ],
       },
     });
 
-    const enlaceDashboard = screen.getByRole('link', { name: /Dashboard y Reportes/i });
+    const enlaceDashboard = screen.getByRole('link', { name: /Dashboard Estadístico/i });
     expect(enlaceDashboard.getAttribute('href')).toBe('/gestion/dashboard');
 
-    fireEvent.click(enlaceDashboard);
+    const enlaceReportes = screen.getByRole('link', { name: /Reportes SENAPRED/i });
+    expect(enlaceReportes.getAttribute('href')).toBe('/gestion/reportes');
+
+    fireEvent.click(enlaceReportes);
 
     expect(mockPush).toHaveBeenCalledTimes(1);
     const urlDestino = mockPush.mock.calls[0]?.[0] as string;
-    expect(urlDestino).toContain('/gestion/dashboard?');
+    expect(urlDestino).toContain('/gestion/reportes?');
     expect(urlDestino).toContain('delegacionId=30000000-0000-4000-8000-000000000001');
     expect(urlDestino).toContain('fechaDesde=2026-10-01');
 

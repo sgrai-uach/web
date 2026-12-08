@@ -14,6 +14,7 @@ import {
   HardHat,
   Siren,
   Compass,
+  FileDown,
 } from 'lucide-react';
 
 export interface NavItem {
@@ -92,10 +93,17 @@ export const NAV_GROUPS: NavGroup[] = [
       },
       {
         id: 'dashboard',
-        label: 'Dashboard y Reportes',
+        label: 'Dashboard Estadístico',
         href: '/gestion/dashboard',
         icon: BarChart3,
-        requiredPermissions: ['dashboard:estadisticas:leer', 'reportes:senapred:exportar'],
+        requiredPermissions: ['dashboard:estadisticas:leer'],
+      },
+      {
+        id: 'reportes-senapred',
+        label: 'Reportes SENAPRED',
+        href: '/gestion/reportes',
+        icon: FileDown,
+        requiredPermissions: ['reportes:senapred:exportar'],
       },
     ],
   },

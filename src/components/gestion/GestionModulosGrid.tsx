@@ -19,6 +19,7 @@ import {
   AlertTriangle,
   Siren,
   Compass,
+  FileDown,
 } from 'lucide-react';
 import type { ComponentType } from 'react';
 import type { LucideProps } from 'lucide-react';
@@ -191,12 +192,28 @@ const MODULOS_SISTEMA: ModuloConfig[] = [
     id: 'dashboard',
     titulo: 'Dashboard Estratégico',
     descripcion:
-      'Métricas consolidadas de respuesta, estadísticas temporales de incidentes y generación de reportes normativos para SENAPRED.',
+      'Métricas consolidadas de respuesta, estadísticas temporales de incidentes y consumo de inventario municipal.',
     href: '/gestion/dashboard',
     icon: BarChart3,
-    requiredPermissions: ['dashboard:estadisticas:leer', 'reportes:senapred:exportar'],
+    requiredPermissions: ['dashboard:estadisticas:leer'],
     badge: 'Solo lectura',
     accionPrimaria: 'Abrir Dashboard',
+    accionSecundaria: {
+      label: 'Exportar Alfa 37G',
+      href: '/gestion/reportes',
+      permiso: 'reportes:senapred:exportar',
+    },
+  },
+  {
+    id: 'reportes-senapred',
+    titulo: 'Reportes SENAPRED (Alfa 37G)',
+    descripcion:
+      'Generación y descarga oficial del Informe Alfa 37G consolidado en PDF o CSV con registro de auditoría.',
+    href: '/gestion/reportes',
+    icon: FileDown,
+    requiredPermissions: ['reportes:senapred:exportar'],
+    badge: 'Oficial',
+    accionPrimaria: 'Generar Informe Alfa',
   },
 ];
 

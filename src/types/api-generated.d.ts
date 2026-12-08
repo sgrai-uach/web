@@ -13476,6 +13476,95 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/reportes/senapred/alfa37g": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Exportar Informe Alfa 37G consolidado para SENAPRED (H46)
+         * @description Genera y descarga el reporte oficial consolidado en estándar Informe Alfa 37G (PDF formal o CSV UTF-8) con resumen comunal de eventos, catastro de personas y familias, evaluación habitacional y despliegue de recursos/cuadrillas. Registra auditoría persistente de cada descarga. Requiere permiso 'reportes:senapred:exportar'.
+         */
+        get: {
+            parameters: {
+                query: {
+                    /** @description Fecha de inicio inclusiva del período a reportar en zona America/Santiago (YYYY-MM-DD). Obligatoria. */
+                    fechaDesde: string;
+                    /** @description Fecha de término inclusiva del período a reportar en zona America/Santiago (YYYY-MM-DD). Máximo 366 días respecto a fechaDesde. Obligatoria. */
+                    fechaHasta: string;
+                    /** @description UUID opcional de delegación municipal */
+                    delegacionId?: string;
+                    /** @description UUID opcional de Evento ATP asociado */
+                    eventoAtpId?: string;
+                    /** @description Formato de archivo descargable del Informe Alfa 37G (por defecto 'pdf') */
+                    formato?: components["schemas"]["FormatoSenapred"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Informe Alfa 37G generado y descargado exitosamente */
+                200: {
+                    headers: {
+                        "Content-Disposition": string;
+                        /** @description UUID del registro persistente en auditoria_exportacion_reporte */
+                        "X-Reporte-Auditoria-Id": string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/pdf": string;
+                        "text/csv": string;
+                    };
+                };
+                /** @description Parámetros inválidos (fechas obligatorias ausentes, rango > 366 días o formato inválido) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No autenticado / token Bearer ausente o inválido */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Acceso denegado. Se requiere el permiso 'reportes:senapred:exportar'. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Delegación municipal o Evento ATP especificado no encontrado */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Error interno del servidor al generar el Informe Alfa 37G */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -23254,6 +23343,37 @@ export interface components {
             /** @example Estadísticas del dashboard obtenidas exitosamente. */
             message: string;
             data: components["schemas"]["DashboardEstadisticasData"];
+        };
+        /**
+         * @description Formato de archivo descargable del Informe Alfa 37G (por defecto 'pdf')
+         * @example pdf
+         * @enum {string|null}
+         */
+        FormatoSenapred: "pdf" | "csv" | null;
+        ExportarSenapredAlfa37gQuery: {
+            /**
+             * @description Fecha de inicio inclusiva del período a reportar en zona America/Santiago (YYYY-MM-DD). Obligatoria.
+             * @example 2026-10-01
+             */
+            fechaDesde: string;
+            /**
+             * @description Fecha de término inclusiva del período a reportar en zona America/Santiago (YYYY-MM-DD). Máximo 366 días respecto a fechaDesde. Obligatoria.
+             * @example 2026-10-31
+             */
+            fechaHasta: string;
+            /**
+             * Format: uuid
+             * @description UUID opcional de delegación municipal
+             * @example 30000000-0000-4000-8000-000000000001
+             */
+            delegacionId?: string;
+            /**
+             * Format: uuid
+             * @description UUID opcional de Evento ATP asociado
+             * @example 50000000-0000-4000-8000-000000000001
+             */
+            eventoAtpId?: string;
+            formato?: components["schemas"]["FormatoSenapred"];
         };
         MensajeGenericoResponse: {
             /**

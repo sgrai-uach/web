@@ -5,6 +5,7 @@ import {
   AlertTriangle,
   CalendarRange,
   Compass,
+  FileDown,
   Inbox,
   RotateCw,
 } from 'lucide-react';
@@ -160,14 +161,26 @@ function DashboardEstadisticoContenido() {
         }
         description="Monitoreo analítico de consumo de inventario municipal, evolución mensual de incidentes por tipología/estado y tiempos promedio de respuesta por delegación."
         actionSlot={
-          <Button
-            variant="outline"
-            size="sm"
-            href={construirHrefConFiltros('/gestion/supervisor/misiones')}
-            icon={<Compass size={14} />}
-          >
-            Ver misiones del período
-          </Button>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+            <Button
+              variant="outline"
+              size="sm"
+              href={construirHrefConFiltros('/gestion/supervisor/misiones')}
+              icon={<Compass size={14} />}
+            >
+              Ver misiones del período
+            </Button>
+            {tienePermiso('reportes:senapred:exportar') && (
+              <Button
+                variant="secondary"
+                size="sm"
+                href={construirHrefConFiltros('/gestion/reportes')}
+                icon={<FileDown size={14} />}
+              >
+                Exportar Alfa 37G
+              </Button>
+            )}
+          </div>
         }
       />
 
