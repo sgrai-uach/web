@@ -13,6 +13,7 @@ import AccesoDenegadoState from '@/components/common/AccesoDenegadoState';
 import { FilterSelect, type ActiveChipItem } from '@/components/common/filters';
 import Chip from '@/components/ui/Chip';
 import Button from '@/components/ui/Button';
+import Heading from '@/components/ui/Heading';
 import { BarraFiltrosSupervisor } from '@/components/supervisor/BarraFiltrosSupervisor';
 import { SupervisorMisionesTabla } from '@/components/supervisor/misiones/SupervisorMisionesTabla';
 import { SupervisorMisionDetalleDrawer } from '@/components/supervisor/misiones/SupervisorMisionDetalleDrawer';
@@ -91,6 +92,7 @@ function SupervisorMisionesContenido() {
     puedeLeerMisiones && !errorRangoFechas,
     {
       initialLimit: 20,
+      rooms: ['supervisor'],
       filtrosExternos: filtrosExternosMisiones,
     }
   );
@@ -215,12 +217,13 @@ function SupervisorMisionesContenido() {
         }
       />
 
-      {error && codigoError !== 403 && (
-        <div className={styles.errorBanner} role="alert">
-          <div className={styles.errorContent}>
-            <AlertTriangle size={18} aria-hidden="true" />
-            <span>{error}</span>
-          </div>
+      {error && codigoError !== 403 ? (
+        <div className={styles.errorStateBox} role="alert" data-testid="supervisor-misiones-error">
+          <AlertTriangle size={32} color="var(--color-danger, #D32F2F)" aria-hidden="true" />
+          <Heading as="h3" variant="h4" color="charcoal-dark" noMargin>
+            No fue posible cargar las misiones
+          </Heading>
+          <p className={styles.errorStateText}>{error}</p>
           <Button
             type="button"
             variant="outline"
@@ -231,28 +234,30 @@ function SupervisorMisionesContenido() {
             <span>Reintentar</span>
           </Button>
         </div>
+      ) : (
+        <>
+          <SupervisorMisionesTabla
+            misiones={misiones}
+            cargando={cargando}
+            hayFiltrosActivos={hayFiltrosActivos}
+            onLimpiarFiltros={limpiarTodosLosFiltros}
+            onSeleccionarMision={(id) => setMisionSeleccionadaId(id)}
+          />
+
+          <Pagination
+            pagina={meta.page}
+            totalPaginas={meta.totalPages}
+            total={meta.total}
+            limite={meta.limit}
+            onCambiarPagina={cambiarPagina}
+            onCambiarLimite={cambiarLimite}
+            opcionesLimite={[10, 20, 50]}
+            nombreEntidad="misiones"
+          />
+        </>
       )}
-
-      <SupervisorMisionesTabla
-        misiones={misiones}
-        cargando={cargando}
-        hayFiltrosActivos={hayFiltrosActivos}
-        onLimpiarFiltros={limpiarTodosLosFiltros}
-        onSeleccionarMision={(id) => setMisionSeleccionadaId(id)}
-      />
-
-      <Pagination
-        pagina={meta.page}
-        totalPaginas={meta.totalPages}
-        total={meta.total}
-        limite={meta.limit}
-        onCambiarPagina={cambiarPagina}
-        onCambiarLimite={cambiarLimite}
-        opcionesLimite={[10, 20, 50]}
-        nombreEntidad="misiones"
-      />
-
       <SupervisorMisionDetalleDrawer
+        key={misionSeleccionadaId ?? 'closed'}
         misionId={misionSeleccionadaId}
         userId={usuario?.id}
         onCerrar={() => setMisionSeleccionadaId(null)}

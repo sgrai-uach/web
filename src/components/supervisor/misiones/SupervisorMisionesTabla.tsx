@@ -10,6 +10,7 @@ import {
   formatearEstado,
   formatearPrioridad,
   formatearTipoMision,
+  formatearTipologia,
 } from '@/lib/utils/estadoUtils';
 import { obtenerVarianteChipEstadoMision } from '@/lib/utils/chipVariants';
 import styles from './SupervisorMisiones.module.css';
@@ -42,7 +43,9 @@ function resolverAsociadoMision(mision: MisionItem): {
   if (mision.incidenteCodigo) {
     return {
       titulo: mision.incidenteCodigo,
-      subtitulo: mision.incidenteTipoAfectacion || mision.titulo,
+      subtitulo: mision.incidenteTipoAfectacion
+        ? formatearTipologia(mision.incidenteTipoAfectacion)
+        : mision.titulo,
     };
   }
   if (mision.eventoPrevencionCodigo || mision.eventoPrevencionNombre) {
@@ -152,7 +155,7 @@ export const SupervisorMisionesTabla: React.FC<SupervisorMisionesTablaProps> = (
                   </div>
                 </td>
 
-                <td className={styles.td} style={{ whiteSpace: 'nowrap' }}>
+                <td className={`${styles.td} ${styles.nowrapCell}`}>
                   <Chip variant="neutral" size="sm">
                     {formatearTipoMision(mision.tipoMision)}
                   </Chip>
@@ -168,7 +171,7 @@ export const SupervisorMisionesTabla: React.FC<SupervisorMisionesTablaProps> = (
                   )}
                 </td>
 
-                <td className={styles.td} style={{ whiteSpace: 'nowrap' }}>
+                <td className={`${styles.td} ${styles.nowrapCell}`}>
                   {mision.cuadrillaNombre ? (
                     <span className={styles.unidadCell}>
                       <Users size={13} color="var(--color-primary-teal, #1B6F7D)" aria-hidden="true" />
@@ -188,7 +191,7 @@ export const SupervisorMisionesTabla: React.FC<SupervisorMisionesTablaProps> = (
                   {mision.delegacionNombre || 'Sin asignar'}
                 </td>
 
-                <td className={styles.td} style={{ whiteSpace: 'nowrap' }}>
+                <td className={`${styles.td} ${styles.nowrapCell}`}>
                   <Chip variant={obtenerVarianteChipEstadoMision(mision.estado)} size="sm">
                     {formatearEstado(mision.estado)}
                   </Chip>
@@ -208,7 +211,7 @@ export const SupervisorMisionesTabla: React.FC<SupervisorMisionesTablaProps> = (
                   {fechaCierreFmt ?? <span className={styles.fechaVacia}>—</span>}
                 </td>
 
-                <td className={styles.td} style={{ whiteSpace: 'nowrap' }}>
+                <td className={`${styles.td} ${styles.nowrapCell}`}>
                   <Button
                     type="button"
                     variant="ghost"
