@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import Modal from '@/components/common/Modal';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
@@ -8,6 +8,7 @@ import Select from '@/components/ui/Select';
 import Textarea from '@/components/ui/Textarea';
 import InlineNotice from '@/components/ui/InlineNotice';
 import { useOptionalToast } from '@/components/ui/Toast';
+import { getRecursos } from '@/services/recursosService';
 import {
   editarEventoPrevencion,
   PrevencionServiceError,
@@ -20,13 +21,24 @@ import {
   type EventoPrevencionDTO,
   type PrioridadEventoPrevencion,
   type EditarEventoPrevencionPayload,
+  type ItemRecursoSolicitadoPrevencion,
 } from '@/types/evento-prevencion';
+import type { RecursoItem } from '@/types/recurso';
 import {
   Pencil,
   Calendar,
+  Boxes,
+  Plus,
+  Trash2,
   X,
 } from 'lucide-react';
 import styles from './ModalEditarEventoPrevencion.module.css';
+
+interface FilaRecursoEditForm {
+  idTemporal: string;
+  recursoId: string;
+  cantidad: string;
+}
 
 export interface ModalEditarEventoPrevencionProps {
   isOpen: boolean;
@@ -34,6 +46,8 @@ export interface ModalEditarEventoPrevencionProps {
   onClose: () => void;
   onSuccess?: (eventoActualizado: EventoPrevencionDTO) => void;
 }
+
+const ENTERO_POSITIVO_REGEX = /^\d+$/;
 
 /**
  * Convierte una fecha ISO 8601 a valor compatible con <input type="datetime-local">
@@ -50,6 +64,17 @@ function isoToLocalDatetimeInput(isoString?: string | null): string {
   const hours = pad(date.getHours());
   const minutes = pad(date.getMinutes());
   return `${year}-${month}-${day}T${hours}:${minutes}`;
+}
+
+function normalizarRecursosParaComparar(
+  recursos: Array<{ recursoId: string; cantidad: number }>
+): string {
+  return JSON.stringify(
+    [...recursos]
+      .filter((r) => r.recursoId)
+      .sort((a, b) => a.recursoId.localeCompare(b.recursoId))
+      .map((r) => ({ recursoId: r.recursoId, cantidad: r.cantidad }))
+  );
 }
 
 export const ModalEditarEventoPrevencion: React.FC<ModalEditarEventoPrevencionProps> = ({
@@ -69,11 +94,86 @@ export const ModalEditarEventoPrevencion: React.FC<ModalEditarEventoPrevencionPr
   const [fechaEstimadaFinLocal, setFechaEstimadaFinLocal] = useState(() =>
     isoToLocalDatetimeInput(evento?.fechaEstimadaFin)
   );
+  const [filasRecursos, setFilasRecursos] = useState<FilaRecursoEditForm[]>(() =>
+    (evento?.recursos || []).map((rec, idx) => ({
+      idTemporal: `rec-init-${rec.recursoId}-${idx}`,
+      recursoId: rec.recursoId,
+      cantidad: String(rec.cantidadAsignada),
+    }))
+  );
+
+  const [inventario, setInventario] = useState<RecursoItem[]>([]);
+  const [cargandoInventario, setCargandoInventario] = useState(Boolean(isOpen));
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [conflictoBloqueado, setConflictoBloqueado] = useState(false);
   const [errorServidor, setErrorServidor] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+
+  // Cargar catálogo de recursos materiales desde bodega
+  useEffect(() => {
+    if (!isOpen) return;
+    let activo = true;
+
+    void (async () => {
+      try {
+        const res = await getRecursos({ pagina: 1, limite: 100 });
+        if (activo && res?.data) {
+          setInventario(res.data);
+        }
+      } catch {
+        // Mantiene lista vacía si falla; los asignados siguen visibles con su nombre
+      } finally {
+        if (activo) setCargandoInventario(false);
+      }
+    })();
+
+    return () => {
+      activo = false;
+    };
+  }, [isOpen]);
+
+  const opcionesInventario = useMemo(() => {
+    const mapa = new Map<
+      string,
+      { id: string; nombre: string; stockInfo?: string; esIndividual: boolean }
+    >();
+
+    for (const item of inventario) {
+      if (item.estado === 'NO_DISPONIBLE' || item.estado === 'EN_MANTENCION') {
+        continue;
+      }
+      mapa.set(item.id, {
+        id: item.id,
+        nombre: item.nombre,
+        stockInfo: `Disp: ${item.cantidadDisponible ?? 0}`,
+        esIndividual: Boolean(item.esIndividual),
+      });
+    }
+
+    if (evento?.recursos) {
+      for (const rec of evento.recursos) {
+        if (!mapa.has(rec.recursoId)) {
+          const itemOriginal = inventario.find((i) => i.id === rec.recursoId);
+          mapa.set(rec.recursoId, {
+            id: rec.recursoId,
+            nombre: rec.nombre,
+            esIndividual: Boolean(itemOriginal?.esIndividual),
+          });
+        }
+      }
+    }
+
+    return Array.from(mapa.values());
+  }, [inventario, evento]);
+
+  const mapaOpcionesPorId = useMemo(() => {
+    const map = new Map<string, { esIndividual: boolean }>();
+    for (const op of opcionesInventario) {
+      map.set(op.id, { esIndividual: op.esIndividual });
+    }
+    return map;
+  }, [opcionesInventario]);
 
   if (!evento) return null;
 
@@ -81,6 +181,65 @@ export const ModalEditarEventoPrevencion: React.FC<ModalEditarEventoPrevencionPr
     evento.estado === 'COMPLETADA' ||
     evento.estado === 'CANCELADA' ||
     conflictoBloqueado;
+
+  const limpiarErrorFila = (idx: number) => {
+    setFieldErrors((prev) => {
+      const next = { ...prev };
+      delete next.recursos;
+      delete next[`recursos.${idx}.recursoId`];
+      delete next[`recursos.${idx}.cantidad`];
+      return next;
+    });
+  };
+
+  const handleAgregarFilaRecurso = () => {
+    if (bloqueadoPorEstado || isSubmitting) return;
+    setFilasRecursos((prev) => [
+      ...prev,
+      {
+        idTemporal: `rec-${Date.now()}-${Math.random()}`,
+        recursoId: '',
+        cantidad: '1',
+      },
+    ]);
+    setErrorServidor(null);
+  };
+
+  const handleCambiarRecursoFila = (idx: number, idTemporal: string, recursoId: string) => {
+    const info = mapaOpcionesPorId.get(recursoId);
+    setFilasRecursos((prev) =>
+      prev.map((fila) =>
+        fila.idTemporal === idTemporal
+          ? {
+              ...fila,
+              recursoId,
+              cantidad: info?.esIndividual ? '1' : fila.cantidad,
+            }
+          : fila
+      )
+    );
+    limpiarErrorFila(idx);
+    setErrorServidor(null);
+  };
+
+  const handleCambiarCantidadFila = (idx: number, idTemporal: string, cantidad: string) => {
+    setFilasRecursos((prev) =>
+      prev.map((fila) => (fila.idTemporal === idTemporal ? { ...fila, cantidad } : fila))
+    );
+    limpiarErrorFila(idx);
+    setErrorServidor(null);
+  };
+
+  const handleEliminarFilaRecurso = (idTemporal: string) => {
+    if (bloqueadoPorEstado || isSubmitting) return;
+    setFilasRecursos((prev) => prev.filter((fila) => fila.idTemporal !== idTemporal));
+    setFieldErrors((prev) => {
+      const next = { ...prev };
+      delete next.recursos;
+      return next;
+    });
+    setErrorServidor(null);
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -90,6 +249,33 @@ export const ModalEditarEventoPrevencion: React.FC<ModalEditarEventoPrevencionPr
 
     setErrorServidor(null);
     setFieldErrors({});
+
+    const erroresFilas: Record<string, string> = {};
+    for (let i = 0; i < filasRecursos.length; i++) {
+      const fila = filasRecursos[i];
+      if (!fila.recursoId) {
+        erroresFilas[`recursos.${i}.recursoId`] = 'Seleccione un recurso material.';
+      }
+      const cantTrim = fila.cantidad.trim();
+      if (!ENTERO_POSITIVO_REGEX.test(cantTrim) || Number(cantTrim) < 1) {
+        erroresFilas[`recursos.${i}.cantidad`] =
+          'Ingrese una cantidad entera mayor o igual a 1.';
+      }
+    }
+
+    if (Object.keys(erroresFilas).length > 0) {
+      setFieldErrors(erroresFilas);
+      return;
+    }
+
+    const idsSeleccionados = filasRecursos.map((f) => f.recursoId);
+    if (new Set(idsSeleccionados).size !== idsSeleccionados.length) {
+      setFieldErrors({
+        recursos:
+          'No puede asignar el mismo recurso material más de una vez. Ajuste la cantidad en una sola fila.',
+      });
+      return;
+    }
 
     const payload: EditarEventoPrevencionPayload = {};
 
@@ -119,6 +305,22 @@ export const ModalEditarEventoPrevencion: React.FC<ModalEditarEventoPrevencionPr
         }
         payload.fechaEstimadaFin = parsedDate.toISOString();
       }
+    }
+
+    const recursosActuales: ItemRecursoSolicitadoPrevencion[] = filasRecursos.map((f) => ({
+      recursoId: f.recursoId,
+      cantidad: Number(f.cantidad.trim()),
+    }));
+    const recursosIniciales = (evento.recursos || []).map((r) => ({
+      recursoId: r.recursoId,
+      cantidad: r.cantidadAsignada,
+    }));
+
+    if (
+      normalizarRecursosParaComparar(recursosActuales) !==
+      normalizarRecursosParaComparar(recursosIniciales)
+    ) {
+      payload.recursos = recursosActuales;
     }
 
     const validacion = editarEventoPrevencionSchema.safeParse(payload);
@@ -323,9 +525,104 @@ export const ModalEditarEventoPrevencion: React.FC<ModalEditarEventoPrevencionPr
           )}
         </div>
 
-        <InlineNotice variant="info">
-          La asignación y ajuste de recursos materiales se gestiona desde el flujo de misión y patrulla (<strong>HU-33</strong>, opción <strong>Asignar</strong> en el listado o detalle del evento).
-        </InlineNotice>
+        <div className={styles.recursosHeader}>
+          <div className={styles.sectionTitle} style={{ flex: 1, marginBottom: 0 }}>
+            <Boxes size={16} />
+            <span>Recursos Materiales Vinculados</span>
+          </div>
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            onClick={handleAgregarFilaRecurso}
+            disabled={isSubmitting || bloqueadoPorEstado}
+          >
+            <Plus size={14} style={{ marginRight: '4px' }} />
+            Agregar Recurso
+          </Button>
+        </div>
+
+        {fieldErrors.recursos && (
+          <span className={styles.fieldError}>{fieldErrors.recursos}</span>
+        )}
+
+        {filasRecursos.length === 0 ? (
+          <div className={styles.emptyRecursos}>
+            Sin recursos materiales asignados. Presione &quot;Agregar Recurso&quot; si requiere despachar insumos desde bodega.
+          </div>
+        ) : (
+          <table className={styles.recursosTable}>
+            <thead>
+              <tr>
+                <th>Recurso Material</th>
+                <th style={{ width: '130px' }}>Cantidad</th>
+                <th style={{ width: '64px', textAlign: 'center' }}>Quitar</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filasRecursos.map((fila, idx) => {
+                const esIndividual = Boolean(mapaOpcionesPorId.get(fila.recursoId)?.esIndividual);
+                const errRecurso = fieldErrors[`recursos.${idx}.recursoId`];
+                const errCantidad = fieldErrors[`recursos.${idx}.cantidad`];
+
+                return (
+                  <tr key={fila.idTemporal}>
+                    <td>
+                      <select
+                        aria-label="Recurso material"
+                        className={styles.recursoSelect}
+                        value={fila.recursoId}
+                        onChange={(e) =>
+                          handleCambiarRecursoFila(idx, fila.idTemporal, e.target.value)
+                        }
+                        disabled={isSubmitting || cargandoInventario || bloqueadoPorEstado}
+                      >
+                        <option value="">
+                          {cargandoInventario
+                            ? 'Cargando inventario...'
+                            : 'Seleccione un recurso...'}
+                        </option>
+                        {opcionesInventario.map((item) => (
+                          <option key={item.id} value={item.id}>
+                            {item.nombre}
+                            {item.stockInfo ? ` (${item.stockInfo})` : ''}
+                          </option>
+                        ))}
+                      </select>
+                      {errRecurso && <span className={styles.rowError}>{errRecurso}</span>}
+                    </td>
+                    <td>
+                      <input
+                        aria-label="Cantidad de recurso"
+                        type="text"
+                        inputMode="numeric"
+                        className={styles.cantidadInput}
+                        value={esIndividual ? '1' : fila.cantidad}
+                        onChange={(e) =>
+                          handleCambiarCantidadFila(idx, fila.idTemporal, e.target.value)
+                        }
+                        disabled={isSubmitting || bloqueadoPorEstado || esIndividual}
+                      />
+                      {errCantidad && <span className={styles.rowError}>{errCantidad}</span>}
+                    </td>
+                    <td style={{ textAlign: 'center' }}>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => handleEliminarFilaRecurso(fila.idTemporal)}
+                        disabled={isSubmitting || bloqueadoPorEstado}
+                        aria-label="Quitar recurso"
+                      >
+                        <Trash2 size={15} color="var(--color-danger, #D32F2F)" />
+                      </Button>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        )}
       </form>
     </Modal>
   );

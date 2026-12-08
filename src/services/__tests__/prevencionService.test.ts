@@ -492,25 +492,22 @@ describe('prevencionService - editarEventoPrevencion (HU-77)', () => {
     });
   });
 
-  it('debe mapear fieldErrors en 400 Bad Request al editar evento de prevención', async () => {
+  it('debe clasificar 409 Conflict como STOCK_INSUFICIENTE cuando no hay stock en bodega', async () => {
     vi.mocked(apiClient.PATCH).mockResolvedValueOnce({
       data: undefined,
       error: {
-        message: 'Datos de entrada inválidos para editar el evento de prevención.',
-        errors: [{ campo: 'fechaEstimadaFin', mensaje: 'Formato ISO 8601 inválido.' }],
+        message: 'Stock insuficiente en bodega para el recurso Sacos de Arena.',
       } as unknown as never,
-      response: { ok: false, status: 400 } as Response,
+      response: { ok: false, status: 409 } as Response,
     });
 
     await expect(
       editarEventoPrevencion(eventoId, {
-        fechaEstimadaFin: 'fecha-invalida',
+        recursos: [{ recursoId: 'rec-1', cantidad: 500 }],
       })
     ).rejects.toMatchObject({
-      statusCode: 400,
-      fieldErrors: {
-        fechaEstimadaFin: 'Formato ISO 8601 inválido.',
-      },
+      statusCode: 409,
+      tipoConflicto: 'STOCK_INSUFICIENTE',
     });
   });
 

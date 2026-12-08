@@ -403,6 +403,7 @@ export async function editarEventoPrevencion(
       ...(payload.descripcion !== undefined ? { descripcion: payload.descripcion } : {}),
       ...(payload.prioridad !== undefined ? { prioridad: payload.prioridad } : {}),
       ...(payload.fechaEstimadaFin !== undefined ? { fechaEstimadaFin: payload.fechaEstimadaFin } : {}),
+      ...(payload.recursos !== undefined ? { recursos: payload.recursos } : {}),
     };
 
     const { data, error, response } = await apiClient.PATCH('/api/eventos-atp/prevencion/{id}', {

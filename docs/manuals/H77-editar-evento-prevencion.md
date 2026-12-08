@@ -34,11 +34,11 @@ Permitir al Encargado de Operaciones ajustar en tiempo real la planificación de
    - **Prioridad Operativa:** `Baja`, `Media`, `Alta` o `Crítica`.
    - **Descripción de Tareas Planificadas:** Entre 5 y 1000 caracteres con las instrucciones de mitigación actualizadas.
    - **Fecha Estimada de Finalización:** Seleccione fecha y hora en el selector, o presione **"Limpiar"** para dejarla sin fecha estimada.
-   - **Recursos Materiales (HU-33):** El modal muestra un aviso informativo recordando que la asignación o ajuste de recursos materiales se gestiona desde el flujo de misión/patrulla (**Asignar** / `/eventos-atp/prevencion/[id]`).
+   - **Recursos Materiales Vinculados:** Agregue nuevos insumos con **"+ Agregar Recurso"**, ajuste cantidades (`>= 1`, fijado en `1` para activos individuales) o elimine materiales asignados con el ícono de basurero. El sistema ajusta automáticamente el stock en bodega.
 
    ![Modal de edición de evento preventivo](./assets/H77-editar-evento-prevencion/03-modal-editar-preventivo.jpg)
 5. **Guardar cambios:**
-   - Presione **"Guardar Cambios"**. El sistema validará los datos, actualizará la auditoría (`actualizado_en` y `actualizado_por_id`) y sincronizará la vista en tiempo real mediante Socket.io (`prevencion:actualizada`).
+   - Presione **"Guardar Cambios"**. El sistema validará los datos, actualizará la auditoría (`actualizado_en` y `actualizado_por_id`), recalculará el inventario en bodega y sincronizará la vista en tiempo real mediante Socket.io (`prevencion:actualizada`).
 
 ---
 
@@ -47,6 +47,7 @@ Permitir al Encargado de Operaciones ajustar en tiempo real la planificación de
 | Situación / Código | Mensaje o Comportamiento Esperado | Acción Recomendada |
 |---|---|---|
 | **Evento en estado `COMPLETADA` o `CANCELADA`** | El botón **"Editar Preventivo"** no se muestra en el detalle y **"Editar"** aparece deshabilitado en la tabla. Si ocurre un cambio concurrente de estado, el modal muestra `409 Conflict` sin cerrarse y bloquea sus controles. | Cierre el modal y verifique el estado actual del evento en el listado. |
+| **Stock insuficiente en bodega (`409 Conflict`)** | El modal permanece abierto y muestra una alerta roja indicando qué recurso excede el stock disponible. | Reduzca la cantidad solicitada o seleccione otro recurso disponible antes de reintentar. |
 | **Sin cambios realizados** | El formulario indica *"Debe modificar al menos un campo antes de guardar los cambios"*. | Modifique al menos un campo o presione **"Cancelar"**. |
 | **Sin permiso `prevencion:eventos:crear` (`403 Forbidden`)** | La opción de edición no se habilita en la interfaz. | Solicite al Administrador la asignación del permiso correspondiente. |
 
@@ -54,6 +55,6 @@ Permitir al Encargado de Operaciones ajustar en tiempo real la planificación de
 
 ## 4. Relación con `sgrai-api`, `sgrai-pwa` y otras Historias
 
-* **`sgrai-api`:** El envío del formulario consume `PATCH /api/eventos-atp/prevencion/{id}`, registra auditoría (`actualizado_en`, `actualizado_por_id`) y emite el evento WebSocket `prevencion:actualizada`.
+* **`sgrai-api`:** El envío del formulario consume `PATCH /api/eventos-atp/prevencion/{id}`, ajusta automáticamente el delta de stock en bodega, registra auditoría (`actualizado_en`, `actualizado_por_id`) y emite el evento WebSocket `prevencion:actualizada` (y `recurso:actualizado` si hubo cambios de inventario).
 * **`sgrai-pwa`:** Las patrullas o cuadrillas asignadas al evento preventivo reciben la información actualizada en terreno mediante la sincronización en tiempo real de la misión vinculada.
-* **Despacho de Patrullas y Recursos (HU-33):** Si requiere despachar una patrulla verificadora disponible creando una nueva misión preventiva o asignar/ajustar materiales trazados por misión, utilice el botón **Asignar** o la vista dedicada `/eventos-atp/prevencion/[id]` (ver [Manual HU-33](./H33-asignar-recursos-prevencion.md)).
+* **Despacho de Patrullas y Recursos (HU-33):** Si requiere despachar una patrulla verificadora disponible creando una nueva misión preventiva sobre el evento, utilice el botón **Asignar** o la vista dedicada `/eventos-atp/prevencion/[id]` (ver [Manual HU-33](./H33-asignar-recursos-prevencion.md)).

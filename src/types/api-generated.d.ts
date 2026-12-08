@@ -8437,7 +8437,7 @@ export interface paths {
         head?: never;
         /**
          * Editar planificación y recursos de un evento de prevención activo (H77)
-         * @description Permite modificar nombre, descripción de tareas, prioridad, fecha estimada de finalización y recursos materiales vinculados a un evento de prevención activo (PLANIFICADA o EN_CURSO). Bloquea con 409 Conflict si el evento está COMPLETADA, CANCELADA o inactivo. Registra auditoría (actualizado_en, actualizado_por_id) y sincroniza inventario y misión asociada.
+         * @description Permite modificar nombre, descripción de tareas, prioridad, fecha estimada de finalización y recursos materiales vinculados a un evento de prevención activo (PLANIFICADA o EN_EJECUCION). Bloquea con 409 Conflict si el evento está COMPLETADA, CANCELADA o inactivo. Registra auditoría (actualizado_en, actualizado_por_id) y sincroniza inventario y misión asociada.
          */
         patch: {
             parameters: {
@@ -8474,6 +8474,20 @@ export interface paths {
                          * @example 2026-11-26T20:00:00.000Z
                          */
                         fechaEstimadaFin?: string | null;
+                        /** @description Dotación completa de recursos materiales vinculados al evento (reemplaza la lista anterior) */
+                        recursos?: {
+                            /**
+                             * Format: uuid
+                             * @description UUID del recurso logístico en inventario
+                             * @example 00000000-0000-4000-8000-000000000001
+                             */
+                            recursoId: string;
+                            /**
+                             * @description Cantidad de unidades del recurso requeridas
+                             * @example 5
+                             */
+                            cantidad: number;
+                        }[];
                     };
                 };
             };
@@ -21181,6 +21195,20 @@ export interface components {
              * @example 2026-11-26T20:00:00.000Z
              */
             fechaEstimadaFin?: string | null;
+            /** @description Dotación completa de recursos materiales vinculados al evento (reemplaza la lista anterior) */
+            recursos?: {
+                /**
+                 * Format: uuid
+                 * @description UUID del recurso logístico en inventario
+                 * @example 00000000-0000-4000-8000-000000000001
+                 */
+                recursoId: string;
+                /**
+                 * @description Cantidad de unidades del recurso requeridas
+                 * @example 5
+                 */
+                cantidad: number;
+            }[];
         };
         EditarEventoPrevencionResponse: {
             /** @example Evento de prevención actualizado exitosamente. */
