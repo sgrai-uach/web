@@ -1,7 +1,7 @@
 import React from 'react';
 import '@testing-library/jest-dom/vitest';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
 import SupervisorMisionesPage from '@/app/(gestion)/gestion/supervisor/misiones/page';
 import { AuthContext, type AuthContextValue } from '@/context/AuthContext';
 import { misionesService, obtenerDetalleMision } from '@/services/misionesService';
@@ -552,5 +552,146 @@ describe('SupervisorMisionesPage (/gestion/supervisor/misiones - H48 + H51)', ()
     expect(screen.getByText(/Acceso Restringido/i)).toBeInTheDocument();
     expect(screen.getByText(/Supervisión y Consulta de Misiones Tácticas/i)).toBeInTheDocument();
     expect(misionesService.listar).not.toHaveBeenCalled();
+  });
+
+  it('BUG-H51-WEB-02: escribir en búsqueda aplica debounce de 300 ms sin disparar peticiones por tecla', async () => {
+    vi.useFakeTimers();
+    try {
+      currentSearchParams = new URLSearchParams('page=2');
+      vi.mocked(misionesService.listar).mockResolvedValue({
+        exito: true,
+        data: [],
+        meta: { total: 0, page: 1, limit: 20, totalPages: 1, hasNext: false, hasPrev: false },
+        mensaje: 'OK',
+      });
+
+      renderConUsuario(['misiones:leer']);
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(10);
+      });
+      const llamadasIniciales = vi.mocked(misionesService.listar).mock.calls.length;
+
+      const input = screen.getByLabelText(/Búsqueda libre/i);
+      for (const parcial of ['P', 'Pi', 'Pic', 'Pica', 'Picar', 'Picart', 'Picarte']) {
+        fireEvent.change(input, { target: { value: parcial } });
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(50);
+        });
+      }
+
+      // Ninguna petición adicional antes de completar los 300 ms desde la última tecla
+      expect(vi.mocked(misionesService.listar).mock.calls.length).toBe(llamadasIniciales);
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(310);
+      });
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(20);
+      });
+
+      expect(vi.mocked(misionesService.listar).mock.calls.length).toBe(llamadasIniciales + 1);
+      expect(misionesService.listar).toHaveBeenLastCalledWith(
+        expect.objectContaining({ busqueda: 'Picarte', page: 1 }),
+        expect.any(String)
+      );
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('BUG-H51-WEB-03: sincroniza page/limit con URLSearchParams y evita falso EmptyState al cambiar historial', async () => {
+    currentSearchParams = new URLSearchParams('page=2');
+    vi.mocked(misionesService.listar).mockImplementation(async (filtros) => {
+      if (filtros.page === 2) {
+        return {
+          exito: true,
+          data: [],
+          meta: { total: 1, page: 2, limit: 20, totalPages: 1, hasNext: false, hasPrev: true },
+          mensaje: 'OK',
+        };
+      }
+      return {
+        exito: true,
+        data: [
+          {
+            id: 'm-hist-1',
+            codigo: 'MIS-2026-0777',
+            titulo: 'Misión en página 1',
+            tipoMision: 'VERIFICACION',
+            estado: 'EN_CURSO',
+            prioridad: 'ALTA',
+            creadoEn: '2026-12-01T10:00:00.000Z',
+          },
+        ],
+        meta: { total: 1, page: 1, limit: 20, totalPages: 1, hasNext: false, hasPrev: false },
+        mensaje: 'OK',
+      };
+    });
+
+    renderConUsuario(['misiones:leer']);
+
+    await waitFor(() => {
+      expect(misionesService.listar).toHaveBeenCalledWith(
+        expect.objectContaining({ page: 2 }),
+        expect.any(String)
+      );
+    });
+
+    // Simular cambio de URL por historial (Atrás/Adelante) con nuevo filtro sin page=2
+    await act(async () => {
+      setSearchParamsUrl('/gestion/supervisor/misiones?estado=EN_CURSO');
+    });
+
+    await waitFor(() => {
+      expect(screen.getByText('MIS-2026-0777')).toBeInTheDocument();
+    });
+    expect(screen.queryByText('No hay misiones coincidentes')).toBeNull();
+  });
+
+  it('BUG-H51-WEB-06: selecciona delegación, remueve chip individual y bloquea fetch con rango de fechas inválido', async () => {
+    vi.mocked(misionesService.listar).mockResolvedValue({
+      exito: true,
+      data: [],
+      meta: { total: 0, page: 1, limit: 20, totalPages: 1, hasNext: false, hasPrev: false },
+      mensaje: 'OK',
+    });
+
+    renderConUsuario(['misiones:leer']);
+
+    await waitFor(() => {
+      expect(misionesService.listar).toHaveBeenCalled();
+    });
+
+    fireEvent.change(screen.getByLabelText('Delegación Municipal:'), {
+      target: { value: '30000000-0000-4000-8000-000000000001' },
+    });
+
+    await waitFor(() => {
+      expect(misionesService.listar).toHaveBeenLastCalledWith(
+        expect.objectContaining({ delegacionId: '30000000-0000-4000-8000-000000000001' }),
+        expect.any(String)
+      );
+    });
+
+    // Remover chip de delegación individualmente
+    fireEvent.click(screen.getByRole('button', { name: /Quitar filtro de delegación/i }));
+    await waitFor(() => {
+      expect(misionesService.listar).toHaveBeenLastCalledWith(
+        expect.objectContaining({ delegacionId: undefined }),
+        expect.any(String)
+      );
+    });
+
+    // Rango invertido bloquea fetch
+    const llamadasAntesError = vi.mocked(misionesService.listar).mock.calls.length;
+    await act(async () => {
+      setSearchParamsUrl('/gestion/supervisor/misiones?fechaDesde=2026-11-20&fechaHasta=2026-11-01');
+    });
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert')).toHaveTextContent(/posterior/i);
+    });
+    expect(vi.mocked(misionesService.listar).mock.calls.length).toBe(llamadasAntesError);
   });
 });

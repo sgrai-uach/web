@@ -243,4 +243,33 @@ describe('AppSidebar — Control de Acceso y Visibilidad RBAC en Portal de Gesti
 
     window.history.replaceState({}, '', '/');
   });
+
+  it('BUG-H51-WEB-05: hacer clic sobre la ruta activa actual no reescribe la URL ni elimina estado', () => {
+    currentPathname = '/gestion/supervisor/misiones';
+    window.history.replaceState(
+      {},
+      '',
+      '/gestion/supervisor/misiones?estado=EN_CURSO&delegacionId=30000000-0000-4000-8000-000000000001'
+    );
+
+    renderSidebar({
+      usuario: {
+        id: 'usr-sup',
+        rut: '55555555-5',
+        nombre: 'Supervisor',
+        email: 'supervisor@valdivia.cl',
+        rolId: 'rol-sup',
+        rolNombre: 'Supervisor',
+        rolCodigo: 'SUPERVISOR',
+        delegacionId: null,
+        permisos: ['misiones:leer'],
+      },
+    });
+
+    const enlaceMisiones = screen.getByRole('link', { name: /Supervisión de Misiones/i });
+    fireEvent.click(enlaceMisiones);
+
+    expect(mockPush).not.toHaveBeenCalled();
+    window.history.replaceState({}, '', '/');
+  });
 });
