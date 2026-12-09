@@ -19,7 +19,9 @@ import {
   AlertTriangle,
   Siren,
   Compass,
+  Map,
 } from 'lucide-react';
+import { RUTA_MAPA_SUPERVISOR } from '@/lib/constants/routes';
 import type { ComponentType } from 'react';
 import type { LucideProps } from 'lucide-react';
 
@@ -128,7 +130,7 @@ const MODULOS_SISTEMA: ModuloConfig[] = [
       'Catálogo de Eventos de Alerta Temprana Preventiva y agrupación transversal de incidentes, prevención, recuperación y asistencia social.',
     href: '/gestion/admin/eventos-atp',
     icon: Siren,
-    requiredPermissions: ['eventos_atp:vincular', 'eventos_atp:crear'],
+    requiredPermissions: ['eventos_atp:leer'],
     accionPrimaria: 'Ver Eventos ATP',
     accionSecundaria: {
       label: '+ Nuevo Evento ATP',
@@ -186,6 +188,16 @@ const MODULOS_SISTEMA: ModuloConfig[] = [
     requiredPermissions: ['misiones:leer'],
     badge: 'Solo lectura',
     accionPrimaria: 'Ver Listado de Misiones',
+  },
+  {
+    id: 'supervisor-mapa',
+    titulo: 'Mapa Integral Comunal',
+    descripcion:
+      'Vista cartográfica integral de solo lectura con incidentes activos, puntos críticos, recursos disponibles, unidades en terreno y límites delegacionales.',
+    href: RUTA_MAPA_SUPERVISOR,
+    icon: Map,
+    requiredPermissions: ['geolocalizacion:mapa:leer'],
+    accionPrimaria: 'Abrir Mapa Integral',
   },
   {
     id: 'dashboard',

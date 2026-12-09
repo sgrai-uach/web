@@ -1,0 +1,55 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6, 24px);
+}
+
+.actions {
+  display: flex;
+  gap: var(--space-2, 8px);
+  flex-wrap: wrap;
+}
+
+.section {
+  border: 1px solid var(--border-color-neutral, #dfe3e8);
+  padding: var(--space-4, 16px);
+  background-color: var(--color-white, #ffffff);
+}
+
+.groupGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: var(--space-2, 8px);
+}
+
+.item {
+  display: flex;
+  gap: var(--space-2, 8px);
+  align-items: center;
+  font-size: var(--font-size-sm, 13px);
+}
+
+.itemReadonly {
+  font-size: var(--font-size-sm, 13px);
+}
+
+.emptyText {
+  margin: 0;
+  font-size: var(--font-size-sm, 13px);
+  color: var(--color-text-muted, #5f676e);
+}
+
+.loadingText {
+  color: var(--color-text-muted, #5f676e);
+  font-size: var(--font-size-base, 14px);
+}
+
+.linkVinculada {
+  margin-left: 6px;
+  color: var(--color-primary-teal, #1b6f7d);
+}
+
+.linkOtroEvento {
+  margin-left: 6px;
+  color: var(--color-warning, #e65100);
+}

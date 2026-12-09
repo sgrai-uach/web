@@ -1,4 +1,5 @@
 import { formatearTiempoRelativo } from '@/lib/utils/timeUtils';
+import { formatearEstado } from '@/lib/utils/estadoUtils';
 import type { CuadrillaItem } from '@/types/cuadrilla';
 import type { PatrullaVerificadoraDTO } from '@/types/patrullas';
 import {
@@ -7,6 +8,7 @@ import {
   type TipoUnidadTelemetria,
   type UnidadTelemetriaEnriquecida,
 } from '@/types/telemetria';
+import styles from './MapaOperativoMando.module.css';
 
 /**
  * Escapa entidades HTML para prevenir XSS dentro de popups Leaflet.
@@ -58,7 +60,8 @@ export function obtenerEtiquetaTipoUnidad(tipoUnidad: TipoUnidadTelemetria): str
 }
 
 /**
- * Cruza las posiciones GPS recibidas con los catálogos cargados de patrullas y cuadrillas.
+ * Cruza las posiciones GPS recibidas con los metadatos enriquecidos del backend (H49)
+ * o con los catálogos cargados de patrullas y cuadrillas (H70).
  */
 export function enriquecerUnidadesTelemetria(
   posiciones: PosicionUnidadActivaDTO[],
@@ -78,17 +81,22 @@ export function enriquecerUnidadesTelemetria(
   return posiciones.map((pos) => {
     const clave = construirClaveUnidadTelemetria(pos.tipoUnidad, pos.unidadId);
     const idCorto = pos.unidadId.slice(0, 6).toUpperCase();
+    const senalActiva = pos.senalActiva !== false;
 
     if (pos.tipoUnidad === 'PATRULLA') {
       const patrulla = patrullasById.get(pos.unidadId);
       return {
         ...pos,
         clave,
-        nombreUnidad: patrulla?.nombre || patrulla?.codigo || `Patrulla #${idCorto}`,
-        codigoUnidad: patrulla?.codigo ?? null,
-        delegacionNombre: patrulla?.delegacion?.nombre ?? null,
-        misionCodigo: patrulla?.misionActiva?.codigo ?? null,
-        estadoOperativo: patrulla?.estado ?? null,
+        senalActiva,
+        nombreUnidad:
+          patrulla?.nombre || pos.nombre || patrulla?.codigo || pos.codigo || `Patrulla #${idCorto}`,
+        codigoUnidad: patrulla?.codigo ?? pos.codigo ?? null,
+        delegacionNombre: patrulla?.delegacion?.nombre ?? pos.delegacion?.nombre ?? null,
+        misionCodigo: patrulla?.misionActiva?.codigo ?? pos.misionActiva?.codigo ?? null,
+        misionTipo: pos.misionActiva?.tipoMision ?? null,
+        misionEstado: pos.misionActiva?.estado ?? null,
+        estadoOperativo: patrulla?.estado ?? pos.estado ?? null,
       };
     }
 
@@ -96,11 +104,14 @@ export function enriquecerUnidadesTelemetria(
     return {
       ...pos,
       clave,
-      nombreUnidad: cuadrilla?.nombre || `Cuadrilla #${idCorto}`,
-      codigoUnidad: null,
-      delegacionNombre: cuadrilla?.delegacion?.nombre ?? null,
-      misionCodigo: cuadrilla?.misionActiva?.codigo ?? null,
-      estadoOperativo: cuadrilla?.estado ?? null,
+      senalActiva,
+      nombreUnidad: cuadrilla?.nombre || pos.nombre || pos.codigo || `Cuadrilla #${idCorto}`,
+      codigoUnidad: pos.codigo ?? null,
+      delegacionNombre: cuadrilla?.delegacion?.nombre ?? pos.delegacion?.nombre ?? null,
+      misionCodigo: cuadrilla?.misionActiva?.codigo ?? pos.misionActiva?.codigo ?? null,
+      misionTipo: pos.misionActiva?.tipoMision ?? null,
+      misionEstado: pos.misionActiva?.estado ?? null,
+      estadoOperativo: cuadrilla?.estado ?? pos.estado ?? null,
     };
   });
 }
@@ -129,21 +140,30 @@ export function obtenerEstiloCirculoPrecision(tipoUnidad: TipoUnidadTelemetria) 
 }
 
 /**
- * Genera el HTML SVG del marcador en vivo para una Patrulla o Cuadrilla.
- * - PATRULLA: fondo Teal Oscuro (#14505A) con borde Menta (#4FAE9B) e ícono de escudo/verificación.
- * - CUADRILLA: fondo Charcoal (#3B3F45) con borde Ámbar/Naranja operativo (#E65100) e ícono de cuadrilla.
- * - Si 'rumbo' es válido (0..360), añade un indicador direccional rotado (0° = Norte).
+ * Genera el HTML SVG del marcador para una Patrulla o Cuadrilla en terreno.
+ * Diferencia visualmente señal GPS en vivo (`senalActiva: true`) de última posición
+ * persistida en PostgreSQL (`senalActiva: false`).
  */
 export function createUnidadTelemetriaIconHtml(
   unidad: UnidadTelemetriaEnriquecida,
   seleccionada = false
 ): string {
   const esPatrulla = unidad.tipoUnidad === 'PATRULLA';
-  const fillColor = esPatrulla ? '#14505A' : '#3B3F45';
-  const accentColor = esPatrulla ? '#4FAE9B' : '#E65100';
-  const rumboDeg = esRumboValido(unidad.rumbo) ? normalizarRumbo(unidad.rumbo) : null;
+  const esEnVivo = unidad.senalActiva !== false;
+  const fillColor = esEnVivo
+    ? esPatrulla
+      ? '#14505A'
+      : '#3B3F45'
+    : '#5F676E';
+  const accentColor = esEnVivo
+    ? esPatrulla
+      ? '#4FAE9B'
+      : '#E65100'
+    : esPatrulla
+      ? '#1B6F7D'
+      : '#B45309';
+  const rumboDeg = esEnVivo && esRumboValido(unidad.rumbo) ? normalizarRumbo(unidad.rumbo) : null;
 
-  // Silueta vectorial sobria (sin emojis) diferenciada por tipo de unidad
   const innerSvg = esPatrulla
     ? `<path d="M18 11.5L13 13.8V18C13 21.1 15.1 23.8 18 24.8C20.9 23.8 23 21.1 23 18V13.8L18 11.5Z" fill="#FFFFFF"/><circle cx="18" cy="17.8" r="2.2" fill="${fillColor}"/>`
     : `<path d="M12.5 20.5H23.5V22.5H12.5V20.5ZM13.5 19.2C13.5 16.5 15.2 14.3 17.2 13.7V12.2H18.8V13.7C20.8 14.3 22.5 16.5 22.5 19.2H13.5Z" fill="#FFFFFF"/>`;
@@ -167,40 +187,48 @@ export function createUnidadTelemetriaIconHtml(
     ? `box-shadow: 0 0 0 3px ${accentColor}, 0 2px 8px rgba(0,0,0,0.35);`
     : `box-shadow: 0 2px 6px rgba(0,0,0,0.3);`;
 
+  const borderStyle = esEnVivo
+    ? `border: 2.5px solid #FFFFFF; outline: 2px solid ${accentColor};`
+    : `border: 2px dashed #FFFFFF; outline: 2px dashed ${accentColor}; opacity: 0.85;`;
+
+  const statusIndicator = esEnVivo
+    ? `<span style="position: absolute; top: 3px; right: 3px; width: 9px; height: 9px; border-radius: 9999px; background-color: #2E7D32; border: 1.5px solid #FFFFFF;" title="Señal GPS en vivo"></span>`
+    : `<span style="position: absolute; bottom: 2px; right: 2px; width: 10px; height: 10px; border-radius: 9999px; background-color: #E65100; border: 1.5px solid #FFFFFF;" title="Última posición persistida"></span>`;
+
   return `
     <div
       data-testid="marcador-telemetria-${escapeHtml(unidad.clave)}"
       data-tipo-unidad="${escapeHtml(unidad.tipoUnidad)}"
+      data-senal-activa="${esEnVivo ? 'true' : 'false'}"
       style="position: relative; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; cursor: pointer;"
     >
       ${arrowHtml}
       <div
-        style="width: 30px; height: 30px; border-radius: 9999px; background-color: ${fillColor}; border: 2.5px solid #FFFFFF; outline: 2px solid ${accentColor}; display: flex; align-items: center; justify-content: center; ${ringSelection}"
+        style="width: 30px; height: 30px; border-radius: 9999px; background-color: ${fillColor}; ${borderStyle} display: flex; align-items: center; justify-content: center; ${ringSelection}"
       >
         <svg width="24" height="24" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
           ${innerSvg}
         </svg>
       </div>
+      ${statusIndicator}
     </div>
   `;
 }
 
 /**
- * Construye la ficha/popup HTML sanitizada de una unidad transmitiendo GPS en tiempo real.
+ * Construye la ficha/popup HTML sanitizada de una unidad en terreno estilizada con CSS Modules.
  */
 export function createUnidadTelemetriaPopupHtml(
   unidad: UnidadTelemetriaEnriquecida,
   options: {
     ahoraMs?: number;
     puedeVerFichaCuadrilla?: boolean;
+    readOnly?: boolean;
   } = {}
 ): string {
-  const { ahoraMs = Date.now(), puedeVerFichaCuadrilla = false } = options;
+  const { ahoraMs = Date.now(), puedeVerFichaCuadrilla = false, readOnly = false } = options;
   const esPatrulla = unidad.tipoUnidad === 'PATRULLA';
-  const colorHeader = esPatrulla ? '#14505A' : '#3B3F45';
-  const colorAcento = esPatrulla ? '#1B6F7D' : '#E65100';
-  const badgeBg = esPatrulla ? '#E0F2F1' : '#FFF3E0';
-  const badgeBorder = esPatrulla ? '#1B6F7D' : '#FFCC80';
+  const esEnVivo = unidad.senalActiva !== false;
 
   const tipoTexto = obtenerEtiquetaTipoUnidad(unidad.tipoUnidad);
   const tiempoRelativo = formatearTiempoRelativo(
@@ -212,39 +240,48 @@ export function createUnidadTelemetriaPopupHtml(
   const velocidadKmh = convertirVelocidadKmh(unidad.velocidad);
 
   const filasMetricas: string[] = [
-    `<div style="display: flex; justify-content: space-between; gap: 8px; padding: 3px 0; border-bottom: 1px solid #ECEFF3;">
-      <span style="color: #5F676E;">Actualización:</span>
-      <strong style="color: #2B2B2B;">${escapeHtml(tiempoRelativo)}</strong>
+    `<div class="${styles.popupRow}">
+      <span class="${styles.popupRowLabel}">${esEnVivo ? 'Actualización:' : 'Último registro:'}</span>
+      <strong class="${styles.popupRowValue}">${escapeHtml(tiempoRelativo)}</strong>
     </div>`,
-    `<div style="display: flex; justify-content: space-between; gap: 8px; padding: 3px 0; border-bottom: 1px solid #ECEFF3;">
-      <span style="color: #5F676E;">Coordenadas:</span>
-      <strong style="color: #2B2B2B; font-variant-numeric: tabular-nums;">${unidad.lat.toFixed(5)}, ${unidad.lng.toFixed(5)}</strong>
+    `<div class="${styles.popupRow}">
+      <span class="${styles.popupRowLabel}">Coordenadas:</span>
+      <strong class="${styles.popupRowValue}">${unidad.lat.toFixed(5)}, ${unidad.lng.toFixed(5)}</strong>
     </div>`,
   ];
 
+  if (unidad.estadoOperativo) {
+    filasMetricas.push(
+      `<div class="${styles.popupRow}">
+        <span class="${styles.popupRowLabel}">Estado unidad:</span>
+        <strong class="${styles.popupRowValue}">${escapeHtml(formatearEstado(unidad.estadoOperativo))}</strong>
+      </div>`
+    );
+  }
+
   if (precisionTexto) {
     filasMetricas.push(
-      `<div style="display: flex; justify-content: space-between; gap: 8px; padding: 3px 0; border-bottom: 1px solid #ECEFF3;">
-        <span style="color: #5F676E;">Precisión GPS:</span>
-        <strong style="color: #2B2B2B;">${escapeHtml(precisionTexto)}</strong>
+      `<div class="${styles.popupRow}">
+        <span class="${styles.popupRowLabel}">Precisión GPS:</span>
+        <strong class="${styles.popupRowValue}">${escapeHtml(precisionTexto)}</strong>
       </div>`
     );
   }
 
   if (rumboTexto) {
     filasMetricas.push(
-      `<div style="display: flex; justify-content: space-between; gap: 8px; padding: 3px 0; border-bottom: 1px solid #ECEFF3;">
-        <span style="color: #5F676E;">Rumbo:</span>
-        <strong style="color: #2B2B2B;">${escapeHtml(rumboTexto)}</strong>
+      `<div class="${styles.popupRow}">
+        <span class="${styles.popupRowLabel}">Rumbo:</span>
+        <strong class="${styles.popupRowValue}">${escapeHtml(rumboTexto)}</strong>
       </div>`
     );
   }
 
   if (velocidadKmh !== null) {
     filasMetricas.push(
-      `<div style="display: flex; justify-content: space-between; gap: 8px; padding: 3px 0; border-bottom: 1px solid #ECEFF3;">
-        <span style="color: #5F676E;">Velocidad:</span>
-        <strong style="color: #2B2B2B;">${velocidadKmh} km/h</strong>
+      `<div class="${styles.popupRow}">
+        <span class="${styles.popupRowLabel}">Velocidad:</span>
+        <strong class="${styles.popupRowValue}">${velocidadKmh} km/h</strong>
       </div>`
     );
   }
@@ -256,46 +293,62 @@ export function createUnidadTelemetriaPopupHtml(
     );
   }
   if (unidad.misionCodigo) {
+    const detalleMision = [
+      unidad.misionTipo ? formatearEstado(unidad.misionTipo) : '',
+      unidad.misionEstado ? formatearEstado(unidad.misionEstado) : '',
+    ]
+      .filter(Boolean)
+      .join(' · ');
     metadatosOperativos.push(
-      `<span><strong>Misión:</strong> ${escapeHtml(unidad.misionCodigo)}</span>`
+      `<span><strong>Misión:</strong> ${escapeHtml(unidad.misionCodigo)}${detalleMision ? ` (${escapeHtml(detalleMision)})` : ''}</span>`
     );
   }
 
   const botonFichaCuadrilla =
-    !esPatrulla && puedeVerFichaCuadrilla
+    !readOnly && !esPatrulla && puedeVerFichaCuadrilla
       ? `<button
           id="btn-ver-telemetria-cuadrilla-${escapeHtml(unidad.unidadId)}"
           data-action="ver-cuadrilla"
           data-cuadrilla-id="${escapeHtml(unidad.unidadId)}"
           type="button"
-          style="width: 100%; margin-top: 8px; background-color: #14505A; color: #FFFFFF; border: none; padding: 6px 8px; font-size: 12px; font-weight: 700; cursor: pointer; text-align: center;"
+          class="${styles.popupActionBtn} ${styles.popupActionBtnSecondary}"
         >
           Ver Ficha de Cuadrilla
         </button>`
       : '';
 
+  const senalBadgeClass = esEnVivo ? styles.popupBadgeSuccess : styles.popupBadgeWarning;
+  const senalTexto = esEnVivo ? 'Señal en vivo' : 'Última posición persistida';
+  const tipoBadgeClass = esPatrulla ? styles.popupBadgeInfo : styles.popupBadgeWarning;
+
   return `
-    <div style="font-family: inherit; font-size: 12px; color: #2B2B2B; min-width: 230px; max-width: 270px; padding: 2px;">
-      <div style="display: flex; justify-content: space-between; align-items: center; gap: 6px; border-bottom: 2px solid ${colorHeader}; padding-bottom: 5px; margin-bottom: 6px;">
-        <strong style="color: ${colorHeader}; font-size: 13px; line-height: 1.2;">${escapeHtml(unidad.nombreUnidad)}</strong>
-        <span style="background-color: ${badgeBg}; color: ${colorAcento}; border: 1px solid ${badgeBorder}; padding: 2px 6px; font-size: 10px; font-weight: 700; white-space: nowrap;">
+    <div class="${styles.popupCard}">
+      <div class="${styles.popupHeader} ${esPatrulla ? '' : styles.popupHeaderCharcoal}">
+        <strong class="${styles.popupCode}">${escapeHtml(unidad.nombreUnidad)}</strong>
+        <span class="${styles.popupBadge} ${tipoBadgeClass}">
           ${escapeHtml(tipoTexto)}
         </span>
       </div>
-      ${
-        unidad.codigoUnidad && unidad.codigoUnidad !== unidad.nombreUnidad
-          ? `<div style="font-size: 11px; color: #5F676E; margin-bottom: 4px;">Código: <strong>${escapeHtml(unidad.codigoUnidad)}</strong></div>`
-          : ''
-      }
+      <div class="${styles.popupSignalRow}">
+        <span class="${styles.popupBadge} ${senalBadgeClass}">
+          ${escapeHtml(senalTexto)}
+        </span>
+        ${
+          unidad.codigoUnidad && unidad.codigoUnidad !== unidad.nombreUnidad
+            ? `<span class="${styles.popupCodeInline}">Cód.: <strong>${escapeHtml(unidad.codigoUnidad)}</strong></span>`
+            : ''
+        }
+      </div>
       ${
         metadatosOperativos.length > 0
-          ? `<div style="background-color: #ECEFF3; padding: 5px 7px; margin-bottom: 6px; font-size: 11px; display: flex; flex-direction: column; gap: 2px;">${metadatosOperativos.join('')}</div>`
+          ? `<div class="${styles.popupMetaBox}">${metadatosOperativos.join('')}</div>`
           : ''
       }
-      <div style="font-size: 11.5px;">
+      <div class="${styles.popupRows}">
         ${filasMetricas.join('')}
       </div>
       ${botonFichaCuadrilla}
+      ${readOnly ? `<div class="${styles.popupReadOnlyFooter}">Vista de supervisión en solo lectura</div>` : ''}
     </div>
   `;
 }

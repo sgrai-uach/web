@@ -150,6 +150,7 @@ export default function MiComponente() {
 
 ---
 
+<<<<<<< HEAD
 ## 5. `<BarraFiltrosSupervisor />` (H51)
 
 Componente modular de cabecera para las vistas del módulo de Supervisión (`src/components/supervisor/BarraFiltrosSupervisor.tsx`), construido sobre `FilterBar`, `FilterSearchInput`, `FilterSelect`, `ActiveFilterChips`, `<Button />`, CSS Modules (`BarraFiltrosSupervisor.module.css`) y tokens institucionales (`--radius-none: 0px`, `--color-primary-teal`, `--color-danger`).
@@ -170,3 +171,44 @@ Componente modular de cabecera para las vistas del módulo de Supervisión (`src
 - **Cero emojis:** Utiliza exclusivamente íconos vectoriales de `lucide-react` (`Calendar`, `FilterX`, `RotateCw`, `AlertCircle`).
 - **Botón visible "Limpiar Filtros":** Ubicado en la cabecera de la barra; se habilita cuando existe al menos un filtro estándar o adicional activo.
 - **Estado vacío consistente:** Cuando la combinación de filtros no arroja resultados, las vistas deben desplegar `<EmptyState />` con acción directa hacia `onLimpiarFiltros`.
+
+---
+
+## 6. Mapa Cartográfico Compartido (`<MapaOperativoMando />` / `<MapaCentroMando />`)
+
+Ubicado en `src/components/mando/MapaOperativoMando.tsx` (junto con `MapaOperativoMandoInner.tsx`, `mapaCapasHelpers.ts`, `mapaTelemetriaHelpers.ts` y `MapaOperativoMando.module.css`), encapsula la integración con Leaflet + OpenStreetMap respetando los tokens municipales (esquinas rectas `0px`, `lucide-react` exclusivo, popups con CSS Modules y sanitización XSS `escapeHtml`).
+
+### 6.1 Props principales
+
+| Prop | Tipo | Por defecto | Descripción |
+|---|---|---|---|
+| `readOnly` | `boolean` | `false` | Bloquea y oculta cualquier acción táctica, creación de eventos o despacho en barra y popups. |
+| `modoIntegral` | `boolean` | `false` | Habilita las 5 capas integrales (Incidentes, Puntos Críticos, Recursos, Unidades, Límites de Delegaciones), leyenda, filtro por delegación y botón **Centrar en Valdivia** (`-39.8142, -73.2459`). |
+| `incidentes` | `(IncidenteResumen \| IncidenteMapaItem)[]` | `[]` | Capa 1 de incidentes georreferenciados. |
+| `puntosCriticos` | `PuntoCriticoMapaItem[]` | `[]` | Capa 2 de puntos críticos activos con simbología por `prioridad`. |
+| `recursos` | `RecursoMapaItem[]` | `[]` | Capa 3 de recursos individuales disponibles/operativos en base. |
+| `limitesDelegaciones` | `DelegacionLimiteItem[]` | `[]` | Capa 5 de límites GeoJSON (maneja `geometry: null` sin fallar). |
+| `unidadesTerrenoExternas` | `PosicionUnidadActivaDTO[]` | `undefined` | Capa 4 provista externamente (distingue `senalActiva: true` vs `false`). Si se omite, consume `useMapaTelemetria`. |
+| `truncadoPorCapa` | `TruncamientoPorCapa` | `undefined` | Despliega aviso no intrusivo cuando una capa supera el tope de `2000` elementos (`meta.truncado`). |
+| `cargandoCapas` | `boolean` | `false` | Muestra overlay de carga cartográfica sin destruir el estado del mapa. |
+
+### 6.2 Ejemplo de Uso en Solo Lectura (HU-49)
+
+```tsx
+import MapaOperativoMando from '@/components/mando/MapaOperativoMando';
+
+<MapaOperativoMando
+  readOnly
+  modoIntegral
+  telemetriaHabilitada
+  incidentes={incidentes}
+  puntosCriticos={puntosCriticos}
+  recursos={recursos}
+  limitesDelegaciones={limitesDelegaciones}
+  unidadesTerrenoExternas={unidadesTerreno}
+  estadoConexionExterna={estadoConexion}
+  cargandoCapas={cargandoInicial}
+  truncadoPorCapa={truncadoPorCapa}
+  height="620px"
+/>
+```

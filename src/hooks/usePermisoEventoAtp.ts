@@ -37,8 +37,8 @@ export function useEstadoSesionEventoAtp(): EstadoSesionEventoAtp {
 }
 
 /**
- * Evalúa un permiso granular del módulo Eventos ATP (`eventos_atp:vincular` o
- * `eventos_atp:crear`) con política Fail-Closed.
+ * Evalúa un permiso granular del módulo Eventos ATP (`eventos_atp:leer`,
+ * `eventos_atp:vincular` o `eventos_atp:crear`) con política Fail-Closed.
  */
 export function usePermisoEventoAtp(permiso: string): boolean {
   const auth = useContext(AuthContext);
