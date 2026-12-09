@@ -8070,6 +8070,15 @@ export interface paths {
                                     cantidadAsignada: number;
                                 }[];
                                 fechaEstimadaFin?: string | null;
+                                /** @description Fecha de cierre formal del evento preventivo (H78) */
+                                fechaCierre?: string | null;
+                                /** @description Resumen formal de obras concluidas al cierre (H78) */
+                                observacionesCierre?: string | null;
+                                /**
+                                 * Format: uuid
+                                 * @description Usuario que declaró el cierre del evento (H78)
+                                 */
+                                cerradoPorId?: string | null;
                                 /**
                                  * Format: uuid
                                  * @description Evento ATP vinculado
@@ -8558,6 +8567,15 @@ export interface paths {
                                     creadoEn: string;
                                 }[];
                                 fechaEstimadaFin?: string | null;
+                                /** @description Fecha de cierre formal del evento preventivo (H78) */
+                                fechaCierre?: string | null;
+                                /** @description Resumen formal de obras concluidas al cierre (H78) */
+                                observacionesCierre?: string | null;
+                                /**
+                                 * Format: uuid
+                                 * @description Usuario que declaró el cierre del evento (H78)
+                                 */
+                                cerradoPorId?: string | null;
                                 /** Format: uuid */
                                 creadoPorId: string;
                                 /** Format: uuid */
@@ -8985,6 +9003,275 @@ export interface paths {
                     content?: never;
                 };
                 /** @description Error interno del servidor */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/eventos-atp/prevencion/{id}/cerrar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Finalizar la mitigación y declarar concluido un evento de prevención (H78)
+         * @description Declara concluido un evento de prevención en estado EN_EJECUCION. Transiciona atómicamente el evento a COMPLETADA registrando el resumen de obras concluidas, restituye las herramientas e insumos al inventario (activos individuales íntegros; recursos a granel descuentan solo lo consumido), cierra las misiones tácticas preventivas con el hito MITIGACION_CONCLUIDA, libera cuadrillas y patrullas a DISPONIBLE si no tienen otras misiones activas y emite 'prevencion:actualizada' (accion CERRADA), 'punto_critico:actualizado', 'recurso:actualizado', 'patrulla:actualizada', 'cuadrilla:actualizada' y 'mision:actualizada'.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description UUID del evento de prevención */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            /** @description Resumen formal de obras concluidas y detalle opcional de unidades consumidas por recurso */
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /**
+                         * @description Resumen formal de las obras y tareas de mitigación concluidas
+                         * @example Se completó la limpieza de sumideros y el dragado del canal; cuadrilla y herramientas liberadas.
+                         */
+                        resumenCierre: string;
+                        /**
+                         * @description Detalle opcional de unidades consumidas por recurso. Los recursos no incluidos se asumen consumidos por completo (remanente 0).
+                         * @default []
+                         */
+                        consumos?: {
+                            /**
+                             * Format: uuid
+                             * @description UUID del recurso asignado al evento de prevención
+                             * @example 00000000-0000-4000-8000-000000000001
+                             */
+                            recursoId: string;
+                            /**
+                             * @description Unidades consumidas o entregadas en terreno. El remanente se restituye al inventario disponible.
+                             * @example 7
+                             */
+                            cantidadConsumida: number;
+                        }[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Evento de prevención finalizado exitosamente */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @example Evento de prevención finalizado exitosamente. */
+                            message: string;
+                            data: {
+                                evento: {
+                                    /**
+                                     * Format: uuid
+                                     * @description Identificador único UUID del evento de prevención
+                                     */
+                                    id: string;
+                                    /**
+                                     * @description Código institucional único (ej. PREV-2026-0001)
+                                     * @example PREV-2026-0001
+                                     */
+                                    codigo: string;
+                                    /** @example Inspección preventiva y limpieza de colectores en Angachilla */
+                                    nombre: string;
+                                    /** @example Monitoreo preventivo del caudal y despeje de rejillas */
+                                    descripcion: string;
+                                    /** @example Humedal Angachilla */
+                                    sector: string | null;
+                                    /** @example Pasaje Los Robles s/n */
+                                    direccionTexto: string | null;
+                                    /**
+                                     * @example ALTA
+                                     * @enum {string}
+                                     */
+                                    prioridad: "BAJA" | "MEDIA" | "ALTA" | "CRITICA";
+                                    /**
+                                     * @example PLANIFICADA
+                                     * @enum {string}
+                                     */
+                                    estado: "PLANIFICADA" | "EN_EJECUCION" | "COMPLETADA" | "CANCELADA";
+                                    /** @example -39.8456 */
+                                    latitud: number;
+                                    /** @example -73.2389 */
+                                    longitud: number;
+                                    /** @description Punto crítico territorial asociado (si fue designado) */
+                                    puntoCritico: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        codigo: string;
+                                        nombre: string;
+                                    } | null;
+                                    /** @description Delegación territorial asignada */
+                                    delegacion: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        codigo: string;
+                                        nombre: string;
+                                    } | null;
+                                    /** @description Misión táctica despachada a la patrulla (null si solo se planifica el evento) */
+                                    mision: {
+                                        /**
+                                         * Format: uuid
+                                         * @example 60000000-0000-4000-8000-000000000001
+                                         */
+                                        id: string;
+                                        /** @example MIS-2026-0045 */
+                                        codigo: string;
+                                        /** @example Inspección preventiva y limpieza de colectores en Angachilla */
+                                        titulo: string;
+                                        /** @example DESPACHADA */
+                                        estado: string;
+                                        /** @example PREVENCION */
+                                        tipoMision: string;
+                                    } | null;
+                                    /** @description Patrulla asignada en estado EN_PREVENCION (null si aún no hay despacho) */
+                                    patrulla: {
+                                        /**
+                                         * Format: uuid
+                                         * @example 50000000-0000-4000-8000-000000000001
+                                         */
+                                        id: string;
+                                        /** @example Patrulla Verificadora Alfa */
+                                        nombre: string;
+                                        /** @example EN_PREVENCION */
+                                        estado: string;
+                                    } | null;
+                                    /** @description Recursos asignados al evento */
+                                    recursos: {
+                                        /**
+                                         * Format: uuid
+                                         * @example 00000000-0000-4000-8000-000000000001
+                                         */
+                                        recursoId: string;
+                                        /** @example Sacos de Arena 25kg */
+                                        nombre: string;
+                                        /** @example 5 */
+                                        cantidadAsignada: number;
+                                    }[];
+                                    /** @description Fecha estimada de finalización ISO 8601 */
+                                    fechaEstimadaFin?: string | null;
+                                    /**
+                                     * Format: uuid
+                                     * @description Evento ATP vinculado (H60)
+                                     */
+                                    eventoAtpId: string | null;
+                                    /**
+                                     * Format: uuid
+                                     * @description Identificador del Encargado que creó el evento
+                                     */
+                                    creadoPorId: string;
+                                    /**
+                                     * Format: uuid
+                                     * @description Identificador del usuario que realizó la última edición
+                                     */
+                                    actualizadoPorId?: string | null;
+                                    /** @description Fecha de registro ISO 8601 */
+                                    creadoEn: string;
+                                    /** @description Fecha de actualización ISO 8601 */
+                                    actualizadoEn: string;
+                                    /** @description Fecha y hora de cierre formal (ISO 8601) */
+                                    fechaCierre: string | null;
+                                    /** @description Resumen formal de obras concluidas registrado al cierre */
+                                    observacionesCierre: string | null;
+                                    /**
+                                     * Format: uuid
+                                     * @description Usuario que declaró el cierre del evento
+                                     */
+                                    cerradoPorId: string | null;
+                                };
+                                /** @description Balance de asignación, consumo y restitución por recurso */
+                                recursosRestituidos: {
+                                    /** Format: uuid */
+                                    recursoId: string;
+                                    nombre: string;
+                                    esIndividual: boolean;
+                                    cantidadAsignada: number;
+                                    cantidadConsumida: number;
+                                    cantidadDevuelta: number;
+                                    cantidadInventario: number;
+                                    cantidadEnUso: number;
+                                    estadoRecurso: string;
+                                }[];
+                                /** @description Misiones tácticas preventivas cerradas en la transacción */
+                                misionesCerradas: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    codigo: string;
+                                    estado: string;
+                                }[];
+                                /** @description Patrulla verificadora liberada a DISPONIBLE (si aplica) */
+                                patrullaLiberada: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    nombre: string;
+                                    estado: string;
+                                } | null;
+                                /** @description Cuadrillas operativas liberadas a DISPONIBLE (si aplica) */
+                                cuadrillasLiberadas: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    nombre: string;
+                                    estado: string;
+                                }[];
+                            };
+                        };
+                    };
+                };
+                /** @description Datos de entrada inválidos, UUID inválido o consumo reportado inválido (negativo, duplicado o superior a lo asignado) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No autenticado / sesión ausente o expirada */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Acceso denegado. Se requiere permiso 'prevencion:eventos:cerrar' */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Evento de prevención no encontrado */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Conflicto: el evento no se encuentra en estado EN_EJECUCION o está desactivado */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Error interno del servidor al cerrar el evento de prevención */
                 500: {
                     headers: {
                         [name: string]: unknown;
@@ -23125,6 +23412,15 @@ export interface components {
                     cantidadAsignada: number;
                 }[];
                 fechaEstimadaFin?: string | null;
+                /** @description Fecha de cierre formal del evento preventivo (H78) */
+                fechaCierre?: string | null;
+                /** @description Resumen formal de obras concluidas al cierre (H78) */
+                observacionesCierre?: string | null;
+                /**
+                 * Format: uuid
+                 * @description Usuario que declaró el cierre del evento (H78)
+                 */
+                cerradoPorId?: string | null;
                 /**
                  * Format: uuid
                  * @description Evento ATP vinculado
@@ -23415,6 +23711,15 @@ export interface components {
                     creadoEn: string;
                 }[];
                 fechaEstimadaFin?: string | null;
+                /** @description Fecha de cierre formal del evento preventivo (H78) */
+                fechaCierre?: string | null;
+                /** @description Resumen formal de obras concluidas al cierre (H78) */
+                observacionesCierre?: string | null;
+                /**
+                 * Format: uuid
+                 * @description Usuario que declaró el cierre del evento (H78)
+                 */
+                cerradoPorId?: string | null;
                 /** Format: uuid */
                 creadoPorId: string;
                 /** Format: uuid */
@@ -23513,6 +23818,188 @@ export interface components {
                 }[];
                 /** @description Fecha de asignación ISO 8601 */
                 asignadoEn: string;
+            };
+        };
+        CerrarEventoPrevencionInput: {
+            /**
+             * @description Resumen formal de las obras y tareas de mitigación concluidas
+             * @example Se completó la limpieza de sumideros y el dragado del canal; cuadrilla y herramientas liberadas.
+             */
+            resumenCierre: string;
+            /**
+             * @description Detalle opcional de unidades consumidas por recurso. Los recursos no incluidos se asumen consumidos por completo (remanente 0).
+             * @default []
+             */
+            consumos: {
+                /**
+                 * Format: uuid
+                 * @description UUID del recurso asignado al evento de prevención
+                 * @example 00000000-0000-4000-8000-000000000001
+                 */
+                recursoId: string;
+                /**
+                 * @description Unidades consumidas o entregadas en terreno. El remanente se restituye al inventario disponible.
+                 * @example 7
+                 */
+                cantidadConsumida: number;
+            }[];
+        };
+        CerrarEventoPrevencionResponse: {
+            /** @example Evento de prevención finalizado exitosamente. */
+            message: string;
+            data: {
+                evento: {
+                    /**
+                     * Format: uuid
+                     * @description Identificador único UUID del evento de prevención
+                     */
+                    id: string;
+                    /**
+                     * @description Código institucional único (ej. PREV-2026-0001)
+                     * @example PREV-2026-0001
+                     */
+                    codigo: string;
+                    /** @example Inspección preventiva y limpieza de colectores en Angachilla */
+                    nombre: string;
+                    /** @example Monitoreo preventivo del caudal y despeje de rejillas */
+                    descripcion: string;
+                    /** @example Humedal Angachilla */
+                    sector: string | null;
+                    /** @example Pasaje Los Robles s/n */
+                    direccionTexto: string | null;
+                    /**
+                     * @example ALTA
+                     * @enum {string}
+                     */
+                    prioridad: "BAJA" | "MEDIA" | "ALTA" | "CRITICA";
+                    /**
+                     * @example PLANIFICADA
+                     * @enum {string}
+                     */
+                    estado: "PLANIFICADA" | "EN_EJECUCION" | "COMPLETADA" | "CANCELADA";
+                    /** @example -39.8456 */
+                    latitud: number;
+                    /** @example -73.2389 */
+                    longitud: number;
+                    /** @description Punto crítico territorial asociado (si fue designado) */
+                    puntoCritico: {
+                        /** Format: uuid */
+                        id: string;
+                        codigo: string;
+                        nombre: string;
+                    } | null;
+                    /** @description Delegación territorial asignada */
+                    delegacion: {
+                        /** Format: uuid */
+                        id: string;
+                        codigo: string;
+                        nombre: string;
+                    } | null;
+                    /** @description Misión táctica despachada a la patrulla (null si solo se planifica el evento) */
+                    mision: {
+                        /**
+                         * Format: uuid
+                         * @example 60000000-0000-4000-8000-000000000001
+                         */
+                        id: string;
+                        /** @example MIS-2026-0045 */
+                        codigo: string;
+                        /** @example Inspección preventiva y limpieza de colectores en Angachilla */
+                        titulo: string;
+                        /** @example DESPACHADA */
+                        estado: string;
+                        /** @example PREVENCION */
+                        tipoMision: string;
+                    } | null;
+                    /** @description Patrulla asignada en estado EN_PREVENCION (null si aún no hay despacho) */
+                    patrulla: {
+                        /**
+                         * Format: uuid
+                         * @example 50000000-0000-4000-8000-000000000001
+                         */
+                        id: string;
+                        /** @example Patrulla Verificadora Alfa */
+                        nombre: string;
+                        /** @example EN_PREVENCION */
+                        estado: string;
+                    } | null;
+                    /** @description Recursos asignados al evento */
+                    recursos: {
+                        /**
+                         * Format: uuid
+                         * @example 00000000-0000-4000-8000-000000000001
+                         */
+                        recursoId: string;
+                        /** @example Sacos de Arena 25kg */
+                        nombre: string;
+                        /** @example 5 */
+                        cantidadAsignada: number;
+                    }[];
+                    /** @description Fecha estimada de finalización ISO 8601 */
+                    fechaEstimadaFin?: string | null;
+                    /**
+                     * Format: uuid
+                     * @description Evento ATP vinculado (H60)
+                     */
+                    eventoAtpId: string | null;
+                    /**
+                     * Format: uuid
+                     * @description Identificador del Encargado que creó el evento
+                     */
+                    creadoPorId: string;
+                    /**
+                     * Format: uuid
+                     * @description Identificador del usuario que realizó la última edición
+                     */
+                    actualizadoPorId?: string | null;
+                    /** @description Fecha de registro ISO 8601 */
+                    creadoEn: string;
+                    /** @description Fecha de actualización ISO 8601 */
+                    actualizadoEn: string;
+                    /** @description Fecha y hora de cierre formal (ISO 8601) */
+                    fechaCierre: string | null;
+                    /** @description Resumen formal de obras concluidas registrado al cierre */
+                    observacionesCierre: string | null;
+                    /**
+                     * Format: uuid
+                     * @description Usuario que declaró el cierre del evento
+                     */
+                    cerradoPorId: string | null;
+                };
+                /** @description Balance de asignación, consumo y restitución por recurso */
+                recursosRestituidos: {
+                    /** Format: uuid */
+                    recursoId: string;
+                    nombre: string;
+                    esIndividual: boolean;
+                    cantidadAsignada: number;
+                    cantidadConsumida: number;
+                    cantidadDevuelta: number;
+                    cantidadInventario: number;
+                    cantidadEnUso: number;
+                    estadoRecurso: string;
+                }[];
+                /** @description Misiones tácticas preventivas cerradas en la transacción */
+                misionesCerradas: {
+                    /** Format: uuid */
+                    id: string;
+                    codigo: string;
+                    estado: string;
+                }[];
+                /** @description Patrulla verificadora liberada a DISPONIBLE (si aplica) */
+                patrullaLiberada: {
+                    /** Format: uuid */
+                    id: string;
+                    nombre: string;
+                    estado: string;
+                } | null;
+                /** @description Cuadrillas operativas liberadas a DISPONIBLE (si aplica) */
+                cuadrillasLiberadas: {
+                    /** Format: uuid */
+                    id: string;
+                    nombre: string;
+                    estado: string;
+                }[];
             };
         };
         PatrullaItemResponse: {
