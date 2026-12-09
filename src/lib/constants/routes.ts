@@ -22,3 +22,6 @@ export const RUTA_EVENTOS_ATP = '/gestion/admin/eventos-atp';
 
 /** Alta de Evento de Alerta Temprana Preventiva (H61). */
 export const RUTA_NUEVO_EVENTO_ATP = '/gestion/admin/eventos-atp/nuevo';
+
+/** Vista cartográfica integral de solo lectura para Supervisor (H49). */
+export const RUTA_MAPA_SUPERVISOR = '/gestion/supervisor/mapa';
