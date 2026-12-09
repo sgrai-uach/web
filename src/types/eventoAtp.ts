@@ -77,6 +77,28 @@ export type EntidadVinculadaResultado =
 
 export type DelegacionEventoAtp = EventoAtpDetalle['delegaciones'][number];
 
+/* ==========================================================================
+   H64 - Edición y cierre de Eventos ATP
+   ========================================================================== */
+
+type ActualizarEventoAtpRequestBody = NonNullable<
+  paths['/api/eventos-atp/{id}']['patch']['requestBody']
+>['content']['application/json'];
+
+export type ActualizarEventoAtpInput = ActualizarEventoAtpRequestBody;
+
+export type EstadoEventoAtpEditable = NonNullable<
+  ActualizarEventoAtpInput['estado']
+>;
+
+type ActualizarEventoAtp200 = NonNullable<
+  paths['/api/eventos-atp/{id}']['patch']['responses'][200]['content']
+>['application/json'];
+
+export type ActualizarEventoAtpResponse = ActualizarEventoAtp200;
+
+export type EventoAtpActualizadoPayload = ActualizarEventoAtp200['data'];
+
 export interface DelegacionEventoAtpOption {
   id: string;
   codigo?: string;

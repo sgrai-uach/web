@@ -56,6 +56,7 @@ export interface EventoAtpResumenDrawerProps {
   isOpen: boolean;
   onClose: () => void;
   basePath: string;
+  puedeEditar?: boolean;
 }
 
 /**
@@ -69,6 +70,7 @@ export default function EventoAtpResumenDrawer({
   isOpen,
   onClose,
   basePath,
+  puedeEditar = false,
 }: EventoAtpResumenDrawerProps) {
   const [resumen, setResumen] = useState<ResumenEventoAtp | null>(null);
   const [cargando, setCargando] = useState(false);
@@ -367,9 +369,20 @@ export default function EventoAtpResumenDrawer({
           <Button variant="secondary" onClick={onClose}>
             Cerrar
           </Button>
-          <Button href={`${basePath}/${datos.id}`} variant="primary">
-            Ver detalle completo
-          </Button>
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+            {puedeEditar && datos.estado === 'ACTIVO' ? (
+              <Button
+                href={`${basePath}/${datos.id}/editar`}
+                variant="outline"
+                data-testid="btn-editar-evento-atp-drawer"
+              >
+                Editar Evento ATP
+              </Button>
+            ) : null}
+            <Button href={`${basePath}/${datos.id}`} variant="primary">
+              Ver detalle completo
+            </Button>
+          </div>
         </footer>
       </aside>
     </div>

@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import apiClient from '@/lib/api/client';
 import {
+  actualizarEventoAtp,
   crearEventoAtp,
   desvincularEntidadesEventoAtp,
   EventoAtpServiceError,
@@ -413,5 +414,88 @@ describe('eventosAtpService (H60) - listado, detalle y vinculación', () => {
         incidenteIds: [incidenteId],
       })
     ).rejects.toBeInstanceOf(EventoAtpServiceError);
+  });
+});
+
+describe('eventosAtpService - Edición de Eventos ATP (H64)', () => {
+  const eventoAtpId = '50000000-0000-4000-8000-000000000001';
+
+  it('envía PATCH /api/eventos-atp/{id} y retorna el evento actualizado', async () => {
+    const actualizado = {
+      ...evento,
+      nivelAlerta: 'ROJA' as const,
+      estado: 'FINALIZADO' as const,
+      fechaTermino: '2026-05-05T18:00:00.000Z',
+    };
+    vi.spyOn(apiClient, 'PATCH').mockResolvedValueOnce({
+      data: {
+        message: 'Evento ATP actualizado exitosamente.',
+        data: actualizado,
+      },
+      response: { status: 200 } as Response,
+    } as never);
+
+    const resultado = await actualizarEventoAtp(eventoAtpId, {
+      nivelAlerta: 'ROJA',
+      estado: 'FINALIZADO',
+      fechaTermino: '2026-05-05T18:00:00.000Z',
+    });
+
+    expect(apiClient.PATCH).toHaveBeenCalledWith('/api/eventos-atp/{id}', {
+      params: { path: { id: eventoAtpId } },
+      body: {
+        nivelAlerta: 'ROJA',
+        estado: 'FINALIZADO',
+        fechaTermino: '2026-05-05T18:00:00.000Z',
+      },
+    });
+    expect(resultado.estado).toBe('FINALIZADO');
+  });
+
+  it('traduce el 403 a un mensaje que cita eventos_atp:editar', async () => {
+    vi.spyOn(apiClient, 'PATCH').mockResolvedValueOnce({
+      error: { message: 'Acceso denegado.' },
+      response: { status: 403 } as Response,
+    } as never);
+
+    await expect(
+      actualizarEventoAtp(eventoAtpId, { nivelAlerta: 'ROJA' })
+    ).rejects.toThrow(/eventos_atp:editar/i);
+  });
+
+  it('traduce el 409 a un mensaje de evento no editable', async () => {
+    vi.spyOn(apiClient, 'PATCH').mockResolvedValueOnce({
+      error: {
+        message: 'No es posible editar un Evento ATP en estado FINALIZADO.',
+      },
+      response: { status: 409 } as Response,
+    } as never);
+
+    await expect(
+      actualizarEventoAtp(eventoAtpId, { nivelAlerta: 'ROJA' })
+    ).rejects.toThrow(/no está ACTIVO|No es posible editar/i);
+  });
+
+  it('conserva los errores por campo de un 400', async () => {
+    vi.spyOn(apiClient, 'PATCH').mockResolvedValueOnce({
+      error: {
+        message: 'Datos inválidos',
+        errors: [
+          {
+            campo: 'fechaTermino',
+            mensaje: 'La fecha de término debe ser posterior al inicio',
+          },
+        ],
+      },
+      response: { status: 400 } as Response,
+    } as never);
+
+    await expect(
+      actualizarEventoAtp(eventoAtpId, { fechaTermino: '2026-05-01T10:00:00.000Z' })
+    ).rejects.toMatchObject({
+      apiError: {
+        errors: [expect.objectContaining({ campo: 'fechaTermino' })],
+      },
+    });
   });
 });

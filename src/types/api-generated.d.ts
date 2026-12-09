@@ -12053,7 +12053,7 @@ export interface paths {
                                 fechaInicio: string;
                                 /**
                                  * Format: date-time
-                                 * @description Fecha y hora de término estimada en formato ISO-8601
+                                 * @description Fecha y hora de término en formato ISO-8601. Es estimada mientras el evento está ACTIVO y representa la fecha real de cierre cuando está FINALIZADO.
                                  * @example 2026-05-03T18:00:00.000Z
                                  */
                                 fechaTermino: string;
@@ -12278,7 +12278,7 @@ export interface paths {
                                 fechaInicio: string;
                                 /**
                                  * Format: date-time
-                                 * @description Fecha y hora de término estimada en formato ISO-8601
+                                 * @description Fecha y hora de término en formato ISO-8601. Es estimada mientras el evento está ACTIVO y representa la fecha real de cierre cuando está FINALIZADO.
                                  * @example 2026-05-03T18:00:00.000Z
                                  */
                                 fechaTermino: string;
@@ -12443,7 +12443,7 @@ export interface paths {
                                 fechaInicio: string;
                                 /**
                                  * Format: date-time
-                                 * @description Fecha y hora de término estimada en formato ISO-8601
+                                 * @description Fecha y hora de término en formato ISO-8601. Es estimada mientras el evento está ACTIVO y representa la fecha real de cierre cuando está FINALIZADO.
                                  * @example 2026-05-03T18:00:00.000Z
                                  */
                                 fechaTermino: string;
@@ -12575,7 +12575,215 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Editar Evento ATP y decretar su cierre oficial
+         * @description Actualiza parcial o totalmente los datos descriptivos, tipo de amenaza, nivel de alerta, fechas estimadas y delegaciones de un Evento ATP ACTIVO. Permite la transición explícita ACTIVO -> FINALIZADO; al finalizar exige la fecha real de término y valida que sea igual o posterior a la fecha de inicio. Los eventos FINALIZADO o CANCELADO quedan en solo lectura. Registra auditoría (actualizado_en, actualizado_por_id), sincroniza evento_atp_delegacion y emite evento_atp:actualizado a las salas admin, encargado, supervisor y mapa. Requiere el permiso eventos_atp:editar o rol Administrador.
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description UUID del Evento ATP */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            /** @description Campos editables y/o transición a FINALIZADO con fecha real de término */
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /**
+                         * @description Nuevo nombre descriptivo del fenómeno
+                         * @example Sistema Frontal Mayo 2026 - Actualizado
+                         */
+                        nombre?: string;
+                        /** @description Nueva descripción detallada del fenómeno */
+                        descripcion?: string;
+                        /**
+                         * @description Nuevo tipo de amenaza homologado
+                         * @example METEOROLOGICA
+                         * @enum {string}
+                         */
+                        tipoAmenaza?: "METEOROLOGICA" | "MAREJADAS" | "REMOCION_EN_MASA" | "INUNDACION" | "INCENDIO_FORESTAL" | "SISMICA" | "OTRO";
+                        /**
+                         * @description Nuevo nivel oficial de alerta comunal
+                         * @example ROJA
+                         * @enum {string}
+                         */
+                        nivelAlerta?: "VERDE" | "AMARILLA" | "ROJA";
+                        /**
+                         * Format: date-time
+                         * @description Nueva fecha y hora de inicio del evento
+                         * @example 2026-05-01T10:00
+                         */
+                        fechaInicio?: string;
+                        /**
+                         * Format: date-time
+                         * @description Nueva fecha y hora de término. Mientras el evento está ACTIVO es estimada; al pasar a FINALIZADO debe enviarse obligatoriamente como fecha real de cierre.
+                         * @example 2026-05-04T18:00
+                         */
+                        fechaTermino?: string;
+                        /**
+                         * @description Conjunto completo de delegaciones afectadas. Un arreglo vacío representa alcance comunal centralizado.
+                         * @example [
+                         *       "30000000-0000-4000-8000-000000000001"
+                         *     ]
+                         */
+                        delegacionIds?: string[];
+                        /**
+                         * @description Estado objetivo. Solo se permite ACTIVO o la transición explícita a FINALIZADO.
+                         * @example FINALIZADO
+                         * @enum {string}
+                         */
+                        estado?: "ACTIVO" | "FINALIZADO";
+                    };
+                };
+            };
+            responses: {
+                /** @description Evento ATP actualizado exitosamente */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @example Evento ATP actualizado exitosamente. */
+                            message: string;
+                            data: {
+                                /**
+                                 * Format: uuid
+                                 * @description Identificador único del Evento ATP
+                                 * @example 50000000-0000-4000-8000-000000000001
+                                 */
+                                id: string;
+                                /**
+                                 * @description Código único del Evento ATP
+                                 * @example ATP-2026-0001
+                                 */
+                                codigo: string;
+                                /**
+                                 * @description Nombre del evento
+                                 * @example Sistema Frontal Mayo 2026
+                                 */
+                                nombre: string;
+                                /** @description Descripción detallada del evento */
+                                descripcion: string;
+                                /**
+                                 * @description Tipo de amenaza del evento
+                                 * @example METEOROLOGICA
+                                 * @enum {string}
+                                 */
+                                tipoAmenaza: "METEOROLOGICA" | "MAREJADAS" | "REMOCION_EN_MASA" | "INUNDACION" | "INCENDIO_FORESTAL" | "SISMICA" | "OTRO";
+                                /**
+                                 * @description Nivel de alerta comunal
+                                 * @example AMARILLA
+                                 * @enum {string}
+                                 */
+                                nivelAlerta: "VERDE" | "AMARILLA" | "ROJA";
+                                /**
+                                 * Format: date-time
+                                 * @description Fecha y hora de inicio en formato ISO-8601
+                                 * @example 2026-05-01T10:00:00.000Z
+                                 */
+                                fechaInicio: string;
+                                /**
+                                 * Format: date-time
+                                 * @description Fecha y hora de término en formato ISO-8601. Es estimada mientras el evento está ACTIVO y representa la fecha real de cierre cuando está FINALIZADO.
+                                 * @example 2026-05-03T18:00:00.000Z
+                                 */
+                                fechaTermino: string;
+                                /**
+                                 * @description Estado actual del Evento ATP
+                                 * @example ACTIVO
+                                 * @enum {string}
+                                 */
+                                estado: "ACTIVO" | "FINALIZADO" | "CANCELADO";
+                                /** @description Delegaciones municipales afectadas. Arreglo vacío indica alcance comunal centralizado */
+                                delegaciones: {
+                                    /**
+                                     * Format: uuid
+                                     * @description Identificador único de la delegación municipal
+                                     * @example 30000000-0000-4000-8000-000000000001
+                                     */
+                                    id: string;
+                                    /**
+                                     * @description Código institucional de la delegación
+                                     * @example DEL_NORTE
+                                     */
+                                    codigo: string;
+                                    /**
+                                     * @description Nombre legible de la delegación
+                                     * @example Delegación Municipal Norte
+                                     */
+                                    nombre: string;
+                                }[];
+                                /**
+                                 * Format: uuid
+                                 * @description Identificador del usuario que registró el evento
+                                 * @example 00000000-0000-4000-8000-000000000001
+                                 */
+                                creadoPorId: string | null;
+                                /**
+                                 * Format: date-time
+                                 * @description Fecha y hora de creación en formato ISO-8601
+                                 * @example 2026-05-01T09:55:00.000Z
+                                 */
+                                creadoEn: string;
+                                /**
+                                 * Format: date-time
+                                 * @description Fecha y hora de última actualización en formato ISO-8601
+                                 * @example 2026-05-01T09:55:00.000Z
+                                 */
+                                actualizadoEn: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Identificador o cuerpo inválido, fechas inconsistentes, delegaciones inexistentes o cierre sin fecha real */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No autenticado */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Acceso denegado. Requiere permiso eventos_atp:editar o rol Administrador */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Evento ATP no encontrado */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description El Evento ATP no está ACTIVO y no admite edición; solo se permite la transición ACTIVO -> FINALIZADO */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Error interno del servidor */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
         trace?: never;
     };
     "/api/eventos-atp/{id}/resumen": {
@@ -12649,7 +12857,7 @@ export interface paths {
                                 fechaInicio: string;
                                 /**
                                  * Format: date-time
-                                 * @description Fecha y hora de término estimada en formato ISO-8601
+                                 * @description Fecha y hora de término en formato ISO-8601. Es estimada mientras el evento está ACTIVO y representa la fecha real de cierre cuando está FINALIZADO.
                                  * @example 2026-05-03T18:00:00.000Z
                                  */
                                 fechaTermino: string;
@@ -19504,7 +19712,7 @@ export interface components {
             fechaInicio: string;
             /**
              * Format: date-time
-             * @description Fecha y hora de término estimada en formato ISO-8601
+             * @description Fecha y hora de término en formato ISO-8601. Es estimada mientras el evento está ACTIVO y representa la fecha real de cierre cuando está FINALIZADO.
              * @example 2026-05-03T18:00:00.000Z
              */
             fechaTermino: string;
@@ -19594,7 +19802,7 @@ export interface components {
                 fechaInicio: string;
                 /**
                  * Format: date-time
-                 * @description Fecha y hora de término estimada en formato ISO-8601
+                 * @description Fecha y hora de término en formato ISO-8601. Es estimada mientras el evento está ACTIVO y representa la fecha real de cierre cuando está FINALIZADO.
                  * @example 2026-05-03T18:00:00.000Z
                  */
                 fechaTermino: string;
@@ -19973,6 +20181,50 @@ export interface components {
             velocidad?: number | null;
             /** @description Fecha y hora en que la API persistió la telemetría */
             recibidoEn: string;
+            /**
+             * @description true si proviene de telemetría activa en Redis; false si es la última posición persistida en BD
+             * @example true
+             */
+            senalActiva?: boolean;
+            /**
+             * @description Código institucional de la unidad (ej. PV-SUR-01)
+             * @example PV-SUR-01
+             */
+            codigo?: string | null;
+            /**
+             * @description Nombre operativo de la patrulla o cuadrilla
+             * @example Patrulla Rápida Centro-Sur
+             */
+            nombre?: string;
+            /**
+             * @description Estado operativo actual de la unidad en terreno
+             * @example EN_VERIFICACION
+             */
+            estado?: string;
+            delegacion?: {
+                /**
+                 * Format: uuid
+                 * @example 30000000-0000-4000-8000-000000000001
+                 */
+                id: string;
+                /** @example DEL_NORTE */
+                codigo: string;
+                /** @example Delegación Municipal Norte */
+                nombre: string;
+            } | null;
+            misionActiva?: {
+                /**
+                 * Format: uuid
+                 * @example 70000000-0000-4000-8000-000000000001
+                 */
+                id: string;
+                /** @example MIS-2026-0001 */
+                codigo: string;
+                /** @example VERIFICACION */
+                tipoMision: string;
+                /** @example EN_CURSO */
+                estado: string;
+            } | null;
         };
         PosicionesActivasResponse: {
             /** @example Posiciones activas obtenidas exitosamente. */
@@ -23955,7 +24207,7 @@ export interface components {
                 fechaInicio: string;
                 /**
                  * Format: date-time
-                 * @description Fecha y hora de término estimada en formato ISO-8601
+                 * @description Fecha y hora de término en formato ISO-8601. Es estimada mientras el evento está ACTIVO y representa la fecha real de cierre cuando está FINALIZADO.
                  * @example 2026-05-03T18:00:00.000Z
                  */
                 fechaTermino: string;
@@ -24022,6 +24274,16 @@ export interface components {
                 /** @description ¿Existe página anterior? */
                 hasPrev: boolean;
             };
+            /**
+             * @description Total general de registros coincidentes (alias raíz H34)
+             * @example 1
+             */
+            total: number;
+            /**
+             * @description Cantidad total de páginas (alias raíz H34)
+             * @example 1
+             */
+            totalPages: number;
         };
         ObtenerEventoAtpResponse: {
             /** @example Evento ATP obtenido exitosamente. */
@@ -24065,7 +24327,7 @@ export interface components {
                 fechaInicio: string;
                 /**
                  * Format: date-time
-                 * @description Fecha y hora de término estimada en formato ISO-8601
+                 * @description Fecha y hora de término en formato ISO-8601. Es estimada mientras el evento está ACTIVO y representa la fecha real de cierre cuando está FINALIZADO.
                  * @example 2026-05-03T18:00:00.000Z
                  */
                 fechaTermino: string;
@@ -24151,6 +24413,261 @@ export interface components {
                     }[];
                 };
                 totalVinculados: number;
+            };
+        };
+        ActualizarEventoAtpInput: {
+            /**
+             * @description Nuevo nombre descriptivo del fenómeno
+             * @example Sistema Frontal Mayo 2026 - Actualizado
+             */
+            nombre?: string;
+            /** @description Nueva descripción detallada del fenómeno */
+            descripcion?: string;
+            /**
+             * @description Nuevo tipo de amenaza homologado
+             * @example METEOROLOGICA
+             * @enum {string}
+             */
+            tipoAmenaza?: "METEOROLOGICA" | "MAREJADAS" | "REMOCION_EN_MASA" | "INUNDACION" | "INCENDIO_FORESTAL" | "SISMICA" | "OTRO";
+            /**
+             * @description Nuevo nivel oficial de alerta comunal
+             * @example ROJA
+             * @enum {string}
+             */
+            nivelAlerta?: "VERDE" | "AMARILLA" | "ROJA";
+            /**
+             * Format: date-time
+             * @description Nueva fecha y hora de inicio del evento
+             * @example 2026-05-01T10:00
+             */
+            fechaInicio?: string;
+            /**
+             * Format: date-time
+             * @description Nueva fecha y hora de término. Mientras el evento está ACTIVO es estimada; al pasar a FINALIZADO debe enviarse obligatoriamente como fecha real de cierre.
+             * @example 2026-05-04T18:00
+             */
+            fechaTermino?: string;
+            /**
+             * @description Conjunto completo de delegaciones afectadas. Un arreglo vacío representa alcance comunal centralizado.
+             * @example [
+             *       "30000000-0000-4000-8000-000000000001"
+             *     ]
+             */
+            delegacionIds?: string[];
+            /**
+             * @description Estado objetivo. Solo se permite ACTIVO o la transición explícita a FINALIZADO.
+             * @example FINALIZADO
+             * @enum {string}
+             */
+            estado?: "ACTIVO" | "FINALIZADO";
+        };
+        ActualizarEventoAtpResponse: {
+            /** @example Evento ATP actualizado exitosamente. */
+            message: string;
+            data: {
+                /**
+                 * Format: uuid
+                 * @description Identificador único del Evento ATP
+                 * @example 50000000-0000-4000-8000-000000000001
+                 */
+                id: string;
+                /**
+                 * @description Código único del Evento ATP
+                 * @example ATP-2026-0001
+                 */
+                codigo: string;
+                /**
+                 * @description Nombre del evento
+                 * @example Sistema Frontal Mayo 2026
+                 */
+                nombre: string;
+                /** @description Descripción detallada del evento */
+                descripcion: string;
+                /**
+                 * @description Tipo de amenaza del evento
+                 * @example METEOROLOGICA
+                 * @enum {string}
+                 */
+                tipoAmenaza: "METEOROLOGICA" | "MAREJADAS" | "REMOCION_EN_MASA" | "INUNDACION" | "INCENDIO_FORESTAL" | "SISMICA" | "OTRO";
+                /**
+                 * @description Nivel de alerta comunal
+                 * @example AMARILLA
+                 * @enum {string}
+                 */
+                nivelAlerta: "VERDE" | "AMARILLA" | "ROJA";
+                /**
+                 * Format: date-time
+                 * @description Fecha y hora de inicio en formato ISO-8601
+                 * @example 2026-05-01T10:00:00.000Z
+                 */
+                fechaInicio: string;
+                /**
+                 * Format: date-time
+                 * @description Fecha y hora de término en formato ISO-8601. Es estimada mientras el evento está ACTIVO y representa la fecha real de cierre cuando está FINALIZADO.
+                 * @example 2026-05-03T18:00:00.000Z
+                 */
+                fechaTermino: string;
+                /**
+                 * @description Estado actual del Evento ATP
+                 * @example ACTIVO
+                 * @enum {string}
+                 */
+                estado: "ACTIVO" | "FINALIZADO" | "CANCELADO";
+                /** @description Delegaciones municipales afectadas. Arreglo vacío indica alcance comunal centralizado */
+                delegaciones: {
+                    /**
+                     * Format: uuid
+                     * @description Identificador único de la delegación municipal
+                     * @example 30000000-0000-4000-8000-000000000001
+                     */
+                    id: string;
+                    /**
+                     * @description Código institucional de la delegación
+                     * @example DEL_NORTE
+                     */
+                    codigo: string;
+                    /**
+                     * @description Nombre legible de la delegación
+                     * @example Delegación Municipal Norte
+                     */
+                    nombre: string;
+                }[];
+                /**
+                 * Format: uuid
+                 * @description Identificador del usuario que registró el evento
+                 * @example 00000000-0000-4000-8000-000000000001
+                 */
+                creadoPorId: string | null;
+                /**
+                 * Format: date-time
+                 * @description Fecha y hora de creación en formato ISO-8601
+                 * @example 2026-05-01T09:55:00.000Z
+                 */
+                creadoEn: string;
+                /**
+                 * Format: date-time
+                 * @description Fecha y hora de última actualización en formato ISO-8601
+                 * @example 2026-05-01T09:55:00.000Z
+                 */
+                actualizadoEn: string;
+            };
+        };
+        ObtenerResumenEventoAtpResponse: {
+            /** @example Resumen de Evento ATP obtenido exitosamente. */
+            message: string;
+            data: {
+                /**
+                 * Format: uuid
+                 * @description Identificador único del Evento ATP
+                 * @example 50000000-0000-4000-8000-000000000001
+                 */
+                id: string;
+                /**
+                 * @description Código único del Evento ATP
+                 * @example ATP-2026-0001
+                 */
+                codigo: string;
+                /**
+                 * @description Nombre del evento
+                 * @example Sistema Frontal Mayo 2026
+                 */
+                nombre: string;
+                /** @description Descripción detallada del evento */
+                descripcion: string;
+                /**
+                 * @description Tipo de amenaza del evento
+                 * @example METEOROLOGICA
+                 * @enum {string}
+                 */
+                tipoAmenaza: "METEOROLOGICA" | "MAREJADAS" | "REMOCION_EN_MASA" | "INUNDACION" | "INCENDIO_FORESTAL" | "SISMICA" | "OTRO";
+                /**
+                 * @description Nivel de alerta comunal
+                 * @example AMARILLA
+                 * @enum {string}
+                 */
+                nivelAlerta: "VERDE" | "AMARILLA" | "ROJA";
+                /**
+                 * Format: date-time
+                 * @description Fecha y hora de inicio en formato ISO-8601
+                 * @example 2026-05-01T10:00:00.000Z
+                 */
+                fechaInicio: string;
+                /**
+                 * Format: date-time
+                 * @description Fecha y hora de término en formato ISO-8601. Es estimada mientras el evento está ACTIVO y representa la fecha real de cierre cuando está FINALIZADO.
+                 * @example 2026-05-03T18:00:00.000Z
+                 */
+                fechaTermino: string;
+                /**
+                 * @description Estado actual del Evento ATP
+                 * @example ACTIVO
+                 * @enum {string}
+                 */
+                estado: "ACTIVO" | "FINALIZADO" | "CANCELADO";
+                /** @description Delegaciones municipales afectadas. Arreglo vacío indica alcance comunal centralizado */
+                delegaciones: {
+                    /**
+                     * Format: uuid
+                     * @description Identificador único de la delegación municipal
+                     * @example 30000000-0000-4000-8000-000000000001
+                     */
+                    id: string;
+                    /**
+                     * @description Código institucional de la delegación
+                     * @example DEL_NORTE
+                     */
+                    codigo: string;
+                    /**
+                     * @description Nombre legible de la delegación
+                     * @example Delegación Municipal Norte
+                     */
+                    nombre: string;
+                }[];
+                /**
+                 * Format: uuid
+                 * @description Identificador del usuario que registró el evento
+                 * @example 00000000-0000-4000-8000-000000000001
+                 */
+                creadoPorId: string | null;
+                /**
+                 * Format: date-time
+                 * @description Fecha y hora de creación en formato ISO-8601
+                 * @example 2026-05-01T09:55:00.000Z
+                 */
+                creadoEn: string;
+                /**
+                 * Format: date-time
+                 * @description Fecha y hora de última actualización en formato ISO-8601
+                 * @example 2026-05-01T09:55:00.000Z
+                 */
+                actualizadoEn: string;
+                contadores: {
+                    /**
+                     * @description Cantidad de incidentes vinculados al Evento ATP
+                     * @example 8
+                     */
+                    incidentes: number;
+                    /**
+                     * @description Cantidad de eventos de prevención vinculados
+                     * @example 3
+                     */
+                    eventosPrevencion: number;
+                    /**
+                     * @description Cantidad de operativos de recuperación vinculados
+                     * @example 2
+                     */
+                    recuperaciones: number;
+                    /**
+                     * @description Cantidad de eventos de asistencia social vinculados
+                     * @example 1
+                     */
+                    eventosAsistenciaSocial: number;
+                    /**
+                     * @description Suma total de entidades vinculadas
+                     * @example 14
+                     */
+                    total: number;
+                };
             };
         };
         VincularEntidadesInput: {
