@@ -167,6 +167,7 @@ Los filtros activos se muestran como chips removibles, permiten limpiar cada cri
 
 - [H61 — Crear Evento ATP](./H61-crear-evento-atp.md)
 - [H62 — Listado de Eventos ATP](./H62-listado-eventos-atp.md)
+- [H64 — Editar Evento ATP](./H64-editar-evento-atp.md)
 - [Casos de prueba QA H60](../qa/HU60_VINCULAR_EVENTO_ATP_CASOS_DE_PRUEBA.md)
 - Contrato de API: `api/docs/api/eventos-atp.md`
 - Migraciones: `072_evento_atp_base.ts`, `075_evento_atp_vinculacion.ts` y `089_evento_atp_lectura.ts`

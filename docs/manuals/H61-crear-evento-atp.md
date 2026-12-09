@@ -172,6 +172,7 @@ En la sección **4. Alcance territorial del evento**:
 
 - [H60 — Vincular entidades a Eventos ATP](./H60-vincular-evento-atp.md)
 - [H62 — Listado de Eventos ATP](./H62-listado-eventos-atp.md)
+- [H64 — Editar Evento ATP](./H64-editar-evento-atp.md)
 - [Casos de prueba QA H61](../qa/HU61_CREAR_EVENTO_ATP_CASOS_DE_PRUEBA.md)
 - Contrato de API: `api/docs/api/eventos-atp.md`
 

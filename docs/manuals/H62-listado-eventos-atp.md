@@ -69,7 +69,7 @@ Al ingresar a `/gestion/admin/eventos-atp` se muestra una tabla con:
 | Estado | Activo, Finalizado o Cancelado |
 | Delegaciones | Delegaciones afectadas o “Comunal centralizado” |
 | Entidades | Total de entidades vinculadas |
-| Acciones | Enlace “Ver detalle” hacia la ficha H60 |
+| Acciones | Enlaces “Ver detalle” y “Editar” (este último para eventos activos y usuarios con `eventos_atp:editar`) |
 
 La tabla se ordena por fecha de inicio descendente.
 
@@ -196,6 +196,7 @@ El endpoint de resumen usa consultas de agregación fijas, sin una consulta por 
 
 - [H60 — Vincular entidades a Eventos ATP](./H60-vincular-evento-atp.md)
 - [H61 — Crear Evento ATP](./H61-crear-evento-atp.md)
+- [H64 — Editar Evento ATP](./H64-editar-evento-atp.md)
 - [Casos de prueba QA H62](../qa/HU62_LISTADO_EVENTOS_ATP_CASOS_DE_PRUEBA.md)
 - Contrato de API: `api/docs/api/eventos-atp.md`
 - Arquitectura: `web/docs/architecture/eventos-atp.md`
