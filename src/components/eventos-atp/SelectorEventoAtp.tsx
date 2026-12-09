@@ -3,6 +3,8 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import Select from '@/components/ui/Select';
 import { listarEventosAtp } from '@/services/eventosAtpService';
+import { getSocket } from '@/lib/socket/client';
+import { suscribirSalasSocket } from '@/lib/socket/roomManager';
 import type { EventoAtpResumen } from '@/types/eventoAtp';
 
 export interface SelectorEventoAtpProps {
@@ -38,6 +40,7 @@ export const SelectorEventoAtp: React.FC<SelectorEventoAtpProps> = ({
 }) => {
   const [eventos, setEventos] = useState<EventoAtpResumen[]>([]);
   const [cargando, setCargando] = useState(false);
+  const [refreshNonce, setRefreshNonce] = useState(0);
   const onEventosCargadosRef = useRef(onEventosCargados);
 
   useEffect(() => {
@@ -65,6 +68,54 @@ export const SelectorEventoAtp: React.FC<SelectorEventoAtpProps> = ({
     return () => {
       activo = false;
     };
+  }, [refreshNonce]);
+
+  // Refresca el catálogo cuando otro usuario edita o finaliza un Evento ATP.
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+
+    try {
+      const socket = getSocket();
+      if (!socket || typeof socket.on !== 'function') return;
+
+      if (!socket.connected && typeof socket.connect === 'function') {
+        socket.connect();
+      }
+
+      const desuscribirSalas = suscribirSalasSocket(socket, [
+        {
+          sala: 'admin',
+          eventosJoin: ['join', 'unirse'],
+          eventosLeave: ['leave', 'salir'],
+        },
+        {
+          sala: 'encargado',
+          eventosJoin: ['join', 'unirse'],
+          eventosLeave: ['leave', 'salir'],
+        },
+        {
+          sala: 'supervisor',
+          eventosJoin: ['join', 'unirse'],
+          eventosLeave: ['leave', 'salir'],
+        },
+        {
+          sala: 'mapa',
+          eventosJoin: ['join', 'unirse'],
+          eventosLeave: ['leave', 'salir'],
+        },
+      ]);
+
+      const refrescar = () => setRefreshNonce((prev) => prev + 1);
+
+      socket.on('evento_atp:actualizado', refrescar);
+
+      return () => {
+        socket.off('evento_atp:actualizado', refrescar);
+        desuscribirSalas();
+      };
+    } catch {
+      return;
+    }
   }, []);
 
   const opciones = useMemo(() => {

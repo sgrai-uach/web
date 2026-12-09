@@ -16,8 +16,13 @@ import styles from '@/components/admin/eventos-atp/EventosAtpListado.module.css'
 import { useEstadoSesionEventoAtp } from '@/hooks/usePermisoEventoAtp';
 import { usePuedeLeerEventoAtp } from '@/hooks/usePuedeLeerEventoAtp';
 import { usePuedeCrearEventoAtp } from '@/hooks/usePuedeCrearEventoAtp';
+import { usePuedeEditarEventoAtp } from '@/hooks/usePuedeEditarEventoAtp';
+import { useEventoAtpActualizadoSocket } from '@/hooks/useEventoAtpActualizadoSocket';
 import { useEventosAtpListado } from '@/hooks/useEventosAtpListado';
-import type { EventoAtpResumen } from '@/types/eventoAtp';
+import type {
+  EventoAtpActualizadoPayload,
+  EventoAtpResumen,
+} from '@/types/eventoAtp';
 import { RUTA_INICIO_GESTION } from '@/lib/constants/routes';
 
 export default function EventosAtpPage() {
@@ -25,6 +30,7 @@ export default function EventosAtpPage() {
   const { cargandoSesion, rolUsuario } = useEstadoSesionEventoAtp();
   const puedeLeer = usePuedeLeerEventoAtp();
   const puedeCrear = usePuedeCrearEventoAtp();
+  const puedeEditar = usePuedeEditarEventoAtp();
 
   const basePath = pathname.startsWith('/gestion')
     ? '/gestion/admin/eventos-atp'
@@ -49,6 +55,22 @@ export default function EventosAtpPage() {
     cambiarLimite,
     refrescar,
   } = useEventosAtpListado({ enabled: puedeVer });
+
+  const handleEventoActualizado = (
+    actualizado: EventoAtpActualizadoPayload
+  ) => {
+    setEventoSeleccionado((prev) =>
+      prev && prev.id === actualizado.id
+        ? ({ ...prev, ...actualizado } as EventoAtpResumen)
+        : prev
+    );
+    refrescar();
+  };
+
+  useEventoAtpActualizadoSocket({
+    enabled: puedeVer,
+    onActualizado: handleEventoActualizado,
+  });
 
   const tieneFiltros =
     filtros.estado !== 'TODOS' ||
@@ -148,6 +170,7 @@ export default function EventosAtpPage() {
           <EventosAtpTabla
             eventos={eventos}
             basePath={basePath}
+            puedeEditar={puedeEditar}
             onSeleccionar={setEventoSeleccionado}
           />
 
@@ -170,6 +193,7 @@ export default function EventosAtpPage() {
         isOpen={eventoSeleccionado !== null}
         onClose={() => setEventoSeleccionado(null)}
         basePath={basePath}
+        puedeEditar={puedeEditar}
       />
     </div>
   );

@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams, usePathname } from 'next/navigation';
+import { Pencil } from 'lucide-react';
 import { Breadcrumbs } from '@/components/common/Breadcrumbs';
 import CommonAccesoDenegadoState from '@/components/common/AccesoDenegadoState';
 import PageTitleCard from '@/components/common/PageTitleCard';
@@ -14,6 +15,8 @@ import { suscribirSalasSocket } from '@/lib/socket/roomManager';
 import { useEstadoSesionEventoAtp } from '@/hooks/usePermisoEventoAtp';
 import { usePuedeVincularEventoAtp } from '@/hooks/usePuedeVincularEventoAtp';
 import { usePuedeLeerEventoAtp } from '@/hooks/usePuedeLeerEventoAtp';
+import { usePuedeEditarEventoAtp } from '@/hooks/usePuedeEditarEventoAtp';
+import { useEventoAtpActualizadoSocket } from '@/hooks/useEventoAtpActualizadoSocket';
 import detailStyles from '@/components/admin/eventos-atp/EventoAtpDetalle.module.css';
 import {
   desvincularEntidadesEventoAtp,
@@ -74,6 +77,7 @@ export default function DetalleEventoAtpPage() {
   const { cargandoSesion, userId, rolUsuario } = useEstadoSesionEventoAtp();
   const puedeVincular = usePuedeVincularEventoAtp();
   const puedeLeer = usePuedeLeerEventoAtp();
+  const puedeEditar = usePuedeEditarEventoAtp();
   const toast = useToast();
   const basePath = pathname.startsWith('/gestion')
     ? '/gestion/admin/eventos-atp'
@@ -208,6 +212,23 @@ export default function DetalleEventoAtpPage() {
     }
   }, [puedeVer, eventoAtpId, cargar]);
 
+  useEventoAtpActualizadoSocket({
+    enabled: puedeVer && Boolean(eventoAtpId),
+    onActualizado: (payload) => {
+      if (payload.id !== eventoAtpId) return;
+
+      const estadoAnterior = detalle?.estado;
+      void cargar(true);
+
+      if (estadoAnterior && payload.estado !== estadoAnterior) {
+        toast.showWarning(
+          `El Evento ATP ${payload.codigo} cambió a estado ${payload.estado}.`,
+          'Evento ATP actualizado'
+        );
+      }
+    },
+  });
+
   const toggleSeleccion = (clave: string, id: string) => {
     setSeleccion((prev) => {
       const actual = new Set(prev[clave] ?? []);
@@ -329,6 +350,19 @@ export default function DetalleEventoAtpPage() {
           title={`${detalle.codigo} · ${detalle.nombre}`}
           badge={ESTADO_EVENTO_ATP_LABEL[detalle.estado]}
           description={`${obtenerEtiquetaTipoAmenaza(detalle.tipoAmenaza)} · Alerta ${obtenerEtiquetaNivelAlerta(detalle.nivelAlerta)} · ${detalle.totalVinculados} entidades vinculadas`}
+          actionSlot={
+            puedeEditar && detalle.estado === 'ACTIVO' ? (
+              <Button
+                href={`${basePath}/${detalle.id}/editar`}
+                variant="primary"
+                size="md"
+                icon={<Pencil size={16} />}
+                data-testid="btn-editar-evento-atp-detalle"
+              >
+                Editar Evento ATP
+              </Button>
+            ) : undefined
+          }
         />
       )}
 
