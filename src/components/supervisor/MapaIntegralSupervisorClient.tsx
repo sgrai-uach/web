@@ -1,22 +1,39 @@
 'use client';
 
-import React, { useState } from 'react';
-import { Eye } from 'lucide-react';
+import React from 'react';
+import { Eye, MapPinOff } from 'lucide-react';
 import { Breadcrumbs } from '@/components/common/Breadcrumbs';
 import PageTitleCard from '@/components/common/PageTitleCard';
 import ConnectionStatusBadge from '@/components/common/ConnectionStatusBadge';
 import AccesoDenegadoState from '@/components/common/AccesoDenegadoState';
+import EmptyState from '@/components/common/EmptyState';
+import Button from '@/components/ui/Button';
 import Chip from '@/components/ui/Chip';
 import MapaOperativoMando from '@/components/mando/MapaOperativoMando';
+import { BarraFiltrosSupervisor } from '@/components/supervisor/BarraFiltrosSupervisor';
 import { usePermisoMapaIntegral } from '@/hooks/usePermisoMapaIntegral';
 import { useMapaIntegralSupervisor } from '@/hooks/useMapaIntegralSupervisor';
+import { useFiltrosSupervisor } from '@/hooks/useFiltrosSupervisor';
+import { OPCIONES_ESTADO_MAPA_SUPERVISOR } from '@/types/supervisorFiltros';
 import { RUTA_INICIO_GESTION } from '@/lib/constants/routes';
 import { formatearTiempoRelativo } from '@/lib/utils/timeUtils';
 import styles from './MapaIntegralSupervisor.module.css';
 
+const ESTADOS_MAPA_PERMITIDOS = OPCIONES_ESTADO_MAPA_SUPERVISOR.map((op) => op.valor);
+
 export default function MapaIntegralSupervisorClient() {
   const { cargandoSesion, tienePermiso, rolUsuario } = usePermisoMapaIntegral();
-  const [delegacionIdFiltro, setDelegacionIdFiltro] = useState<string>('');
+  const {
+    filtros: filtrosSupervisor,
+    filtrosAplicados,
+    errorRangoFechas,
+    actualizarFiltro,
+    limpiarFiltros,
+    hayFiltrosActivos,
+  } = useFiltrosSupervisor({
+    vista: 'mapa',
+    estadosPermitidos: ESTADOS_MAPA_PERMITIDOS,
+  });
 
   const {
     incidentes,
@@ -34,8 +51,13 @@ export default function MapaIntegralSupervisorClient() {
     ultimaActualizacion,
     refrescarTodo,
   } = useMapaIntegralSupervisor({
-    enabled: !cargandoSesion && tienePermiso,
-    delegacionId: delegacionIdFiltro || undefined,
+    enabled: !cargandoSesion && tienePermiso && !errorRangoFechas,
+    delegacionId: filtrosAplicados.delegacionId || undefined,
+    estado: filtrosAplicados.estado || undefined,
+    fechaDesde: filtrosAplicados.fechaDesde || undefined,
+    fechaHasta: filtrosAplicados.fechaHasta || undefined,
+    eventoAtpId: filtrosAplicados.eventoAtpId || undefined,
+    busqueda: filtrosAplicados.busqueda || undefined,
   });
 
   if (cargandoSesion) {
@@ -117,28 +139,58 @@ export default function MapaIntegralSupervisorClient() {
         }
       />
 
-      <MapaOperativoMando
-        readOnly
-        modoIntegral
-        telemetriaHabilitada={true}
-        incidentes={incidentes}
-        puntosCriticos={puntosCriticos}
-        recursos={recursos}
-        limitesDelegaciones={limitesDelegaciones}
-        unidadesTerrenoExternas={unidadesTerreno}
-        estadoConexionExterna={estadoConexion}
-        cargandoCapas={cargandoInicial}
-        recargandoCapas={recargando}
-        truncadoPorCapa={truncadoPorCapa}
-        erroresPorCapa={erroresPorCapa}
-        delegacionesCatalogo={delegacionesCatalogo}
-        delegacionIdFiltro={delegacionIdFiltro}
-        onCambiarDelegacionFiltro={setDelegacionIdFiltro}
-        onRefrescar={() => {
-          void refrescarTodo();
-        }}
-        height="620px"
+      <BarraFiltrosSupervisor
+        vista="mapa"
+        titulo="Filtros del Mapa Integral"
+        filtros={filtrosSupervisor}
+        onCambioFiltro={actualizarFiltro}
+        onLimpiarFiltros={limpiarFiltros}
+        opcionesEstado={OPCIONES_ESTADO_MAPA_SUPERVISOR}
+        errorRangoFechas={errorRangoFechas}
+        placeholderBusqueda="Buscar incidentes por código, folio, dirección, afectación o descripción..."
+        cargando={cargandoInicial || recargando}
+        onRefrescar={() => void refrescarTodo()}
       />
+
+      {!cargandoInicial &&
+      !recargando &&
+      !errorRangoFechas &&
+      hayFiltrosActivos &&
+      totalElementos === 0 &&
+      Object.keys(erroresPorCapa).length === 0 ? (
+        <EmptyState
+          icon={<MapPinOff size={28} aria-hidden="true" />}
+          title="Sin elementos cartográficos coincidentes"
+          description="No se encontraron incidentes, puntos críticos, recursos ni unidades en terreno que coincidan con los filtros seleccionados."
+          action={
+            <Button type="button" variant="outline" size="sm" onClick={limpiarFiltros}>
+              Limpiar Filtros
+            </Button>
+          }
+        />
+      ) : (
+        <MapaOperativoMando
+          readOnly
+          modoIntegral
+          telemetriaHabilitada={true}
+          incidentes={incidentes}
+          puntosCriticos={puntosCriticos}
+          recursos={recursos}
+          limitesDelegaciones={limitesDelegaciones}
+          unidadesTerrenoExternas={unidadesTerreno}
+          estadoConexionExterna={estadoConexion}
+          cargandoCapas={cargandoInicial}
+          recargandoCapas={recargando}
+          truncadoPorCapa={truncadoPorCapa}
+          erroresPorCapa={erroresPorCapa}
+          delegacionesCatalogo={delegacionesCatalogo}
+          delegacionIdFiltro={filtrosAplicados.delegacionId}
+          onRefrescar={() => {
+            void refrescarTodo();
+          }}
+          height="620px"
+        />
+      )}
     </div>
   );
 }

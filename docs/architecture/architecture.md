@@ -138,7 +138,9 @@ export default function IncidentesPage() {
 
 ## 5. Estándar de Filtros Homogéneos de Supervisión (H51)
 
-Todas las vistas del módulo de Supervisión (`/gestion/dashboard`, `/gestion/supervisor/incidentes`, `/gestion/supervisor/misiones` y `/gestion/supervisor/mapa`) comparten una infraestructura unificada de filtrado basada en `URLSearchParams`:
+Las vistas del módulo de Supervisión comparten una infraestructura unificada de filtrado basada en `URLSearchParams`:
+- **Integradas y operativas en esta rama (`H51`):** `/gestion/supervisor/misiones` (`H48`) y `/gestion/supervisor/mapa` (`H49`, ya mergeada en `develop`), con navegación bidireccional preservando filtros transversales.
+- **En convergencia controlada:** `/gestion/dashboard` (`H45`, ya construida sobre `H51` en los PRs hijos `#77`/`#79` consumiendo `useFiltrosSupervisor` y `BarraFiltrosSupervisor`) y `/gestion/supervisor/incidentes` (`H47`, PRs `#73`/`#75` aprobados por QA y pendientes de merge a `develop`).
 
 - **Contratos y utilitarios puros (`src/types/supervisorFiltros.ts`):**
   - `FiltrosSupervisorState`: `{ delegacionId, estado, fechaDesde, fechaHasta, eventoAtpId, busqueda }`.

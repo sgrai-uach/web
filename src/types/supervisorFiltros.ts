@@ -64,8 +64,11 @@ export const OPCIONES_ESTADO_INCIDENTES_SUPERVISOR: readonly OpcionEstadoSupervi
   { valor: 'NO_ABORDABLE', etiqueta: 'No Abordable' },
 ] as const;
 
-export const OPCIONES_ESTADO_MAPA_SUPERVISOR: readonly OpcionEstadoSupervisor[] =
-  OPCIONES_ESTADO_INCIDENTES_SUPERVISOR;
+export const OPCIONES_ESTADO_MAPA_SUPERVISOR: readonly OpcionEstadoSupervisor[] = [
+  { valor: 'REPORTADO', etiqueta: 'Reportado' },
+  { valor: 'VERIFICANDO', etiqueta: 'Verificando' },
+  { valor: 'EN_ATENCION', etiqueta: 'En Atención' },
+] as const;
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const FECHA_CORTA_REGEX = /^\d{4}-\d{2}-\d{2}$/;
