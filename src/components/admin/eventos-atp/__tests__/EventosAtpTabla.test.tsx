@@ -100,4 +100,41 @@ describe('EventosAtpTabla (H62)', () => {
     fireEvent.click(enlace);
     expect(onSeleccionar).not.toHaveBeenCalled();
   });
+
+  it('muestra la acción Editar para eventos activos cuando el usuario puede editar', () => {
+    const onSeleccionar = vi.fn();
+    render(
+      <EventosAtpTabla
+        eventos={[eventoBase]}
+        basePath="/gestion/admin/eventos-atp"
+        puedeEditar
+        onSeleccionar={onSeleccionar}
+      />
+    );
+
+    const enlace = screen.getByTestId(
+      `btn-editar-evento-atp-${eventoBase.id}`
+    );
+    expect(enlace).toHaveAttribute(
+      'href',
+      `/gestion/admin/eventos-atp/${eventoBase.id}/editar`
+    );
+    fireEvent.click(enlace);
+    expect(onSeleccionar).not.toHaveBeenCalled();
+  });
+
+  it('no muestra Editar para eventos finalizados', () => {
+    render(
+      <EventosAtpTabla
+        eventos={[{ ...eventoBase, estado: 'FINALIZADO' }]}
+        basePath="/gestion/admin/eventos-atp"
+        puedeEditar
+        onSeleccionar={vi.fn()}
+      />
+    );
+
+    expect(
+      screen.queryByTestId(`btn-editar-evento-atp-${eventoBase.id}`)
+    ).not.toBeInTheDocument();
+  });
 });
