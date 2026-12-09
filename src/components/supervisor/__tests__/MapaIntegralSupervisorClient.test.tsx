@@ -1,11 +1,45 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import MapaIntegralSupervisorClient from '../MapaIntegralSupervisorClient';
 import { AuthContext, type AuthContextValue } from '@/context/AuthContext';
 
-const { mockUseMapaIntegralSupervisor } = vi.hoisted(() => ({
+const {
+  mockUseMapaIntegralSupervisor,
+  mockReplace,
+  mockUseSearchParams,
+  mockListarEventosAtp,
+} = vi.hoisted(() => ({
   mockUseMapaIntegralSupervisor: vi.fn(),
+  mockReplace: vi.fn(),
+  mockUseSearchParams: vi.fn(),
+  mockListarEventosAtp: vi.fn(),
+}));
+
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ replace: mockReplace, push: vi.fn() }),
+  usePathname: () => '/gestion/supervisor/mapa',
+  useSearchParams: () => mockUseSearchParams(),
+}));
+
+vi.mock('@/hooks/useCatalogos', () => ({
+  useCatalogos: () => ({
+    delegaciones: [
+      {
+        id: '30000000-0000-4000-8000-000000000001',
+        codigo: 'DEL_NORTE',
+        nombre: 'Delegación Municipal Norte',
+      },
+    ],
+    resolverNombre: (id: string) =>
+      id === '30000000-0000-4000-8000-000000000001'
+        ? 'Delegación Municipal Norte'
+        : undefined,
+  }),
+}));
+
+vi.mock('@/services/eventosAtpService', () => ({
+  listarEventosAtp: (...args: unknown[]) => mockListarEventosAtp(...args),
 }));
 
 vi.mock('@/hooks/useMapaIntegralSupervisor', () => ({
@@ -42,6 +76,17 @@ function crearAuthContext(overrides: Partial<AuthContextValue> = {}): AuthContex
 describe('MapaIntegralSupervisorClient — Control de Acceso RBAC (HU-49 CA-7)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockUseSearchParams.mockReturnValue(new URLSearchParams());
+    mockListarEventosAtp.mockResolvedValue({
+      exito: true,
+      eventos: [
+        {
+          id: '50000000-0000-4000-8000-000000000001',
+          codigo: 'ATP-2026-001',
+          nombre: 'Sistema Frontal Invierno',
+        },
+      ],
+    });
     mockUseMapaIntegralSupervisor.mockReturnValue({
       incidentes: [],
       puntosCriticos: [],
@@ -60,7 +105,7 @@ describe('MapaIntegralSupervisorClient — Control de Acceso RBAC (HU-49 CA-7)',
     });
   });
 
-  it('autoriza el acceso exclusivamente por permiso geolocalizacion:mapa:leer aunque el rol no sea SUPERVISOR', () => {
+  it('autoriza el acceso exclusivamente por permiso geolocalizacion:mapa:leer aunque el rol no sea SUPERVISOR', async () => {
     const auth = crearAuthContext({
       usuario: {
         id: 'u-custom',
@@ -80,6 +125,10 @@ describe('MapaIntegralSupervisorClient — Control de Acceso RBAC (HU-49 CA-7)',
         <MapaIntegralSupervisorClient />
       </AuthContext.Provider>
     );
+
+    await waitFor(() => {
+      expect(mockListarEventosAtp).toHaveBeenCalled();
+    });
 
     expect(mockUseMapaIntegralSupervisor).toHaveBeenCalledWith(
       expect.objectContaining({ enabled: true })
@@ -135,6 +184,93 @@ describe('MapaIntegralSupervisorClient — Control de Acceso RBAC (HU-49 CA-7)',
       expect.objectContaining({ enabled: false })
     );
     expect(screen.getByRole('status')).toHaveTextContent(/Validando privilegios/i);
+  });
+
+  it('BUG-H51-WEB-01: lee los 6 filtros H51 desde URLSearchParams, permite limpiar filtros y muestra EmptyState sin resultados', async () => {
+    mockUseSearchParams.mockReturnValue(
+      new URLSearchParams(
+        'delegacionId=30000000-0000-4000-8000-000000000001&estado=EN_ATENCION&fechaDesde=2026-10-01&fechaHasta=2026-10-31&eventoAtpId=50000000-0000-4000-8000-000000000001&busqueda=Picarte'
+      )
+    );
+
+    const auth = crearAuthContext({
+      usuario: {
+        id: 'u-sup',
+        rut: '44.444.444-4',
+        nombre: 'Supervisor Estratégico',
+        email: 'supervisor@valdivia.cl',
+        rolId: 'rol-sup',
+        rolNombre: 'Supervisor Estratégico',
+        rolCodigo: 'SUPERVISOR',
+        delegacionId: null,
+        permisos: ['geolocalizacion:mapa:leer'],
+      },
+    });
+
+    render(
+      <AuthContext.Provider value={auth}>
+        <MapaIntegralSupervisorClient />
+      </AuthContext.Provider>
+    );
+
+    await waitFor(() => {
+      expect(
+        screen.getAllByText(/ATP-2026-001 · Sistema Frontal Invierno/).length
+      ).toBeGreaterThanOrEqual(1);
+    });
+
+    expect(mockUseMapaIntegralSupervisor).toHaveBeenCalledWith({
+      enabled: true,
+      delegacionId: '30000000-0000-4000-8000-000000000001',
+      estado: 'EN_ATENCION',
+      fechaDesde: '2026-10-01',
+      fechaHasta: '2026-10-31',
+      eventoAtpId: '50000000-0000-4000-8000-000000000001',
+      busqueda: 'Picarte',
+    });
+
+    expect(screen.getByText('Sin elementos cartográficos coincidentes')).toBeInTheDocument();
+    const botonesLimpiar = screen.getAllByRole('button', { name: /Limpiar Filtros/i });
+    fireEvent.click(botonesLimpiar[0]);
+    expect(mockReplace).toHaveBeenCalledWith('/gestion/supervisor/mapa', { scroll: false });
+  });
+
+  it('BUG-H51-WEB-01: bloquea consultas cartográficas (enabled: false) si el rango de fechas es inválido', async () => {
+    mockUseSearchParams.mockReturnValue(
+      new URLSearchParams('fechaDesde=2026-11-10&fechaHasta=2026-11-01')
+    );
+
+    const auth = crearAuthContext({
+      usuario: {
+        id: 'u-sup',
+        rut: '44.444.444-4',
+        nombre: 'Supervisor Estratégico',
+        email: 'supervisor@valdivia.cl',
+        rolId: 'rol-sup',
+        rolNombre: 'Supervisor Estratégico',
+        rolCodigo: 'SUPERVISOR',
+        delegacionId: null,
+        permisos: ['geolocalizacion:mapa:leer'],
+      },
+    });
+
+    render(
+      <AuthContext.Provider value={auth}>
+        <MapaIntegralSupervisorClient />
+      </AuthContext.Provider>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert')).toHaveTextContent(/no puede ser posterior/i);
+    });
+
+    expect(mockUseMapaIntegralSupervisor).toHaveBeenCalledWith(
+      expect.objectContaining({
+        enabled: false,
+        fechaDesde: '2026-11-10',
+        fechaHasta: '2026-11-01',
+      })
+    );
   });
 });
 

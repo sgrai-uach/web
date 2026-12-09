@@ -293,4 +293,41 @@ describe('AppSidebar — Control de Acceso y Visibilidad RBAC en Portal de Gesti
     expect(mockPush).not.toHaveBeenCalled();
     window.history.replaceState({}, '', '/');
   });
+
+  it('BUG-H51-WEB-01: navega entre Supervisión de Misiones y Mapa Integral preservando filtros transversales y omitiendo estado', () => {
+    currentPathname = '/gestion/supervisor/misiones';
+    window.history.replaceState(
+      {},
+      '',
+      '/gestion/supervisor/misiones?delegacionId=30000000-0000-4000-8000-000000000001&estado=EN_CURSO&fechaDesde=2026-10-01&eventoAtpId=50000000-0000-4000-8000-000000000001&busqueda=Picarte'
+    );
+
+    renderSidebar({
+      usuario: {
+        id: 'usr-sup',
+        rut: '55555555-5',
+        nombre: 'Supervisor',
+        email: 'supervisor@valdivia.cl',
+        rolId: 'rol-sup',
+        rolNombre: 'Supervisor',
+        rolCodigo: 'SUPERVISOR',
+        delegacionId: null,
+        permisos: ['misiones:leer', 'geolocalizacion:mapa:leer'],
+      },
+    });
+
+    const enlaceMapa = screen.getByRole('link', { name: /Mapa Integral/i });
+    fireEvent.click(enlaceMapa);
+
+    expect(mockPush).toHaveBeenCalledTimes(1);
+    const urlDestino = mockPush.mock.calls[0]?.[0] as string;
+    expect(urlDestino).toContain('/gestion/supervisor/mapa?');
+    expect(urlDestino).toContain('delegacionId=30000000-0000-4000-8000-000000000001');
+    expect(urlDestino).toContain('fechaDesde=2026-10-01');
+    expect(urlDestino).toContain('eventoAtpId=50000000-0000-4000-8000-000000000001');
+    expect(urlDestino).toContain('busqueda=Picarte');
+    expect(urlDestino).not.toContain('estado=');
+
+    window.history.replaceState({}, '', '/');
+  });
 });

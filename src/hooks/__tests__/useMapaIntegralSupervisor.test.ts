@@ -444,5 +444,75 @@ describe('useMapaIntegralSupervisor (HU-49)', () => {
     expect(mockSocket.emit).toHaveBeenCalledWith('leave', 'supervisor');
     unmount401();
   });
+
+  it('BUG-H51-WEB-01: envía los 6 filtros H51 a listarIncidentesMapa y recarga solo la capa incidentes al cambiar filtros exclusivos', async () => {
+    const { rerender, unmount } = renderHook(
+      (props: {
+        delegacionId?: string;
+        estado?: string;
+        fechaDesde?: string;
+        fechaHasta?: string;
+        eventoAtpId?: string;
+        busqueda?: string;
+      }) => useMapaIntegralSupervisor({ enabled: true, ...props }),
+      {
+        initialProps: {
+          delegacionId: '30000000-0000-4000-8000-000000000001',
+          estado: 'EN_ATENCION',
+          fechaDesde: '2026-10-01',
+          fechaHasta: '2026-10-31',
+          eventoAtpId: '50000000-0000-4000-8000-000000000001',
+          busqueda: 'Picarte',
+        },
+      }
+    );
+
+    await flushAsync();
+
+    expect(svcMock.listarIncidentesMapa).toHaveBeenCalledWith(
+      {
+        delegacionId: '30000000-0000-4000-8000-000000000001',
+        estado: 'EN_ATENCION',
+        fechaDesde: '2026-10-01',
+        fechaHasta: '2026-10-31',
+        eventoAtpId: '50000000-0000-4000-8000-000000000001',
+        busqueda: 'Picarte',
+      },
+      expect.any(AbortSignal)
+    );
+    expect(svcMock.listarPuntosCriticosMapa).toHaveBeenCalledWith(
+      { delegacionId: '30000000-0000-4000-8000-000000000001' },
+      expect.any(AbortSignal)
+    );
+
+    const llamadasPcAntes = svcMock.listarPuntosCriticosMapa.mock.calls.length;
+    const llamadasIncAntes = svcMock.listarIncidentesMapa.mock.calls.length;
+
+    rerender({
+      delegacionId: '30000000-0000-4000-8000-000000000001',
+      estado: 'VERIFICANDO',
+      fechaDesde: '2026-10-01',
+      fechaHasta: '2026-10-31',
+      eventoAtpId: '50000000-0000-4000-8000-000000000001',
+      busqueda: 'Collico',
+    });
+
+    await flushAsync();
+
+    expect(svcMock.listarIncidentesMapa).toHaveBeenCalledTimes(llamadasIncAntes + 1);
+    expect(svcMock.listarIncidentesMapa).toHaveBeenLastCalledWith(
+      {
+        delegacionId: '30000000-0000-4000-8000-000000000001',
+        estado: 'VERIFICANDO',
+        fechaDesde: '2026-10-01',
+        fechaHasta: '2026-10-31',
+        eventoAtpId: '50000000-0000-4000-8000-000000000001',
+        busqueda: 'Collico',
+      },
+      expect.any(AbortSignal)
+    );
+    expect(svcMock.listarPuntosCriticosMapa).toHaveBeenCalledTimes(llamadasPcAntes);
+    unmount();
+  });
 });
 
