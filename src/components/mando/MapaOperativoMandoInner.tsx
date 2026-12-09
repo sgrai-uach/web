@@ -4,7 +4,11 @@ import React, { useEffect, useRef } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import type { IncidenteResumen } from '@/services/incidentesService';
-import type { EventoPrevencionDTO } from '@/types/evento-prevencion';
+import type {
+  EventoPrevencionDTO,
+  EventoPrevencionListItemDTO,
+  DetalleEventoPrevencionResponse,
+} from '@/types/evento-prevencion';
 import type {
   EventoRecuperacionResponse,
   DetalleEventoRecuperacionResponse,
@@ -53,7 +57,11 @@ export interface MapaOperativoMandoInnerProps {
   puntosCriticos?: PuntoCriticoMapaItem[];
   recursos?: RecursoMapaItem[];
   limitesDelegaciones?: DelegacionLimiteItem[];
-  eventosPrevencion?: EventoPrevencionDTO[];
+  eventosPrevencion?: (
+    | EventoPrevencionDTO
+    | EventoPrevencionListItemDTO
+    | DetalleEventoPrevencionResponse
+  )[];
   eventosRecuperacion?: (EventoRecuperacionResponse | DetalleEventoRecuperacionResponse)[];
   cuadrillas?: CuadrillaItem[];
   unidadesTelemetria?: UnidadTelemetriaEnriquecida[];

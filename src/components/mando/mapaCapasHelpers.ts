@@ -1,5 +1,9 @@
 import type { IncidenteResumen } from '@/services/incidentesService';
-import type { EventoPrevencionDTO } from '@/types/evento-prevencion';
+import type {
+  EventoPrevencionDTO,
+  EventoPrevencionListItemDTO,
+  DetalleEventoPrevencionResponse,
+} from '@/types/evento-prevencion';
 import type { EventoRecuperacionResponse, DetalleEventoRecuperacionResponse } from '@/types/recuperacion';
 import type {
   DelegacionLimiteItem,
@@ -405,8 +409,13 @@ export function createDelegacionPopupHtml(delegacion: DelegacionLimiteItem): str
   `;
 }
 
+type EventoPrevencionMapa =
+  | EventoPrevencionDTO
+  | EventoPrevencionListItemDTO
+  | DetalleEventoPrevencionResponse;
+
 export function createPrevencionPopupHtml(
-  prev: EventoPrevencionDTO,
+  prev: EventoPrevencionMapa,
   options: { readOnly?: boolean } = {}
 ): string {
   const { readOnly = false } = options;
@@ -419,6 +428,16 @@ export function createPrevencionPopupHtml(
           )
           .join('')
       : `<li class="${styles.popupListItem}">Equipamiento táctico estándar</li>`;
+
+  const patrullaHtml = prev.patrulla
+    ? `${escapeHtml(prev.patrulla.nombre)} (<strong>${escapeHtml(prev.patrulla.estado)}</strong>)`
+    : 'Sin patrulla asignada';
+
+  const enlaceDetalle = readOnly
+    ? ''
+    : `<a href="/eventos-atp/prevencion/${encodeURIComponent(prev.id)}" class="${styles.popupActionLink}">
+        Ver Detalle y Asignar Recursos &rarr;
+      </a>`;
 
   return `
     <div class="${styles.popupCard}">
@@ -438,13 +457,13 @@ export function createPrevencionPopupHtml(
 
       <div class="${styles.popupMetaBox} ${styles.popupMetaBoxWarning}">
         <strong>Patrulla Asignada:</strong>
-        <span>${escapeHtml(prev.patrulla.nombre)} (<strong>${escapeHtml(prev.patrulla.estado)}</strong>)</span>
+        <span>${patrullaHtml}</span>
         ${prev.mision ? `<span>Misión: <strong>${escapeHtml(prev.mision.codigo)}</strong> (${escapeHtml(prev.mision.estado)})</span>` : ''}
       </div>
 
       <div class="${styles.popupMuted}">
         <strong>Instrucciones:</strong>
-        <div>${escapeHtml(prev.descripcion)}</div>
+        <div>${escapeHtml(prev.descripcion) || 'Sin instrucciones registradas'}</div>
       </div>
 
       <div class="${styles.popupMuted}">
@@ -453,6 +472,7 @@ export function createPrevencionPopupHtml(
           ${recursosList}
         </ul>
       </div>
+      ${enlaceDetalle}
       ${readOnly ? `<div class="${styles.popupReadOnlyFooter}">Vista de supervisión en solo lectura</div>` : ''}
     </div>
   `;

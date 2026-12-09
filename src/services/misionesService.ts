@@ -65,8 +65,6 @@ export const misionesService = {
     type ListarMisionesQuery = NonNullable<
       paths['/api/misiones']['get']['parameters']['query']
     >;
-    type ListarMisionesHeader =
-      paths['/api/misiones']['get']['parameters']['header'];
 
     const query: ListarMisionesQuery = {
       page: filtros.page || 1,
@@ -111,9 +109,6 @@ export const misionesService = {
       const { data, error, response } = await apiClient.GET('/api/misiones', {
         params: {
           query,
-          header: (token
-            ? { authorization: `Bearer ${token}` }
-            : {}) as ListarMisionesHeader,
         },
         headers: {
           'x-user-id': userId,
@@ -424,7 +419,7 @@ export const misionesService = {
         };
       }
 
-      if (!response.ok || !data) {
+      if (!response.ok || !data || !('patrulla' in data.data)) {
         return {
           exito: false,
           codigoError: response.status,

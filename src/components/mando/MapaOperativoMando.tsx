@@ -3,7 +3,11 @@
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import dynamic from 'next/dynamic';
 import type { IncidenteResumen } from '@/services/incidentesService';
-import type { EventoPrevencionDTO } from '@/types/evento-prevencion';
+import type {
+  EventoPrevencionDTO,
+  EventoPrevencionListItemDTO,
+  DetalleEventoPrevencionResponse,
+} from '@/types/evento-prevencion';
 import type {
   EventoRecuperacionResponse,
   DetalleEventoRecuperacionResponse,
@@ -74,7 +78,7 @@ export interface MapaOperativoMandoProps {
   recursos?: RecursoMapaItem[];
   limitesDelegaciones?: DelegacionLimiteItem[];
   eventosRecuperacion?: (EventoRecuperacionResponse | DetalleEventoRecuperacionResponse)[];
-  eventosPrevencion?: EventoPrevencionDTO[];
+  eventosPrevencion?: (EventoPrevencionDTO | EventoPrevencionListItemDTO | DetalleEventoPrevencionResponse)[];
   cuadrillas?: CuadrillaItem[];
   patrullas?: PatrullaVerificadoraDTO[];
   /** Permite sobrescribir el permiso RBAC de telemetría (por defecto evalúa geolocalizacion:mapa:leer / misiones:leer / ADMIN) */

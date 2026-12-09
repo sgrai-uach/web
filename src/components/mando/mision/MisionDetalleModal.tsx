@@ -52,9 +52,11 @@ export const MisionDetalleModal: React.FC<MisionDetalleModalProps> = ({
   const [codigoError, setCodigoError] = useState<number | undefined>(undefined);
   const seccionReportesRef = useRef<HTMLDivElement | null>(null);
   const misionRef = useRef<MisionDetalleCompleto | null>(null);
+  const incidenteIdRef = useRef<string | null>(null);
 
   useEffect(() => {
     misionRef.current = mision;
+    incidenteIdRef.current = mision?.incidente?.id ?? null;
   }, [mision]);
 
   useEffect(() => {
@@ -455,53 +457,122 @@ export const MisionDetalleModal: React.FC<MisionDetalleModalProps> = ({
 
       const evEstado = typeof rawDatos.estado === 'string' ? rawDatos.estado.toUpperCase() : '';
       const hitoRaw = rawDatos.hito as Record<string, unknown> | undefined;
-      if (evEstado !== 'COMPLETADA' && hitoRaw && typeof hitoRaw === 'object') {
+      if (
+        evEstado !== 'COMPLETADA' &&
+        (evEstado === 'EN_CURSO' || (hitoRaw && typeof hitoRaw === 'object'))
+      ) {
+        const tipoMisionEv =
+          typeof rawDatos.tipoMision === 'string'
+            ? rawDatos.tipoMision
+            : typeof rawDatos.tipo_mision === 'string'
+              ? rawDatos.tipo_mision
+              : '';
+        const fechaInicioEv =
+          typeof rawDatos.fechaInicio === 'string'
+            ? rawDatos.fechaInicio
+            : typeof rawDatos.fecha_inicio === 'string'
+              ? rawDatos.fecha_inicio
+              : undefined;
+
         setMision((prev) => {
           if (!prev) return prev;
-          const hitoId = String(hitoRaw.id || `hito-${Date.now()}`);
-          const yaExiste = prev.bitacoraTiempos.some((h) => h.id === hitoId);
-          const tsIso =
-            typeof hitoRaw.timestamp === 'string'
-              ? hitoRaw.timestamp
-              : typeof hitoRaw.creadoEn === 'string'
-                ? hitoRaw.creadoEn
-                : new Date().toISOString();
-          const fechaObj = new Date(tsIso);
-          const fechaStr =
-            typeof hitoRaw.fecha === 'string'
-              ? hitoRaw.fecha
-              : fechaObj.toISOString().slice(0, 10);
-          const horaStr =
-            typeof hitoRaw.hora === 'string'
-              ? hitoRaw.hora
-              : fechaObj.toISOString().slice(11, 19);
-          const nuevoHito: MisionDetalleCompleto['bitacoraTiempos'][number] = {
-            id: hitoId,
-            hito: String(hitoRaw.hito || 'ACTUALIZACION'),
-            descripcion:
-              typeof hitoRaw.descripcion === 'string' ? hitoRaw.descripcion : '',
-            fecha: fechaStr,
-            hora: horaStr,
-            timestamp: tsIso,
-            metadatos:
-              hitoRaw.metadatos && typeof hitoRaw.metadatos === 'object'
-                ? (hitoRaw.metadatos as Record<string, unknown>)
-                : null,
-          };
+          const esCuadrillaEv =
+            tipoMisionEv === 'ATENCION_CUADRILLA' ||
+            (!tipoMisionEv && prev.tipoMision === 'ATENCION_CUADRILLA');
           const nuevoEstado =
             typeof rawDatos.estado === 'string'
               ? (rawDatos.estado as MisionDetalleCompleto['estado'])
               : prev.estado;
+
+          let bitacoraActualizada = prev.bitacoraTiempos;
+          if ((hitoRaw && typeof hitoRaw === 'object') || evEstado === 'EN_CURSO') {
+            const codigoHito =
+              hitoRaw && typeof hitoRaw.hito === 'string'
+                ? hitoRaw.hito
+                : typeof rawDatos.hito === 'string'
+                  ? rawDatos.hito
+                  : 'MISION_ACEPTADA';
+            const codigoHitoUpper = codigoHito.toUpperCase();
+            const hitoId = String(hitoRaw?.id || `hito-${Date.now()}`);
+            const descripcionHito =
+              hitoRaw && typeof hitoRaw.descripcion === 'string'
+                ? hitoRaw.descripcion
+                : codigoHitoUpper === 'MISION_ACEPTADA'
+                  ? esCuadrillaEv
+                    ? 'Asignación Aceptada por Cuadrilla'
+                    : 'Misión Aceptada por Patrulla'
+                  : '';
+            const tsIso =
+              hitoRaw && typeof hitoRaw.timestamp === 'string'
+                ? hitoRaw.timestamp
+                : hitoRaw && typeof hitoRaw.creadoEn === 'string'
+                  ? hitoRaw.creadoEn
+                  : fechaInicioEv || new Date().toISOString();
+            const fechaObj = new Date(tsIso);
+            const fechaStr =
+              hitoRaw && typeof hitoRaw.fecha === 'string'
+                ? hitoRaw.fecha
+                : Number.isNaN(fechaObj.getTime())
+                  ? ''
+                  : fechaObj.toISOString().slice(0, 10);
+            const horaStr =
+              hitoRaw && typeof hitoRaw.hora === 'string'
+                ? hitoRaw.hora
+                : Number.isNaN(fechaObj.getTime())
+                  ? ''
+                  : fechaObj.toISOString().slice(11, 19);
+
+            const yaExiste = prev.bitacoraTiempos.some(
+              (h) =>
+                (hitoRaw?.id && h.id === String(hitoRaw.id)) ||
+                (h.hito === codigoHito && h.descripcion === descripcionHito)
+            );
+            if (!yaExiste) {
+              const nuevoHito: MisionDetalleCompleto['bitacoraTiempos'][number] = {
+                id: hitoId,
+                hito: codigoHito,
+                descripcion: descripcionHito,
+                fecha: fechaStr,
+                hora: horaStr,
+                timestamp: tsIso,
+                metadatos:
+                  hitoRaw?.metadatos && typeof hitoRaw.metadatos === 'object'
+                    ? (hitoRaw.metadatos as Record<string, unknown>)
+                    : null,
+              };
+              bitacoraActualizada = [...prev.bitacoraTiempos, nuevoHito];
+            }
+          }
+
           return {
             ...prev,
             estado: nuevoEstado,
+            fechaInicio:
+              evEstado === 'EN_CURSO' ? fechaInicioEv || prev.fechaInicio : prev.fechaInicio,
+            actualizadoEn:
+              typeof rawDatos.actualizadoEn === 'string'
+                ? rawDatos.actualizadoEn
+                : prev.actualizadoEn,
+            cuadrilla:
+              evEstado === 'EN_CURSO' && esCuadrillaEv && prev.cuadrilla
+                ? { ...prev.cuadrilla, estado: 'EN_MISION' }
+                : prev.cuadrilla,
             patrulla:
               nuevoEstado === 'COMPLETADA' && prev.patrulla
                 ? { ...prev.patrulla, estado: 'DISPONIBLE' }
                 : prev.patrulla,
-            bitacoraTiempos: yaExiste
-              ? prev.bitacoraTiempos
-              : [...prev.bitacoraTiempos, nuevoHito],
+            incidente:
+              evEstado === 'EN_CURSO' && prev.incidente
+                ? {
+                    ...prev.incidente,
+                    estado: esCuadrillaEv
+                      ? 'EN_ATENCION'
+                      : prev.incidente.estado === 'REPORTADO'
+                        ? 'VERIFICANDO'
+                        : prev.incidente.estado,
+                  }
+                : prev.incidente,
+            bitacoraTiempos: bitacoraActualizada,
           };
         });
       } else {
@@ -532,9 +603,35 @@ export const MisionDetalleModal: React.FC<MisionDetalleModalProps> = ({
       });
     };
 
+    const handleAsistenciaSocialEvento = (rawPayload: unknown) => {
+      const p = rawPayload as Record<string, unknown> | null | undefined;
+      const nested = (p?.evento || p?.datos || p?.data || p) as
+        | Record<string, unknown>
+        | null
+        | undefined;
+      const incId =
+        typeof nested?.incidenteId === 'string'
+          ? nested.incidenteId
+          : typeof nested?.incidente_id === 'string'
+            ? nested.incidente_id
+            : typeof p?.incidenteId === 'string'
+              ? p.incidenteId
+              : typeof p?.incidente_id === 'string'
+                ? p.incidente_id
+                : '';
+      if (!incId || !incidenteIdRef.current || incId !== incidenteIdRef.current) return;
+      void obtenerDetalleMision(misionId, userId).then((res) => {
+        if (activo && res.exito && res.datos) {
+          setMision(res.datos);
+        }
+      });
+    };
+
     socket.on('adjunto:creado', handleAdjuntoCreado);
     socket.on('incidente:actualizado', handleIncidenteActualizado);
     socket.on('mision:actualizada', handleMisionActualizada);
+    socket.on('asistencia_social:creada', handleAsistenciaSocialEvento);
+    socket.on('asistencia_social:actualizada', handleAsistenciaSocialEvento);
     socket.on('mision:rechazada', handleMisionRechazada);
     return () => {
       activo = false;
@@ -542,6 +639,8 @@ export const MisionDetalleModal: React.FC<MisionDetalleModalProps> = ({
       socket.off('adjunto:creado', handleAdjuntoCreado);
       socket.off('incidente:actualizado', handleIncidenteActualizado);
       socket.off('mision:actualizada', handleMisionActualizada);
+      socket.off('asistencia_social:creada', handleAsistenciaSocialEvento);
+      socket.off('asistencia_social:actualizada', handleAsistenciaSocialEvento);
       socket.off('mision:rechazada', handleMisionRechazada);
     };
   }, [misionId, userId]);

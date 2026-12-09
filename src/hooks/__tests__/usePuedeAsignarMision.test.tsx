@@ -83,4 +83,26 @@ describe('usePuedeAsignarMision', () => {
     const { result } = renderHook(() => usePuedeAsignarMision(), { wrapper });
     expect(result.current).toBe(false);
   });
+
+  it('mantiene política Fail-Closed (false) si AuthContext está presente pero no autenticado, aunque exista SimulatedSessionContext admin (BUG-H33-WEB-04)', () => {
+    const mockAuth = {
+      estaAutenticado: false,
+      cargando: false,
+      tienePermiso: () => true,
+    } as unknown as Parameters<typeof AuthContext>[0]['value'];
+
+    const mockSimulated = {
+      hasPermission: () => true,
+      usuarioActivo: { esAdmin: true },
+    } as unknown as Parameters<typeof SimulatedSessionContext>[0]['value'];
+
+    const wrapper = ({ children }: { children: React.ReactNode }) => (
+      <AuthContext value={mockAuth}>
+        <SimulatedSessionContext value={mockSimulated}>{children}</SimulatedSessionContext>
+      </AuthContext>
+    );
+
+    const { result } = renderHook(() => usePuedeAsignarMision(), { wrapper });
+    expect(result.current).toBe(false);
+  });
 });
