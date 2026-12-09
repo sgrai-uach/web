@@ -115,6 +115,7 @@ export function useMapaTelemetria({
   const abortControllerRef = useRef<AbortController | null>(null);
   const activoRef = useRef<boolean>(true);
   const sinPermisoRef = useRef<boolean>(!enabled);
+  const estuvoHabilitadoRef = useRef<boolean>(enabled);
   const huboDesconexionRef = useRef<boolean>(false);
   const unidoSalaMapaRef = useRef<boolean>(false);
   /** Registra claves retiradas por telemetria:inactiva para impedir resurrección con snapshots REST obsoletos */
@@ -251,18 +252,23 @@ export function useMapaTelemetria({
     if (!enabled) {
       sinPermisoRef.current = true;
       abandonarSalaMapaSiCorresponde();
-      queueMicrotask(() => {
-        if (!activoRef.current) return;
-        setSinPermiso(true);
-        setCargandoInicial(false);
-        setEstadoConexion('sin_permiso');
-        setPosicionesPorClave({});
-        setErrorNoBloqueante(null);
-      });
+      if (estuvoHabilitadoRef.current) {
+        estuvoHabilitadoRef.current = false;
+        queueMicrotask(() => {
+          if (!activoRef.current) return;
+          setSinPermiso(true);
+          setCargandoInicial(false);
+          setEstadoConexion('sin_permiso');
+          setPosicionesPorClave({});
+          setErrorNoBloqueante(null);
+        });
+      }
       return () => {
         activoRef.current = false;
       };
     }
+
+    estuvoHabilitadoRef.current = true;
 
     sinPermisoRef.current = false;
     huboDesconexionRef.current = false;

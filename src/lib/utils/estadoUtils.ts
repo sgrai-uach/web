@@ -73,6 +73,7 @@ export const MAPA_ESTADOS_LEGIBLES: Record<string, string> = {
   MISION_COMPLETADA: 'Misión completada',
   MISION_RECHAZADA: 'Misión rechazada',
   MISION_CANCELADA: 'Misión cancelada',
+  APOYO_SOLICITADO: 'Apoyo adicional solicitado en terreno',
   DERIVACION_ASISTENCIA_SOCIAL: 'Derivación a Asistencia Social (DGRD — Ficha FIBE)',
   ASISTENCIA_SOCIAL_ASIGNADA: 'Asistente social asignado para levantamiento FIBE',
   ASISTENCIA_SOCIAL_CREADA: 'Evento de asistencia social registrado (FIBE)',
@@ -549,8 +550,67 @@ export function esReporteCierreCuadrilla(
 }
 
 /**
+ * Determina si un reporte de terreno corresponde a una solicitud real de apoyo adicional
+ * emitida por una cuadrilla operativa (HU-44 / HU-68).
+ * Excluye explícitamente informes de verificación/evaluación de patrulla (HU-38 / HU-39).
+ */
+export function esSolicitudApoyoCuadrilla(
+  reporte?: {
+    requiereApoyoAdicional?: boolean | null;
+    tipoReporte?: string | null;
+    dictamen?: string | null;
+    etiquetaReporte?: string | null;
+    horasHombre?: number | null;
+    materialesConsumidos?: unknown;
+  } | null
+): boolean {
+  if (!reporte || !reporte.requiereApoyoAdicional) return false;
+  if (esReporteVerificacionCierre(reporte)) return false;
+
+  const tipoNorm =
+    typeof reporte.tipoReporte === 'string'
+      ? reporte.tipoReporte.trim().toUpperCase()
+      : '';
+
+  if (tipoNorm === 'SOLICITUD_APOYO') return true;
+  if (tipoNorm === 'EVALUACION_PRIORIDAD' || tipoNorm === 'VERIFICACION_CIERRE') {
+    return false;
+  }
+
+  return esReporteCierreCuadrilla(reporte);
+}
+
+/**
+ * Determina si debe mostrarse el chip operativo "Requiere Cuadrilla" en la tarjeta Kanban.
+ * Una vez que la cuadrilla acepta la misión (HU-40), llega a terreno o finaliza faenas,
+ * o cuando el incidente ya no es abordable/fue resuelto, el chip operativo debe ocultarse.
+ */
+export function debeMostrarChipRequiereCuadrilla(incidente: {
+  dictamenTerreno?: string | null;
+  estado?: string | null;
+  cuadrillaAceptada?: boolean | null;
+  cuadrillaEnTerreno?: boolean | null;
+  faenasCuadrillaCompletadas?: boolean | null;
+  tieneMisionEnCurso?: boolean | null;
+}): boolean {
+  if (incidente.dictamenTerreno !== 'REQUIERE_CUADRILLA') return false;
+  if (incidente.estado === 'NO_ABORDABLE' || incidente.estado === 'RESUELTO') return false;
+
+  const cuadrillaYaAcepto = Boolean(
+    incidente.cuadrillaAceptada ||
+      incidente.cuadrillaEnTerreno ||
+      incidente.faenasCuadrillaCompletadas ||
+      (incidente.cuadrillaAceptada === undefined &&
+        incidente.estado === 'EN_ATENCION' &&
+        Boolean(incidente.tieneMisionEnCurso))
+  );
+
+  return !cuadrillaYaAcepto;
+}
+
+/**
  * Retorna peso jerárquico para ordenar cronológicamente/semánticamente reportes de terreno:
- * REPORTE_CUADRILLA (2) > VERIFICACION_CIERRE (1) > Evaluación inicial / rectificación (0).
+ * REPORTE_CUADRILLA (3) > SOLICITUD_APOYO (2) > VERIFICACION_CIERRE (1) > Evaluación inicial / rectificación (0).
  */
 export function obtenerPesoOrdenReporte(
   reporte?: {
@@ -559,9 +619,16 @@ export function obtenerPesoOrdenReporte(
     etiquetaReporte?: string | null;
     horasHombre?: number | null;
     materialesConsumidos?: unknown;
+    requiereApoyoAdicional?: boolean | null;
   } | null
 ): number {
-  if (esReporteCierreCuadrilla(reporte)) return 2;
+  if (esReporteCierreCuadrilla(reporte)) return 3;
+  if (
+    reporte?.tipoReporte?.trim().toUpperCase() === 'SOLICITUD_APOYO' ||
+    esSolicitudApoyoCuadrilla(reporte)
+  ) {
+    return 2;
+  }
   if (esReporteVerificacionCierre(reporte)) return 1;
   return 0;
 }
@@ -758,6 +825,7 @@ export function limpiarDescripcionBitacora(desc?: string | null): string {
     .replace(/\(RESUELTO\)/gi, '(Resuelto)')
     .replace(/\(NO_ABORDABLE\)/gi, '(No abordable)')
     // Dictámenes operativos y estados de terreno final
+    .replace(/\bAPOYO_SOLICITADO\b/g, 'Apoyo adicional solicitado en terreno')
     .replace(/\bNO_ABORDABLE\b/g, 'No Abordable')
     .replace(/\bREQUIERE_CUADRILLA\b/g, 'Requiere Cuadrilla')
     .replace(/\bREQUIERE_SEGUIMIENTO\b/g, 'Requiere seguimiento')

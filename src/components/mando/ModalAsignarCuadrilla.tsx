@@ -9,13 +9,24 @@ import Textarea from '@/components/ui/Textarea';
 import InlineNotice from '@/components/ui/InlineNotice';
 import { cuadrillasService } from '@/services/cuadrillasService';
 import { misionesService } from '@/services/misionesService';
+import { getRecursos } from '@/services/recursosService';
 import { getSocket } from '@/lib/socket/client';
 import { suscribirSalasSocket } from '@/lib/socket/roomManager';
 import type { IncidenteDetalle } from '@/services/incidentesService';
 import type { CuadrillaItem } from '@/types/cuadrilla';
+import type { RecursoItem } from '@/types/recurso';
 import type { PrioridadMision, DespacharCuadrillaResponse } from '@/types/misiones';
 import { formatearEstado, formatearPrioridad } from '@/lib/utils/estadoUtils';
-import { HardHat, ShieldCheck, CheckCircle2, Truck } from 'lucide-react';
+import {
+  AlertTriangle,
+  HardHat,
+  Package,
+  Plus,
+  ShieldCheck,
+  CheckCircle2,
+  Trash2,
+  Truck,
+} from 'lucide-react';
 import styles from './ModalAsignarCuadrilla.module.css';
 
 function calcularTotalIntegrantesCuadrilla(cuad: CuadrillaItem): number {
@@ -44,6 +55,14 @@ const OPCIONES_PRIORIDAD = [
   { value: 'CRITICA', label: 'Crítica - Despliegue inmediato' },
 ];
 
+interface RecursoAdicionalSeleccionado {
+  recursoId: string;
+  nombre: string;
+  cantidad: number;
+  cantidadDisponible: number;
+  esIndividual: boolean;
+}
+
 export const ModalAsignarCuadrilla: React.FC<ModalAsignarCuadrillaProps> = ({
   isOpen,
   onClose,
@@ -55,21 +74,40 @@ export const ModalAsignarCuadrilla: React.FC<ModalAsignarCuadrillaProps> = ({
   const [cargandoCuadrillas, setCargandoCuadrillas] = useState<boolean>(false);
   const [errorCargaCuadrillas, setErrorCargaCuadrillas] = useState<string | null>(null);
 
+  const [recursosInventario, setRecursosInventario] = useState<RecursoItem[]>([]);
+  const [cargandoRecursos, setCargandoRecursos] = useState<boolean>(false);
+  const [errorCargaRecursos, setErrorCargaRecursos] = useState<string | null>(null);
+  const [recursoSeleccionadoId, setRecursoSeleccionadoId] = useState<string>('');
+  const [cantidadRecursoInput, setCantidadRecursoInput] = useState<number>(1);
+  const [recursosAdicionales, setRecursosAdicionales] = useState<RecursoAdicionalSeleccionado[]>(
+    []
+  );
+
   // Campos del formulario inicializados de forma reactiva a partir del incidente
   const [cuadrillaId, setCuadrillaId] = useState<string>('');
   const [prioridad, setPrioridad] = useState<PrioridadMision>(
     (incidente?.prioridad as PrioridadMision) || 'MEDIA'
   );
   const [titulo, setTitulo] = useState<string>(
-    incidente ? `Atención táctica - ${incidente.codigo}` : ''
+    incidente
+      ? incidente.estado === 'EN_ATENCION'
+        ? `Apoyo táctico - ${incidente.codigo}`
+        : `Atención táctica - ${incidente.codigo}`
+      : ''
   );
   const [descripcion, setDescripcion] = useState<string>('');
 
   // Estados de envío y feedback
   const [enviando, setEnviando] = useState<boolean>(false);
   const [errorApi, setErrorApi] = useState<string | null>(null);
+  const submittingRef = useRef<boolean>(false);
 
-  // 1. Detección de misión de verificación previa
+  const incidenteRef = useRef<IncidenteDetalle | null>(incidente);
+  useEffect(() => {
+    incidenteRef.current = incidente;
+  }, [incidente]);
+
+  // 1. Detección de misión de verificación previa y cuadrillas activas
   const misionVerificacion = useMemo(() => {
     if (!incidente?.misiones) return null;
     return (
@@ -84,65 +122,91 @@ export const ModalAsignarCuadrilla: React.FC<ModalAsignarCuadrillaProps> = ({
 
   const patrullaAsignada = misionVerificacion?.patrulla;
 
-  // Cargar cuadrillas disponibles y reiniciar campos únicamente al abrir o cambiar de incidente.id
-  const incidenteRef = useRef(incidente);
-
-  useEffect(() => {
-    incidenteRef.current = incidente;
+  const misionesCuadrillaActivas = useMemo(() => {
+    if (!incidente?.misiones) return [];
+    return incidente.misiones.filter(
+      (m) =>
+        (m.tipoMision === 'ATENCION_CUADRILLA' || Boolean(m.cuadrilla)) &&
+        ['PLANIFICADA', 'DESPACHADA', 'EN_CURSO'].includes(m.estado)
+    );
   }, [incidente]);
 
+  const cuadrillaSeleccionada = useMemo(
+    () => cuadrillasDisponibles.find((c) => c.id === cuadrillaId) || null,
+    [cuadrillasDisponibles, cuadrillaId]
+  );
+
+  // Cargar cuadrillas disponibles y reiniciar campos únicamente al abrir o cambiar el ID del incidente
   const incidenteIdActual = incidente?.id ?? null;
 
   useEffect(() => {
-    if (!isOpen || !incidenteIdActual) return;
-
     const incActual = incidenteRef.current;
-    if (!incActual) return;
+    if (!isOpen || !incActual || !incidenteIdActual) return;
 
-    let cancelado = false;
+    let isMounted = true;
 
-    // Diferir el reinicio de campos y la consulta mediante queueMicrotask evita
-    // renders síncronos en cascada dentro del efecto y, al prescindir de refs
-    // de bloqueo por ID, garantiza que el segundo montaje de React StrictMode
-    // ejecute normalmente la carga de cuadrillas disponibles.
-    queueMicrotask(() => {
-      if (cancelado) return;
+    Promise.resolve()
+      .then(() => {
+        if (!isMounted) return;
+        setPrioridad((incActual.prioridad as PrioridadMision) || 'MEDIA');
+        setTitulo(
+          incActual.estado === 'EN_ATENCION'
+            ? `Apoyo táctico - ${incActual.codigo}`
+            : `Atención táctica - ${incActual.codigo}`
+        );
+        setDescripcion('');
+        setCuadrillaId('');
+        setRecursosAdicionales([]);
+        setRecursoSeleccionadoId('');
+        setCantidadRecursoInput(1);
+        setErrorApi(null);
+        setErrorCargaCuadrillas(null);
+        setErrorCargaRecursos(null);
+        setCargandoCuadrillas(true);
+        setCargandoRecursos(true);
 
-      setPrioridad((incActual.prioridad as PrioridadMision) || 'MEDIA');
-      setTitulo(`Atención táctica - ${incActual.codigo}`);
-      setDescripcion('');
-      setCuadrillaId('');
-      setErrorApi(null);
-      setErrorCargaCuadrillas(null);
-      setCuadrillasDisponibles([]);
-      setCargandoCuadrillas(true);
+        const cargaCuadrillas = cuadrillasService
+          .obtenerCuadrillas({ pagina: 1, limite: 100, estado: 'DISPONIBLE' })
+          .then((res) => {
+            if (!isMounted || !res) return;
+            setCuadrillasDisponibles(res.cuadrillas || []);
+            setCargandoCuadrillas(false);
+          })
+          .catch(() => {
+            if (!isMounted) return;
+            setErrorCargaCuadrillas('No se pudo cargar la dotación de cuadrillas disponibles.');
+            setCargandoCuadrillas(false);
+          });
 
-      cuadrillasService
-        .obtenerCuadrillas({
-          pagina: 1,
-          limite: 100,
-          estado: 'DISPONIBLE',
-        })
-        .then((res) => {
-          if (cancelado) return;
-          setCuadrillasDisponibles(res.cuadrillas || []);
-          setCargandoCuadrillas(false);
-        })
-        .catch(() => {
-          if (cancelado) return;
-          setErrorCargaCuadrillas('No se pudo cargar la dotación de cuadrillas disponibles.');
-          setCargandoCuadrillas(false);
-        });
-    });
+        const cargaRecursos = getRecursos({ pagina: 1, limite: 100 }, userId)
+          .then((res) => {
+            if (!isMounted) return;
+            setRecursosInventario(Array.isArray(res?.data) ? res.data : []);
+            setCargandoRecursos(false);
+          })
+          .catch(() => {
+            if (!isMounted) return;
+            setRecursosInventario([]);
+            setErrorCargaRecursos('No se pudo cargar el inventario de recursos disponibles.');
+            setCargandoRecursos(false);
+          });
+
+        return Promise.all([cargaCuadrillas, cargaRecursos]);
+      })
+      .catch(() => {
+        if (!isMounted) return;
+        setCargandoCuadrillas(false);
+        setCargandoRecursos(false);
+      });
 
     return () => {
-      cancelado = true;
+      isMounted = false;
     };
-  }, [isOpen, incidenteIdActual]);
+  }, [isOpen, incidenteIdActual, userId]);
 
   // Refrescar lista de cuadrillas disponibles en vivo cuando alguna pasa a DISPONIBLE (H68)
   useEffect(() => {
-    if (!isOpen || !incidente) return;
+    if (!isOpen || !incidenteIdActual) return;
     let isMounted = true;
 
     try {
@@ -193,19 +257,136 @@ export const ModalAsignarCuadrilla: React.FC<ModalAsignarCuadrillaProps> = ({
         isMounted = false;
       };
     }
-  }, [isOpen, incidente]);
+  }, [isOpen, incidenteIdActual]);
+
+  const recursosElegibles = useMemo(() => {
+    const yaSeleccionadosIds = new Set(recursosAdicionales.map((r) => r.recursoId));
+    const recursosEnCuadrilla = new Set(
+      (cuadrillaSeleccionada?.recursos || []).map((cr) => cr.recursoId)
+    );
+    return recursosInventario.filter(
+      (rec) =>
+        rec.cantidadDisponible > 0 &&
+        rec.estado !== 'EN_MANTENCION' &&
+        rec.estado !== 'NO_DISPONIBLE' &&
+        !yaSeleccionadosIds.has(rec.id) &&
+        !(rec.esIndividual && recursosEnCuadrilla.has(rec.id))
+    );
+  }, [recursosInventario, recursosAdicionales, cuadrillaSeleccionada]);
+
+  // Al cambiar de cuadrilla (o actualizarse su dotación en vivo), retirar de recursosAdicionales
+  // los recursos individuales que la cuadrilla seleccionada ya posee en su dotación activa.
+  useEffect(() => {
+    if (!cuadrillaSeleccionada) return;
+    const recursosEnCuadrilla = new Set(
+      (cuadrillaSeleccionada.recursos || []).map((cr) => cr.recursoId)
+    );
+    if (recursosEnCuadrilla.size === 0) return;
+
+    let activo = true;
+    Promise.resolve().then(() => {
+      if (!activo) return;
+      setRecursosAdicionales((prev) => {
+        const filtrados = prev.filter(
+          (item) => !(item.esIndividual && recursosEnCuadrilla.has(item.recursoId))
+        );
+        return filtrados.length === prev.length ? prev : filtrados;
+      });
+      setRecursoSeleccionadoId((prevId) => {
+        if (!prevId) return prevId;
+        const candidato = recursosInventario.find((r) => r.id === prevId);
+        return candidato?.esIndividual && recursosEnCuadrilla.has(prevId) ? '' : prevId;
+      });
+    });
+    return () => {
+      activo = false;
+    };
+  }, [cuadrillaSeleccionada, recursosInventario]);
+
+  const recursoCandidatoActual = useMemo(
+    () => recursosElegibles.find((r) => r.id === recursoSeleccionadoId) || null,
+    [recursosElegibles, recursoSeleccionadoId]
+  );
 
   if (!isOpen || !incidente) return null;
 
+  const handleReintentarCargaRecursos = () => {
+    setErrorCargaRecursos(null);
+    setCargandoRecursos(true);
+    void getRecursos({ pagina: 1, limite: 100 }, userId)
+      .then((res) => {
+        setRecursosInventario(Array.isArray(res?.data) ? res.data : []);
+        setCargandoRecursos(false);
+      })
+      .catch(() => {
+        setRecursosInventario([]);
+        setErrorCargaRecursos('No se pudo cargar el inventario de recursos disponibles.');
+        setCargandoRecursos(false);
+      });
+  };
+
+  const handleAgregarRecurso = () => {
+    if (!recursoCandidatoActual || recursosAdicionales.length >= 50) return;
+    const cantidadEntera = Math.trunc(Number.isFinite(cantidadRecursoInput) ? cantidadRecursoInput : 1);
+    const cantidadFinal = recursoCandidatoActual.esIndividual
+      ? 1
+      : Math.max(1, Math.min(recursoCandidatoActual.cantidadDisponible, cantidadEntera || 1));
+    setRecursosAdicionales((prev) => {
+      if (prev.length >= 50) return prev;
+      return [
+        ...prev,
+        {
+          recursoId: recursoCandidatoActual.id,
+          nombre: recursoCandidatoActual.nombre,
+          cantidad: cantidadFinal,
+          cantidadDisponible: recursoCandidatoActual.cantidadDisponible,
+          esIndividual: recursoCandidatoActual.esIndividual,
+        },
+      ];
+    });
+    setRecursoSeleccionadoId('');
+    setCantidadRecursoInput(1);
+  };
+
+  const handleActualizarCantidadRecurso = (recursoIdTarget: string, nuevaCantidad: number) => {
+    const cantidadEntera = Math.trunc(Number.isFinite(nuevaCantidad) ? nuevaCantidad : 1);
+    setRecursosAdicionales((prev) =>
+      prev.map((item) => {
+        if (item.recursoId !== recursoIdTarget) return item;
+        if (item.esIndividual) return { ...item, cantidad: 1 };
+        const clamped = Math.max(1, Math.min(item.cantidadDisponible, cantidadEntera || 1));
+        return { ...item, cantidad: clamped };
+      })
+    );
+  };
+
+  const handleQuitarRecurso = (recursoIdTarget: string) => {
+    setRecursosAdicionales((prev) => prev.filter((item) => item.recursoId !== recursoIdTarget));
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submittingRef.current) return;
 
     if (!cuadrillaId) {
       setErrorApi('Debe seleccionar una cuadrilla operativa para realizar el despacho.');
       return;
     }
 
+    const tituloLimpio = titulo.trim();
+    if (tituloLimpio && (tituloLimpio.length < 3 || tituloLimpio.length > 150)) {
+      setErrorApi('El título de la misión debe tener entre 3 y 150 caracteres.');
+      return;
+    }
+
+    const descripcionLimpia = descripcion.trim();
+    if (descripcionLimpia.length > 1000) {
+      setErrorApi('Las instrucciones operativas no pueden superar los 1000 caracteres.');
+      return;
+    }
+
     try {
+      submittingRef.current = true;
       setEnviando(true);
       setErrorApi(null);
 
@@ -214,9 +395,17 @@ export const ModalAsignarCuadrilla: React.FC<ModalAsignarCuadrillaProps> = ({
           tipoMision: 'ATENCION_CUADRILLA',
           incidenteId: incidente.id,
           cuadrillaId,
-          titulo: titulo.trim() || undefined,
-          descripcion: descripcion.trim() || undefined,
+          titulo: tituloLimpio || undefined,
+          descripcion: descripcionLimpia || undefined,
           prioridad,
+          ...(recursosAdicionales.length > 0
+            ? {
+                recursosAdicionales: recursosAdicionales.map(({ recursoId, cantidad }) => ({
+                  recursoId,
+                  cantidad: Math.trunc(cantidad),
+                })),
+              }
+            : {}),
         },
         userId
       );
@@ -233,6 +422,7 @@ export const ModalAsignarCuadrilla: React.FC<ModalAsignarCuadrillaProps> = ({
     } catch {
       setErrorApi('Ocurrió un error inesperado al comunicarse con el servidor.');
     } finally {
+      submittingRef.current = false;
       setEnviando(false);
     }
   };
@@ -260,7 +450,53 @@ export const ModalAsignarCuadrilla: React.FC<ModalAsignarCuadrillaProps> = ({
           </div>
         </div>
 
-        {/* Tarjeta informativa de relevo táctico cuando la patrulla continúa activa */}
+        {/* Contexto de apoyo en terreno y cuadrillas activas en EN_ATENCION (HU-44) */}
+        {incidente.estado === 'EN_ATENCION' && misionesCuadrillaActivas.length > 0 && (
+          <div className={styles.cuadrillasActivasCard} data-testid="modal-cuadrillas-activas">
+            <strong>Cuadrillas actualmente desplegadas en este incidente:</strong>
+            {misionesCuadrillaActivas.map((m) => (
+              <span key={m.id}>
+                • {m.cuadrilla?.nombre || 'Cuadrilla asignada'} ({m.codigo} · {formatearEstado(m.estado)})
+              </span>
+            ))}
+          </div>
+        )}
+
+        {incidente.apoyoSolicitado && (
+          <div
+            className={
+              incidente.requiereCuadrillaAdicional
+                ? styles.contextoApoyoRojoCard
+                : styles.contextoApoyoAmbarCard
+            }
+            data-testid="modal-contexto-apoyo"
+            role="status"
+          >
+            <AlertTriangle
+              size={18}
+              aria-hidden="true"
+              color={
+                incidente.requiereCuadrillaAdicional
+                  ? 'var(--color-danger, #D32F2F)'
+                  : 'var(--color-warning, #E65100)'
+              }
+              style={{ flexShrink: 0 }}
+            />
+            <div>
+              <strong>
+                {incidente.requiereCuadrillaAdicional
+                  ? 'Cuadrilla adicional solicitada desde terreno'
+                  : 'Apoyo adicional solicitado desde terreno'}
+              </strong>
+              <div>
+                {incidente.detalleApoyoRequerido?.trim() ||
+                  'Se solicitaron refuerzos para continuar la atención en terreno.'}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Tarjeta Regla de Negocio ICS §3.2: Relevo táctico cuando la patrulla continúa activa */}
         {patrullaAsignada && misionVerificacion?.estado !== 'COMPLETADA' && (
           <div className={styles.patrullaRelevoCard} role="status">
             <ShieldCheck size={18} aria-hidden="true" style={{ flexShrink: 0 }} />
@@ -342,17 +578,177 @@ export const ModalAsignarCuadrilla: React.FC<ModalAsignarCuadrillaProps> = ({
                 })}
               </Select>
             )}
-            {cuadrillaId && (() => {
-              const seleccionada = cuadrillasDisponibles.find((c) => c.id === cuadrillaId);
-              if (!seleccionada) return null;
-              const totalIntegrantes = calcularTotalIntegrantesCuadrilla(seleccionada);
+            {cuadrillaSeleccionada && (() => {
+              const totalIntegrantes = calcularTotalIntegrantesCuadrilla(cuadrillaSeleccionada);
+              const recursosCuadrilla = Array.isArray(cuadrillaSeleccionada.recursos)
+                ? cuadrillaSeleccionada.recursos
+                : [];
               return (
-                <span className={styles.helperText}>
-                  Dotación: {totalIntegrantes} {totalIntegrantes === 1 ? 'integrante' : 'integrantes'}
-                  {seleccionada.delegado?.nombre ? ` • Delegado: ${seleccionada.delegado.nombre}` : ''}
-                </span>
+                <>
+                  <span className={styles.helperText}>
+                    Dotación: {totalIntegrantes} {totalIntegrantes === 1 ? 'integrante' : 'integrantes'}
+                    {cuadrillaSeleccionada.delegado?.nombre
+                      ? ` • Delegado: ${cuadrillaSeleccionada.delegado.nombre}`
+                      : ''}
+                  </span>
+                  <div
+                    className={styles.dotacionActualBox}
+                    data-testid="dotacion-actual-cuadrilla"
+                  >
+                    <strong>Dotación de recursos actual de la cuadrilla:</strong>{' '}
+                    {recursosCuadrilla.length === 0 ? (
+                      <span style={{ color: 'var(--color-text-muted, #5F676E)' }}>
+                        Sin recursos asignados previamente.
+                      </span>
+                    ) : (
+                      <span>
+                        {recursosCuadrilla
+                          .map((r) => `${r.nombre} (×${r.cantidadAsignada})`)
+                          .join(', ')}
+                      </span>
+                    )}
+                  </div>
+                </>
               );
             })()}
+          </div>
+
+          {/* Selector opcional de recursos adicionales para incorporar permanentemente a la cuadrilla (HU-44) */}
+          <div className={styles.formGroup}>
+            <label htmlFor="selector-recurso-adicional" className={styles.formLabel}>
+              <Package size={14} aria-hidden="true" />
+              <span>Agregar Recurso Adicional a la Cuadrilla (Opcional)</span>
+            </label>
+            <div className={styles.recursosAdicionalesBox}>
+              {errorCargaRecursos && (
+                <InlineNotice variant="warning">
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: '8px',
+                      flexWrap: 'wrap',
+                    }}
+                  >
+                    <span>{errorCargaRecursos}</span>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      onClick={handleReintentarCargaRecursos}
+                    >
+                      Reintentar
+                    </Button>
+                  </div>
+                </InlineNotice>
+              )}
+
+              {cargandoRecursos ? (
+                <span className={styles.helperText}>Consultando inventario de recursos...</span>
+              ) : (
+                <div className={styles.recursosSelectorRow}>
+                  <div style={{ flex: '1 1 220px' }}>
+                    <Select
+                      id="selector-recurso-adicional"
+                      aria-label="Recurso adicional para la cuadrilla"
+                      value={recursoSeleccionadoId}
+                      onChange={(e) => {
+                        setRecursoSeleccionadoId(e.target.value);
+                        setCantidadRecursoInput(1);
+                      }}
+                      disabled={enviando || recursosElegibles.length === 0}
+                    >
+                      <option value="">
+                        {recursosElegibles.length === 0
+                          ? '-- Sin recursos elegibles disponibles en inventario --'
+                          : '-- Seleccionar recurso adicional del inventario --'}
+                      </option>
+                      {recursosElegibles.map((rec) => (
+                        <option key={rec.id} value={rec.id}>
+                          {rec.nombre} (Disp: {rec.cantidadDisponible}
+                          {rec.esIndividual ? ' · Individual' : ''}
+                          {rec.estado === 'BAJO_STOCK' ? ' · Bajo stock' : ''})
+                        </option>
+                      ))}
+                    </Select>
+                  </div>
+                  <div style={{ width: '90px' }}>
+                    <Input
+                      id="input-cantidad-recurso-adicional"
+                      type="number"
+                      aria-label="Cantidad de recurso adicional"
+                      min={1}
+                      step={1}
+                      max={recursoCandidatoActual?.esIndividual ? 1 : recursoCandidatoActual?.cantidadDisponible || 999}
+                      value={recursoCandidatoActual?.esIndividual ? 1 : cantidadRecursoInput}
+                      onChange={(e) => setCantidadRecursoInput(Math.trunc(Number(e.target.value)))}
+                      disabled={enviando || !recursoCandidatoActual || recursoCandidatoActual.esIndividual}
+                    />
+                  </div>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    icon={<Plus size={14} />}
+                    onClick={handleAgregarRecurso}
+                    disabled={enviando || !recursoCandidatoActual || recursosAdicionales.length >= 50}
+                    data-testid="btn-agregar-recurso-adicional"
+                  >
+                    Agregar
+                  </Button>
+                </div>
+              )}
+
+              {recursosAdicionales.length > 0 && (
+                <div
+                  style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}
+                  data-testid="lista-recursos-adicionales-seleccionados"
+                >
+                  {recursosAdicionales.map((item) => (
+                    <div key={item.recursoId} className={styles.recursoItemRow}>
+                      <span>
+                        <strong>{item.nombre}</strong>
+                        {item.esIndividual ? ' (Individual)' : ` (Disp: ${item.cantidadDisponible})`}
+                      </span>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                        <Input
+                          type="number"
+                          aria-label={`Cantidad para ${item.nombre}`}
+                          min={1}
+                          step={1}
+                          max={item.esIndividual ? 1 : item.cantidadDisponible}
+                          value={item.cantidad}
+                          onChange={(e) =>
+                            handleActualizarCantidadRecurso(
+                              item.recursoId,
+                              Math.trunc(Number(e.target.value))
+                            )
+                          }
+                          disabled={enviando || item.esIndividual}
+                          style={{ width: '70px' }}
+                        />
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          icon={<Trash2 size={14} />}
+                          aria-label={`Quitar ${item.nombre}`}
+                          onClick={() => handleQuitarRecurso(item.recursoId)}
+                          disabled={enviando}
+                        >
+                          Quitar
+                        </Button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              <span className={styles.helperText}>
+                Los recursos adicionales quedarán vinculados de forma permanente a la dotación activa de la cuadrilla hasta su edición posterior.
+              </span>
+            </div>
           </div>
 
           {/* Selector de Prioridad */}

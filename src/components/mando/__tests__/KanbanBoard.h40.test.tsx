@@ -19,6 +19,10 @@ vi.mock('@/hooks/usePermisosMando', () => ({
   usePuedeLeerTelemetria: () => true,
 }));
 
+vi.mock('@/hooks/usePuedeAsignarMision', () => ({
+  usePuedeAsignarMision: () => true,
+}));
+
 vi.mock('@/lib/socket/client', () => {
   const listeners: Record<string, ((...args: unknown[]) => void)[]> = {};
 

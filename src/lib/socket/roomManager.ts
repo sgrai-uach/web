@@ -7,6 +7,7 @@ export interface SalaSuscripcionConfig {
   sala: string;
   eventosJoin?: RoomJoinEvent[];
   eventosLeave?: RoomLeaveEvent[];
+  onJoinAck?: (ack?: { ok?: boolean; error?: string }) => void;
 }
 
 export type SocketRoomCapable = Pick<Socket, 'connected' | 'emit' | 'on' | 'off'>;
@@ -43,12 +44,17 @@ export function suscribirSalasSocket(
       item.eventosLeave && item.eventosLeave.length > 0
         ? item.eventosLeave
         : (['leave', 'salir'] as RoomLeaveEvent[]),
+    onJoinAck: item.onJoinAck,
   }));
 
   const emitirJoin = () => {
-    for (const { sala, eventosJoin } of normalizadas) {
+    for (const { sala, eventosJoin, onJoinAck } of normalizadas) {
       for (const ev of eventosJoin) {
-        socket.emit(ev, sala);
+        if (onJoinAck) {
+          socket.emit(ev, sala, onJoinAck);
+        } else {
+          socket.emit(ev, sala);
+        }
       }
     }
   };

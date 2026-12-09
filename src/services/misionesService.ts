@@ -281,72 +281,80 @@ export const misionesService = {
           ? localStorage.getItem('sgrai_auth_token') || localStorage.getItem('token')
           : null);
 
-      const headers: Record<string, string> = {
-        'Content-Type': 'application/json',
-        'X-User-Id': userId,
-      };
-
-      if (token) {
-        headers['Authorization'] = `Bearer ${token}`;
-      }
-
-      const baseUrl =
-        typeof window !== 'undefined' && process.env.NODE_ENV !== 'test'
-          ? ''
-          : process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4001';
-
-      const response = await fetch(`${baseUrl}/api/misiones`, {
-        method: 'POST',
-        headers,
-        body: JSON.stringify(dto),
+      const { data, error, response } = await apiClient.POST('/api/misiones', {
+        params: {
+          header: {
+            'x-user-id': userId,
+            ...(token ? { authorization: `Bearer ${token}` } : {}),
+          },
+        },
+        body: dto as paths['/api/misiones']['post']['requestBody']['content']['application/json'],
       });
 
-      const data = (await response.json().catch(() => null)) as {
+      const errPayload = error as unknown as {
         message?: string;
-        data?: DespacharCuadrillaResponse['data'];
+        error?: string;
         codigo?: string;
         detalles?: Record<string, unknown>;
-        error?: string;
+        errors?: Array<{ path?: string; campo?: string; message?: string; mensaje?: string }>;
       } | null;
 
-      if (!response.ok) {
-        let mensaje = data?.message || data?.error || 'Error al despachar la cuadrilla operativa.';
+      if (!response.ok || error) {
+        const erroresZod = Array.isArray(errPayload?.errors)
+          ? errPayload.errors
+              .map((e) => e.message || e.mensaje)
+              .filter((m): m is string => Boolean(m && m.trim()))
+          : [];
+        let mensaje =
+          (erroresZod.length > 0 ? erroresZod.join('. ') : null) ||
+          errPayload?.message ||
+          errPayload?.error ||
+          'Error al despachar la cuadrilla operativa.';
+
         if (response.status === 409) {
-          if (data?.codigo === 'VERIFICACION_EN_CURSO') {
-            const patrullaNombre = (data?.detalles as Record<string, unknown> | undefined)?.patrullaNombre;
-            if (data?.message) {
-              mensaje = data.message;
+          if (errPayload?.codigo === 'VERIFICACION_EN_CURSO') {
+            const patrullaNombre = (errPayload?.detalles as Record<string, unknown> | undefined)
+              ?.patrullaNombre;
+            if (errPayload?.message) {
+              mensaje = errPayload.message;
             } else if (patrullaNombre) {
               mensaje = `No es posible despachar una cuadrilla operativa: la patrulla verificadora asignada ('${String(patrullaNombre)}') aún no ha finalizado la evaluación técnica en terreno.`;
             } else {
-              mensaje = 'No es posible despachar una cuadrilla operativa: la patrulla verificadora aún no ha finalizado la evaluación técnica en terreno.';
+              mensaje =
+                'No es posible despachar una cuadrilla operativa: la patrulla verificadora aún no ha finalizado la evaluación técnica en terreno.';
             }
           } else {
             mensaje =
-              data?.message ||
+              errPayload?.message ||
               'Conflicto al asignar cuadrilla: el recurso o el incidente ya han sido modificados.';
           }
         } else if (response.status === 403) {
           mensaje =
-            data?.message ||
+            errPayload?.message ||
             'Acceso denegado. Se requiere el permiso "misiones:asignar" para despachar cuadrillas.';
         } else if (response.status === 404) {
-          mensaje = data?.message || 'El incidente o la cuadrilla seleccionada no fueron encontrados.';
+          mensaje =
+            errPayload?.message || 'El incidente o la cuadrilla seleccionada no fueron encontrados.';
         }
 
         return {
           exito: false,
           codigoError: response.status,
-          codigo: data?.codigo,
-          detalles: data?.detalles,
+          codigo: errPayload?.codigo,
+          detalles: errPayload?.detalles,
           mensaje,
         };
       }
 
+      const payloadExito = data as unknown as {
+        message?: string;
+        data?: DespacharCuadrillaResponse['data'];
+      } | null;
+
       return {
         exito: true,
-        datos: data?.data,
-        mensaje: data?.message || 'Cuadrilla despachada exitosamente.',
+        datos: payloadExito?.data,
+        mensaje: payloadExito?.message || 'Cuadrilla despachada exitosamente.',
       };
     } catch {
       return {
