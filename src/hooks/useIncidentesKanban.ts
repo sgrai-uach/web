@@ -658,6 +658,9 @@ export function useIncidentesKanban(options?: UseIncidentesKanbanOptions | strin
               est !== 'REPORTADO' && datos.nuevoEstado === 'REPORTADO';
             const esTransicionAVerificando =
               datos.nuevoEstado === 'VERIFICANDO' && est === 'REPORTADO';
+            const yaContabaMision = Boolean(
+              incActual.tieneMisionDespachada || (incActual.totalMisiones || 0) > 0
+            );
 
             const totalReportesPrevios = Number(incActual.totalReportesTerreno ?? 0);
             const nuevoTotalReportes = datos.reporteTerreno
@@ -828,11 +831,17 @@ export function useIncidentesKanban(options?: UseIncidentesKanbanOptions | strin
               reclasificadoEnTerreno: reclasificado,
               justificacionReclasificacion: nuevaJustificacionReclasificacion,
               totalMisiones:
-                estadoDestinoResuelto === 'VERIFICANDO' && est === 'REPORTADO'
-                  ? Math.max(1, (incActual.totalMisiones || 0) + 1)
+                esTransicionAVerificando && !yaContabaMision
+                  ? 1
                   : esInicioNuevaMision && estadoDestinoResuelto === 'EN_ATENCION'
                     ? Math.max(1, incActual.totalMisiones || 0)
                     : incActual.totalMisiones,
+              ...(datos.eventoAsistenciaSocial !== undefined
+                ? {
+                    eventoAsistenciaSocial: datos.eventoAsistenciaSocial,
+                    asistenciaSocial: datos.eventoAsistenciaSocial,
+                  }
+                : {}),
               actualizadoEn: datos.actualizadoEn || new Date().toISOString(),
             };
             break;

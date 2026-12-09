@@ -722,7 +722,22 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
         });
       }
 
-      cargarDetalle(true);
+      if (estadoMisionEv === 'EN_CURSO' || estadoMisionEv === 'EN_PROCESO') {
+        if (refrescoTimer) {
+          clearTimeout(refrescoTimer);
+          refrescoTimer = null;
+        }
+        void cargarDetalle(true);
+        return;
+      }
+
+      if (refrescoTimer) {
+        clearTimeout(refrescoTimer);
+      }
+      refrescoTimer = setTimeout(() => {
+        refrescoTimer = null;
+        cargarDetalle(true);
+      }, 80);
     };
 
     const handleAdjuntoCreado = (rawPayload: unknown) => {

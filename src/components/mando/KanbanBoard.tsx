@@ -76,6 +76,7 @@ import { usePuedeAsignarMision } from '@/hooks/usePuedeAsignarMision';
 import { usePuedeDerivarAsistenciaSocial } from '@/hooks/usePuedeDerivarAsistenciaSocial';
 import ModalDerivarAsistenciaSocial from './ModalDerivarAsistenciaSocial';
 import { usePuedeCrearEventoAtp } from '@/hooks/usePuedeCrearEventoAtp';
+import { usePuedeLeerEventoAtp } from '@/hooks/usePuedeLeerEventoAtp';
 import {
   usePuedeVerKanban,
   usePuedeLeerRecuperacion,
@@ -176,6 +177,7 @@ export const KanbanBoard: React.FC = () => {
   const puedeAsignar = usePuedeAsignarMision();
   const puedeDerivarSocial = usePuedeDerivarAsistenciaSocial();
   const puedeCrearEventoAtp = usePuedeCrearEventoAtp();
+  const puedeLeerEventoAtp = usePuedeLeerEventoAtp();
   const puedeVerKanban = usePuedeVerKanban();
   const puedeLeerRecuperacion = usePuedeLeerRecuperacion();
   const puedeLeerPrevencion = usePuedeLeerPrevencion();
@@ -806,7 +808,9 @@ export const KanbanBoard: React.FC = () => {
 
   const handleCuadrillaActualizadaSocket = React.useCallback(
     (payload: CuadrillaActualizadaPayload) => {
-      const esDisponible = payload.estado.toUpperCase() === 'DISPONIBLE';
+      const estadoNorm = payload.estado.toUpperCase();
+      const esDisponible = estadoNorm === 'DISPONIBLE';
+      const esEnMision = estadoNorm === 'EN_MISION';
       setCuadrillasOperativas((prev) => {
         const existe = prev.some((c) => c.id === payload.id);
         if (!existe) return prev;
@@ -816,7 +820,11 @@ export const KanbanBoard: React.FC = () => {
                 ...c,
                 estado: payload.estado as CuadrillaItem['estado'],
                 nombre: payload.nombre || c.nombre,
-                misionActiva: esDisponible ? undefined : c.misionActiva,
+                misionActiva: esDisponible
+                  ? undefined
+                  : esEnMision && c.misionActiva
+                    ? { ...c.misionActiva, estado: 'EN_CURSO' }
+                    : c.misionActiva,
               }
             : c
         );
@@ -883,7 +891,7 @@ export const KanbanBoard: React.FC = () => {
             : undefined,
         });
 
-        refrescarKpisRef.current?.();
+        refrescarKpisRef.current?.(false);
         cargarCuadrillas();
         return;
       }
@@ -1443,6 +1451,7 @@ export const KanbanBoard: React.FC = () => {
         onAbrirPatrullas={() => setPatrullasModalAbierto(true)}
         onOpenCrearPrevencion={() => setModalPrevencionAbierto(true)}
         onOpenCrearRecuperacion={() => setModalRecuperacionAbierto(true)}
+        puedeVerEventosAtp={puedeLeerEventoAtp}
         puedeCrearEventoAtp={puedeCrearEventoAtp}
       />
 
