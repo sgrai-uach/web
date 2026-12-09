@@ -763,3 +763,175 @@ describe('prevencionService - obtenerEventoPrevencion y asignarRecursosPrevencio
     });
   });
 });
+
+describe('prevencionService - Cierre de Evento de Prevención (H78)', () => {
+  const eventoId = '80000000-0000-4000-8000-000000000001';
+  const recursoId = '00000000-0000-4000-8000-000000000001';
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  const respuestaCierre = {
+    message: 'Evento de prevención finalizado exitosamente.',
+    data: {
+      evento: {
+        id: eventoId,
+        codigo: 'PREV-2026-0001',
+        nombre: 'Limpieza de sumideros',
+        descripcion: 'Despeje preventivo',
+        sector: 'Angachilla',
+        direccionTexto: null,
+        prioridad: 'ALTA' as const,
+        estado: 'COMPLETADA' as const,
+        latitud: -39.8456,
+        longitud: -73.2389,
+        puntoCritico: null,
+        delegacion: null,
+        mision: null,
+        patrulla: null,
+        recursos: [],
+        fechaEstimadaFin: null,
+        fechaCierre: '2026-12-09T15:00:00.000Z',
+        observacionesCierre: 'Se completó la limpieza de sumideros.',
+        cerradoPorId: '00000000-0000-4000-8000-000000000003',
+        eventoAtpId: null,
+        creadoPorId: '00000000-0000-4000-8000-000000000003',
+        actualizadoPorId: '00000000-0000-4000-8000-000000000003',
+        creadoEn: '2026-12-01T10:00:00.000Z',
+        actualizadoEn: '2026-12-09T15:00:00.000Z',
+      },
+      recursosRestituidos: [
+        {
+          recursoId,
+          nombre: 'Sacos de Arena',
+          esIndividual: false,
+          cantidadAsignada: 10,
+          cantidadConsumida: 7,
+          cantidadDevuelta: 3,
+          cantidadInventario: 43,
+          cantidadEnUso: 0,
+          estadoRecurso: 'DISPONIBLE',
+        },
+      ],
+      misionesCerradas: [],
+      patrullaLiberada: null,
+      cuadrillasLiberadas: [],
+    },
+  };
+
+  it('debe consumir POST /api/eventos-atp/prevencion/{id}/cerrar con resumen y consumos', async () => {
+    vi.mocked(apiClient.POST).mockResolvedValueOnce({
+      data: respuestaCierre as unknown as never,
+      error: undefined,
+      response: { ok: true, status: 200 } as Response,
+    });
+
+    const { cerrarEventoPrevencion } = await import('../prevencionService');
+    const payload = {
+      resumenCierre: 'Se completó la limpieza de sumideros y el dragado del canal.',
+      consumos: [{ recursoId, cantidadConsumida: 7 }],
+    };
+
+    const res = await cerrarEventoPrevencion(eventoId, payload);
+
+    expect(apiClient.POST).toHaveBeenCalledWith(
+      '/api/eventos-atp/prevencion/{id}/cerrar',
+      {
+        params: { path: { id: eventoId } },
+        body: payload,
+        headers: {
+          'x-user-id': DEFAULT_ENCARGADO_ID,
+          Authorization: 'Bearer mock-jwt-token',
+        },
+      }
+    );
+    expect(res.data.evento.estado).toBe('COMPLETADA');
+    expect(res.data.recursosRestituidos[0].cantidadDevuelta).toBe(3);
+  });
+
+  it('debe lanzar error 400 con fieldErrors del backend', async () => {
+    vi.mocked(apiClient.POST).mockResolvedValueOnce({
+      data: undefined,
+      error: {
+        message: 'Datos de entrada inválidos para finalizar el evento de prevención.',
+        errors: [{ campo: 'resumenCierre', mensaje: 'El resumen debe tener al menos 10 caracteres' }],
+      } as unknown as never,
+      response: { ok: false, status: 400 } as Response,
+    });
+
+    const { cerrarEventoPrevencion } = await import('../prevencionService');
+
+    try {
+      await cerrarEventoPrevencion(eventoId, {
+        resumenCierre: 'Corto',
+        consumos: [],
+      });
+      expect.fail('Debió lanzar 400');
+    } catch (err) {
+      expect(err).toBeInstanceOf(PrevencionServiceError);
+      if (err instanceof PrevencionServiceError) {
+        expect(err.statusCode).toBe(400);
+        expect(err.fieldErrors?.resumenCierre).toContain('al menos 10 caracteres');
+      }
+    }
+  });
+
+  it('debe clasificar 409 como ESTADO_BLOQUEADO y 404 como evento no encontrado', async () => {
+    const { cerrarEventoPrevencion } = await import('../prevencionService');
+
+    vi.mocked(apiClient.POST).mockResolvedValueOnce({
+      data: undefined,
+      error: {
+        message: 'Solo es posible finalizar un evento de prevención en estado EN_EJECUCION.',
+      } as unknown as never,
+      response: { ok: false, status: 409 } as Response,
+    });
+
+    await expect(
+      cerrarEventoPrevencion(eventoId, {
+        resumenCierre: 'Se completó la limpieza de sumideros.',
+        consumos: [],
+      })
+    ).rejects.toMatchObject({
+      statusCode: 409,
+      tipoConflicto: 'ESTADO_BLOQUEADO',
+    });
+
+    vi.mocked(apiClient.POST).mockResolvedValueOnce({
+      data: undefined,
+      error: { message: 'Evento no encontrado.' } as unknown as never,
+      response: { ok: false, status: 404 } as Response,
+    });
+
+    await expect(
+      cerrarEventoPrevencion(eventoId, {
+        resumenCierre: 'Se completó la limpieza de sumideros.',
+        consumos: [],
+      })
+    ).rejects.toMatchObject({
+      statusCode: 404,
+      message: 'Evento no encontrado.',
+    });
+  });
+
+  it('debe exigir el permiso prevencion:eventos:cerrar en un 403', async () => {
+    vi.mocked(apiClient.POST).mockResolvedValueOnce({
+      data: undefined,
+      error: { message: 'Forbidden' } as unknown as never,
+      response: { ok: false, status: 403 } as Response,
+    });
+
+    const { cerrarEventoPrevencion } = await import('../prevencionService');
+
+    await expect(
+      cerrarEventoPrevencion(eventoId, {
+        resumenCierre: 'Se completó la limpieza de sumideros.',
+        consumos: [],
+      })
+    ).rejects.toMatchObject({
+      statusCode: 403,
+      message: expect.stringContaining('prevencion:eventos:cerrar'),
+    });
+  });
+});

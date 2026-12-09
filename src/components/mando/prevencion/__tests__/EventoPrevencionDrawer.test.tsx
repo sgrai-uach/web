@@ -349,3 +349,118 @@ describe('EventoPrevencionDrawer (HU-76)', () => {
     });
   });
 });
+
+describe('EventoPrevencionDrawer - Finalizar Mitigación (H78)', () => {
+  const eventoEnEjecucion: EventoPrevencionListItemDTO = {
+    id: 'ev-h78',
+    codigo: 'PREV-2026-0078',
+    nombre: 'Dragado preventivo del canal',
+    descripcion: 'Faenas de mitigación en el punto crítico.',
+    sector: 'Collico',
+    direccionTexto: 'Camino Collico s/n',
+    prioridad: 'ALTA',
+    estado: 'EN_EJECUCION',
+    latitud: -39.8456,
+    longitud: -73.2389,
+    ubicacionGeoJson: null,
+    delegacion: { id: 'del-sur', codigo: 'SUR', nombre: 'Delegación Sur' },
+    puntoCritico: null,
+    patrulla: { id: 'pat-1', nombre: 'Patrulla Sur', estado: 'EN_PREVENCION' },
+    cuadrilla: null,
+    mision: {
+      id: 'mis-1',
+      codigo: 'MIS-2026-0078',
+      titulo: 'Dragado preventivo',
+      estado: 'EN_EJECUCION',
+      tipoMision: 'PREVENCION',
+      fechaInicio: '2026-12-01T08:00:00Z',
+      fechaCierre: null,
+    },
+    recursos: [
+      {
+        recursoId: '00000000-0000-4000-8000-000000000001',
+        nombre: 'Sacos de Arena',
+        esIndividual: false,
+        cantidadAsignada: 10,
+      },
+    ],
+    creadoEn: '2026-12-01T07:00:00Z',
+    actualizadoEn: '2026-12-01T07:30:00Z',
+  };
+
+  it('no muestra el botón Finalizar Mitigación si el usuario no posee el permiso', () => {
+    render(
+      <EventoPrevencionDrawer
+        evento={eventoEnEjecucion}
+        isOpen={true}
+        onClose={vi.fn()}
+        puedeCerrar={false}
+      />
+    );
+
+    expect(
+      screen.queryByRole('button', { name: /Finalizar Mitigación/i })
+    ).not.toBeInTheDocument();
+  });
+
+  it('muestra el botón y abre el modal de cierre cuando el evento está EN_EJECUCION y hay permiso', async () => {
+    render(
+      <EventoPrevencionDrawer
+        evento={eventoEnEjecucion}
+        isOpen={true}
+        onClose={vi.fn()}
+        puedeCerrar={true}
+      />
+    );
+
+    const boton = screen.getByRole('button', { name: /Finalizar Mitigación/i });
+    fireEvent.click(boton);
+
+    expect(
+      await screen.findByText('Finalizar Mitigación del Evento Preventivo')
+    ).toBeInTheDocument();
+    expect(
+      screen.getByLabelText('Resumen de obras concluidas')
+    ).toBeInTheDocument();
+  });
+
+  it('no muestra el botón cuando el evento ya está COMPLETADA', () => {
+    render(
+      <EventoPrevencionDrawer
+        evento={{ ...eventoEnEjecucion, estado: 'COMPLETADA' }}
+        isOpen={true}
+        onClose={vi.fn()}
+        puedeCerrar={true}
+      />
+    );
+
+    expect(
+      screen.queryByRole('button', { name: /Finalizar Mitigación/i })
+    ).not.toBeInTheDocument();
+  });
+
+  it('muestra la sección de conclusión formal con el resumen de obras concluidas', () => {
+    render(
+      <EventoPrevencionDrawer
+        evento={{
+          ...eventoEnEjecucion,
+          estado: 'COMPLETADA',
+          fechaCierre: '2026-12-09T15:00:00Z',
+          observacionesCierre:
+            'Se completó la limpieza de sumideros y el dragado del canal.',
+          cerradoPorId: '00000000-0000-4000-8000-000000000003',
+        }}
+        isOpen={true}
+        onClose={vi.fn()}
+        puedeCerrar={true}
+      />
+    );
+
+    expect(
+      screen.getByText('Conclusión Formal de la Mitigación')
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/Se completó la limpieza de sumideros y el dragado del canal/i)
+    ).toBeInTheDocument();
+  });
+});
