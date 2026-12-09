@@ -2,6 +2,7 @@ import apiClient from '@/lib/api/client';
 import { formatApiError } from '@/lib/utils/errorUtils';
 import type { ApiErrorResponse } from '@/types/common';
 import type {
+  ActualizarEventoAtpInput,
   CrearEventoAtpInput,
   EventoAtpDetalle,
   EventoAtpDetalleCompleto,
@@ -422,6 +423,77 @@ export async function desvincularEntidadesEventoAtp(
         apiError,
         'desvincular las entidades del Evento ATP'
       ),
+      statusCode,
+      errors: apiError.errors,
+      detalles: apiError.detalles,
+    });
+  } catch (err: unknown) {
+    if (err instanceof EventoAtpServiceError) throw err;
+    const formatted = formatApiError(err);
+    throw new EventoAtpServiceError(formatted);
+  }
+}
+
+/* ==========================================================================
+   H64 - Edición y cierre de Eventos ATP
+   ========================================================================== */
+
+/**
+ * Edita un Evento ATP y, si corresponde, decreta su cierre oficial.
+ *
+ * El token JWT es inyectado automáticamente por el cliente tipado. El backend
+ * exige el permiso `eventos_atp:editar` y la fecha real de término cuando se
+ * envía `estado: "FINALIZADO"`.
+ */
+export async function actualizarEventoAtp(
+  eventoAtpId: string,
+  payload: ActualizarEventoAtpInput
+): Promise<EventoAtpDetalle> {
+  try {
+    const { data, error, response } = await apiClient.PATCH(
+      '/api/eventos-atp/{id}',
+      {
+        params: { path: { id: eventoAtpId } },
+        body: payload,
+      }
+    );
+
+    if (response?.status === 200 && data) {
+      return data.data;
+    }
+
+    const statusCode = response?.status ?? 500;
+    const mensajeServidor = extraerMensajeApi(error);
+    const apiError = formatApiError({
+      ...(typeof error === 'object' && error !== null ? error : {}),
+      status: statusCode,
+    });
+
+    let mensaje: string;
+
+    if (statusCode === 401) {
+      mensaje = MENSAJE_SESION_EXPIRADA;
+    } else if (statusCode === 403) {
+      mensaje =
+        'Acceso denegado. Se requiere el permiso eventos_atp:editar o el rol Administrador.';
+    } else if (statusCode === 404) {
+      mensaje =
+        mensajeServidor || 'El Evento ATP indicado no existe en el sistema.';
+    } else if (statusCode === 409) {
+      mensaje =
+        mensajeServidor ||
+        'El Evento ATP no está ACTIVO y no admite nuevas ediciones.';
+    } else if (statusCode === 400) {
+      mensaje =
+        mensajeServidor || 'Datos de edición del Evento ATP inválidos.';
+    } else {
+      mensaje =
+        mensajeServidor ||
+        `Error HTTP ${statusCode}: No fue posible actualizar el Evento ATP.`;
+    }
+
+    throw new EventoAtpServiceError({
+      message: mensaje,
       statusCode,
       errors: apiError.errors,
       detalles: apiError.detalles,
