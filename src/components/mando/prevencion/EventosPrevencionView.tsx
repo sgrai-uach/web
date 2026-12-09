@@ -15,6 +15,7 @@ import type {
 } from '@/types/evento-prevencion';
 import { useEventosPrevencion } from '@/hooks/useEventosPrevencion';
 import { usePuedeAsignarMision } from '@/hooks/usePuedeAsignarMision';
+import { usePuedeCerrarPrevencion } from '@/hooks/usePuedeCerrarPrevencion';
 import Pagination from '@/components/common/Pagination';
 import AccesoDenegadoState from '@/components/common/AccesoDenegadoState';
 import EventosPrevencionFiltros from './EventosPrevencionFiltros';
@@ -56,6 +57,8 @@ export const EventosPrevencionView: React.FC<EventosPrevencionViewProps> = ({
 
   const puedeAsignarHook = usePuedeAsignarMision();
   const puedeAsignar = Boolean(isMounted && puedeAsignarHook);
+  const puedeCerrarHook = usePuedeCerrarPrevencion();
+  const puedeCerrar = Boolean(isMounted && puedeCerrarHook);
 
   const [eventoAEditar, setEventoAEditar] = useState<EventoPrevencionListItemDTO | null>(null);
 
@@ -327,11 +330,29 @@ export const EventosPrevencionView: React.FC<EventosPrevencionViewProps> = ({
         onClose={() => setEventoSeleccionado(null)}
         puedeEditar={puedeEditar}
         puedeAsignar={puedeAsignar}
+        puedeCerrar={puedeCerrar}
         onEditarEvento={(ev) => setEventoAEditar(ev)}
         onEventoAtpCambiado={(nuevoEventoAtpId) => {
           setEventoSeleccionado((prev) =>
             prev ? { ...prev, eventoAtpId: nuevoEventoAtpId } : null
           );
+          void recargar();
+        }}
+        onCierreExitoso={(resultado) => {
+          setEventoSeleccionado((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  estado: resultado.evento.estado,
+                  fechaCierre: resultado.evento.fechaCierre ?? null,
+                  observacionesCierre: resultado.evento.observacionesCierre ?? null,
+                  cerradoPorId: resultado.evento.cerradoPorId ?? null,
+                }
+              : null
+          );
+          void recargar();
+        }}
+        onRecargar={() => {
           void recargar();
         }}
       />

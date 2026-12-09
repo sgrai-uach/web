@@ -49,3 +49,46 @@ export const editarEventoPrevencionSchema = z
   );
 
 export type EditarEventoPrevencionSchemaInput = z.infer<typeof editarEventoPrevencionSchema>;
+
+/**
+ * Consumo declarado por recurso al finalizar la mitigación (H78).
+ */
+export const consumoRecursoCierrePrevencionSchema = z.object({
+  recursoId: z.string().uuid('El identificador del recurso debe ser un UUID válido.'),
+  cantidadConsumida: z
+    .number({ message: 'La cantidad consumida debe ser un número entero.' })
+    .int('La cantidad consumida debe ser un número entero.')
+    .min(0, 'La cantidad consumida no puede ser negativa.'),
+});
+
+/**
+ * Schema Zod para la validación en cliente del cierre formal de un evento
+ * de prevención (H78).
+ */
+export const cerrarEventoPrevencionSchema = z
+  .object({
+    resumenCierre: z
+      .string()
+      .trim()
+      .min(10, 'El resumen de obras concluidas debe tener al menos 10 caracteres.')
+      .max(2000, 'El resumen de obras concluidas no puede superar los 2000 caracteres.'),
+    consumos: z.array(consumoRecursoCierrePrevencionSchema).optional(),
+  })
+  .superRefine((val, ctx) => {
+    if (!val.consumos) return;
+    const vistos = new Set<string>();
+    val.consumos.forEach((item, index) => {
+      if (vistos.has(item.recursoId)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['consumos', index, 'recursoId'],
+          message: 'El recurso está duplicado en el detalle de consumos.',
+        });
+      }
+      vistos.add(item.recursoId);
+    });
+  });
+
+export type CerrarEventoPrevencionFormPayload = z.infer<
+  typeof cerrarEventoPrevencionSchema
+>;

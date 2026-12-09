@@ -21,6 +21,8 @@ import type {
   RecursoAsignadoPrevencionDetalle,
   AsignarRecursosPrevencionInput,
   AsignarRecursosPrevencionResponse,
+  CerrarEventoPrevencionInputDTO,
+  CerrarEventoPrevencionResponseDTO,
 } from '@/types/evento-prevencion';
 
 import type { paths } from '@/types/api-generated';
@@ -803,6 +805,122 @@ export async function asignarRecursosPrevencion(
     const formatted = formatApiError(err);
     throw new PrevencionServiceError(
       formatted.message || 'Error inesperado al asignar recursos a prevención',
+      {
+        statusCode: formatted.statusCode,
+        apiDetails: formatted,
+      }
+    );
+  }
+}
+
+/**
+ * Declara concluido un evento de prevención en estado EN_EJECUCION,
+ * restituyendo herramientas al inventario y liberando cuadrillas/patrullas (H78).
+ * Consume: POST /api/eventos-atp/prevencion/{id}/cerrar
+ */
+export async function cerrarEventoPrevencion(
+  id: string,
+  input: CerrarEventoPrevencionInputDTO,
+  userId: string = DEFAULT_ENCARGADO_ID,
+  explicitToken?: string
+): Promise<CerrarEventoPrevencionResponseDTO> {
+  try {
+    if (!id || !id.trim()) {
+      throw new PrevencionServiceError(
+        'El identificador del evento de prevención es obligatorio.',
+        { statusCode: 400 }
+      );
+    }
+
+    const token = resolveAuthToken(explicitToken);
+
+    const { data, error, response } = await apiClient.POST(
+      '/api/eventos-atp/prevencion/{id}/cerrar',
+      {
+        params: {
+          path: { id },
+        },
+        body: input,
+        headers: {
+          'x-user-id': userId,
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+      }
+    );
+
+    if (response?.status === 200 && data) {
+      return data;
+    }
+
+    const status = response?.status ?? 500;
+    const errorData = (error || {}) as {
+      message?: string;
+      error?: string;
+      details?: Record<string, string[]>;
+      errors?:
+        | Array<{ campo?: string; field?: string; mensaje?: string; message?: string }>
+        | Record<string, string[]>;
+    };
+
+    const mensajeError =
+      errorData.message ||
+      errorData.error ||
+      `Error HTTP ${status} al finalizar el evento de prevención.`;
+
+    if (status === 409) {
+      throw new PrevencionServiceError(mensajeError, {
+        statusCode: 409,
+        tipoConflicto: 'ESTADO_BLOQUEADO',
+        apiDetails: errorData,
+      });
+    }
+
+    if (status === 400) {
+      throw new PrevencionServiceError(mensajeError, {
+        statusCode: 400,
+        fieldErrors: parseFieldErrors400(errorData),
+        apiDetails: errorData,
+      });
+    }
+
+    if (status === 401) {
+      throw new PrevencionServiceError('Token de sesión inválido o expirado.', {
+        statusCode: 401,
+        apiDetails: errorData,
+      });
+    }
+
+    if (status === 403) {
+      throw new PrevencionServiceError(
+        'Acceso denegado. Se requiere el permiso "prevencion:eventos:cerrar".',
+        {
+          statusCode: 403,
+          apiDetails: errorData,
+        }
+      );
+    }
+
+    if (status === 404) {
+      throw new PrevencionServiceError(
+        mensajeError || 'El evento de prevención solicitado no fue encontrado.',
+        {
+          statusCode: 404,
+          apiDetails: errorData,
+        }
+      );
+    }
+
+    throw new PrevencionServiceError(mensajeError, {
+      statusCode: status,
+      apiDetails: errorData,
+    });
+  } catch (err: unknown) {
+    if (err instanceof PrevencionServiceError) {
+      throw err;
+    }
+    const formatted = formatApiError(err);
+    throw new PrevencionServiceError(
+      formatted.message || 'Error inesperado al finalizar el evento de prevención',
       {
         statusCode: formatted.statusCode,
         apiDetails: formatted,
