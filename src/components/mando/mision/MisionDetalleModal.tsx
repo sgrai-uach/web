@@ -11,6 +11,18 @@ import {
   DEFAULT_ENCARGADO_ID,
 } from '@/services/misionesService';
 import {
+  actualizarEstadoMisionTiempoReal,
+  getEstadoTiempoRealMision,
+  getHitosTiempoRealMision,
+  registrarHitoMisionTiempoReal,
+  subscribeMisionesRealtime,
+} from '@/lib/socket/misionesStore';
+import {
+  combinarBitacoraConTiempoReal,
+  normalizarPayloadHitoMision,
+  normalizarPayloadMisionActualizada,
+} from '@/lib/utils/misionHitos';
+import {
   esPayloadAdjuntoCreadoValido,
   type AdjuntoEvidencia,
   type DictamenAtencionTerreno,
@@ -37,6 +49,7 @@ interface MisionDetalleModalProps {
   enfocarReportes?: boolean;
   reporteDestacadoId?: string | null;
   onCerrar: () => void;
+  onUbicarEnMapa?: (latitud: number, longitud: number, etiqueta?: string) => void;
 }
 
 export const MisionDetalleModal: React.FC<MisionDetalleModalProps> = ({
@@ -45,11 +58,13 @@ export const MisionDetalleModal: React.FC<MisionDetalleModalProps> = ({
   enfocarReportes = false,
   reporteDestacadoId = null,
   onCerrar,
+  onUbicarEnMapa,
 }) => {
   const [mision, setMision] = useState<MisionDetalleCompleto | null>(null);
   const [cargando, setCargando] = useState<boolean>(Boolean(misionId));
   const [error, setError] = useState<string | null>(null);
   const [codigoError, setCodigoError] = useState<number | undefined>(undefined);
+  const [, setRealtimeTick] = useState(0);
   const seccionReportesRef = useRef<HTMLDivElement | null>(null);
   const misionRef = useRef<MisionDetalleCompleto | null>(null);
   const incidenteIdRef = useRef<string | null>(null);
@@ -87,6 +102,63 @@ export const MisionDetalleModal: React.FC<MisionDetalleModalProps> = ({
       activo = false;
     };
   }, [misionId, userId]);
+
+  // Suscripción reactiva en tiempo real a hitos y cambios de estado de la misión activa
+  useEffect(() => {
+    if (!misionId) return;
+
+    const unsubscribeStore = subscribeMisionesRealtime(() => {
+      setRealtimeTick((t) => t + 1);
+    });
+
+    let socket: ReturnType<typeof getSocket> | null = null;
+    try {
+      socket = getSocket();
+    } catch {
+      socket = null;
+    }
+
+    if (!socket) {
+      return () => {
+        unsubscribeStore();
+      };
+    }
+
+    if (!socket.connected) {
+      socket.connect();
+    }
+
+    const misionRoom = `mision:${misionId}`;
+    socket.emit('join', misionRoom);
+    socket.emit('unirse', misionRoom);
+
+    const handleHito = (raw: unknown) => {
+      const normalized = normalizarPayloadHitoMision(raw);
+      if (!normalized || normalized.misionId !== misionId) return;
+      registrarHitoMisionTiempoReal(normalized);
+    };
+
+    socket.on('mision:hito_registrado', handleHito);
+
+    return () => {
+      unsubscribeStore();
+      socket?.off('mision:hito_registrado', handleHito);
+      socket?.emit('leave', misionRoom);
+      socket?.emit('salir', misionRoom);
+    };
+  }, [misionId]);
+
+  const misionConTiempoReal =
+    mision && misionId
+      ? {
+          ...mision,
+          estado: getEstadoTiempoRealMision(misionId) ?? mision.estado,
+          bitacoraTiempos: combinarBitacoraConTiempoReal(
+            mision.bitacoraTiempos || [],
+            getHitosTiempoRealMision(misionId)
+          ),
+        }
+      : mision;
 
   // Hacer scroll automático hacia la tarjeta del reporte destacado o la sección de reportes
   useEffect(() => {
@@ -192,11 +264,13 @@ export const MisionDetalleModal: React.FC<MisionDetalleModalProps> = ({
       }
 
       if (candidato.reporteTerrenoId || pertenecePorIncidente || pertenecePorMision) {
-        void obtenerDetalleMision(misionId, userId).then((res) => {
-          if (activo && res.exito && res.datos) {
-            setMision(res.datos);
-          }
-        });
+        void obtenerDetalleMision(misionId, userId)
+          .then((res) => {
+            if (activo && res.exito && res.datos) {
+              setMision(res.datos);
+            }
+          })
+          .catch(() => {});
       }
     };
 
@@ -240,7 +314,11 @@ export const MisionDetalleModal: React.FC<MisionDetalleModalProps> = ({
           versionReporte: Number(repRaw.versionReporte ?? prev.reportesTerreno.length + 1),
           esRectificacion: Boolean(repRaw.esRectificacion ?? prev.reportesTerreno.length > 0),
           etiquetaReporte:
-            typeof repRaw.etiquetaReporte === 'string' ? repRaw.etiquetaReporte : undefined,
+            typeof repRaw.etiquetaReporte === 'string'
+              ? repRaw.etiquetaReporte
+              : typeof repRaw.etiqueta_reporte === 'string'
+                ? repRaw.etiqueta_reporte
+                : undefined,
           prioridadSugerida:
             (repRaw.prioridadSugerida as ReporteTerrenoDetalle['prioridadSugerida']) ?? null,
           prioridadAsignada:
@@ -280,7 +358,18 @@ export const MisionDetalleModal: React.FC<MisionDetalleModalProps> = ({
                 : null,
           accionesRealizadas:
             typeof repRaw.accionesRealizadas === 'string' ? repRaw.accionesRealizadas : null,
-          requiereApoyoAdicional: Boolean(repRaw.requiereApoyoAdicional),
+          requiereApoyoAdicional: Boolean(
+            repRaw.requiereApoyoAdicional ?? repRaw.requiere_apoyo_adicional
+          ),
+          requiereCuadrillaAdicional: Boolean(
+            repRaw.requiereCuadrillaAdicional ?? repRaw.requiere_cuadrilla_adicional
+          ),
+          detalleApoyoRequerido:
+            typeof repRaw.detalleApoyoRequerido === 'string'
+              ? repRaw.detalleApoyoRequerido
+              : typeof repRaw.detalle_apoyo_requerido === 'string'
+                ? repRaw.detalle_apoyo_requerido
+                : null,
           danosEstimados: typeof repRaw.danosEstimados === 'string' ? repRaw.danosEstimados : null,
           observaciones:
             typeof repRaw.observaciones === 'string'
@@ -435,15 +524,22 @@ export const MisionDetalleModal: React.FC<MisionDetalleModalProps> = ({
       });
 
       if (requiereRecargaPorCierreCuadrilla) {
-        void obtenerDetalleMision(misionId, userId).then((res) => {
-          if (activo && res.exito && res.datos) {
-            setMision(res.datos);
-          }
-        });
+        void obtenerDetalleMision(misionId, userId)
+          .then((res) => {
+            if (activo && res.exito && res.datos) {
+              setMision(res.datos);
+            }
+          })
+          .catch(() => {});
       }
     };
 
     const handleMisionActualizada = (payload: unknown) => {
+      const normalized = normalizarPayloadMisionActualizada(payload);
+      if (normalized && normalized.misionId === misionId) {
+        actualizarEstadoMisionTiempoReal(normalized);
+      }
+
       const p = payload as Record<string, unknown> | null | undefined;
       const rawDatos = (p?.datos || p?.data || p) as Record<string, unknown> | null | undefined;
       if (!rawDatos || typeof rawDatos !== 'object') return;
@@ -585,6 +681,27 @@ export const MisionDetalleModal: React.FC<MisionDetalleModalProps> = ({
       }
     };
 
+    const handleMisionApoyoSolicitado = (rawPayload: unknown) => {
+      const p = rawPayload as Record<string, unknown> | null | undefined;
+      const raw = (p?.datos || p?.data || rawPayload) as Record<string, unknown> | null | undefined;
+      if (!raw || typeof raw !== 'object') return;
+      const evMisionId =
+        typeof raw.misionId === 'string'
+          ? raw.misionId
+          : typeof raw.mision_id === 'string'
+            ? raw.mision_id
+            : '';
+      if (evMisionId !== misionId) return;
+
+      void obtenerDetalleMision(misionId, userId)
+        .then((res) => {
+          if (activo && res.exito && res.datos) {
+            setMision(res.datos);
+          }
+        })
+        .catch(() => {});
+    };
+
     const handleMisionRechazada = (payload: unknown) => {
       const p = payload as Record<string, unknown> | null | undefined;
       const raw = (p?.datos || p?.data || p) as Record<string, unknown> | null | undefined;
@@ -596,11 +713,13 @@ export const MisionDetalleModal: React.FC<MisionDetalleModalProps> = ({
             : undefined;
       if (idPayload !== misionId) return;
 
-      void obtenerDetalleMision(misionId, userId).then((res) => {
-        if (activo && res.exito && res.datos) {
-          setMision(res.datos);
-        }
-      });
+      void obtenerDetalleMision(misionId, userId)
+        .then((res) => {
+          if (activo && res.exito && res.datos) {
+            setMision(res.datos);
+          }
+        })
+        .catch(() => {});
     };
 
     const handleAsistenciaSocialEvento = (rawPayload: unknown) => {
@@ -620,16 +739,19 @@ export const MisionDetalleModal: React.FC<MisionDetalleModalProps> = ({
                 ? p.incidente_id
                 : '';
       if (!incId || !incidenteIdRef.current || incId !== incidenteIdRef.current) return;
-      void obtenerDetalleMision(misionId, userId).then((res) => {
-        if (activo && res.exito && res.datos) {
-          setMision(res.datos);
-        }
-      });
+      void obtenerDetalleMision(misionId, userId)
+        .then((res) => {
+          if (activo && res.exito && res.datos) {
+            setMision(res.datos);
+          }
+        })
+        .catch(() => {});
     };
 
     socket.on('adjunto:creado', handleAdjuntoCreado);
     socket.on('incidente:actualizado', handleIncidenteActualizado);
     socket.on('mision:actualizada', handleMisionActualizada);
+    socket.on('mision:apoyo_solicitado', handleMisionApoyoSolicitado);
     socket.on('asistencia_social:creada', handleAsistenciaSocialEvento);
     socket.on('asistencia_social:actualizada', handleAsistenciaSocialEvento);
     socket.on('mision:rechazada', handleMisionRechazada);
@@ -639,6 +761,7 @@ export const MisionDetalleModal: React.FC<MisionDetalleModalProps> = ({
       socket.off('adjunto:creado', handleAdjuntoCreado);
       socket.off('incidente:actualizado', handleIncidenteActualizado);
       socket.off('mision:actualizada', handleMisionActualizada);
+      socket.off('mision:apoyo_solicitado', handleMisionApoyoSolicitado);
       socket.off('asistencia_social:creada', handleAsistenciaSocialEvento);
       socket.off('asistencia_social:actualizada', handleAsistenciaSocialEvento);
       socket.off('mision:rechazada', handleMisionRechazada);
@@ -723,13 +846,13 @@ export const MisionDetalleModal: React.FC<MisionDetalleModalProps> = ({
           </div>
         )}
 
-        {!cargando && !error && mision && (
+        {!cargando && !error && misionConTiempoReal && (
           <>
-            <MisionDetalleHeader mision={mision} onCerrar={onCerrar} />
+            <MisionDetalleHeader mision={misionConTiempoReal} onCerrar={onCerrar} />
 
             <div className={styles.modalBody}>
               {/* Banner de Rechazo si aplica */}
-              {mision.estado === 'RECHAZADA' && mision.justificacionRechazo && (
+              {misionConTiempoReal.estado === 'RECHAZADA' && misionConTiempoReal.justificacionRechazo && (
                 <div className={styles.bannerRechazo} role="alert">
                   <AlertTriangle className={styles.bannerRechazoIcon} size={20} />
                   <div>
@@ -737,7 +860,8 @@ export const MisionDetalleModal: React.FC<MisionDetalleModalProps> = ({
                       Misión Rechazada por la Unidad en Terreno
                     </strong>
                     <span style={{ fontSize: '13px' }}>
-                      <strong>Motivo indicado:</strong> {mision.justificacionRechazo}
+                      <strong>Motivo indicado:</strong>{' '}
+                      <span>{misionConTiempoReal.justificacionRechazo}</span>
                     </span>
                   </div>
                 </div>
@@ -745,28 +869,36 @@ export const MisionDetalleModal: React.FC<MisionDetalleModalProps> = ({
 
               {/* Contexto: Incidente o Prevención */}
               <MisionContextoSection
-                incidente={mision.incidente}
-                prevencion={mision.prevencion}
-                descripcionMision={mision.descripcion}
+                incidente={misionConTiempoReal.incidente}
+                prevencion={misionConTiempoReal.prevencion}
+                descripcionMision={misionConTiempoReal.descripcion}
               />
 
               {/* Unidad y Recursos Asignados */}
               <MisionEquipoSection
-                cuadrilla={mision.cuadrilla}
-                patrulla={mision.patrulla}
+                cuadrilla={misionConTiempoReal.cuadrilla}
+                patrulla={misionConTiempoReal.patrulla}
               />
 
               {/* Bitácora de Tiempos */}
-              <MisionBitacoraSection bitacora={mision.bitacoraTiempos || []} />
+              <MisionBitacoraSection
+                bitacora={misionConTiempoReal.bitacoraTiempos || []}
+                tipoMision={misionConTiempoReal.tipoMision}
+                responsableFallback={
+                  misionConTiempoReal.cuadrilla?.delegado?.nombre ??
+                  misionConTiempoReal.patrulla?.lider?.nombre
+                }
+                onUbicarEnMapa={onUbicarEnMapa}
+              />
 
               {/* Reportes de Terreno y Evidencia */}
               <MisionReportesSection
-                key={`${mision.id}-${reporteDestacadoId || 'default'}`}
-                reportes={mision.reportesTerreno || []}
-                bitacora={mision.bitacoraTiempos || []}
-                patrulla={mision.patrulla}
-                cuadrilla={mision.cuadrilla}
-                incidente={mision.incidente}
+                key={`${misionConTiempoReal.id}-${reporteDestacadoId || 'default'}`}
+                reportes={misionConTiempoReal.reportesTerreno || []}
+                bitacora={misionConTiempoReal.bitacoraTiempos || []}
+                patrulla={misionConTiempoReal.patrulla}
+                cuadrilla={misionConTiempoReal.cuadrilla}
+                incidente={misionConTiempoReal.incidente}
                 reporteDestacadoId={reporteDestacadoId}
                 seccionRef={seccionReportesRef}
               />
