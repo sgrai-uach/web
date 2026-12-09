@@ -15,12 +15,18 @@ import {
   PackagePlus,
   ExternalLink,
   Package,
+  CheckCircle2,
+  FileCheck2,
 } from 'lucide-react';
 import Heading from '@/components/ui/Heading';
 import Button from '@/components/ui/Button';
 import { Chip } from '@/components/ui/Chip';
 import { VinculoEventoAtpPanel } from '@/components/eventos-atp/VinculoEventoAtpPanel';
-import type { EventoPrevencionListItemDTO } from '@/types/evento-prevencion';
+import ModalCerrarEventoPrevencion from './ModalCerrarEventoPrevencion';
+import type {
+  CerrarEventoPrevencionData,
+  EventoPrevencionListItemDTO,
+} from '@/types/evento-prevencion';
 import { ESTADOS_PREVENCION } from '@/types/evento-prevencion';
 import {
   formatearEstado,
@@ -40,8 +46,11 @@ interface EventoPrevencionDrawerProps {
   onClose: () => void;
   puedeEditar?: boolean;
   puedeAsignar?: boolean;
+  puedeCerrar?: boolean;
   onEditarEvento?: (evento: EventoPrevencionListItemDTO) => void;
   onEventoAtpCambiado?: (eventoAtpId: string | null) => void;
+  onCierreExitoso?: (resultado: CerrarEventoPrevencionData) => void;
+  onRecargar?: () => void;
 }
 
 function formatearFecha(fechaIso?: string | null): string {
@@ -61,30 +70,41 @@ function formatearFecha(fechaIso?: string | null): string {
 }
 
 export const EventoPrevencionDrawer: React.FC<EventoPrevencionDrawerProps> = ({
-  evento,
+  evento: eventoProp,
   isOpen,
   onClose,
   puedeEditar = false,
   puedeAsignar = false,
+  puedeCerrar = false,
   onEditarEvento,
   onEventoAtpCambiado,
+  onCierreExitoso,
+  onRecargar,
 }) => {
   const [eventoAtpOverride, setEventoAtpOverride] = useState<{
     eventoId: string;
     valor: string | null;
     esperadoDesdeProp: string | null;
   } | null>(null);
+  const [modalCierreAbierto, setModalCierreAbierto] = useState(false);
+  const [cierreOverride, setCierreOverride] = useState<{
+    eventoId: string;
+    estado: EventoPrevencionListItemDTO['estado'];
+    fechaCierre: string | null;
+    observacionesCierre: string | null;
+    cerradoPorId: string | null;
+  } | null>(null);
 
-  // Manejo de tecla Escape para cerrar
+  // Manejo de tecla Escape para cerrar (no cerrar el drawer si el modal de cierre está abierto)
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
-      if (e.key === 'Escape' && isOpen) {
+      if (e.key === 'Escape' && isOpen && !modalCierreAbierto) {
         onClose();
       }
     }
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
+  }, [isOpen, onClose, modalCierreAbierto]);
 
   // Bloqueo de scroll en body mientras esté abierto
   useEffect(() => {
@@ -98,9 +118,23 @@ export const EventoPrevencionDrawer: React.FC<EventoPrevencionDrawerProps> = ({
     };
   }, [isOpen]);
 
-  if (!isOpen || !evento) {
+  if (!isOpen || !eventoProp) {
     return null;
   }
+
+  // Reflejar de inmediato el cierre local mientras el listado se refresca por WebSocket.
+  const evento: EventoPrevencionListItemDTO =
+    cierreOverride &&
+    cierreOverride.eventoId === eventoProp.id &&
+    eventoProp.estado !== 'COMPLETADA'
+      ? {
+          ...eventoProp,
+          estado: cierreOverride.estado,
+          fechaCierre: cierreOverride.fechaCierre,
+          observacionesCierre: cierreOverride.observacionesCierre,
+          cerradoPorId: cierreOverride.cerradoPorId,
+        }
+      : eventoProp;
 
   const estadoCfg =
     ESTADOS_PREVENCION.find((e) => e.valor === evento.estado) || {
@@ -125,13 +159,14 @@ export const EventoPrevencionDrawer: React.FC<EventoPrevencionDrawerProps> = ({
       : eventoAtpDesdeProp;
 
   return (
-    <div
-      className={styles.backdrop}
-      onClick={onClose}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="drawer-prevencion-title"
-    >
+    <>
+      <div
+        className={styles.backdrop}
+        onClick={onClose}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="drawer-prevencion-title"
+      >
       <aside
         className={styles.drawer}
         onClick={(e) => e.stopPropagation()}
@@ -225,6 +260,18 @@ export const EventoPrevencionDrawer: React.FC<EventoPrevencionDrawerProps> = ({
                   Editar Preventivo
                 </Button>
               )}
+
+            {puedeCerrar && evento.estado === 'EN_EJECUCION' && (
+              <Button
+                type="button"
+                variant="primary"
+                size="sm"
+                onClick={() => setModalCierreAbierto(true)}
+              >
+                <CheckCircle2 size={14} style={{ marginRight: '6px' }} aria-hidden="true" />
+                Finalizar Mitigación
+              </Button>
+            )}
           </div>
 
           {/* Sección 1: Información del Punto Crítico (o Fallback) */}
@@ -461,6 +508,53 @@ export const EventoPrevencionDrawer: React.FC<EventoPrevencionDrawerProps> = ({
             )}
           </section>
 
+          {/* Sección 5b: Conclusión Formal del Evento Preventivo (H78) */}
+          {evento.estado === 'COMPLETADA' &&
+            (evento.observacionesCierre || evento.fechaCierre) && (
+              <section className={styles.section} aria-labelledby="section-cierre-prevencion-title">
+                <div className={styles.sectionHeader}>
+                  <Heading
+                    as="h3"
+                    variant="h5"
+                    color="teal"
+                    noMargin
+                    id="section-cierre-prevencion-title"
+                    className={styles.sectionTitle}
+                  >
+                    <FileCheck2 size={16} />
+                    <span>Conclusión Formal de la Mitigación</span>
+                  </Heading>
+                  {evento.fechaCierre && (
+                    <span className={styles.coordenadasPill}>
+                      {formatearFecha(evento.fechaCierre)}
+                    </span>
+                  )}
+                </div>
+
+                {evento.observacionesCierre && (
+                  <div className={styles.infoFieldFull}>
+                    <span className={styles.label}>Resumen de Obras Concluidas</span>
+                    <span className={styles.value} style={{ lineHeight: 1.5 }}>
+                      {evento.observacionesCierre}
+                    </span>
+                  </div>
+                )}
+
+                <div className={styles.infoGrid}>
+                  <div className={styles.infoField}>
+                    <span className={styles.label}>Fecha de Cierre</span>
+                    <span className={styles.value}>{formatearFecha(evento.fechaCierre)}</span>
+                  </div>
+                  <div className={styles.infoField}>
+                    <span className={styles.label}>Cerrado Por</span>
+                    <span className={styles.value}>
+                      {evento.cerradoPorId ? 'Encargado de Operaciones' : '—'}
+                    </span>
+                  </div>
+                </div>
+              </section>
+            )}
+
           {/* Sección 6: Instrucciones y Trazabilidad */}
           <section className={styles.section} aria-labelledby="section-trazabilidad-title">
             <div className={styles.sectionHeader}>
@@ -498,7 +592,46 @@ export const EventoPrevencionDrawer: React.FC<EventoPrevencionDrawerProps> = ({
           </section>
         </div>
       </aside>
-    </div>
+      </div>
+
+      {puedeCerrar && evento.estado !== 'COMPLETADA' && (
+        <ModalCerrarEventoPrevencion
+          isOpen={modalCierreAbierto}
+          evento={{
+            id: evento.id,
+            codigo: evento.codigo,
+            nombre: evento.nombre,
+            sector: evento.sector,
+            estado: evento.estado,
+            patrulla: evento.patrulla,
+            cuadrilla: evento.cuadrilla,
+            recursos: evento.recursos ?? [],
+          }}
+          onClose={() => setModalCierreAbierto(false)}
+          onSuccess={(resultado) => {
+            setCierreOverride({
+              eventoId: evento.id,
+              estado: resultado.evento.estado,
+              fechaCierre: resultado.evento.fechaCierre ?? null,
+              observacionesCierre: resultado.evento.observacionesCierre ?? null,
+              cerradoPorId: resultado.evento.cerradoPorId ?? null,
+            });
+            setModalCierreAbierto(false);
+            onCierreExitoso?.(resultado);
+          }}
+          onConflictoEstado={() => {
+            setModalCierreAbierto(false);
+            onRecargar?.();
+            onClose();
+          }}
+          onNotFound={() => {
+            setModalCierreAbierto(false);
+            onRecargar?.();
+            onClose();
+          }}
+        />
+      )}
+    </>
   );
 };
 
