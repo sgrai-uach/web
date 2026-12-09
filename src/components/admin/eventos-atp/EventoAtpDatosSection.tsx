@@ -16,6 +16,7 @@ import styles from './EventoAtpForm.module.css';
 
 export interface EventoAtpDatosSectionProps {
   codigo: string;
+  codigoEditable?: boolean;
   nombre: string;
   descripcion: string;
   tipoAmenaza: TipoAmenazaEventoAtp;
@@ -46,6 +47,7 @@ const opcionesTipoAmenaza = TIPOS_AMENAZA_EVENTO_ATP.map((tipo) => ({
 
 export default function EventoAtpDatosSection({
   codigo,
+  codigoEditable = true,
   nombre,
   descripcion,
   tipoAmenaza,
@@ -98,8 +100,13 @@ export default function EventoAtpDatosSection({
           onBlur={() => onBlur('codigo')}
           placeholder="ATP-2026-0001"
           maxLength={30}
+          disabled={!codigoEditable}
           error={errorCodigo}
-          helperText="Opcional. Si se deja vacío, el sistema generará el correlativo ATP-AAAA-####."
+          helperText={
+            codigoEditable
+              ? 'Opcional. Si se deja vacío, el sistema generará el correlativo ATP-AAAA-####.'
+              : 'El código oficial del Evento ATP es inmutable.'
+          }
         />
 
         <Input
