@@ -28,6 +28,7 @@ import { evaluarElegibilidadDerivacionSocial } from '@/lib/utils/asistenciaSocia
 import {
   esReporteCierreCuadrilla,
   esReporteVerificacionCierre,
+  esSolicitudApoyoCuadrilla,
   formatearEstado,
   formatearEstadoTerreno,
   formatearHorasHombre,
@@ -45,22 +46,31 @@ import {
   vincularMisionIncidente,
 } from '@/lib/socket/trazabilidadStore';
 import {
-  TRAZABILIDAD_CONFIG,
   esPayloadTrazabilidadValido,
   extraerEstadoInicialNotificacion,
   resolverSiguienteEstadoTrazabilidad,
 } from '@/lib/socket/trazabilidadConfig';
-import { TrazabilidadIcon } from './TrazabilidadIcon';
+import {
+  actualizarEstadoMisionTiempoReal,
+  registrarHitoMisionTiempoReal,
+} from '@/lib/socket/misionesStore';
+import {
+  normalizarPayloadHitoMision,
+  normalizarPayloadMisionActualizada,
+  obtenerConfigHito,
+} from '@/lib/utils/misionHitos';
+import { TrazabilidadLecturaBox } from './TrazabilidadLecturaBox';
 import InlineNotice from '@/components/ui/InlineNotice';
 import {
   esPayloadAdjuntoCreadoValido,
   type AdjuntoEvidencia,
+  type CoordenadaHitoMapa,
   type DespacharCuadrillaResponse,
   type DespacharPatrullaResponseData,
   type DictamenAtencionTerreno,
 } from '@/types/misiones';
 import type { EstadoIncidente } from '@/services/incidentesService';
-import { HardHat, CheckCircle2, Ban, HeartHandshake, ArrowRight } from 'lucide-react';
+import { HardHat, CheckCircle2, Ban, AlertTriangle, HeartHandshake, ArrowRight } from 'lucide-react';
 import styles from '@/styles/mando.module.css';
 
 export interface IncidenteDetalleDrawerProps {
@@ -69,7 +79,9 @@ export interface IncidenteDetalleDrawerProps {
   userId: string;
   onCerrar: () => void;
   onSelectCuadrilla?: (cuadrillaId: string) => void;
+  onVerEnMapaHito?: (coordenada: CoordenadaHitoMapa) => void;
   onIncidenteActualizado?: (incidenteId?: string, nuevoEstado?: EstadoIncidente) => void;
+  onUbicarEnMapa?: (latitud: number, longitud: number, etiqueta?: string) => void;
   onEventoAtpCambiado?: () => void;
 }
 
@@ -79,7 +91,9 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
   userId,
   onCerrar,
   onSelectCuadrilla,
+  onVerEnMapaHito,
   onIncidenteActualizado,
+  onUbicarEnMapa,
   onEventoAtpCambiado,
 }) => {
   const toast = useOptionalToast();
@@ -118,12 +132,9 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
       auth.tienePermiso('asistencia_social:crear')
   );
 
-  // Verificación de permisos RBAC ('misiones:asignar'), priorizando AuthContext cuando hay usuario autenticado real
+  // Verificación estricta de permisos RBAC ('misiones:asignar')
   const tienePermisoAsignar = auth?.usuario
-    ? auth.tienePermiso('misiones:asignar') ||
-      auth.usuario.rolCodigo === 'ENCARGADO' ||
-      auth.usuario.rolCodigo === 'ADMINISTRADOR' ||
-      auth.usuario.rolCodigo === 'ADMIN'
+    ? auth.tienePermiso('misiones:asignar')
     : puedeAsignar;
   const cargarDetalle = useCallback(
     (silencioso = false) => {
@@ -227,12 +238,6 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [onCerrar, misionSeleccionadaId, modalCuadrillaAbierto, modalAsignarPatrullaAbierto]);
 
-  // 1. Visibilidad: Mostrar acción táctica de despacho en estados VERIFICANDO y REPORTADO (CA-1 HU-21)
-  const puedeDespacharCuadrilla = useMemo(() => {
-    if (!tienePermisoAsignar || !detalle) return false;
-    return detalle.estado === 'VERIFICANDO' || detalle.estado === 'REPORTADO';
-  }, [tienePermisoAsignar, detalle]);
-
   // Misión de verificación previa
   const misionVerificacion = useMemo(() => {
     if (!detalle?.misiones) return null;
@@ -257,10 +262,32 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
     if (tieneActiva) return null;
     return (
       detalle.misiones.find(
-        (m) => m.tipoMision === 'ATENCION_CUADRILLA' && m.estado === 'COMPLETADA'
+        (m) =>
+          (m.tipoMision === 'ATENCION_CUADRILLA' || Boolean(m.cuadrilla)) &&
+          m.estado === 'COMPLETADA'
       ) || null
     );
   }, [detalle]);
+
+  const tieneCuadrillaActiva = useMemo(() => {
+    if (!detalle?.misiones) return false;
+    return detalle.misiones.some(
+      (m) =>
+        (m.tipoMision === 'ATENCION_CUADRILLA' || Boolean(m.cuadrilla)) &&
+        ['PLANIFICADA', 'DESPACHADA', 'EN_CURSO', 'EN_PROCESO'].includes(m.estado)
+    );
+  }, [detalle]);
+
+  // 1. Visibilidad: Mostrar acción táctica de despacho en EN_ATENCION (siempre) o VERIFICANDO con evaluación completada
+  const puedeDespacharCuadrilla = useMemo(() => {
+    if (!tienePermisoAsignar || !detalle) return false;
+    if (detalle.estado === 'EN_ATENCION') return true;
+    return (
+      detalle.estado === 'VERIFICANDO' &&
+      misionVerificacion?.estado === 'COMPLETADA' &&
+      !tieneCuadrillaActiva
+    );
+  }, [tienePermisoAsignar, detalle, misionVerificacion, tieneCuadrillaActiva]);
 
   const ultimoReporteCuadrilla = useMemo(() => {
     if (!detalle?.reportesEvaluacionTerreno) return null;
@@ -281,6 +308,7 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
   );
 
   const handleDespachoExitoso = (resultado: DespacharCuadrillaResponse['data']) => {
+    vincularMisionIncidente(resultado.mision.id, resultado.incidente.id);
     const detallesDespacho: Array<{ label: string; value: string }> = [
       { label: 'Cuadrilla', value: resultado.cuadrilla.nombre },
       { label: 'Misión', value: resultado.mision.codigo },
@@ -303,8 +331,29 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
         details: detallesDespacho,
       }
     );
+    const estadoInicialCuadrilla = extraerEstadoInicialNotificacion(resultado);
+    setTrazabilidadEstado(
+      resultado.mision.id,
+      estadoInicialCuadrilla,
+      resultado.incidente.id,
+      { tipoUnidad: 'CUADRILLA', reemplazarMisionActiva: true }
+    );
+
+    setDetalle((prev) =>
+      prev
+        ? {
+            ...prev,
+            apoyoSolicitado: false,
+            requiereCuadrillaAdicional: false,
+            detalleApoyoRequerido: null,
+          }
+        : prev
+    );
     cargarDetalle();
-    onIncidenteActualizado?.();
+    onIncidenteActualizado?.(
+      resultado.incidente.id,
+      resultado.incidente.estado as EstadoIncidente
+    );
   };
 
   // Sincronización en tiempo real ante reclasificación, trazabilidad o cambios mientras el drawer está abierto
@@ -438,6 +487,8 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
               ? prev.estado
               : nuevoEstado;
 
+          const esApoyoCuadrillaEntrante = esSolicitudApoyoCuadrilla(reporteEntrante);
+
           return {
             ...prev,
             tipoAfectacion: nuevoTipo,
@@ -498,9 +549,39 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
                 : esCierreVerificacion
                   ? true
                   : prev.verificado,
-            faenasCuadrillaCompletadas: esCierreCuadrilla
-              ? true
-              : prev.faenasCuadrillaCompletadas,
+            faenasCuadrillaCompletadas:
+              typeof rawDatos?.faenasCuadrillaCompletadas === 'boolean'
+                ? rawDatos.faenasCuadrillaCompletadas
+                : esCierreCuadrilla
+                  ? true
+                  : prev.faenasCuadrillaCompletadas,
+            apoyoSolicitado:
+              typeof rawDatos?.apoyoSolicitado === 'boolean'
+                ? rawDatos.apoyoSolicitado
+                : esApoyoCuadrillaEntrante
+                  ? true
+                  : prev.apoyoSolicitado,
+            requiereCuadrillaAdicional:
+              rawDatos?.apoyoSolicitado === false
+                ? false
+                : typeof rawDatos?.requiereCuadrillaAdicional === 'boolean'
+                  ? rawDatos.requiereCuadrillaAdicional
+                  : typeof rawDatos?.requiere_cuadrilla_adicional === 'boolean'
+                    ? rawDatos.requiere_cuadrilla_adicional
+                    : esApoyoCuadrillaEntrante &&
+                        reporteEntrante?.requiereCuadrillaAdicional !== undefined
+                      ? Boolean(reporteEntrante.requiereCuadrillaAdicional) ||
+                        Boolean(prev.requiereCuadrillaAdicional)
+                      : prev.requiereCuadrillaAdicional,
+            detalleApoyoRequerido:
+              rawDatos?.apoyoSolicitado === false
+                ? null
+                : typeof rawDatos?.detalleApoyoRequerido === 'string'
+                  ? rawDatos.detalleApoyoRequerido
+                  : esApoyoCuadrillaEntrante &&
+                      reporteEntrante?.detalleApoyoRequerido !== undefined
+                    ? reporteEntrante.detalleApoyoRequerido
+                    : prev.detalleApoyoRequerido,
             estadoTerrenoFinal: esCierreCuadrilla
               ? reporteEntrante?.estadoTerreno ?? prev.estadoTerrenoFinal
               : prev.estadoTerrenoFinal,
@@ -547,7 +628,17 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
       );
       if (!perteneceAlIncidente) return;
 
-      setTrazabilidadEstado(payload.misionId, payload.estado, incidenteId);
+      const tipoUnidadEvento =
+        payload.tipoUnidad ??
+        (payload.cuadrillaId
+          ? 'CUADRILLA'
+          : payload.patrullaId
+            ? 'PATRULLA'
+            : undefined);
+      setTrazabilidadEstado(payload.misionId, payload.estado, incidenteId, {
+        tipoUnidad: tipoUnidadEvento,
+        reemplazarMisionActiva: true,
+      });
       setDetalle((prev) => {
         if (!prev || prev.id !== incidenteId) return prev;
         let cambio = false;
@@ -566,40 +657,131 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
     };
 
     let refrescoTimer: ReturnType<typeof setTimeout> | null = null;
+
+    const handleMisionActualizada = (raw: unknown) => {
+      const normalized = normalizarPayloadMisionActualizada(raw);
+      if (!normalized) return;
+
+      actualizarEstadoMisionTiempoReal(normalized);
+
+      const detalleActual = detalleRef.current;
+      const perteneceAlIncidente =
+        normalized.incidenteId === incidenteId ||
+        Boolean(
+          detalleActual?.id === incidenteId &&
+            detalleActual.misiones.some((m) => m.id === normalized.misionId)
+        );
+      if (!perteneceAlIncidente) return;
+
+      setDetalle((prev) => {
+        if (!prev || prev.id !== incidenteId) return prev;
+        let huboCambio = false;
+        const misionesActualizadas = prev.misiones.map((m) => {
+          if (m.id !== normalized.misionId) return m;
+          huboCambio = true;
+          const esEnCurso = normalized.estado === 'EN_CURSO' || normalized.estado === 'EN_PROCESO';
+          return {
+            ...m,
+            estado: normalized.estado as typeof m.estado,
+            fechaInicio: normalized.fechaInicio ?? m.fechaInicio,
+            cuadrilla:
+              m.cuadrilla && esEnCurso
+                ? { ...m.cuadrilla, estado: 'EN_MISION' }
+                : m.cuadrilla,
+          };
+        });
+        if (!huboCambio) return prev;
+        const esCuadrillaEnCurso =
+          (Boolean(normalized.cuadrillaId) || normalized.tipoMision === 'ATENCION_CUADRILLA') &&
+          (normalized.estado === 'EN_CURSO' || normalized.estado === 'EN_PROCESO');
+        return {
+          ...prev,
+          estado: esCuadrillaEnCurso ? 'EN_ATENCION' : prev.estado,
+          misiones: misionesActualizadas,
+        };
+      });
+
+      if (normalized.estado === 'EN_CURSO' || normalized.estado === 'EN_PROCESO') {
+        if (refrescoTimer) {
+          clearTimeout(refrescoTimer);
+          refrescoTimer = null;
+        }
+        void cargarDetalle(true);
+        return;
+      }
+
+      if (refrescoTimer) {
+        clearTimeout(refrescoTimer);
+      }
+      refrescoTimer = setTimeout(() => {
+        refrescoTimer = null;
+        cargarDetalle(true);
+      }, 80);
+    };
+
+    const handleMisionHito = (raw: unknown) => {
+      const normalized = normalizarPayloadHitoMision(raw);
+      if (!normalized) return;
+
+      registrarHitoMisionTiempoReal(normalized);
+
+      const detalleActual = detalleRef.current;
+      if (!detalleActual || detalleActual.id !== incidenteId) return;
+      const perteneceAlIncidente = detalleActual.misiones.some(
+        (m) => m.id === normalized.misionId
+      );
+      if (!perteneceAlIncidente) return;
+
+      const hitoConfig = obtenerConfigHito(normalized.hito);
+      if (!normalized.nuevoEstadoMision && !hitoConfig.esLlegadaTerreno) return;
+
+      setDetalle((prev) => {
+        if (!prev || prev.id !== incidenteId) return prev;
+        const misionTarget = prev.misiones.find((m) => m.id === normalized.misionId);
+        const esMisionCuadrilla = Boolean(
+          misionTarget &&
+            (misionTarget.tipoMision === 'ATENCION_CUADRILLA' || Boolean(misionTarget.cuadrilla))
+        );
+        const nuevoEstadoMision =
+          normalized.nuevoEstadoMision ||
+          (hitoConfig.esLlegadaTerreno ? 'EN_CURSO' : undefined);
+        const transicionaAEnAtencion =
+          esMisionCuadrilla &&
+          (hitoConfig.esLlegadaTerreno ||
+            nuevoEstadoMision === 'EN_CURSO' ||
+            nuevoEstadoMision === 'EN_PROCESO') &&
+          (prev.estado === 'VERIFICANDO' || prev.estado === 'REPORTADO');
+
+        return {
+          ...prev,
+          estado: transicionaAEnAtencion ? 'EN_ATENCION' : prev.estado,
+          misiones: prev.misiones.map((m) =>
+            m.id === normalized.misionId
+              ? {
+                  ...m,
+                  estado: (nuevoEstadoMision ?? m.estado) as typeof m.estado,
+                  fechaInicio:
+                    m.fechaInicio ??
+                    (hitoConfig.esLlegadaTerreno || hitoConfig.esAceptacion
+                      ? normalized.registradoEn
+                      : m.fechaInicio),
+                  cuadrilla:
+                    m.cuadrilla &&
+                    (nuevoEstadoMision === 'EN_CURSO' || nuevoEstadoMision === 'EN_PROCESO')
+                      ? { ...m.cuadrilla, estado: 'EN_MISION' }
+                      : m.cuadrilla,
+                }
+              : m
+          ),
+        };
+      });
+    };
+
     const handleMisionRechazada = (payload: unknown) => {
       const p = payload as Record<string, unknown> | null | undefined;
       const raw = (p?.datos || p?.data || p) as Record<string, unknown> | null | undefined;
       const incId = typeof raw?.incidenteId === 'string' ? raw.incidenteId : undefined;
       if (incId === incidenteId) {
-        if (refrescoTimer) {
-          clearTimeout(refrescoTimer);
-        }
-        refrescoTimer = setTimeout(() => {
-          refrescoTimer = null;
-          cargarDetalle(true);
-        }, 80);
-      }
-    };
-
-    const handleMisionActualizada = (rawPayload: unknown) => {
-      const p = rawPayload as Record<string, unknown> | null | undefined;
-      const raw = (p?.datos || p?.data || p) as Record<string, unknown> | null | undefined;
-      const incId =
-        typeof raw?.incidenteId === 'string'
-          ? raw.incidenteId
-          : typeof raw?.incidente_id === 'string'
-            ? raw.incidente_id
-            : undefined;
-      const misId =
-        typeof raw?.misionId === 'string'
-          ? raw.misionId
-          : typeof raw?.id === 'string'
-            ? raw.id
-            : undefined;
-      const pertenece =
-        incId === incidenteId ||
-        (misId && detalleRef.current?.misiones.some((m) => m.id === misId));
-      if (pertenece) {
         if (refrescoTimer) {
           clearTimeout(refrescoTimer);
         }
@@ -670,11 +852,71 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
       }
     };
 
+    const handleMisionApoyoSolicitado = (rawPayload: unknown) => {
+      const p = rawPayload as Record<string, unknown> | null | undefined;
+      const raw = (p?.datos || p?.data || p) as Record<string, unknown> | null | undefined;
+      if (!raw || typeof raw !== 'object') return;
+      const incId =
+        typeof raw.incidenteId === 'string'
+          ? raw.incidenteId
+          : typeof raw.incidente_id === 'string'
+            ? raw.incidente_id
+            : undefined;
+      const misId =
+        typeof raw.misionId === 'string'
+          ? raw.misionId
+          : typeof raw.mision_id === 'string'
+            ? raw.mision_id
+            : undefined;
+
+      const pertenece =
+        incId === incidenteId ||
+        Boolean(misId && detalleRef.current?.misiones.some((m) => m.id === misId));
+      if (!pertenece) return;
+
+      const detalleApoyo =
+        typeof raw.detalleApoyoRequerido === 'string'
+          ? raw.detalleApoyoRequerido
+          : typeof raw.detalle_apoyo_requerido === 'string'
+            ? raw.detalle_apoyo_requerido
+            : null;
+      const requiereApoyo =
+        typeof raw.requiereApoyoAdicional === 'boolean'
+          ? raw.requiereApoyoAdicional
+          : typeof raw.requiere_apoyo_adicional === 'boolean'
+            ? raw.requiere_apoyo_adicional
+            : true;
+      const requiereCuadrillaAdicional =
+        requiereApoyo === false
+          ? false
+          : typeof raw.requiereCuadrillaAdicional === 'boolean'
+            ? raw.requiereCuadrillaAdicional
+            : typeof raw.requiere_cuadrilla_adicional === 'boolean'
+              ? raw.requiere_cuadrilla_adicional
+              : false;
+
+      setDetalle((prev) => {
+        if (!prev || prev.id !== incidenteId) return prev;
+        return {
+          ...prev,
+          apoyoSolicitado: Boolean(requiereApoyo),
+          requiereCuadrillaAdicional,
+          detalleApoyoRequerido: Boolean(requiereApoyo)
+            ? detalleApoyo ?? prev.detalleApoyoRequerido ?? null
+            : null,
+        };
+      });
+
+      cargarDetalle(true);
+    };
+
     socket.on('incidente:actualizado', handleActualizadoSocket);
     socket.on('notificacion:trazabilidad_actualizada', handleTrazabilidad);
     socket.on('mision:actualizada', handleMisionActualizada);
+    socket.on('mision:hito_registrado', handleMisionHito);
     socket.on('mision:rechazada', handleMisionRechazada);
     socket.on('adjunto:creado', handleAdjuntoCreado);
+    socket.on('mision:apoyo_solicitado', handleMisionApoyoSolicitado);
     socket.on('asistencia_social:creada', handleAsistenciaSocialEvento);
     socket.on('asistencia_social:actualizada', handleAsistenciaSocialEvento);
 
@@ -686,8 +928,10 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
       socket.off('incidente:actualizado', handleActualizadoSocket);
       socket.off('notificacion:trazabilidad_actualizada', handleTrazabilidad);
       socket.off('mision:actualizada', handleMisionActualizada);
+      socket.off('mision:hito_registrado', handleMisionHito);
       socket.off('mision:rechazada', handleMisionRechazada);
       socket.off('adjunto:creado', handleAdjuntoCreado);
+      socket.off('mision:apoyo_solicitado', handleMisionApoyoSolicitado);
       socket.off('asistencia_social:creada', handleAsistenciaSocialEvento);
       socket.off('asistencia_social:actualizada', handleAsistenciaSocialEvento);
     };
@@ -695,7 +939,10 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
 
   const handleAsignacionExitosa = (data: DespacharPatrullaResponseData) => {
     const estadoInicial = extraerEstadoInicialNotificacion(data);
-    setTrazabilidadEstado(data.mision.id, estadoInicial, data.incidente.id);
+    setTrazabilidadEstado(data.mision.id, estadoInicial, data.incidente.id, {
+      tipoUnidad: 'PATRULLA',
+      reemplazarMisionActiva: true,
+    });
 
     setDetalle((prev) => {
       if (!prev) return prev;
@@ -747,14 +994,17 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
 
   if (!incidenteId) return null;
 
-  const misionPatrullaActiva = detalle?.misiones.find(
-    (m) =>
-      Boolean(m.patrulla) &&
-      ['PLANIFICADA', 'DESPACHADA', 'EN_CURSO'].includes(m.estado)
-  );
-  const trazabilidadResumenCfg = misionPatrullaActiva?.trazabilidadNotificacion
-    ? TRAZABILIDAD_CONFIG[misionPatrullaActiva.trazabilidadNotificacion]
-    : undefined;
+  const misionUnidadActiva =
+    detalle?.misiones.find(
+      (m) =>
+        (Boolean(m.cuadrilla) || Boolean(m.patrulla)) &&
+        ['PLANIFICADA', 'DESPACHADA', 'EN_CURSO'].includes(m.estado)
+    ) ?? null;
+  const tipoUnidadActivaResumen = misionUnidadActiva?.cuadrilla
+    ? 'CUADRILLA'
+    : misionUnidadActiva?.patrulla
+      ? 'PATRULLA'
+      : null;
   const estaVerificadoConcluido = misionVerificacion?.estado === 'COMPLETADA';
 
   return (
@@ -1046,76 +1296,190 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
             </div>
           )}
 
-          {/* Barra táctica de despacho de cuadrilla operativa (HU-21 / Regla ICS §3.2) */}
-          {puedeDespacharCuadrilla && detalle && (
+          {/* Banner prioritario de solicitud de apoyo adicional en terreno (HU-44) */}
+          {detalle &&
+            detalle.apoyoSolicitado &&
+            detalle.estado !== 'RESUELTO' &&
+            detalle.estado !== 'NO_ABORDABLE' && (
             <div
+              data-testid="banner-apoyo-solicitado"
               style={{
-                backgroundColor: 'var(--color-bg-light, #ECEFF3)',
-                padding: 'var(--space-3, 12px) var(--space-4, 16px)',
-                borderBottom: '2px solid var(--border-color-neutral, #DFE3E8)',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '0.5rem',
+                padding: 'var(--space-2, 8px) var(--space-4, 16px)',
+                borderBottom: detalle.requiereCuadrillaAdicional
+                  ? '1px solid #FFCDD2'
+                  : '1px solid #FFE0B2',
               }}
             >
+              <InlineNotice
+                variant={detalle.requiereCuadrillaAdicional ? 'error' : 'warning'}
+                title={
+                  detalle.requiereCuadrillaAdicional
+                    ? 'Cuadrilla Adicional Solicitada en Terreno'
+                    : 'Apoyo Adicional Solicitado en Terreno'
+                }
+                icon={<AlertTriangle size={18} aria-hidden="true" />}
+              >
+                <p style={{ margin: 0, fontSize: '0.8125rem' }}>
+                  {detalle.detalleApoyoRequerido?.trim() ||
+                    'La cuadrilla en terreno solicitó refuerzos adicionales para continuar la atención.'}
+                </p>
+              </InlineNotice>
+            </div>
+          )}
+
+          {/* Barra táctica de despacho de cuadrilla operativa (HU-21 / Regla ICS §3.2 / HU-44) */}
+          {puedeDespacharCuadrilla && detalle && (() => {
+            const apoyoActivo = Boolean(detalle.apoyoSolicitado);
+            const apoyoCuadrillaRojo = Boolean(apoyoActivo && detalle.requiereCuadrillaAdicional);
+            const apoyoAmbar = Boolean(apoyoActivo && !detalle.requiereCuadrillaAdicional);
+
+            return (
               <div
+                data-testid="barra-tactica-despacho-cuadrilla"
                 style={{
+                  backgroundColor: apoyoCuadrillaRojo
+                    ? 'var(--color-danger-bg, #FFEBEE)'
+                    : apoyoAmbar
+                      ? 'var(--color-warning-bg, #FFF3E0)'
+                      : 'var(--color-bg-light, #ECEFF3)',
+                  padding: 'var(--space-3, 12px) var(--space-4, 16px)',
+                  borderBottom: apoyoCuadrillaRojo
+                    ? '2px solid #FFCDD2'
+                    : apoyoAmbar
+                      ? '2px solid #FFE0B2'
+                      : '2px solid var(--border-color-neutral, #DFE3E8)',
+                  borderLeft: apoyoCuadrillaRojo
+                    ? '4px solid var(--color-danger, #D32F2F)'
+                    : apoyoAmbar
+                      ? '4px solid var(--color-warning, #E65100)'
+                      : 'none',
+                  borderRadius: 0,
                   display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  flexWrap: 'wrap',
+                  flexDirection: 'column',
                   gap: '0.5rem',
                 }}
               >
-                <div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                    <strong style={{ fontSize: '0.875rem', color: 'var(--color-primary-teal-dark, #14505A)' }}>
-                      Intervención Táctica Operativa
-                    </strong>
-                    {detalle.estado === 'VERIFICANDO' && estaVerificadoConcluido && (
-                      <Chip variant="success" size="sm" icon={<CheckCircle2 size={12} />}>
-                        Verificación Completada
-                      </Chip>
-                    )}
-                  </div>
-                  <div style={{ fontSize: '0.75rem', color: 'var(--color-text-dark, #2B2B2B)', marginTop: '2px' }}>
-                    {detalle.estado === 'REPORTADO' ? (
-                      <span style={{ color: 'var(--color-text-muted, #5F676E)' }}>
-                        Sin patrulla previa asignada (despacho táctico directo).
-                      </span>
-                    ) : misionVerificacion?.patrulla ? (
-                      estaVerificadoConcluido ? (
-                        <span>
-                          Diagnóstico técnico en terreno finalizado por{' '}
-                          <strong>{misionVerificacion.patrulla.nombre}</strong>. Listo para despacho de cuadrilla.
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    flexWrap: 'wrap',
+                    gap: '0.5rem',
+                  }}
+                >
+                  <div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                      <strong
+                        style={{
+                          fontSize: '0.875rem',
+                          color: apoyoCuadrillaRojo
+                            ? 'var(--color-danger, #D32F2F)'
+                            : apoyoAmbar
+                              ? 'var(--color-warning, #E65100)'
+                              : 'var(--color-primary-teal-dark, #14505A)',
+                        }}
+                      >
+                        Intervención Táctica Operativa
+                      </strong>
+                      {apoyoCuadrillaRojo && (
+                        <Chip
+                          data-testid="badge-cuadrilla-adicional-despacho"
+                          variant="danger"
+                          size="sm"
+                          icon={<AlertTriangle size={11} strokeWidth={2.2} />}
+                        >
+                          Cuadrilla adicional solicitada
+                        </Chip>
+                      )}
+                      {apoyoAmbar && (
+                        <Chip
+                          data-testid="badge-apoyo-adicional-despacho"
+                          variant="warning"
+                          size="sm"
+                          icon={<AlertTriangle size={11} strokeWidth={2.2} />}
+                        >
+                          Apoyo adicional solicitado
+                        </Chip>
+                      )}
+                      {detalle.estado === 'VERIFICANDO' && estaVerificadoConcluido && (
+                        <Chip variant="success" size="sm" icon={<CheckCircle2 size={12} />}>
+                          Verificación Completada
+                        </Chip>
+                      )}
+                    </div>
+                    <div style={{ fontSize: '0.75rem', color: 'var(--color-text-dark, #2B2B2B)', marginTop: '2px' }}>
+                      {detalle.estado === 'EN_ATENCION' ? (
+                        apoyoCuadrillaRojo ? (
+                          <span>
+                            Una cuadrilla en terreno solicitó{' '}
+                            <strong>cuadrilla adicional</strong>. Despacha una nueva cuadrilla con misión de apoyo distinta.
+                          </span>
+                        ) : apoyoAmbar ? (
+                          <span>
+                            Cuadrilla en terreno reportó requerimiento de apoyo adicional. Puedes despachar refuerzo operativo si es necesario.
+                          </span>
+                        ) : tieneCuadrillaActiva ? (
+                          <span style={{ color: 'var(--color-text-muted, #5F676E)' }}>
+                            Cuadrilla actualmente en atención. Puedes despachar una cuadrilla adicional con una misión distinta.
+                          </span>
+                        ) : (
+                          <span style={{ color: 'var(--color-text-muted, #5F676E)' }}>
+                            Faenas previas cerradas. Puedes despachar una nueva cuadrilla operativa antes de resolver el incidente.
+                          </span>
+                        )
+                      ) : detalle.estado === 'REPORTADO' ? (
+                        <span style={{ color: 'var(--color-text-muted, #5F676E)' }}>
+                          Sin patrulla previa asignada (despacho táctico directo).
                         </span>
+                      ) : misionVerificacion?.patrulla ? (
+                        estaVerificadoConcluido ? (
+                          <span>
+                            Diagnóstico técnico en terreno finalizado por{' '}
+                            <strong>{misionVerificacion.patrulla.nombre}</strong>. Listo para despacho de cuadrilla.
+                          </span>
+                        ) : (
+                          <span style={{ color: 'var(--color-text-muted, #5F676E)' }}>
+                            Patrulla asignada: {misionVerificacion.patrulla.nombre} ({formatearEstado(misionVerificacion.estado)}).
+                          </span>
+                        )
                       ) : (
                         <span style={{ color: 'var(--color-text-muted, #5F676E)' }}>
-                          Patrulla asignada: {misionVerificacion.patrulla.nombre} ({misionVerificacion.estado}).
+                          Verificación técnica registrada.
                         </span>
-                      )
-                    ) : (
-                      <span style={{ color: 'var(--color-text-muted, #5F676E)' }}>
-                        Verificación técnica registrada.
-                      </span>
-                    )}
+                      )}
+                    </div>
                   </div>
-                </div>
 
-                <Button
-                  type="button"
-                  variant="primary"
-                  size="sm"
-                  onClick={() => setModalCuadrillaAbierto(true)}
-                  title="Despachar cuadrilla operativa a este incidente"
-                  aria-label="Despachar Cuadrilla Operativa"
-                >
-                  <HardHat size={15} style={{ marginRight: '6px' }} />
-                  <span>Despachar Cuadrilla</span>
-                </Button>
+                  <Button
+                    type="button"
+                    variant={apoyoCuadrillaRojo ? 'destructive' : 'primary'}
+                    size="sm"
+                    onClick={() => setModalCuadrillaAbierto(true)}
+                    style={
+                      apoyoAmbar
+                        ? {
+                            backgroundColor: 'var(--color-warning, #E65100)',
+                            borderColor: '#BF360C',
+                            color: '#FFFFFF',
+                            borderRadius: 0,
+                          }
+                        : { borderRadius: 0 }
+                    }
+                    title={
+                      detalle.estado === 'EN_ATENCION'
+                        ? 'Despachar cuadrilla adicional con misión de apoyo táctico'
+                        : 'Despachar cuadrilla operativa a este incidente'
+                    }
+                    aria-label="Despachar Cuadrilla Operativa"
+                  >
+                    <HardHat size={15} style={{ marginRight: '6px' }} />
+                    <span>Despachar Cuadrilla</span>
+                  </Button>
+                </div>
               </div>
-            </div>
-          )}
+            );
+          })()}
 
           <div className={styles.drawerBody}>
             {cargando && (
@@ -1134,48 +1498,17 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
 
             {!cargando && detalle && (
               <>
-                {misionPatrullaActiva && (
-                  <div
-                    data-testid="drawer-trazabilidad-resumen"
-                    style={{
-                      marginBottom: 'var(--space-3, 12px)',
-                      padding: '8px 12px',
-                      borderRadius: 0,
-                      border: trazabilidadResumenCfg
-                        ? '1px solid currentColor'
-                        : '1px dashed #94A3B8',
-                      borderLeft: trazabilidadResumenCfg
-                        ? '4px solid currentColor'
-                        : '4px solid #94A3B8',
-                      backgroundColor: trazabilidadResumenCfg
-                        ? trazabilidadResumenCfg.bg
-                        : '#F8FAFC',
-                      color: trazabilidadResumenCfg
-                        ? trazabilidadResumenCfg.color
-                        : '#5F676E',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      flexWrap: 'wrap',
-                      gap: '8px',
-                      fontSize: '0.8rem',
-                    }}
-                  >
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontWeight: 700 }}>
-                      <TrazabilidadIcon
-                        estado={misionPatrullaActiva.trazabilidadNotificacion}
-                        size={15}
-                      />
-                      <span>
-                        {trazabilidadResumenCfg
-                          ? `${trazabilidadResumenCfg.etiquetaLectura}: ${trazabilidadResumenCfg.texto}`
-                          : 'SIN ACUSE: Lectura por patrulla aún no confirmada'}
-                      </span>
-                    </span>
-                    <span style={{ fontSize: '0.75rem', fontWeight: 600 }}>
-                      {misionPatrullaActiva.codigo} · {misionPatrullaActiva.patrulla?.nombre}
-                    </span>
-                  </div>
+                {misionUnidadActiva && (
+                  <TrazabilidadLecturaBox
+                    variante="drawer"
+                    estado={misionUnidadActiva.trazabilidadNotificacion}
+                    tipoUnidad={tipoUnidadActivaResumen}
+                    testId="drawer-trazabilidad-resumen"
+                    metaDerecha={`${misionUnidadActiva.codigo} · ${
+                      misionUnidadActiva.cuadrilla?.nombre ??
+                      misionUnidadActiva.patrulla?.nombre
+                    }`}
+                  />
                 )}
                 <IncidenteResumenSection
                   detalle={detalle}
@@ -1234,12 +1567,23 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
         </div>
       </div>
 
-      {/* Modal de Detalle de Misión (HU-17 / HU-38) con preservación del contexto del incidente y tablero */}
+      {/* Modal de Detalle de Misión (HU-17 / HU-23 / HU-38) con preservación del contexto del incidente y tablero */}
       <MisionDetalleModal
         misionId={misionSeleccionadaId}
         userId={userId}
         enfocarReportes={enfocarReportesMision}
         reporteDestacadoId={reporteDestacadoId}
+        onVerEnMapa={
+          onVerEnMapaHito
+            ? (coordenada) => {
+                setMisionSeleccionadaId(null);
+                setEnfocarReportesMision(false);
+                setReporteDestacadoId(null);
+                onVerEnMapaHito(coordenada);
+              }
+            : undefined
+        }
+        onUbicarEnMapa={onUbicarEnMapa}
         onCerrar={() => {
           setMisionSeleccionadaId(null);
           setEnfocarReportesMision(false);

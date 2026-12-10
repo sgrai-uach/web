@@ -8,6 +8,7 @@ import type {
   EventoAtpResumen,
   ListarEventosAtpQuery,
   ListarEventosAtpResponse,
+  ResumenEventoAtp,
   ResultadoVinculacion,
   VincularEntidadesInputParcial,
 } from '@/types/eventoAtp';
@@ -176,6 +177,13 @@ export interface ResultadoDetalleEventoAtp {
   codigoError?: number;
 }
 
+export interface ResultadoResumenEventoAtp {
+  exito: boolean;
+  datos?: ResumenEventoAtp;
+  mensaje: string;
+  codigoError?: number;
+}
+
 function construirMensajeError(
   statusCode: number,
   apiError: ApiErrorResponse,
@@ -186,7 +194,7 @@ function construirMensajeError(
   }
 
   if (statusCode === 403) {
-    return 'Acceso denegado. Se requiere el permiso eventos_atp:vincular.';
+    return 'Acceso denegado. Se requiere el permiso eventos_atp:leer o el rol Administrador.';
   }
 
   if (statusCode === 404) {
@@ -288,6 +296,53 @@ export async function obtenerEventoAtp(
       codigoError: apiError.statusCode,
       mensaje:
         apiError.message || 'No fue posible conectar con el servicio de Eventos ATP.',
+    };
+  }
+}
+
+/**
+ * Obtiene el resumen técnico y los contadores agregados de un Evento ATP (H62).
+ */
+export async function obtenerResumenEventoAtp(
+  id: string
+): Promise<ResultadoResumenEventoAtp> {
+  try {
+    const { data, error, response } = await apiClient.GET(
+      '/api/eventos-atp/{id}/resumen',
+      { params: { path: { id } } }
+    );
+
+    if (response?.status === 200 && data) {
+      return {
+        exito: true,
+        datos: data.data,
+        mensaje: data.message || 'Resumen de Evento ATP obtenido exitosamente.',
+      };
+    }
+
+    const statusCode = response?.status ?? 500;
+    const apiError = formatApiError({
+      ...(typeof error === 'object' && error !== null ? error : {}),
+      status: statusCode,
+    });
+
+    return {
+      exito: false,
+      codigoError: statusCode,
+      mensaje: construirMensajeError(
+        statusCode,
+        apiError,
+        'obtener el resumen del Evento ATP'
+      ),
+    };
+  } catch (err: unknown) {
+    const apiError = formatApiError(err);
+    return {
+      exito: false,
+      codigoError: apiError.statusCode,
+      mensaje:
+        apiError.message ||
+        'No fue posible conectar con el servicio de Eventos ATP.',
     };
   }
 }

@@ -443,4 +443,36 @@ describe('MapaOperativoMandoInner — Capa de Telemetría GPS en Tiempo Real (HU
       btnDom.remove();
     }
   });
+
+  it('centra el mapa en las coordenadas del hito de misión con popup sanitizado (HU-23)', () => {
+    render(
+      <MapaOperativoMandoInner
+        mostrarIncidentes={false}
+        mostrarPrevenciones={false}
+        mostrarRecuperaciones={false}
+        coordenadaCentrarSolicitud={{
+          seq: 1,
+          hitoId: 'hito-gps-1',
+          misionId: 'mision-1',
+          etiqueta: '<script>alert(1)</script>Llegada a Terreno',
+          descripcion: 'Arribo al sector <img src=x onerror=alert(2)>',
+          fechaHoraChile: '30-11-2026 20:55:00',
+          latitud: -39.819588,
+          longitud: -73.245209,
+        }}
+      />
+    );
+
+    expect(markerMock).toHaveBeenCalledWith(
+      [-39.819588, -73.245209],
+      expect.objectContaining({ zIndexOffset: 750 })
+    );
+    expect(flyToMock).toHaveBeenCalledWith([-39.819588, -73.245209], 16, { duration: 0.6 });
+    expect(openPopupMock).toHaveBeenCalled();
+
+    const popupHtml = String(bindPopupMock.mock.calls[0][0]);
+    expect(popupHtml).not.toContain('<script>alert(1)</script>');
+    expect(popupHtml).not.toContain('<img src=x onerror=alert(2)>');
+    expect(popupHtml).toContain('&lt;script&gt;alert(1)&lt;/script&gt;Llegada a Terreno');
+  });
 });

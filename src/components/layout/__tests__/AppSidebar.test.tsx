@@ -77,6 +77,7 @@ describe('AppSidebar — Control de Acceso y Visibilidad RBAC en Portal de Gesti
     expect(screen.getByText('Asistencia Social')).toBeDefined();
 
     // Módulos estratégicos y administrativos
+    expect(screen.getByText('Mapa Integral')).toBeDefined();
     expect(screen.getByText('Dashboard y Reportes')).toBeDefined();
     expect(screen.getByText('Gestión de Personal')).toBeDefined();
     expect(screen.getByText('Inventario Logístico')).toBeDefined();
@@ -200,6 +201,26 @@ describe('AppSidebar — Control de Acceso y Visibilidad RBAC en Portal de Gesti
     expect(screen.queryByText('Centro de Mando')).toBeNull();
     expect(screen.queryByText('Estratégico')).toBeNull();
     expect(screen.queryByText('Administración')).toBeNull();
+  });
+
+  it('muestra Mapa Integral bajo Estratégico únicamente cuando posee el permiso geolocalizacion:mapa:leer', () => {
+    renderSidebar({
+      usuario: {
+        id: 'usr-sup',
+        rut: '44444444-4',
+        nombre: 'Supervisor Estratégico',
+        email: 'supervisor@valdivia.cl',
+        rolId: 'rol-sup',
+        rolNombre: 'Supervisor Estratégico',
+        rolCodigo: 'SUPERVISOR',
+        delegacionId: null,
+        permisos: ['geolocalizacion:mapa:leer'],
+      },
+    });
+
+    expect(screen.getByText('Estratégico')).toBeDefined();
+    expect(screen.getByText('Mapa Integral')).toBeDefined();
+    expect(screen.queryByText('Dashboard y Reportes')).toBeNull();
   });
 
   it('debe emitir onToggleCollapse al hacer clic en el botón de alternar barra lateral', () => {

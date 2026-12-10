@@ -14,7 +14,9 @@ import {
   HardHat,
   Siren,
   FileSearch,
+  Map,
 } from 'lucide-react';
+import { RUTA_MAPA_SUPERVISOR, RUTA_SUPERVISOR_INCIDENTES } from '@/lib/constants/routes';
 
 export interface NavItem {
   id: string;
@@ -86,9 +88,16 @@ export const NAV_GROUPS: NavGroup[] = [
       {
         id: 'supervisor-incidentes',
         label: 'Incidentes Comunales',
-        href: '/gestion/supervisor/incidentes',
+        href: RUTA_SUPERVISOR_INCIDENTES,
         icon: FileSearch,
         requiredPermissions: ['incidentes:leer', 'incidentes:kanban'],
+      },
+      {
+        id: 'supervisor-mapa',
+        label: 'Mapa Integral',
+        href: RUTA_MAPA_SUPERVISOR,
+        icon: Map,
+        requiredPermissions: ['geolocalizacion:mapa:leer'],
       },
       {
         id: 'dashboard',
@@ -150,7 +159,7 @@ export const NAV_GROUPS: NavGroup[] = [
         label: 'Eventos ATP',
         href: '/gestion/admin/eventos-atp',
         icon: Siren,
-        requiredPermissions: ['eventos_atp:vincular', 'eventos_atp:crear'],
+        requiredPermissions: ['eventos_atp:leer'],
       },
       {
         id: 'roles-permisos',
