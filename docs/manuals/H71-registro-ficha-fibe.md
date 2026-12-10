@@ -3,7 +3,7 @@
 **Código Historia de Usuario:** HU-71  
 **Módulo:** Asistencia Social — DGRD (`/gestion/asistente-social`)  
 **Roles Permitidos:** Asistente Social, Administrador (usuarios con el permiso `asistencia_social:fibe:gestionar`)  
-**Versión:** 1.0.0 (SGRAI v0.9.0)
+**Versión:** 1.1.0 (SGRAI v0.10.0)
 
 ---
 
@@ -32,6 +32,8 @@ Permitir al **Asistente Social** de la Dirección de Gestión de Riesgos de Desa
    * **`Registrar Ficha FIBE`** cuando el caso está en estado `ASIGNADO`.
    * **`Editar Ficha FIBE`** cuando el caso ya se encuentra en estado `EN_EVALUACION_FIBE` y requiere actualización.
 
+![Bandeja de Asistencia Social con acciones FIBE](./assets/H71-registro-ficha-fibe/01-bandeja-asistencia-social-boton-fibe.png)
+
 ### Paso 3: Completar los Datos Oficiales de Terreno
 En el modal desplegado:
 1. **Folio oficial de Ficha FIBE (Obligatorio):** Ingresar el código oficial de la ficha física/digital (ej. `FIBE-2026-0001`). Acepta letras, números y guiones (sin espacios, máximo 50 caracteres) y se normaliza automáticamente a mayúsculas.
@@ -44,6 +46,8 @@ En el modal desplegado:
    *(Si existe una evaluación preliminar de Patrulla Verificadora o evento previo, este selector se precarga automáticamente mapeando al catálogo oficial FIBE).*
 4. **Observaciones sociales de la emergencia (Opcional):** Detallar antecedentes sociales relevantes levantados en terreno (máximo 2000 caracteres).
 
+![Modal Registrar Ficha FIBE](./assets/H71-registro-ficha-fibe/02-modal-registrar-ficha-fibe.png)
+
 ### Paso 4: Guardar y Verificar la Transición
 1. Presionar **`Guardar Ficha FIBE`** (o **`Actualizar Ficha FIBE`** en modo edición).
 2. Al confirmarse el guardado (`200 OK`):
@@ -51,7 +55,9 @@ En el modal desplegado:
    * El folio oficial queda visible en la columna **Estado** y en el modal **`Ver Detalle`** del expediente.
    * La actualización se sincroniza en tiempo real con el resto de usuarios conectados mediante Socket.io (`asistencia_social:actualizada`).
 
-*(Las capturas de pantalla de este flujo se almacenarán en `docs/manuals/assets/registro-ficha-fibe/`).*
+![Caso actualizado a En Evaluación FIBE](./assets/H71-registro-ficha-fibe/03-caso-en-evaluacion-fibe.png)
+
+![Detalle de Ficha FIBE en el expediente](./assets/H71-registro-ficha-fibe/04-detalle-expediente-fibe.png)
 
 ---
 
@@ -63,6 +69,8 @@ En el modal desplegado:
 | **Folio FIBE duplicado (`409 Conflict`)** | Alerta junto al campo folio indicando que el folio ya está registrado en otro expediente activo. | Verificar el número de folio físico oficial para evitar duplicidad en la DGRD. |
 | **Estado incompatible (`409 Conflict`)** | El botón de registro no se muestra en estados `PENDIENTE`, `FINALIZADO` o `DESCARTADO`; si ocurre vía API, se notifica el conflicto. | Solicitar la asignación previa del caso (estado `ASIGNADO`) antes de registrar la Ficha FIBE. |
 | **Sin permiso (`403 Forbidden`)** | El botón de acción permanece oculto en la tabla y el endpoint rechaza la operación. | Verificar con el Administrador que el perfil cuente con `asistencia_social:fibe:gestionar`. |
+
+![Error de folio FIBE duplicado](./assets/H71-registro-ficha-fibe/05-error-folio-duplicado.png)
 
 ---
 
