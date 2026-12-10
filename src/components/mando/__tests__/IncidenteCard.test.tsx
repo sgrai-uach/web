@@ -336,6 +336,82 @@ describe('IncidenteCard', () => {
     expect(screen.getByText('Requiere Cuadrilla')).toBeDefined();
   });
 
+  it('mantiene chip "Requiere Cuadrilla" si la cuadrilla aún está DESPACHADA sin aceptar y lo oculta al aceptar, llegar a terreno o completar faenas (HU-40)', () => {
+    const { rerender } = render(
+      <IncidenteCard
+        incidente={{
+          ...mockIncidente,
+          estado: 'EN_ATENCION',
+          verificado: true,
+          dictamenTerreno: 'REQUIERE_CUADRILLA',
+          cuadrillaAceptada: false,
+          tieneMisionDespachada: true,
+          tieneMisionEnCurso: false,
+        }}
+        onClick={vi.fn()}
+      />
+    );
+
+    expect(screen.getByTestId('badge-requiere-cuadrilla')).toBeDefined();
+
+    rerender(
+      <IncidenteCard
+        incidente={{
+          ...mockIncidente,
+          estado: 'EN_ATENCION',
+          verificado: true,
+          dictamenTerreno: 'REQUIERE_CUADRILLA',
+          cuadrillaAceptada: true,
+          tieneMisionEnCurso: true,
+        }}
+        onClick={vi.fn()}
+      />
+    );
+    expect(screen.queryByTestId('badge-requiere-cuadrilla')).toBeNull();
+
+    rerender(
+      <IncidenteCard
+        incidente={{
+          ...mockIncidente,
+          estado: 'EN_ATENCION',
+          verificado: true,
+          dictamenTerreno: 'REQUIERE_CUADRILLA',
+          cuadrillaEnTerreno: true,
+        }}
+        onClick={vi.fn()}
+      />
+    );
+    expect(screen.queryByTestId('badge-requiere-cuadrilla')).toBeNull();
+
+    rerender(
+      <IncidenteCard
+        incidente={{
+          ...mockIncidente,
+          estado: 'EN_ATENCION',
+          verificado: true,
+          dictamenTerreno: 'REQUIERE_CUADRILLA',
+          faenasCuadrillaCompletadas: true,
+        }}
+        onClick={vi.fn()}
+      />
+    );
+    expect(screen.queryByTestId('badge-requiere-cuadrilla')).toBeNull();
+
+    rerender(
+      <IncidenteCard
+        incidente={{
+          ...mockIncidente,
+          estado: 'RESUELTO',
+          verificado: true,
+          dictamenTerreno: 'REQUIERE_CUADRILLA',
+          cuadrillaAceptada: false,
+        }}
+        onClick={vi.fn()}
+      />
+    );
+    expect(screen.queryByTestId('badge-requiere-cuadrilla')).toBeNull();
+  });
+
   it('muestra el indicador directo de lectura/no lectura en la tarjeta Kanban según trazabilidadNotificacion', () => {
     const { rerender } = render(
       <IncidenteCard
@@ -381,6 +457,41 @@ describe('IncidenteCard', () => {
     expect(aviso.style.borderRadius).toBe('0px');
   });
 
+  it('muestra aviso SIN ACUSE en tarjetas EN_ATENCION con misión de cuadrilla sin acuse y etiquetas específicas para CUADRILLA', () => {
+    const { rerender } = render(
+      <IncidenteCard
+        incidente={{
+          ...mockIncidente,
+          estado: 'EN_ATENCION',
+          tieneMisionDespachada: true,
+          totalMisiones: 2,
+        }}
+        onClick={vi.fn()}
+      />
+    );
+
+    expect(screen.getByTestId('card-trazabilidad-pendiente-inc-001').textContent).toContain(
+      'SIN ACUSE'
+    );
+
+    rerender(
+      <IncidenteCard
+        incidente={{
+          ...mockIncidente,
+          estado: 'EN_ATENCION',
+          trazabilidadTipoUnidad: 'CUADRILLA',
+          totalMisiones: 2,
+        }}
+        onClick={vi.fn()}
+        trazabilidadNotificacion="LEIDA"
+      />
+    );
+
+    const cardCuadrilla = screen.getByTestId('card-trazabilidad-inc-001');
+    expect(cardCuadrilla.textContent).toContain('LEÍDA');
+    expect(cardCuadrilla.textContent).toContain('Leída por la cuadrilla');
+  });
+
   it('mantiene diseño apilado y contenido contenido dentro de la caja de trazabilidad ante direcciones extensas', () => {
     const direccionLarga = 'a'.repeat(120);
     render(
@@ -406,6 +517,40 @@ describe('IncidenteCard', () => {
     expect(screen.getByText(direccionLarga)).toBeDefined();
   });
 
+  it('HU-42: muestra el chip "En terreno" (badge-llegada-terreno) cuando cuadrillaEnTerreno es true en EN_ATENCION', () => {
+    render(
+      <IncidenteCard
+        incidente={{
+          ...mockIncidente,
+          estado: 'EN_ATENCION',
+          cuadrillaEnTerreno: true,
+        }}
+        onClick={vi.fn()}
+      />
+    );
+
+    const badge = screen.getByTestId('badge-llegada-terreno');
+    expect(badge.textContent).toContain('En terreno');
+    expect(screen.queryByTestId('badge-sin-llegada-terreno')).toBeNull();
+  });
+
+  it('HU-42: muestra el chip "Sin llegada a terreno" (badge-sin-llegada-terreno) cuando cuadrillaEnTerreno es false en EN_ATENCION', () => {
+    render(
+      <IncidenteCard
+        incidente={{
+          ...mockIncidente,
+          estado: 'EN_ATENCION',
+          cuadrillaEnTerreno: false,
+        }}
+        onClick={vi.fn()}
+      />
+    );
+
+    const badge = screen.getByTestId('badge-sin-llegada-terreno');
+    expect(badge.textContent).toContain('Sin llegada a terreno');
+    expect(screen.queryByTestId('badge-llegada-terreno')).toBeNull();
+  });
+
   it('HU-68: muestra chip "Faenas finalizadas", chip de terreno en alerta y omite "Rectificado" cuando está EN_ATENCION', () => {
     const incidenteCuadrillaCerrada: IncidenteResumen = {
       ...mockIncidente,
@@ -426,6 +571,94 @@ describe('IncidenteCard', () => {
     const badgeReportes = screen.getByTestId('badge-total-reportes-terreno');
     expect(badgeReportes.textContent).toBe('3 reportes');
     expect(badgeReportes.textContent).not.toContain('Rectificado');
+  });
+
+  it('HU-44: muestra badge "Apoyo Solicitado", extracto y tooltip cuando apoyoSolicitado es true y los oculta cuando es false', () => {
+    const incidenteConApoyo: IncidenteResumen = {
+      ...mockIncidente,
+      estado: 'EN_ATENCION',
+      apoyoSolicitado: true,
+      detalleApoyoRequerido: 'Se solicita motoniveladora y cuadrilla adicional de despeje',
+    };
+
+    const { container, rerender } = render(
+      <IncidenteCard incidente={incidenteConApoyo} onClick={vi.fn()} />
+    );
+
+    expect((container.firstChild as HTMLElement).className).toContain('incidenteApoyoAmbar');
+    expect((container.firstChild as HTMLElement).className).not.toContain('incidenteApoyoSolicitado');
+    const badge = screen.getByTestId('badge-apoyo-solicitado');
+    expect(badge.textContent).toContain('Apoyo Solicitado');
+    expect(badge.getAttribute('title')).toContain(
+      'Se solicita motoniveladora y cuadrilla adicional de despeje'
+    );
+    const detalleBox = screen.getByTestId('card-detalle-apoyo');
+    expect(detalleBox.textContent).toContain(
+      'Se solicita motoniveladora y cuadrilla adicional de despeje'
+    );
+
+    rerender(
+      <IncidenteCard
+        incidente={{ ...mockIncidente, estado: 'EN_ATENCION', apoyoSolicitado: false }}
+        onClick={vi.fn()}
+      />
+    );
+
+    expect(screen.queryByTestId('badge-apoyo-solicitado')).toBeNull();
+    expect(screen.queryByTestId('card-detalle-apoyo')).toBeNull();
+  });
+
+  it('HU-44: diferencia destacado ámbar (sin cuadrilla adicional) vs rojo + badge "Cuadrilla adicional solicitada"', () => {
+    const incAmbar: IncidenteResumen = {
+      ...mockIncidente,
+      estado: 'EN_ATENCION',
+      apoyoSolicitado: true,
+      requiereCuadrillaAdicional: false,
+      detalleApoyoRequerido: 'Se requiere combustible adicional',
+    };
+
+    const { container, rerender } = render(<IncidenteCard incidente={incAmbar} onClick={vi.fn()} />);
+    expect((container.firstChild as HTMLElement).className).toContain('incidenteApoyoAmbar');
+    expect(screen.getByTestId('badge-apoyo-solicitado')).toBeDefined();
+    expect(screen.queryByTestId('badge-cuadrilla-adicional-solicitada')).toBeNull();
+
+    rerender(
+      <IncidenteCard
+        incidente={{
+          ...incAmbar,
+          requiereCuadrillaAdicional: true,
+          detalleApoyoRequerido: 'Se requiere segunda cuadrilla electrica',
+        }}
+        onClick={vi.fn()}
+      />
+    );
+    expect((container.firstChild as HTMLElement).className).not.toContain('incidenteApoyoAmbar');
+    expect((container.firstChild as HTMLElement).className).toContain('incidenteApoyoSolicitado');
+    expect(screen.getByTestId('badge-cuadrilla-adicional-solicitada').textContent).toContain(
+      'Cuadrilla adicional solicitada'
+    );
+  });
+
+  it('oculta "Leída por la cuadrilla" y "SIN ACUSE" en VERIFICANDO cuando ya fue verificado y no tiene misión activa tras rechazo', () => {
+    render(
+      <IncidenteCard
+        incidente={{
+          ...mockIncidente,
+          estado: 'VERIFICANDO',
+          verificado: true,
+          tieneMisionDespachada: false,
+          trazabilidadNotificacion: null,
+          trazabilidadMisionId: null,
+          trazabilidadTipoUnidad: null,
+        }}
+        onClick={vi.fn()}
+      />
+    );
+
+    expect(screen.queryByTestId('card-trazabilidad-inc-001')).toBeNull();
+    expect(screen.queryByTestId('card-trazabilidad-pendiente-inc-001')).toBeNull();
+    expect(screen.queryByText(/Leída por la cuadrilla/i)).toBeNull();
+    expect(screen.queryByText(/SIN ACUSE/i)).toBeNull();
   });
 
   it('HU-25: habilita "Derivar a Asistencia Social" solo en RESUELTO con personas afectadas o requiereAsistenciaSocial y sin derivación previa', () => {

@@ -9,6 +9,7 @@ import {
   Clock,
   Loader2,
   Pencil,
+  CheckCircle2,
 } from 'lucide-react';
 import Heading from '@/components/ui/Heading';
 import Button from '@/components/ui/Button';
@@ -19,17 +20,20 @@ import { obtenerVarianteChipPrioridad } from '@/lib/utils/chipVariants';
 import { AuthContext } from '@/context/AuthContext';
 import { SimulatedSessionContext } from '@/context/SimulatedSessionContext';
 import { usePuedeEditarRecuperacion } from '@/hooks/usePuedeEditarRecuperacion';
+import { usePuedeCerrarRecuperacion } from '@/hooks/usePuedeCerrarRecuperacion';
 import { useRecuperacionSocket } from '@/hooks/useRecuperacionSocket';
 import {
   obtenerDetalleOperativoRecuperacion,
   RecuperacionServiceError,
 } from '@/services/recuperacionService';
 import type {
+  CerrarOperativoRecuperacionData,
   EditarOperativoRecuperacionData,
   OperativoRecuperacionDetalle,
 } from '@/types/recuperacion';
 import { VinculoEventoAtpPanel } from '@/components/eventos-atp/VinculoEventoAtpPanel';
 import { ModalEditarOperativoRecuperacion } from './ModalEditarOperativoRecuperacion';
+import { ModalCerrarOperativoRecuperacion } from './ModalCerrarOperativoRecuperacion';
 import {
   ETIQUETA_ESTADO_RECUPERACION,
   ETIQUETA_PRIORIDAD_RECUPERACION,
@@ -56,7 +60,9 @@ export const OperativoRecuperacionDrawer: React.FC<OperativoRecuperacionDrawerPr
     ? auth.usuario?.id
     : simulated?.usuarioActivo?.id;
   const puedeEditar = usePuedeEditarRecuperacion();
+  const puedeCerrar = usePuedeCerrarRecuperacion();
   const [modalEditarAbierto, setModalEditarAbierto] = useState(false);
+  const [modalCerrarAbierto, setModalCerrarAbierto] = useState(false);
   const [reloadNonce, setReloadNonce] = useState(0);
   const [estadoCarga, setEstadoCarga] = useState<{
     id: string | null;
@@ -77,6 +83,7 @@ export const OperativoRecuperacionDrawer: React.FC<OperativoRecuperacionDrawerPr
 
   const handleCerrarDrawer = useCallback(() => {
     setModalEditarAbierto(false);
+    setModalCerrarAbierto(false);
     onCerrarRef.current();
   }, []);
 
@@ -88,12 +95,27 @@ export const OperativoRecuperacionDrawer: React.FC<OperativoRecuperacionDrawerPr
 
   const esEstadoBloqueado =
     detalle?.estado === 'COMPLETADA' || detalle?.estado === 'CANCELADA';
+  const puedeDeclararConcluido =
+    puedeCerrar && detalle?.estado === 'EN_EJECUCION';
+  const mostrarBalanceCierre =
+    detalle?.estado === 'COMPLETADA' ||
+    (detalle?.recursos ?? []).some(
+      (r) =>
+        r.cantidadConsumida !== null && r.cantidadConsumida !== undefined
+    );
 
   useEffect(() => {
     queueMicrotask(() => {
       setModalEditarAbierto(false);
+      setModalCerrarAbierto(false);
     });
   }, [operativoId]);
+
+  useEffect(() => {
+    if (modalCerrarAbierto && detalle && detalle.estado !== 'EN_EJECUCION') {
+      queueMicrotask(() => setModalCerrarAbierto(false));
+    }
+  }, [modalCerrarAbierto, detalle]);
 
   useEffect(() => {
     if (!operativoId) return;
@@ -112,6 +134,7 @@ export const OperativoRecuperacionDrawer: React.FC<OperativoRecuperacionDrawerPr
             err.message || 'El operativo de recuperación solicitado no fue encontrado.'
           );
           setModalEditarAbierto(false);
+          setModalCerrarAbierto(false);
           onCerrarRef.current();
           return;
         }
@@ -148,13 +171,13 @@ export const OperativoRecuperacionDrawer: React.FC<OperativoRecuperacionDrawerPr
   useEffect(() => {
     if (!operativoId) return;
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !modalEditarAbierto) {
+      if (event.key === 'Escape' && !modalEditarAbierto && !modalCerrarAbierto) {
         handleCerrarDrawer();
       }
     };
     document.addEventListener('keydown', handleKeyDown);
     return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [operativoId, modalEditarAbierto, handleCerrarDrawer]);
+  }, [operativoId, modalEditarAbierto, modalCerrarAbierto, handleCerrarDrawer]);
 
   const handleEdicionExitosa = (actualizado: EditarOperativoRecuperacionData) => {
     setEstadoCarga((prev) => {
@@ -177,16 +200,40 @@ export const OperativoRecuperacionDrawer: React.FC<OperativoRecuperacionDrawerPr
     onOperativoActualizado?.();
   };
 
+  const handleCierreExitoso = (resultado: CerrarOperativoRecuperacionData) => {
+    const evento = resultado.evento;
+    setEstadoCarga((prev) => {
+      if (!prev.detalle || prev.id !== evento.id) return prev;
+      return {
+        ...prev,
+        detalle: {
+          ...prev.detalle,
+          estado: evento.estado,
+          fechaCierre: evento.fechaCierre,
+          observacionesCierre: evento.observacionesCierre,
+          cerradoPorId: evento.cerradoPorId,
+          actualizadoEn: evento.actualizadoEn,
+          patrulla: evento.patrulla,
+          mision: evento.mision,
+          recursos: evento.recursos,
+        },
+      };
+    });
+    setReloadNonce((prev) => prev + 1);
+    onOperativoActualizado?.();
+  };
+
   if (!operativoId) return null;
 
   return (
-    <div
-      className={styles.backdrop}
-      role="dialog"
-      aria-modal="true"
-      aria-label="Detalle de operativo de recuperación"
-      onClick={handleCerrarDrawer}
-    >
+    <>
+      <div
+        className={styles.backdrop}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Detalle de operativo de recuperación"
+        onClick={handleCerrarDrawer}
+      >
       <aside className={styles.drawer} onClick={(e) => e.stopPropagation()}>
         <header className={styles.header}>
           <div className={styles.headerMeta}>
@@ -209,28 +256,50 @@ export const OperativoRecuperacionDrawer: React.FC<OperativoRecuperacionDrawerPr
           </Button>
         </header>
 
-        {!cargando && !error && detalle && puedeEditar && (
+        {!cargando && !error && detalle && (puedeEditar || puedeDeclararConcluido) && (
           <div className={styles.actionBar}>
             <span className={styles.actionBarHint}>
               {esEstadoBloqueado
                 ? 'Edición bloqueada: el operativo está finalizado o cancelado.'
+                : puedeDeclararConcluido
+                ? 'Operativo en ejecución: puedes concluirlo o ajustar planificación.'
                 : 'Planificación activa editable'}
             </span>
-            <Button
-              type="button"
-              variant="primary"
-              size="sm"
-              disabled={esEstadoBloqueado}
-              title={
-                esEstadoBloqueado
-                  ? 'No se permite editar operativos en estado COMPLETADA o CANCELADA.'
-                  : 'Editar planificación del operativo'
-              }
-              onClick={() => setModalEditarAbierto(true)}
-            >
-              <Pencil size={14} style={{ marginRight: '6px' }} />
-              <span>Editar Planificación</span>
-            </Button>
+            <div className={styles.actionBarButtons}>
+              {puedeEditar && (
+                <Button
+                  type="button"
+                  variant={puedeDeclararConcluido ? 'outline' : 'primary'}
+                  size="sm"
+                  disabled={esEstadoBloqueado}
+                  title={
+                    esEstadoBloqueado
+                      ? 'No se permite editar operativos en estado COMPLETADA o CANCELADA.'
+                      : 'Editar planificación del operativo'
+                  }
+                  onClick={() => setModalEditarAbierto(true)}
+                >
+                  <Pencil size={14} style={{ marginRight: '6px' }} />
+                  <span>Editar Planificación</span>
+                </Button>
+              )}
+
+              {puedeDeclararConcluido && (
+                <Button
+                  type="button"
+                  variant="primary"
+                  size="sm"
+                  onClick={() => setModalCerrarAbierto(true)}
+                >
+                  <CheckCircle2 size={14} style={{ marginRight: '6px' }} />
+                  <span>
+                    {detalle.reportePatrulla
+                      ? 'Confirmar Cierre'
+                      : 'Declarar Concluido'}
+                  </span>
+                </Button>
+              )}
+            </div>
           </div>
         )}
 
@@ -326,10 +395,31 @@ export const OperativoRecuperacionDrawer: React.FC<OperativoRecuperacionDrawerPr
                   )}
                 </div>
 
-                {detalle.observacionesCierre && (
-                  <div className={styles.infoItem}>
-                    <span className={styles.infoLabel}>Observaciones de cierre</span>
-                    <span className={styles.infoValue}>{detalle.observacionesCierre}</span>
+                {detalle.estado === 'EN_EJECUCION' && detalle.reportePatrulla && (
+                  <InlineNotice variant="info">
+                    <strong>Reporte de cierre recibido desde terreno</strong> (
+                    {formatearFechaChilena(detalle.reportePatrulla.reportadoEn)}):{' '}
+                    {detalle.reportePatrulla.resumen}
+                  </InlineNotice>
+                )}
+
+                {(detalle.estado === 'COMPLETADA' || detalle.observacionesCierre) && (
+                  <div className={styles.cierreCard}>
+                    <div className={styles.cierreCardHeader}>
+                      <CheckCircle2 size={15} />
+                      <span>Conclusión formal del operativo</span>
+                    </div>
+                    <div className={styles.cierreCardMeta}>
+                      <span>
+                        Fecha de cierre:{' '}
+                        <strong>{formatearFechaChilena(detalle.fechaCierre)}</strong>
+                      </span>
+                    </div>
+                    {detalle.observacionesCierre && (
+                      <p className={styles.cierreCardText}>
+                        {detalle.observacionesCierre}
+                      </p>
+                    )}
                   </div>
                 )}
               </section>
@@ -399,7 +489,14 @@ export const OperativoRecuperacionDrawer: React.FC<OperativoRecuperacionDrawerPr
                     <thead>
                       <tr>
                         <th>Recurso</th>
-                        <th>Cantidad asignada</th>
+                        <th>{mostrarBalanceCierre ? 'Asignado' : 'Cantidad asignada'}</th>
+                        {mostrarBalanceCierre && (
+                          <>
+                            <th>Consumido</th>
+                            <th>Devuelto a bodega</th>
+                            <th>Reintegro</th>
+                          </>
+                        )}
                       </tr>
                     </thead>
                     <tbody>
@@ -407,6 +504,27 @@ export const OperativoRecuperacionDrawer: React.FC<OperativoRecuperacionDrawerPr
                         <tr key={rec.recursoId}>
                           <td>{rec.nombre}</td>
                           <td>{rec.cantidadAsignada}</td>
+                          {mostrarBalanceCierre && (
+                            <>
+                              <td>
+                                {rec.cantidadConsumida !== null &&
+                                rec.cantidadConsumida !== undefined
+                                  ? rec.cantidadConsumida
+                                  : '—'}
+                              </td>
+                              <td>
+                                {rec.cantidadDevuelta !== null &&
+                                rec.cantidadDevuelta !== undefined
+                                  ? rec.cantidadDevuelta
+                                  : '—'}
+                              </td>
+                              <td>
+                                {rec.devueltoEn
+                                  ? formatearFechaChilena(rec.devueltoEn)
+                                  : '—'}
+                              </td>
+                            </>
+                          )}
                         </tr>
                       ))}
                     </tbody>
@@ -450,17 +568,36 @@ export const OperativoRecuperacionDrawer: React.FC<OperativoRecuperacionDrawerPr
           )}
         </div>
       </aside>
+      </div>
 
       {detalle && (
-        <ModalEditarOperativoRecuperacion
-          key={operativoId}
-          isOpen={modalEditarAbierto}
-          operativo={detalle}
-          userId={activeUserId}
-          onClose={() => setModalEditarAbierto(false)}
-          onSuccess={handleEdicionExitosa}
-        />
+        <>
+          <ModalEditarOperativoRecuperacion
+            key={operativoId}
+            isOpen={modalEditarAbierto}
+            operativo={detalle}
+            userId={activeUserId}
+            onClose={() => setModalEditarAbierto(false)}
+            onSuccess={handleEdicionExitosa}
+          />
+          <ModalCerrarOperativoRecuperacion
+            key={`cerrar-${operativoId}`}
+            isOpen={modalCerrarAbierto}
+            operativo={detalle}
+            userId={activeUserId}
+            onClose={() => setModalCerrarAbierto(false)}
+            onSuccess={handleCierreExitoso}
+            onConflictoEstado={() => {
+              setReloadNonce((prev) => prev + 1);
+              onOperativoActualizado?.();
+            }}
+            onNotFound={() => {
+              onOperativoActualizado?.();
+              handleCerrarDrawer();
+            }}
+          />
+        </>
       )}
-    </div>
+    </>
   );
 };

@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 /**
  * Schema Zod para la validación en cliente del formulario de edición
- * de eventos de prevención activos (H77).
+ * de eventos de prevención activos (H77), alineado con EditarEventoPrevencionInput.
  */
 export const recursoEditadoPrevencionSchema = z.object({
   recursoId: z.string().min(1, 'Debe seleccionar un recurso material válido.'),
@@ -26,12 +26,17 @@ export const editarEventoPrevencionSchema = z
       .min(5, 'La descripción de tareas debe tener al menos 5 caracteres.')
       .max(1000, 'La descripción de tareas no puede superar los 1000 caracteres.')
       .optional(),
-    prioridad: z.enum(['BAJA', 'MEDIA', 'ALTA', 'CRITICA'], {
-      message: 'Seleccione una prioridad válida.',
-    }).optional(),
+    prioridad: z
+      .enum(['BAJA', 'MEDIA', 'ALTA', 'CRITICA'], {
+        message: 'Seleccione una prioridad válida.',
+      })
+      .optional(),
     fechaEstimadaFin: z
       .string()
-      .datetime({ offset: true, message: 'La fecha estimada de finalización debe tener formato ISO 8601 válido.' })
+      .datetime({
+        offset: true,
+        message: 'La fecha estimada de finalización debe tener formato ISO 8601 válido.',
+      })
       .nullable()
       .optional(),
     recursos: z.array(recursoEditadoPrevencionSchema).optional(),

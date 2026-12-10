@@ -1,0 +1,245 @@
+/* ==========================================================================
+   EventoAtpResumenDrawer.module.css
+   Drawer de resumen técnico de Eventos ATP (H62)
+   ========================================================================== */
+
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-drawer, 1000);
+  background-color: rgba(20, 80, 90, 0.45);
+  backdrop-filter: blur(2px);
+  display: flex;
+  justify-content: flex-end;
+  align-items: stretch;
+}
+
+.drawer {
+  position: relative;
+  width: 100%;
+  max-width: 620px;
+  height: 100%;
+  background-color: var(--color-white, #ffffff);
+  box-shadow: var(--shadow-md, 0 4px 12px rgba(0, 0, 0, 0.08));
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-left: 1px solid var(--border-color-neutral, #dfe3e8);
+  font-family: var(--font-noto-sans, sans-serif);
+}
+
+.header {
+  padding: var(--space-4, 16px) var(--space-5, 20px);
+  background-color: var(--color-primary-teal-dark, #14505a);
+  color: var(--color-white, #ffffff);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 3px solid var(--color-accent-mint, #4fae9b);
+  flex-shrink: 0;
+}
+
+.headerTitleGroup {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3, 12px);
+  min-width: 0;
+}
+
+.headerTitles {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.headerSubtitle {
+  font-size: var(--font-size-xs, 12px);
+  color: rgba(255, 255, 255, 0.8);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.closeButton {
+  background: none;
+  border: none;
+  color: #ffffff;
+  cursor: pointer;
+  padding: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: opacity 0.15s ease;
+}
+
+.closeButton:hover {
+  opacity: 0.8;
+}
+
+.body {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--space-5, 20px);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5, 20px);
+  background-color: #ffffff;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3, 12px);
+  padding: var(--space-4, 16px);
+  background-color: #fafafa;
+  border: 1px solid var(--border-color-neutral, #dfe3e8);
+}
+
+.sectionTitle {
+  font-size: var(--font-size-md, 16px);
+  font-weight: 700;
+  color: var(--color-primary-teal, #1b6f7d);
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.infoGrid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--space-3, 12px);
+}
+
+.infoField {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.infoFieldFull {
+  grid-column: span 2;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.label {
+  font-size: var(--font-size-xs, 12px);
+  font-weight: 700;
+  color: var(--color-text-muted, #5f676e);
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+.value {
+  font-size: var(--font-size-base, 14px);
+  color: var(--color-text-dark, #2b2b2b);
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.countersGrid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--space-3, 12px);
+}
+
+.counterCard {
+  border: 1px solid var(--border-color-neutral, #dfe3e8);
+  background-color: #ffffff;
+  padding: var(--space-3, 12px);
+  display: flex;
+  align-items: center;
+  gap: var(--space-3, 12px);
+}
+
+.counterIcon {
+  width: 36px;
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--color-info-bg, #e0f2f1);
+  color: var(--color-primary-teal, #1b6f7d);
+  flex-shrink: 0;
+}
+
+.counterContent {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.counterValue {
+  font-size: var(--font-size-xl, 20px);
+  font-weight: 800;
+  color: var(--color-primary-teal-dark, #14505a);
+  line-height: 1;
+}
+
+.counterLabel {
+  font-size: var(--font-size-xs, 12px);
+  color: var(--color-text-muted, #5f676e);
+  font-weight: 600;
+}
+
+.totalCard {
+  border: 2px solid var(--color-primary-teal, #1b6f7d);
+  background-color: var(--color-info-bg, #e0f2f1);
+  padding: var(--space-4, 16px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3, 12px);
+}
+
+.totalLabel {
+  font-size: var(--font-size-base, 14px);
+  font-weight: 700;
+  color: var(--color-primary-teal-dark, #14505a);
+}
+
+.totalValue {
+  font-size: var(--font-size-2xl, 24px);
+  font-weight: 800;
+  color: var(--color-primary-teal-dark, #14505a);
+}
+
+.footer {
+  padding: var(--space-4, 16px) var(--space-5, 20px);
+  border-top: 1px solid var(--border-color-neutral, #dfe3e8);
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-3, 12px);
+  background-color: var(--color-white, #ffffff);
+  flex-shrink: 0;
+}
+
+.errorAction {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.loading {
+  color: var(--color-text-muted, #5f676e);
+  font-size: var(--font-size-base, 14px);
+}
+
+@media (max-width: 640px) {
+  .drawer {
+    max-width: 100%;
+  }
+
+  .infoGrid,
+  .countersGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .infoFieldFull {
+    grid-column: span 1;
+  }
+}

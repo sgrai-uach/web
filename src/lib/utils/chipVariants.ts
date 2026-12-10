@@ -109,3 +109,20 @@ export function obtenerVarianteChipEstadoPrevencion(estado?: string | null): Chi
   }
 }
 
+export function obtenerVarianteChipEstadoSocial(estado?: string | null): ChipVariant {
+  const norm = (estado || '').trim().toUpperCase();
+  switch (norm) {
+    case 'PENDIENTE':
+      return 'warning';
+    case 'ASIGNADO':
+      return 'teal';
+    case 'EN_EVALUACION_FIBE':
+      return 'info';
+    case 'FINALIZADO':
+      return 'success';
+    case 'DESCARTADO':
+      return 'danger';
+    default:
+      return 'neutral';
+  }
+}
