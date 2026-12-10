@@ -4,16 +4,19 @@ import React, { useState } from 'react';
 import { AlertCircle, FileCheck2, MapPin } from 'lucide-react';
 import Modal from '@/components/common/Modal';
 import Button from '@/components/ui/Button';
+import { Chip } from '@/components/ui/Chip';
 import {
   registrarFichaFibe,
   AsistenciaSocialServiceError,
 } from '@/services/asistenciaSocialService';
 import {
   NIVELES_DANO_VIVIENDA_FIBE,
+  mapearNivelDanoPreliminarAFibe,
   registrarFichaFibeSchema,
   type EventoAsistenciaSocialItem,
-  type NivelCompromisoViviendaSocial,
 } from '@/types/asistenciaSocial';
+import { formatearEstado } from '@/lib/utils/estadoUtils';
+import { obtenerVarianteChipEstadoSocial } from '@/lib/utils/chipVariants';
 import styles from './RegistrarFichaFibeModal.module.css';
 
 interface RegistrarFichaFibeModalProps {
@@ -31,12 +34,9 @@ export default function RegistrarFichaFibeModal({
   usuarioId,
   onRegistrada,
 }: RegistrarFichaFibeModalProps) {
-  const nivelInicial =
-    evento?.nivelDanoVivienda ??
-    (evento?.detallesEvaluacion?.nivelCompromisoVivienda as
-      | NivelCompromisoViviendaSocial
-      | undefined) ??
-    '';
+  const nivelInicial = mapearNivelDanoPreliminarAFibe(
+    evento?.nivelDanoVivienda ?? evento?.detallesEvaluacion?.nivelCompromisoVivienda
+  );
 
   const [folioFibe, setFolioFibe] = useState(evento?.folioFibe ?? '');
   const [personasAfectadas, setPersonasAfectadas] = useState<string>(
@@ -44,7 +44,7 @@ export default function RegistrarFichaFibeModal({
       ? String(evento.personasAfectadas)
       : '0'
   );
-  const [nivelDanoVivienda, setNivelDanoVivienda] = useState<string>(nivelInicial || '');
+  const [nivelDanoVivienda, setNivelDanoVivienda] = useState<string>(nivelInicial);
   const [observacionesSociales, setObservacionesSociales] = useState<string>(
     evento?.observacionesFibe ?? ''
   );
@@ -56,6 +56,16 @@ export default function RegistrarFichaFibeModal({
   if (!isOpen || !evento) return null;
 
   const esEdicion = evento.estado === 'EN_EVALUACION_FIBE' && Boolean(evento.folioFibe);
+
+  const limpiarErrorCampo = (campo: string) => {
+    if (erroresCampo[campo]) {
+      setErroresCampo((prev) => {
+        const next = { ...prev };
+        delete next[campo];
+        return next;
+      });
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -141,22 +151,13 @@ export default function RegistrarFichaFibeModal({
             variant="primary"
             size="md"
             disabled={guardando}
-            style={{
-              backgroundColor: 'var(--color-accent-mint, #4FAE9B)',
-              color: 'var(--color-white, #FFFFFF)',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '6px',
-            }}
+            icon={<FileCheck2 size={16} />}
           >
-            <FileCheck2 size={16} />
-            <span>
-              {guardando
-                ? 'Guardando Ficha FIBE...'
-                : esEdicion
-                  ? 'Actualizar Ficha FIBE'
-                  : 'Guardar Ficha FIBE'}
-            </span>
+            {guardando
+              ? 'Guardando Ficha FIBE...'
+              : esEdicion
+                ? 'Actualizar Ficha FIBE'
+                : 'Guardar Ficha FIBE'}
           </Button>
         </div>
       }
@@ -164,7 +165,9 @@ export default function RegistrarFichaFibeModal({
       <div className={styles.resumenEvento}>
         <div className={styles.resumenTop}>
           <span className={styles.codigoEvento}>{evento.codigo}</span>
-          <span className={styles.estadoTag}>{evento.estado.replace(/_/g, ' ')}</span>
+          <Chip variant={obtenerVarianteChipEstadoSocial(evento.estado)} size="sm">
+            {formatearEstado(evento.estado)}
+          </Chip>
         </div>
         <div className={styles.direccionTexto}>
           <MapPin size={14} color="var(--color-primary-teal, #1B6F7D)" />
@@ -194,13 +197,7 @@ export default function RegistrarFichaFibeModal({
             value={folioFibe}
             onChange={(e) => {
               setFolioFibe(e.target.value.toUpperCase());
-              if (erroresCampo.folioFibe) {
-                setErroresCampo((prev) => {
-                  const next = { ...prev };
-                  delete next.folioFibe;
-                  return next;
-                });
-              }
+              limpiarErrorCampo('folioFibe');
             }}
             disabled={guardando}
             className={`${styles.input} ${erroresCampo.folioFibe ? styles.inputError : ''}`}
@@ -230,7 +227,10 @@ export default function RegistrarFichaFibeModal({
               min={0}
               step={1}
               value={personasAfectadas}
-              onChange={(e) => setPersonasAfectadas(e.target.value)}
+              onChange={(e) => {
+                setPersonasAfectadas(e.target.value);
+                limpiarErrorCampo('personasAfectadas');
+              }}
               disabled={guardando}
               className={`${styles.input} ${erroresCampo.personasAfectadas ? styles.inputError : ''}`}
               aria-invalid={Boolean(erroresCampo.personasAfectadas)}
@@ -254,7 +254,10 @@ export default function RegistrarFichaFibeModal({
               id="fibe-nivel-dano"
               name="nivelDanoVivienda"
               value={nivelDanoVivienda}
-              onChange={(e) => setNivelDanoVivienda(e.target.value)}
+              onChange={(e) => {
+                setNivelDanoVivienda(e.target.value);
+                limpiarErrorCampo('nivelDanoVivienda');
+              }}
               disabled={guardando}
               className={`${styles.select} ${erroresCampo.nivelDanoVivienda ? styles.inputError : ''}`}
               aria-invalid={Boolean(erroresCampo.nivelDanoVivienda)}
@@ -284,7 +287,10 @@ export default function RegistrarFichaFibeModal({
             maxLength={2000}
             placeholder="Registre antecedentes sociales relevantes levantados en terreno..."
             value={observacionesSociales}
-            onChange={(e) => setObservacionesSociales(e.target.value)}
+            onChange={(e) => {
+              setObservacionesSociales(e.target.value);
+              limpiarErrorCampo('observacionesSociales');
+            }}
             disabled={guardando}
             className={`${styles.textarea} ${erroresCampo.observacionesSociales ? styles.inputError : ''}`}
             aria-invalid={Boolean(erroresCampo.observacionesSociales)}

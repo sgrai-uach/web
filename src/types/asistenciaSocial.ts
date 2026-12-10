@@ -35,12 +35,40 @@ export const NIVELES_COMPROMISO_VIVIENDA: NivelCompromisoOption[] = [
   { value: 'GRAVE_INHABITABLE', label: 'Daño grave / Inhabitable' },
 ];
 
-export const NIVELES_DANO_VIVIENDA_FIBE: NivelCompromisoOption[] = [
-  { value: 'SIN_DANO', label: 'Sin daño' },
+export type NivelDanoViviendaFibe =
+  | 'LEVE'
+  | 'MODERADO'
+  | 'MAYOR_NO_HABITABLE'
+  | 'DESTRUCCION_TOTAL';
+
+export interface NivelDanoViviendaFibeOption {
+  value: NivelDanoViviendaFibe;
+  label: string;
+}
+
+export const NIVELES_DANO_VIVIENDA_FIBE: NivelDanoViviendaFibeOption[] = [
   { value: 'LEVE', label: 'Leve' },
   { value: 'MODERADO', label: 'Moderado' },
-  { value: 'GRAVE_INHABITABLE', label: 'Grave / No habitable' },
+  { value: 'MAYOR_NO_HABITABLE', label: 'Mayor no habitable' },
+  { value: 'DESTRUCCION_TOTAL', label: 'Destrucción total' },
 ];
+
+/**
+ * Mapea un nivel de daño preliminar o histórico al catálogo oficial FIBE (CA-2).
+ */
+export function mapearNivelDanoPreliminarAFibe(
+  nivel?: string | null
+): NivelDanoViviendaFibe | '' {
+  if (!nivel) return '';
+  const norm = nivel.trim().toUpperCase();
+  if (norm === 'LEVE') return 'LEVE';
+  if (norm === 'MODERADO') return 'MODERADO';
+  if (norm === 'MAYOR_NO_HABITABLE' || norm === 'GRAVE_INHABITABLE') {
+    return 'MAYOR_NO_HABITABLE';
+  }
+  if (norm === 'DESTRUCCION_TOTAL') return 'DESTRUCCION_TOTAL';
+  return '';
+}
 
 export interface FamiliaAfectadaSocialDTO {
   id?: string;
@@ -149,7 +177,7 @@ export interface EventoAsistenciaSocialItem {
   asistenteSocialNombre: string | null;
   detallesEvaluacion?: DetallesEvaluacionSocialDTO | null;
   folioFibe?: string | null;
-  nivelDanoVivienda?: NivelCompromisoViviendaSocial | null;
+  nivelDanoVivienda?: NivelDanoViviendaFibe | NivelCompromisoViviendaSocial | null;
   observacionesFibe?: string | null;
   fibeRegistradaEn?: string | null;
   fibeRegistradaPorId?: string | null;
@@ -369,7 +397,7 @@ export type DerivarAsistenciaSocialFormInput = z.infer<typeof derivarAsistenciaS
 export interface RegistrarFichaFibeDTO {
   folioFibe: string;
   personasAfectadas?: number | null;
-  nivelDanoVivienda?: NivelCompromisoViviendaSocial;
+  nivelDanoVivienda?: NivelDanoViviendaFibe;
   observacionesSociales?: string | null;
 }
 
@@ -393,7 +421,7 @@ export const registrarFichaFibeSchema = z.object({
     .nullable()
     .optional(),
   nivelDanoVivienda: z
-    .enum(['SIN_DANO', 'LEVE', 'MODERADO', 'GRAVE_INHABITABLE'], {
+    .enum(['LEVE', 'MODERADO', 'MAYOR_NO_HABITABLE', 'DESTRUCCION_TOTAL'], {
       message: 'Debe seleccionar un nivel de daño en vivienda válido.',
     })
     .optional(),

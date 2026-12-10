@@ -209,12 +209,22 @@ export default function EventoAsistenciaSocialDetalleModal({
   const detallesNorm = normalizarDetallesEvaluacionSocial(datos.detallesEvaluacion);
   const familiasLista = detallesNorm?.familias ?? [];
   const tieneDesgloseFamilias = familiasLista.length > 0;
-  const totalPersonasMostrado = tieneDesgloseFamilias
-    ? detallesNorm?.nucleoFamiliarTotal ??
-      familiasLista.reduce((acc, f) => acc + (Number(f.nucleoFamiliarTotal) || 0), 0)
-    : datos.personasAfectadas !== undefined && datos.personasAfectadas !== ''
+  const tieneFichaFibe = Boolean(
+    datos.folioFibe ||
+      datos.nivelDanoVivienda ||
+      datos.observacionesFibe ||
+      datos.estado === 'EN_EVALUACION_FIBE' ||
+      datos.estado === 'FINALIZADO'
+  );
+  const totalPersonasMostrado =
+    tieneFichaFibe && datos.personasAfectadas !== undefined && datos.personasAfectadas !== ''
       ? datos.personasAfectadas
-      : '0';
+      : tieneDesgloseFamilias
+        ? detallesNorm?.nucleoFamiliarTotal ??
+          familiasLista.reduce((acc, f) => acc + (Number(f.nucleoFamiliarTotal) || 0), 0)
+        : datos.personasAfectadas !== undefined && datos.personasAfectadas !== ''
+          ? datos.personasAfectadas
+          : '0';
   const totalFamiliasMostrado = tieneDesgloseFamilias
     ? familiasLista.length
     : datos.familiasAfectadas !== undefined && datos.familiasAfectadas !== ''
@@ -1002,8 +1012,8 @@ export default function EventoAsistenciaSocialDetalleModal({
             data-testid="ficha-fibe-oficial-detalle"
             style={{
               padding: '14px 16px',
-              backgroundColor: '#E8EAF6',
-              border: '1px solid #9FA8DA',
+              backgroundColor: 'var(--color-info-bg, #E0F2F1)',
+              border: '1px solid var(--color-primary-teal, #1B6F7D)',
               display: 'flex',
               flexDirection: 'column',
               gap: '10px',
@@ -1023,35 +1033,47 @@ export default function EventoAsistenciaSocialDetalleModal({
                   fontSize: '12px',
                   fontWeight: 800,
                   textTransform: 'uppercase',
-                  color: '#283593',
+                  color: 'var(--color-primary-teal-dark, #14505A)',
                   letterSpacing: '0.4px',
                 }}
               >
                 Ficha Básica de Emergencia (FIBE) — DGRD
               </span>
               {datos.fibeRegistradaEn && (
-                <span style={{ fontSize: '11px', color: '#283593' }}>
+                <span style={{ fontSize: '11px', color: 'var(--color-primary-teal-dark, #14505A)' }}>
                   Registrada el {new Date(datos.fibeRegistradaEn).toLocaleString('es-CL')}
                 </span>
               )}
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '12px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '12px' }}>
               <div>
-                <div style={{ fontSize: '11px', fontWeight: 700, color: '#3949AB', textTransform: 'uppercase' }}>
+                <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--color-primary-teal-dark, #14505A)', textTransform: 'uppercase' }}>
                   Folio Oficial FIBE
                 </div>
-                <div style={{ fontSize: '14px', fontWeight: 800, fontFamily: 'monospace', color: '#1A237E', marginTop: '2px' }}>
+                <div style={{ fontSize: '14px', fontWeight: 800, fontFamily: 'monospace', color: 'var(--color-text-dark, #2B2B2B)', marginTop: '2px' }}>
                   {datos.folioFibe || 'Sin folio'}
                 </div>
               </div>
 
               <div>
-                <div style={{ fontSize: '11px', fontWeight: 700, color: '#3949AB', textTransform: 'uppercase' }}>
+                <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--color-primary-teal-dark, #14505A)', textTransform: 'uppercase' }}>
+                  Integrantes Evaluados (FIBE)
+                </div>
+                <div style={{ fontSize: '14px', fontWeight: 800, color: 'var(--color-text-dark, #2B2B2B)', marginTop: '2px' }}>
+                  {datos.personasAfectadas !== undefined && datos.personasAfectadas !== ''
+                    ? datos.personasAfectadas
+                    : '0'}
+                </div>
+              </div>
+
+              <div>
+                <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--color-primary-teal-dark, #14505A)', textTransform: 'uppercase' }}>
                   Nivel de Daño en Vivienda
                 </div>
-                <div style={{ fontSize: '13px', fontWeight: 700, color: '#1A237E', marginTop: '2px' }}>
+                <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--color-text-dark, #2B2B2B)', marginTop: '2px' }}>
                   {NIVELES_DANO_VIVIENDA_FIBE.find((n) => n.value === datos.nivelDanoVivienda)?.label ||
+                    NIVELES_COMPROMISO_VIVIENDA.find((n) => n.value === datos.nivelDanoVivienda)?.label ||
                     datos.nivelDanoVivienda ||
                     'No especificado'}
                 </div>
@@ -1060,7 +1082,7 @@ export default function EventoAsistenciaSocialDetalleModal({
 
             {datos.observacionesFibe && (
               <div>
-                <div style={{ fontSize: '11px', fontWeight: 700, color: '#3949AB', textTransform: 'uppercase' }}>
+                <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--color-primary-teal-dark, #14505A)', textTransform: 'uppercase' }}>
                   Observaciones Sociales de Terreno
                 </div>
                 <div style={{ fontSize: '13px', color: 'var(--color-text-dark, #2B2B2B)', marginTop: '2px', lineHeight: 1.45 }}>

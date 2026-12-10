@@ -243,4 +243,54 @@ describe('AsistenciaSocialClient', () => {
       );
     });
   });
+
+  it('muestra Registrar Ficha FIBE solo cuando tiene permiso asistencia_social:fibe:gestionar y lo oculta si el rol Asistente Social carece del permiso', async () => {
+    const mockAsignado: EventoAsistenciaSocialItem = {
+      ...mockItem,
+      estado: 'ASIGNADO',
+      asistenteSocialId: 'asoc-1',
+      asistenteSocialNombre: 'Camila Valenzuela',
+    };
+
+    // Caso 1: Asistente Social SIN permiso asistencia_social:fibe:gestionar -> NO debe ver el botón
+    mockRol = 'Asistente Social';
+    mockHasPermission = vi.fn((perm: string) => perm === 'asistencia_social:leer');
+
+    vi.spyOn(asistenciaSocialService, 'obtenerEventosAsistenciaSocial').mockResolvedValueOnce({
+      data: [mockAsignado],
+      total: 1,
+      pagina: 1,
+      limite: 10,
+      totalPaginas: 1,
+    });
+
+    const { unmount } = render(<AsistenciaSocialClient basePath="/gestion/asistente-social" />);
+
+    await waitFor(() => {
+      expect(screen.getByText('AS-2026-0001')).toBeDefined();
+    });
+
+    expect(screen.queryByRole('button', { name: /Registrar Ficha FIBE/i })).toBeNull();
+    unmount();
+
+    // Caso 2: Usuario CON permiso asistencia_social:fibe:gestionar -> SÍ debe ver el botón
+    mockHasPermission = vi.fn(
+      (perm: string) =>
+        perm === 'asistencia_social:leer' || perm === 'asistencia_social:fibe:gestionar'
+    );
+
+    vi.spyOn(asistenciaSocialService, 'obtenerEventosAsistenciaSocial').mockResolvedValueOnce({
+      data: [mockAsignado],
+      total: 1,
+      pagina: 1,
+      limite: 10,
+      totalPaginas: 1,
+    });
+
+    render(<AsistenciaSocialClient basePath="/gestion/asistente-social" />);
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /Registrar Ficha FIBE/i })).toBeDefined();
+    });
+  });
 });

@@ -23,16 +23,6 @@
   color: var(--color-charcoal-dark, #24272B);
 }
 
-.estadoTag {
-  font-size: var(--font-size-xs, 12px);
-  font-weight: 700;
-  text-transform: uppercase;
-  padding: 2px 6px;
-  background-color: var(--color-info-bg, #E0F2F1);
-  border: 1px solid var(--color-primary-teal, #1B6F7D);
-  color: var(--color-primary-teal-dark, #14505A);
-}
-
 .direccionTexto {
   display: flex;
   align-items: center;

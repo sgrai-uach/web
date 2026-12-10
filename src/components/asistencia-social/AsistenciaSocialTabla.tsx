@@ -126,8 +126,11 @@ export default function AsistenciaSocialTabla({
   };
 
   const handleFibeRegistrada = (actualizado: EventoAsistenciaSocialItem) => {
+    const estabaEnEvaluacion = eventoParaFibe?.estado === 'EN_EVALUACION_FIBE';
     setConfirmacionMensaje(
-      `Ficha FIBE (${actualizado.folioFibe || 'registrada'}) guardada para el caso ${actualizado.codigo}. Estado actualizado a En Evaluación FIBE.`
+      estabaEnEvaluacion
+        ? `Ficha FIBE (${actualizado.folioFibe || 'actualizada'}) actualizada para el caso ${actualizado.codigo}.`
+        : `Ficha FIBE (${actualizado.folioFibe || 'registrada'}) guardada para el caso ${actualizado.codigo}. Estado actualizado a En Evaluación FIBE.`
     );
     onEventoActualizado?.(actualizado);
   };
@@ -388,7 +391,7 @@ export default function AsistenciaSocialTabla({
                               fontSize: '11px',
                               fontFamily: 'monospace',
                               fontWeight: 700,
-                              color: '#283593',
+                              color: 'var(--color-primary-teal-dark, #14505A)',
                             }}
                           >
                             FIBE: {evento.folioFibe}
@@ -445,26 +448,16 @@ export default function AsistenciaSocialTabla({
                               variant="primary"
                               size="sm"
                               onClick={() => setEventoParaFibe(evento)}
-                              style={{
-                                backgroundColor: 'var(--color-accent-mint, #4FAE9B)',
-                                color: 'var(--color-white, #FFFFFF)',
-                                padding: '4px 10px',
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: '5px',
-                              }}
+                              icon={<FileCheck2 size={14} />}
                               title={
                                 evento.estado === 'EN_EVALUACION_FIBE'
                                   ? `Editar Ficha FIBE de ${evento.codigo}`
                                   : `Registrar Ficha FIBE para ${evento.codigo}`
                               }
                             >
-                              <FileCheck2 size={14} />
-                              <span>
-                                {evento.estado === 'EN_EVALUACION_FIBE'
-                                  ? 'Editar Ficha FIBE'
-                                  : 'Registrar Ficha FIBE'}
-                              </span>
+                              {evento.estado === 'EN_EVALUACION_FIBE'
+                                ? 'Editar Ficha FIBE'
+                                : 'Registrar Ficha FIBE'}
                             </Button>
                           )}
                         <Button

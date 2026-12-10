@@ -37,11 +37,11 @@ En el modal desplegado:
 1. **Folio oficial de Ficha FIBE (Obligatorio):** Ingresar el código oficial de la ficha física/digital (ej. `FIBE-2026-0001`). Acepta letras, números y guiones (sin espacios, máximo 50 caracteres) y se normaliza automáticamente a mayúsculas.
 2. **Integrantes familiares evaluados:** Campo numérico precargado con el catastro preliminar del evento (`personasAfectadas`). Puede ajustarse al número oficial verificado en terreno.
 3. **Nivel de daño en vivienda:** Seleccionar la condición habitacional verificada:
-   * **Sin daño** (`SIN_DANO`)
    * **Leve** (`LEVE`)
    * **Moderado** (`MODERADO`)
-   * **Grave / No habitable** (`GRAVE_INHABITABLE`)
-   *(Si existe una evaluación preliminar de Patrulla Verificadora o evento previo, este selector se precarga automáticamente).*
+   * **Mayor no habitable** (`MAYOR_NO_HABITABLE`)
+   * **Destrucción total** (`DESTRUCCION_TOTAL`)
+   *(Si existe una evaluación preliminar de Patrulla Verificadora o evento previo, este selector se precarga automáticamente mapeando al catálogo oficial FIBE).*
 4. **Observaciones sociales de la emergencia (Opcional):** Detallar antecedentes sociales relevantes levantados en terreno (máximo 2000 caracteres).
 
 ### Paso 4: Guardar y Verificar la Transición

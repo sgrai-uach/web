@@ -1,4 +1,5 @@
 import apiClient from '@/lib/api/client';
+import type { components } from '@/types/api-generated';
 import { formatApiError } from '@/lib/utils/errorUtils';
 import { normalizarDetallesEvaluacionSocial } from '@/lib/utils/asistenciaSocialIncidenteUtils';
 import type {
@@ -10,6 +11,7 @@ import type {
   FiltrosEventosAsistenciaSocialState,
   PrioridadEventoSocial,
   NivelCompromisoViviendaSocial,
+  NivelDanoViviendaFibe,
   RegistrarFichaFibeDTO,
 } from '@/types/asistenciaSocial';
 
@@ -869,7 +871,7 @@ export async function registrarFichaFibe(
   const body: {
     folioFibe: string;
     personasAfectadas?: number | null;
-    nivelDanoVivienda?: NivelCompromisoViviendaSocial;
+    nivelDanoVivienda?: NivelDanoViviendaFibe;
     observacionesSociales?: string | null;
   } = {
     folioFibe: folioNormalizado,
@@ -901,7 +903,7 @@ export async function registrarFichaFibe(
         headers: {
           ...(userId ? { 'x-user-id': userId } : {}),
         },
-        body,
+        body: body as unknown as components['schemas']['RegistrarFichaFibeInput'],
       }
     );
 

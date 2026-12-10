@@ -62,12 +62,7 @@ export default function AsistenciaSocialClient({
     hasPermission('asistencia_social:fibe:gestionar') ||
     Boolean(auth?.tienePermiso && auth.tienePermiso('asistencia_social:fibe:gestionar'));
 
-  const puedeGestionarFibe =
-    esAdmin ||
-    usuarioActivo.rol === 'Asistente Social' ||
-    auth?.usuario?.rolNombre === 'Asistente Social' ||
-    auth?.usuario?.rolCodigo === 'ASISTENTE_SOCIAL' ||
-    tienePermisoFibe;
+  const puedeGestionarFibe = tienePermisoFibe;
 
   const estadoParam = searchParams.get('estado');
   const estadoInicial: EstadoEventoSocial | undefined =

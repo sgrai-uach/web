@@ -26,7 +26,7 @@ describe('RegistrarFichaFibeModal (HU-71)', () => {
     asistenteSocialId: 'asoc-1',
     asistenteSocialNombre: 'Camila Valenzuela',
     detallesEvaluacion: {
-      nivelCompromisoVivienda: 'MODERADO',
+      nivelCompromisoVivienda: 'GRAVE_INHABITABLE',
     },
     creadoPor: { id: 'user-1', nombre: 'Encargado' },
     creadoEn: '2026-10-05T12:00:00.000Z',
@@ -37,12 +37,12 @@ describe('RegistrarFichaFibeModal (HU-71)', () => {
     vi.clearAllMocks();
   });
 
-  it('precarga integrantes y nivel de daño preliminar y guarda Ficha FIBE exitosamente', async () => {
+  it('precarga integrantes y mapea daño preliminar GRAVE_INHABITABLE a MAYOR_NO_HABITABLE al guardar Ficha FIBE', async () => {
     const actualizado: EventoAsistenciaSocialItem = {
       ...mockEventoAsignado,
       estado: 'EN_EVALUACION_FIBE',
       folioFibe: 'FIBE-2026-0001',
-      nivelDanoVivienda: 'GRAVE_INHABITABLE',
+      nivelDanoVivienda: 'DESTRUCCION_TOTAL',
       observacionesFibe: 'Familia derivada a evaluación habitacional DGRD.',
     };
 
@@ -69,12 +69,12 @@ describe('RegistrarFichaFibeModal (HU-71)', () => {
     const textareaObs = screen.getByLabelText(/Observaciones sociales de la emergencia/i) as HTMLTextAreaElement;
 
     expect(inputPersonas.value).toBe('4');
-    expect(selectNivel.value).toBe('MODERADO');
+    expect(selectNivel.value).toBe('MAYOR_NO_HABITABLE');
 
     fireEvent.change(inputFolio, { target: { value: 'fibe-2026-0001' } });
     expect(inputFolio.value).toBe('FIBE-2026-0001');
 
-    fireEvent.change(selectNivel, { target: { value: 'GRAVE_INHABITABLE' } });
+    fireEvent.change(selectNivel, { target: { value: 'DESTRUCCION_TOTAL' } });
     fireEvent.change(textareaObs, {
       target: { value: 'Familia derivada a evaluación habitacional DGRD.' },
     });
@@ -87,7 +87,7 @@ describe('RegistrarFichaFibeModal (HU-71)', () => {
         {
           folioFibe: 'FIBE-2026-0001',
           personasAfectadas: 4,
-          nivelDanoVivienda: 'GRAVE_INHABITABLE',
+          nivelDanoVivienda: 'DESTRUCCION_TOTAL',
           observacionesSociales: 'Familia derivada a evaluación habitacional DGRD.',
         },
         'asoc-1'
@@ -163,5 +163,108 @@ describe('RegistrarFichaFibeModal (HU-71)', () => {
       expect(alertas.length).toBeGreaterThanOrEqual(1);
       expect(inputFolio.getAttribute('aria-invalid')).toBe('true');
     });
+  });
+
+  it('soporta modo edición en EN_EVALUACION_FIBE y permite limpiar observaciones a null', async () => {
+    const eventoEnEvaluacion: EventoAsistenciaSocialItem = {
+      ...mockEventoAsignado,
+      estado: 'EN_EVALUACION_FIBE',
+      folioFibe: 'FIBE-2026-0010',
+      personasAfectadas: 6,
+      nivelDanoVivienda: 'MODERADO',
+      observacionesFibe: 'Observación previa en terreno.',
+    };
+
+    const spyRegistrar = vi
+      .spyOn(asistenciaSocialService, 'registrarFichaFibe')
+      .mockResolvedValueOnce({
+        ...eventoEnEvaluacion,
+        observacionesFibe: null,
+      });
+
+    const onRegistrada = vi.fn();
+
+    render(
+      <RegistrarFichaFibeModal
+        isOpen={true}
+        onClose={vi.fn()}
+        evento={eventoEnEvaluacion}
+        usuarioId="asoc-1"
+        onRegistrada={onRegistrada}
+      />
+    );
+
+    expect(screen.getByText(/Editar Ficha FIBE — AS-2026-0010/i)).toBeDefined();
+
+    const textareaObs = screen.getByLabelText(/Observaciones sociales de la emergencia/i) as HTMLTextAreaElement;
+    expect(textareaObs.value).toBe('Observación previa en terreno.');
+
+    fireEvent.change(textareaObs, { target: { value: '   ' } });
+    fireEvent.click(screen.getByRole('button', { name: /Actualizar Ficha FIBE/i }));
+
+    await waitFor(() => {
+      expect(spyRegistrar).toHaveBeenCalledWith(
+        eventoEnEvaluacion.id,
+        {
+          folioFibe: 'FIBE-2026-0010',
+          personasAfectadas: 6,
+          nivelDanoVivienda: 'MODERADO',
+          observacionesSociales: null,
+        },
+        'asoc-1'
+      );
+      expect(onRegistrada).toHaveBeenCalled();
+    });
+  });
+
+  it('limpia errores inline de todos los campos al modificar cada input tras un error 400', async () => {
+    vi.spyOn(asistenciaSocialService, 'registrarFichaFibe').mockRejectedValueOnce(
+      new asistenciaSocialService.AsistenciaSocialServiceError(
+        'Error de validación en los datos de la Ficha FIBE.',
+        {
+          statusCode: 400,
+          fieldErrors: {
+            personasAfectadas: 'Cantidad inválida desde backend.',
+            nivelDanoVivienda: 'Nivel inválido desde backend.',
+            observacionesSociales: 'Observación inválida desde backend.',
+          },
+        }
+      )
+    );
+
+    render(
+      <RegistrarFichaFibeModal
+        isOpen={true}
+        onClose={vi.fn()}
+        evento={mockEventoAsignado}
+        onRegistrada={vi.fn()}
+      />
+    );
+
+    fireEvent.change(screen.getByLabelText(/Folio oficial de Ficha FIBE/i), {
+      target: { value: 'FIBE-2026-0020' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Guardar Ficha FIBE/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText('Cantidad inválida desde backend.')).toBeDefined();
+      expect(screen.getByText('Nivel inválido desde backend.')).toBeDefined();
+      expect(screen.getByText('Observación inválida desde backend.')).toBeDefined();
+    });
+
+    fireEvent.change(screen.getByLabelText(/Integrantes familiares evaluados/i), {
+      target: { value: '5' },
+    });
+    expect(screen.queryByText('Cantidad inválida desde backend.')).toBeNull();
+
+    fireEvent.change(screen.getByLabelText(/Nivel de daño en vivienda/i), {
+      target: { value: 'LEVE' },
+    });
+    expect(screen.queryByText('Nivel inválido desde backend.')).toBeNull();
+
+    fireEvent.change(screen.getByLabelText(/Observaciones sociales de la emergencia/i), {
+      target: { value: 'Nueva observación' },
+    });
+    expect(screen.queryByText('Observación inválida desde backend.')).toBeNull();
   });
 });
