@@ -77,7 +77,7 @@ export function useEventosAsistenciaSocial(
   const [statusCode, setStatusCode] = useState<number | null>(null);
 
   const abortControllerRef = useRef<AbortController | null>(null);
-  const { pagina, limite, busqueda, delegacionId, prioridad, estado } = filtros;
+  const { pagina, limite, busqueda, delegacionId, prioridad, estado, eventoAtpId } = filtros;
 
   const fetchData = useCallback(async () => {
     if (abortControllerRef.current) {
@@ -92,7 +92,7 @@ export function useEventosAsistenciaSocial(
 
     try {
       const response = await obtenerEventosAsistenciaSocial(
-        { pagina, limite, busqueda, delegacionId, prioridad, estado },
+        { pagina, limite, busqueda, delegacionId, prioridad, estado, eventoAtpId },
         userId
       );
       setData(response);
@@ -107,7 +107,7 @@ export function useEventosAsistenciaSocial(
     } finally {
       setCargando(false);
     }
-  }, [pagina, limite, busqueda, delegacionId, prioridad, estado, userId]);
+  }, [pagina, limite, busqueda, delegacionId, prioridad, estado, eventoAtpId, userId]);
 
   useEffect(() => {
     let activo = true;
@@ -126,6 +126,8 @@ export function useEventosAsistenciaSocial(
       }
     };
   }, [fetchData]);
+
+  const fetchDataRef = useRef(fetchData);
 
   const agregarEventoLocalmente = useCallback(
     (nuevoEvento: EventoAsistenciaSocialItem) => {
@@ -184,37 +186,75 @@ export function useEventosAsistenciaSocial(
     [estado]
   );
 
-  const actualizarEventoLocalmente = useCallback((eventoActualizado: EventoAsistenciaSocialItem) => {
-    const payloadSocket = eventoActualizado as EventoSocialSocketPayload;
-    const traeDetallesEnPayload =
-      payloadSocket.detallesEvaluacion !== undefined ||
-      payloadSocket.detalles_evaluacion !== undefined;
-    const eventoNormalizado = normalizarEventoDesdeSocket(payloadSocket);
+  const actualizarEventoLocalmente = useCallback(
+    (eventoActualizado: EventoAsistenciaSocialItem) => {
+      const payloadSocket = eventoActualizado as EventoSocialSocketPayload;
+      const traeDetallesEnPayload =
+        payloadSocket.detallesEvaluacion !== undefined ||
+        payloadSocket.detalles_evaluacion !== undefined;
+      const eventoNormalizado = normalizarEventoDesdeSocket(payloadSocket);
 
-    setData((prev) => {
-      if (!prev) return prev;
-      const existe = prev.data.some(
-        (e) => e.id === eventoNormalizado.id || e.codigo === eventoNormalizado.codigo
-      );
-      if (!existe) return prev;
+      let debeRecargarDesdeServidor = false;
 
-      return {
-        ...prev,
-        data: prev.data.map((e) => {
-          if (e.id !== eventoNormalizado.id && e.codigo !== eventoNormalizado.codigo) {
-            return e;
+      setData((prev) => {
+        if (!prev) return prev;
+        const existe = prev.data.some(
+          (e) => e.id === eventoNormalizado.id || e.codigo === eventoNormalizado.codigo
+        );
+        if (!existe) {
+          const coincideEstado = !estado || eventoNormalizado.estado === estado;
+          if (!coincideEstado) {
+            return prev;
           }
-          return {
-            ...e,
-            ...eventoNormalizado,
-            detallesEvaluacion: traeDetallesEnPayload
-              ? eventoNormalizado.detallesEvaluacion
-              : e.detallesEvaluacion ?? null,
-          };
-        }),
-      };
-    });
-  }, []);
+          const sinFiltrosComplejos =
+            pagina === 1 &&
+            !busqueda &&
+            !delegacionId &&
+            !prioridad &&
+            !eventoAtpId;
+          if (sinFiltrosComplejos) {
+            return {
+              ...prev,
+              data: [eventoNormalizado, ...prev.data].slice(0, limite || prev.limite || 10),
+              total: prev.total + 1,
+            };
+          }
+          debeRecargarDesdeServidor = true;
+          return prev;
+        }
+
+        return {
+          ...prev,
+          data: prev.data.map((e) => {
+            if (e.id !== eventoNormalizado.id && e.codigo !== eventoNormalizado.codigo) {
+              return e;
+            }
+            return {
+              ...e,
+              ...eventoNormalizado,
+              detallesEvaluacion: traeDetallesEnPayload
+                ? eventoNormalizado.detallesEvaluacion
+                : e.detallesEvaluacion ?? null,
+            };
+          }),
+        };
+      });
+
+      if (debeRecargarDesdeServidor) {
+        void fetchDataRef.current();
+      }
+    },
+    [estado, pagina, limite, busqueda, delegacionId, prioridad, eventoAtpId]
+  );
+
+  const agregarEventoRef = useRef(agregarEventoLocalmente);
+  const actualizarEventoRef = useRef(actualizarEventoLocalmente);
+
+  useEffect(() => {
+    fetchDataRef.current = fetchData;
+    agregarEventoRef.current = agregarEventoLocalmente;
+    actualizarEventoRef.current = actualizarEventoLocalmente;
+  }, [fetchData, agregarEventoLocalmente, actualizarEventoLocalmente]);
 
   // Suscripción reactiva en tiempo real vía WebSockets (Socket.io)
   useEffect(() => {
@@ -227,42 +267,59 @@ export function useEventosAsistenciaSocial(
       return;
     }
 
-    if (!socketInstance) return;
+    if (!socketInstance || typeof socketInstance.on !== 'function') return;
 
-    const desuscribirSalas = suscribirSalasSocket(socketInstance, [
-      { sala: 'asistente_social', eventosJoin: ['join', 'unirse'], eventosLeave: ['leave', 'salir'] },
-      { sala: 'sala:encargados', eventosJoin: ['join', 'unirse'], eventosLeave: ['leave', 'salir'] },
-      { sala: 'encargado', eventosJoin: ['join', 'unirse'], eventosLeave: ['leave', 'salir'] },
-      { sala: 'centro_mando', eventosJoin: ['join', 'unirse'], eventosLeave: ['leave', 'salir'] },
-    ]);
+    if (!socketInstance.connected && typeof socketInstance.connect === 'function') {
+      socketInstance.connect();
+    }
+
+    const desuscribirSalas =
+      typeof socketInstance.emit === 'function'
+        ? suscribirSalasSocket(socketInstance, [
+            { sala: 'encargado', eventosJoin: ['join'], eventosLeave: ['leave'] },
+            { sala: 'sala:encargados', eventosJoin: ['unirse'], eventosLeave: ['salir'] },
+            {
+              sala: 'asistente_social',
+              eventosJoin: ['join', 'unirse'],
+              eventosLeave: ['leave', 'salir'],
+            },
+            { sala: 'centro_mando', eventosJoin: ['join', 'unirse'], eventosLeave: ['leave', 'salir'] },
+          ])
+        : () => {};
 
     const handleAsistenciaSocialCreada = (payload: unknown) => {
       const evento = extraerPayloadEventoSocial(payload);
       if (evento) {
-        agregarEventoLocalmente(evento);
+        agregarEventoRef.current(evento);
       } else {
-        fetchData();
+        void fetchDataRef.current();
       }
     };
 
     const handleAsistenciaSocialActualizada = (payload: unknown) => {
       const evento = extraerPayloadEventoSocial(payload);
       if (evento) {
-        actualizarEventoLocalmente(evento);
+        actualizarEventoRef.current(evento);
       } else {
-        fetchData();
+        void fetchDataRef.current();
       }
+    };
+
+    const handleEventoAtpVinculado = () => {
+      void fetchDataRef.current();
     };
 
     socketInstance.on('asistencia_social:creada', handleAsistenciaSocialCreada);
     socketInstance.on('asistencia_social:actualizada', handleAsistenciaSocialActualizada);
+    socketInstance.on('evento_atp:vinculado', handleEventoAtpVinculado);
 
     return () => {
       socketInstance?.off('asistencia_social:creada', handleAsistenciaSocialCreada);
       socketInstance?.off('asistencia_social:actualizada', handleAsistenciaSocialActualizada);
+      socketInstance?.off('evento_atp:vinculado', handleEventoAtpVinculado);
       desuscribirSalas();
     };
-  }, [agregarEventoLocalmente, actualizarEventoLocalmente, fetchData]);
+  }, []);
 
   return {
     eventos: data?.data ?? [],

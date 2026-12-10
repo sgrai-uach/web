@@ -40,7 +40,7 @@ Si un usuario no autorizado intenta consultar la misión, el sistema despliega u
 ### Paso 2: Presionar el Botón "Ver Detalles" en la Misión
 1. En el panel lateral, desplázate a la sección **"Misiones y Equipos en Terreno"**.
 2. Cada tarjeta de misión cuenta con un botón en la esquina inferior derecha:
-   - **`[ 👁 Ver Detalles ]`**
+   - **`[ Ver Detalles ]`**
 3. Haz clic sobre el botón de la misión que deseas auditar.
 
 ### Paso 3: Exploración de las Secciones Estructuradas en el Modal
@@ -72,17 +72,16 @@ Si la cuadrilla en terreno rechazó la misión asignada, se exhibe un banner des
   - **Tabla de Recursos Asignados:** Consolidado de camionetas 4x4, camiones tolva, motobombas, motosierras y herramientas menores, mostrando las asignaciones activas vigentes junto con su clasificación (`Individual` / `Granel`) y cantidad con unidad de medida.
 - **Patrulla Verificadora:** Nombre de la patrulla, estado, líder de patrulla y delegación.
 
-#### 5. Bitácora Cronológica de Tiempos
-Línea de tiempo vertical con los hitos operativos registrados en la misión:
-- Creación y despacho desde el Centro de Mando.
-- Llegada al sitio del suceso e inicio de labores.
-- Últimas actualizaciones emitidas desde terreno y cierre de misión (`Misión completada`).
-- Cada hito detalla fecha (`YYYY-MM-DD`), hora (`HH:MM:SS`) y glosa explicativa en lenguaje natural.
+#### 5. Línea de Tiempo Operativa de Hitos (HU-23 / HU-44)
+Línea de tiempo vertical conectada en vivo (`GET /api/misiones/{id}/hitos` y Socket.io `mision:hito_registrado`) con los hitos cronológicos persistidos de la misión en orden ascendente:
+- Planificación, despacho desde Centro de Mando, aceptación, llegada a terreno, reportes parciales, reclasificaciones, solicitudes de apoyo adicional en terreno (`Apoyo Adicional Solicitado` / `APOYO_SOLICITADO`, HU-44) y cierre de misión.
+- Cada hito exhibe su etiqueta legible en español, fecha y hora exacta en hora local chilena (`America/Santiago`, formato `DD-MM-YYYY HH:mm:ss`), funcionario responsable (o `"Sistema / Registro automático"` cuando corresponde), detalle descriptivo y botón **"Ver en mapa"** cuando registra coordenadas GPS válidas.
+- Consulta el detalle completo de lectura e interacción en el manual específico: [Manual HU-23: Línea de Tiempo Cronológica de Misión](./H23-timeline-mision-hitos.md).
 
 #### 6. Informes Técnicos y Reportes de Terreno
 Desglose cronológico de las evaluaciones emitidas por los funcionarios municipales en terreno:
 - **Informes de Patrulla Verificadora (`EVALUACION_PRIORIDAD` / `VERIFICACION_CIERRE`):** Funcionario evaluador, diagnóstico técnico, comparativa de prioridad y afectación por familias/viviendas, dictamen operativo e indicador de Ficha FIBE.
-- **Informe Técnico Final de Cuadrilla (`REPORTE_CUADRILLA`, HU-68):** Delegado de cuadrilla evaluador, chip de estado final del terreno (`Controlado`, `Estable`, `Finalizado`, `Requiere seguimiento`, `Crítico` o `Inaccesible`), horas hombre invertidas, resumen de faenas ejecutadas, daños estimados, tabla de **Materiales e Insumos Consumidos** (con cantidad, unidad y observación) y distinción si la unidad *Requiere Apoyo* adicional en terreno.
+- **Informe Técnico Final de Cuadrilla (`REPORTE_CUADRILLA`, HU-68 / HU-44):** Delegado de cuadrilla evaluador, chip de estado final del terreno (`Controlado`, `Estable`, `Finalizado`, `Requiere seguimiento`, `Crítico` o `Inaccesible`), horas hombre invertidas, resumen de faenas ejecutadas, daños estimados, tabla de **Materiales e Insumos Consumidos** (con cantidad, unidad y observación) y, cuando corresponda, el chip **"Apoyo Solicitado"** junto al bloque **"Detalle de Apoyo Requerido"**.
 
 ---
 
@@ -116,9 +115,9 @@ Para garantizar una experiencia de usuario clara y sin ambigüedades:
   > **"Sin reportes aún"**  
   > *"La unidad aún no ha emitido informes técnicos en terreno. Los reportes y evaluaciones aparecerán aquí a medida que el equipo los sincronice."*
 
-- **Reporte de terreno sin fotografías adjuntas:**  
+- **Reporte de terreno sin evidencias multimedia adjuntas:**  
   Si el funcionario evaluador emitió un reporte exclusivamente textual, la sección de evidencias exhibe amigablemente:  
-  > *"Sin evidencias fotográficas adjuntas"*
+  > *"Sin evidencias multimedia adjuntas"*
 
 ---
 

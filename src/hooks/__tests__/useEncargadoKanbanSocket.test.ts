@@ -211,7 +211,10 @@ describe('useEncargadoKanbanSocket', () => {
       );
     });
 
-    expect(onNotificacionTrazabilidadActualizada).toHaveBeenCalledWith(payload);
+    expect(onNotificacionTrazabilidadActualizada).toHaveBeenCalledWith({
+      ...payload,
+      tipoUnidad: 'PATRULLA',
+    });
     expect(result.current.ultimoEvento).toBe('Trazabilidad misión: RECIBIDA');
     expect(getTrazabilidadEstado('mis-100')).toBe('RECIBIDA');
   });
@@ -247,7 +250,11 @@ describe('useEncargadoKanbanSocket', () => {
       );
     });
 
-    expect(onMisionRechazada).toHaveBeenCalledWith(expect.objectContaining(payload));
+    expect(onMisionRechazada).toHaveBeenCalledWith({
+      ...payload,
+      cuadrillaId: null,
+      cuadrillaNombre: null,
+    });
   });
 
   it('debe deduplicar eventos de mision:rechazada recibidos repetidamente dentro de la ventana de tiempo', () => {
@@ -291,6 +298,8 @@ describe('useEncargadoKanbanSocket', () => {
     expect(socket.off).toHaveBeenCalledWith('mision:rechazada', expect.any(Function));
     expect(socket.off).toHaveBeenCalledWith('cuadrilla:actualizada', expect.any(Function));
     expect(socket.off).toHaveBeenCalledWith('notificacion:trazabilidad_actualizada', expect.any(Function));
+    expect(socket.off).toHaveBeenCalledWith('mision:hito_registrado', expect.any(Function));
+    expect(socket.off).toHaveBeenCalledWith('mision:actualizada', expect.any(Function));
     expect(socket.emit).toHaveBeenCalledWith('leave', 'encargado');
     expect(socket.emit).toHaveBeenCalledWith('salir', 'sala:encargados');
     expect(socket.emit).toHaveBeenCalledWith('leave', 'mapa');
@@ -532,6 +541,107 @@ describe('useEncargadoKanbanSocket', () => {
     expect(getTrazabilidadEstado('mis-invalido')).toBeUndefined();
   });
 
+  it('HU-42: escucha mision:hito_registrado y mision:actualizada actualizando misionesStore', async () => {
+    const {
+      clearMisionesRealtimeStore,
+      getEstadoTiempoRealMision,
+      getHitosTiempoRealMision,
+    } = await import('@/lib/socket/misionesStore');
+    clearMisionesRealtimeStore();
+
+    const socket = getSocket();
+    const onMisionHitoRegistrado = vi.fn();
+    const onMisionActualizada = vi.fn();
+
+    const { result } = renderHook(() =>
+      useEncargadoKanbanSocket({
+        onMisionHitoRegistrado,
+        onMisionActualizada,
+      })
+    );
+
+    const trigger = (socket as unknown as { _trigger: (ev: string, p: unknown) => void })._trigger;
+
+    act(() => {
+      trigger('mision:hito_registrado', {
+        misionId: 'mis-h42-1',
+        codigoMision: 'MIS-2026-0042',
+        hito: 'LLEGADA_TERRENO',
+        descripcion: 'Cuadrilla reportó llegada a terreno en coordenadas (-39.81422, -73.24589)',
+        latitud: -39.81422,
+        longitud: -73.24589,
+        registradoPor: { id: 'usr-1', nombre: 'Juan Pérez' },
+        registradoEn: '2026-11-17T22:00:00.000Z',
+        nuevoEstadoMision: 'EN_CURSO',
+      });
+    });
+
+    expect(onMisionHitoRegistrado).toHaveBeenCalledTimes(1);
+    expect(result.current.ultimoEvento).toBe('Llegada a Terreno: MIS-2026-0042');
+    expect(getEstadoTiempoRealMision('mis-h42-1')).toBe('EN_CURSO');
+    const hitos = getHitosTiempoRealMision('mis-h42-1');
+    expect(hitos).toHaveLength(1);
+    expect(hitos[0].hito).toBe('Llegada a Terreno');
+    expect(hitos[0].registradoPorNombre).toBe('Juan Pérez');
+
+    act(() => {
+      trigger('mision:actualizada', {
+        misionId: 'mis-h42-1',
+        codigo: 'MIS-2026-0042',
+        estado: 'EN_PROCESO',
+      });
+    });
+
+    expect(onMisionActualizada).toHaveBeenCalledTimes(1);
+    expect(getEstadoTiempoRealMision('mis-h42-1')).toBe('EN_PROCESO');
+  });
+
+  it('HU-40: procesa mision:actualizada con hito MISION_ACEPTADA actualizando estado e hitos en misionesStore', async () => {
+    const {
+      clearMisionesRealtimeStore,
+      getEstadoTiempoRealMision,
+      getHitosTiempoRealMision,
+    } = await import('@/lib/socket/misionesStore');
+    clearMisionesRealtimeStore();
+
+    const socket = getSocket();
+    const onMisionActualizada = vi.fn();
+
+    renderHook(() =>
+      useEncargadoKanbanSocket({
+        onMisionActualizada,
+      })
+    );
+
+    const trigger = (socket as unknown as { _trigger: (ev: string, p: unknown) => void })._trigger;
+
+    act(() => {
+      trigger('mision:actualizada', {
+        misionId: 'mis-h40-1',
+        codigo: 'MIS-2026-0040',
+        estado: 'EN_CURSO',
+        tipoMision: 'ATENCION_CUADRILLA',
+        cuadrillaId: 'cuad-1',
+        incidenteId: 'inc-40',
+        hito: {
+          id: 'hito-h40-1',
+          hito: 'MISION_ACEPTADA',
+          descripcion: 'Misión Aceptada por Cuadrilla',
+          registradoPorId: 'usr-del-40',
+          creadoEn: '2026-11-22T15:00:00.000Z',
+        },
+        actualizadoEn: '2026-11-22T15:00:00.000Z',
+      });
+    });
+
+    expect(onMisionActualizada).toHaveBeenCalledTimes(1);
+    expect(getEstadoTiempoRealMision('mis-h40-1')).toBe('EN_CURSO');
+    const hitos = getHitosTiempoRealMision('mis-h40-1');
+    expect(hitos).toHaveLength(1);
+    expect(hitos[0].hito).toBe('Misión Aceptada por Unidad');
+    expect(hitos[0].descripcion).toBe('Misión Aceptada por Cuadrilla');
+  });
+
   it('HU-41: escucha mision:rechazada de cuadrilla, normaliza payload y deduplica emisiones concurrentes', () => {
     const socket = getSocket();
     const onMisionRechazada = vi.fn();
@@ -565,7 +675,7 @@ describe('useEncargadoKanbanSocket', () => {
     });
 
     expect(onMisionRechazada).toHaveBeenCalledTimes(1);
-    expect(onMisionRechazada).toHaveBeenCalledWith(expect.objectContaining(payload));
+    expect(onMisionRechazada).toHaveBeenCalledWith(payload);
     expect(result.current.ultimoEvento).toBe('Misión rechazada: MIS-2026-0005');
   });
 
@@ -715,6 +825,361 @@ describe('useEncargadoKanbanSocket', () => {
     );
   });
 
+  it('HU-40: sintetiza incidente EN_ATENCION, normaliza hito MISION_ACEPTADA en mision:actualizada y refleja cuadrilla EN_MISION', () => {
+    const socket = getSocket();
+    const onIncidenteActualizado = vi.fn();
+    const onMisionActualizada = vi.fn();
+    const onCuadrillaActualizada = vi.fn();
+
+    const { result } = renderHook(() =>
+      useEncargadoKanbanSocket({
+        onIncidenteActualizado,
+        onMisionActualizada,
+        onCuadrillaActualizada,
+      })
+    );
+
+    act(() => {
+      const trigger = (socket as unknown as { _trigger: (ev: string, p: unknown) => void })._trigger;
+      trigger('mision:actualizada', {
+        misionId: '70000000-0000-4000-8000-000000000001',
+        codigo: 'MIS-2026-0005',
+        estado: 'EN_CURSO',
+        tipoMision: 'ATENCION_CUADRILLA',
+        cuadrillaId: '50000000-0000-4000-8000-000000000001',
+        cuadrillaNombre: 'Cuadrilla Vías y Canales 1',
+        patrullaId: null,
+        patrullaNombre: null,
+        incidenteId: '30000000-0000-4000-8000-000000000001',
+        incidenteCodigo: 'INC-2026-0001',
+        prioridad: 'ALTA',
+        fechaInicio: '2026-11-22T14:00:00.000Z',
+        hito: {
+          id: '80000000-0000-4000-8000-000000000010',
+          hito: 'MISION_ACEPTADA',
+          descripcion: 'Asignación Aceptada por Cuadrilla',
+          registradoPorId: 'd0000000-0000-4000-8000-000000000001',
+          creadoEn: '2026-11-22T14:00:00.000Z',
+        },
+        actualizadoEn: '2026-11-22T14:00:00.000Z',
+      });
+
+      trigger('cuadrilla:actualizada', {
+        id: '50000000-0000-4000-8000-000000000001',
+        nombre: 'Cuadrilla Vías y Canales 1',
+        estado: 'EN_MISION',
+        delegacionId: 'd1000000-0000-4000-8000-000000000001',
+      });
+    });
+
+    expect(onIncidenteActualizado).toHaveBeenCalledWith(
+      expect.objectContaining({
+        esSintetico: true,
+        datos: expect.objectContaining({
+          id: '30000000-0000-4000-8000-000000000001',
+          codigo: 'INC-2026-0001',
+          nuevoEstado: 'EN_ATENCION',
+          prioridad: 'ALTA',
+        }),
+      })
+    );
+    expect(onMisionActualizada).toHaveBeenCalledWith(
+      expect.objectContaining({
+        misionId: '70000000-0000-4000-8000-000000000001',
+        codigo: 'MIS-2026-0005',
+        estado: 'EN_CURSO',
+        tipoMision: 'ATENCION_CUADRILLA',
+        cuadrillaNombre: 'Cuadrilla Vías y Canales 1',
+        incidenteCodigo: 'INC-2026-0001',
+        prioridad: 'ALTA',
+        hito: expect.objectContaining({
+          hito: 'MISION_ACEPTADA',
+          descripcion: 'Asignación Aceptada por Cuadrilla',
+        }),
+      })
+    );
+    expect(onCuadrillaActualizada).toHaveBeenCalledWith({
+      id: '50000000-0000-4000-8000-000000000001',
+      nombre: 'Cuadrilla Vías y Canales 1',
+      estado: 'EN_MISION',
+      delegacionId: 'd1000000-0000-4000-8000-000000000001',
+    });
+    expect(result.current.ultimoEvento).toBe(
+      'Cuadrilla Cuadrilla Vías y Canales 1 en misión activa'
+    );
+  });
+
+  it('HU-44: escucha mision:apoyo_solicitado, normaliza campos, deduplica emisiones y propaga apoyo en incidente:actualizado', () => {
+    const socket = getSocket();
+    const onMisionApoyoSolicitado = vi.fn();
+    const onIncidenteActualizado = vi.fn();
+
+    const { result } = renderHook(() =>
+      useEncargadoKanbanSocket({
+        onMisionApoyoSolicitado,
+        onIncidenteActualizado,
+      })
+    );
+
+    const trigger = (socket as unknown as { _trigger: (ev: string, p: unknown) => void })._trigger;
+
+    const payloadApoyo = {
+      reporteId: 'rep-apoyo-44',
+      misionId: 'mis-44',
+      misionCodigo: 'MIS-2026-0044',
+      incidenteId: 'inc-44',
+      incidenteCodigo: 'INC-2026-0044',
+      cuadrillaId: 'cuad-44',
+      cuadrillaNombre: 'Cuadrilla Norte 1',
+      evaluadorId: 'usr-del-44',
+      evaluadorNombre: 'Juan Pérez',
+      requiereApoyoAdicional: true,
+      requiereCuadrillaAdicional: true,
+      detalleApoyoRequerido: 'Se solicita motoniveladora y cuadrilla adicional de despeje',
+      prioridadAlerta: 'ALTA',
+      solicitadoEn: '2026-11-23T20:15:00.000Z',
+    };
+
+    act(() => {
+      trigger('mision:apoyo_solicitado', payloadApoyo);
+      // Emisión duplicada desde segunda sala dentro de la ventana de deduplicación
+      trigger('mision:apoyo_solicitado', {
+        reporte_id: 'rep-apoyo-44',
+        mision_id: 'mis-44',
+        incidente_id: 'inc-44',
+        requiere_cuadrilla_adicional: true,
+        detalle_apoyo_requerido: 'Se solicita motoniveladora y cuadrilla adicional de despeje',
+        solicitado_en: '2026-11-23T20:15:00.000Z',
+      });
+    });
+
+    expect(onMisionApoyoSolicitado).toHaveBeenCalledTimes(1);
+    expect(onMisionApoyoSolicitado).toHaveBeenCalledWith(
+      expect.objectContaining({
+        reporteId: 'rep-apoyo-44',
+        misionId: 'mis-44',
+        misionCodigo: 'MIS-2026-0044',
+        incidenteId: 'inc-44',
+        incidenteCodigo: 'INC-2026-0044',
+        cuadrillaNombre: 'Cuadrilla Norte 1',
+        evaluadorNombre: 'Juan Pérez',
+        requiereApoyoAdicional: true,
+        requiereCuadrillaAdicional: true,
+        detalleApoyoRequerido: 'Se solicita motoniveladora y cuadrilla adicional de despeje',
+        prioridadAlerta: 'ALTA',
+      })
+    );
+    expect(result.current.ultimoEvento).toContain('Apoyo adicional solicitado en INC-2026-0044');
+
+    act(() => {
+      trigger('incidente:actualizado', {
+        evento: 'incidente:actualizado',
+        datos: {
+          id: 'inc-44',
+          codigo: 'INC-2026-0044',
+          nuevoEstado: 'EN_ATENCION',
+          prioridad: 'ALTA',
+          apoyoSolicitado: true,
+          requiereCuadrillaAdicional: true,
+          detalleApoyoRequerido: 'Se solicita motoniveladora y cuadrilla adicional de despeje',
+          actualizadoEn: '2026-11-23T20:15:00.000Z',
+        },
+      });
+    });
+
+    expect(onIncidenteActualizado).toHaveBeenCalledWith(
+      expect.objectContaining({
+        datos: expect.objectContaining({
+          id: 'inc-44',
+          apoyoSolicitado: true,
+          requiereCuadrillaAdicional: true,
+          detalleApoyoRequerido: 'Se solicita motoniveladora y cuadrilla adicional de despeje',
+        }),
+      })
+    );
+  });
+
+  it('no deriva apoyoSolicitado=true cuando ultimoReporte en incidente:actualizado proviene de VERIFICACION_CIERRE', () => {
+    const socket = getSocket();
+    const onIncidenteActualizado = vi.fn();
+
+    renderHook(() =>
+      useEncargadoKanbanSocket({
+        onIncidenteActualizado,
+      })
+    );
+
+    const trigger = (socket as unknown as { _trigger: (ev: string, p: unknown) => void })._trigger;
+
+    act(() => {
+      trigger('incidente:actualizado', {
+        evento: 'incidente:actualizado',
+        datos: {
+          id: 'inc-verif-1',
+          codigo: 'INC-466106-503',
+          nuevoEstado: 'VERIFICANDO',
+          prioridad: 'ALTA',
+          actualizadoEn: '2026-11-23T21:00:00.000Z',
+          ultimoReporte: {
+            origen: 'REPORTE_TERRENO',
+            reporteId: 'rep-verif-1',
+            misionId: 'mis-verif-1',
+            misionCodigo: 'MIS-2026-0100',
+            evaluadorNombre: 'Patrulla Costa 1',
+            creadoEn: '2026-11-23T21:00:00.000Z',
+            resumen: 'Cierre de verificación que requiere cuadrilla',
+            prioridadAsignada: 'ALTA',
+            tipoReporte: 'VERIFICACION_CIERRE',
+            dictamen: 'REQUIERE_CUADRILLA',
+            requiereApoyoAdicional: true,
+            detalleApoyoRequerido: 'Requiere cuadrilla hidráulica',
+          },
+        },
+      });
+    });
+
+    expect(onIncidenteActualizado).toHaveBeenCalledTimes(1);
+    const payloadRecibido = onIncidenteActualizado.mock.calls[0]?.[0];
+    expect(payloadRecibido?.datos?.apoyoSolicitado).toBeUndefined();
+    expect(payloadRecibido?.datos?.detalleApoyoRequerido).toBeUndefined();
+  });
+
+  it('normaliza cuadrillaAceptada/cuadrilla_aceptada en incidente:actualizado y la incluye al sintetizar desde mision:actualizada de cuadrilla (HU-40)', () => {
+    const socket = getSocket();
+    const onIncidenteActualizado = vi.fn();
+
+    renderHook(() =>
+      useEncargadoKanbanSocket({
+        onIncidenteActualizado,
+      })
+    );
+
+    const trigger = (socket as unknown as { _trigger: (ev: string, p: unknown) => void })._trigger;
+
+    act(() => {
+      trigger('incidente:actualizado', {
+        evento: 'incidente:actualizado',
+        datos: {
+          id: 'inc-desp-1',
+          codigo: 'INC-2026-0700',
+          nuevoEstado: 'EN_ATENCION',
+          prioridad: 'ALTA',
+          cuadrilla_aceptada: false,
+          actualizadoEn: '2026-11-23T22:00:00.000Z',
+        },
+      });
+    });
+
+    expect(onIncidenteActualizado).toHaveBeenCalledWith(
+      expect.objectContaining({
+        datos: expect.objectContaining({
+          id: 'inc-desp-1',
+          cuadrillaAceptada: false,
+        }),
+      })
+    );
+
+    act(() => {
+      trigger('mision:actualizada', {
+        misionId: 'mis-cuad-700',
+        codigo: 'MIS-2026-0700',
+        tipoMision: 'ATENCION_CUADRILLA',
+        estado: 'EN_CURSO',
+        prioridad: 'ALTA',
+        incidenteId: 'inc-desp-1',
+        incidenteCodigo: 'INC-2026-0700',
+        cuadrillaId: 'cuad-1',
+        cuadrillaNombre: 'Cuadrilla Norte 1',
+      });
+    });
+
+    expect(onIncidenteActualizado).toHaveBeenCalledWith(
+      expect.objectContaining({
+        esSintetico: true,
+        datos: expect.objectContaining({
+          id: 'inc-desp-1',
+          nuevoEstado: 'EN_ATENCION',
+          cuadrillaAceptada: true,
+        }),
+      })
+    );
+  });
+
+  it('normaliza incidenteEstado/incidente_estado en mision:rechazada (HU-44 multi-cuadrilla)', () => {
+    const socket = getSocket();
+    const onMisionRechazada = vi.fn();
+
+    renderHook(() =>
+      useEncargadoKanbanSocket({
+        onMisionRechazada,
+      })
+    );
+
+    const trigger = (socket as unknown as { _trigger: (ev: string, p: unknown) => void })._trigger;
+
+    act(() => {
+      trigger('mision:rechazada', {
+        misionId: 'mis-cuad-extra',
+        codigo: 'MIS-2026-0888',
+        tipoMision: 'ATENCION_CUADRILLA',
+        incidenteId: 'inc-multi-1',
+        incidente_estado: 'EN_ATENCION',
+        justificacion: 'Ruta bloqueada',
+        rechazadoEn: '2026-11-24T11:30:00.000Z',
+      });
+    });
+
+    expect(onMisionRechazada).toHaveBeenCalledWith(
+      expect.objectContaining({
+        misionId: 'mis-cuad-extra',
+        incidenteId: 'inc-multi-1',
+        incidenteEstado: 'EN_ATENCION',
+      })
+    );
+  });
+
+  it('no deriva apoyoSolicitado=true cuando reporteTerreno en incidente:actualizado proviene de VERIFICACION_CIERRE con dictamen REQUIERE_CUADRILLA', () => {
+    const socket = getSocket();
+    const onIncidenteActualizado = vi.fn();
+
+    renderHook(() =>
+      useEncargadoKanbanSocket({
+        onIncidenteActualizado,
+      })
+    );
+
+    const trigger = (socket as unknown as { _trigger: (ev: string, p: unknown) => void })._trigger;
+
+    act(() => {
+      trigger('incidente:actualizado', {
+        evento: 'incidente:actualizado',
+        datos: {
+          id: 'inc-verif-real-1',
+          codigo: 'INC-466106-504',
+          nuevoEstado: 'VERIFICANDO',
+          prioridad: 'ALTA',
+          dictamen: 'REQUIERE_CUADRILLA',
+          actualizadoEn: '2026-11-24T16:00:00.000Z',
+          reporteTerreno: {
+            id: 'rep-verif-real-1',
+            misionId: 'mis-verif-real-1',
+            tipoReporte: 'VERIFICACION_CIERRE',
+            dictamen: 'REQUIERE_CUADRILLA',
+            requiereApoyoAdicional: true,
+            resumenTecnico: 'Cierre de verificación que requiere cuadrilla',
+            creadoEn: '2026-11-24T16:00:00.000Z',
+          },
+        },
+      });
+    });
+
+    expect(onIncidenteActualizado).toHaveBeenCalledTimes(1);
+    const payloadRecibido = onIncidenteActualizado.mock.calls[0]?.[0];
+    expect(payloadRecibido?.datos?.dictamen).toBe('REQUIERE_CUADRILLA');
+    expect(payloadRecibido?.datos?.apoyoSolicitado).toBeUndefined();
+    expect(payloadRecibido?.datos?.detalleApoyoRequerido).toBeUndefined();
+  });
+
   it('HU-25: normaliza y deduplica eventos asistencia_social:creada y asistencia_social:actualizada', async () => {
     const { getSocket } = await import('@/lib/socket/client');
     const socket = getSocket() as unknown as {
@@ -775,5 +1240,126 @@ describe('useEncargadoKanbanSocket', () => {
         estado: 'EN_EVALUACION_FIBE',
       })
     );
+  });
+
+  it('BUG-H68-WEB-01: no reclasifica EVALUACION_PRIORIDAD sin materialesConsumidos como cierre de cuadrilla', () => {
+    const socket = getSocket();
+    const onIncidenteActualizado = vi.fn();
+
+    const { result } = renderHook(() =>
+      useEncargadoKanbanSocket({
+        onIncidenteActualizado,
+      })
+    );
+
+    act(() => {
+      const trigger = (socket as unknown as { _trigger: (ev: string, p: unknown) => void })._trigger;
+      trigger('incidente:actualizado', {
+        evento: 'incidente:actualizado',
+        datos: {
+          id: 'inc-hu38-1',
+          codigo: 'INC-2026-0038',
+          nuevoEstado: 'VERIFICANDO',
+          prioridad: 'ALTA',
+          reporteTerreno: {
+            id: 'rep-hu38-1',
+            misionId: 'mis-verif-1',
+            tipoReporte: 'EVALUACION_PRIORIDAD',
+            versionReporte: 1,
+            esRectificacion: false,
+            resumenTecnico: 'Evaluación inicial de prioridad por patrulla.',
+          },
+        },
+      });
+    });
+
+    expect(result.current.ultimoEvento).toContain('Reporte #1 (Evaluación Inicial) recibido');
+    expect(onIncidenteActualizado).toHaveBeenCalledWith(
+      expect.objectContaining({
+        datos: expect.objectContaining({
+          id: 'inc-hu38-1',
+          nuevoEstado: 'VERIFICANDO',
+          reporteTerreno: expect.objectContaining({
+            tipoReporte: 'EVALUACION_PRIORIDAD',
+            materialesConsumidos: undefined,
+          }),
+        }),
+      })
+    );
+  });
+
+  it('BUG-H68-WEB-03: normaliza reporteTerreno en snake_case dentro de mision:actualizada COMPLETADA', () => {
+    const socket = getSocket();
+    const onMisionActualizada = vi.fn();
+
+    renderHook(() =>
+      useEncargadoKanbanSocket({
+        onMisionActualizada,
+      })
+    );
+
+    act(() => {
+      const trigger = (socket as unknown as { _trigger: (ev: string, p: unknown) => void })._trigger;
+      trigger('mision:actualizada', {
+        id: 'mis-snake-1',
+        codigo: 'MIS-2026-0090',
+        tipo_mision: 'ATENCION_CUADRILLA',
+        estado: 'COMPLETADA',
+        fecha_cierre: '2026-11-18T19:00:00Z',
+        reporte_terreno: {
+          id: 'rep-snake-1',
+          misionId: 'mis-snake-1',
+          tipo_reporte: 'REPORTE_CUADRILLA',
+          estado_terreno: 'CONTROLADO',
+          horas_hombre: 5.5,
+          resumen_faenas: 'Despeje de colector y limpieza final.',
+          materiales_consumidos: [
+            { recurso_id: 'rec-1', nombre_recurso: 'Sacos', cantidad: 10, unidad: 'sacos' },
+          ],
+        },
+      });
+    });
+
+    expect(onMisionActualizada).toHaveBeenCalledWith(
+      expect.objectContaining({
+        misionId: 'mis-snake-1',
+        reporteTerreno: expect.objectContaining({
+          tipoReporte: 'REPORTE_CUADRILLA',
+          estadoTerreno: 'CONTROLADO',
+          horasHombre: 5.5,
+          resumenFaenas: 'Despeje de colector y limpieza final.',
+          materialesConsumidos: [
+            expect.objectContaining({
+              recursoId: 'rec-1',
+              nombre: 'Sacos',
+              cantidad: 10,
+              unidad: 'sacos',
+            }),
+          ],
+        }),
+      })
+    );
+  });
+
+  it('H60: invoca onEventoAtpVinculado al recibir evento_atp:vinculado y limpia el listener al desmontar', () => {
+    const socket = getSocket();
+    const onEventoAtpVinculado = vi.fn();
+
+    const { unmount } = renderHook(() =>
+      useEncargadoKanbanSocket({ onEventoAtpVinculado })
+    );
+
+    const payload = { eventoAtpId: '50000000-0000-4000-8000-000000000001' };
+    act(() => {
+      (socket as unknown as { _trigger: (ev: string, p: unknown) => void })._trigger(
+        'evento_atp:vinculado',
+        payload
+      );
+    });
+
+    expect(onEventoAtpVinculado).toHaveBeenCalledWith(payload);
+
+    unmount();
+    expect(socket.off).toHaveBeenCalledWith('evento_atp:vinculado', expect.any(Function));
   });
 });

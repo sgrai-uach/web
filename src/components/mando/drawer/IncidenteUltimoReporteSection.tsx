@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Ban, ClipboardList, Clock, ExternalLink, HeartHandshake, Package, User, Wrench } from 'lucide-react';
+import { AlertTriangle, Ban, ClipboardList, Clock, ExternalLink, HeartHandshake, Package, User, Wrench } from 'lucide-react';
 import Button from '@/components/ui/Button';
 import { Chip } from '@/components/ui/Chip';
 import {
@@ -14,8 +14,10 @@ import {
   esJustificacionSinCambios,
   esReporteCierreCuadrilla,
   esReporteVerificacionCierre,
+  esSolicitudApoyoCuadrilla,
   formatearCantidadMaterial,
   formatearDictamenTerreno,
+  formatearEstado,
   formatearEstadoTerreno,
   formatearHorasHombre,
   formatearPrioridad,
@@ -90,6 +92,8 @@ export const IncidenteUltimoReporteSection: React.FC<IncidenteUltimoReporteSecti
         etiquetaReporte: top.etiquetaReporte,
         requiereAsistenciaSocial: top.requiereAsistenciaSocial,
         requiereApoyoAdicional: top.requiereApoyoAdicional,
+        requiereCuadrillaAdicional: top.requiereCuadrillaAdicional,
+        detalleApoyoRequerido: top.detalleApoyoRequerido ?? null,
         horasHombre: top.horasHombre,
         materialesConsumidos: top.materialesConsumidos,
         personasAfectadas: top.personasAfectadas,
@@ -147,13 +151,60 @@ export const IncidenteUltimoReporteSection: React.FC<IncidenteUltimoReporteSecti
     );
   }, [esCierreCuadrilla, reporteTerrenoReciente, ultimoReporte]);
 
-  const requiereApoyoCuadrilla = React.useMemo(() => {
-    if (!esCierreCuadrilla) return false;
+  const requiereApoyoActual = React.useMemo(() => {
+    if (!ultimoReporte || ultimoReporte.origen === 'RECLASIFICACION') return false;
+    const reporteEvaluarApoyo =
+      reporteTerrenoReciente && reporteTerrenoReciente.id === ultimoReporte.reporteId
+        ? { ...ultimoReporte, ...reporteTerrenoReciente }
+        : ultimoReporte;
+    return esSolicitudApoyoCuadrilla(reporteEvaluarApoyo);
+  }, [ultimoReporte, reporteTerrenoReciente]);
+
+  const esSolicitudApoyo = React.useMemo(() => {
+    if (
+      !ultimoReporte ||
+      ultimoReporte.origen === 'RECLASIFICACION' ||
+      esCierreCuadrilla ||
+      esCierre
+    ) {
+      return false;
+    }
+    const tipoNorm = (
+      reporteTerrenoReciente?.tipoReporte ??
+      ultimoReporte.tipoReporte ??
+      ''
+    )
+      .trim()
+      .toUpperCase();
+    if (tipoNorm === 'SOLICITUD_APOYO') return true;
+    return requiereApoyoActual;
+  }, [
+    ultimoReporte,
+    esCierreCuadrilla,
+    esCierre,
+    reporteTerrenoReciente,
+    requiereApoyoActual,
+  ]);
+
+  const requiereCuadrillaAdicionalActual = React.useMemo(() => {
+    if (!requiereApoyoActual) return false;
     return Boolean(
-      reporteTerrenoReciente?.requiereApoyoAdicional ??
-        ultimoReporte?.requiereApoyoAdicional
+      reporteTerrenoReciente?.requiereCuadrillaAdicional ??
+        ultimoReporte?.requiereCuadrillaAdicional
     );
-  }, [esCierreCuadrilla, reporteTerrenoReciente, ultimoReporte]);
+  }, [requiereApoyoActual, reporteTerrenoReciente, ultimoReporte]);
+
+  const detalleApoyoActual = React.useMemo(() => {
+    if (!requiereApoyoActual || !ultimoReporte || ultimoReporte.origen === 'RECLASIFICACION') {
+      return null;
+    }
+    return (
+      reporteTerrenoReciente?.detalleApoyoRequerido ??
+      ultimoReporte.detalleApoyoRequerido ??
+      detalle.detalleApoyoRequerido ??
+      null
+    );
+  }, [requiereApoyoActual, ultimoReporte, reporteTerrenoReciente, detalle.detalleApoyoRequerido]);
 
   const dictamenCierre = React.useMemo(() => {
     if (!esCierre) return null;
@@ -173,6 +224,11 @@ export const IncidenteUltimoReporteSection: React.FC<IncidenteUltimoReporteSecti
       null
     );
   }, [esCierre, reporteTerrenoReciente, ultimoReporte, detalle.motivoNoAbordable]);
+
+  const estadoTerrenoCierre = React.useMemo(() => {
+    if (!esCierre) return null;
+    return reporteTerrenoReciente?.estadoTerreno ?? ultimoReporte?.estadoTerreno ?? null;
+  }, [esCierre, reporteTerrenoReciente, ultimoReporte]);
 
   const requiereFibeCierre = React.useMemo(() => {
     if (!esCierre) return false;
@@ -218,11 +274,18 @@ export const IncidenteUltimoReporteSection: React.FC<IncidenteUltimoReporteSecti
     if (esCierre) {
       return reporteTerrenoReciente?.etiquetaReporte || 'Informe de Verificación y Cierre';
     }
+    if (esSolicitudApoyo) {
+      return (
+        reporteTerrenoReciente?.etiquetaReporte ||
+        ultimoReporte.etiquetaReporte ||
+        'Solicitud de Apoyo Adicional en Terreno'
+      );
+    }
     const ver = ultimoReporte.versionReporte ?? 1;
     return ultimoReporte.esRectificacion || ver > 1
       ? `Reporte #${ver} (Rectificación)`
       : 'Reporte #1 (Inicial)';
-  }, [ultimoReporte, detalle.reclasificacionTipologia, esCierre, esCierreCuadrilla, reporteTerrenoReciente]);
+  }, [ultimoReporte, detalle.reclasificacionTipologia, esCierre, esCierreCuadrilla, esSolicitudApoyo, reporteTerrenoReciente]);
 
   const fechaLegible = React.useMemo(() => {
     if (!ultimoReporte?.creadoEn) return '';
@@ -302,6 +365,25 @@ export const IncidenteUltimoReporteSection: React.FC<IncidenteUltimoReporteSecti
       };
     }
 
+    if (esSolicitudApoyo) {
+      const textoObs =
+        reporteTerrenoReciente?.observaciones?.trim() ||
+        reporteTerrenoReciente?.accionesRealizadas?.trim() ||
+        reporteTerrenoReciente?.resumenTecnico?.trim() ||
+        ultimoReporte.resumen?.trim() ||
+        null;
+      const accionesTexto =
+        textoObs && detalleApoyoActual && textoObs === detalleApoyoActual.trim()
+          ? null
+          : textoObs;
+      return {
+        itemsBasicos: [],
+        familiasDesglose: null,
+        accionesTexto,
+        etiquetaAcciones: 'Observaciones / Contexto en terreno',
+      };
+    }
+
     const evalData = (reporteTerrenoReciente?.evaluacion || {}) as Record<string, unknown>;
     const personas =
       typeof evalData.nucleoFamiliarTotal === 'number'
@@ -324,6 +406,12 @@ export const IncidenteUltimoReporteSection: React.FC<IncidenteUltimoReporteSecti
         : undefined;
 
     const itemsBasicos: Array<{ etiqueta: string; valor: string }> = [];
+    if (esCierre && estadoTerrenoCierre) {
+      itemsBasicos.push({
+        etiqueta: 'Estado del terreno',
+        valor: formatearEstado(estadoTerrenoCierre),
+      });
+    }
     if (typeof personas === 'number') {
       let textoPersonas = `${personas} ${personas === 1 ? 'persona' : 'personas'}`;
       if (esCierre && comparativaPersonasCierre?.fueModificado) {
@@ -416,9 +504,12 @@ export const IncidenteUltimoReporteSection: React.FC<IncidenteUltimoReporteSecti
     reporteTerrenoReciente,
     esCierre,
     esCierreCuadrilla,
+    esSolicitudApoyo,
+    detalleApoyoActual,
     estadoTerrenoCuadrilla,
     horasHombreCuadrilla,
     materialesCuadrilla.length,
+    estadoTerrenoCierre,
     comparativaPersonasCierre,
   ]);
 
@@ -484,9 +575,30 @@ export const IncidenteUltimoReporteSection: React.FC<IncidenteUltimoReporteSecti
                   {formatearHorasHombre(horasHombreCuadrilla)}
                 </Chip>
               )}
-              {esCierreCuadrilla && requiereApoyoCuadrilla && (
-                <Chip variant="warning" size="sm">
-                  Requiere Apoyo
+              {requiereApoyoActual && (
+                <Chip
+                  variant={requiereCuadrillaAdicionalActual ? 'danger' : 'warning'}
+                  size="sm"
+                  icon={<AlertTriangle size={11} />}
+                  data-testid="ultimo-reporte-badge-apoyo"
+                  title={
+                    detalleApoyoActual
+                      ? `Apoyo solicitado: ${detalleApoyoActual}`
+                      : 'El equipo en terreno requiere refuerzos o apoyo adicional'
+                  }
+                >
+                  Apoyo Solicitado
+                </Chip>
+              )}
+              {requiereCuadrillaAdicionalActual && (
+                <Chip
+                  variant="danger"
+                  size="sm"
+                  icon={<AlertTriangle size={11} />}
+                  data-testid="ultimo-reporte-badge-cuadrilla-adicional"
+                  title="La cuadrilla solicitó el despacho de una cuadrilla adicional"
+                >
+                  Cuadrilla adicional solicitada
                 </Chip>
               )}
               {esCierre && dictamenCierre && (
@@ -563,6 +675,45 @@ export const IncidenteUltimoReporteSection: React.FC<IncidenteUltimoReporteSecti
                 <span>Motivo de No Abordabilidad:</span>
               </strong>{' '}
               <span>{motivoNoAbordableCierre || 'Declarado No Abordable en terreno.'}</span>
+            </div>
+          )}
+
+          {/* 1.2 Detalle de apoyo adicional solicitado (HU-44) */}
+          {requiereApoyoActual && detalleApoyoActual && (
+            <div
+              data-testid="ultimo-reporte-detalle-apoyo"
+              style={{
+                padding: '6px 10px',
+                backgroundColor: requiereCuadrillaAdicionalActual
+                  ? 'var(--color-danger-bg, #FFEBEE)'
+                  : 'var(--color-warning-bg, #FFF3E0)',
+                borderLeft: `3px solid ${
+                  requiereCuadrillaAdicionalActual
+                    ? 'var(--color-danger, #D32F2F)'
+                    : 'var(--color-warning, #E65100)'
+                }`,
+                fontSize: '0.78rem',
+                color: 'var(--color-text-dark, #2B2B2B)',
+              }}
+            >
+              <strong
+                style={{
+                  color: requiereCuadrillaAdicionalActual
+                    ? 'var(--color-danger, #D32F2F)'
+                    : 'var(--color-warning, #E65100)',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '4px',
+                }}
+              >
+                <AlertTriangle size={12} aria-hidden="true" />
+                <span>
+                  {requiereCuadrillaAdicionalActual
+                    ? 'Detalle de apoyo (cuadrilla adicional):'
+                    : 'Detalle de apoyo requerido:'}
+                </span>
+              </strong>{' '}
+              <span>{detalleApoyoActual}</span>
             </div>
           )}
 

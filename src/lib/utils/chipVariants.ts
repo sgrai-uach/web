@@ -92,6 +92,22 @@ export function obtenerVarianteChipEstadoTerreno(estadoTerreno?: string | null):
   }
 }
 
+export function obtenerVarianteChipEstadoPrevencion(estado?: string | null): ChipVariant {
+  const norm = (estado || '').trim().toUpperCase();
+  switch (norm) {
+    case 'PLANIFICADA':
+      return 'neutral';
+    case 'EN_CURSO':
+    case 'EN_EJECUCION':
+      return 'warning';
+    case 'COMPLETADA':
+      return 'success';
+    case 'CANCELADA':
+      return 'danger';
+    default:
+      return 'neutral';
+  }
+}
 
 export function obtenerVarianteChipEstadoSocial(estado?: string | null): ChipVariant {
   const norm = (estado || '').trim().toUpperCase();

@@ -13,9 +13,7 @@ import { DELEGACIONES_VALDIVIA_DEFAULT } from '@/types/incidentesKpis';
 import type {
   AdjuntoEvidencia,
   DictamenAtencionTerreno,
-  FamiliaAfectadaMisionDetalle,
   MaterialConsumidoDetalle,
-  TipoReporteTerreno,
 } from '@/types/misiones';
 import type { ResumenAsistenciaSocialIncidente } from '@/types/asistenciaSocial';
 
@@ -23,7 +21,6 @@ export const DEFAULT_ENCARGADO_ID = '00000000-0000-4000-8000-000000000003';
 
 export type ListarIncidentesResponse = components['schemas']['ListarIncidentesResponse'];
 export type IncidenteDetalleResponse = components['schemas']['IncidenteDetalleResponse'];
-
 export type NivelCompromisoVivienda = 'SIN_DANO' | 'LEVE' | 'MODERADO' | 'GRAVE_INHABITABLE';
 
 export interface RiesgosActivosEvaluacion {
@@ -33,103 +30,10 @@ export interface RiesgosActivosEvaluacion {
   aislamientoVial?: boolean;
 }
 
-export interface EvaluacionTerrenoDetalle {
-  familias?: FamiliaAfectadaMisionDetalle[];
-  nucleoFamiliarTotal?: number;
-  familiasAfectadas?: number;
-  cantidadNinos?: number;
-  cantidadAdultosMayores?: number;
-  personasDiscapacitadas?: number;
-  personasElectrodependientes?: number;
-  mascotasAfectadas?: number;
-  viviendasAfectadas?: number;
-  nivelCompromisoVivienda?: NivelCompromisoVivienda | string;
-  requiereEvacuacion?: boolean;
-  requiereAsistenciaSocial?: boolean;
-  requiereApoyoAdicional?: boolean;
-  riesgosActivos?: RiesgosActivosEvaluacion;
-  detallesAdicionales?: string | null;
-  accionesRealizadas?: string | null;
-  danosEstimados?: string | null;
-  puntajeTotal?: number;
-  factoresGatillantes?: string[];
-  [key: string]: unknown;
-}
-
-export interface ReporteEvaluacionTerreno {
-  id: string;
-  misionId: string;
-  tipoReporte?: TipoReporteTerreno | null;
-  dictamen?: DictamenAtencionTerreno | null;
-  motivoNoAbordable?: string | null;
-  estadoTerreno?: string | null;
-  requiereAsistenciaSocial?: boolean;
-  personasAfectadasPrevias?: number | null;
-  personasAfectadasModificadas?: boolean;
-  adjuntos?: AdjuntoEvidencia[];
-  versionReporte: number;
-  esRectificacion: boolean;
-  etiquetaReporte: string;
-  prioridadSugerida: 'BAJA' | 'MEDIA' | 'ALTA' | 'CRITICA' | null;
-  prioridadAsignada: 'BAJA' | 'MEDIA' | 'ALTA' | 'CRITICA' | null;
-  justificacionPrioridad: string | null;
-  resumenTecnico: string;
-  resumenFaenas?: string | null;
-  accionesRealizadas: string | null;
-  danosEstimados: string | null;
-  observaciones: string | null;
-  detallesAdicionales?: string | null;
-  personasAfectadas: number;
-  requiereApoyoAdicional: boolean;
-  horasHombre?: number | null;
-  materialesConsumidos?: MaterialConsumidoDetalle[] | null;
-  evaluacion: EvaluacionTerrenoDetalle;
-  evaluador: {
-    id: string;
-    nombre: string;
-    email?: string | null;
-    rut?: string | null;
-  };
-  creadoEn: string;
-}
-
-export interface ReclasificacionTipologiaResumen {
-  hitoId: string;
-  misionId: string;
-  misionCodigo: string;
-  tipoAnterior: string | null;
-  tipoNuevo: string;
-  justificacion: string;
-  registradoPor: string | null;
-  creadoEn: string;
-}
-
-export interface UltimoReporteIncidenteResumen {
-  origen: 'REPORTE_TERRENO' | 'RECLASIFICACION';
-  reporteId: string;
-  misionId: string;
-  misionCodigo: string;
-  evaluadorNombre: string;
-  creadoEn: string;
-  resumen: string;
-  prioridadAsignada: 'BAJA' | 'MEDIA' | 'ALTA' | 'CRITICA' | null;
-  versionReporte: number | null;
-  esRectificacion: boolean;
-  tipoReporte?: TipoReporteTerreno | null;
-  dictamen?: DictamenAtencionTerreno | null;
-  motivoNoAbordable?: string | null;
-  estadoTerreno?: string | null;
-  etiquetaReporte?: string | null;
-  requiereAsistenciaSocial?: boolean;
-  requiereApoyoAdicional?: boolean;
-  horasHombre?: number | null;
-  materialesConsumidos?: MaterialConsumidoDetalle[] | null;
-  personasAfectadas?: number | null;
-  personasAfectadasPrevias?: number | null;
-  personasAfectadasModificadas?: boolean;
-}
-
-export type IncidenteResumen = ListarIncidentesResponse['data'][number] & {
+export type IncidenteResumen = Omit<
+  ListarIncidentesResponse['data'][number],
+  'eventoAsistenciaSocial'
+> & {
   tipoIncidenteId?: string | null;
   prioridadSugerida?: 'BAJA' | 'MEDIA' | 'ALTA' | 'CRITICA' | null;
   justificacionPrioridad?: string | null;
@@ -149,50 +53,69 @@ export type IncidenteResumen = ListarIncidentesResponse['data'][number] & {
   tieneMisionEnCurso?: boolean;
   personasAfectadas?: number | null;
   asistenciaSocial?: ResumenAsistenciaSocialIncidente | null;
+  eventoAsistenciaSocial?: ResumenAsistenciaSocialIncidente | null;
 };
+export type MisionDetalle = IncidenteDetalleResponse['data']['misiones'][number];
+export type EstadoTrazabilidadNotificacion = NonNullable<
+  MisionDetalle['trazabilidadNotificacion']
+>;
+export type ReporteEvaluacionTerreno = Omit<
+  NonNullable<IncidenteDetalleResponse['data']['reportesEvaluacionTerreno']>[number],
+  'materialesConsumidos'
+> & {
+  personasAfectadasPrevias?: number | null;
+  personasAfectadasModificadas?: boolean;
+  resumenFaenas?: string | null;
+  detallesAdicionales?: string | null;
+  materialesConsumidos?: MaterialConsumidoDetalle[] | null;
+};
+export type EvaluacionTerrenoDetalle = ReporteEvaluacionTerreno['evaluacion'];
+export type ReclasificacionTipologiaResumen = NonNullable<
+  IncidenteDetalleResponse['data']['reclasificacionTipologia']
+>;
+export type UltimoReporteIncidenteResumen = Omit<
+  NonNullable<IncidenteDetalleResponse['data']['ultimoReporte']>,
+  'materialesConsumidos'
+> & {
+  requiereAsistenciaSocial?: boolean;
+  materialesConsumidos?: MaterialConsumidoDetalle[] | null;
+  personasAfectadas?: number | null;
+  personasAfectadasPrevias?: number | null;
+  personasAfectadasModificadas?: boolean;
+}
+
 export type IncidenteDetalle = Omit<
   IncidenteDetalleResponse['data'],
-  'reportesEvaluacionTerreno' | 'ultimoReporte'
+  'reportesEvaluacionTerreno' | 'ultimoReporte' | 'eventoAsistenciaSocial'
 > & {
   tipoIncidenteId?: string | null;
-  prioridadSugerida?: 'BAJA' | 'MEDIA' | 'ALTA' | 'CRITICA' | null;
-  justificacionPrioridad?: string | null;
-  reportesEvaluacionTerreno?: ReporteEvaluacionTerreno[];
-  verificado?: boolean;
-  faenasCuadrillaCompletadas?: boolean;
-  estadoTerrenoFinal?: string | null;
-  horasHombreRegistradas?: number | null;
   dictamenTerreno?: DictamenAtencionTerreno | null;
-  motivoNoAbordable?: string | null;
-  fechaCierre?: string | null;
-  reclasificadoEnTerreno?: boolean;
-  justificacionReclasificacion?: string | null;
   cambioPrioridadMotivo?: string | null;
-  reclasificacionTipologia?: ReclasificacionTipologiaResumen | null;
+  reportesEvaluacionTerreno?: ReporteEvaluacionTerreno[];
   ultimoReporte?: UltimoReporteIncidenteResumen | null;
   tieneMisionDespachada?: boolean;
   tieneMisionEnCurso?: boolean;
   personasAfectadas?: number | null;
   asistenciaSocial?: ResumenAsistenciaSocialIncidente | null;
+  eventoAsistenciaSocial?: ResumenAsistenciaSocialIncidente | null;
+  adjuntos?: AdjuntoEvidencia[];
 };
-
-export type MisionDetalle = IncidenteDetalleResponse['data']['misiones'][number];
-export type EstadoTrazabilidadNotificacion = NonNullable<
-  MisionDetalle['trazabilidadNotificacion']
->;
 export type PaginacionMeta = ListarIncidentesResponse['paginacion'];
+export interface PaginacionMetaH34Incidentes {
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+  hasNext: boolean;
+  hasPrev: boolean;
+}
 export type EstadoIncidente = IncidenteResumen['estado'];
 export type PrioridadIncidente = IncidenteResumen['prioridad'];
 export type RecursoAsociado = IncidenteDetalleResponse['data']['recursosAsociados'][number];
 
 export type ListarIncidentesQuery = NonNullable<
   paths['/api/incidentes']['get']['parameters']['query']
-> & {
-  soloHoy?: boolean;
-  fecha?: string;
-  delegacionId?: string;
-  fuenteOrigen?: 'CHATBOT' | 'LLAMADA_TELEFONICA' | 'FUNCIONARIO_TERRENO' | 'WEB';
-};
+>;
 
 export interface ObtenerKpisQuery {
   fecha?: string;
@@ -210,6 +133,7 @@ export interface ResultadoListadoIncidentes {
   exito: boolean;
   incidentes: IncidenteResumen[];
   paginacion?: PaginacionMeta;
+  meta?: PaginacionMetaH34Incidentes;
   mensaje: string;
   codigoError?: number;
 }
@@ -221,6 +145,20 @@ export interface ResultadoDetalleIncidente {
   codigoError?: number;
 }
 
+export function normalizarSocialIncidente<
+  T extends {
+    eventoAsistenciaSocial?: ResumenAsistenciaSocialIncidente | null;
+    asistenciaSocial?: ResumenAsistenciaSocialIncidente | null;
+  },
+>(incidente: T): T {
+  const social = incidente.eventoAsistenciaSocial ?? incidente.asistenciaSocial ?? null;
+  return {
+    ...incidente,
+    eventoAsistenciaSocial: social,
+    asistenciaSocial: social,
+  };
+}
+
 export const incidentesService = {
   /**
    * Consulta el listado paginado y filtrado de incidentes para el tablero Kanban.
@@ -229,8 +167,8 @@ export const incidentesService = {
     query: ListarIncidentesQuery = {},
     userId: string = DEFAULT_ENCARGADO_ID
   ): Promise<ResultadoListadoIncidentes> {
-  // El API ahora autentica con Authorization Bearer (JWT): el identificador de usuario
-  // se conserva por compatibilidad de firma y ya no se envía como cabecera x-user-id.
+    // El API ahora autentica con Authorization Bearer (JWT): el identificador de usuario
+    // se conserva por compatibilidad de firma y ya no se envía como cabecera x-user-id.
     void userId;
     try {
       const { data, error, response } = await apiClient.GET('/api/incidentes', {
@@ -246,7 +184,10 @@ export const incidentesService = {
           exito: false,
           incidentes: [],
           codigoError: 403,
-          mensaje: 'No posees permisos de Encargado para visualizar el tablero de incidentes.',
+          mensaje:
+            query.vista === 'supervision'
+              ? 'No posees permisos suficientes para consultar el listado comunal de incidentes.'
+              : 'No posees permisos de Encargado para visualizar el tablero de incidentes.',
         };
       }
 
@@ -260,31 +201,54 @@ export const incidentesService = {
       }
 
       if (error || !response?.ok) {
+        const errorMensaje =
+          typeof error === 'object' &&
+          error !== null &&
+          'message' in error &&
+          typeof (error as { message?: unknown }).message === 'string'
+            ? (error as { message: string }).message
+            : 'No fue posible cargar el listado de incidentes.';
         return {
           exito: false,
           incidentes: [],
           codigoError: response?.status || 500,
-          mensaje: 'No fue posible cargar el listado de incidentes.',
+          mensaje: errorMensaje,
         };
       }
 
       if (data?.data) {
-        const metaRaw = (data as unknown as { meta?: { total: number; page: number; limit: number; totalPages: number; hasNext: boolean; hasPrev: boolean } }).meta;
+        const metaRaw = (
+          data as unknown as { meta?: PaginacionMetaH34Incidentes }
+        ).meta;
         const paginacionEstandar = metaRaw
           ? {
-              total: metaRaw.total,
-              pagina: metaRaw.page,
-              limite: metaRaw.limit,
-              totalPaginas: metaRaw.totalPages,
-              tieneSiguiente: metaRaw.hasNext,
-              tieneAnterior: metaRaw.hasPrev,
-            }
+            total: metaRaw.total,
+            pagina: metaRaw.page,
+            limite: metaRaw.limit,
+            totalPaginas: metaRaw.totalPages,
+            tieneSiguiente: metaRaw.hasNext,
+            tieneAnterior: metaRaw.hasPrev,
+          }
           : data.paginacion;
+
+        const metaEstandar: PaginacionMetaH34Incidentes | undefined = metaRaw
+          ? metaRaw
+          : data.paginacion
+            ? {
+              total: data.paginacion.total,
+              page: data.paginacion.pagina,
+              limit: data.paginacion.limite,
+              totalPages: data.paginacion.totalPaginas,
+              hasNext: data.paginacion.tieneSiguiente,
+              hasPrev: data.paginacion.tieneAnterior,
+            }
+            : undefined;
 
         return {
           exito: true,
-          incidentes: data.data,
+          incidentes: data.data.map(normalizarSocialIncidente),
           paginacion: paginacionEstandar,
+          meta: metaEstandar,
           mensaje: data.message || 'Listado obtenido exitosamente.',
         };
       }
@@ -312,8 +276,8 @@ export const incidentesService = {
     id: string,
     userId: string = DEFAULT_ENCARGADO_ID
   ): Promise<ResultadoDetalleIncidente> {
-  // El API ahora autentica con Authorization Bearer (JWT): el identificador de usuario
-  // se conserva por compatibilidad de firma y ya no se envía como cabecera x-user-id.
+    // El API ahora autentica con Authorization Bearer (JWT): el identificador de usuario
+    // se conserva por compatibilidad de firma y ya no se envía como cabecera x-user-id.
     void userId;
     if (!id || !id.trim()) {
       return {
@@ -357,7 +321,7 @@ export const incidentesService = {
       if (data?.data) {
         return {
           exito: true,
-          datos: data.data,
+          datos: normalizarSocialIncidente(data.data),
           mensaje: data.message || 'Detalle obtenido exitosamente.',
         };
       }
@@ -398,7 +362,6 @@ export const incidentesService = {
       const { data, error, response } = await apiClient.GET('/api/incidentes/kpis', {
         params: {
           query: queryParams,
-          header: { 'x-user-id': userId },
         },
         headers: { 'x-user-id': userId },
       });
@@ -467,6 +430,23 @@ export const incidentesService = {
     }
     return DELEGACIONES_VALDIVIA_DEFAULT;
   },
+
+  /**
+   * Obtiene el catálogo de tipologías de afectación desde GET /api/incidentes/tipos.
+   */
+  async obtenerTiposAfectacion(): Promise<string[]> {
+    try {
+      const { data, response } = await apiClient.GET('/api/incidentes/tipos');
+      if (response?.ok && data && 'data' in data && Array.isArray(data.data)) {
+        return data.data
+          .map((item) => (typeof item === 'string' ? item : item?.nombre))
+          .filter((v): v is string => typeof v === 'string' && v.trim().length > 0);
+      }
+    } catch {
+      // Fallback vacío si no responde el catálogo
+    }
+    return [];
+  },
 };
 
 // Aliases para compatibilidad directa
@@ -474,3 +454,4 @@ export const listarIncidentes = incidentesService.listar;
 export const obtenerDetalleIncidente = incidentesService.obtenerDetalle;
 export const obtenerKpisIncidentes = incidentesService.obtenerKpis;
 export const obtenerDelegaciones = incidentesService.obtenerDelegaciones;
+export const obtenerTiposAfectacion = incidentesService.obtenerTiposAfectacion;

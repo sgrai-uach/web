@@ -35,28 +35,23 @@ export default function AsistenciaSocialClient({
   const { usuarioActivo, hasPermission } = useSimulatedSession();
   const auth = useContext(AuthContext);
 
-  const esEncargado =
-    usuarioActivo.rol === 'Encargado' ||
-    auth?.usuario?.rolNombre === 'Encargado' ||
-    auth?.usuario?.rolCodigo === 'ENCARGADO';
+  const tienePermisoCrear = auth
+    ? !auth.cargando &&
+      auth.estaAutenticado &&
+      auth.tienePermiso('asistencia_social:crear')
+    : hasPermission('asistencia_social:crear');
 
-  const esAdmin =
-    usuarioActivo.rol === 'Administrador' ||
-    Boolean(usuarioActivo.esAdmin) ||
-    auth?.usuario?.rolCodigo === 'ADMIN';
+  const puedeCrear = tienePermisoCrear;
+  const puedeAsignar = tienePermisoCrear;
+  const userIdActivo = auth?.usuario?.id ?? usuarioActivo.id;
 
-  const tienePermisoCrear =
-    hasPermission('asistencia_social:crear') ||
-    Boolean(auth?.tienePermiso && auth.tienePermiso('asistencia_social:crear'));
-
-  const puedeCrear = esEncargado || esAdmin || tienePermisoCrear;
-
-  const tienePermisoLectura =
-    puedeCrear ||
-    usuarioActivo.rol === 'Asistente Social' ||
-    auth?.usuario?.rolNombre === 'Asistente Social' ||
-    hasPermission('asistencia_social:leer') ||
-    Boolean(auth?.tienePermiso && auth.tienePermiso('asistencia_social:leer'));
+  const tienePermisoLectura = auth
+    ? !auth.cargando &&
+      auth.estaAutenticado &&
+      (tienePermisoCrear || auth.tienePermiso('asistencia_social:leer'))
+    : tienePermisoCrear ||
+      usuarioActivo.rol === 'Asistente Social' ||
+      hasPermission('asistencia_social:leer');
 
   const tienePermisoFibe =
     hasPermission('asistencia_social:fibe:gestionar') ||
@@ -81,9 +76,9 @@ export default function AsistenciaSocialClient({
     estado: estadoInicial,
   }));
 
-  const { eventos, meta, cargando, actualizarEventoLocalmente } = useEventosAsistenciaSocial(
+  const { eventos, meta, cargando, recargar, actualizarEventoLocalmente } = useEventosAsistenciaSocial(
     filtros,
-    usuarioActivo.id
+    userIdActivo
   );
 
   const handleCambiarBusqueda = useCallback((busqueda: string) => {
@@ -102,6 +97,10 @@ export default function AsistenciaSocialClient({
     setFiltros((prev) => ({ ...prev, estado, pagina: 1 }));
   }, []);
 
+  const handleCambiarEventoAtp = useCallback((eventoAtpId?: string) => {
+    setFiltros((prev) => ({ ...prev, eventoAtpId, pagina: 1 }));
+  }, []);
+
   const handleLimpiarFiltros = useCallback(() => {
     setFiltros({
       pagina: 1,
@@ -110,6 +109,7 @@ export default function AsistenciaSocialClient({
       delegacionId: undefined,
       prioridad: undefined,
       estado: undefined,
+      eventoAtpId: undefined,
     });
   }, []);
 
@@ -134,6 +134,7 @@ export default function AsistenciaSocialClient({
     Boolean(filtros.busqueda) ||
     Boolean(filtros.delegacionId) ||
     Boolean(filtros.prioridad) ||
+    Boolean(filtros.eventoAtpId) ||
     Boolean(filtros.estado);
 
   return (
@@ -152,6 +153,7 @@ export default function AsistenciaSocialClient({
         onCambiarDelegacion={handleCambiarDelegacion}
         onCambiarPrioridad={handleCambiarPrioridad}
         onCambiarEstado={handleCambiarEstado}
+        onCambiarEventoAtp={handleCambiarEventoAtp}
         onLimpiarFiltros={handleLimpiarFiltros}
       />
 
@@ -169,10 +171,16 @@ export default function AsistenciaSocialClient({
           meta={meta}
           onCambiarPagina={handleCambiarPagina}
           cargando={cargando}
-          puedeAsignar={tienePermisoCrear}
+          puedeAsignar={puedeAsignar}
           puedeGestionarFibe={puedeGestionarFibe}
-          usuarioId={usuarioActivo.id}
-          onEventoActualizado={actualizarEventoLocalmente}
+          usuarioId={userIdActivo}
+          onEventoActualizado={(actualizado) => {
+            if (actualizado) {
+              actualizarEventoLocalmente(actualizado);
+            } else {
+              void recargar();
+            }
+          }}
         />
       )}
     </div>

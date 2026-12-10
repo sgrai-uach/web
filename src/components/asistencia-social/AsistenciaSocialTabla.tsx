@@ -28,7 +28,7 @@ interface AsistenciaSocialTablaProps {
   puedeAsignar?: boolean;
   puedeGestionarFibe?: boolean;
   usuarioId?: string;
-  onEventoActualizado?: (evento: EventoAsistenciaSocialItem) => void;
+  onEventoActualizado?: (evento?: EventoAsistenciaSocialItem) => void;
 }
 
 function getPrioridadBadgeStyle(prioridad: PrioridadEventoSocial) {
@@ -113,10 +113,14 @@ export default function AsistenciaSocialTabla({
   usuarioId,
   onEventoActualizado,
 }: AsistenciaSocialTablaProps) {
-  const [eventoSeleccionado, setEventoSeleccionado] = useState<EventoAsistenciaSocialItem | null>(null);
+  const [eventoSeleccionadoId, setEventoSeleccionadoId] = useState<string | null>(null);
   const [eventoParaAsignar, setEventoParaAsignar] = useState<EventoAsistenciaSocialItem | null>(null);
   const [eventoParaFibe, setEventoParaFibe] = useState<EventoAsistenciaSocialItem | null>(null);
   const [confirmacionMensaje, setConfirmacionMensaje] = useState<string | null>(null);
+
+  const eventoSeleccionado = eventoSeleccionadoId
+    ? eventos.find((e) => e.id === eventoSeleccionadoId) ?? null
+    : null;
 
   const handleAsignacionExitosa = (actualizado: EventoAsistenciaSocialItem) => {
     setConfirmacionMensaje(
@@ -464,7 +468,7 @@ export default function AsistenciaSocialTabla({
                           type="button"
                           variant="ghost"
                           size="sm"
-                          onClick={() => setEventoSeleccionado(evento)}
+                          onClick={() => setEventoSeleccionadoId(evento.id)}
                           style={{
                             border: '1px solid var(--border-color-neutral, #DFE3E8)',
                             padding: '4px 10px',
@@ -526,37 +530,52 @@ export default function AsistenciaSocialTabla({
       {/* Modal Ficha Técnica del Evento Seleccionado */}
       <EventoAsistenciaSocialDetalleModal
         isOpen={Boolean(eventoSeleccionado)}
-        onClose={() => setEventoSeleccionado(null)}
+        onClose={() => setEventoSeleccionadoId(null)}
         datos={
           eventoSeleccionado
             ? {
-              codigo: eventoSeleccionado.codigo,
-              descripcion: eventoSeleccionado.descripcion,
-              tipoAfectacion: eventoSeleccionado.tipoAfectacion,
-              prioridad: eventoSeleccionado.prioridad,
-              personasAfectadas: eventoSeleccionado.personasAfectadas,
-              familiasAfectadas: eventoSeleccionado.familiasAfectadas,
-              direccionTexto: eventoSeleccionado.direccionTexto,
-              latitud: eventoSeleccionado.latitud,
-              longitud: eventoSeleccionado.longitud,
-              delegacionNombre: eventoSeleccionado.delegacionNombre,
-              incidenteId: eventoSeleccionado.incidenteId,
-              contactoNombre: eventoSeleccionado.contactoNombre,
-              contactoTelefono: eventoSeleccionado.contactoTelefono,
-              contactoRut: eventoSeleccionado.contactoRut,
-              creadoPorNombre: eventoSeleccionado.creadoPor?.nombre,
-              creadoEn: eventoSeleccionado.creadoEn,
-              actualizadoEn: eventoSeleccionado.actualizadoEn,
-              estado: eventoSeleccionado.estado,
-              asistenteSocialNombre: eventoSeleccionado.asistenteSocialNombre,
-              detallesEvaluacion: eventoSeleccionado.detallesEvaluacion ?? null,
-              folioFibe: eventoSeleccionado.folioFibe ?? null,
-              nivelDanoVivienda: eventoSeleccionado.nivelDanoVivienda ?? null,
-              observacionesFibe: eventoSeleccionado.observacionesFibe ?? null,
-              fibeRegistradaEn: eventoSeleccionado.fibeRegistradaEn ?? null,
-            }
+                id: eventoSeleccionado.id,
+                eventoAtpId: eventoSeleccionado.eventoAtpId,
+                codigo: eventoSeleccionado.codigo,
+                descripcion: eventoSeleccionado.descripcion,
+                tipoAfectacion: eventoSeleccionado.tipoAfectacion,
+                prioridad: eventoSeleccionado.prioridad,
+                personasAfectadas: eventoSeleccionado.personasAfectadas,
+                familiasAfectadas: eventoSeleccionado.familiasAfectadas,
+                direccionTexto: eventoSeleccionado.direccionTexto,
+                latitud: eventoSeleccionado.latitud,
+                longitud: eventoSeleccionado.longitud,
+                delegacionNombre: eventoSeleccionado.delegacionNombre,
+                incidenteId: eventoSeleccionado.incidenteId,
+                contactoNombre: eventoSeleccionado.contactoNombre,
+                contactoTelefono: eventoSeleccionado.contactoTelefono,
+                contactoRut: eventoSeleccionado.contactoRut,
+                creadoPorNombre: eventoSeleccionado.creadoPor?.nombre,
+                asignadoPorNombre: eventoSeleccionado.asignadoPor?.nombre ?? null,
+                asignadoEn: eventoSeleccionado.asignadoEn ?? null,
+                creadoEn: eventoSeleccionado.creadoEn,
+                actualizadoEn: eventoSeleccionado.actualizadoEn,
+                estado: eventoSeleccionado.estado,
+                asistenteSocialNombre: eventoSeleccionado.asistenteSocialNombre,
+                detallesEvaluacion: eventoSeleccionado.detallesEvaluacion ?? null,
+                folioFibe: eventoSeleccionado.folioFibe ?? null,
+                nivelDanoVivienda: eventoSeleccionado.nivelDanoVivienda ?? null,
+                observacionesFibe: eventoSeleccionado.observacionesFibe ?? null,
+                fibeRegistradaEn: eventoSeleccionado.fibeRegistradaEn ?? null,
+              }
             : null
         }
+        onEventoAtpCambiado={(nuevoEventoAtpId) => {
+          if (eventoSeleccionado) {
+            const actualizado: EventoAsistenciaSocialItem = {
+              ...eventoSeleccionado,
+              eventoAtpId: nuevoEventoAtpId,
+            };
+            onEventoActualizado?.(actualizado);
+          } else {
+            onEventoActualizado?.();
+          }
+        }}
       />
     </div>
   );

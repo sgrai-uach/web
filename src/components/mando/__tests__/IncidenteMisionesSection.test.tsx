@@ -34,7 +34,7 @@ describe('Componente IncidenteMisionesSection', () => {
     ).toBeDefined();
   });
 
-  it('debe renderizar la tarjeta de la misión con textos amigables (sin enums crudos) y el botón "Ver Detalles"', () => {
+  it('debe renderizar la tarjeta de la misión y el botón "Ver Detalles"', () => {
     const handleVerDetalles = vi.fn();
 
     render(
@@ -46,7 +46,7 @@ describe('Componente IncidenteMisionesSection', () => {
 
     expect(screen.getByText('MIS-2026-0001')).toBeDefined();
     expect(screen.getByText('Despeje de cables')).toBeDefined();
-    expect(screen.getByText('En curso')).toBeDefined();
+    expect(screen.getByText('En Trabajos de Terreno')).toBeDefined();
     expect(screen.getByText(/Atención de cuadrilla/i)).toBeDefined();
     expect(screen.getByText(/\(En misión\)/i)).toBeDefined();
 
@@ -112,10 +112,10 @@ describe('Componente IncidenteMisionesSection', () => {
       />
     );
 
-    // Debe mostrar sección de misiones rechazadas en terreno
+    // Debe mostrar sección colapsable de misiones rechazadas (desplegada por defecto)
     expect(screen.getByText(/Misiones Rechazadas en Terreno \(1\)/i)).toBeDefined();
     expect(screen.getByText('MIS-2026-0099')).toBeDefined();
-    expect(screen.getAllByText('Verificación en terreno').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Verificación en terreno').length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText('Rechazada')).toBeDefined();
     expect(screen.queryByText('RECHAZADA')).toBeNull();
 
@@ -495,11 +495,17 @@ describe('Componente IncidenteMisionesSection', () => {
     ];
 
     estadosTrazabilidad.forEach(({ estado, textoEsperado, bg, color }) => {
-      it(`debe renderizar el badge de trazabilidad con texto y estilo correcto para estado ${estado}`, () => {
+      it(`debe renderizar el badge de trazabilidad con texto y estilo correcto para estado ${estado} (Patrulla)`, () => {
         const misionesConTrazabilidad: IncidenteDetalle['misiones'] = [
           {
             ...mockMisiones[0],
             id: `mision-${estado.toLowerCase()}`,
+            cuadrilla: null,
+            patrulla: {
+              id: 'pat-1',
+              nombre: 'Patrulla Norte',
+              estado: 'EN_VERIFICACION',
+            },
             trazabilidadNotificacion: estado,
           },
         ];
@@ -516,6 +522,38 @@ describe('Componente IncidenteMisionesSection', () => {
         expect(badge.style.color).toBe(color);
         expect(badge.style.border).toContain('1px solid');
       });
+    });
+
+    it('debe renderizar textos específicos de CUADRILLA en trazabilidad y SIN CONFIRMACIÓN DE LECTURA', () => {
+      const misionCuadrillaSinAcuse: IncidenteDetalle['misiones'] = [
+        {
+          ...mockMisiones[0],
+          id: 'mision-cuadrilla-sin-acuse',
+          estado: 'DESPACHADA',
+        },
+      ];
+
+      const { rerender } = render(
+        <IncidenteMisionesSection misiones={misionCuadrillaSinAcuse} />
+      );
+      expect(
+        screen.getByTestId('aviso-trazabilidad-sin-acuse-mision-cuadrilla-sin-acuse').textContent
+      ).toContain('la cuadrilla en terreno');
+
+      rerender(
+        <IncidenteMisionesSection
+          misiones={[
+            {
+              ...mockMisiones[0],
+              id: 'mision-cuadrilla-leida',
+              trazabilidadNotificacion: 'LEIDA',
+            },
+          ]}
+        />
+      );
+      expect(
+        screen.getByTestId('badge-trazabilidad-mision-cuadrilla-leida').textContent
+      ).toBe('Leída por la cuadrilla');
     });
 
     it('no debe renderizar el badge de trazabilidad si la misión no tiene trazabilidadNotificacion', () => {
@@ -630,12 +668,37 @@ describe('Componente IncidenteMisionesSection', () => {
       );
 
       expect(screen.getByTestId('aviso-rechazo-cuadrilla-reasignacion')).toBeDefined();
-      expect(screen.getByText(/Motivo de Rechazo en Terreno:/i)).toBeDefined();
+      expect(screen.getByText(/Motivo de Rechazo por la Cuadrilla:/i)).toBeDefined();
       expect(
         screen.getByText(
           'Camión tolva presenta falla hidráulica en ruta de salida desde base.'
         )
       ).toBeDefined();
+    });
+
+    it('debe adaptar el aviso de rechazo cuando puedeAsignar es false sin instruir usar Despachar Cuadrilla (BUG-H41-WEB-05)', () => {
+      render(
+        <IncidenteMisionesSection
+          incidenteEstado="VERIFICANDO"
+          puedeAsignar={false}
+          misiones={[
+            {
+              ...mockMisiones[0],
+              estado: 'RECHAZADA',
+              justificacionRechazo: 'Camión tolva en pana.',
+              cuadrilla: {
+                id: 'c1',
+                nombre: 'Cuadrilla Vías y Canales 1',
+                estado: 'DISPONIBLE',
+              },
+            },
+          ]}
+        />
+      );
+
+      const aviso = screen.getByTestId('aviso-rechazo-cuadrilla-reasignacion');
+      expect(aviso.textContent).toContain('Encargado autorizado');
+      expect(aviso.textContent).not.toContain('Despachar Cuadrilla');
     });
   });
 
@@ -699,6 +762,54 @@ describe('Componente IncidenteMisionesSection', () => {
       );
       expect(bloqueUltimo.textContent).not.toContain('Núcleo familiar');
       expect(screen.getByText(/Cierre:/i)).toBeDefined();
+    });
+
+    it('BUG-H44-WEB-01/06: renderiza SOLICITUD_APOYO con chips de apoyo, detalleApoyoRequerido y oculta "Núcleo familiar: 0 pers."', () => {
+      const misionEnCurso: IncidenteDetalle['misiones'][number] = {
+        id: 'mis-cuad-apoyo',
+        codigo: 'MIS-2026-0088',
+        titulo: 'Atención en Collico',
+        descripcion: null,
+        tipoMision: 'ATENCION_CUADRILLA',
+        estado: 'EN_CURSO',
+        prioridad: 'ALTA',
+        justificacionRechazo: null,
+        cuadrilla: { id: 'c1', nombre: 'Cuadrilla Sur', estado: 'EN_MISION' },
+        patrulla: null,
+        fechaInicio: '2026-11-18T14:00:00Z',
+        fechaCierre: null,
+        creadoEn: '2026-11-18T13:50:00Z',
+      };
+
+      render(
+        <IncidenteMisionesSection
+          misiones={[misionEnCurso]}
+          incidenteEstado="EN_ATENCION"
+          reportesEvaluacionTerreno={[
+            {
+              id: 'rep-apoyo-1',
+              misionId: 'mis-cuad-apoyo',
+              tipoReporte: 'SOLICITUD_APOYO',
+              etiquetaReporte: 'Solicitud de Apoyo Adicional en Terreno',
+              versionReporte: 1,
+              esRectificacion: false,
+              resumenTecnico: 'Se requiere motobomba adicional',
+              requiereApoyoAdicional: true,
+              requiereCuadrillaAdicional: true,
+              detalleApoyoRequerido: 'Motobomba de alto caudal y 1 cuadrilla extra',
+              personasAfectadas: 0,
+              evaluador: { id: 'u1', nombre: 'Delegado Sur', email: '' },
+              creadoEn: '2026-11-18T15:30:00Z',
+            },
+          ]}
+        />
+      );
+
+      const bloqueUltimo = screen.getByTestId('ultimo-reporte-mision-mis-cuad-apoyo');
+      expect(bloqueUltimo.textContent).toContain('Apoyo solicitado');
+      expect(bloqueUltimo.textContent).toContain('Cuadrilla adicional requerida');
+      expect(bloqueUltimo.textContent).toContain('Motobomba de alto caudal y 1 cuadrilla extra');
+      expect(bloqueUltimo.textContent).not.toContain('Núcleo familiar');
     });
   });
 });

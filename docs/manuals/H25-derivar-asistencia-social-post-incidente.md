@@ -63,7 +63,7 @@ stateDiagram-v2
    - El selector consulta en vivo a los profesionales con rol `ASISTENTE_SOCIAL` en estado `Disponible`.
    - Utiliza el buscador por nombre o RUT para filtrar la nómina y selecciona al asistente social mediante su botón de radio. Puedes usar **Actualizar** para refrescar la disponibilidad en cualquier momento.
 4. **Agregar observaciones (opcional):**
-   - Si requieres entregar indicaciones de acceso o priorización del grupo familiar, escríbelas en el campo de observaciones (máximo 500 caracteres).
+   - Si requieres entregar indicaciones de acceso o priorización del grupo familiar, escríbelas en el campo de observaciones (máximo 1000 caracteres).
 5. **Confirmar la derivación:**
    - Haz clic en **Confirmar Derivación**.
    - El sistema mostrará una notificación **Toast** de éxito, actualizará la tarjeta del incidente con la etiqueta **Derivado FIBE** y el nombre del profesional asignado, y registrará el hito correspondiente en la bitácora de la misión (`MisionDetalleModal`).
@@ -74,19 +74,48 @@ stateDiagram-v2
 
 | Situación | Qué ocurre en pantalla | Qué hacer |
 |---|---|---|
-| **El incidente no está `RESUELTO` o no tiene damnificados ni marca FIBE** | El botón **Derivar a Asistencia Social** no se habilita (o la API responde `422 Unprocessable Entity`). | Verifica que la misión haya cerrado con el informe final de terreno y que se hayan registrado personas afectadas o necesidad de FIBE. |
+| **El incidente no está `RESUELTO` o no tiene damnificados ni marca FIBE** | El botón **Derivar a Asistencia Social** no se habilita (o la API responde `409 Conflict`). | Verifica que la misión haya cerrado con el informe final de terreno y que se hayan registrado personas afectadas o necesidad de FIBE. |
 | **El asistente social dejó de estar disponible antes de confirmar (`409 Conflict`)** | El modal muestra una alerta roja con el motivo y recarga automáticamente la lista de disponibles. | Selecciona otro profesional disponible de la nómina actualizada y vuelve a confirmar. |
 | **Sin permiso RBAC (`403 Forbidden`)** | El botón no se muestra o el backend rechaza la solicitud indicando que falta `asistencia_social:crear`. | Solicita al Administrador verificar los permisos de tu perfil de Encargado. |
 | **Incidente ya derivado (`ASIGNADO` o `EN_EVALUACION_FIBE`)** | La tarjeta y el drawer muestran la confirmación **Derivado FIBE** con el profesional asignado y un acceso directo al Panel de Asistencia Social. | Haz clic en **Ver en Panel Asistencia Social** para hacer seguimiento del levantamiento FIBE. |
 
 ---
 
-## 5. Relación con otros repositorios y manuales
+## 5. Datos de prueba (`npm run seed:h25`)
 
-- **Backend (`sgrai-api`):** Endpoint `POST /api/incidentes/{id}/asistencia-social`, validación Zod, upsert en `evento_asistencia_social`, registro en `mision_hito` y emisión Socket.io `asistencia_social:creada`. Documentación técnica en [asistencia-social.md](file:///home/zetastormy/Development/SGRAI/web/docs/api/asistencia-social.md).
+Para probar el flujo sin preparar datos manualmente, en `sgrai-api` ejecuta:
+
+```bash
+npm run db:migrate
+npm run seed:h25
+```
+
+El seed es idempotente y **resetea** el escenario: restaura `INC-2026-0006` a `RESUELTO` sin evento social, elimina sus hitos de derivación y vuelve a crear dos profesionales disponibles, uno en descanso y uno inactivo.
+
+**Credenciales:**
+
+- `encargado@valdivia.cl` / `Valdivia2026!`
+- `admin@valdivia.cl` / `Valdivia2026!`
+
+**Datos disponibles:**
+
+| Dato | Código / ID | Uso |
+|---|---|---|
+| Incidente happy path | `INC-2026-0006` | Derivar a Asistencia Social |
+| Caso PENDIENTE independiente | `AS-QA-H25-01` | Asignar Asistente Social desde el panel |
+| Incidente con evento PENDIENTE | `INC-QA-H25-02` → `AS-QA-H25-02` | Probar el banner **FIBE Pendiente** |
+| Incidentes no elegibles | `INC-QA-H25-03` (`EN_ATENCION`) e `INC-QA-H25-04` (sin afectación) | Validar rechazos |
+
+Reejecutar `npm run seed:h25` después de una prueba devuelve el escenario a su estado inicial.
+
+---
+
+## 6. Relación con otros repositorios y manuales
+
+- **Backend (`sgrai-api`):** Endpoint `POST /api/incidentes/{id}/asistencia-social`, validación Zod, upsert en `evento_asistencia_social`, registro en `mision_hito` y emisión Socket.io `asistencia_social:creada`. Documentación técnica en [asistencia-social.md](../api/asistencia-social.md).
 - **Terreno (`sgrai-pwa`):** El cierre de cuadrilla (`HU-68`) o patrulla verificadora (`HU-39`) que informa `personasAfectadas > 0` o `requiereAsistenciaSocial = true` habilita automáticamente este flujo al resolverse el incidente.
 - **Manuales relacionados:**
-  - [H15 — Tablero Kanban del Encargado](file:///home/zetastormy/Development/SGRAI/web/docs/manuals/H15-tablero-kanban-encargado.md)
-  - [H28 — Crear Evento de Asistencia Social](file:///home/zetastormy/Development/SGRAI/web/docs/manuals/H28-crear-evento-asistencia-social.md)
-  - [H31 — Asignar Asistente Social](file:///home/zetastormy/Development/SGRAI/web/docs/manuals/H31-asignar-asistente-social.md)
-  - [H68 — Cierre de Misión de Cuadrilla en Mando](file:///home/zetastormy/Development/SGRAI/web/docs/manuals/H68-cierre-mision-cuadrilla-mando.md)
+  - [H15 — Tablero Kanban del Encargado](./H15-tablero-kanban-encargado.md)
+  - [H28 — Crear Evento de Asistencia Social](./H28-crear-evento-asistencia-social.md)
+  - [H31 — Asignar Asistente Social](./H31-asignar-asistente-social.md)
+  - [H68 — Cierre de Misión de Cuadrilla en Mando](./H68-cierre-mision-cuadrilla-mando.md)

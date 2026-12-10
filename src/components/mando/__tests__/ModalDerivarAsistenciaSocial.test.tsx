@@ -39,7 +39,7 @@ describe('ModalDerivarAsistenciaSocial (HU-25)', () => {
           delegacionId: 'del-1',
           delegacionNombre: 'Centro',
           estadoOperativo: 'disponible',
-          casosFibeAsignados: 1,
+          casosFibeAsignados: 0,
         },
         {
           usuarioId: 'asoc-2',
@@ -188,6 +188,72 @@ describe('ModalDerivarAsistenciaSocial (HU-25)', () => {
         'El profesional ya no se encuentra disponible'
       );
       expect(mockRecargar).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it('BUG-H25-WEB-03: unifica el límite máximo de observaciones en 1000 caracteres en contador, textarea y validación Zod', async () => {
+    const derivarSpy = vi
+      .spyOn(asistenciaSocialService, 'derivarIncidenteAAsistenciaSocial')
+      .mockResolvedValue({
+        accion: 'CREADO',
+        evento: {
+          id: 'ev-1000',
+          codigo: 'AS-2026-1000',
+          descripcion: 'Obs',
+          tipoAfectacion: 'VIVIENDA_ANEGADA',
+          personasAfectadas: 3,
+          familiasAfectadas: 1,
+          direccionTexto: 'Av. Picarte 1420',
+          latitud: -39.81,
+          longitud: -73.24,
+          prioridad: 'ALTA',
+          estado: 'ASIGNADO',
+          contactoNombre: null,
+          contactoTelefono: null,
+          contactoRut: null,
+          delegacionId: null,
+          delegacionNombre: null,
+          incidenteId: 'inc-1',
+          eventoAtpId: null,
+          asistenteSocialId: 'asoc-1',
+          asistenteSocialNombre: 'Camila Soto',
+          creadoEn: '2026-11-21T12:00:00Z',
+          actualizadoEn: '2026-11-21T12:00:00Z',
+        },
+        hitoRegistrado: null,
+      });
+
+    render(
+      <ModalDerivarAsistenciaSocial
+        isOpen={true}
+        onClose={vi.fn()}
+        incidente={{
+          id: 'inc-1',
+          codigo: 'INC-2026-0001',
+          direccion: 'Av. Picarte 1420',
+          prioridad: 'ALTA',
+          personasAfectadas: 3,
+          requiereAsistenciaSocial: true,
+        }}
+        onDerivado={vi.fn()}
+      />
+    );
+
+    const radio = await screen.findByRole('radio', { name: /Camila Soto/i });
+    fireEvent.click(radio);
+
+    const obs750 = 'A'.repeat(750);
+    const textarea = screen.getByLabelText(/Observaciones para el profesional/i);
+    fireEvent.change(textarea, { target: { value: obs750 } });
+    expect(screen.getByText('750/1000 caracteres')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Confirmar Derivación/i }));
+    await waitFor(() => {
+      expect(derivarSpy).toHaveBeenCalledWith(
+        expect.objectContaining({ observaciones: obs750 }),
+        undefined,
+        expect.anything()
+      );
     });
   });
 });

@@ -31,6 +31,7 @@ import {
   esJustificacionSinCambios,
   esReporteCierreCuadrilla,
   esReporteVerificacionCierre,
+  esSolicitudApoyoCuadrilla,
   formatearCantidadMaterial,
   formatearDictamenTerreno,
   formatearEstado,
@@ -60,6 +61,68 @@ interface MisionReportesSectionProps {
   reporteDestacadoId?: string | null;
   seccionRef?: React.RefObject<HTMLDivElement | null>;
 }
+
+const DetalleApoyoReportBlock: React.FC<{ reporte: ReporteTerrenoDetalle }> = ({ reporte }) => {
+  if (!esSolicitudApoyoCuadrilla(reporte)) return null;
+  const requiereCuadrilla = Boolean(reporte.requiereCuadrillaAdicional);
+  return (
+    <div
+      data-testid={`detalle-apoyo-reporte-${reporte.id}`}
+      style={{
+        padding: '10px 12px',
+        backgroundColor: requiereCuadrilla
+          ? 'var(--color-danger-bg, #FFEBEE)'
+          : 'var(--color-warning-bg, #FFF3E0)',
+        border: `1px solid ${requiereCuadrilla ? '#FFCDD2' : '#FFE0B2'}`,
+        borderLeft: `4px solid ${
+          requiereCuadrilla ? 'var(--color-danger, #D32F2F)' : 'var(--color-warning, #E65100)'
+        }`,
+      }}
+    >
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: '6px',
+          marginBottom: '4px',
+          flexWrap: 'wrap',
+        }}
+      >
+        <AlertTriangle
+          size={14}
+          color={requiereCuadrilla ? 'var(--color-danger, #D32F2F)' : 'var(--color-warning, #E65100)'}
+          aria-hidden="true"
+        />
+        <strong
+          style={{
+            fontSize: '13px',
+            color: requiereCuadrilla
+              ? 'var(--color-danger, #D32F2F)'
+              : 'var(--color-warning, #E65100)',
+          }}
+        >
+          Detalle de Apoyo Requerido
+        </strong>
+        {requiereCuadrilla && (
+          <Chip variant="danger" size="sm">
+            Cuadrilla adicional solicitada
+          </Chip>
+        )}
+      </div>
+      <p
+        style={{
+          margin: 0,
+          fontSize: '13px',
+          color: 'var(--color-text-dark, #2B2B2B)',
+          lineHeight: 1.4,
+        }}
+      >
+        {reporte.detalleApoyoRequerido?.trim() ||
+          'La unidad en terreno solicitó apoyo adicional sin especificar detalles.'}
+      </p>
+    </div>
+  );
+};
 
 function normalizarDetallesEvaluacion(
   raw?: EvaluacionTerrenoMisionDetalle | Record<string, unknown> | null
@@ -370,7 +433,7 @@ export const MisionReportesSection: React.FC<MisionReportesSectionProps> = ({
   let tipoAnteriorMeta: string | null = null;
   let tipoNuevoMeta: string | null = null;
   if (hitoReclasificacion) {
-    const match = hitoReclasificacion.descripcion.match(/Justificación:\s*(.+)$/i);
+    const match = hitoReclasificacion.descripcion.match(/Justificación:\s*([\s\S]+)$/i);
     justificacionExtraida = match ? match[1].trim() : hitoReclasificacion.descripcion;
     const meta = hitoReclasificacion.metadatos;
     if (meta && typeof meta === 'object') {
@@ -639,6 +702,11 @@ export const MisionReportesSection: React.FC<MisionReportesSectionProps> = ({
               const esDestacado = reporteDestacadoId === reporte.id;
               const esCierreCuadrilla = esReporteCierreCuadrilla(reporte);
               const esCierre = !esCierreCuadrilla && esReporteVerificacionCierre(reporte);
+              const esSolicitudApoyo = esSolicitudApoyoCuadrilla(reporte);
+              const esTipoSolicitudApoyo =
+                !esCierreCuadrilla &&
+                !esCierre &&
+                (reporte.tipoReporte?.trim().toUpperCase() === 'SOLICITUD_APOYO' || esSolicitudApoyo);
               const materialesConsumidos = esCierreCuadrilla
                 ? normalizarMaterialesConsumidos(reporte.materialesConsumidos)
                 : [];
@@ -657,19 +725,21 @@ export const MisionReportesSection: React.FC<MisionReportesSectionProps> = ({
                   ? evalNorm.familias.length
                   : evalNorm?.familiasAfectadas;
 
-              const borderLeftColor = esCierreCuadrilla
-                ? esTerrenoCritico
-                  ? 'var(--color-danger, #D32F2F)'
-                  : esTerrenoSeguimiento || reporte.requiereApoyoAdicional
-                    ? 'var(--color-warning, #E65100)'
-                    : 'var(--color-accent-mint, #4FAE9B)'
-                : esCierre
-                  ? reporte.dictamen === 'NO_ABORDABLE'
+              const borderLeftColor = esSolicitudApoyo
+                ? 'var(--color-danger, #D32F2F)'
+                : esCierreCuadrilla
+                  ? esTerrenoCritico
                     ? 'var(--color-danger, #D32F2F)'
-                    : 'var(--color-accent-mint, #4FAE9B)'
-                  : prioridadModificada
-                    ? 'var(--color-warning, #E65100)'
-                    : 'var(--color-accent-mint, #4FAE9B)';
+                    : esTerrenoSeguimiento
+                      ? 'var(--color-warning, #E65100)'
+                      : 'var(--color-accent-mint, #4FAE9B)'
+                  : esCierre
+                    ? reporte.dictamen === 'NO_ABORDABLE'
+                      ? 'var(--color-danger, #D32F2F)'
+                      : 'var(--color-accent-mint, #4FAE9B)'
+                    : prioridadModificada
+                      ? 'var(--color-warning, #E65100)'
+                      : 'var(--color-accent-mint, #4FAE9B)';
 
               return (
                 <ReporteCardShell
@@ -687,7 +757,7 @@ export const MisionReportesSection: React.FC<MisionReportesSectionProps> = ({
                   onToggle={() => toggleDesplegable(reporte.id, estaAbierto)}
                   ariaLabel={`${estaAbierto ? 'Colapsar' : 'Desplegar'} informe técnico de ${reporte.evaluador.nombre}`}
                   icono={
-                    esCierreCuadrilla ? (
+                    esCierreCuadrilla || esTipoSolicitudApoyo ? (
                       <HardHat size={16} color="var(--color-primary-teal, #1B6F7D)" />
                     ) : (
                       <User size={16} color="var(--color-primary-teal, #1B6F7D)" />
@@ -695,7 +765,7 @@ export const MisionReportesSection: React.FC<MisionReportesSectionProps> = ({
                   }
                   autorNombre={reporte.evaluador.nombre}
                   autorSubtitulo={
-                    esCierreCuadrilla && cuadrilla?.nombre
+                    (esCierreCuadrilla || esTipoSolicitudApoyo) && cuadrilla?.nombre
                       ? `(${cuadrilla.nombre}${reporte.evaluador.rut ? ` · RUT: ${reporte.evaluador.rut}` : ''})`
                       : reporte.evaluador.rut
                         ? `(RUT: ${reporte.evaluador.rut})`
@@ -747,6 +817,14 @@ export const MisionReportesSection: React.FC<MisionReportesSectionProps> = ({
                             </Chip>
                           )}
                         </>
+                      ) : esTipoSolicitudApoyo ? (
+                        <Chip
+                          variant="teal"
+                          size="sm"
+                          data-testid={`badge-tipo-solicitud-apoyo-${reporte.id}`}
+                        >
+                          {reporte.etiquetaReporte || 'Solicitud de Apoyo Adicional en Terreno'}
+                        </Chip>
                       ) : (
                         tieneEvaluacionPrioridad && (
                           <Chip variant={esRectificacion ? 'teal' : 'neutral'} size="sm">
@@ -761,20 +839,44 @@ export const MisionReportesSection: React.FC<MisionReportesSectionProps> = ({
                         </Chip>
                       )}
 
-                      {!esCierreCuadrilla && !esCierre && hogaresCount ? (
+                      {!esCierreCuadrilla && reporte.estadoTerreno && (
+                        <Chip variant="neutral" size="sm" title="Estado reportado en terreno">
+                          {formatearEstado(reporte.estadoTerreno)}
+                        </Chip>
+                      )}
+
+                      {!esCierreCuadrilla && !esCierre && !esTipoSolicitudApoyo && hogaresCount ? (
                         <Chip variant="neutral" size="sm" title="Familias / Hogares evaluados en terreno">
                           {hogaresCount} {hogaresCount === 1 ? 'hogar' : 'hogares'}
                         </Chip>
                       ) : null}
 
-                      {reporte.requiereApoyoAdicional && (
-                        <Chip
-                          variant="warning"
-                          size="sm"
-                          title="El equipo en terreno requiere refuerzos o apoyo adicional"
-                        >
-                          Requiere Apoyo
-                        </Chip>
+                      {esSolicitudApoyo && (
+                        <>
+                          <Chip
+                            data-testid={`badge-apoyo-reporte-${reporte.id}`}
+                            variant={reporte.requiereCuadrillaAdicional ? 'danger' : 'warning'}
+                            size="sm"
+                            icon={<AlertTriangle size={11} strokeWidth={2.2} />}
+                            title={
+                              reporte.detalleApoyoRequerido
+                                ? `Apoyo adicional solicitado: ${reporte.detalleApoyoRequerido}`
+                                : 'El equipo en terreno requiere refuerzos o apoyo adicional'
+                            }
+                          >
+                            Apoyo Solicitado
+                          </Chip>
+                          {reporte.requiereCuadrillaAdicional && (
+                            <Chip
+                              data-testid={`badge-cuadrilla-adicional-reporte-${reporte.id}`}
+                              variant="danger"
+                              size="sm"
+                              icon={<AlertTriangle size={11} strokeWidth={2.2} />}
+                            >
+                              Cuadrilla adicional solicitada
+                            </Chip>
+                          )}
+                        </>
                       )}
                     </>
                   }
@@ -975,6 +1077,8 @@ export const MisionReportesSection: React.FC<MisionReportesSectionProps> = ({
                         </div>
                       )}
 
+                      <DetalleApoyoReportBlock reporte={reporte} />
+
                       {/* Galería de Evidencias (HU-43) */}
                       <MisionEvidenciasGallery adjuntos={reporte.adjuntos} />
                     </>
@@ -1049,6 +1153,15 @@ export const MisionReportesSection: React.FC<MisionReportesSectionProps> = ({
                         }}
                       >
                         <div className={styles.dataGrid}>
+                          {reporte.estadoTerreno && (
+                            <div className={styles.dataItem}>
+                              <span className={styles.dataLabel}>Estado del Terreno</span>
+                              <span className={styles.dataValue} style={{ fontWeight: 700 }}>
+                                {formatearEstado(reporte.estadoTerreno)}
+                              </span>
+                            </div>
+                          )}
+
                           <div className={styles.dataItem}>
                             <span className={styles.dataLabel}>Personas Damnificadas</span>
                             <div
@@ -1125,6 +1238,8 @@ export const MisionReportesSection: React.FC<MisionReportesSectionProps> = ({
                           </p>
                         </div>
                       )}
+
+                      <DetalleApoyoReportBlock reporte={reporte} />
 
                       {/* Galería de Evidencias */}
                       <MisionEvidenciasGallery adjuntos={reporte.adjuntos} />
@@ -1233,7 +1348,7 @@ export const MisionReportesSection: React.FC<MisionReportesSectionProps> = ({
                         )}
 
                       {/* Desglose Demográfico y de Vulnerabilidad en Terreno (HU-38) */}
-                      {evalNorm && (
+                      {!esTipoSolicitudApoyo && evalNorm && (
                         <div
                           data-testid={`desglose-evaluacion-terreno-${reporte.id}`}
                           style={{
@@ -1556,7 +1671,7 @@ export const MisionReportesSection: React.FC<MisionReportesSectionProps> = ({
                         </div>
                       )}
 
-                      {(!evalNorm || reporte.danosEstimados) && (
+                      {!esTipoSolicitudApoyo && (!evalNorm || reporte.danosEstimados) && (
                         <div className={styles.dataGrid}>
                           {!evalNorm && (
                             <div className={styles.dataItem}>
@@ -1584,6 +1699,8 @@ export const MisionReportesSection: React.FC<MisionReportesSectionProps> = ({
                           </p>
                         </div>
                       )}
+
+                      <DetalleApoyoReportBlock reporte={reporte} />
 
                       {/* Galería de Evidencias */}
                       <MisionEvidenciasGallery adjuntos={reporte.adjuntos} />

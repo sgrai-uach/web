@@ -25,14 +25,14 @@ Encargado -> Modal : Selecciona profesional disponible\n(y observaciones opciona
 Modal -> Modal : Validar con derivarAsistenciaSocialSchema (Zod)
 Modal -> API : POST /api/incidentes/{id}/asistencia-social\n{ asistenteSocialId, observaciones? }
 API -> API : Verificar permiso RBAC:\nasistencia_social:crear (403 si falta)
-API -> DB : Verificar incidente RESUELTO,\nelegibilidad y asistente disponible (409/422 si no)
+API -> DB : Verificar incidente RESUELTO,\nelegibilidad y asistente disponible (409 si no)
 API -> DB : Upsert en evento_asistencia_social\n(incidente_id, asistente_social_id, estado = 'ASIGNADO',\ncopia contacto y dirección del incidente)
 API -> DB : Registrar hito en mision_hito\n(DERIVACION_ASISTENCIA_SOCIAL + profesional asignado)
 DB --> API : Evento social + Hito registrado
 
 == 4. Notificación en tiempo real ==
 API -> WS : Emitir "asistencia_social:creada"\na salas "asistente_social" y "encargado"
-API --> Modal : 200/201 { exito: true, evento, hito }
+API --> Modal : 200/201 { message, accion, data, hito }
 
 WS --> UI : "asistencia_social:creada"\nActualizar tarjeta Kanban (chip Derivado FIBE),\nDrawer y Bitácora (MisionDetalleModal)
 WS --> Asistente : "asistencia_social:creada"\nActualizar Panel Asistencia Social\n(useEventosAsistenciaSocial)

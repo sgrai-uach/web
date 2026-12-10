@@ -20,6 +20,7 @@ export interface IncidenteResumenCompatible {
   dictamenTerreno?: string | null;
   motivoNoAbordable?: string | null;
   asistenciaSocial?: ResumenAsistenciaSocialIncidente | null;
+  eventoAsistenciaSocial?: ResumenAsistenciaSocialIncidente | null;
   ultimoReporte?: {
     personasAfectadas?: number | null;
     requiereAsistenciaSocial?: boolean | null;
@@ -322,6 +323,7 @@ export function evaluarElegibilidadDerivacionSocial(
     personasAfectadas?: number | null;
     personas_afectadas?: number | null;
     asistenciaSocial?: ResumenAsistenciaSocialIncidente | null;
+    eventoAsistenciaSocial?: ResumenAsistenciaSocialIncidente | null;
     ultimoReporte?: {
       personasAfectadas?: number | null;
       requiereAsistenciaSocial?: boolean | null;
@@ -352,7 +354,7 @@ export function evaluarElegibilidadDerivacionSocial(
       incExt.ultimoReporte?.requiereAsistenciaSocial
   );
 
-  const eventoSocial = incExt.asistenciaSocial ?? null;
+  const eventoSocial = incExt.eventoAsistenciaSocial ?? incExt.asistenciaSocial ?? null;
   const estadoSocial = (eventoSocial?.estado || '').trim().toUpperCase();
   const tieneEventoPendiente = Boolean(eventoSocial && estadoSocial === 'PENDIENTE');
   const yaDerivado = Boolean(
@@ -617,7 +619,14 @@ export function construirDetallesEvaluacionSocial(input: {
     ...(f.contactoRut?.trim() ? { contactoRut: f.contactoRut.trim() } : {}),
   }));
 
-  const compromiso = input.nivelCompromisoVivienda?.trim() || null;
+  const rawCompromiso = input.nivelCompromisoVivienda?.trim().toUpperCase() || '';
+  const compromiso: 'SIN_DANO' | 'LEVE' | 'MODERADO' | 'GRAVE_INHABITABLE' | null =
+    rawCompromiso === 'SIN_DANO' ||
+    rawCompromiso === 'LEVE' ||
+    rawCompromiso === 'MODERADO' ||
+    rawCompromiso === 'GRAVE_INHABITABLE'
+      ? rawCompromiso
+      : null;
   const danos = input.danosEstimados?.trim() || null;
 
   if (familiasLimpias.length === 0 && !compromiso && !danos) {

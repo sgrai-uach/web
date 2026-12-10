@@ -110,4 +110,69 @@ describe('KanbanHeader (HU-30)', () => {
     const btnPatrullas = screen.queryByRole('button', { name: /Patrullas/i });
     expect(btnPatrullas).not.toBeInTheDocument();
   });
+
+  it('debe renderizar el acceso al catálogo "Eventos ATP" cuando el usuario puede leer', () => {
+    render(
+      <KanbanHeader
+        totalIncidentesVisibles={5}
+        conectado={true}
+        puedeVerEventosAtp={true}
+      />
+    );
+
+    const linkAtp = screen.getByRole('link', { name: /Eventos ATP/i });
+    expect(linkAtp).toBeInTheDocument();
+    expect(linkAtp).toHaveAttribute('href', '/gestion/admin/eventos-atp');
+  });
+
+  it('no debe renderizar el acceso al catálogo "Eventos ATP" sin permiso de lectura', () => {
+    render(
+      <KanbanHeader
+        totalIncidentesVisibles={5}
+        conectado={true}
+        puedeVerEventosAtp={false}
+      />
+    );
+
+    expect(screen.queryByRole('link', { name: /Eventos ATP/i })).toBeNull();
+  });
+
+  it('debe ofrecer "Nuevo Evento ATP" en el menú cuando el usuario puede crear', () => {
+    render(
+      <KanbanHeader
+        totalIncidentesVisibles={5}
+        conectado={true}
+        puedeVerEventosAtp={true}
+        puedeCrearEventoAtp={true}
+      />
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /Nuevo Evento/i }));
+
+    const menuItem = screen.getByRole('menuitem', {
+      name: /Nuevo Evento ATP/i,
+    });
+    expect(menuItem).toBeInTheDocument();
+    expect(menuItem).toHaveAttribute(
+      'href',
+      '/gestion/admin/eventos-atp/nuevo'
+    );
+  });
+
+  it('no debe ofrecer "Nuevo Evento ATP" sin permiso de creación', () => {
+    render(
+      <KanbanHeader
+        totalIncidentesVisibles={5}
+        conectado={true}
+        puedeVerEventosAtp={true}
+        puedeCrearEventoAtp={false}
+      />
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /Nuevo Evento/i }));
+
+    expect(
+      screen.queryByRole('menuitem', { name: /Nuevo Evento ATP/i })
+    ).toBeNull();
+  });
 });

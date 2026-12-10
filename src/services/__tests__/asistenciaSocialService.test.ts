@@ -191,6 +191,9 @@ describe('asistenciaSocialService', () => {
     );
 
     expect(spyPatch).toHaveBeenCalledTimes(1);
+    const patchOpts = spyPatch.mock.calls[0]?.[1] as { headers?: unknown; params?: { header?: unknown } };
+    expect(patchOpts?.headers).toBeUndefined();
+    expect(patchOpts?.params?.header).toBeUndefined();
     expect(resultado.estado).toBe('ASIGNADO');
     expect(resultado.asistenteSocialId).toBe('50000000-0000-4000-8000-000000000001');
     expect(resultado.asistenteSocialNombre).toBe('Camila Valenzuela Castro');
@@ -227,6 +230,20 @@ describe('asistenciaSocialService', () => {
       )
     ).rejects.toMatchObject({
       statusCode: 403,
+    });
+  });
+
+  it('BUG-H31-WEB-02: asignarAsistenteSocial debe lanzar AsistenciaSocialServiceError ante fallo de red en lugar de simular éxito', async () => {
+    vi.spyOn(apiClient, 'PATCH').mockRejectedValueOnce(new TypeError('Failed to fetch'));
+
+    await expect(
+      asignarAsistenteSocial(
+        '70000000-0000-4000-8000-000000000001',
+        '50000000-0000-4000-8000-000000000001'
+      )
+    ).rejects.toMatchObject({
+      statusCode: 0,
+      message: expect.stringContaining('No fue posible conectar con el servidor'),
     });
   });
 
@@ -434,34 +451,37 @@ describe('asistenciaSocialService', () => {
     }
   });
 
-  it('HU-25: derivarIncidenteAAsistenciaSocial llama a POST /api/incidentes/{id}/asistencia-social y maneja 201, 200, 403, 409 y 422', async () => {
+  it('HU-25: derivarIncidenteAAsistenciaSocial llama a POST /api/incidentes/{id}/asistencia-social y maneja 201, 200, 403 y 409 con contrato real { message, accion, data, hito }', async () => {
     const postSpy = vi.spyOn(apiClient, 'POST').mockResolvedValueOnce({
       data: {
+        message: 'Incidente derivado a Asistencia Social y profesional asignado para levantamiento de ficha FIBE.',
+        accion: 'CREADO',
         data: {
-          accion: 'CREADO',
-          evento: {
-            id: 'ev-h25-1',
-            codigo: 'AS-2026-0099',
-            estado: 'ASIGNADO',
-            incidenteId: 'inc-resuelto-1',
-            asistenteSocialId: 'asoc-1',
-            asistenteSocialNombre: 'Camila Soto',
-            direccionTexto: 'Av. Picarte 1420',
-            contactoNombre: 'Juan Pérez',
-            contactoTelefono: '+56987654321',
-            prioridad: 'ALTA',
-            tipoAfectacion: 'VIVIENDA_ANEGADA',
-            personasAfectadas: 3,
-            familiasAfectadas: 1,
-            latitud: -39.81,
-            longitud: -73.24,
-            creadoEn: '2026-11-21T12:00:00Z',
-            actualizadoEn: '2026-11-21T12:00:00Z',
-          },
-          hitoRegistrado: {
-            hito: 'DERIVACION_ASISTENCIA_SOCIAL',
-            descripcion: 'Derivado a Camila Soto',
-          },
+          id: 'ev-h25-1',
+          codigo: 'AS-2026-0099',
+          estado: 'ASIGNADO',
+          incidenteId: 'inc-resuelto-1',
+          asistenteSocialId: 'asoc-1',
+          asistenteSocialNombre: 'Camila Soto',
+          direccionTexto: 'Av. Picarte 1420',
+          contactoNombre: 'Juan Pérez',
+          contactoTelefono: '+56987654321',
+          prioridad: 'ALTA',
+          tipoAfectacion: 'VIVIENDA_ANEGADA',
+          personasAfectadas: 3,
+          familiasAfectadas: 1,
+          latitud: -39.81,
+          longitud: -73.24,
+          creadoEn: '2026-11-21T12:00:00Z',
+          actualizadoEn: '2026-11-21T12:00:00Z',
+        },
+        hito: {
+          id: 'hito-1',
+          misionId: 'mision-1',
+          hito: 'DERIVACION_ASISTENCIA_SOCIAL',
+          descripcion: 'Derivado a Camila Soto',
+          registradoPorId: 'encargado-1',
+          creadoEn: '2026-11-21T12:00:00Z',
         },
       },
       error: null,

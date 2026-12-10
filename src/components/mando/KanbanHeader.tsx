@@ -13,9 +13,14 @@ import {
   ShieldAlert,
   PackagePlus,
   HeartHandshake,
+  AlertTriangle,
   Plus,
   ChevronDown,
 } from 'lucide-react';
+import {
+  RUTA_EVENTOS_ATP,
+  RUTA_NUEVO_EVENTO_ATP,
+} from '@/lib/constants/routes';
 import styles from '@/styles/mando.module.css';
 
 interface KanbanHeaderProps {
@@ -27,6 +32,10 @@ interface KanbanHeaderProps {
   onAbrirPatrullas?: () => void;
   onOpenCrearPrevencion?: () => void;
   onOpenCrearRecuperacion?: () => void;
+  /** Indica si el usuario puede consultar el catálogo de Eventos ATP (H62). */
+  puedeVerEventosAtp?: boolean;
+  /** Indica si el usuario puede registrar Eventos ATP (H61). */
+  puedeCrearEventoAtp?: boolean;
 }
 
 export const KanbanHeader: React.FC<KanbanHeaderProps> = ({
@@ -36,6 +45,8 @@ export const KanbanHeader: React.FC<KanbanHeaderProps> = ({
   onAbrirPatrullas,
   onOpenCrearPrevencion,
   onOpenCrearRecuperacion,
+  puedeVerEventosAtp = false,
+  puedeCrearEventoAtp = false,
 }) => {
   const [menuNuevoEventoAbierto, setMenuNuevoEventoAbierto] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -113,6 +124,18 @@ export const KanbanHeader: React.FC<KanbanHeaderProps> = ({
               </Button>
             )}
 
+            {puedeVerEventosAtp && (
+              <Button
+                href={RUTA_EVENTOS_ATP}
+                variant="secondary"
+                size="sm"
+                title="Consultar el catálogo de Eventos de Alerta Temprana Preventiva"
+                icon={<AlertTriangle size={14} />}
+              >
+                Eventos ATP
+              </Button>
+            )}
+
             {/* Menú desplegable compacto para nuevos eventos (Opción B) */}
             <div ref={menuRef} style={{ position: 'relative' }}>
               <Button
@@ -154,6 +177,39 @@ export const KanbanHeader: React.FC<KanbanHeaderProps> = ({
                     padding: '4px 0',
                   }}
                 >
+                  {puedeCrearEventoAtp && (
+                    <Link
+                      href={RUTA_NUEVO_EVENTO_ATP}
+                      role="menuitem"
+                      onClick={() => setMenuNuevoEventoAbierto(false)}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '8px',
+                        padding: '10px 14px',
+                        textDecoration: 'none',
+                        fontSize: '13px',
+                        fontFamily: 'inherit',
+                        color: 'var(--color-charcoal, #3B3F45)',
+                        transition: 'background-color 0.1s ease',
+                      }}
+                      onMouseEnter={(e) => {
+                        e.currentTarget.style.backgroundColor = 'var(--color-bg-light, #ECEFF3)';
+                      }}
+                      onMouseLeave={(e) => {
+                        e.currentTarget.style.backgroundColor = 'transparent';
+                      }}
+                    >
+                      <AlertTriangle size={16} color="#B45309" />
+                      <div style={{ display: 'flex', flexDirection: 'column' }}>
+                        <span style={{ fontWeight: 600 }}>Nuevo Evento ATP</span>
+                        <span style={{ fontSize: '11px', color: 'var(--color-text-muted, #5F676E)' }}>
+                          Alerta Temprana Preventiva
+                        </span>
+                      </div>
+                    </Link>
+                  )}
+
                   {onOpenCrearPrevencion && (
                     <button
                       type="button"

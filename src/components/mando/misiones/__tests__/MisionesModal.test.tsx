@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, act } from '@testing-library/react';
+import { render, screen, fireEvent, act, within } from '@testing-library/react';
 import { MisionesModal } from '../MisionesModal';
 import { MisionesFiltros } from '../MisionesFiltros';
 import { MisionesTabla } from '../MisionesTabla';
@@ -172,5 +172,175 @@ describe('MisionesModal y MisionesFiltros', () => {
     const badgeActualizado = screen.getByTestId('tabla-trazabilidad-mis-tabla-1');
     expect(badgeActualizado.textContent).toContain('LEÍDA');
     expect(badgeActualizado.textContent).toContain('Leída por operador en terreno');
+  });
+
+  it('muestra botón "Ver Detalles" en MisionesTabla cuando se provee onSelectMision', () => {
+    const onSelectMision = vi.fn();
+    const misionesMock: MisionItem[] = [
+      {
+        id: 'mis-tabla-btn',
+        codigo: 'MIS-2026-0888',
+        titulo: 'Despeje de colector',
+        descripcion: 'Limpieza preventiva',
+        tipoMision: 'ATENCION_CUADRILLA',
+        estado: 'EN_CURSO',
+        prioridad: 'ALTA',
+        delegacionNombre: 'Sur',
+        cuadrillaNombre: 'Cuadrilla Sur',
+        patrullaNombre: null,
+        incidenteId: 'inc-888',
+        incidenteCodigo: 'INC-2026-0888',
+        justificacionRechazo: null,
+        trazabilidadNotificacion: null,
+        fechaInicio: null,
+        fechaCierre: null,
+        creadoEn: '2026-11-12T10:00:00Z',
+        actualizadoEn: '2026-11-12T10:00:00Z',
+      },
+    ];
+
+    render(
+      <MisionesTabla
+        misiones={misionesMock}
+        cargando={false}
+        hayFiltrosActivos={false}
+        onLimpiarFiltros={vi.fn()}
+        onSelectMision={onSelectMision}
+      />
+    );
+
+    const btnDetalle = screen.getByRole('button', {
+      name: /Ver detalles de la misión MIS-2026-0888/i,
+    });
+    fireEvent.click(btnDetalle);
+    expect(onSelectMision).toHaveBeenCalledWith('mis-tabla-btn');
+  });
+
+  it('HU-42: actualiza reactivamente el estado de la misión en MisionesTabla a En Trabajos de Terreno ante evento en vivo', async () => {
+    const {
+      clearMisionesRealtimeStore,
+      actualizarEstadoMisionTiempoReal,
+    } = await import('@/lib/socket/misionesStore');
+    clearMisionesRealtimeStore();
+
+    const misionesMock: MisionItem[] = [
+      {
+        id: 'mis-tabla-h42',
+        codigo: 'MIS-2026-0042',
+        titulo: 'Atención de inundación sector Las Ánimas',
+        tipoMision: 'ATENCION_CUADRILLA',
+        estado: 'DESPACHADA',
+        prioridad: 'ALTA',
+        delegacionNombre: 'Norte',
+        cuadrillaNombre: 'Cuadrilla Norte 1',
+        creadoEn: '2026-11-17T21:00:00.000Z',
+      },
+    ];
+
+    render(
+      <MisionesTabla
+        misiones={misionesMock}
+        cargando={false}
+        hayFiltrosActivos={false}
+        onLimpiarFiltros={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText('Despachada')).toBeDefined();
+
+    await act(async () => {
+      actualizarEstadoMisionTiempoReal({
+        misionId: 'mis-tabla-h42',
+        codigo: 'MIS-2026-0042',
+        estado: 'EN_CURSO',
+      });
+      await Promise.resolve();
+    });
+
+    expect(screen.getByText('En Trabajos de Terreno')).toBeDefined();
+  });
+
+  it('H60: filtra por Evento ATP en MisionesFiltros y muestra chip removible', async () => {
+    const eventosAtpService = await import('@/services/eventosAtpService');
+    const spyListarAtp = vi.spyOn(eventosAtpService, 'listarEventosAtp').mockResolvedValue({
+      exito: true,
+      eventos: [
+        {
+          id: '50000000-0000-4000-8000-000000000001',
+          codigo: 'ATP-2026-0001',
+          nombre: 'Sistema Frontal Mayo 2026',
+          descripcion: 'Sistema frontal.',
+          tipoAmenaza: 'METEOROLOGICA',
+          nivelAlerta: 'AMARILLA',
+          fechaInicio: '2026-05-01T10:00:00.000Z',
+          fechaTermino: '2026-05-03T18:00:00.000Z',
+          estado: 'ACTIVO',
+          delegaciones: [],
+          creadoPorId: '00000000-0000-4000-8000-000000000003',
+          creadoEn: '2026-05-01T09:55:00.000Z',
+          actualizadoEn: '2026-05-01T09:55:00.000Z',
+          totalVinculados: 0,
+        },
+      ],
+      mensaje: 'ok',
+    });
+    const handleFiltrosChange = vi.fn();
+
+    const { rerender } = render(
+      <MisionesFiltros
+        filtros={{
+          busqueda: '',
+          estado: 'TODOS',
+          tipoMision: 'TODOS',
+          prioridad: '',
+          delegacion: 'TODAS',
+          page: 1,
+          limit: 10,
+        }}
+        onFiltrosChange={handleFiltrosChange}
+        onLimpiarFiltros={vi.fn()}
+        onRefrescar={vi.fn()}
+        cargando={false}
+      />
+    );
+
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    expect(spyListarAtp).toHaveBeenCalledWith({ estado: 'ACTIVO', limit: 100 });
+
+    const selectAtp = screen.getByLabelText(/Evento ATP/i);
+    fireEvent.change(selectAtp, {
+      target: { value: '50000000-0000-4000-8000-000000000001' },
+    });
+    expect(handleFiltrosChange).toHaveBeenCalledWith({
+      eventoAtpId: '50000000-0000-4000-8000-000000000001',
+    });
+
+    rerender(
+      <MisionesFiltros
+        filtros={{
+          busqueda: '',
+          estado: 'TODOS',
+          tipoMision: 'TODOS',
+          prioridad: '',
+          delegacion: 'TODAS',
+          eventoAtpId: '50000000-0000-4000-8000-000000000001',
+          page: 1,
+          limit: 10,
+        }}
+        onFiltrosChange={handleFiltrosChange}
+        onLimpiarFiltros={vi.fn()}
+        onRefrescar={vi.fn()}
+        cargando={false}
+      />
+    );
+
+    expect(
+      within(screen.getByTestId('active-filter-chips')).getByText(/ATP-2026-0001/i)
+    ).toBeDefined();
+    spyListarAtp.mockRestore();
   });
 });

@@ -93,6 +93,7 @@ describe('useRecursos hook (H68 reactividad de stock)', () => {
     });
 
     expect(socket.emit).toHaveBeenCalledWith('join', 'encargado');
+    expect(socket.emit).toHaveBeenCalledWith('join', 'sala:encargados');
     expect(socket.emit).toHaveBeenCalledWith('join', 'supervisor');
 
     act(() => {
@@ -115,6 +116,7 @@ describe('useRecursos hook (H68 reactividad de stock)', () => {
 
     unmount();
     expect(socket.emit).toHaveBeenCalledWith('leave', 'encargado');
+    expect(socket.emit).toHaveBeenCalledWith('leave', 'sala:encargados');
     expect(socket.emit).toHaveBeenCalledWith('leave', 'supervisor');
   });
 });

@@ -46,6 +46,7 @@ export const MAPA_ESTADOS_LEGIBLES: Record<string, string> = {
   INACTIVA: 'Inactiva',
   DESPACHADA: 'Despachada',
   EN_CURSO: 'En curso',
+  EN_EJECUCION: 'En ejecución',
   PLANIFICADA: 'Planificada',
   COMPLETADA: 'Completada',
   CANCELADA: 'Cancelada',
@@ -73,6 +74,7 @@ export const MAPA_ESTADOS_LEGIBLES: Record<string, string> = {
   MISION_COMPLETADA: 'Misión completada',
   MISION_RECHAZADA: 'Misión rechazada',
   MISION_CANCELADA: 'Misión cancelada',
+  APOYO_SOLICITADO: 'Apoyo adicional solicitado en terreno',
   DERIVACION_ASISTENCIA_SOCIAL: 'Derivación a Asistencia Social (DGRD — Ficha FIBE)',
   ASISTENCIA_SOCIAL_ASIGNADA: 'Asistente social asignado para levantamiento FIBE',
   ASISTENCIA_SOCIAL_CREADA: 'Evento de asistencia social registrado (FIBE)',
@@ -136,6 +138,45 @@ export function formatearEstado(
     .toLowerCase()
     .replace(/_/g, ' ')
     .replace(/^./, (c) => c.toUpperCase());
+}
+
+const MAPA_TIPOLOGIAS: Record<string, string> = {
+  INUNDACION: 'Inundación',
+  ANEGAMIENTO: 'Anegamiento',
+  CAIDA_ARBOL: 'Caída de Árbol',
+  CORTE_ENERGIA: 'Corte de Energía',
+  INCENDIO: 'Incendio',
+  INCENDIO_ESTRUCTURAL: 'Incendio Estructural',
+  INCENDIO_FORESTAL: 'Incendio Forestal',
+  SOCAVON: 'Socavón',
+  DESLIZAMIENTO: 'Deslizamiento',
+  DERRUMBE: 'Derrumbe',
+  OBSTRUCCION_VIA: 'Obstrucción de Vía',
+  DESBORDE_RIO: 'Desborde de Río',
+  DERRAME_SUSTANCIAS: 'Derrame de Sustancias',
+  OTRO: 'Otro',
+};
+
+export function formatearTipologia(tipologia?: string | null, fallback = 'No especificada'): string {
+  if (!tipologia || typeof tipologia !== 'string' || tipologia.trim() === '') return fallback;
+  const limpio = tipologia.trim();
+  const key = limpio.toUpperCase();
+  if (MAPA_TIPOLOGIAS[key]) return MAPA_TIPOLOGIAS[key];
+  if (/^[A-Z0-9_]+$/.test(limpio)) {
+    return limpio.toLowerCase().replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
+  }
+  return limpio;
+}
+
+export function formatearTipoRecurso(esIndividual?: boolean, tipo?: string | null): string {
+  if (typeof esIndividual === 'boolean') {
+    return esIndividual ? 'Individual' : 'Granel';
+  }
+  if (!tipo || typeof tipo !== 'string') return 'No especificado';
+  const key = tipo.trim().toUpperCase();
+  if (key === 'INDIVIDUAL' || key === 'ACTIVO_INDIVIDUAL') return 'Individual';
+  if (key === 'GRUPAL' || key === 'GRANEL' || key === 'INSUMO') return 'Granel';
+  return formatearEstado(tipo);
 }
 
 /**
@@ -245,6 +286,21 @@ export function formatearTipoMision(
   };
 
   return mapaTipos[limpio] || formatearEstado(tipo, fallback);
+}
+
+const ENUM_REEMPLAZOS: Record<string, string> = {
+  ...MAPA_ESTADOS_LEGIBLES,
+  VERIFICACION: 'Verificación',
+  ATENCION_CUADRILLA: 'Atención de Cuadrilla',
+  PREVENCION: 'Prevención',
+  RECUPERACION: 'Recuperación',
+  ASISTENCIA_SOCIAL: 'Asistencia Social',
+  INDIVIDUAL: 'Individual',
+  GRUPAL: 'Granel',
+};
+
+export function humanizarTextoConEnums(texto: string): string {
+  return texto.replace(/\b[A-Z][A-Z0-9_]{2,}\b/g, (token) => ENUM_REEMPLAZOS[token] ?? token);
 }
 
 export interface ChipEstadoMision {
@@ -406,6 +462,20 @@ export function formatearNombrePatrulla(
 }
 
 /**
+ * Formatea el nombre de una cuadrilla operativa evitando duplicar el prefijo
+ * "Cuadrilla" cuando el nombre registrado ya lo incluye (ej. "Cuadrilla Vías y Canales 1").
+ */
+export function formatearNombreCuadrilla(
+  nombre?: string | null,
+  fallback = 'Cuadrilla Operativa'
+): string {
+  if (!nombre || typeof nombre !== 'string') return fallback;
+  const limpio = nombre.trim();
+  if (!limpio) return fallback;
+  return /^cuadrilla\b/i.test(limpio) ? limpio : `Cuadrilla ${limpio}`;
+}
+
+/**
  * Formatea el dictamen operativo del informe de verificación y cierre (HU-39 / HU-86).
  */
 export function formatearDictamenTerreno(
@@ -459,11 +529,8 @@ export function esReporteCierreCuadrilla(
   } | null
 ): boolean {
   if (!reporte) return false;
-  if (
-    typeof reporte.tipoReporte === 'string' &&
-    reporte.tipoReporte.trim().toUpperCase() === 'REPORTE_CUADRILLA'
-  ) {
-    return true;
+  if (typeof reporte.tipoReporte === 'string' && reporte.tipoReporte.trim() !== '') {
+    return reporte.tipoReporte.trim().toUpperCase() === 'REPORTE_CUADRILLA';
   }
   if (esReporteVerificacionCierre(reporte)) {
     return false;
@@ -474,15 +541,77 @@ export function esReporteCierreCuadrilla(
   ) {
     return true;
   }
-  if (typeof reporte.horasHombre === 'number' || Array.isArray(reporte.materialesConsumidos)) {
+  if (
+    typeof reporte.horasHombre === 'number' ||
+    (Array.isArray(reporte.materialesConsumidos) && reporte.materialesConsumidos.length > 0)
+  ) {
     return true;
   }
   return false;
 }
 
 /**
+ * Determina si un reporte de terreno corresponde a una solicitud real de apoyo adicional
+ * emitida por una cuadrilla operativa (HU-44 / HU-68).
+ * Excluye explícitamente informes de verificación/evaluación de patrulla (HU-38 / HU-39).
+ */
+export function esSolicitudApoyoCuadrilla(
+  reporte?: {
+    requiereApoyoAdicional?: boolean | null;
+    tipoReporte?: string | null;
+    dictamen?: string | null;
+    etiquetaReporte?: string | null;
+    horasHombre?: number | null;
+    materialesConsumidos?: unknown;
+  } | null
+): boolean {
+  if (!reporte || !reporte.requiereApoyoAdicional) return false;
+  if (esReporteVerificacionCierre(reporte)) return false;
+
+  const tipoNorm =
+    typeof reporte.tipoReporte === 'string'
+      ? reporte.tipoReporte.trim().toUpperCase()
+      : '';
+
+  if (tipoNorm === 'SOLICITUD_APOYO') return true;
+  if (tipoNorm === 'EVALUACION_PRIORIDAD' || tipoNorm === 'VERIFICACION_CIERRE') {
+    return false;
+  }
+
+  return esReporteCierreCuadrilla(reporte);
+}
+
+/**
+ * Determina si debe mostrarse el chip operativo "Requiere Cuadrilla" en la tarjeta Kanban.
+ * Una vez que la cuadrilla acepta la misión (HU-40), llega a terreno o finaliza faenas,
+ * o cuando el incidente ya no es abordable/fue resuelto, el chip operativo debe ocultarse.
+ */
+export function debeMostrarChipRequiereCuadrilla(incidente: {
+  dictamenTerreno?: string | null;
+  estado?: string | null;
+  cuadrillaAceptada?: boolean | null;
+  cuadrillaEnTerreno?: boolean | null;
+  faenasCuadrillaCompletadas?: boolean | null;
+  tieneMisionEnCurso?: boolean | null;
+}): boolean {
+  if (incidente.dictamenTerreno !== 'REQUIERE_CUADRILLA') return false;
+  if (incidente.estado === 'NO_ABORDABLE' || incidente.estado === 'RESUELTO') return false;
+
+  const cuadrillaYaAcepto = Boolean(
+    incidente.cuadrillaAceptada ||
+      incidente.cuadrillaEnTerreno ||
+      incidente.faenasCuadrillaCompletadas ||
+      (incidente.cuadrillaAceptada === undefined &&
+        incidente.estado === 'EN_ATENCION' &&
+        Boolean(incidente.tieneMisionEnCurso))
+  );
+
+  return !cuadrillaYaAcepto;
+}
+
+/**
  * Retorna peso jerárquico para ordenar cronológicamente/semánticamente reportes de terreno:
- * REPORTE_CUADRILLA (2) > VERIFICACION_CIERRE (1) > Evaluación inicial / rectificación (0).
+ * REPORTE_CUADRILLA (3) > SOLICITUD_APOYO (2) > VERIFICACION_CIERRE (1) > Evaluación inicial / rectificación (0).
  */
 export function obtenerPesoOrdenReporte(
   reporte?: {
@@ -491,9 +620,16 @@ export function obtenerPesoOrdenReporte(
     etiquetaReporte?: string | null;
     horasHombre?: number | null;
     materialesConsumidos?: unknown;
+    requiereApoyoAdicional?: boolean | null;
   } | null
 ): number {
-  if (esReporteCierreCuadrilla(reporte)) return 2;
+  if (esReporteCierreCuadrilla(reporte)) return 3;
+  if (
+    reporte?.tipoReporte?.trim().toUpperCase() === 'SOLICITUD_APOYO' ||
+    esSolicitudApoyoCuadrilla(reporte)
+  ) {
+    return 2;
+  }
   if (esReporteVerificacionCierre(reporte)) return 1;
   return 0;
 }
@@ -690,6 +826,7 @@ export function limpiarDescripcionBitacora(desc?: string | null): string {
     .replace(/\(RESUELTO\)/gi, '(Resuelto)')
     .replace(/\(NO_ABORDABLE\)/gi, '(No abordable)')
     // Dictámenes operativos y estados de terreno final
+    .replace(/\bAPOYO_SOLICITADO\b/g, 'Apoyo adicional solicitado en terreno')
     .replace(/\bNO_ABORDABLE\b/g, 'No Abordable')
     .replace(/\bREQUIERE_CUADRILLA\b/g, 'Requiere Cuadrilla')
     .replace(/\bREQUIERE_SEGUIMIENTO\b/g, 'Requiere seguimiento')
@@ -701,13 +838,10 @@ export function limpiarDescripcionBitacora(desc?: string | null): string {
     .replace(/\bDISPONIBLE\b/g, 'Disponible')
     // Prioridades exactas en mayúsculas dentro de frases técnicas
     .replace(
-      /\b(a|Sugerida:|Prioridad:|Prioridad sugerida:|Prioridad asignada:)\s+(BAJA|MEDIA|ALTA|CRITICA)\b/g,
+      /\b(a|de|Sugerida:|Prioridad:|Prioridad sugerida:|Prioridad asignada:)\s+(BAJA|MEDIA|ALTA|CRITICA)\b/g,
       (_match, prefijo: string, prio: string) => `${prefijo} ${mapaPrioridades[prio] || prio}`
     )
     // Evitar redundancias "a la patrulla Patrulla X" / "cuadrilla Cuadrilla X"
     .replace(/\bpatrulla\s+Patrulla\b/gi, 'Patrulla')
     .replace(/\bcuadrilla\s+Cuadrilla\b/gi, 'Cuadrilla');
 }
-
-
-

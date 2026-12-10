@@ -12,7 +12,11 @@ import {
   Users,
   AlertTriangle,
   HardHat,
+  Siren,
+  FileSearch,
+  Map,
 } from 'lucide-react';
+import { RUTA_MAPA_SUPERVISOR, RUTA_SUPERVISOR_INCIDENTES } from '@/lib/constants/routes';
 
 export interface NavItem {
   id: string;
@@ -61,7 +65,7 @@ export const NAV_GROUPS: NavGroup[] = [
         label: 'Centro de Mando',
         href: '/gestion/centro-incidentes',
         icon: MapPin,
-        requiredPermissions: ['incidentes:kanban', 'misiones:asignar'],
+        requiredPermissions: ['incidentes:kanban', 'misiones:asignar', 'misiones:leer', 'recuperacion:leer'],
       },
       {
         id: 'asistente-social',
@@ -81,6 +85,20 @@ export const NAV_GROUPS: NavGroup[] = [
     id: 'estrategico',
     title: 'Estratégico',
     items: [
+      {
+        id: 'supervisor-incidentes',
+        label: 'Incidentes Comunales',
+        href: RUTA_SUPERVISOR_INCIDENTES,
+        icon: FileSearch,
+        requiredPermissions: ['incidentes:leer', 'incidentes:kanban'],
+      },
+      {
+        id: 'supervisor-mapa',
+        label: 'Mapa Integral',
+        href: RUTA_MAPA_SUPERVISOR,
+        icon: Map,
+        requiredPermissions: ['geolocalizacion:mapa:leer'],
+      },
       {
         id: 'dashboard',
         label: 'Dashboard y Reportes',
@@ -135,6 +153,13 @@ export const NAV_GROUPS: NavGroup[] = [
         href: '/gestion/admin/puntos-criticos',
         icon: AlertTriangle,
         requiredPermissions: ['puntos_criticos:leer', 'puntos_criticos:crear', 'seguridad:roles:gestionar'],
+      },
+      {
+        id: 'eventos-atp',
+        label: 'Eventos ATP',
+        href: '/gestion/admin/eventos-atp',
+        icon: Siren,
+        requiredPermissions: ['eventos_atp:leer'],
       },
       {
         id: 'roles-permisos',

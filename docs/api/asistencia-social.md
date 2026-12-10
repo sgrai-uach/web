@@ -32,19 +32,18 @@ Crea o actualiza (upsert) un registro en `evento_asistencia_social` en estado `A
 | Campo | Tipo | Obligatorio | Validación (Zod) |
 |---|---|---|---|
 | `asistenteSocialId` | `string` | Sí | UUID / identificador no vacío de un usuario activo con rol `ASISTENTE_SOCIAL` en estado `disponible`. |
-| `observaciones` | `string` | No | Máximo 500 caracteres. |
+| `observaciones` | `string` | No | Máximo 1000 caracteres. |
 
 ### Respuestas HTTP
 
 | Código | Significado | Detalle |
 |---|---|---|
-| `201 Created` | Evento creado y asignado | Se creó un nuevo registro en `evento_asistencia_social` con estado `ASIGNADO` y se registró el hito en `mision_hito`. |
-| `200 OK` | Evento existente actualizado | El incidente ya tenía un evento en estado `PENDIENTE`; se actualizó su `asistente_social_id` y pasó a `ASIGNADO`. |
+| `201 Created` | Evento creado y asignado | Se creó un nuevo registro en `evento_asistencia_social` con estado `ASIGNADO` y se registró el hito en `mision_hito`. Retorna `{ message, accion, data, hito }`. |
+| `200 OK` | Evento existente actualizado | El incidente ya tenía un evento en estado `PENDIENTE` o `ASIGNADO`; se actualizó su `asistente_social_id` y quedó en `ASIGNADO`. Retorna `{ message, accion, data, hito }`. |
 | `400 Bad Request` | Error de validación | Payload inválido según esquema Zod. |
 | `403 Forbidden` | Sin permiso RBAC | El usuario autenticado no posee el permiso `asistencia_social:crear`. |
 | `404 Not Found` | Recurso inexistente | El incidente o el asistente social no existen. |
-| `409 Conflict` | Conflicto operativo | El asistente social ya no está en estado `disponible` o el incidente ya posee una derivación activa asignada. |
-| `422 Unprocessable Entity` | Regla de elegibilidad | El incidente no está en estado `RESUELTO` o no registra `personas_afectadas > 0` ni `requiere_asistencia_social = true`. |
+| `409 Conflict` | Conflicto operativo / elegibilidad | El incidente no está en estado `RESUELTO`, no registra `personas_afectadas > 0` ni `requiere_asistencia_social = true`, el asistente social ya no está `disponible`, o el incidente ya posee un evento en `EN_EVALUACION_FIBE` / `FINALIZADO`. |
 
 ---
 
@@ -67,6 +66,6 @@ Crea o actualiza (upsert) un registro en `evento_asistencia_social` en estado `A
 
 ## 4. Endpoints complementarios (`HU-28` / `HU-31`)
 
-- `GET /api/asistencia-social` — Listado paginado y filtrado de eventos de asistencia social.
-- `POST /api/asistencia-social` — Creación manual de evento de asistencia social (`HU-28`).
-- `PATCH /api/asistencia-social/{id}/asignar` — Asignación de asistente social a un evento `PENDIENTE` existente (`HU-31`).
+- `GET /api/eventos-atp/asistencia-social` — Listado paginado y filtrado de eventos de asistencia social.
+- `POST /api/eventos-atp/asistencia-social` — Creación manual de evento de asistencia social (`HU-28`).
+- `PATCH /api/eventos-atp/asistencia-social/{id}` — Asignación de asistente social a un evento `PENDIENTE` existente (`HU-31`).
