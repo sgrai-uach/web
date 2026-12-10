@@ -152,6 +152,21 @@ export type ReporteTerrenoDetalle = Omit<
   materialesConsumidos?: MaterialConsumidoDetalle[] | null;
 };
 
+export type MisionBitacoraHito = MisionDetalleDataOpenApi['bitacoraTiempos'][number] & {
+  id?: string;
+  codigoHito?: string;
+  latitud?: number | null;
+  longitud?: number | null;
+  registradoPorId?: string | null;
+  registradoPorNombre?: string | null;
+  registradoPor?: {
+    id: string;
+    nombre: string;
+    email?: string;
+  } | null;
+  metadatos?: Record<string, unknown> | null;
+};
+
 export interface MisionHitoRegistradoPayload {
   misionId: string;
   codigoMision?: string;
@@ -215,15 +230,6 @@ export interface MisionActualizadaPayload {
   hito?: MisionActualizadaHitoPayload | null;
   actualizadoEn?: string;
 }
-
-export type MisionBitacoraHito = MisionDetalleDataOpenApi['bitacoraTiempos'][number] & {
-  codigoHito?: string;
-  registradoPorId?: string | null;
-  registradoPorNombre?: string | null;
-  latitud?: number | null;
-  longitud?: number | null;
-  metadatos?: Record<string, unknown> | null;
-};
 
 export type IncidenteMisionResumen = NonNullable<MisionDetalleDataOpenApi['incidente']> & {
   prioridadSugerida?: string | null;

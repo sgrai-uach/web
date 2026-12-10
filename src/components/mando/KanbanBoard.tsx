@@ -61,7 +61,7 @@ import { AsignarPatrullaModal } from './patrullas/AsignarPatrullaModal';
 import { PanelPatrullasModal } from './patrullas/PanelPatrullasModal';
 import { ModalCrearEventoPrevencion } from './ModalCrearEventoPrevencion';
 import { ModalCrearEventoRecuperacion } from './ModalCrearEventoRecuperacion';
-import { MapaOperativoMando } from './MapaOperativoMando';
+import { MapaOperativoMando, type PuntoEnfocadoMapa } from './MapaOperativoMando';
 import { KanbanViewSwitcher, type VistaCentroIncidentes } from './KanbanViewSwitcher';
 import EventosPrevencionView from './prevencion/EventosPrevencionView';
 import { OperativosRecuperacionView } from './recuperacion/OperativosRecuperacionView';
@@ -98,6 +98,9 @@ const TITULOS_COLUMNAS = {
 
 export const KanbanBoard: React.FC = () => {
   const { showInfo, showWarning, showSuccess, showError } = useToast();
+  const setIncidenteSeleccionadoIdRef = React.useRef<(id: string | null) => void>(() => {});
+  const refrescarKpisRef = React.useRef<(silent?: boolean) => void>(() => {});
+  const [puntoEnfocadoMapa, setPuntoEnfocadoMapa] = useState<PuntoEnfocadoMapa | null>(null);
   const [alertasApoyoActivas, setAlertasApoyoActivas] = useState<MisionApoyoSolicitadoPayload[]>([]);
   const searchParams = useSearchParams();
   const pathname = usePathname();
@@ -225,9 +228,7 @@ export const KanbanBoard: React.FC = () => {
   ]);
 
   const [estadoEnfocado, setEstadoEnfocado] = useState<EstadoIncidente | null>(null);
-  const refrescarKpisRef = React.useRef<((mostrarCargando?: boolean) => void) | null>(null);
   const recargarRef = React.useRef<(() => void) | null>(null);
-  const setIncidenteSeleccionadoIdRef = React.useRef<((id: string | null) => void) | null>(null);
 
   const ultimosToastsRechazoRef = React.useRef<Map<string, number>>(new Map());
   const ultimaCargaCuadrillasRef = React.useRef<number>(0);
@@ -836,6 +837,15 @@ export const KanbanBoard: React.FC = () => {
     [cargarCuadrillas]
   );
 
+  const handleMisionAceptadaSocket = React.useCallback(
+    (_payload: MisionActualizadaPayload) => {
+      void _payload;
+      refrescarKpisRef.current?.(false);
+      cargarCuadrillas();
+    },
+    [cargarCuadrillas]
+  );
+
   const handleMisionActualizadaSocket = React.useCallback(
     (payload: MisionActualizadaPayload) => {
       const estadoNorm = (payload.estado || '').toUpperCase();
@@ -1078,6 +1088,7 @@ export const KanbanBoard: React.FC = () => {
   } = useIncidentesKanban({
     enabled: puedeVerKanban,
     onMisionRechazada: handleMisionRechazadaSocket,
+    onMisionAceptada: handleMisionAceptadaSocket,
     onMisionActualizada: handleMisionActualizadaSocket,
     onMisionApoyoSolicitado: handleMisionApoyoSolicitadoSocket,
     onCuadrillaActualizada: handleCuadrillaActualizadaSocket,
@@ -1616,6 +1627,7 @@ export const KanbanBoard: React.FC = () => {
                   eventosPrevencion={eventosPrevencion}
                   eventosRecuperacion={eventosRecuperacion}
                   cuadrillas={cuadrillasOperativas}
+                  puntoEnfocado={puntoEnfocadoMapa}
                   patrullas={patrullasOperativas}
                   onSelectIncidente={
                     puedeVerKanban ? (incId) => setIncidenteSeleccionadoId(incId) : undefined
@@ -1668,6 +1680,16 @@ export const KanbanBoard: React.FC = () => {
             userId={userId}
             onCerrar={() => setIncidenteSeleccionadoId(null)}
             onSelectCuadrilla={(cuadrillaId) => setCuadrillaSeleccionadaId(cuadrillaId)}
+            onUbicarEnMapa={(lat, lng, etiqueta) => {
+              setIncidenteSeleccionadoId(null);
+              setMisionSeleccionadaId(null);
+              setPuntoEnfocadoMapa({ latitud: lat, longitud: lng, etiqueta });
+              cambiarVistaActiva('mapa');
+              showInfo(
+                `Coordenadas ${etiqueta ? `(${etiqueta})` : ''}: ${lat.toFixed(5)}, ${lng.toFixed(5)}`,
+                'Ubicación en Mapa Operativo'
+              );
+            }}
             onEventoAtpCambiado={() => {
               recargar();
               refrescarKpis();
@@ -1736,6 +1758,7 @@ export const KanbanBoard: React.FC = () => {
             userId={userId}
             onUbicarEnMapa={(lat, lng, etiqueta) => {
               setMisionSeleccionadaId(null);
+              setPuntoEnfocadoMapa({ latitud: lat, longitud: lng, etiqueta });
               setVistaActiva('mapa');
               showInfo(
                 `Coordenadas ${etiqueta ? `(${etiqueta})` : ''}: ${lat.toFixed(5)}, ${lng.toFixed(5)}`,

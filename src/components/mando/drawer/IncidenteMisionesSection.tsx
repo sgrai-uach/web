@@ -9,12 +9,12 @@ import {
   AlertTriangle,
   Clock,
   ChevronDown,
+  Hourglass,
   ClipboardCheck,
   FileText,
   SlidersHorizontal,
   Route,
   HeartHandshake,
-  Hourglass,
   WifiOff,
 } from 'lucide-react';
 import Button from '@/components/ui/Button';
@@ -46,9 +46,10 @@ import {
   obtenerVarianteChipEstadoMision,
   obtenerVarianteChipEstadoTerreno,
 } from '@/lib/utils/chipVariants';
+import { obtenerBadgeEstadoMision } from '@/lib/utils/misionHitos';
 import { obtenerConfigTrazabilidad } from '@/lib/socket/trazabilidadConfig';
 import {
-  getSnapshotEstadosMisiones,
+  resolverEstadoMisionConCache,
   subscribeMisionesRealtime,
 } from '@/lib/socket/misionesStore';
 import { TrazabilidadIcon } from '../TrazabilidadIcon';
@@ -114,9 +115,7 @@ export const IncidenteMisionesSection: React.FC<IncidenteMisionesSectionProps> =
   permitirMultiplesDespachos = false,
   descripcionDespacho = 'Este incidente está pendiente de evaluación inicial. Despache una patrulla disponible para verificar en terreno las necesidades reales.',
 }) => {
-  const [estadosTiempoReal, setEstadosTiempoReal] = useState<Record<string, EstadoMision>>(() =>
-    getSnapshotEstadosMisiones()
-  );
+  const [, setRealtimeTick] = useState(0);
 
   // Agrupar reportes de evaluación en terreno por misión (ordenados del más reciente al más antiguo)
   const reportesPorMision = useMemo(() => {
@@ -143,7 +142,7 @@ export const IncidenteMisionesSection: React.FC<IncidenteMisionesSectionProps> =
     (m) =>
       m.tipoMision === 'VERIFICACION' &&
       ['PLANIFICADA', 'DESPACHADA', 'EN_CURSO'].includes(
-        estadosTiempoReal[m.id] || m.estado
+        resolverEstadoMisionConCache(m.id, m.estado)
       )
   );
 
@@ -151,7 +150,7 @@ export const IncidenteMisionesSection: React.FC<IncidenteMisionesSectionProps> =
     let activo = true;
     const unsubscribe = subscribeMisionesRealtime(() => {
       if (activo) {
-        setEstadosTiempoReal(getSnapshotEstadosMisiones());
+        setRealtimeTick((t) => t + 1);
       }
     });
     return () => {
@@ -162,7 +161,7 @@ export const IncidenteMisionesSection: React.FC<IncidenteMisionesSectionProps> =
 
   const misionesConEstado = misiones.map((m) => ({
     ...m,
-    estadoActual: estadosTiempoReal[m.id] ?? m.estado,
+    estadoActual: resolverEstadoMisionConCache(m.id, m.estado),
   }));
 
   const misionesRechazadas = misionesConEstado.filter(
@@ -183,7 +182,7 @@ export const IncidenteMisionesSection: React.FC<IncidenteMisionesSectionProps> =
   const tieneCuadrillaActiva = misionesConEstado.some(
     (m) =>
       (m.tipoMision === 'ATENCION_CUADRILLA' || Boolean(m.cuadrilla)) &&
-      ['PLANIFICADA', 'DESPACHADA', 'EN_CURSO'].includes(m.estadoActual)
+      ['PLANIFICADA', 'DESPACHADA', 'EN_CURSO', 'EN_PROCESO'].includes(m.estadoActual)
   );
 
   const tieneRechazoCuadrillaPendiente =
@@ -201,6 +200,7 @@ export const IncidenteMisionesSection: React.FC<IncidenteMisionesSectionProps> =
       // Priorizar misiones en proceso al tope: EN_CURSO (0) > DESPACHADA (1) > PLANIFICADA (2) > COMPLETADA (3)
       const ordenEstado: Record<string, number> = {
         EN_CURSO: 0,
+        EN_PROCESO: 0,
         DESPACHADA: 1,
         PLANIFICADA: 2,
         COMPLETADA: 3,
@@ -232,10 +232,12 @@ export const IncidenteMisionesSection: React.FC<IncidenteMisionesSectionProps> =
   };
 
   const renderTarjetaMision = (
-    mision: IncidenteDetalle['misiones'][number] | MisionDesplegadaResumen,
+    mision: (IncidenteDetalle['misiones'][number] | MisionDesplegadaResumen) & {
+      estadoActual: EstadoMision;
+    },
     esDentroDeRechazos = false
   ) => {
-    const esRechazada = mision.estado === 'RECHAZADA' || Boolean(mision.justificacionRechazo);
+    const esRechazada = mision.estadoActual === 'RECHAZADA' || Boolean(mision.justificacionRechazo);
     const fechaLegible = formatFechaHora(mision.fechaInicio || mision.creadoEn);
 
     return (
@@ -264,8 +266,8 @@ export const IncidenteMisionesSection: React.FC<IncidenteMisionesSectionProps> =
           </div>
 
           {/* Chip de Estado Estilo SGRAI */}
-          <Chip variant={obtenerVarianteChipEstadoMision(mision.estado)} size="sm">
-            {formatearEstado(mision.estado)}
+          <Chip variant={obtenerVarianteChipEstadoMision(mision.estadoActual)} size="sm">
+            {obtenerBadgeEstadoMision(mision.estadoActual).label}
           </Chip>
         </div>
 
@@ -297,7 +299,7 @@ export const IncidenteMisionesSection: React.FC<IncidenteMisionesSectionProps> =
               </span>
             </>
           )}
-          {mision.estado === 'COMPLETADA' && mision.fechaCierre && formatFechaHora(mision.fechaCierre) && (
+          {mision.estadoActual === 'COMPLETADA' && mision.fechaCierre && formatFechaHora(mision.fechaCierre) && (
             <>
               <span>&bull;</span>
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', color: 'var(--color-success, #2E7D32)', fontWeight: 600 }}>

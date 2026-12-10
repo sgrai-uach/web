@@ -60,6 +60,12 @@ import {
 import styles from './MapaOperativoMando.module.css';
 import telemetryStyles from './MapaTelemetriaPanel.module.css';
 
+export interface PuntoEnfocadoMapa {
+  latitud: number;
+  longitud: number;
+  etiqueta?: string;
+}
+
 const ETIQUETAS_CAPAS_TRUNCADAS: Record<CapaMapaIntegralId, string> = {
   incidentes: 'Incidentes activos',
   puntosCriticos: 'Puntos críticos',
@@ -80,6 +86,7 @@ export interface MapaOperativoMandoProps {
   eventosRecuperacion?: (EventoRecuperacionResponse | DetalleEventoRecuperacionResponse)[];
   eventosPrevencion?: (EventoPrevencionDTO | EventoPrevencionListItemDTO | DetalleEventoPrevencionResponse)[];
   cuadrillas?: CuadrillaItem[];
+  puntoEnfocado?: PuntoEnfocadoMapa | null;
   patrullas?: PatrullaVerificadoraDTO[];
   /** Permite sobrescribir el permiso RBAC de telemetría (por defecto evalúa geolocalizacion:mapa:leer / misiones:leer / ADMIN) */
   telemetriaHabilitada?: boolean;
@@ -123,6 +130,7 @@ export const MapaOperativoMando: React.FC<MapaOperativoMandoProps> = ({
   eventosRecuperacion = [],
   eventosPrevencion = [],
   cuadrillas = [],
+  puntoEnfocado = null,
   patrullas = [],
   telemetriaHabilitada,
   unidadesTerrenoExternas,
@@ -788,6 +796,7 @@ export const MapaOperativoMando: React.FC<MapaOperativoMandoProps> = ({
           eventosPrevencion={modoIntegral ? [] : eventosPrevencion}
           eventosRecuperacion={modoIntegral ? [] : eventosRecuperacion}
           cuadrillas={cuadrillas}
+          puntoEnfocado={puntoEnfocado}
           unidadesTelemetria={mostrarControlesTelemetria ? unidadesFiltradas : []}
           onSelectIncidente={readOnly ? undefined : onSelectIncidente}
           onSelectCuadrilla={readOnly ? undefined : onSelectCuadrilla}

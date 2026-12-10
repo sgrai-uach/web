@@ -8,6 +8,7 @@ import {
   subscribeTrazabilidad,
 } from '@/lib/socket/trazabilidadStore';
 import {
+  esEstadoMisionTerminal,
   getSnapshotEstadosMisiones,
   subscribeMisionesRealtime,
 } from '@/lib/socket/misionesStore';
@@ -126,7 +127,9 @@ export const MisionesTabla: React.FC<MisionesTablaProps> = ({
         </thead>
         <tbody>
           {misiones.map((mision) => {
-            const estadoActual = estadosTiempoReal[mision.id] ?? mision.estado;
+            const estadoActual = esEstadoMisionTerminal(mision.estado)
+              ? mision.estado
+              : (estadosTiempoReal[mision.id] ?? mision.estado);
             const badge = obtenerBadgeEstadoMision(estadoActual);
             const prioridadInfo = BADGE_PRIORIDAD[mision.prioridad] || {
               color: 'var(--color-text-muted, #5F676E)',
@@ -246,7 +249,7 @@ export const MisionesTabla: React.FC<MisionesTablaProps> = ({
                     </div>
                   )}
 
-                  {mision.estado === 'RECHAZADA' && mision.justificacionRechazo && (
+                  {estadoActual === 'RECHAZADA' && mision.justificacionRechazo && (
                     <div
                       style={{
                         marginTop: '4px',

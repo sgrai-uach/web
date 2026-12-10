@@ -117,16 +117,18 @@ export interface CuadrillaActualizadaPayload {
 
 export interface MisionHitoSocketPayload {
   id?: string;
+  hitoId?: string;
   hito: string;
   descripcion?: string;
   registradoPorId?: string | null;
   creadoEn?: string;
+  registradoEn?: string;
 }
 
 export interface MisionActualizadaPayload {
   id?: string;
   misionId: string;
-  codigo: string;
+  codigo?: string;
   tipoMision?: string;
   estado: string;
   prioridad?: PrioridadIncidente | string;
@@ -139,8 +141,8 @@ export interface MisionActualizadaPayload {
   cuadrillaNombre?: string | null;
   patrullaId?: string | null;
   patrullaNombre?: string | null;
-  actualizadoEn?: string;
   reporteTerreno?: ReporteEvaluacionTerreno | null;
+  actualizadoEn?: string;
 }
 
 export interface RecursoActualizadoPayload {
@@ -154,7 +156,6 @@ export interface RecursoActualizadoPayload {
   esIndividual?: boolean;
   delegacionId?: string | null;
 }
-
 export interface NotificacionTrazabilidadPayload {
   notificacionId: string;
   misionId: string;
@@ -205,9 +206,7 @@ export interface UseEncargadoKanbanSocketOptions {
  * Se une a la sala 'sala:encargados' y escucha la creación y actualización de incidentes,
  * aceptación y actualización de misiones (H36/H40), llegada a terreno (H42),
  * solicitudes de apoyo adicional (H44), rechazos (H41/H69), cierres (H68), trazabilidad (H35),
- * disponibilidad de cuadrillas e inventario.
- * rechazos, cierres y trazabilidad de misiones, disponibilidad de cuadrillas, inventario
- * y derivaciones de asistencia social (FIBE).
+ * disponibilidad de cuadrillas, inventario y derivaciones de asistencia social (FIBE).
  */
 export function useEncargadoKanbanSocket({
   onIncidenteCreado,
@@ -258,6 +257,14 @@ export function useEncargadoKanbanSocket({
   }, [onMisionActualizada]);
 
   useEffect(() => {
+    misionHitoRef.current = onMisionHitoRegistrado;
+  }, [onMisionHitoRegistrado]);
+
+  useEffect(() => {
+    misionApoyoSolicitadoRef.current = onMisionApoyoSolicitado;
+  }, [onMisionApoyoSolicitado]);
+
+  useEffect(() => {
     cuadrillaActualizadaRef.current = onCuadrillaActualizada;
   }, [onCuadrillaActualizada]);
 
@@ -268,14 +275,6 @@ export function useEncargadoKanbanSocket({
   useEffect(() => {
     trazabilidadRef.current = onNotificacionTrazabilidadActualizada;
   }, [onNotificacionTrazabilidadActualizada]);
-
-  useEffect(() => {
-    misionHitoRef.current = onMisionHitoRegistrado;
-  }, [onMisionHitoRegistrado]);
-
-  useEffect(() => {
-    misionApoyoSolicitadoRef.current = onMisionApoyoSolicitado;
-  }, [onMisionApoyoSolicitado]);
 
   useEffect(() => {
     asistenciaSocialCreadaRef.current = onAsistenciaSocialCreada;
@@ -747,6 +746,11 @@ export function useEncargadoKanbanSocket({
     };
 
     const handleMisionEvent = (payload: unknown) => {
+      const normalizedStore = normalizarPayloadMisionActualizada(payload);
+      if (normalizedStore) {
+        actualizarEstadoMisionTiempoReal(normalizedStore);
+      }
+
       const p = payload as Record<string, unknown> | null | undefined;
       const raw = (p?.datos || p?.data || p) as Record<string, unknown> | null | undefined;
       const misionId =
@@ -842,7 +846,7 @@ export function useEncargadoKanbanSocket({
       const claveEnCurso = misionId || codigoMision || incidenteId;
       if (
         claveEnCurso &&
-        estadoMisionNorm === 'EN_CURSO' &&
+        (estadoMisionNorm === 'EN_CURSO' || estadoMisionNorm === 'EN_PROCESO') &&
         (!codigoHito || codigoHito === 'MISION_ACEPTADA') &&
         (!tipoMision || tipoMision === 'VERIFICACION' || tipoMision === 'ATENCION_CUADRILLA')
       ) {
@@ -993,7 +997,31 @@ export function useEncargadoKanbanSocket({
             ? raw.id
             : '';
       const codigo = typeof raw?.codigo === 'string' ? raw.codigo : '';
-      const tipoMision = typeof raw?.tipoMision === 'string' ? raw.tipoMision : 'VERIFICACION';
+      const claveDedup = misionId || codigo;
+      const ahora = Date.now();
+
+      if (!claveDedup) return;
+
+      // Deduplicación reactiva ante emisiones múltiples por broadcast o varias salas concurrentes
+      const ultimaVez = eventosProcesadosRef.current.get(claveDedup);
+      if (ultimaVez && ahora - ultimaVez < 5000) {
+        return;
+      }
+      eventosProcesadosRef.current.set(claveDedup, ahora);
+      if (eventosProcesadosRef.current.size > 100) {
+        for (const [key, timestamp] of eventosProcesadosRef.current.entries()) {
+          if (ahora - timestamp > 10000) {
+            eventosProcesadosRef.current.delete(key);
+          }
+        }
+      }
+
+      const tipoMision =
+        typeof raw?.tipoMision === 'string'
+          ? raw.tipoMision
+          : typeof raw?.tipo_mision === 'string'
+            ? raw.tipo_mision
+            : 'VERIFICACION';
       const motivo =
         typeof raw?.motivo === 'string'
           ? raw.motivo
@@ -1014,20 +1042,24 @@ export function useEncargadoKanbanSocket({
       const rechazadoEn =
         typeof raw?.rechazadoEn === 'string' ? raw.rechazadoEn : new Date().toISOString();
 
-      if (!misionId && !codigo) return;
-
-      if (esEventoDuplicado(`${misionId || codigo}-RECHAZADA`, 3000)) {
-        return;
-      }
-
       const normalizedPayload: MisionRechazadaPayload = {
         misionId,
         codigo,
         tipoMision,
         motivo,
-        justificacionRechazo: motivo,
-        cuadrillaId: typeof raw?.cuadrillaId === 'string' ? raw.cuadrillaId : null,
-        cuadrillaNombre: typeof raw?.cuadrillaNombre === 'string' ? raw.cuadrillaNombre : null,
+        justificacionRechazo:
+          typeof raw?.justificacionRechazo === 'string'
+            ? raw.justificacionRechazo
+            : motivo,
+        ...(raw && 'cuadrillaId' in raw
+          ? { cuadrillaId: typeof raw.cuadrillaId === 'string' ? raw.cuadrillaId : null }
+          : { cuadrillaId: null }),
+        ...(raw && 'cuadrillaNombre' in raw
+          ? {
+              cuadrillaNombre:
+                typeof raw.cuadrillaNombre === 'string' ? raw.cuadrillaNombre : null,
+            }
+          : { cuadrillaNombre: null }),
         patrullaId,
         patrullaNombre,
         incidenteId,
@@ -1037,10 +1069,161 @@ export function useEncargadoKanbanSocket({
         rechazadoEn,
       };
 
-      setUltimoEvento(`Misión rechazada: ${codigo}`);
+      setUltimoEvento(`Misión rechazada: ${normalizedPayload.codigo}`);
+
+      if (misionId) {
+        actualizarEstadoMisionTiempoReal({
+          misionId,
+          codigo,
+          estado: 'RECHAZADA',
+          cuadrillaId: normalizedPayload.cuadrillaId ?? null,
+          actualizadoEn: normalizedPayload.rechazadoEn,
+        });
+      }
 
       if (rechazadaRef.current) {
         rechazadaRef.current(normalizedPayload);
+      }
+    };
+
+    const handleMisionActualizadaStore = (payload: unknown): MisionActualizadaStorePayload | null => {
+      const normalized = normalizarPayloadMisionActualizada(payload);
+      if (!normalized) return null;
+
+      actualizarEstadoMisionTiempoReal(normalized);
+      return normalized;
+    };
+
+    const handleMisionEventSync = (payload: unknown) => {
+      handleMisionActualizadaStore(payload);
+      handleMisionEvent(payload);
+    };
+
+    const handleApoyoSolicitado = (payload: unknown) => {
+      const p = payload as Record<string, unknown> | null | undefined;
+      const raw = (p?.datos || p?.data || p) as Record<string, unknown> | null | undefined;
+      if (!raw || typeof raw !== 'object') return;
+
+      const reporteId =
+        typeof raw.reporteId === 'string'
+          ? raw.reporteId
+          : typeof raw.reporte_id === 'string'
+            ? raw.reporte_id
+            : '';
+      const misionId =
+        typeof raw.misionId === 'string'
+          ? raw.misionId
+          : typeof raw.mision_id === 'string'
+            ? raw.mision_id
+            : '';
+      const incidenteId =
+        typeof raw.incidenteId === 'string'
+          ? raw.incidenteId
+          : typeof raw.incidente_id === 'string'
+            ? raw.incidente_id
+            : null;
+
+      if (!reporteId && !misionId && !incidenteId) return;
+
+      const solicitadoEn =
+        typeof raw.solicitadoEn === 'string'
+          ? raw.solicitadoEn
+          : typeof raw.solicitado_en === 'string'
+            ? raw.solicitado_en
+            : new Date().toISOString();
+
+      if (esEventoDuplicado(`apoyo-solicitado:${reporteId || misionId}:${solicitadoEn}`)) {
+        return;
+      }
+
+      const misionCodigo =
+        typeof raw.misionCodigo === 'string'
+          ? raw.misionCodigo
+          : typeof raw.mision_codigo === 'string'
+            ? raw.mision_codigo
+            : typeof raw.codigo === 'string'
+              ? raw.codigo
+              : null;
+      const incidenteCodigo =
+        typeof raw.incidenteCodigo === 'string'
+          ? raw.incidenteCodigo
+          : typeof raw.incidente_codigo === 'string'
+            ? raw.incidente_codigo
+            : null;
+      const cuadrillaId =
+        typeof raw.cuadrillaId === 'string'
+          ? raw.cuadrillaId
+          : typeof raw.cuadrilla_id === 'string'
+            ? raw.cuadrilla_id
+            : null;
+      const cuadrillaNombre =
+        typeof raw.cuadrillaNombre === 'string'
+          ? raw.cuadrillaNombre
+          : typeof raw.cuadrilla_nombre === 'string'
+            ? raw.cuadrilla_nombre
+            : null;
+      const evaluadorId =
+        typeof raw.evaluadorId === 'string'
+          ? raw.evaluadorId
+          : typeof raw.evaluador_id === 'string'
+            ? raw.evaluador_id
+            : null;
+      const evaluadorNombre =
+        typeof raw.evaluadorNombre === 'string'
+          ? raw.evaluadorNombre
+          : typeof raw.evaluador_nombre === 'string'
+            ? raw.evaluador_nombre
+            : null;
+      const detalleApoyoRequerido =
+        typeof raw.detalleApoyoRequerido === 'string'
+          ? raw.detalleApoyoRequerido
+          : typeof raw.detalle_apoyo_requerido === 'string'
+            ? raw.detalle_apoyo_requerido
+            : null;
+      const requiereApoyoAdicional =
+        typeof raw.requiereApoyoAdicional === 'boolean'
+          ? raw.requiereApoyoAdicional
+          : typeof raw.requiere_apoyo_adicional === 'boolean'
+            ? raw.requiere_apoyo_adicional
+            : true;
+      const requiereCuadrillaAdicional =
+        requiereApoyoAdicional === false
+          ? false
+          : typeof raw.requiereCuadrillaAdicional === 'boolean'
+            ? raw.requiereCuadrillaAdicional
+            : typeof raw.requiere_cuadrilla_adicional === 'boolean'
+              ? raw.requiere_cuadrilla_adicional
+              : false;
+      const prioridadAlerta =
+        typeof raw.prioridadAlerta === 'string'
+          ? raw.prioridadAlerta
+          : typeof raw.prioridad_alerta === 'string'
+            ? raw.prioridad_alerta
+            : 'ALTA';
+
+      const normalizedPayload: MisionApoyoSolicitadoPayload = {
+        reporteId: reporteId || misionId,
+        misionId,
+        misionCodigo,
+        incidenteId,
+        incidenteCodigo,
+        cuadrillaId,
+        cuadrillaNombre,
+        evaluadorId,
+        evaluadorNombre,
+        requiereApoyoAdicional,
+        requiereCuadrillaAdicional,
+        detalleApoyoRequerido,
+        prioridadAlerta,
+        solicitadoEn,
+      };
+
+      setUltimoEvento(
+        `Apoyo adicional solicitado en ${incidenteCodigo || misionCodigo || 'terreno'}`
+      );
+
+      if (misionApoyoSolicitadoRef.current) {
+        misionApoyoSolicitadoRef.current(normalizedPayload);
       }
     };
 
@@ -1197,147 +1380,6 @@ export function useEncargadoKanbanSocket({
       );
       if (misionHitoRef.current) {
         misionHitoRef.current(normalized);
-      }
-    };
-
-    const handleMisionActualizadaStore = (payload: unknown): MisionActualizadaStorePayload | null => {
-      const normalized = normalizarPayloadMisionActualizada(payload);
-      if (!normalized) return null;
-
-      actualizarEstadoMisionTiempoReal(normalized);
-      return normalized;
-    };
-
-    const handleMisionEventSync = (payload: unknown) => {
-      handleMisionActualizadaStore(payload);
-      handleMisionEvent(payload);
-    };
-
-    const handleApoyoSolicitado = (payload: unknown) => {
-      const p = payload as Record<string, unknown> | null | undefined;
-      const raw = (p?.datos || p?.data || p) as Record<string, unknown> | null | undefined;
-      if (!raw || typeof raw !== 'object') return;
-
-      const reporteId =
-        typeof raw.reporteId === 'string'
-          ? raw.reporteId
-          : typeof raw.reporte_id === 'string'
-            ? raw.reporte_id
-            : '';
-      const misionId =
-        typeof raw.misionId === 'string'
-          ? raw.misionId
-          : typeof raw.mision_id === 'string'
-            ? raw.mision_id
-            : '';
-      const incidenteId =
-        typeof raw.incidenteId === 'string'
-          ? raw.incidenteId
-          : typeof raw.incidente_id === 'string'
-            ? raw.incidente_id
-            : null;
-
-      if (!reporteId && !misionId && !incidenteId) return;
-
-      const solicitadoEn =
-        typeof raw.solicitadoEn === 'string'
-          ? raw.solicitadoEn
-          : typeof raw.solicitado_en === 'string'
-            ? raw.solicitado_en
-            : new Date().toISOString();
-
-      if (esEventoDuplicado(`apoyo-solicitado:${reporteId || misionId}:${solicitadoEn}`)) {
-        return;
-      }
-
-      const misionCodigo =
-        typeof raw.misionCodigo === 'string'
-          ? raw.misionCodigo
-          : typeof raw.mision_codigo === 'string'
-            ? raw.mision_codigo
-            : typeof raw.codigo === 'string'
-              ? raw.codigo
-              : null;
-      const incidenteCodigo =
-        typeof raw.incidenteCodigo === 'string'
-          ? raw.incidenteCodigo
-          : typeof raw.incidente_codigo === 'string'
-            ? raw.incidente_codigo
-            : null;
-      const cuadrillaId =
-        typeof raw.cuadrillaId === 'string'
-          ? raw.cuadrillaId
-          : typeof raw.cuadrilla_id === 'string'
-            ? raw.cuadrilla_id
-            : null;
-      const cuadrillaNombre =
-        typeof raw.cuadrillaNombre === 'string'
-          ? raw.cuadrillaNombre
-          : typeof raw.cuadrilla_nombre === 'string'
-            ? raw.cuadrilla_nombre
-            : null;
-      const evaluadorId =
-        typeof raw.evaluadorId === 'string'
-          ? raw.evaluadorId
-          : typeof raw.evaluador_id === 'string'
-            ? raw.evaluador_id
-            : null;
-      const evaluadorNombre =
-        typeof raw.evaluadorNombre === 'string'
-          ? raw.evaluadorNombre
-          : typeof raw.evaluador_nombre === 'string'
-            ? raw.evaluador_nombre
-            : null;
-      const detalleApoyoRequerido =
-        typeof raw.detalleApoyoRequerido === 'string'
-          ? raw.detalleApoyoRequerido
-          : typeof raw.detalle_apoyo_requerido === 'string'
-            ? raw.detalle_apoyo_requerido
-            : null;
-      const requiereApoyoAdicional =
-        typeof raw.requiereApoyoAdicional === 'boolean'
-          ? raw.requiereApoyoAdicional
-          : typeof raw.requiere_apoyo_adicional === 'boolean'
-            ? raw.requiere_apoyo_adicional
-            : true;
-      const requiereCuadrillaAdicional =
-        requiereApoyoAdicional === false
-          ? false
-          : typeof raw.requiereCuadrillaAdicional === 'boolean'
-            ? raw.requiereCuadrillaAdicional
-            : typeof raw.requiere_cuadrilla_adicional === 'boolean'
-              ? raw.requiere_cuadrilla_adicional
-              : false;
-      const prioridadAlerta =
-        typeof raw.prioridadAlerta === 'string'
-          ? raw.prioridadAlerta
-          : typeof raw.prioridad_alerta === 'string'
-            ? raw.prioridad_alerta
-            : 'ALTA';
-
-      const normalizedPayload: MisionApoyoSolicitadoPayload = {
-        reporteId: reporteId || misionId,
-        misionId,
-        misionCodigo,
-        incidenteId,
-        incidenteCodigo,
-        cuadrillaId,
-        cuadrillaNombre,
-        evaluadorId,
-        evaluadorNombre,
-        requiereApoyoAdicional,
-        requiereCuadrillaAdicional,
-        detalleApoyoRequerido,
-        prioridadAlerta,
-        solicitadoEn,
-      };
-
-      setUltimoEvento(
-        `Apoyo adicional solicitado en ${incidenteCodigo || misionCodigo || 'terreno'}`
-      );
-
-      if (misionApoyoSolicitadoRef.current) {
-        misionApoyoSolicitadoRef.current(normalizedPayload);
       }
     };
 

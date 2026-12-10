@@ -14,6 +14,7 @@ import type {
   DetalleEventoRecuperacionResponse,
 } from '@/types/recuperacion';
 import type { CuadrillaItem } from '@/types/cuadrilla';
+import type { PuntoEnfocadoMapa } from './MapaOperativoMando';
 import type { UnidadTelemetriaEnriquecida } from '@/types/telemetria';
 import {
   VALDIVIA_CENTER,
@@ -24,6 +25,7 @@ import {
   type RecursoMapaItem,
 } from '@/types/mapaIntegral';
 import {
+  escapeHtml,
   createUnidadTelemetriaIconHtml,
   createUnidadTelemetriaPopupHtml,
   obtenerEstiloCirculoPrecision,
@@ -64,6 +66,7 @@ export interface MapaOperativoMandoInnerProps {
   )[];
   eventosRecuperacion?: (EventoRecuperacionResponse | DetalleEventoRecuperacionResponse)[];
   cuadrillas?: CuadrillaItem[];
+  puntoEnfocado?: PuntoEnfocadoMapa | null;
   unidadesTelemetria?: UnidadTelemetriaEnriquecida[];
 
   onSelectIncidente?: (id: string) => void;
@@ -92,6 +95,7 @@ export default function MapaOperativoMandoInner({
   eventosPrevencion = [],
   eventosRecuperacion = [],
   cuadrillas = [],
+  puntoEnfocado = null,
   unidadesTelemetria = [],
   onSelectIncidente,
   onSelectCuadrilla,
@@ -113,6 +117,7 @@ export default function MapaOperativoMandoInner({
   const mapInstanceRef = useRef<L.Map | null>(null);
   const delegacionesLayerRef = useRef<L.LayerGroup | null>(null);
   const markersLayerRef = useRef<L.LayerGroup | null>(null);
+  const focusLayerRef = useRef<L.LayerGroup | null>(null);
   const precisionLayerRef = useRef<L.LayerGroup | null>(null);
   const telemetriaLayerRef = useRef<L.LayerGroup | null>(null);
   const telemetriaMarkersRef = useRef<Map<string, L.Marker>>(new Map());
@@ -170,6 +175,9 @@ export default function MapaOperativoMandoInner({
     const markersLayer = L.layerGroup().addTo(map);
     markersLayerRef.current = markersLayer;
 
+    const focusLayer = L.layerGroup().addTo(map);
+    focusLayerRef.current = focusLayer;
+
     // Capa inferior para círculos de precisión GPS (no bloquea clics sobre marcadores)
     const precisionLayer = L.layerGroup().addTo(map);
     precisionLayerRef.current = precisionLayer;
@@ -193,6 +201,7 @@ export default function MapaOperativoMandoInner({
       mapInstanceRef.current = null;
       delegacionesLayerRef.current = null;
       markersLayerRef.current = null;
+      focusLayerRef.current = null;
       precisionLayerRef.current = null;
       telemetriaLayerRef.current = null;
     };
@@ -439,6 +448,46 @@ export default function MapaOperativoMandoInner({
     mostrarPrevenciones,
     mostrarRecuperaciones,
   ]);
+
+  // Centrado y marcador contextual cuando se enfoca una coordenada desde bitácora (HU-42)
+  useEffect(() => {
+    const map = mapInstanceRef.current;
+    const focusLayer = focusLayerRef.current;
+    if (!map || !focusLayer) return;
+
+    focusLayer.clearLayers();
+    if (!puntoEnfocado) return;
+
+    const { latitud, longitud, etiqueta } = puntoEnfocado;
+    if (!Number.isFinite(latitud) || !Number.isFinite(longitud)) return;
+
+    map.setView([latitud, longitud], 16, { animate: true });
+
+    const pinSvg = `
+      <svg width="36" height="46" viewBox="0 0 36 46" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M18 0C8.05888 0 0 8.05888 0 18C0 31.5 18 46 18 46C18 46 36 31.5 36 18C36 8.05888 27.9411 0 18 0Z" fill="#4FAE9B"/>
+        <circle cx="18" cy="18" r="7" fill="#FFFFFF"/>
+        <circle cx="18" cy="18" r="3.5" fill="#14505A"/>
+      </svg>
+    `;
+
+    const icon = L.divIcon({
+      html: `<div style="display: flex; justify-content: center; align-items: center; filter: drop-shadow(0 2px 6px rgba(20,80,90,0.45));">${pinSvg}</div>`,
+      className: 'marcador-ubicacion-enfocada',
+      iconSize: [36, 46],
+      iconAnchor: [18, 46],
+      popupAnchor: [0, -42],
+    });
+
+    const marker = L.marker([latitud, longitud], { icon }).addTo(focusLayer);
+    marker.bindPopup(
+      `<div style="font-family: inherit; font-size: 12px; color: #2B2B2B;">
+        <strong style="color: #14505A;">${escapeHtml(etiqueta || 'Ubicación en Terreno')}</strong><br/>
+        <span>${latitud.toFixed(5)}, ${longitud.toFixed(5)}</span>
+      </div>`
+    );
+    marker.openPopup();
+  }, [puntoEnfocado]);
 
   // Capa 4: Reconciliación incremental de unidades en terreno (en vivo y última posición persistida)
   useEffect(() => {

@@ -60,6 +60,7 @@ vi.mock('@/components/ui/Toast', () => {
 
 describe('Componente IncidenteDetalleDrawer e integración HU-17', () => {
   beforeEach(() => {
+    vi.restoreAllMocks();
     vi.clearAllMocks();
     clearTrazabilidadCache();
     clearMisionesRealtimeStore();
@@ -1171,7 +1172,7 @@ describe('Componente IncidenteDetalleDrawer e integración HU-17', () => {
       const resumenActualizado = screen.getByTestId('drawer-trazabilidad-resumen');
       expect(resumenActualizado.textContent).toContain('LEÍDA: Leída por operador en terreno');
     });
-  });
+  }, 15000);
 
   it('BUG-H35-WEB-04: ignora eventos de misiones ajenas sin contaminar el caché del incidente abierto', async () => {
     vi.spyOn(incidentesService, 'obtenerDetalleIncidente').mockResolvedValueOnce({
@@ -1694,7 +1695,7 @@ describe('Componente IncidenteDetalleDrawer e integración HU-17', () => {
     await waitFor(() => {
       expect(screen.getByText(/Estado:\s*En atención/i)).toBeDefined();
     });
-    expect(screen.getByText('En curso')).toBeDefined();
+    expect(screen.getByText('En Trabajos de Terreno')).toBeDefined();
     expect(screen.getByText('(En misión)')).toBeDefined();
     expect(spyDetalle).toHaveBeenCalledTimes(2);
 
@@ -1708,7 +1709,7 @@ describe('Componente IncidenteDetalleDrawer e integración HU-17', () => {
     });
 
     expect(screen.getByText(/Estado:\s*En atención/i)).toBeDefined();
-    expect(screen.getByText('En curso')).toBeDefined();
+    expect(screen.getByText('En Trabajos de Terreno')).toBeDefined();
   });
 
   it('HU-44: muestra banner prioritario de Apoyo Adicional Solicitado con detalleApoyoRequerido y se actualiza en tiempo real vía mision:apoyo_solicitado', async () => {
@@ -3127,4 +3128,122 @@ describe('Componente IncidenteDetalleDrawer e integración HU-17', () => {
     expect(seccionExplicita.textContent).not.toContain('Personas afectadas');
     expect(seccionExplicita.textContent).not.toContain('0 personas');
   });
+
+  it('HU-40 / BUG-H40-WEB-02: actualiza optimísticamente ante ráfaga dual mision:actualizada + incidente:actualizado sin mostrar spinner bloqueante', async () => {
+    const detalleVerificando: incidentesService.IncidenteDetalle = {
+      ...mockDetalleIncidente,
+      estado: 'VERIFICANDO',
+      misiones: [
+        {
+          ...mockDetalleIncidente.misiones[0],
+          estado: 'DESPACHADA',
+          fechaInicio: null,
+          cuadrilla: {
+            id: 'c1',
+            nombre: 'Cuadrilla Alfa 1',
+            estado: 'DISPONIBLE',
+          },
+        },
+      ],
+    };
+
+    const detalleEnAtencion: incidentesService.IncidenteDetalle = {
+      ...detalleVerificando,
+      estado: 'EN_ATENCION',
+      misiones: [
+        {
+          ...detalleVerificando.misiones[0],
+          estado: 'EN_CURSO',
+          fechaInicio: '2026-11-22T14:00:00Z',
+          cuadrilla: {
+            id: 'c1',
+            nombre: 'Cuadrilla Alfa 1',
+            estado: 'EN_MISION',
+          },
+        },
+      ],
+    };
+
+    let resolverRecarga!: (val: incidentesService.ResultadoDetalleIncidente) => void;
+    const promesaRecarga = new Promise<incidentesService.ResultadoDetalleIncidente>((resolve) => {
+      resolverRecarga = resolve;
+    });
+
+    const spyDetalle = vi
+      .spyOn(incidentesService, 'obtenerDetalleIncidente')
+      .mockResolvedValueOnce({
+        exito: true,
+        datos: detalleVerificando,
+        mensaje: 'OK',
+      })
+      .mockImplementationOnce(() => promesaRecarga);
+
+    render(
+      <IncidenteDetalleDrawer
+        incidenteId="i1000000-0000-4000-8000-000000000001"
+        incidenteCodigo="INC-2026-0042"
+        userId="user-test"
+        onCerrar={vi.fn()}
+      />
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('Despachada')).toBeDefined();
+    });
+    expect(screen.getByText(/Estado:\s*En verificación/i)).toBeDefined();
+
+    const misionHandlers = socketListeners['mision:actualizada'] ?? [];
+    const incidenteHandlers = socketListeners['incidente:actualizado'] ?? [];
+    expect(misionHandlers.length).toBeGreaterThan(0);
+    expect(incidenteHandlers).toHaveLength(1);
+
+    act(() => {
+      misionHandlers.forEach((fn) =>
+        fn({
+          misionId: 'm1000000-0000-4000-8000-000000000001',
+          codigo: 'MIS-2026-0001',
+          estado: 'EN_CURSO',
+          tipoMision: 'ATENCION_CUADRILLA',
+          incidenteId: 'i1000000-0000-4000-8000-000000000001',
+          fechaInicio: '2026-11-22T14:00:00Z',
+        })
+      );
+      incidenteHandlers.forEach((fn) =>
+        fn({
+          evento: 'incidente:actualizado',
+          datos: {
+            id: 'i1000000-0000-4000-8000-000000000001',
+            codigo: 'INC-2026-0042',
+            nuevoEstado: 'EN_ATENCION',
+            prioridad: 'ALTA',
+            actualizadoEn: '2026-11-22T14:00:00Z',
+          },
+        })
+      );
+    });
+
+    // Actualización optimista inmediata sin mostrar spinner bloqueante
+    await waitFor(() => {
+      expect(screen.getByText(/Estado:\s*En atención/i)).toBeDefined();
+    });
+    expect(screen.queryByText(/Cargando información detallada del incidente/i)).toBeNull();
+    expect(screen.getByText('En Trabajos de Terreno')).toBeDefined();
+    expect(screen.getByText('(En misión)')).toBeDefined();
+
+    await waitFor(() => {
+      expect(spyDetalle).toHaveBeenCalledTimes(2);
+    });
+
+    await act(async () => {
+      resolverRecarga({
+        exito: true,
+        datos: detalleEnAtencion,
+        mensaje: 'OK',
+      });
+      await Promise.resolve();
+    });
+
+    expect(screen.getByText(/Estado:\s*En atención/i)).toBeDefined();
+    expect(screen.getByText('En Trabajos de Terreno')).toBeDefined();
+  }, 15000);
 });

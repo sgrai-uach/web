@@ -32,7 +32,14 @@ vi.mock('@/lib/socket/client', () => ({
 describe('Componente MisionDetalleModal (HU-17)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    const detalleSpy = misionesService.obtenerDetalleMision as unknown as {
+      mockReset?: () => void;
+    };
+    if (typeof detalleSpy.mockReset === 'function') {
+      detalleSpy.mockReset();
+    }
     clearMisionesRealtimeStore();
+    mockSocket.connected = true;
     vi.mocked(socketClient.getSocket).mockReturnValue(mockSocket as never);
     socketListeners = {};
   });
@@ -1191,190 +1198,6 @@ describe('Componente MisionDetalleModal (HU-17)', () => {
     expect(screen.getByText('Descargar PDF')).toBeDefined();
   });
 
-  it('HU-42: inserta reactivamente LLEGADA_TERRENO en la bitácora, muestra coordenadas, delegado y actualiza badge a En Trabajos de Terreno', async () => {
-    const {
-      clearMisionesRealtimeStore,
-      registrarHitoMisionTiempoReal,
-    } = await import('@/lib/socket/misionesStore');
-    clearMisionesRealtimeStore();
-
-    const misionDespachada = {
-      ...mockMision,
-      estado: 'DESPACHADA' as const,
-      bitacoraTiempos: [
-        {
-          hito: 'Misión Creada',
-          fecha: '17/11/2026',
-          hora: '18:30:00',
-          timestamp: '2026-11-17T21:30:00.000Z',
-          descripcion: 'Misión generada desde Centro de Mando',
-        },
-      ],
-    };
-
-    vi.spyOn(misionesService, 'obtenerDetalleMision').mockResolvedValueOnce({
-      exito: true,
-      datos: misionDespachada,
-      mensaje: 'Detalle obtenido.',
-    });
-
-    const onUbicarEnMapa = vi.fn();
-
-    render(
-      <MisionDetalleModal
-        misionId="m1000000-0000-4000-8000-000000000001"
-        onCerrar={vi.fn()}
-        onUbicarEnMapa={onUbicarEnMapa}
-      />
-    );
-
-    await waitFor(() => {
-      expect(screen.getByText('Despachada')).toBeDefined();
-    });
-
-    act(() => {
-      registrarHitoMisionTiempoReal({
-        misionId: 'm1000000-0000-4000-8000-000000000001',
-        codigoMision: 'MIS-2026-0001',
-        hitoId: 'hito-llegada-1',
-        hito: 'LLEGADA_TERRENO',
-        descripcion: 'Cuadrilla reportó llegada a terreno en coordenadas (-39.81422, -73.24589)',
-        latitud: -39.81422,
-        longitud: -73.24589,
-        registradoPor: { id: 'usr-del-1', nombre: 'Carlos Muñoz' },
-        registradoEn: '2026-11-17T22:00:00.000Z',
-        nuevoEstadoMision: 'EN_CURSO',
-      });
-    });
-
-    await waitFor(() => {
-      expect(screen.getByText('Llegada a Terreno')).toBeDefined();
-      expect(screen.getByText('En Trabajos de Terreno')).toBeDefined();
-    });
-
-    expect(screen.getByText(/Reportado por: Carlos Muñoz/)).toBeDefined();
-    expect(screen.getByText('-39.81422, -73.24589')).toBeDefined();
-
-    const btnMapa = screen.getByRole('button', { name: /Ubicar en mapa/i });
-    fireEvent.click(btnMapa);
-    expect(onUbicarEnMapa).toHaveBeenCalledWith(-39.81422, -73.24589, 'Llegada a Terreno');
-  });
-
-  it('HU-40: inserta reactivamente MISION_ACEPTADA en la bitácora y actualiza el badge a En Trabajos de Terreno', async () => {
-    const {
-      clearMisionesRealtimeStore,
-      actualizarEstadoMisionTiempoReal,
-    } = await import('@/lib/socket/misionesStore');
-    clearMisionesRealtimeStore();
-
-    const misionDespachada = {
-      ...mockMision,
-      estado: 'DESPACHADA' as const,
-      bitacoraTiempos: [
-        {
-          hito: 'Misión Creada',
-          fecha: '22/11/2026',
-          hora: '14:00:00',
-          timestamp: '2026-11-22T17:00:00.000Z',
-          descripcion: 'Cuadrilla despachada desde Centro de Mando',
-        },
-      ],
-    };
-
-    vi.spyOn(misionesService, 'obtenerDetalleMision').mockResolvedValueOnce({
-      exito: true,
-      datos: misionDespachada,
-      mensaje: 'Detalle obtenido.',
-    });
-
-    render(
-      <MisionDetalleModal
-        misionId="m1000000-0000-4000-8000-000000000001"
-        onCerrar={vi.fn()}
-      />
-    );
-
-    await waitFor(() => {
-      expect(screen.getByText('Despachada')).toBeDefined();
-    });
-
-    act(() => {
-      actualizarEstadoMisionTiempoReal({
-        misionId: 'm1000000-0000-4000-8000-000000000001',
-        codigo: 'MIS-2026-0001',
-        estado: 'EN_CURSO',
-        tipoMision: 'ATENCION_CUADRILLA',
-        cuadrillaId: 'c001',
-        hito: {
-          id: 'hito-acep-1',
-          hito: 'MISION_ACEPTADA',
-          descripcion: 'Misión Aceptada por Cuadrilla',
-          creadoEn: '2026-11-22T17:10:00.000Z',
-        },
-      });
-    });
-
-    await waitFor(() => {
-      expect(screen.getByText('Misión Aceptada por Unidad')).toBeDefined();
-      expect(screen.getByText('En Trabajos de Terreno')).toBeDefined();
-    });
-  });
-
-  it('estandariza despacho DESPACHADA de patrulla y usa líder de patrulla como fallback en bitácora', async () => {
-    const mockMisionPatrulla: MisionDetalleCompleto = {
-      ...mockMision,
-      id: 'm-patrulla-bitacora-std',
-      codigo: 'MIS-2026-0888',
-      tipoMision: 'VERIFICACION',
-      cuadrilla: null,
-      patrulla: {
-        id: 'pat-sur',
-        nombre: 'Patrulla Sur',
-        estado: 'EN_VERIFICACION',
-        delegacionNombre: 'Sur',
-        lider: {
-          id: 'u-lider-sur',
-          nombre: 'Laura Gómez',
-          email: 'laura@valdivia.cl',
-        },
-      },
-      bitacoraTiempos: [
-        {
-          id: 'h-desp',
-          hito: 'DESPACHADA',
-          descripcion: 'Misión de verificación asignada y despachada a la Patrulla Sur.',
-          fecha: '22-11-2026',
-          hora: '13:16:55',
-          timestamp: '2026-11-22T16:16:55.000Z',
-        },
-        {
-          id: 'h-acep',
-          hito: 'MISION_ACEPTADA',
-          descripcion: 'Misión Aceptada por Patrulla',
-          fecha: '22-11-2026',
-          hora: '13:17:31',
-          timestamp: '2026-11-22T16:17:31.000Z',
-        },
-      ],
-      reportesTerreno: [],
-    };
-
-    vi.spyOn(misionesService, 'obtenerDetalleMision').mockResolvedValueOnce({
-      exito: true,
-      datos: mockMisionPatrulla,
-      mensaje: 'OK',
-    });
-
-    render(<MisionDetalleModal misionId="m-patrulla-bitacora-std" onCerrar={vi.fn()} />);
-
-    await waitFor(() => {
-      expect(screen.getByText('Patrulla Verificadora Despachada')).toBeDefined();
-    });
-
-    expect(screen.getByText('Misión Aceptada por Unidad')).toBeDefined();
-    expect(screen.getByText(/Reportado por: Laura Gómez/)).toBeDefined();
-  });
-
   it('HU-68: renderiza informe técnico final de cuadrilla con insumos consumidos, horas hombre, unidad en equipo y actualiza vía WebSocket + adjunto:creado', async () => {
     const misionCuadrillaBase: MisionDetalleCompleto = {
       ...mockMision,
@@ -2258,6 +2081,190 @@ describe('Componente MisionDetalleModal (HU-17)', () => {
     expect(mockSocketCompartido.emit).toHaveBeenCalledWith('leave', 'encargado');
   });
 
+  it('HU-42: inserta reactivamente LLEGADA_TERRENO en la bitácora, muestra coordenadas, delegado y actualiza badge a En Trabajos de Terreno', async () => {
+    const {
+      clearMisionesRealtimeStore,
+      registrarHitoMisionTiempoReal,
+    } = await import('@/lib/socket/misionesStore');
+    clearMisionesRealtimeStore();
+
+    const misionDespachada = {
+      ...mockMision,
+      estado: 'DESPACHADA' as const,
+      bitacoraTiempos: [
+        {
+          hito: 'Misión Creada',
+          fecha: '17/11/2026',
+          hora: '18:30:00',
+          timestamp: '2026-11-17T21:30:00.000Z',
+          descripcion: 'Misión generada desde Centro de Mando',
+        },
+      ],
+    };
+
+    vi.spyOn(misionesService, 'obtenerDetalleMision').mockResolvedValueOnce({
+      exito: true,
+      datos: misionDespachada,
+      mensaje: 'Detalle obtenido.',
+    });
+
+    const onUbicarEnMapa = vi.fn();
+
+    render(
+      <MisionDetalleModal
+        misionId="m1000000-0000-4000-8000-000000000001"
+        onCerrar={vi.fn()}
+        onUbicarEnMapa={onUbicarEnMapa}
+      />
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('Despachada')).toBeDefined();
+    });
+
+    act(() => {
+      registrarHitoMisionTiempoReal({
+        misionId: 'm1000000-0000-4000-8000-000000000001',
+        codigoMision: 'MIS-2026-0001',
+        hitoId: 'hito-llegada-1',
+        hito: 'LLEGADA_TERRENO',
+        descripcion: 'Cuadrilla reportó llegada a terreno en coordenadas (-39.81422, -73.24589)',
+        latitud: -39.81422,
+        longitud: -73.24589,
+        registradoPor: { id: 'usr-del-1', nombre: 'Carlos Muñoz' },
+        registradoEn: '2026-11-17T22:00:00.000Z',
+        nuevoEstadoMision: 'EN_CURSO',
+      });
+    });
+
+    await waitFor(() => {
+      expect(screen.getByText('Llegada a Terreno')).toBeDefined();
+      expect(screen.getByText('En Trabajos de Terreno')).toBeDefined();
+    });
+
+    expect(screen.getByText(/Reportado por: Carlos Muñoz/)).toBeDefined();
+    expect(screen.getByText('-39.81422, -73.24589')).toBeDefined();
+
+    const btnMapa = screen.getByRole('button', { name: /Ubicar en mapa/i });
+    fireEvent.click(btnMapa);
+    expect(onUbicarEnMapa).toHaveBeenCalledWith(-39.81422, -73.24589, 'Llegada a Terreno');
+  });
+
+  it('HU-40: inserta reactivamente MISION_ACEPTADA en la bitácora y actualiza el badge a En Trabajos de Terreno', async () => {
+    const {
+      clearMisionesRealtimeStore,
+      actualizarEstadoMisionTiempoReal,
+    } = await import('@/lib/socket/misionesStore');
+    clearMisionesRealtimeStore();
+
+    const misionDespachada = {
+      ...mockMision,
+      estado: 'DESPACHADA' as const,
+      bitacoraTiempos: [
+        {
+          hito: 'Misión Creada',
+          fecha: '22/11/2026',
+          hora: '14:00:00',
+          timestamp: '2026-11-22T17:00:00.000Z',
+          descripcion: 'Cuadrilla despachada desde Centro de Mando',
+        },
+      ],
+    };
+
+    vi.spyOn(misionesService, 'obtenerDetalleMision').mockResolvedValueOnce({
+      exito: true,
+      datos: misionDespachada,
+      mensaje: 'Detalle obtenido.',
+    });
+
+    render(
+      <MisionDetalleModal
+        misionId="m1000000-0000-4000-8000-000000000001"
+        onCerrar={vi.fn()}
+      />
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('Despachada')).toBeDefined();
+    });
+
+    act(() => {
+      actualizarEstadoMisionTiempoReal({
+        misionId: 'm1000000-0000-4000-8000-000000000001',
+        codigo: 'MIS-2026-0001',
+        estado: 'EN_CURSO',
+        tipoMision: 'ATENCION_CUADRILLA',
+        cuadrillaId: 'c001',
+        hito: {
+          id: 'hito-acep-1',
+          hito: 'MISION_ACEPTADA',
+          descripcion: 'Misión Aceptada por Cuadrilla',
+          creadoEn: '2026-11-22T17:10:00.000Z',
+        },
+      });
+    });
+
+    await waitFor(() => {
+      expect(screen.getByText('Misión Aceptada por Unidad')).toBeDefined();
+      expect(screen.getByText('En Trabajos de Terreno')).toBeDefined();
+    });
+  });
+
+  it('estandariza despacho DESPACHADA de patrulla y usa líder de patrulla como fallback en bitácora', async () => {
+    const mockMisionPatrulla: MisionDetalleCompleto = {
+      ...mockMision,
+      id: 'm-patrulla-bitacora-std',
+      codigo: 'MIS-2026-0888',
+      tipoMision: 'VERIFICACION',
+      cuadrilla: null,
+      patrulla: {
+        id: 'pat-sur',
+        nombre: 'Patrulla Sur',
+        estado: 'EN_VERIFICACION',
+        delegacionNombre: 'Sur',
+        lider: {
+          id: 'u-lider-sur',
+          nombre: 'Laura Gómez',
+          email: 'laura@valdivia.cl',
+        },
+      },
+      bitacoraTiempos: [
+        {
+          id: 'h-desp',
+          hito: 'DESPACHADA',
+          descripcion: 'Misión de verificación asignada y despachada a la Patrulla Sur.',
+          fecha: '22-11-2026',
+          hora: '13:16:55',
+          timestamp: '2026-11-22T16:16:55.000Z',
+        },
+        {
+          id: 'h-acep',
+          hito: 'MISION_ACEPTADA',
+          descripcion: 'Misión Aceptada por Patrulla',
+          fecha: '22-11-2026',
+          hora: '13:17:31',
+          timestamp: '2026-11-22T16:17:31.000Z',
+        },
+      ],
+      reportesTerreno: [],
+    };
+
+    vi.spyOn(misionesService, 'obtenerDetalleMision').mockResolvedValueOnce({
+      exito: true,
+      datos: mockMisionPatrulla,
+      mensaje: 'OK',
+    });
+
+    render(<MisionDetalleModal misionId="m-patrulla-bitacora-std" onCerrar={vi.fn()} />);
+
+    await waitFor(() => {
+      expect(screen.getByText('Patrulla Verificadora Despachada')).toBeDefined();
+    });
+
+    expect(screen.getByText('Misión Aceptada por Unidad')).toBeDefined();
+    expect(screen.getByText(/Reportado por: Laura Gómez/)).toBeDefined();
+  });
+
   it('BUG-H25-WEB-04: solo recarga MisionDetalleModal ante asistencia_social:creada si el incidenteId coincide con el de la misión abierta', async () => {
     const spyDetalle = vi
       .spyOn(misionesService, 'obtenerDetalleMision')
@@ -2419,4 +2426,100 @@ describe('Componente MisionDetalleModal (HU-17)', () => {
     expect(card.textContent).not.toContain('Daños Estimados');
     expect(card.textContent).not.toContain('Sin daños mayores reportados');
   });
+  it('HU-40: actualiza estado a EN_CURSO, cuadrilla EN_MISION, fechaInicio y agrega hito Asignación Aceptada por Cuadrilla en bitácora con fecha YYYY-MM-DD', async () => {
+    const misionDespachada: MisionDetalleCompleto = {
+      ...mockMision,
+      id: '70000000-0000-4000-8000-000000000001',
+      codigo: 'MIS-2026-0005',
+      tipoMision: 'ATENCION_CUADRILLA',
+      estado: 'DESPACHADA',
+      fechaInicio: null,
+      patrulla: null,
+      incidente: mockMision.incidente
+        ? {
+            ...mockMision.incidente,
+            estado: 'VERIFICANDO',
+          }
+        : null,
+      cuadrilla: {
+        id: '50000000-0000-4000-8000-000000000001',
+        nombre: 'Cuadrilla Vías y Canales 1',
+        estado: 'DISPONIBLE',
+        delegacionNombre: 'Norte',
+        delegado: {
+          id: 'd0000000-0000-4000-8000-000000000001',
+          nombre: 'Andrés Morales',
+          email: 'andres@valdivia.cl',
+        },
+        integrantes: [],
+        recursos: [],
+      },
+      bitacoraTiempos: [
+        {
+          id: 'h-desp-1',
+          hito: 'MISION_DESPACHADA',
+          fecha: '2026-11-22',
+          hora: '13:30:00',
+          timestamp: '2026-11-22T13:30:00.000Z',
+          descripcion: 'Cuadrilla despachada al sector',
+        },
+      ],
+    };
+
+    vi.spyOn(misionesService, 'obtenerDetalleMision').mockResolvedValueOnce({
+      exito: true,
+      datos: misionDespachada,
+      mensaje: 'OK',
+    });
+
+    render(
+      <MisionDetalleModal
+        misionId="70000000-0000-4000-8000-000000000001"
+        onCerrar={vi.fn()}
+      />
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('Despachada')).toBeDefined();
+    });
+
+    const misionHandlers = socketListeners['mision:actualizada'] ?? [];
+    expect(misionHandlers.length).toBeGreaterThan(0);
+
+    act(() => {
+      misionHandlers.forEach((fn) =>
+        fn({
+          misionId: '70000000-0000-4000-8000-000000000001',
+          codigo: 'MIS-2026-0005',
+          estado: 'EN_CURSO',
+          tipoMision: 'ATENCION_CUADRILLA',
+          cuadrillaId: '50000000-0000-4000-8000-000000000001',
+          cuadrillaNombre: 'Cuadrilla Vías y Canales 1',
+          incidenteId: 'i001',
+          incidenteCodigo: 'INC-2026-0042',
+          prioridad: 'ALTA',
+          fechaInicio: '2026-11-22T14:00:00.000Z',
+          hito: {
+            id: '80000000-0000-4000-8000-000000000010',
+            hito: 'MISION_ACEPTADA',
+            descripcion: 'Asignación Aceptada por Cuadrilla',
+            registradoPorId: 'd0000000-0000-4000-8000-000000000001',
+            creadoEn: '2026-11-22T14:00:00.000Z',
+          },
+          actualizadoEn: '2026-11-22T14:00:00.000Z',
+        })
+      );
+    });
+
+    await waitFor(() => {
+      expect(screen.getByText('En Trabajos de Terreno')).toBeDefined();
+    });
+    expect(screen.getAllByText(/En misión/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/En atención/i).length).toBeGreaterThan(0);
+    expect(screen.getByText('Asignación Aceptada por Cuadrilla')).toBeDefined();
+    expect(screen.getAllByText(/22\/11\/2026|2026-11-22|22-11-2026/).length).toBeGreaterThan(0);
+    expect(screen.getByText(/11:00:00|14:00:00/)).toBeDefined();
+    expect(screen.getByText(/Bitácora Cronológica de Operaciones \(2\)/i)).toBeDefined();
+  });
+
 });

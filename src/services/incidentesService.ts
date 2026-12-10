@@ -51,13 +51,6 @@ export type IncidenteResumen = Omit<
   cambioPrioridadMotivo?: string | null;
   tieneMisionDespachada?: boolean;
   tieneMisionEnCurso?: boolean;
-  cuadrillaAceptada?: boolean;
-  cuadrillaEnTerreno?: boolean;
-  trazabilidadMisionId?: string | null;
-  trazabilidadTipoUnidad?: 'PATRULLA' | 'CUADRILLA' | null;
-  apoyoSolicitado?: boolean;
-  requiereCuadrillaAdicional?: boolean;
-  detalleApoyoRequerido?: string | null;
   personasAfectadas?: number | null;
   asistenciaSocial?: ResumenAsistenciaSocialIncidente | null;
   eventoAsistenciaSocial?: ResumenAsistenciaSocialIncidente | null;
