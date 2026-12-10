@@ -183,6 +183,30 @@ describe('GestionModulosGrid — RBAC', () => {
     expect(screen.getByText('Bandeja de Call Center')).toBeInTheDocument();
     expect(screen.getByText('Inventario Logístico')).toBeInTheDocument();
     expect(screen.getByText('Roles y Seguridad (RBAC)')).toBeInTheDocument();
+    expect(screen.getByText('Mapa Integral Comunal')).toBeInTheDocument();
+  });
+
+  it('muestra Mapa Integral Comunal cuando tiene geolocalizacion:mapa:leer', () => {
+    const authVal = createAuthContextValue({
+      id: 'usr-sup',
+      rut: '44.444.444-4',
+      nombre: 'Supervisor Estratégico',
+      email: 'supervisor@valdivia.cl',
+      rolId: 'rol-sup',
+      rolNombre: 'Supervisor Estratégico',
+      rolCodigo: 'SUPERVISOR',
+      delegacionId: null,
+      permisos: ['geolocalizacion:mapa:leer'],
+    });
+
+    render(
+      <AuthContext.Provider value={authVal}>
+        <GestionModulosGrid />
+      </AuthContext.Provider>
+    );
+
+    expect(screen.getByText('Mapa Integral Comunal')).toBeInTheDocument();
+    expect(screen.queryByText('Centro de Mando Táctico')).not.toBeInTheDocument();
   });
 });
 

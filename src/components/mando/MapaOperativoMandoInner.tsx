@@ -9,15 +9,43 @@ import type {
   EventoPrevencionListItemDTO,
   DetalleEventoPrevencionResponse,
 } from '@/types/evento-prevencion';
-import type { EventoRecuperacionResponse, DetalleEventoRecuperacionResponse } from '@/types/recuperacion';
+import type {
+  EventoRecuperacionResponse,
+  DetalleEventoRecuperacionResponse,
+} from '@/types/recuperacion';
 import type { CuadrillaItem } from '@/types/cuadrilla';
+import type { PuntoEnfocadoMapa } from './MapaOperativoMando';
 import type { UnidadTelemetriaEnriquecida } from '@/types/telemetria';
+import {
+  VALDIVIA_CENTER,
+  VALDIVIA_DEFAULT_ZOOM,
+  type DelegacionLimiteItem,
+  type IncidenteMapaItem,
+  type PuntoCriticoMapaItem,
+  type RecursoMapaItem,
+} from '@/types/mapaIntegral';
 import {
   escapeHtml,
   createUnidadTelemetriaIconHtml,
   createUnidadTelemetriaPopupHtml,
   obtenerEstiloCirculoPrecision,
 } from './mapaTelemetriaHelpers';
+import {
+  createDelegacionPopupHtml,
+  createIncidentePinSvg,
+  createIncidentePopupHtml,
+  createPrevencionPinSvg,
+  createPrevencionPopupHtml,
+  createPuntoCriticoPinSvg,
+  createPuntoCriticoPopupHtml,
+  createRecuperacionPinSvg,
+  createRecuperacionPopupHtml,
+  createRecursoPinSvg,
+  createRecursoPopupHtml,
+  esGeometriaPoligonoValida,
+  obtenerEstiloPoligonoDelegacion,
+} from './mapaCapasHelpers';
+import styles from './MapaOperativoMando.module.css';
 
 export interface SolicitudCentrarUnidad {
   clave: string;
@@ -25,86 +53,71 @@ export interface SolicitudCentrarUnidad {
 }
 
 export interface MapaOperativoMandoInnerProps {
-  incidentes?: IncidenteResumen[];
-  eventosPrevencion?: (EventoPrevencionDTO | EventoPrevencionListItemDTO | DetalleEventoPrevencionResponse)[];
+  /** Cuando es true, bloquea en UI cualquier botón de acción táctica, edición o despacho. */
+  readOnly?: boolean;
+  incidentes?: (IncidenteResumen | IncidenteMapaItem)[];
+  puntosCriticos?: PuntoCriticoMapaItem[];
+  recursos?: RecursoMapaItem[];
+  limitesDelegaciones?: DelegacionLimiteItem[];
+  eventosPrevencion?: (
+    | EventoPrevencionDTO
+    | EventoPrevencionListItemDTO
+    | DetalleEventoPrevencionResponse
+  )[];
   eventosRecuperacion?: (EventoRecuperacionResponse | DetalleEventoRecuperacionResponse)[];
   cuadrillas?: CuadrillaItem[];
+  puntoEnfocado?: PuntoEnfocadoMapa | null;
   unidadesTelemetria?: UnidadTelemetriaEnriquecida[];
 
   onSelectIncidente?: (id: string) => void;
   onSelectCuadrilla?: (cuadrillaId: string) => void;
   onSelectUnidadTelemetria?: (clave: string | null) => void;
   mostrarIncidentes?: boolean;
+  mostrarPuntosCriticos?: boolean;
+  mostrarRecursos?: boolean;
+  mostrarTelemetria?: boolean;
+  mostrarDelegaciones?: boolean;
   mostrarPrevenciones?: boolean;
   mostrarRecuperaciones?: boolean;
   mostrarPrecisionTodas?: boolean;
   unidadSeleccionadaClave?: string | null;
   unidadCentrarSolicitud?: SolicitudCentrarUnidad | null;
+  centrarValdiviaSeq?: number;
   ahoraTickMs?: number;
 }
 
-// SVG de marcador para Incidentes
-function createIncidentePinSvg(prioridad: string): string {
-  const color =
-    prioridad === 'CRITICA'
-      ? '#D32F2F'
-      : prioridad === 'ALTA'
-      ? '#E65100'
-      : prioridad === 'MEDIA'
-      ? '#1B6F7D'
-      : '#5F676E';
-
-  return `
-    <svg width="32" height="42" viewBox="0 0 32 42" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <path d="M16 0C7.16344 0 0 7.16344 0 16C0 28 16 42 16 42C16 42 32 28 32 16C32 7.16344 24.8366 0 16 0Z" fill="${color}"/>
-      <circle cx="16" cy="16" r="6" fill="#FFFFFF"/>
-      <circle cx="16" cy="16" r="3" fill="${color}"/>
-    </svg>
-  `;
-}
-
-// SVG de marcador exclusivo para Eventos de Prevención (Ámbar táctico con ícono de Escudo / Prevención)
-function createPrevencionPinSvg(): string {
-  return `
-    <svg width="36" height="46" viewBox="0 0 36 46" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <path d="M18 0C8.05888 0 0 8.05888 0 18C0 31.5 18 46 18 46C18 46 36 31.5 36 18C36 8.05888 27.9411 0 18 0Z" fill="#D97706"/>
-      <circle cx="18" cy="18" r="10" fill="#FFFFFF"/>
-      <path d="M18 11L13 13.5V18C13 21.5 15.2 24.5 18 25.5C20.8 24.5 23 21.5 23 18V13.5L18 11Z" fill="#B45309"/>
-    </svg>
-  `;
-}
-
-// SVG de marcador exclusivo para Eventos de Recuperación (Verde Esmeralda con ícono distintivo)
-function createRecuperacionPinSvg(): string {
-  return `
-    <svg width="36" height="46" viewBox="0 0 36 46" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <path d="M18 0C8.05888 0 0 8.05888 0 18C0 31.5 18 46 18 46C18 46 36 31.5 36 18C36 8.05888 27.9411 0 18 0Z" fill="#0D9488"/>
-      <circle cx="18" cy="18" r="10" fill="#FFFFFF"/>
-      <path d="M13 15H23V21H13V15ZM11 21H25V24H11V21ZM14 13H22V15H14V13Z" fill="#0F766E"/>
-    </svg>
-  `;
-}
-
 export default function MapaOperativoMandoInner({
+  readOnly = false,
   incidentes = [],
+  puntosCriticos = [],
+  recursos = [],
+  limitesDelegaciones = [],
   eventosPrevencion = [],
   eventosRecuperacion = [],
   cuadrillas = [],
+  puntoEnfocado = null,
   unidadesTelemetria = [],
   onSelectIncidente,
   onSelectCuadrilla,
   onSelectUnidadTelemetria,
   mostrarIncidentes = true,
+  mostrarPuntosCriticos = true,
+  mostrarRecursos = true,
+  mostrarTelemetria = true,
+  mostrarDelegaciones = true,
   mostrarPrevenciones = true,
   mostrarRecuperaciones = true,
   mostrarPrecisionTodas = false,
   unidadSeleccionadaClave = null,
   unidadCentrarSolicitud = null,
+  centrarValdiviaSeq = 0,
   ahoraTickMs,
 }: MapaOperativoMandoInnerProps) {
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<L.Map | null>(null);
+  const delegacionesLayerRef = useRef<L.LayerGroup | null>(null);
   const markersLayerRef = useRef<L.LayerGroup | null>(null);
+  const focusLayerRef = useRef<L.LayerGroup | null>(null);
   const precisionLayerRef = useRef<L.LayerGroup | null>(null);
   const telemetriaLayerRef = useRef<L.LayerGroup | null>(null);
   const telemetriaMarkersRef = useRef<Map<string, L.Marker>>(new Map());
@@ -112,6 +125,7 @@ export default function MapaOperativoMandoInner({
   const unidadesPorClaveRef = useRef<Map<string, UnidadTelemetriaEnriquecida>>(new Map());
   const onSelectUnidadRef = useRef(onSelectUnidadTelemetria);
   const onSelectCuadrillaRef = useRef(onSelectCuadrilla);
+  const onSelectIncidenteRef = useRef(onSelectIncidente);
 
   useEffect(() => {
     onSelectUnidadRef.current = onSelectUnidadTelemetria;
@@ -120,6 +134,10 @@ export default function MapaOperativoMandoInner({
   useEffect(() => {
     onSelectCuadrillaRef.current = onSelectCuadrilla;
   }, [onSelectCuadrilla]);
+
+  useEffect(() => {
+    onSelectIncidenteRef.current = onSelectIncidente;
+  }, [onSelectIncidente]);
 
   // Inicialización del mapa de Valdivia
   useEffect(() => {
@@ -131,8 +149,8 @@ export default function MapaOperativoMandoInner({
     }
 
     const map = L.map(mapContainerRef.current, {
-      center: [-39.8142, -73.2459],
-      zoom: 13,
+      center: VALDIVIA_CENTER,
+      zoom: VALDIVIA_DEFAULT_ZOOM,
       zoomControl: true,
       attributionControl: true,
     });
@@ -144,8 +162,21 @@ export default function MapaOperativoMandoInner({
         '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors',
     }).addTo(map);
 
+    if (typeof map.createPane === 'function') {
+      const paneDelegaciones = map.createPane('delegacionesPane');
+      if (paneDelegaciones) {
+        paneDelegaciones.style.zIndex = '350';
+      }
+    }
+
+    const delegacionesLayer = L.layerGroup().addTo(map);
+    delegacionesLayerRef.current = delegacionesLayer;
+
     const markersLayer = L.layerGroup().addTo(map);
     markersLayerRef.current = markersLayer;
+
+    const focusLayer = L.layerGroup().addTo(map);
+    focusLayerRef.current = focusLayer;
 
     // Capa inferior para círculos de precisión GPS (no bloquea clics sobre marcadores)
     const precisionLayer = L.layerGroup().addTo(map);
@@ -168,23 +199,87 @@ export default function MapaOperativoMandoInner({
       circlesMap.clear();
       map.remove();
       mapInstanceRef.current = null;
+      delegacionesLayerRef.current = null;
       markersLayerRef.current = null;
+      focusLayerRef.current = null;
       precisionLayerRef.current = null;
       telemetriaLayerRef.current = null;
     };
   }, []);
 
-  // Actualización de marcadores cuando cambian los datos o filtros
+  // Capa 5: Límites geográficos de las cuatro Delegaciones Municipales (GeoJSON)
+  useEffect(() => {
+    const layer = delegacionesLayerRef.current;
+    if (!layer) return;
+
+    layer.clearLayers();
+
+    if (!mostrarDelegaciones || limitesDelegaciones.length === 0 || typeof L.geoJSON !== 'function') {
+      return;
+    }
+
+    limitesDelegaciones.forEach((delegacion, index) => {
+      const geom = delegacion.geometry;
+      if (!esGeometriaPoligonoValida(geom)) {
+        return;
+      }
+
+      const estiloBase = obtenerEstiloPoligonoDelegacion(delegacion.codigo, index);
+      const feature: GeoJSON.Feature<GeoJSON.Polygon | GeoJSON.MultiPolygon> = {
+        type: 'Feature',
+        properties: {
+          id: delegacion.id,
+          codigo: delegacion.codigo,
+          nombre: delegacion.nombre,
+        },
+        geometry: geom,
+      };
+
+      try {
+        const geoLayer = L.geoJSON(feature, {
+          pane: mapInstanceRef.current?.getPane?.('delegacionesPane')
+            ? 'delegacionesPane'
+            : undefined,
+          style: () => estiloBase,
+          onEachFeature: (_feat, polyLayer) => {
+            polyLayer.bindPopup(createDelegacionPopupHtml(delegacion));
+            polyLayer.on('mouseover', () => {
+              if ('setStyle' in polyLayer && typeof polyLayer.setStyle === 'function') {
+                polyLayer.setStyle({ ...estiloBase, fillOpacity: 0.18, weight: 2.5 });
+              }
+            });
+            polyLayer.on('mouseout', () => {
+              if ('setStyle' in polyLayer && typeof polyLayer.setStyle === 'function') {
+                polyLayer.setStyle(estiloBase);
+              }
+            });
+          },
+        });
+        geoLayer.addTo(layer);
+      } catch {
+        // Ignorar geometría inválida sin interrumpir las demás capas
+      }
+    });
+  }, [limitesDelegaciones, mostrarDelegaciones]);
+
+  // Capas puntuales: Incidentes, Puntos Críticos, Recursos y Eventos operativos (H19)
   useEffect(() => {
     const layer = markersLayerRef.current;
     if (!layer) return;
 
     layer.clearLayers();
 
-    // 1. Dibujar incidentes tácticos
+    // 1. Incidentes activos
     if (mostrarIncidentes) {
       incidentes.forEach((inc) => {
-        if (!inc.latitud || !inc.longitud) return;
+        if (
+          typeof inc.latitud !== 'number' ||
+          !Number.isFinite(inc.latitud) ||
+          typeof inc.longitud !== 'number' ||
+          !Number.isFinite(inc.longitud)
+        ) {
+          return;
+        }
 
         const pinSvg = createIncidentePinSvg(inc.prioridad);
         const icon = L.divIcon({
@@ -195,79 +290,81 @@ export default function MapaOperativoMandoInner({
           popupAnchor: [0, -38],
         });
 
-        const cuadrillaAsignada =
-          cuadrillas.find(
-            (c) =>
-              c.misionActiva?.incidente?.id === inc.id ||
-              c.misionActiva?.incidente?.codigo === inc.codigo
-          ) ||
-          (inc as unknown as { cuadrilla?: { id: string; nombre: string } }).cuadrilla;
+        const cuadrillaAsignada = !readOnly
+          ? cuadrillas.find(
+              (c) =>
+                c.misionActiva?.incidente?.id === inc.id ||
+                c.misionActiva?.incidente?.codigo === inc.codigo
+            ) ||
+            (inc as unknown as { cuadrilla?: { id: string; nombre: string } }).cuadrilla ||
+            null
+          : null;
 
-        const cuadrillaHtml = cuadrillaAsignada
-          ? `
-            <div style="background-color: #E0F2F1; border: 1px solid #B2DFDB; padding: 4px 6px; margin-bottom: 6px; font-size: 11px;">
-              <strong style="color: #14505A;">Cuadrilla en Terreno:</strong>
-              <div style="color: #1B6F7D; font-weight: 600;">${escapeHtml(cuadrillaAsignada.nombre)}</div>
-            </div>
-            <button
-              id="btn-ver-cuadrilla-${inc.id}"
-              style="width: 100%; margin-top: 4px; background-color: #14505A; color: #FFFFFF; border: none; padding: 5px 8px; font-size: 12px; font-weight: 600; cursor: pointer; text-align: center;"
-            >
-              Ficha de Cuadrilla Desplegada
-            </button>
-          `
-          : '';
+        const popupHtml = createIncidentePopupHtml(inc, {
+          readOnly,
+          cuadrillaAsignada,
+        });
 
-        const popupHtml = `
-          <div style="font-family: inherit; font-size: 13px; color: #2B2B2B; min-width: 200px; padding: 2px;">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-              <strong style="color: #14505A; font-size: 14px;">${escapeHtml(inc.codigo)}</strong>
-              <span style="background-color: #ECEFF3; padding: 2px 6px; font-size: 10px; font-weight: 700; border: 1px solid #DFE3E8;">
-                ${escapeHtml(inc.prioridad)}
-              </span>
-            </div>
-            <div style="font-weight: 600; margin-bottom: 4px; color: #1B6F7D;">${escapeHtml(inc.tipoAfectacion)}</div>
-            <div style="font-size: 12px; margin-bottom: 6px; color: #555;">${escapeHtml(inc.direccion)}</div>
-            <div style="font-size: 11px; color: #666; margin-bottom: 8px;">Estado: <strong>${escapeHtml(inc.estado)}</strong></div>
-            ${cuadrillaHtml}
-            <button
-              id="btn-ver-incidente-${inc.id}"
-              style="width: 100%; margin-top: 4px; background-color: #1B6F7D; color: #FFFFFF; border: none; padding: 5px 8px; font-size: 12px; font-weight: 600; cursor: pointer; text-align: center;"
-            >
-              Ver Detalle del Incidente
-            </button>
-          </div>
-        `;
-
-        const marker = L.marker([inc.latitud, inc.longitud], { icon }).addTo(layer);
+        const marker = L.marker([inc.latitud, inc.longitud], {
+          icon,
+          draggable: false,
+        }).addTo(layer);
         marker.bindPopup(popupHtml);
 
-        marker.on('popupopen', () => {
-          const btn = document.getElementById(`btn-ver-incidente-${inc.id}`);
-          if (btn) {
-            btn.onclick = () => {
-              if (onSelectIncidente) {
-                onSelectIncidente(inc.id);
-              }
-            };
-          }
+        if (!readOnly) {
+          marker.on('popupopen', () => {
+            const btn = document.getElementById(`btn-ver-incidente-${inc.id}`);
+            if (btn) {
+              btn.onclick = () => {
+                onSelectIncidenteRef.current?.(inc.id);
+              };
+            }
 
-          const btnCuadrilla = document.getElementById(`btn-ver-cuadrilla-${inc.id}`);
-          if (btnCuadrilla && cuadrillaAsignada?.id) {
-            btnCuadrilla.onclick = () => {
-              if (onSelectCuadrilla) {
-                onSelectCuadrilla(cuadrillaAsignada.id);
-              }
-            };
-          }
-        });
+            const btnCuadrilla = document.getElementById(`btn-ver-cuadrilla-${inc.id}`);
+            if (btnCuadrilla && cuadrillaAsignada?.id) {
+              btnCuadrilla.onclick = () => {
+                onSelectCuadrillaRef.current?.(cuadrillaAsignada.id);
+              };
+            }
+          });
+        }
       });
     }
 
-    // 2. Dibujar eventos de prevención (HU-30) con ícono distintivo y popup táctico
-    if (mostrarPrevenciones) {
+    // 2a. Puntos Críticos comunales catastrados (H49)
+    if (mostrarPuntosCriticos && puntosCriticos.length > 0) {
+      puntosCriticos.forEach((punto) => {
+        if (typeof punto.latitud !== 'number' || typeof punto.longitud !== 'number') return;
+
+        const prioridadClase = (punto.prioridad || 'media').trim().toLowerCase();
+        const pinSvg = createPuntoCriticoPinSvg(punto.prioridad);
+        const icon = L.divIcon({
+          html: `<div style="display: flex; justify-content: center; align-items: center; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.32)); cursor: pointer;">${pinSvg}</div>`,
+          className: `marcador-punto-critico marcador-punto-critico-${prioridadClase}`,
+          iconSize: [34, 34],
+          iconAnchor: [17, 17],
+          popupAnchor: [0, -18],
+        });
+
+        const marker = L.marker([punto.latitud, punto.longitud], {
+          icon,
+          draggable: false,
+        }).addTo(layer);
+        marker.bindPopup(createPuntoCriticoPopupHtml(punto, { readOnly }));
+      });
+    }
+
+    // 2b. Eventos de prevención (H30 en Centro de Mando)
+    if (mostrarPrevenciones && eventosPrevencion.length > 0) {
       eventosPrevencion.forEach((prev) => {
-        if (!prev.latitud || !prev.longitud) return;
+        if (
+          typeof prev.latitud !== 'number' ||
+          !Number.isFinite(prev.latitud) ||
+          typeof prev.longitud !== 'number' ||
+          !Number.isFinite(prev.longitud)
+        ) {
+          return;
+        }
 
         const pinSvg = createPrevencionPinSvg();
         const icon = L.divIcon({
@@ -278,72 +375,48 @@ export default function MapaOperativoMandoInner({
           popupAnchor: [0, -42],
         });
 
-        const recursosList = prev.recursos && prev.recursos.length > 0
-          ? prev.recursos
-              .map(
-                (r: { nombre?: string; cantidadAsignada?: number }) =>
-                  `<li style="margin-bottom: 2px;"><strong>${escapeHtml(r.nombre) || 'Recurso'}:</strong> ${Number(r.cantidadAsignada) || 0} un.</li>`
-              )
-              .join('')
-          : '<li>Equipamiento táctico estándar</li>';
-
-        const unidadPrevencionHtml = prev.patrulla
-          ? `${escapeHtml(prev.patrulla.nombre)} (<strong>${escapeHtml(prev.patrulla.estado)}</strong>)`
-          : 'Sin patrulla asignada';
-
-        const popupHtml = `
-          <div style="font-family: inherit; font-size: 13px; color: #2B2B2B; min-width: 250px; max-width: 280px; padding: 2px;">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; border-bottom: 2px solid #D97706; padding-bottom: 4px;">
-              <strong style="color: #B45309; font-size: 14px;">${escapeHtml(prev.codigo)}</strong>
-              <span style="background-color: #FEF3C7; color: #92400E; padding: 2px 6px; font-size: 10px; font-weight: 700; border: 1px solid #FCD34D;">
-                ${escapeHtml(prev.prioridad)}
-              </span>
-            </div>
-
-            <div style="font-weight: 700; color: #14505A; margin-bottom: 4px;">${escapeHtml(prev.nombre)}</div>
-            <div style="font-size: 12px; color: #3B3F45; margin-bottom: 4px;">
-              <strong>Sector:</strong> ${escapeHtml(prev.sector) || 'Valdivia'}
-              ${prev.direccionTexto ? `<br><strong>Dirección:</strong> ${escapeHtml(prev.direccionTexto)}` : ''}
-              ${prev.puntoCritico ? `<br><strong style="color: #B45309;">Punto Crítico:</strong> ${escapeHtml(prev.puntoCritico.codigo)}` : ''}
-            </div>
-
-            <div style="background-color: #FFFBEB; border: 1px solid #FDE68A; padding: 6px; margin-bottom: 6px; font-size: 11px;">
-              <div style="color: #92400E; font-weight: 700; margin-bottom: 2px;">
-                Patrulla Asignada:
-              </div>
-              <div>${unidadPrevencionHtml}</div>
-              ${prev.mision ? `<div style="margin-top: 2px; color: #555;">Misión: <strong>${escapeHtml(prev.mision.codigo)}</strong> (${escapeHtml(prev.mision.estado)})</div>` : ''}
-            </div>
-
-            <div style="font-size: 11px; margin-bottom: 4px;">
-              <strong>Instrucciones:</strong>
-              <p style="margin: 2px 0 0 0; color: #555;">${escapeHtml(prev.descripcion) || 'Sin instrucciones registradas'}</p>
-            </div>
-
-            <div style="font-size: 11px;">
-              <strong>Insumos Despachados:</strong>
-              <ul style="margin: 4px 0 0 16px; padding: 0;">
-                ${recursosList}
-              </ul>
-            </div>
-
-            <div style="margin-top: 8px; padding-top: 6px; border-top: 1px solid #DFE3E8; text-align: center;">
-              <a href="/eventos-atp/prevencion/${encodeURIComponent(prev.id)}" style="display: block; background-color: #1B6F7D; color: #FFFFFF; padding: 5px 8px; text-decoration: none; font-weight: 700; font-size: 11px;">
-                Ver Detalle y Asignar Recursos &rarr;
-              </a>
-            </div>
-          </div>
-        `;
-
-        const marker = L.marker([prev.latitud, prev.longitud], { icon }).addTo(layer);
-        marker.bindPopup(popupHtml);
+        const marker = L.marker([prev.latitud, prev.longitud], {
+          icon,
+          draggable: false,
+        }).addTo(layer);
+        marker.bindPopup(createPrevencionPopupHtml(prev, { readOnly }));
       });
     }
 
-    // 3. Dibujar eventos de recuperación (HU-29) con ícono distintivo y popup táctico
+    // 3a. Recursos logísticos individuales disponibles/operativos (H49)
+    if (mostrarRecursos && recursos.length > 0) {
+      recursos.forEach((recurso) => {
+        if (typeof recurso.latitud !== 'number' || typeof recurso.longitud !== 'number') return;
+
+        const estadoClase = (recurso.estado || 'disponible').trim().toLowerCase();
+        const pinSvg = createRecursoPinSvg(recurso.estado);
+        const icon = L.divIcon({
+          html: `<div style="display: flex; justify-content: center; align-items: center; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.28)); cursor: pointer;">${pinSvg}</div>`,
+          className: `marcador-recurso marcador-recurso-${estadoClase}`,
+          iconSize: [30, 30],
+          iconAnchor: [15, 15],
+          popupAnchor: [0, -16],
+        });
+
+        const marker = L.marker([recurso.latitud, recurso.longitud], {
+          icon,
+          draggable: false,
+        }).addTo(layer);
+        marker.bindPopup(createRecursoPopupHtml(recurso, { readOnly }));
+      });
+    }
+
+    // 3b. Eventos de recuperación (H29 en Centro de Mando)
     if (mostrarRecuperaciones && eventosRecuperacion && eventosRecuperacion.length > 0) {
       eventosRecuperacion.forEach((rec) => {
-        if (!rec.latitud || !rec.longitud) return;
+        if (
+          typeof rec.latitud !== 'number' ||
+          !Number.isFinite(rec.latitud) ||
+          typeof rec.longitud !== 'number' ||
+          !Number.isFinite(rec.longitud)
+        ) {
+          return;
+        }
 
         const pinSvg = createRecuperacionPinSvg();
         const icon = L.divIcon({
@@ -354,65 +427,69 @@ export default function MapaOperativoMandoInner({
           popupAnchor: [0, -42],
         });
 
-        const recursosList = rec.recursos && rec.recursos.length > 0
-          ? rec.recursos
-              .map(
-                (r: { nombre?: string; cantidadAsignada?: number }) =>
-                  `<li style="margin-bottom: 2px;"><strong>${escapeHtml(r.nombre) || 'Recurso'}:</strong> ${Number(r.cantidadAsignada) || 0} un.</li>`
-              )
-              .join('')
-          : '<li>Sin recursos registrados</li>';
-
-        const popupHtml = `
-          <div style="font-family: inherit; font-size: 13px; color: #2B2B2B; min-width: 250px; max-width: 280px; padding: 2px;">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; border-bottom: 2px solid #0D9488; padding-bottom: 4px;">
-              <strong style="color: #0F766E; font-size: 14px;">${escapeHtml(rec.codigo)}</strong>
-              <span style="background-color: #CCFBF1; color: #0F766E; padding: 2px 6px; font-size: 10px; font-weight: 700; border: 1px solid #99F6E4;">
-                ${escapeHtml(rec.prioridad)}
-              </span>
-            </div>
-
-            <div style="font-weight: 700; color: #14505A; margin-bottom: 4px;">${escapeHtml(rec.nombre)}</div>
-            <div style="font-size: 12px; color: #3B3F45; margin-bottom: 4px;">
-              <strong>Sector:</strong> ${escapeHtml(rec.sector) || 'Valdivia'}
-              ${rec.direccionTexto ? `<br><strong>Dirección:</strong> ${escapeHtml(rec.direccionTexto)}` : ''}
-            </div>
-
-            <div style="background-color: #F0FDF4; border: 1px solid #BBF7D0; padding: 6px; margin-bottom: 6px; font-size: 11px;">
-              <div style="color: #166534; font-weight: 700; margin-bottom: 2px;">
-                Patrulla Asignada:
-              </div>
-              <div>${escapeHtml(rec.patrulla?.nombre) || 'Patrulla'} (${escapeHtml(rec.patrulla?.estado) || 'EN_RECUPERACION'})</div>
-              ${rec.mision ? `<div style="margin-top: 2px; color: #555;">Misión: <strong>${escapeHtml(rec.mision.codigo)}</strong> (${escapeHtml(rec.mision.estado)})</div>` : ''}
-            </div>
-
-            ${rec.familiasAfectadas ? `
-            <div style="font-size: 11px; margin-bottom: 6px;">
-              <strong>Familias Beneficiadas:</strong> ${Number(rec.familiasAfectadas) || 0}
-            </div>` : ''}
-
-            <div style="font-size: 11px;">
-              <strong>Insumos Despachados:</strong>
-              <ul style="margin: 4px 0 0 16px; padding: 0;">
-                ${recursosList}
-              </ul>
-            </div>
-
-            <div style="margin-top: 8px; padding-top: 6px; border-top: 1px solid #DFE3E8; text-align: center;">
-              <a href="/eventos-atp/recuperacion/${encodeURIComponent(rec.id)}" style="display: block; background-color: #1B6F7D; color: #FFFFFF; padding: 5px 8px; text-decoration: none; font-weight: 700; font-size: 11px;">
-                Ver Detalle y Asignar Recursos &rarr;
-              </a>
-            </div>
-          </div>
-        `;
-
-        const marker = L.marker([rec.latitud, rec.longitud], { icon }).addTo(layer);
-        marker.bindPopup(popupHtml);
+        const marker = L.marker([rec.latitud, rec.longitud], {
+          icon,
+          draggable: false,
+        }).addTo(layer);
+        marker.bindPopup(createRecuperacionPopupHtml(rec, { readOnly }));
       });
     }
-  }, [incidentes, eventosPrevencion, eventosRecuperacion, cuadrillas, mostrarIncidentes, mostrarPrevenciones, mostrarRecuperaciones, onSelectIncidente, onSelectCuadrilla]);
+  }, [
+    readOnly,
+    incidentes,
+    puntosCriticos,
+    recursos,
+    eventosPrevencion,
+    eventosRecuperacion,
+    cuadrillas,
+    mostrarIncidentes,
+    mostrarPuntosCriticos,
+    mostrarRecursos,
+    mostrarPrevenciones,
+    mostrarRecuperaciones,
+  ]);
 
-  // Reconciliación incremental de unidades en tiempo real (HU-70) y sus círculos de precisión
+  // Centrado y marcador contextual cuando se enfoca una coordenada desde bitácora (HU-42)
+  useEffect(() => {
+    const map = mapInstanceRef.current;
+    const focusLayer = focusLayerRef.current;
+    if (!map || !focusLayer) return;
+
+    focusLayer.clearLayers();
+    if (!puntoEnfocado) return;
+
+    const { latitud, longitud, etiqueta } = puntoEnfocado;
+    if (!Number.isFinite(latitud) || !Number.isFinite(longitud)) return;
+
+    map.setView([latitud, longitud], 16, { animate: true });
+
+    const pinSvg = `
+      <svg width="36" height="46" viewBox="0 0 36 46" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M18 0C8.05888 0 0 8.05888 0 18C0 31.5 18 46 18 46C18 46 36 31.5 36 18C36 8.05888 27.9411 0 18 0Z" fill="#4FAE9B"/>
+        <circle cx="18" cy="18" r="7" fill="#FFFFFF"/>
+        <circle cx="18" cy="18" r="3.5" fill="#14505A"/>
+      </svg>
+    `;
+
+    const icon = L.divIcon({
+      html: `<div style="display: flex; justify-content: center; align-items: center; filter: drop-shadow(0 2px 6px rgba(20,80,90,0.45));">${pinSvg}</div>`,
+      className: 'marcador-ubicacion-enfocada',
+      iconSize: [36, 46],
+      iconAnchor: [18, 46],
+      popupAnchor: [0, -42],
+    });
+
+    const marker = L.marker([latitud, longitud], { icon }).addTo(focusLayer);
+    marker.bindPopup(
+      `<div style="font-family: inherit; font-size: 12px; color: #2B2B2B;">
+        <strong style="color: #14505A;">${escapeHtml(etiqueta || 'Ubicación en Terreno')}</strong><br/>
+        <span>${latitud.toFixed(5)}, ${longitud.toFixed(5)}</span>
+      </div>`
+    );
+    marker.openPopup();
+  }, [puntoEnfocado]);
+
+  // Capa 4: Reconciliación incremental de unidades en terreno (en vivo y última posición persistida)
   useEffect(() => {
     const telemetriaLayer = telemetriaLayerRef.current;
     const precisionLayer = precisionLayerRef.current;
@@ -420,10 +497,11 @@ export default function MapaOperativoMandoInner({
 
     const markersMap = telemetriaMarkersRef.current;
     const circlesMap = precisionCirclesRef.current;
+    const unidadesVisibles = mostrarTelemetria ? unidadesTelemetria : [];
     const clavesActivas = new Set<string>();
     const nuevoMapaUnidades = new Map<string, UnidadTelemetriaEnriquecida>();
 
-    for (const unidad of unidadesTelemetria) {
+    for (const unidad of unidadesVisibles) {
       clavesActivas.add(unidad.clave);
       nuevoMapaUnidades.set(unidad.clave, unidad);
     }
@@ -445,6 +523,7 @@ export default function MapaOperativoMandoInner({
       const unidad = nuevoMapaUnidades.get(clave);
       const debeMostrarCirculo =
         Boolean(unidad) &&
+        unidad?.senalActiva !== false &&
         (mostrarPrecisionTodas || unidadSeleccionadaClave === clave) &&
         typeof unidad?.precision === 'number' &&
         Number.isFinite(unidad.precision) &&
@@ -461,9 +540,10 @@ export default function MapaOperativoMandoInner({
     }
 
     const ahoraRef = ahoraTickMs ?? Date.now();
-    const puedeVerFichaCuadrilla = Boolean(onSelectCuadrillaRef.current);
+    const puedeVerFichaCuadrilla = !readOnly && Boolean(onSelectCuadrillaRef.current);
 
     const vincularBotonFichaCuadrilla = (unidadId: string, popupEl?: HTMLElement | null) => {
+      if (readOnly) return;
       const btnPorPopup = popupEl?.querySelector(
         '[data-action="ver-cuadrilla"]'
       ) as HTMLButtonElement | null;
@@ -479,13 +559,14 @@ export default function MapaOperativoMandoInner({
       }
     };
 
-    // 2. Crear o actualizar cada unidad activa
-    for (const unidad of unidadesTelemetria) {
+    // 2. Crear o actualizar cada unidad activa o con última posición persistida
+    for (const unidad of unidadesVisibles) {
       const esSeleccionada = unidadSeleccionadaClave === unidad.clave;
       const iconHtml = createUnidadTelemetriaIconHtml(unidad, esSeleccionada);
+      const tipoUnidadClase = (unidad.tipoUnidad || 'patrulla').trim().toLowerCase();
       const icon = L.divIcon({
         html: iconHtml,
-        className: `marcador-telemetria marcador-telemetria-${unidad.tipoUnidad.toLowerCase()}`,
+        className: `marcador-telemetria marcador-telemetria-${tipoUnidadClase}`,
         iconSize: [44, 44],
         iconAnchor: [22, 22],
         popupAnchor: [0, -22],
@@ -494,6 +575,7 @@ export default function MapaOperativoMandoInner({
       const popupHtml = createUnidadTelemetriaPopupHtml(unidad, {
         ahoraMs: ahoraRef,
         puedeVerFichaCuadrilla,
+        readOnly,
       });
 
       const existingMarker = markersMap.get(unidad.clave);
@@ -509,8 +591,7 @@ export default function MapaOperativoMandoInner({
         } else {
           existingMarker.bindPopup(popupHtml);
         }
-        // Re-vincular botón de ficha si el popup está abierto (setPopupContent reemplaza su DOM sin re-emitir popupopen)
-        if (unidad.tipoUnidad === 'CUADRILLA' && puedeVerFichaCuadrilla) {
+        if (!readOnly && unidad.tipoUnidad === 'CUADRILLA' && puedeVerFichaCuadrilla) {
           const popupEl =
             typeof existingMarker.getPopup === 'function'
               ? existingMarker.getPopup()?.getElement()
@@ -521,6 +602,7 @@ export default function MapaOperativoMandoInner({
         const marker = L.marker([unidad.lat, unidad.lng], {
           icon,
           zIndexOffset: 600,
+          draggable: false,
         }).addTo(telemetriaLayer);
         marker.bindPopup(popupHtml);
 
@@ -530,7 +612,7 @@ export default function MapaOperativoMandoInner({
 
         marker.on('popupopen', (e: L.PopupEvent) => {
           onSelectUnidadRef.current?.(unidad.clave);
-          if (unidad.tipoUnidad === 'CUADRILLA') {
+          if (!readOnly && unidad.tipoUnidad === 'CUADRILLA') {
             vincularBotonFichaCuadrilla(unidad.unidadId, e?.popup?.getElement?.());
           }
         });
@@ -542,8 +624,9 @@ export default function MapaOperativoMandoInner({
         markersMap.set(unidad.clave, marker);
       }
 
-      // 3. Dibujar o actualizar círculo de precisión GPS si está activo
+      // 3. Dibujar o actualizar círculo de precisión GPS si está activo y con señal en vivo
       const precisionValida =
+        unidad.senalActiva !== false &&
         typeof unidad.precision === 'number' &&
         Number.isFinite(unidad.precision) &&
         unidad.precision > 0;
@@ -573,7 +656,9 @@ export default function MapaOperativoMandoInner({
       }
     }
   }, [
+    readOnly,
     unidadesTelemetria,
+    mostrarTelemetria,
     mostrarPrecisionTodas,
     unidadSeleccionadaClave,
     ahoraTickMs,
@@ -603,17 +688,28 @@ export default function MapaOperativoMandoInner({
     }
   }, [unidadCentrarSolicitud]);
 
+  // Centrar mapa en coordenadas oficiales de Valdivia (-39.8142, -73.2459)
+  useEffect(() => {
+    if (!centrarValdiviaSeq) return;
+    const map = mapInstanceRef.current;
+    if (!map) return;
+
+    if (typeof map.flyTo === 'function') {
+      map.flyTo(VALDIVIA_CENTER, VALDIVIA_DEFAULT_ZOOM, { duration: 0.5 });
+    } else if (typeof map.setView === 'function') {
+      map.setView(VALDIVIA_CENTER, VALDIVIA_DEFAULT_ZOOM);
+    }
+  }, [centrarValdiviaSeq]);
+
   return (
     <div
       ref={mapContainerRef}
-      style={{
-        width: '100%',
-        height: '100%',
-        minHeight: '480px',
-        backgroundColor: '#ECEFF3',
-        zIndex: 1,
-      }}
-      aria-label="Mapa cartográfico táctico de incidentes, prevención y recuperación"
+      className={styles.mapCanvas}
+      aria-label={
+        readOnly
+          ? 'Mapa cartográfico integral de solo lectura de la comuna de Valdivia'
+          : 'Mapa cartográfico táctico de incidentes, prevención y recuperación'
+      }
     />
   );
 }
