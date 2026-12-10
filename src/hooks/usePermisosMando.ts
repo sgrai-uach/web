@@ -45,9 +45,17 @@ export function usePuedeLeerPrevencion(): boolean {
 }
 
 /**
- * Evalúa si el usuario activo puede monitorear telemetría GPS en tiempo real en el mapa (HU-70).
- * Requiere permiso 'misiones:leer' (Encargado, Supervisor) o rol 'ADMIN'.
+ * Evalúa si el usuario activo puede monitorear telemetría GPS en tiempo real en el mapa (HU-70 / HU-49).
+ * Requiere permiso 'geolocalizacion:mapa:leer' o 'misiones:leer' (o rol 'ADMIN').
  */
 export function usePuedeLeerTelemetria(): boolean {
-  return useTieneAlgunPermiso(['misiones:leer'], true);
+  return useTieneAlgunPermiso(['geolocalizacion:mapa:leer', 'misiones:leer'], true);
+}
+
+/**
+ * Evalúa si el usuario activo puede consultar el listado comunal de incidentes en solo lectura (H47).
+ * Requiere permiso 'incidentes:leer' (Supervisor), 'incidentes:kanban' (Encargado) o rol 'ADMIN'.
+ */
+export function usePuedeLeerIncidentesSupervisor(): boolean {
+  return useTieneAlgunPermiso(['incidentes:leer', 'incidentes:kanban'], true);
 }

@@ -7,17 +7,18 @@
 
 import apiClient from '@/lib/api/client';
 import { getAuthCookie } from '@/lib/utils/cookieUtils';
+import { ordenarYDeduplicarHitos } from '@/lib/utils/misionHitosUtils';
 import { catalogosService } from '@/services/catalogosService';
 import type { paths } from '@/types/api-generated';
 import type {
   FiltrosMisiones,
   MisionItem,
   MisionDetalleCompleto,
+  MisionHitoTimelineItem,
   DespacharCuadrillaDTO,
   DespacharCuadrillaResponse,
   DespacharPatrullaPayload,
   ResultadoDespacharPatrulla,
-  EstadoMision,
   TipoMision,
   PrioridadMision,
 } from '@/types/misiones';
@@ -55,6 +56,13 @@ export interface ResultadoDetalleMision {
   codigoError?: number;
 }
 
+export interface ResultadoHitosMision {
+  exito: boolean;
+  data: MisionHitoTimelineItem[];
+  mensaje: string;
+  codigoError?: number;
+}
+
 export interface ResultadoDespacharCuadrilla {
   exito: boolean;
   datos?: DespacharCuadrillaResponse['data'];
@@ -86,7 +94,8 @@ export const misionesService = {
     }
 
     if (filtros.estado && filtros.estado !== 'TODOS') {
-      query.estado = filtros.estado as EstadoMision;
+      const estadoApi = filtros.estado === 'EN_PROCESO' ? 'EN_CURSO' : filtros.estado;
+      query.estado = estadoApi as NonNullable<ListarMisionesQuery['estado']>;
     }
 
     if (filtros.tipoMision && filtros.tipoMision !== 'TODOS') {
@@ -272,6 +281,115 @@ export const misionesService = {
   },
 
   /**
+   * Consulta los hitos cronológicos persistidos de una misión operativa (HU-23).
+   * Endpoint: GET /api/misiones/{id}/hitos (orden ascendente por creadoEn, id).
+   */
+  async obtenerHitos(
+    id: string,
+    userId: string = DEFAULT_ENCARGADO_ID
+  ): Promise<ResultadoHitosMision> {
+    const idLimpio = id?.trim();
+
+    if (!idLimpio) {
+      return {
+        exito: false,
+        data: [],
+        codigoError: 400,
+        mensaje: 'Identificador de misión no válido.',
+      };
+    }
+
+    try {
+      const token =
+        getAuthCookie() ||
+        (typeof window !== 'undefined'
+          ? localStorage.getItem('sgrai_auth_token') || localStorage.getItem('token')
+          : null);
+
+      const resultado = await apiClient.GET('/api/misiones/{id}/hitos', {
+        params: {
+          path: { id: idLimpio },
+        },
+        headers: {
+          'x-user-id': userId,
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+      });
+
+      const { data, error, response } = resultado ?? {};
+
+      if (response?.status === 400) {
+        return {
+          exito: false,
+          data: [],
+          codigoError: 400,
+          mensaje: 'El identificador de la misión no es válido.',
+        };
+      }
+
+      if (response?.status === 401) {
+        return {
+          exito: false,
+          data: [],
+          codigoError: 401,
+          mensaje: 'Sesión no válida o expirada al consultar la línea de tiempo de la misión.',
+        };
+      }
+
+      if (response?.status === 403) {
+        return {
+          exito: false,
+          data: [],
+          codigoError: 403,
+          mensaje:
+            'No tienes permisos suficientes (misiones:leer) para visualizar la línea de tiempo de esta misión.',
+        };
+      }
+
+      if (response?.status === 404) {
+        return {
+          exito: false,
+          data: [],
+          codigoError: 404,
+          mensaje: 'La misión solicitada no existe o fue eliminada.',
+        };
+      }
+
+      if (error || !response?.ok) {
+        const errorMsg =
+          typeof error === 'object' && error !== null && 'message' in error
+            ? String((error as { message: unknown }).message)
+            : 'Error al consultar la línea de tiempo de la misión.';
+
+        return {
+          exito: false,
+          data: [],
+          codigoError: response?.status || 500,
+          mensaje: errorMsg,
+        };
+      }
+
+      const listaCruda = Array.isArray(data?.data) ? data.data : [];
+      const hitosNormalizados = ordenarYDeduplicarHitos(
+        listaCruda as MisionHitoTimelineItem[]
+      );
+
+      return {
+        exito: true,
+        data: hitosNormalizados,
+        mensaje: data?.message || 'Hitos cronológicos de la misión obtenidos exitosamente.',
+      };
+    } catch {
+      return {
+        exito: false,
+        data: [],
+        codigoError: 500,
+        mensaje: 'Error de conexión con el servidor al consultar los hitos de la misión.',
+      };
+    }
+  },
+
+  /**
    * Despacha una cuadrilla operativa a un incidente táctico (HU-21).
    * Al completarse con éxito, la API ejecuta la regla ICS §3.2 liberando a la patrulla verificadora.
    *
@@ -292,72 +410,80 @@ export const misionesService = {
           ? localStorage.getItem('sgrai_auth_token') || localStorage.getItem('token')
           : null);
 
-      const headers: Record<string, string> = {
-        'Content-Type': 'application/json',
-        'X-User-Id': userId,
-      };
-
-      if (token) {
-        headers['Authorization'] = `Bearer ${token}`;
-      }
-
-      const baseUrl =
-        typeof window !== 'undefined' && process.env.NODE_ENV !== 'test'
-          ? ''
-          : process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4001';
-
-      const response = await fetch(`${baseUrl}/api/misiones`, {
-        method: 'POST',
-        headers,
-        body: JSON.stringify(dto),
+      const { data, error, response } = await apiClient.POST('/api/misiones', {
+        params: {
+          header: {
+            'x-user-id': userId,
+            ...(token ? { authorization: `Bearer ${token}` } : {}),
+          },
+        },
+        body: dto as paths['/api/misiones']['post']['requestBody']['content']['application/json'],
       });
 
-      const data = (await response.json().catch(() => null)) as {
+      const errPayload = error as unknown as {
         message?: string;
-        data?: DespacharCuadrillaResponse['data'];
+        error?: string;
         codigo?: string;
         detalles?: Record<string, unknown>;
-        error?: string;
+        errors?: Array<{ path?: string; campo?: string; message?: string; mensaje?: string }>;
       } | null;
 
-      if (!response.ok) {
-        let mensaje = data?.message || data?.error || 'Error al despachar la cuadrilla operativa.';
+      if (!response.ok || error) {
+        const erroresZod = Array.isArray(errPayload?.errors)
+          ? errPayload.errors
+              .map((e) => e.message || e.mensaje)
+              .filter((m): m is string => Boolean(m && m.trim()))
+          : [];
+        let mensaje =
+          (erroresZod.length > 0 ? erroresZod.join('. ') : null) ||
+          errPayload?.message ||
+          errPayload?.error ||
+          'Error al despachar la cuadrilla operativa.';
+
         if (response.status === 409) {
-          if (data?.codigo === 'VERIFICACION_EN_CURSO') {
-            const patrullaNombre = (data?.detalles as Record<string, unknown> | undefined)?.patrullaNombre;
-            if (data?.message) {
-              mensaje = data.message;
+          if (errPayload?.codigo === 'VERIFICACION_EN_CURSO') {
+            const patrullaNombre = (errPayload?.detalles as Record<string, unknown> | undefined)
+              ?.patrullaNombre;
+            if (errPayload?.message) {
+              mensaje = errPayload.message;
             } else if (patrullaNombre) {
               mensaje = `No es posible despachar una cuadrilla operativa: la patrulla verificadora asignada ('${String(patrullaNombre)}') aún no ha finalizado la evaluación técnica en terreno.`;
             } else {
-              mensaje = 'No es posible despachar una cuadrilla operativa: la patrulla verificadora aún no ha finalizado la evaluación técnica en terreno.';
+              mensaje =
+                'No es posible despachar una cuadrilla operativa: la patrulla verificadora aún no ha finalizado la evaluación técnica en terreno.';
             }
           } else {
             mensaje =
-              data?.message ||
+              errPayload?.message ||
               'Conflicto al asignar cuadrilla: el recurso o el incidente ya han sido modificados.';
           }
         } else if (response.status === 403) {
           mensaje =
-            data?.message ||
+            errPayload?.message ||
             'Acceso denegado. Se requiere el permiso "misiones:asignar" para despachar cuadrillas.';
         } else if (response.status === 404) {
-          mensaje = data?.message || 'El incidente o la cuadrilla seleccionada no fueron encontrados.';
+          mensaje =
+            errPayload?.message || 'El incidente o la cuadrilla seleccionada no fueron encontrados.';
         }
 
         return {
           exito: false,
           codigoError: response.status,
-          codigo: data?.codigo,
-          detalles: data?.detalles,
+          codigo: errPayload?.codigo,
+          detalles: errPayload?.detalles,
           mensaje,
         };
       }
 
+      const payloadExito = data as unknown as {
+        message?: string;
+        data?: DespacharCuadrillaResponse['data'];
+      } | null;
+
       return {
         exito: true,
-        datos: data?.data,
-        mensaje: data?.message || 'Cuadrilla despachada exitosamente.',
+        datos: payloadExito?.data,
+        mensaje: payloadExito?.message || 'Cuadrilla despachada exitosamente.',
       };
     } catch {
       return {
@@ -464,6 +590,10 @@ export const misionesService = {
 };
 
 export const obtenerDetalleMision = misionesService.obtenerDetalle;
+export const obtenerHitosMision = (
+  id: string,
+  userId?: string
+): Promise<ResultadoHitosMision> => misionesService.obtenerHitos(id, userId);
 export const listarMisiones = misionesService.listar;
 export const despacharCuadrilla = misionesService.despacharCuadrilla;
 export const despacharPatrullaVerificadora = misionesService.despacharPatrulla;

@@ -4,6 +4,7 @@ import {
   despacharCuadrilla,
   despacharPatrullaVerificadora,
   obtenerDetalleMision,
+  obtenerHitosMision,
   DEFAULT_ENCARGADO_ID,
 } from '../misionesService';
 import apiClient from '@/lib/api/client';
@@ -76,10 +77,10 @@ describe('misionesService - despacho de cuadrillas y liberación atómica (HU-21
       },
     };
 
-    global.fetch = vi.fn().mockResolvedValueOnce({
-      ok: true,
-      status: 201,
-      json: async () => mockRespuestaApi,
+    vi.mocked(apiClient.POST).mockResolvedValueOnce({
+      data: mockRespuestaApi as never,
+      error: undefined,
+      response: new Response(JSON.stringify(mockRespuestaApi), { status: 201 }),
     });
 
     const resultado = await despacharCuadrilla(mockPayload, 'user-encargado', 'mock-token');
@@ -89,16 +90,16 @@ describe('misionesService - despacho de cuadrillas y liberación atómica (HU-21
     expect(resultado.datos?.patrullaLiberada?.estado).toBe('DISPONIBLE');
     expect(resultado.datos?.cuadrilla.estado).toBe('EN_MISION');
     expect(resultado.datos?.incidente.estado).toBe('EN_ATENCION');
-    expect(global.fetch).toHaveBeenCalledWith(
-      expect.stringContaining('/api/misiones'),
+    expect(apiClient.POST).toHaveBeenCalledWith(
+      '/api/misiones',
       expect.objectContaining({
-        method: 'POST',
-        headers: expect.objectContaining({
-          'Content-Type': 'application/json',
-          'X-User-Id': 'user-encargado',
-          Authorization: 'Bearer mock-token',
-        }),
-        body: JSON.stringify(mockPayload),
+        params: {
+          header: {
+            'x-user-id': 'user-encargado',
+            authorization: 'Bearer mock-token',
+          },
+        },
+        body: mockPayload,
       })
     );
   });
@@ -129,10 +130,10 @@ describe('misionesService - despacho de cuadrillas y liberación atómica (HU-21
       },
     };
 
-    global.fetch = vi.fn().mockResolvedValueOnce({
-      ok: true,
-      status: 201,
-      json: async () => mockRespuestaSinPatrulla,
+    vi.mocked(apiClient.POST).mockResolvedValueOnce({
+      data: mockRespuestaSinPatrulla as never,
+      error: undefined,
+      response: new Response(JSON.stringify(mockRespuestaSinPatrulla), { status: 201 }),
     });
 
     const resultado = await misionesService.despacharCuadrilla(mockPayload);
@@ -143,14 +144,16 @@ describe('misionesService - despacho de cuadrillas y liberación atómica (HU-21
   });
 
   it('maneja rechazo 409 Conflict si la verificación técnica en terreno aún no ha finalizado', async () => {
-    global.fetch = vi.fn().mockResolvedValueOnce({
-      ok: false,
-      status: 409,
-      json: async () => ({
-        statusCode: 409,
-        codigo: 'VERIFICACION_EN_CURSO',
-        message: 'No es posible despachar una cuadrilla operativa: la patrulla verificadora aún se encuentra en terreno evaluando el incidente.',
-      }),
+    const errBody = {
+      statusCode: 409,
+      codigo: 'VERIFICACION_EN_CURSO',
+      message:
+        'No es posible despachar una cuadrilla operativa: la patrulla verificadora aún se encuentra en terreno evaluando el incidente.',
+    };
+    vi.mocked(apiClient.POST).mockResolvedValueOnce({
+      data: undefined,
+      error: errBody as never,
+      response: new Response(JSON.stringify(errBody), { status: 409 }),
     });
 
     const resultado = await despacharCuadrilla(mockPayload);
@@ -162,12 +165,13 @@ describe('misionesService - despacho de cuadrillas y liberación atómica (HU-21
   });
 
   it('maneja error 403 Forbidden cuando el usuario carece del permiso misiones:asignar', async () => {
-    global.fetch = vi.fn().mockResolvedValueOnce({
-      ok: false,
-      status: 403,
-      json: async () => ({
-        message: 'Permiso insuficiente. Requiere misiones:asignar.',
-      }),
+    const errBody = {
+      message: 'Permiso insuficiente. Requiere misiones:asignar.',
+    };
+    vi.mocked(apiClient.POST).mockResolvedValueOnce({
+      data: undefined,
+      error: errBody as never,
+      response: new Response(JSON.stringify(errBody), { status: 403 }),
     });
 
     const resultado = await despacharCuadrilla(mockPayload);
@@ -177,8 +181,30 @@ describe('misionesService - despacho de cuadrillas y liberación atómica (HU-21
     expect(resultado.mensaje).toContain('misiones:asignar');
   });
 
+  it('BUG-H44-WEB-04: extrae mensajes detallados de errores Zod (errors[]) en respuestas 400', async () => {
+    const errBody = {
+      message: 'Datos de entrada inválidos',
+      errors: [
+        { path: 'titulo', message: 'El título debe tener al menos 3 caracteres' },
+        { path: 'recursosAdicionales', message: 'La cantidad debe ser un entero positivo' },
+      ],
+    };
+    vi.mocked(apiClient.POST).mockResolvedValueOnce({
+      data: undefined,
+      error: errBody as never,
+      response: new Response(JSON.stringify(errBody), { status: 400 }),
+    });
+
+    const resultado = await despacharCuadrilla(mockPayload);
+
+    expect(resultado.exito).toBe(false);
+    expect(resultado.codigoError).toBe(400);
+    expect(resultado.mensaje).toContain('El título debe tener al menos 3 caracteres');
+    expect(resultado.mensaje).toContain('La cantidad debe ser un entero positivo');
+  });
+
   it('maneja error de conexión con el servidor gracefully', async () => {
-    global.fetch = vi.fn().mockRejectedValueOnce(new Error('Network failure'));
+    vi.mocked(apiClient.POST).mockRejectedValueOnce(new Error('Network failure'));
 
     const resultado = await despacharCuadrilla(mockPayload);
 
@@ -517,5 +543,138 @@ describe('Servicio API Misiones - listar y obtenerDetalle (Contrato OpenAPI + JW
       })
     );
     expect(res.exito).toBe(true);
+  });
+
+  describe('obtenerHitosMision (HU-23)', () => {
+    it('consulta GET /api/misiones/{id}/hitos y ordena/deduplica cronológicamente', async () => {
+      vi.mocked(apiClient.GET).mockResolvedValueOnce({
+        data: {
+          message: 'Hitos obtenidos.',
+          data: [
+            {
+              id: 'h-2',
+              misionId: 'mis-h23',
+              hito: 'MISION_ACEPTADA',
+              etiqueta: 'Misión Aceptada',
+              descripcion: 'Patrulla acepta la misión',
+              registradoPorId: 'u-2',
+              registradoPor: {
+                id: 'u-2',
+                nombre: 'Patrullero Sur',
+                email: 'patrulla@valdivia.cl',
+                rolNombre: 'Patrulla',
+              },
+              latitud: -39.8195,
+              longitud: -73.2452,
+              tieneCoordenadas: true,
+              metadatos: null,
+              creadoEn: '2026-11-30T23:50:00.000Z',
+              fechaLocal: '30-11-2026',
+              horaLocal: '20:50:00',
+              fechaHoraChile: '30-11-2026 20:50:00',
+              zonaHoraria: 'America/Santiago',
+            },
+            {
+              id: 'h-1',
+              misionId: 'mis-h23',
+              hito: 'DESPACHADA',
+              etiqueta: 'Despacho',
+              descripcion: 'Despacho inicial desde Centro de Mando',
+              registradoPorId: null,
+              registradoPor: null,
+              latitud: null,
+              longitud: null,
+              tieneCoordenadas: false,
+              metadatos: null,
+              creadoEn: '2026-11-30T23:45:00.000Z',
+              fechaLocal: '30-11-2026',
+              horaLocal: '20:45:00',
+              fechaHoraChile: '30-11-2026 20:45:00',
+              zonaHoraria: 'America/Santiago',
+            },
+            {
+              id: 'h-2',
+              misionId: 'mis-h23',
+              hito: 'MISION_ACEPTADA',
+              etiqueta: 'Misión Aceptada',
+              descripcion: 'Patrulla acepta la misión',
+              registradoPorId: 'u-2',
+              registradoPor: {
+                id: 'u-2',
+                nombre: 'Patrullero Sur',
+                email: 'patrulla@valdivia.cl',
+                rolNombre: 'Patrulla',
+              },
+              latitud: -39.8195,
+              longitud: -73.2452,
+              tieneCoordenadas: true,
+              metadatos: null,
+              creadoEn: '2026-11-30T23:50:00.000Z',
+              fechaLocal: '30-11-2026',
+              horaLocal: '20:50:00',
+              fechaHoraChile: '30-11-2026 20:50:00',
+              zonaHoraria: 'America/Santiago',
+            },
+          ],
+        },
+        error: undefined,
+        response: { ok: true, status: 200 } as Response,
+      });
+
+      const res = await obtenerHitosMision('mis-h23');
+
+      expect(apiClient.GET).toHaveBeenCalledWith(
+        '/api/misiones/{id}/hitos',
+        expect.objectContaining({
+          params: { path: { id: 'mis-h23' } },
+        })
+      );
+      expect(res.exito).toBe(true);
+      expect(res.data).toHaveLength(2);
+      expect(res.data[0].id).toBe('h-1');
+      expect(res.data[1].id).toBe('h-2');
+    });
+
+    it('retorna arreglo vacío cuando la misión aún no tiene hitos', async () => {
+      vi.mocked(apiClient.GET).mockResolvedValueOnce({
+        data: { message: 'Sin hitos', data: [] },
+        error: undefined,
+        response: { ok: true, status: 200 } as Response,
+      });
+
+      const res = await obtenerHitosMision('mis-vacia');
+      expect(res.exito).toBe(true);
+      expect(res.data).toEqual([]);
+    });
+
+    it('maneja errores 403, 404, 400 y error de red en español', async () => {
+      vi.mocked(apiClient.GET).mockResolvedValueOnce({
+        data: undefined,
+        error: { message: 'Forbidden' },
+        response: { ok: false, status: 403 } as Response,
+      });
+      const r403 = await obtenerHitosMision('mis-1');
+      expect(r403.exito).toBe(false);
+      expect(r403.codigoError).toBe(403);
+      expect(r403.mensaje).toContain('misiones:leer');
+
+      vi.mocked(apiClient.GET).mockResolvedValueOnce({
+        data: undefined,
+        error: { message: 'Not found' },
+        response: { ok: false, status: 404 } as Response,
+      });
+      const r404 = await obtenerHitosMision('mis-404');
+      expect(r404.exito).toBe(false);
+      expect(r404.codigoError).toBe(404);
+
+      vi.mocked(apiClient.GET).mockRejectedValueOnce(new Error('Network down'));
+      const rNet = await obtenerHitosMision('mis-net');
+      expect(rNet.exito).toBe(false);
+      expect(rNet.codigoError).toBe(500);
+
+      const rEmptyId = await obtenerHitosMision('   ');
+      expect(rEmptyId.exito).toBe(false);
+      expect(rEmptyId.codigoError).toBe(400);
+    });
   });
 });
