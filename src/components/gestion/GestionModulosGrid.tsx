@@ -18,9 +18,10 @@ import {
   ShieldAlert,
   AlertTriangle,
   Siren,
+  FileSearch,
   Map,
 } from 'lucide-react';
-import { RUTA_MAPA_SUPERVISOR } from '@/lib/constants/routes';
+import { RUTA_MAPA_SUPERVISOR, RUTA_SUPERVISOR_INCIDENTES } from '@/lib/constants/routes';
 import type { ComponentType } from 'react';
 import type { LucideProps } from 'lucide-react';
 
@@ -176,6 +177,17 @@ const MODULOS_SISTEMA: ModuloConfig[] = [
       href: '/gestion/asistente-social/nuevo',
       permiso: 'asistencia_social:crear',
     },
+  },
+  {
+    id: 'supervisor-incidentes',
+    titulo: 'Incidentes Comunales (Supervisión)',
+    descripcion:
+      'Consulta consolidada en modo solo lectura de todos los incidentes comunales, su estado canónico, tiempos de atención, bitácora y reportes técnicos.',
+    href: RUTA_SUPERVISOR_INCIDENTES,
+    icon: FileSearch,
+    requiredPermissions: ['incidentes:leer', 'incidentes:kanban'],
+    badge: 'Solo lectura',
+    accionPrimaria: 'Consultar Incidentes',
   },
   {
     id: 'supervisor-mapa',

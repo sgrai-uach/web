@@ -149,8 +149,32 @@ describe('AppSidebar — Control de Acceso y Visibilidad RBAC en Portal de Gesti
     expect(screen.queryByText('Roles y Permisos')).toBeNull();
     expect(screen.queryByText('Gestión de Personal')).toBeNull();
 
-    // Estratégico no debe aparecer
-    expect(screen.queryByText('Estratégico')).toBeNull();
+    // Estratégico visible por permiso incidentes:kanban (H47), pero sin Dashboard
+    expect(screen.getByText('Estratégico')).toBeDefined();
+    expect(screen.getByText('Incidentes Comunales')).toBeDefined();
+    expect(screen.queryByText('Dashboard y Reportes')).toBeNull();
+  });
+
+  it('debe mostrar Incidentes Comunales en el grupo Estratégico para rol Supervisor con incidentes:leer', () => {
+    renderSidebar({
+      usuario: {
+        id: 'usr-supervisor',
+        rut: '44444444-4',
+        nombre: 'Supervisor Estratégico',
+        email: 'supervisor@valdivia.cl',
+        rolId: 'rol-supervisor',
+        rolNombre: 'Supervisor',
+        rolCodigo: 'SUPERVISOR',
+        delegacionId: null,
+        permisos: ['incidentes:leer', 'recursos:leer'],
+      },
+    });
+
+    expect(screen.getByText('Estratégico')).toBeDefined();
+    const linkIncidentes = screen.getByRole('link', { name: /Incidentes Comunales/i });
+    expect(linkIncidentes.getAttribute('href')).toBe('/gestion/supervisor/incidentes');
+    expect(screen.queryByText('Centro de Mando')).toBeNull();
+    expect(screen.queryByText('Bandeja de Avisos')).toBeNull();
   });
 
   it('debe desplegar únicamente Inicio Gestión cuando el usuario no tiene permisos operativos', () => {

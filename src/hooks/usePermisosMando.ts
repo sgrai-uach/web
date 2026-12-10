@@ -51,3 +51,11 @@ export function usePuedeLeerPrevencion(): boolean {
 export function usePuedeLeerTelemetria(): boolean {
   return useTieneAlgunPermiso(['geolocalizacion:mapa:leer', 'misiones:leer'], true);
 }
+
+/**
+ * Evalúa si el usuario activo puede consultar el listado comunal de incidentes en solo lectura (H47).
+ * Requiere permiso 'incidentes:leer' (Supervisor), 'incidentes:kanban' (Encargado) o rol 'ADMIN'.
+ */
+export function usePuedeLeerIncidentesSupervisor(): boolean {
+  return useTieneAlgunPermiso(['incidentes:leer', 'incidentes:kanban'], true);
+}
