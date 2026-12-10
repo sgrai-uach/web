@@ -4,6 +4,7 @@ import {
   despacharCuadrilla,
   despacharPatrullaVerificadora,
   obtenerDetalleMision,
+  obtenerHitosMision,
   DEFAULT_ENCARGADO_ID,
 } from '../misionesService';
 import apiClient from '@/lib/api/client';
@@ -492,5 +493,138 @@ describe('Servicio API Misiones - listar y obtenerDetalle (Contrato OpenAPI + JW
     );
     expect(res.exito).toBe(true);
     expect(res.datos?.codigo).toBe('MIS-2026-0100');
+  });
+
+  describe('obtenerHitosMision (HU-23)', () => {
+    it('consulta GET /api/misiones/{id}/hitos y ordena/deduplica cronológicamente', async () => {
+      vi.mocked(apiClient.GET).mockResolvedValueOnce({
+        data: {
+          message: 'Hitos obtenidos.',
+          data: [
+            {
+              id: 'h-2',
+              misionId: 'mis-h23',
+              hito: 'MISION_ACEPTADA',
+              etiqueta: 'Misión Aceptada',
+              descripcion: 'Patrulla acepta la misión',
+              registradoPorId: 'u-2',
+              registradoPor: {
+                id: 'u-2',
+                nombre: 'Patrullero Sur',
+                email: 'patrulla@valdivia.cl',
+                rolNombre: 'Patrulla',
+              },
+              latitud: -39.8195,
+              longitud: -73.2452,
+              tieneCoordenadas: true,
+              metadatos: null,
+              creadoEn: '2026-11-30T23:50:00.000Z',
+              fechaLocal: '30-11-2026',
+              horaLocal: '20:50:00',
+              fechaHoraChile: '30-11-2026 20:50:00',
+              zonaHoraria: 'America/Santiago',
+            },
+            {
+              id: 'h-1',
+              misionId: 'mis-h23',
+              hito: 'DESPACHADA',
+              etiqueta: 'Despacho',
+              descripcion: 'Despacho inicial desde Centro de Mando',
+              registradoPorId: null,
+              registradoPor: null,
+              latitud: null,
+              longitud: null,
+              tieneCoordenadas: false,
+              metadatos: null,
+              creadoEn: '2026-11-30T23:45:00.000Z',
+              fechaLocal: '30-11-2026',
+              horaLocal: '20:45:00',
+              fechaHoraChile: '30-11-2026 20:45:00',
+              zonaHoraria: 'America/Santiago',
+            },
+            {
+              id: 'h-2',
+              misionId: 'mis-h23',
+              hito: 'MISION_ACEPTADA',
+              etiqueta: 'Misión Aceptada',
+              descripcion: 'Patrulla acepta la misión',
+              registradoPorId: 'u-2',
+              registradoPor: {
+                id: 'u-2',
+                nombre: 'Patrullero Sur',
+                email: 'patrulla@valdivia.cl',
+                rolNombre: 'Patrulla',
+              },
+              latitud: -39.8195,
+              longitud: -73.2452,
+              tieneCoordenadas: true,
+              metadatos: null,
+              creadoEn: '2026-11-30T23:50:00.000Z',
+              fechaLocal: '30-11-2026',
+              horaLocal: '20:50:00',
+              fechaHoraChile: '30-11-2026 20:50:00',
+              zonaHoraria: 'America/Santiago',
+            },
+          ],
+        },
+        error: undefined,
+        response: { ok: true, status: 200 } as Response,
+      });
+
+      const res = await obtenerHitosMision('mis-h23');
+
+      expect(apiClient.GET).toHaveBeenCalledWith(
+        '/api/misiones/{id}/hitos',
+        expect.objectContaining({
+          params: { path: { id: 'mis-h23' } },
+        })
+      );
+      expect(res.exito).toBe(true);
+      expect(res.data).toHaveLength(2);
+      expect(res.data[0].id).toBe('h-1');
+      expect(res.data[1].id).toBe('h-2');
+    });
+
+    it('retorna arreglo vacío cuando la misión aún no tiene hitos', async () => {
+      vi.mocked(apiClient.GET).mockResolvedValueOnce({
+        data: { message: 'Sin hitos', data: [] },
+        error: undefined,
+        response: { ok: true, status: 200 } as Response,
+      });
+
+      const res = await obtenerHitosMision('mis-vacia');
+      expect(res.exito).toBe(true);
+      expect(res.data).toEqual([]);
+    });
+
+    it('maneja errores 403, 404, 400 y error de red en español', async () => {
+      vi.mocked(apiClient.GET).mockResolvedValueOnce({
+        data: undefined,
+        error: { message: 'Forbidden' },
+        response: { ok: false, status: 403 } as Response,
+      });
+      const r403 = await obtenerHitosMision('mis-1');
+      expect(r403.exito).toBe(false);
+      expect(r403.codigoError).toBe(403);
+      expect(r403.mensaje).toContain('misiones:leer');
+
+      vi.mocked(apiClient.GET).mockResolvedValueOnce({
+        data: undefined,
+        error: { message: 'Not found' },
+        response: { ok: false, status: 404 } as Response,
+      });
+      const r404 = await obtenerHitosMision('mis-404');
+      expect(r404.exito).toBe(false);
+      expect(r404.codigoError).toBe(404);
+
+      vi.mocked(apiClient.GET).mockRejectedValueOnce(new Error('Network down'));
+      const rNet = await obtenerHitosMision('mis-net');
+      expect(rNet.exito).toBe(false);
+      expect(rNet.codigoError).toBe(500);
+
+      const rEmptyId = await obtenerHitosMision('   ');
+      expect(rEmptyId.exito).toBe(false);
+      expect(rEmptyId.codigoError).toBe(400);
+    });
   });
 });

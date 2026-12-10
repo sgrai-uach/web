@@ -26,6 +26,7 @@ import {
 import {
   esPayloadAdjuntoCreadoValido,
   type AdjuntoEvidencia,
+  type CoordenadaHitoMapa,
   type DictamenAtencionTerreno,
   type MisionDetalleCompleto,
   type ReporteTerrenoDetalle,
@@ -39,7 +40,7 @@ import { MisionSkeletonLoader } from './MisionSkeletonLoader';
 import { MisionDetalleHeader } from './MisionDetalleHeader';
 import { MisionContextoSection } from './MisionContextoSection';
 import { MisionEquipoSection } from './MisionEquipoSection';
-import { MisionBitacoraSection } from './MisionBitacoraSection';
+import { MisionTimeline } from './MisionTimeline';
 import { MisionReportesSection } from './MisionReportesSection';
 import { MisionEvidenciasGallery } from './MisionEvidenciasGallery';
 import styles from '@/styles/mision-detalle.module.css';
@@ -49,6 +50,7 @@ interface MisionDetalleModalProps {
   userId?: string;
   enfocarReportes?: boolean;
   reporteDestacadoId?: string | null;
+  onVerEnMapa?: (coordenada: CoordenadaHitoMapa) => void;
   onCerrar: () => void;
   onUbicarEnMapa?: (latitud: number, longitud: number, etiqueta?: string) => void;
 }
@@ -58,6 +60,7 @@ export const MisionDetalleModal: React.FC<MisionDetalleModalProps> = ({
   userId = DEFAULT_ENCARGADO_ID,
   enfocarReportes = false,
   reporteDestacadoId = null,
+  onVerEnMapa,
   onCerrar,
   onUbicarEnMapa,
 }) => {
@@ -885,14 +888,11 @@ export const MisionDetalleModal: React.FC<MisionDetalleModalProps> = ({
                 patrulla={misionConTiempoReal.patrulla}
               />
 
-              {/* Bitácora de Tiempos */}
-              <MisionBitacoraSection
-                bitacora={misionConTiempoReal.bitacoraTiempos || []}
-                tipoMision={misionConTiempoReal.tipoMision}
-                responsableFallback={
-                  misionConTiempoReal.cuadrilla?.delegado?.nombre ??
-                  misionConTiempoReal.patrulla?.lider?.nombre
-                }
+              {/* Línea de Tiempo Cronológica de Hitos (HU-23) */}
+              <MisionTimeline
+                misionId={misionConTiempoReal.id}
+                userId={userId}
+                onVerEnMapa={onVerEnMapa}
                 onUbicarEnMapa={onUbicarEnMapa}
               />
 

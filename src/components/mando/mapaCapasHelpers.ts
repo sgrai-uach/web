@@ -136,6 +136,16 @@ export function createRecuperacionPinSvg(): string {
   `;
 }
 
+export function createHitoMisionPinSvg(): string {
+  return `
+    <svg width="34" height="44" viewBox="0 0 36 46" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M18 0C8.05888 0 0 8.05888 0 18C0 31.5 18 46 18 46C18 46 36 31.5 36 18C36 8.05888 27.9411 0 18 0Z" fill="#14505A"/>
+      <circle cx="18" cy="18" r="9" fill="#FFFFFF"/>
+      <circle cx="18" cy="18" r="5" fill="#4FAE9B"/>
+    </svg>
+  `;
+}
+
 export function esGeometriaPoligonoValida(
   geom: unknown
 ): geom is GeoJSON.Polygon | GeoJSON.MultiPolygon {

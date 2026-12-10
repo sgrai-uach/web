@@ -66,6 +66,11 @@ describe('Componente IncidenteDetalleDrawer e integración HU-17', () => {
     clearMisionesRealtimeStore();
     socketListeners = {};
     mockSocket.connected = true;
+    vi.spyOn(misionesService, 'obtenerHitosMision').mockResolvedValue({
+      exito: true,
+      data: [],
+      mensaje: 'OK',
+    });
   });
 
   const mockDetalleIncidente: IncidenteDetalle = {
@@ -1157,6 +1162,12 @@ describe('Componente IncidenteDetalleDrawer e integración HU-17', () => {
     const resumenInicial = screen.getByTestId('drawer-trazabilidad-resumen');
     expect(resumenInicial.textContent).toContain('NO LEÍDA');
     expect(getIncidentePorMision('m-pat-001')).toBe('i1000000-0000-4000-8000-000000000001');
+
+    await waitFor(() => {
+      expect(
+        socketListeners['notificacion:trazabilidad_actualizada']?.length ?? 0
+      ).toBeGreaterThan(0);
+    });
 
     act(() => {
       const handler = socketListeners['notificacion:trazabilidad_actualizada']?.[0];

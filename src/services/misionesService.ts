@@ -7,12 +7,14 @@
 
 import apiClient from '@/lib/api/client';
 import { getAuthCookie } from '@/lib/utils/cookieUtils';
+import { ordenarYDeduplicarHitos } from '@/lib/utils/misionHitosUtils';
 import { catalogosService } from '@/services/catalogosService';
 import type { paths } from '@/types/api-generated';
 import type {
   FiltrosMisiones,
   MisionItem,
   MisionDetalleCompleto,
+  MisionHitoTimelineItem,
   DespacharCuadrillaDTO,
   DespacharCuadrillaResponse,
   DespacharPatrullaPayload,
@@ -40,6 +42,13 @@ export interface ResultadoListarMisiones {
 export interface ResultadoDetalleMision {
   exito: boolean;
   datos?: MisionDetalleCompleto;
+  mensaje: string;
+  codigoError?: number;
+}
+
+export interface ResultadoHitosMision {
+  exito: boolean;
+  data: MisionHitoTimelineItem[];
   mensaje: string;
   codigoError?: number;
 }
@@ -261,6 +270,115 @@ export const misionesService = {
   },
 
   /**
+   * Consulta los hitos cronológicos persistidos de una misión operativa (HU-23).
+   * Endpoint: GET /api/misiones/{id}/hitos (orden ascendente por creadoEn, id).
+   */
+  async obtenerHitos(
+    id: string,
+    userId: string = DEFAULT_ENCARGADO_ID
+  ): Promise<ResultadoHitosMision> {
+    const idLimpio = id?.trim();
+
+    if (!idLimpio) {
+      return {
+        exito: false,
+        data: [],
+        codigoError: 400,
+        mensaje: 'Identificador de misión no válido.',
+      };
+    }
+
+    try {
+      const token =
+        getAuthCookie() ||
+        (typeof window !== 'undefined'
+          ? localStorage.getItem('sgrai_auth_token') || localStorage.getItem('token')
+          : null);
+
+      const resultado = await apiClient.GET('/api/misiones/{id}/hitos', {
+        params: {
+          path: { id: idLimpio },
+        },
+        headers: {
+          'x-user-id': userId,
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+      });
+
+      const { data, error, response } = resultado ?? {};
+
+      if (response?.status === 400) {
+        return {
+          exito: false,
+          data: [],
+          codigoError: 400,
+          mensaje: 'El identificador de la misión no es válido.',
+        };
+      }
+
+      if (response?.status === 401) {
+        return {
+          exito: false,
+          data: [],
+          codigoError: 401,
+          mensaje: 'Sesión no válida o expirada al consultar la línea de tiempo de la misión.',
+        };
+      }
+
+      if (response?.status === 403) {
+        return {
+          exito: false,
+          data: [],
+          codigoError: 403,
+          mensaje:
+            'No tienes permisos suficientes (misiones:leer) para visualizar la línea de tiempo de esta misión.',
+        };
+      }
+
+      if (response?.status === 404) {
+        return {
+          exito: false,
+          data: [],
+          codigoError: 404,
+          mensaje: 'La misión solicitada no existe o fue eliminada.',
+        };
+      }
+
+      if (error || !response?.ok) {
+        const errorMsg =
+          typeof error === 'object' && error !== null && 'message' in error
+            ? String((error as { message: unknown }).message)
+            : 'Error al consultar la línea de tiempo de la misión.';
+
+        return {
+          exito: false,
+          data: [],
+          codigoError: response?.status || 500,
+          mensaje: errorMsg,
+        };
+      }
+
+      const listaCruda = Array.isArray(data?.data) ? data.data : [];
+      const hitosNormalizados = ordenarYDeduplicarHitos(
+        listaCruda as MisionHitoTimelineItem[]
+      );
+
+      return {
+        exito: true,
+        data: hitosNormalizados,
+        mensaje: data?.message || 'Hitos cronológicos de la misión obtenidos exitosamente.',
+      };
+    } catch {
+      return {
+        exito: false,
+        data: [],
+        codigoError: 500,
+        mensaje: 'Error de conexión con el servidor al consultar los hitos de la misión.',
+      };
+    }
+  },
+
+  /**
    * Despacha una cuadrilla operativa a un incidente táctico (HU-21).
    * Al completarse con éxito, la API ejecuta la regla ICS §3.2 liberando a la patrulla verificadora.
    *
@@ -461,6 +579,10 @@ export const misionesService = {
 };
 
 export const obtenerDetalleMision = misionesService.obtenerDetalle;
+export const obtenerHitosMision = (
+  id: string,
+  userId?: string
+): Promise<ResultadoHitosMision> => misionesService.obtenerHitos(id, userId);
 export const listarMisiones = misionesService.listar;
 export const despacharCuadrilla = misionesService.despacharCuadrilla;
 export const despacharPatrullaVerificadora = misionesService.despacharPatrulla;

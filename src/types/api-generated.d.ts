@@ -4205,6 +4205,11 @@ export interface paths {
                                      */
                                     hito: string;
                                     /**
+                                     * @description Etiqueta legible en español del hito
+                                     * @example Misión Planificada
+                                     */
+                                    etiqueta?: string;
+                                    /**
                                      * @description Fecha del hito en formato YYYY-MM-DD
                                      * @example 2026-10-02
                                      */
@@ -4216,8 +4221,23 @@ export interface paths {
                                     hora: string;
                                     /** @description Timestamp completo ISO 8601 */
                                     timestamp: string;
+                                    /**
+                                     * @description Fecha y hora en zona horaria chilena (America/Santiago)
+                                     * @example 02-10-2026 11:30:00
+                                     */
+                                    fechaHoraChile?: string;
+                                    /**
+                                     * @description Zona horaria IANA aplicada
+                                     * @example America/Santiago
+                                     */
+                                    zonaHoraria?: string;
                                     /** @description Glosa descriptiva del hito operativo */
                                     descripcion: string;
+                                    /**
+                                     * Format: uuid
+                                     * @description UUID del funcionario que registró el hito
+                                     */
+                                    registradoPorId?: string | null;
                                     /** @description Funcionario que registró el hito en terreno o Centro de Mando */
                                     registradoPor?: {
                                         /** Format: uuid */
@@ -4226,6 +4246,10 @@ export interface paths {
                                         /** Format: email */
                                         email?: string;
                                     } | null;
+                                    /** @description Latitud WGS84 reportada al momento del hito */
+                                    latitud?: number | null;
+                                    /** @description Longitud WGS84 reportada al momento del hito */
+                                    longitud?: number | null;
                                     /** @description Metadatos estructurados del hito (ej. tipoAnterior y tipoNuevo en TIPOLOGIA_RECLASIFICADA) */
                                     metadatos?: {
                                         [key: string]: unknown;
@@ -4443,6 +4467,83 @@ export interface paths {
                     content?: never;
                 };
                 /** @description Misión no encontrada */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Error interno del servidor */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/misiones/{id}/hitos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Listar hitos cronológicos de una misión operativa (HU-23)
+         * @description Consulta la trazabilidad cronológica de hitos persistidos en `mision_hito` para una misión específica, ordenados ascendentemente por `(creado_en ASC, id ASC)`, con fecha y hora local chilena (`America/Santiago`), funcionario responsable (`registradoPorId` / `registradoPor`) y coordenadas GPS opcionales para visualización en mapa. Requiere autenticación Bearer JWT y el permiso RBAC `misiones:leer`.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Identificador único UUID de la misión */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Hitos cronológicos obtenidos exitosamente (retorna `data: []` si la misión existe y aún no registra hitos) */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ListarHitosMisionResponse"];
+                    };
+                };
+                /** @description El identificador de la misión proporcionado no es un UUID válido */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No autenticado o cabecera Authorization Bearer ausente/inválida */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Acceso denegado. Se requiere el permiso RBAC 'misiones:leer' */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No se encontró ninguna misión con el identificador proporcionado */
                 404: {
                     headers: {
                         [name: string]: unknown;
@@ -21428,6 +21529,112 @@ export interface components {
                 };
                 hito: components["schemas"]["MisionHitoRegistrado"];
             };
+        };
+        RegistradoPorHito: {
+            /**
+             * Format: uuid
+             * @description UUID del funcionario responsable
+             */
+            id: string;
+            /**
+             * @description Nombre completo del funcionario
+             * @example María González
+             */
+            nombre: string;
+            /**
+             * Format: email
+             * @description Correo institucional
+             * @example maria.gonzalez@valdivia.cl
+             */
+            email: string | null;
+            /**
+             * @description Nombre del rol institucional
+             * @example Encargado
+             */
+            rolNombre: string | null;
+        };
+        MisionHitoTimelineItem: {
+            /**
+             * Format: uuid
+             * @description Identificador único UUID del hito en mision_hito
+             */
+            id: string;
+            /**
+             * Format: uuid
+             * @description UUID de la misión asociada
+             */
+            misionId: string;
+            /**
+             * @description Código canónico en UPPER_SNAKE_CASE del hito operativo
+             * @example MISION_ACEPTADA
+             */
+            hito: string;
+            /**
+             * @description Nombre legible en español del tipo de hito para renderizado en timeline
+             * @example Misión Aceptada
+             */
+            etiqueta: string;
+            /**
+             * @description Detalle descriptivo del hito registrado en bitácora
+             * @example Misión Aceptada por Patrulla
+             */
+            descripcion: string;
+            /**
+             * Format: uuid
+             * @description UUID del funcionario que generó el hito (null si es automático de sistema o usuario eliminado)
+             */
+            registradoPorId: string | null;
+            registradoPor: components["schemas"]["RegistradoPorHito"] & unknown;
+            /**
+             * @description Latitud WGS84 reportada al momento del hito (null si no aplica)
+             * @example -39.819588
+             */
+            latitud: number | null;
+            /**
+             * @description Longitud WGS84 reportada al momento del hito (null si no aplica)
+             * @example -73.245209
+             */
+            longitud: number | null;
+            /**
+             * @description Indica si el hito cuenta con paridad válida de latitud y longitud para enlazar al mapa
+             * @example true
+             */
+            tieneCoordenadas: boolean;
+            /** @description Metadatos JSON estructurados asociados al hito (si existen) */
+            metadatos: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * @description Marca temporal canónica ISO 8601 UTC de creación del hito
+             * @example 2026-11-30T23:45:00.000Z
+             */
+            creadoEn: string;
+            /**
+             * @description Fecha formateada en hora local chilena (DD-MM-YYYY)
+             * @example 30-11-2026
+             */
+            fechaLocal: string;
+            /**
+             * @description Hora exacta formateada en hora local chilena 24h (HH:mm:ss)
+             * @example 20:45:00
+             */
+            horaLocal: string;
+            /**
+             * @description Fecha y hora exacta en hora local chilena (DD-MM-YYYY HH:mm:ss)
+             * @example 30-11-2026 20:45:00
+             */
+            fechaHoraChile: string;
+            /**
+             * @description Identificador IANA de la zona horaria chilena aplicada
+             * @example America/Santiago
+             * @enum {string}
+             */
+            zonaHoraria: "America/Santiago";
+        };
+        ListarHitosMisionResponse: {
+            /** @example Hitos cronológicos de la misión obtenidos exitosamente. */
+            message: string;
+            data: components["schemas"]["MisionHitoTimelineItem"][];
         };
         PuntoCriticoItem: {
             /**

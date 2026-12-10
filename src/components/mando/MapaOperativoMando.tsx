@@ -35,7 +35,10 @@ import { usePuedeLeerTelemetria } from '@/hooks/usePermisosMando';
 import { useMapaTelemetria } from '@/hooks/useMapaTelemetria';
 import { enriquecerUnidadesTelemetria } from './mapaTelemetriaHelpers';
 import { esGeometriaPoligonoValida } from './mapaCapasHelpers';
-import type { SolicitudCentrarUnidad } from './MapaOperativoMandoInner';
+import type {
+  SolicitudCentrarCoordenada,
+  SolicitudCentrarUnidad,
+} from './MapaOperativoMandoInner';
 import Button from '@/components/ui/Button';
 import Chip from '@/components/ui/Chip';
 import InlineNotice from '@/components/ui/InlineNotice';
@@ -47,6 +50,8 @@ import {
   WifiOff,
   Crosshair,
   Navigation,
+  MapPin,
+  X,
   LocateFixed,
   RefreshCw,
   Loader2,
@@ -90,6 +95,8 @@ export interface MapaOperativoMandoProps {
   patrullas?: PatrullaVerificadoraDTO[];
   /** Permite sobrescribir el permiso RBAC de telemetría (por defecto evalúa geolocalizacion:mapa:leer / misiones:leer / ADMIN) */
   telemetriaHabilitada?: boolean;
+  coordenadaCentrarSolicitud?: SolicitudCentrarCoordenada | null;
+  onLimpiarCoordenadaCentrada?: () => void;
   /** Datos de unidades provistos externamente por un orquestador (ej. useMapaIntegralSupervisor) */
   unidadesTerrenoExternas?: PosicionUnidadActivaDTO[];
   estadoConexionExterna?: EstadoConexionTelemetria;
@@ -133,6 +140,8 @@ export const MapaOperativoMando: React.FC<MapaOperativoMandoProps> = ({
   puntoEnfocado = null,
   patrullas = [],
   telemetriaHabilitada,
+  coordenadaCentrarSolicitud = null,
+  onLimpiarCoordenadaCentrada,
   unidadesTerrenoExternas,
   estadoConexionExterna,
   cargandoCapas = false,
@@ -735,6 +744,46 @@ export const MapaOperativoMando: React.FC<MapaOperativoMandoProps> = ({
         </div>
       )}
 
+      {/* Barra de Hito de Misión Georreferenciado (HU-23) */}
+      {coordenadaCentrarSolicitud && (
+        <div
+          data-testid="banner-hito-centrado-mapa"
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: '8px',
+            padding: '8px 16px',
+            backgroundColor: 'var(--color-info-bg, #E0F2F1)',
+            borderBottom: '1px solid var(--color-info-border, #B2DFDB)',
+            fontSize: '12px',
+            color: 'var(--color-primary-teal-dark, #14505A)',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+            <MapPin size={14} aria-hidden="true" />
+            <span>
+              <strong>Hito de misión ubicado:</strong> {coordenadaCentrarSolicitud.etiqueta} (
+              {coordenadaCentrarSolicitud.latitud.toFixed(5)},{' '}
+              {coordenadaCentrarSolicitud.longitud.toFixed(5)})
+            </span>
+          </div>
+          {onLimpiarCoordenadaCentrada && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={onLimpiarCoordenadaCentrada}
+              icon={<X size={13} />}
+              aria-label="Ocultar marcador de hito en el mapa"
+            >
+              Ocultar marcador
+            </Button>
+          )}
+        </div>
+      )}
+
       {/* Avisos no intrusivos: truncamiento por tope 2000, errores parciales o ausencia de GeoJSON oficial */}
       {(capasTruncadas.length > 0 || mensajesErroresCapas.length > 0 || sinCartografiaLimites) && (
         <div className={styles.noticesArea} data-testid="avisos-mapa-integral">
@@ -811,6 +860,7 @@ export const MapaOperativoMando: React.FC<MapaOperativoMandoProps> = ({
           mostrarPrecisionTodas={mostrarPrecisionTodas}
           unidadSeleccionadaClave={unidadSeleccionadaActiva}
           unidadCentrarSolicitud={unidadCentrarSolicitud}
+          coordenadaCentrarSolicitud={coordenadaCentrarSolicitud}
           centrarValdiviaSeq={centrarValdiviaSeq}
           ahoraTickMs={ahoraTickMs}
         />

@@ -64,6 +64,7 @@ import InlineNotice from '@/components/ui/InlineNotice';
 import {
   esPayloadAdjuntoCreadoValido,
   type AdjuntoEvidencia,
+  type CoordenadaHitoMapa,
   type DespacharCuadrillaResponse,
   type DespacharPatrullaResponseData,
   type DictamenAtencionTerreno,
@@ -78,6 +79,7 @@ export interface IncidenteDetalleDrawerProps {
   userId: string;
   onCerrar: () => void;
   onSelectCuadrilla?: (cuadrillaId: string) => void;
+  onVerEnMapaHito?: (coordenada: CoordenadaHitoMapa) => void;
   onIncidenteActualizado?: (incidenteId?: string, nuevoEstado?: EstadoIncidente) => void;
   onUbicarEnMapa?: (latitud: number, longitud: number, etiqueta?: string) => void;
   onEventoAtpCambiado?: () => void;
@@ -89,6 +91,7 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
   userId,
   onCerrar,
   onSelectCuadrilla,
+  onVerEnMapaHito,
   onIncidenteActualizado,
   onUbicarEnMapa,
   onEventoAtpCambiado,
@@ -1564,12 +1567,22 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
         </div>
       </div>
 
-      {/* Modal de Detalle de Misión (HU-17 / HU-38) con preservación del contexto del incidente y tablero */}
+      {/* Modal de Detalle de Misión (HU-17 / HU-23 / HU-38) con preservación del contexto del incidente y tablero */}
       <MisionDetalleModal
         misionId={misionSeleccionadaId}
         userId={userId}
         enfocarReportes={enfocarReportesMision}
         reporteDestacadoId={reporteDestacadoId}
+        onVerEnMapa={
+          onVerEnMapaHito
+            ? (coordenada) => {
+                setMisionSeleccionadaId(null);
+                setEnfocarReportesMision(false);
+                setReporteDestacadoId(null);
+                onVerEnMapaHito(coordenada);
+              }
+            : undefined
+        }
         onUbicarEnMapa={onUbicarEnMapa}
         onCerrar={() => {
           setMisionSeleccionadaId(null);
