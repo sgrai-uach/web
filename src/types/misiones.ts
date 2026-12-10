@@ -89,6 +89,8 @@ export interface EvaluacionTerrenoMisionDetalle {
   requiereEvacuacion?: boolean;
   requiereAsistenciaSocial?: boolean;
   requiereApoyoAdicional?: boolean;
+  requiereCuadrillaAdicional?: boolean;
+  detalleApoyoRequerido?: string | null;
   riesgosActivos?: {
     riesgoElectrico?: boolean;
     riesgoEstructural?: boolean;
@@ -145,10 +147,23 @@ export type ReporteTerrenoDetalle = Omit<
   personasAfectadasModificadas?: boolean;
   detallesEvaluacion?: EvaluacionTerrenoMisionDetalle;
   resumenFaenas?: string | null;
+  requiereCuadrillaAdicional?: boolean;
+  detalleApoyoRequerido?: string | null;
   materialesConsumidos?: MaterialConsumidoDetalle[] | null;
 };
 
 export type MisionBitacoraHito = MisionDetalleDataOpenApi['bitacoraTiempos'][number] & {
+  id?: string;
+  codigoHito?: string;
+  latitud?: number | null;
+  longitud?: number | null;
+  registradoPorId?: string | null;
+  registradoPorNombre?: string | null;
+  registradoPor?: {
+    id: string;
+    nombre: string;
+    email?: string;
+  } | null;
   metadatos?: Record<string, unknown> | null;
 };
 
@@ -178,6 +193,70 @@ export interface CoordenadaHitoMapa {
   fechaHoraChile?: string;
   latitud: number;
   longitud: number;
+}
+
+export interface MisionHitoRegistradoPayload {
+  misionId: string;
+  codigoMision?: string;
+  hitoId?: string;
+  hito: string;
+  descripcion: string;
+  latitud?: number | null;
+  longitud?: number | null;
+  registradoPor?: {
+    id: string;
+    nombre: string;
+  } | null;
+  registradoEn: string;
+  nuevoEstadoMision?: string;
+}
+
+export interface MisionApoyoSolicitadoPayload {
+  reporteId: string;
+  misionId: string;
+  misionCodigo?: string | null;
+  incidenteId?: string | null;
+  incidenteCodigo?: string | null;
+  cuadrillaId?: string | null;
+  cuadrillaNombre?: string | null;
+  evaluadorId?: string | null;
+  evaluadorNombre?: string | null;
+  requiereApoyoAdicional: boolean;
+  requiereCuadrillaAdicional?: boolean;
+  detalleApoyoRequerido: string | null;
+  prioridadAlerta?: 'ALTA' | 'CRITICA' | string;
+  solicitadoEn: string;
+}
+
+export interface MisionActualizadaHitoPayload {
+  id?: string;
+  hitoId?: string;
+  hito: string;
+  descripcion: string;
+  registradoPorId?: string | null;
+  registradoPorNombre?: string | null;
+  registradoPor?: {
+    id: string;
+    nombre: string;
+  } | null;
+  latitud?: number | null;
+  longitud?: number | null;
+  creadoEn?: string;
+  registradoEn?: string;
+}
+
+export interface MisionActualizadaPayload {
+  misionId: string;
+  codigo?: string;
+  estado: string;
+  tipoMision?: TipoMision | string;
+  incidenteId?: string | null;
+  patrullaId?: string | null;
+  cuadrillaId?: string | null;
+  cuadrillaNombre?: string | null;
+  fechaInicio?: string | null;
+  hito?: MisionActualizadaHitoPayload | null;
+  actualizadoEn?: string;
 }
 
 export type IncidenteMisionResumen = NonNullable<MisionDetalleDataOpenApi['incidente']> & {
@@ -210,7 +289,7 @@ export type MisionItem = Omit<
 };
 
 export type TipoMision = MisionItem['tipoMision'];
-export type EstadoMision = MisionItem['estado'];
+export type EstadoMision = MisionItem['estado'] | 'EN_PROCESO';
 export type PrioridadMision = MisionItem['prioridad'];
 
 export interface FiltrosMisiones {
@@ -231,8 +310,9 @@ export interface ListarMisionesResponse {
 
 export type MisionDetalleCompleto = Omit<
   MisionDetalleDataOpenApi,
-  'incidente' | 'bitacoraTiempos' | 'reportesTerreno' | 'cuadrilla' | 'patrulla' | 'evaluaciones'
+  'estado' | 'incidente' | 'bitacoraTiempos' | 'reportesTerreno' | 'cuadrilla' | 'patrulla' | 'evaluaciones'
 > & {
+  estado: EstadoMision;
   incidente: IncidenteMisionResumen | null;
   bitacoraTiempos: MisionBitacoraHito[];
   reportesTerreno: ReporteTerrenoDetalle[];
@@ -244,7 +324,13 @@ export type MisionDetalleCompleto = Omit<
 export type MisionDetalleResponse = Omit<MisionDetalle200, 'data'> & {
   data: MisionDetalleCompleto;
 };
-/** DTO de entrada para despachar cuadrilla operativa a un incidente (HU-21) */
+
+export interface RecursoAdicionalDespachoDTO {
+  recursoId: string;
+  cantidad: number;
+}
+
+/** DTO de entrada para despachar cuadrilla operativa a un incidente (HU-21 / HU-44) */
 export interface DespacharCuadrillaDTO {
   tipoMision: 'ATENCION_CUADRILLA';
   incidenteId: string;
@@ -252,6 +338,7 @@ export interface DespacharCuadrillaDTO {
   titulo?: string;
   descripcion?: string;
   prioridad?: PrioridadMision;
+  recursosAdicionales?: RecursoAdicionalDespachoDTO[];
 }
 
 /** Información de la patrulla verificadora liberada según regla ICS §3.2 (HU-21) */

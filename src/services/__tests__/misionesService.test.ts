@@ -77,10 +77,10 @@ describe('misionesService - despacho de cuadrillas y liberación atómica (HU-21
       },
     };
 
-    global.fetch = vi.fn().mockResolvedValueOnce({
-      ok: true,
-      status: 201,
-      json: async () => mockRespuestaApi,
+    vi.mocked(apiClient.POST).mockResolvedValueOnce({
+      data: mockRespuestaApi as never,
+      error: undefined,
+      response: new Response(JSON.stringify(mockRespuestaApi), { status: 201 }),
     });
 
     const resultado = await despacharCuadrilla(mockPayload, 'user-encargado', 'mock-token');
@@ -90,16 +90,16 @@ describe('misionesService - despacho de cuadrillas y liberación atómica (HU-21
     expect(resultado.datos?.patrullaLiberada?.estado).toBe('DISPONIBLE');
     expect(resultado.datos?.cuadrilla.estado).toBe('EN_MISION');
     expect(resultado.datos?.incidente.estado).toBe('EN_ATENCION');
-    expect(global.fetch).toHaveBeenCalledWith(
-      expect.stringContaining('/api/misiones'),
+    expect(apiClient.POST).toHaveBeenCalledWith(
+      '/api/misiones',
       expect.objectContaining({
-        method: 'POST',
-        headers: expect.objectContaining({
-          'Content-Type': 'application/json',
-          'X-User-Id': 'user-encargado',
-          Authorization: 'Bearer mock-token',
-        }),
-        body: JSON.stringify(mockPayload),
+        params: {
+          header: {
+            'x-user-id': 'user-encargado',
+            authorization: 'Bearer mock-token',
+          },
+        },
+        body: mockPayload,
       })
     );
   });
@@ -130,10 +130,10 @@ describe('misionesService - despacho de cuadrillas y liberación atómica (HU-21
       },
     };
 
-    global.fetch = vi.fn().mockResolvedValueOnce({
-      ok: true,
-      status: 201,
-      json: async () => mockRespuestaSinPatrulla,
+    vi.mocked(apiClient.POST).mockResolvedValueOnce({
+      data: mockRespuestaSinPatrulla as never,
+      error: undefined,
+      response: new Response(JSON.stringify(mockRespuestaSinPatrulla), { status: 201 }),
     });
 
     const resultado = await misionesService.despacharCuadrilla(mockPayload);
@@ -144,14 +144,16 @@ describe('misionesService - despacho de cuadrillas y liberación atómica (HU-21
   });
 
   it('maneja rechazo 409 Conflict si la verificación técnica en terreno aún no ha finalizado', async () => {
-    global.fetch = vi.fn().mockResolvedValueOnce({
-      ok: false,
-      status: 409,
-      json: async () => ({
-        statusCode: 409,
-        codigo: 'VERIFICACION_EN_CURSO',
-        message: 'No es posible despachar una cuadrilla operativa: la patrulla verificadora aún se encuentra en terreno evaluando el incidente.',
-      }),
+    const errBody = {
+      statusCode: 409,
+      codigo: 'VERIFICACION_EN_CURSO',
+      message:
+        'No es posible despachar una cuadrilla operativa: la patrulla verificadora aún se encuentra en terreno evaluando el incidente.',
+    };
+    vi.mocked(apiClient.POST).mockResolvedValueOnce({
+      data: undefined,
+      error: errBody as never,
+      response: new Response(JSON.stringify(errBody), { status: 409 }),
     });
 
     const resultado = await despacharCuadrilla(mockPayload);
@@ -163,12 +165,13 @@ describe('misionesService - despacho de cuadrillas y liberación atómica (HU-21
   });
 
   it('maneja error 403 Forbidden cuando el usuario carece del permiso misiones:asignar', async () => {
-    global.fetch = vi.fn().mockResolvedValueOnce({
-      ok: false,
-      status: 403,
-      json: async () => ({
-        message: 'Permiso insuficiente. Requiere misiones:asignar.',
-      }),
+    const errBody = {
+      message: 'Permiso insuficiente. Requiere misiones:asignar.',
+    };
+    vi.mocked(apiClient.POST).mockResolvedValueOnce({
+      data: undefined,
+      error: errBody as never,
+      response: new Response(JSON.stringify(errBody), { status: 403 }),
     });
 
     const resultado = await despacharCuadrilla(mockPayload);
@@ -178,8 +181,30 @@ describe('misionesService - despacho de cuadrillas y liberación atómica (HU-21
     expect(resultado.mensaje).toContain('misiones:asignar');
   });
 
+  it('BUG-H44-WEB-04: extrae mensajes detallados de errores Zod (errors[]) en respuestas 400', async () => {
+    const errBody = {
+      message: 'Datos de entrada inválidos',
+      errors: [
+        { path: 'titulo', message: 'El título debe tener al menos 3 caracteres' },
+        { path: 'recursosAdicionales', message: 'La cantidad debe ser un entero positivo' },
+      ],
+    };
+    vi.mocked(apiClient.POST).mockResolvedValueOnce({
+      data: undefined,
+      error: errBody as never,
+      response: new Response(JSON.stringify(errBody), { status: 400 }),
+    });
+
+    const resultado = await despacharCuadrilla(mockPayload);
+
+    expect(resultado.exito).toBe(false);
+    expect(resultado.codigoError).toBe(400);
+    expect(resultado.mensaje).toContain('El título debe tener al menos 3 caracteres');
+    expect(resultado.mensaje).toContain('La cantidad debe ser un entero positivo');
+  });
+
   it('maneja error de conexión con el servidor gracefully', async () => {
-    global.fetch = vi.fn().mockRejectedValueOnce(new Error('Network failure'));
+    vi.mocked(apiClient.POST).mockRejectedValueOnce(new Error('Network failure'));
 
     const resultado = await despacharCuadrilla(mockPayload);
 

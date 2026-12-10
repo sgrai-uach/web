@@ -72,16 +72,16 @@ Si la cuadrilla en terreno rechazó la misión asignada, se exhibe un banner des
   - **Tabla de Recursos Asignados:** Consolidado de camionetas 4x4, camiones tolva, motobombas, motosierras y herramientas menores, mostrando las asignaciones activas vigentes junto con su clasificación (`Individual` / `Granel`) y cantidad con unidad de medida.
 - **Patrulla Verificadora:** Nombre de la patrulla, estado, líder de patrulla y delegación.
 
-#### 5. Línea de Tiempo Operativa de Hitos (HU-23)
+#### 5. Línea de Tiempo Operativa de Hitos (HU-23 / HU-44)
 Línea de tiempo vertical conectada en vivo (`GET /api/misiones/{id}/hitos` y Socket.io `mision:hito_registrado`) con los hitos cronológicos persistidos de la misión en orden ascendente:
-- Planificación, despacho desde Centro de Mando, aceptación, llegada a terreno, reportes parciales, reclasificaciones y cierre de misión.
+- Planificación, despacho desde Centro de Mando, aceptación, llegada a terreno, reportes parciales, reclasificaciones, solicitudes de apoyo adicional en terreno (`Apoyo Adicional Solicitado` / `APOYO_SOLICITADO`, HU-44) y cierre de misión.
 - Cada hito exhibe su etiqueta legible en español, fecha y hora exacta en hora local chilena (`America/Santiago`, formato `DD-MM-YYYY HH:mm:ss`), funcionario responsable (o `"Sistema / Registro automático"` cuando corresponde), detalle descriptivo y botón **"Ver en mapa"** cuando registra coordenadas GPS válidas.
 - Consulta el detalle completo de lectura e interacción en el manual específico: [Manual HU-23: Línea de Tiempo Cronológica de Misión](./H23-timeline-mision-hitos.md).
 
 #### 6. Informes Técnicos y Reportes de Terreno
 Desglose cronológico de las evaluaciones emitidas por los funcionarios municipales en terreno:
 - **Informes de Patrulla Verificadora (`EVALUACION_PRIORIDAD` / `VERIFICACION_CIERRE`):** Funcionario evaluador, diagnóstico técnico, comparativa de prioridad y afectación por familias/viviendas, dictamen operativo e indicador de Ficha FIBE.
-- **Informe Técnico Final de Cuadrilla (`REPORTE_CUADRILLA`, HU-68):** Delegado de cuadrilla evaluador, chip de estado final del terreno (`Controlado`, `Estable`, `Finalizado`, `Requiere seguimiento`, `Crítico` o `Inaccesible`), horas hombre invertidas, resumen de faenas ejecutadas, daños estimados, tabla de **Materiales e Insumos Consumidos** (con cantidad, unidad y observación) y distinción si la unidad *Requiere Apoyo* adicional en terreno.
+- **Informe Técnico Final de Cuadrilla (`REPORTE_CUADRILLA`, HU-68 / HU-44):** Delegado de cuadrilla evaluador, chip de estado final del terreno (`Controlado`, `Estable`, `Finalizado`, `Requiere seguimiento`, `Crítico` o `Inaccesible`), horas hombre invertidas, resumen de faenas ejecutadas, daños estimados, tabla de **Materiales e Insumos Consumidos** (con cantidad, unidad y observación) y, cuando corresponda, el chip **"Apoyo Solicitado"** junto al bloque **"Detalle de Apoyo Requerido"**.
 
 ---
 

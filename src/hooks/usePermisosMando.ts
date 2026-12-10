@@ -45,9 +45,9 @@ export function usePuedeLeerPrevencion(): boolean {
 }
 
 /**
- * Evalúa si el usuario activo puede monitorear telemetría GPS en tiempo real en el mapa (HU-70).
- * Requiere permiso 'misiones:leer' (Encargado, Supervisor) o rol 'ADMIN'.
+ * Evalúa si el usuario activo puede monitorear telemetría GPS en tiempo real en el mapa (HU-70 / HU-49).
+ * Requiere permiso 'geolocalizacion:mapa:leer' o 'misiones:leer' (o rol 'ADMIN').
  */
 export function usePuedeLeerTelemetria(): boolean {
-  return useTieneAlgunPermiso(['misiones:leer'], true);
+  return useTieneAlgunPermiso(['geolocalizacion:mapa:leer', 'misiones:leer'], true);
 }

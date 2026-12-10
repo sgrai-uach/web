@@ -121,7 +121,6 @@ export const IncidentesKpiCards: React.FC<IncidentesKpiCardsProps> = ({
   );
 
   const estaCargando = isMounted && cargando;
-
   const contadores = kpis?.contadores || {
     reportado: 0,
     verificando: 0,

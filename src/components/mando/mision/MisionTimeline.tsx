@@ -51,6 +51,8 @@ export interface MisionTimelineProps {
   misionId: string;
   userId?: string;
   onVerEnMapa?: (coordenada: CoordenadaHitoMapa) => void;
+  /** Compatibilidad H42: centra el mapa operativo sin marcador dedicado de timeline. */
+  onUbicarEnMapa?: (latitud: number, longitud: number, etiqueta?: string) => void;
   onHitoRegistrado?: (hito: MisionHitoTimelineItem) => void;
   enabled?: boolean;
 }
@@ -72,6 +74,7 @@ export const MisionTimeline: React.FC<MisionTimelineProps> = ({
   misionId,
   userId,
   onVerEnMapa,
+  onUbicarEnMapa,
   onHitoRegistrado,
   enabled = true,
 }) => {
@@ -178,7 +181,8 @@ export const MisionTimeline: React.FC<MisionTimelineProps> = ({
               const fechaHora = formatearFechaHoraChileHito(hito);
               const responsable = formatearResponsableHito(hito.registradoPor);
               const conGps = tieneCoordenadasValidasHito(hito);
-              const miniMapaAbierto = !onVerEnMapa && hitoMapaAbiertoId === hito.id;
+              const tieneAccionMapaExterna = Boolean(onVerEnMapa || onUbicarEnMapa);
+              const miniMapaAbierto = !tieneAccionMapaExterna && hitoMapaAbiertoId === hito.id;
 
               const handleAccionMapa = () => {
                 if (!conGps) return;
@@ -192,6 +196,8 @@ export const MisionTimeline: React.FC<MisionTimelineProps> = ({
                     latitud: hito.latitud,
                     longitud: hito.longitud,
                   });
+                } else if (onUbicarEnMapa) {
+                  onUbicarEnMapa(hito.latitud, hito.longitud, etiqueta);
                 } else {
                   setHitoMapaAbiertoId((prev) => (prev === hito.id ? null : hito.id));
                 }
@@ -268,7 +274,13 @@ export const MisionTimeline: React.FC<MisionTimelineProps> = ({
                           aria-label={`Ver ubicación del hito ${etiqueta} en el mapa`}
                           icon={miniMapaAbierto ? <ChevronUp size={13} /> : <MapIcon size={13} />}
                         >
-                          {miniMapaAbierto ? 'Ocultar mapa' : 'Ver en mapa'}
+                          {miniMapaAbierto
+                            ? 'Ocultar mapa'
+                            : onVerEnMapa
+                              ? 'Ver en mapa'
+                              : onUbicarEnMapa
+                                ? 'Ubicar en mapa'
+                                : 'Ver en mapa'}
                         </Button>
                       </div>
                     )}

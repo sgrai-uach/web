@@ -13,7 +13,9 @@ import {
   AlertTriangle,
   HardHat,
   Siren,
+  Map,
 } from 'lucide-react';
+import { RUTA_MAPA_SUPERVISOR } from '@/lib/constants/routes';
 
 export interface NavItem {
   id: string;
@@ -83,6 +85,13 @@ export const NAV_GROUPS: NavGroup[] = [
     title: 'Estratégico',
     items: [
       {
+        id: 'supervisor-mapa',
+        label: 'Mapa Integral',
+        href: RUTA_MAPA_SUPERVISOR,
+        icon: Map,
+        requiredPermissions: ['geolocalizacion:mapa:leer'],
+      },
+      {
         id: 'dashboard',
         label: 'Dashboard y Reportes',
         href: '/gestion/dashboard',
@@ -142,7 +151,7 @@ export const NAV_GROUPS: NavGroup[] = [
         label: 'Eventos ATP',
         href: '/gestion/admin/eventos-atp',
         icon: Siren,
-        requiredPermissions: ['eventos_atp:vincular', 'eventos_atp:crear'],
+        requiredPermissions: ['eventos_atp:leer'],
       },
       {
         id: 'roles-permisos',

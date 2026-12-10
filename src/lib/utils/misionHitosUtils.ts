@@ -82,15 +82,26 @@ export function normalizarPayloadHitoRegistrado(
         : p
   ) as Record<string, unknown>;
 
+  const idHito =
+    typeof candidato.id === 'string'
+      ? candidato.id
+      : typeof candidato.hitoId === 'string'
+        ? candidato.hitoId
+        : '';
+  const creadoEn =
+    typeof candidato.creadoEn === 'string'
+      ? candidato.creadoEn
+      : typeof candidato.registradoEn === 'string'
+        ? candidato.registradoEn
+        : '';
+
   if (
-    typeof candidato.id !== 'string' ||
-    candidato.id.trim() === '' ||
+    idHito.trim() === '' ||
     typeof candidato.misionId !== 'string' ||
     candidato.misionId.trim() === '' ||
     typeof candidato.hito !== 'string' ||
     candidato.hito.trim() === '' ||
-    typeof candidato.creadoEn !== 'string' ||
-    candidato.creadoEn.trim() === ''
+    creadoEn.trim() === ''
   ) {
     return null;
   }
@@ -137,7 +148,7 @@ export function normalizarPayloadHitoRegistrado(
       : [fechaLocal, horaLocal].filter(Boolean).join(' ');
 
   return {
-    id: candidato.id,
+    id: idHito,
     misionId: candidato.misionId,
     hito: candidato.hito,
     etiqueta:
@@ -156,7 +167,7 @@ export function normalizarPayloadHitoRegistrado(
       candidato.metadatos && typeof candidato.metadatos === 'object'
         ? (candidato.metadatos as Record<string, unknown>)
         : null,
-    creadoEn: candidato.creadoEn,
+    creadoEn,
     fechaLocal,
     horaLocal,
     fechaHoraChile,
@@ -192,6 +203,7 @@ export function obtenerVarianteChipHito(codigoHito?: string | null): ChipVariant
     case 'MISION_CANCELADA':
     case 'ABORTADA':
     case 'INCIDENTE_NO_ABORDABLE':
+    case 'APOYO_SOLICITADO':
       return 'danger';
 
     case 'VERIFICACION_COMPLETADA':
