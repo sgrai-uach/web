@@ -587,9 +587,10 @@ export function useMapaIntegralSupervisor({
       };
     }
 
+    ultimoFiltroSoloIncidentesRef.current = claveSoloIncidentesRef.current;
+
     queueMicrotask(() => {
       if (!activoRef.current) return;
-      ultimoFiltroSoloIncidentesRef.current = claveSoloIncidentesRef.current;
       void cargarTodasLasCapas(true, filtroIncidentesRef.current);
     });
 

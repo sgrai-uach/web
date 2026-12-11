@@ -9,6 +9,7 @@ import AccesoDenegadoState from '@/components/common/AccesoDenegadoState';
 import EmptyState from '@/components/common/EmptyState';
 import Button from '@/components/ui/Button';
 import Chip from '@/components/ui/Chip';
+import InlineNotice from '@/components/ui/InlineNotice';
 import MapaOperativoMando from '@/components/mando/MapaOperativoMando';
 import { BarraFiltrosSupervisor } from '@/components/supervisor/BarraFiltrosSupervisor';
 import { usePermisoMapaIntegral } from '@/hooks/usePermisoMapaIntegral';
@@ -169,27 +170,45 @@ export default function MapaIntegralSupervisorClient() {
           }
         />
       ) : (
-        <MapaOperativoMando
-          readOnly
-          modoIntegral
-          telemetriaHabilitada={true}
-          incidentes={incidentes}
-          puntosCriticos={puntosCriticos}
-          recursos={recursos}
-          limitesDelegaciones={limitesDelegaciones}
-          unidadesTerrenoExternas={unidadesTerreno}
-          estadoConexionExterna={estadoConexion}
-          cargandoCapas={cargandoInicial}
-          recargandoCapas={recargando}
-          truncadoPorCapa={truncadoPorCapa}
-          erroresPorCapa={erroresPorCapa}
-          delegacionesCatalogo={delegacionesCatalogo}
-          delegacionIdFiltro={filtrosAplicados.delegacionId}
-          onRefrescar={() => {
-            void refrescarTodo();
-          }}
-          height="620px"
-        />
+        <>
+          {!cargandoInicial &&
+            !recargando &&
+            !errorRangoFechas &&
+            hayFiltrosActivos &&
+            incidentes.length === 0 &&
+            totalElementos > 0 &&
+            !erroresPorCapa.incidentes && (
+              <InlineNotice
+                variant="info"
+                title="Sin incidentes coincidentes con los filtros aplicados"
+              >
+                No se encontraron incidentes activos para los criterios seleccionados (0
+                incidentes). Las demás capas cartográficas continúan visibles en el mapa.
+              </InlineNotice>
+            )}
+
+          <MapaOperativoMando
+            readOnly
+            modoIntegral
+            telemetriaHabilitada={true}
+            incidentes={incidentes}
+            puntosCriticos={puntosCriticos}
+            recursos={recursos}
+            limitesDelegaciones={limitesDelegaciones}
+            unidadesTerrenoExternas={unidadesTerreno}
+            estadoConexionExterna={estadoConexion}
+            cargandoCapas={cargandoInicial}
+            recargandoCapas={recargando}
+            truncadoPorCapa={truncadoPorCapa}
+            erroresPorCapa={erroresPorCapa}
+            delegacionesCatalogo={delegacionesCatalogo}
+            delegacionIdFiltro={filtrosAplicados.delegacionId}
+            onRefrescar={() => {
+              void refrescarTodo();
+            }}
+            height="620px"
+          />
+        </>
       )}
     </div>
   );
