@@ -4,14 +4,13 @@
 > **Historia de Usuario:** H51 — Filtros en vistas del Supervisor  
 > **Rol Destinatario:** Supervisor Estratégico  
 > **Sistema:** SGRAI — Dirección de Gestión de Riesgos de Desastres, Municipalidad de Valdivia  
-> **Vistas Integradas en esta Rama:** Misiones (`/gestion/supervisor/misiones`) y Mapa Integral (`/gestion/supervisor/mapa`)  
-> **Vistas Transversales en Convergencia:** Dashboard (`/gestion/dashboard`, rama hija `H45` PR `#77`/`#79` ya construida sobre `H51`) e Incidentes (`/gestion/supervisor/incidentes`, `H47` PR `#73`/`#75` pendiente de merge a `develop`).
+> **Vistas Integradas en esta Rama (4/4 CA-1):** Dashboard (`/gestion/dashboard`), Incidentes (`/gestion/supervisor/incidentes`), Misiones (`/gestion/supervisor/misiones`) y Mapa Integral (`/gestion/supervisor/mapa`).
 
 ---
 
 ## 1. Objetivo de la Funcionalidad
 
-Proveer al **Supervisor Estratégico** una barra de filtros uniforme, predecible y compartible mediante URL para el módulo de supervisión. En esta rama (`H51`), la barra unificada y la sincronización bidireccional con `URLSearchParams` quedan operativas en `/gestion/supervisor/misiones` y `/gestion/supervisor/mapa` (con navegación real entre ambas preservando filtros transversales), mientras que el contrato compartido (`useFiltrosSupervisor` y `BarraFiltrosSupervisor`) ya es consumido por Dashboard (`H45`, PR `#77`/`#79` sobre `H51`) y queda listo para Incidentes (`H47`, PR `#73`/`#75`) al converger en `develop`.
+Proveer al **Supervisor Estratégico** una barra de filtros uniforme, predecible y compartible mediante URL para todo el módulo de supervisión. En esta rama (`H51`), la barra unificada (`BarraFiltrosSupervisor`) y la sincronización bidireccional con `URLSearchParams` (`useFiltrosSupervisor`) quedan operativas en las **4 vistas del módulo** (`/gestion/dashboard`, `/gestion/supervisor/incidentes`, `/gestion/supervisor/misiones` y `/gestion/supervisor/mapa`), con navegación real entre todas ellas desde `AppSidebar` preservando los filtros transversales activos.
 
 ---
 
@@ -43,4 +42,4 @@ Proveer al **Supervisor Estratégico** una barra de filtros uniforme, predecible
 
 ## 5. Relación con Otros Repositorios
 
-- **API Backend (`sgrai-api`):** Los parámetros estandarizados están respaldados por el esquema `FiltrosSupervisorQuerySchema` (`src/lib/shared/supervisor-filters.schema.ts`) y los endpoints `GET /api/misiones`, `GET /api/incidentes` y `GET /api/incidentes/mapa` (estándar H34 + H49 + H51).
+- **API Backend (`sgrai-api`):** Los parámetros estandarizados están respaldados por el esquema `FiltrosSupervisorQuerySchema` (`src/lib/shared/supervisor-filters.schema.ts`) y los endpoints `GET /api/dashboard/estadisticas`, `GET /api/incidentes`, `GET /api/misiones`, `GET /api/incidentes/mapa` y `GET /api/geolocalizacion/posiciones` (estándar H34 + H45 + H47 + H48 + H49 + H51).

@@ -514,5 +514,37 @@ describe('useMapaIntegralSupervisor (HU-49)', () => {
     expect(svcMock.listarPuntosCriticosMapa).toHaveBeenCalledTimes(llamadasPcAntes);
     unmount();
   });
+
+  it('BUG-H51-WEB-08: al cambiar simultáneamente delegacionId y filtros exclusivos de incidentes no dispara petición duplicada a listarIncidentesMapa', async () => {
+    const { rerender, unmount } = renderHook(
+      (props: {
+        delegacionId?: string;
+        estado?: string;
+        busqueda?: string;
+      }) => useMapaIntegralSupervisor({ enabled: true, ...props }),
+      {
+        initialProps: {
+          delegacionId: '30000000-0000-4000-8000-000000000001',
+          estado: 'EN_ATENCION',
+          busqueda: 'Picarte',
+        },
+      }
+    );
+
+    await flushAsync();
+    const llamadasIniciales = svcMock.listarIncidentesMapa.mock.calls.length;
+    expect(llamadasIniciales).toBe(1);
+
+    // Simular Limpiar Filtros (cambia delegacionId y filtros de incidentes en el mismo render)
+    rerender({
+      delegacionId: undefined,
+      estado: undefined,
+      busqueda: undefined,
+    });
+
+    await flushAsync();
+    expect(svcMock.listarIncidentesMapa).toHaveBeenCalledTimes(llamadasIniciales + 1);
+    unmount();
+  });
 });
 

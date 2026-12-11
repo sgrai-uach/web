@@ -272,5 +272,66 @@ describe('MapaIntegralSupervisorClient — Control de Acceso RBAC (HU-49 CA-7)',
       })
     );
   });
+
+  it('BUG-H51-WEB-08: muestra InlineNotice informativo no bloqueante si hay 0 incidentes coincidentes pero otras capas tienen elementos', async () => {
+    mockUseSearchParams.mockReturnValue(
+      new URLSearchParams('estado=EN_ATENCION&busqueda=Inexistente')
+    );
+
+    mockUseMapaIntegralSupervisor.mockReturnValue({
+      incidentes: [],
+      puntosCriticos: [
+        {
+          id: 'pc-1',
+          codigo: 'PC-01',
+          nombre: 'Punto Crítico 1',
+          latitud: -39.81,
+          longitud: -73.24,
+          prioridadRiesgo: 'ALTA',
+          delegacionNombre: 'Norte',
+          misionesActivas: 0,
+        },
+      ],
+      recursos: [],
+      limitesDelegaciones: [],
+      unidadesTerreno: [],
+      delegacionesCatalogo: [],
+      estadoConexion: 'en_vivo',
+      cargandoInicial: false,
+      recargando: false,
+      ultimaActualizacion: '2026-12-09T04:00:00.000Z',
+      truncadoPorCapa: {},
+      erroresPorCapa: {},
+      refrescarTodo: vi.fn(),
+    });
+
+    const auth = crearAuthContext({
+      usuario: {
+        id: 'u-sup',
+        rut: '44.444.444-4',
+        nombre: 'Supervisor Estratégico',
+        email: 'supervisor@valdivia.cl',
+        rolId: 'rol-sup',
+        rolNombre: 'Supervisor Estratégico',
+        rolCodigo: 'SUPERVISOR',
+        delegacionId: null,
+        permisos: ['geolocalizacion:mapa:leer'],
+      },
+    });
+
+    render(
+      <AuthContext.Provider value={auth}>
+        <MapaIntegralSupervisorClient />
+      </AuthContext.Provider>
+    );
+
+    await waitFor(() => {
+      expect(
+        screen.getByText('Sin incidentes coincidentes con los filtros aplicados')
+      ).toBeInTheDocument();
+    });
+    expect(screen.queryByText('Sin elementos cartográficos coincidentes')).not.toBeInTheDocument();
+    expect(screen.getByTestId('mapa-integral-supervisor-render')).toBeInTheDocument();
+  });
 });
 

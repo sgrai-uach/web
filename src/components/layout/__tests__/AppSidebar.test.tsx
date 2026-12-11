@@ -390,4 +390,46 @@ describe('AppSidebar — Control de Acceso y Visibilidad RBAC en Portal de Gesti
 
     window.history.replaceState({}, '', '/');
   });
+
+  it('BUG-H51-WEB-01: navega hacia Incidentes Comunales (/gestion/supervisor/incidentes) preservando filtros transversales sin estado', () => {
+    currentPathname = '/gestion/dashboard';
+    window.history.replaceState(
+      {},
+      '',
+      '/gestion/dashboard?delegacionId=30000000-0000-4000-8000-000000000001&estado=EN_ATENCION&fechaDesde=2026-10-01&eventoAtpId=50000000-0000-4000-8000-000000000001&busqueda=Picarte'
+    );
+
+    renderSidebar({
+      usuario: {
+        id: 'usr-sup-all',
+        rut: '77777777-7',
+        nombre: 'Supervisor Full',
+        email: 'supervisor@valdivia.cl',
+        rolId: 'rol-sup',
+        rolNombre: 'Supervisor Estratégico',
+        rolCodigo: 'SUPERVISOR',
+        delegacionId: null,
+        permisos: [
+          'dashboard:estadisticas:leer',
+          'incidentes:leer',
+          'misiones:leer',
+          'geolocalizacion:mapa:leer',
+        ],
+      },
+    });
+
+    const enlaceIncidentes = screen.getByRole('link', { name: /Incidentes Comunales/i });
+    fireEvent.click(enlaceIncidentes);
+
+    expect(mockPush).toHaveBeenCalledTimes(1);
+    const urlDestino = mockPush.mock.calls[0]?.[0] as string;
+    expect(urlDestino).toContain('/gestion/supervisor/incidentes?');
+    expect(urlDestino).toContain('delegacionId=30000000-0000-4000-8000-000000000001');
+    expect(urlDestino).toContain('fechaDesde=2026-10-01');
+    expect(urlDestino).toContain('eventoAtpId=50000000-0000-4000-8000-000000000001');
+    expect(urlDestino).toContain('busqueda=Picarte');
+    expect(urlDestino).not.toContain('estado=');
+
+    window.history.replaceState({}, '', '/');
+  });
 });

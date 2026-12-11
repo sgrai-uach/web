@@ -296,4 +296,34 @@ describe('GestionResumenEstados — Métricas condicionales', () => {
     expect(screen.queryByText('Centro de Mando')).not.toBeInTheDocument();
     expect(screen.queryByText('Inventario Logístico')).not.toBeInTheDocument();
   });
+
+  it('BUG-H51-WEB-01: habilita los 4 módulos del Supervisor en GestionModulosGrid cuando tiene los permisos estratégicos', () => {
+    const authVal = createAuthContextValue({
+      id: 'usr-sup-grid',
+      rut: '88.888.888-8',
+      nombre: 'Supervisor Estratégico',
+      email: 'supervisor@valdivia.cl',
+      rolId: 'rol-sup',
+      rolNombre: 'Supervisor Estratégico',
+      rolCodigo: 'SUPERVISOR',
+      delegacionId: null,
+      permisos: [
+        'dashboard:estadisticas:leer',
+        'incidentes:leer',
+        'misiones:leer',
+        'geolocalizacion:mapa:leer',
+      ],
+    });
+
+    render(
+      <AuthContext.Provider value={authVal}>
+        <GestionModulosGrid />
+      </AuthContext.Provider>
+    );
+
+    expect(screen.getByText('Dashboard Estratégico')).toBeInTheDocument();
+    expect(screen.getByText('Incidentes Comunales (Supervisión)')).toBeInTheDocument();
+    expect(screen.getByText('Supervisión de Misiones')).toBeInTheDocument();
+    expect(screen.getByText('Mapa Integral Comunal')).toBeInTheDocument();
+  });
 });
