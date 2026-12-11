@@ -36,6 +36,7 @@ export interface BarraFiltrosSupervisorProps {
   titulo?: string;
   cargando?: boolean;
   onRefrescar?: () => void;
+  filtrosSuperiores?: React.ReactNode;
   filtrosAdicionales?: React.ReactNode;
   chipsAdicionales?: ActiveChipItem[];
   hayFiltrosAdicionalesActivos?: boolean;
@@ -54,6 +55,7 @@ export const BarraFiltrosSupervisor: React.FC<BarraFiltrosSupervisorProps> = ({
   titulo = 'Filtros de Supervisión',
   cargando = false,
   onRefrescar,
+  filtrosSuperiores,
   filtrosAdicionales,
   chipsAdicionales = [],
   hayFiltrosAdicionalesActivos = false,
@@ -226,6 +228,10 @@ export const BarraFiltrosSupervisor: React.FC<BarraFiltrosSupervisorProps> = ({
         </div>
       }
     >
+      {filtrosSuperiores && (
+        <div className={styles.franjaSuperior}>{filtrosSuperiores}</div>
+      )}
+
       <div className={styles.gridFiltros}>
         <div className={styles.campoBusqueda}>
           <FilterSearchInput

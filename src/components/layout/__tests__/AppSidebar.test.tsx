@@ -354,4 +354,40 @@ describe('AppSidebar — Control de Acceso y Visibilidad RBAC en Portal de Gesti
 
     window.history.replaceState({}, '', '/');
   });
+
+  it('habilita Dashboard y Reportes hacia /gestion/dashboard para SUPERVISOR y preserva filtros H51 (H45)', () => {
+    currentPathname = '/gestion/supervisor/misiones';
+    window.history.replaceState(
+      {},
+      '',
+      '/gestion/supervisor/misiones?delegacionId=30000000-0000-4000-8000-000000000001&fechaDesde=2026-10-01'
+    );
+
+    renderSidebar({
+      usuario: {
+        id: 'usr-sup-dash',
+        rut: '66666666-6',
+        nombre: 'Supervisor Dashboard',
+        email: 'supervisor.dash@valdivia.cl',
+        rolId: 'rol-sup',
+        rolNombre: 'Supervisor Estratégico',
+        rolCodigo: 'SUPERVISOR',
+        delegacionId: null,
+        permisos: ['misiones:leer', 'dashboard:estadisticas:leer'],
+      },
+    });
+
+    const enlaceDashboard = screen.getByRole('link', { name: /Dashboard y Reportes/i });
+    expect(enlaceDashboard.getAttribute('href')).toBe('/gestion/dashboard');
+
+    fireEvent.click(enlaceDashboard);
+
+    expect(mockPush).toHaveBeenCalledTimes(1);
+    const urlDestino = mockPush.mock.calls[0]?.[0] as string;
+    expect(urlDestino).toContain('/gestion/dashboard?');
+    expect(urlDestino).toContain('delegacionId=30000000-0000-4000-8000-000000000001');
+    expect(urlDestino).toContain('fechaDesde=2026-10-01');
+
+    window.history.replaceState({}, '', '/');
+  });
 });

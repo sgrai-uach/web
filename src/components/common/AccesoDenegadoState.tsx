@@ -22,6 +22,8 @@ const DICCIONARIO_PERMISOS_LEGIBLES: Record<string, string> = {
   'prevencion:eventos:leer': 'Visualización y seguimiento de eventos y misiones preventivas en puntos críticos',
   'misiones:leer': 'Supervisión y Consulta de Misiones Tácticas',
   'geolocalizacion:mapa:leer': 'Visualización del Mapa Cartográfico Integral',
+  'dashboard:estadisticas:leer': 'Visualización del Dashboard Estadístico de Gestión',
+  'incidentes:leer': 'Consulta Comunal de Incidentes en Solo Lectura',
 };
 
 export interface AccesoDenegadoStateProps {
