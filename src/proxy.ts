@@ -26,6 +26,8 @@ function esRutaPublica(pathname: string): boolean {
   }
   // Rutas de infraestructura pública de la PWA de terreno
   if (
+    pathname === '/terreno/login' ||
+    pathname.startsWith('/terreno/_next/') ||
     pathname === '/terreno/manifest.webmanifest' ||
     pathname === '/terreno/site.webmanifest' ||
     pathname === '/terreno/sw.js' ||
@@ -153,6 +155,6 @@ export const config = {
      * - Archivos internos de Next.js (_next/static, _next/image)
      * - Archivos estáticos con extensión (favicon.ico, imágenes, etc.)
      */
-    '/((?!api|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
+    '/((?!api|_next/static|_next/image|terreno/_next/static|terreno/_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
   ],
 };

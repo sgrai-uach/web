@@ -66,6 +66,14 @@ describe('proxy middleware (sgrai-web)', () => {
     const reqSw = new NextRequest('http://localhost:3000/terreno/sw.js');
     const resSw = proxy(reqSw);
     expect(resSw.status).toBe(200);
+
+    const reqLoginPwa = new NextRequest('http://localhost:3000/terreno/login');
+    const resLoginPwa = proxy(reqLoginPwa);
+    expect(resLoginPwa.status).toBe(200);
+
+    const reqChunkPwa = new NextRequest('http://localhost:3000/terreno/_next/static/chunks/main.js');
+    const resChunkPwa = proxy(reqChunkPwa);
+    expect(resChunkPwa.status).toBe(200);
   });
 
   it('debe redirigir a /terreno cuando un rol exclusivo de terreno intenta ingresar a /eventos-atp/prevencion/[id]', () => {
