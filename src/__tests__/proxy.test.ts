@@ -113,4 +113,83 @@ describe('proxy middleware (sgrai-web)', () => {
     expect(resCuadrillas.status).toBe(307);
     expect(resCuadrillas.headers.get('location')).toBe('http://localhost:3000/terreno');
   });
+
+  it('redirige a /login?motivo=sesion_expirada y elimina cookie cuando el JWT expiró en /terreno', () => {
+    const expiredToken = crearJwtMock({
+      sub: 'u-pat',
+      rolCodigo: 'PATRULLA_VERIFICADORA',
+      exp: Math.floor(Date.now() / 1000) - 60,
+    });
+    const req = new NextRequest('http://localhost:3000/terreno', {
+      headers: { cookie: `${AUTH_COOKIE_NAME}=${expiredToken}` },
+    });
+
+    const res = proxy(req);
+    expect(res.status).toBe(307);
+    expect(res.headers.get('location')).toBe(
+      'http://localhost:3000/login?motivo=sesion_expirada&returnUrl=%2Fterreno'
+    );
+    expect(res.cookies.get(AUTH_COOKIE_NAME)?.value).toBe('');
+  });
+
+  it('permite renderizar /login (200) y elimina cookie cuando el JWT expiró', () => {
+    const expiredToken = crearJwtMock({
+      sub: 'u-adm',
+      rolCodigo: 'ADMIN',
+      exp: Math.floor(Date.now() / 1000) - 60,
+    });
+    const req = new NextRequest('http://localhost:3000/login', {
+      headers: { cookie: `${AUTH_COOKIE_NAME}=${expiredToken}` },
+    });
+
+    const res = proxy(req);
+    expect(res.status).toBe(200);
+    expect(res.cookies.get(AUTH_COOKIE_NAME)?.value).toBe('');
+  });
+
+  it('redirige a /gestion (y no a /terreno) si un rol de oficina accede a /login?returnUrl=/terreno', () => {
+    const adminToken = crearJwtMock({
+      sub: 'u-adm',
+      rolCodigo: 'ADMIN',
+      exp: Math.floor(Date.now() / 1000) + 3600,
+    });
+    const req = new NextRequest('http://localhost:3000/login?returnUrl=%2Fterreno', {
+      headers: { cookie: `${AUTH_COOKIE_NAME}=${adminToken}` },
+    });
+
+    const res = proxy(req);
+    expect(res.status).toBe(307);
+    expect(res.headers.get('location')).toBe('http://localhost:3000/gestion');
+  });
+
+  it('redirige a /terreno/login?motivo=rol_no_terreno sin borrar cookie cuando un rol de oficina accede a /terreno', () => {
+    const adminToken = crearJwtMock({
+      sub: 'u-adm',
+      rolCodigo: 'ADMIN',
+      exp: Math.floor(Date.now() / 1000) + 3600,
+    });
+    const req = new NextRequest('http://localhost:3000/terreno', {
+      headers: { cookie: `${AUTH_COOKIE_NAME}=${adminToken}` },
+    });
+
+    const res = proxy(req);
+    expect(res.status).toBe(307);
+    expect(res.headers.get('location')).toBe(
+      'http://localhost:3000/terreno/login?motivo=rol_no_terreno&returnUrl=%2Fterreno'
+    );
+    expect(res.headers.get('set-cookie')).toBeNull();
+  });
+
+  it('permite paso (200) a /terreno con JWT vigente de PATRULLA_VERIFICADORA', () => {
+    const patrullaToken = crearJwtMock({
+      sub: 'u-pat',
+      rolCodigo: 'PATRULLA_VERIFICADORA',
+      exp: Math.floor(Date.now() / 1000) + 3600,
+    });
+    const req = new NextRequest('http://localhost:3000/terreno', {
+      headers: { cookie: `${AUTH_COOKIE_NAME}=${patrullaToken}` },
+    });
+
+    expect(proxy(req).status).toBe(200);
+  });
 });
