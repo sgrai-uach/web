@@ -1,5 +1,7 @@
+import React, { Suspense } from 'react';
 import type { Metadata } from 'next';
 import MapaIntegralSupervisorClient from '@/components/supervisor/MapaIntegralSupervisorClient';
+import SupervisorMapaLoading from './loading';
 
 export const metadata: Metadata = {
   title: 'Mapa Integral Comunal — SGRAI Municipalidad de Valdivia',
@@ -8,6 +10,10 @@ export const metadata: Metadata = {
 };
 
 export default function SupervisorMapaPage() {
-  return <MapaIntegralSupervisorClient />;
+  return (
+    <Suspense fallback={<SupervisorMapaLoading />}>
+      <MapaIntegralSupervisorClient />
+    </Suspense>
+  );
 }
 

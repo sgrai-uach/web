@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useSyncExternalStore } from 'react';
 import '@testing-library/jest-dom/vitest';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
@@ -10,6 +10,56 @@ import {
   type IncidenteResumen,
 } from '@/services/incidentesService';
 import { catalogosService } from '@/services/catalogosService';
+import { listarEventosAtp } from '@/services/eventosAtpService';
+
+const searchListeners = new Set<() => void>();
+function notifySearchChange() {
+  for (const listener of searchListeners) {
+    listener();
+  }
+}
+
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({
+    replace: (url: string) => {
+      window.history.replaceState(null, '', url);
+      notifySearchChange();
+    },
+    push: (url: string) => {
+      window.history.pushState(null, '', url);
+      notifySearchChange();
+    },
+  }),
+  usePathname: () => '/gestion/supervisor/incidentes',
+  useSearchParams: () => {
+    const search = useSyncExternalStore(
+      (cb) => {
+        searchListeners.add(cb);
+        window.addEventListener('popstate', cb);
+        return () => {
+          searchListeners.delete(cb);
+          window.removeEventListener('popstate', cb);
+        };
+      },
+      () => window.location.search,
+      () => ''
+    );
+    return new URLSearchParams(search);
+  },
+}));
+
+vi.mock('@/services/eventosAtpService', () => ({
+  listarEventosAtp: vi.fn().mockResolvedValue({
+    exito: true,
+    eventos: [
+      {
+        id: '50000000-0000-4000-8000-000000000001',
+        codigo: 'ATP-2026-001',
+        nombre: 'Sistema Frontal Invierno',
+      },
+    ],
+  }),
+}));
 
 // Mock de mapa Leaflet solo lectura para entorno jsdom
 vi.mock('@/components/mando/drawer/IncidenteMiniMapa', () => ({
@@ -345,6 +395,18 @@ describe('H47 — IncidentesSupervisorView (Listado Comunal de Incidentes Solo L
       cargos: [],
     });
 
+    vi.mocked(listarEventosAtp).mockResolvedValue({
+      exito: true,
+      eventos: [
+        {
+          id: '50000000-0000-4000-8000-000000000001',
+          codigo: 'ATP-2026-001',
+          nombre: 'Sistema Frontal Invierno',
+        } as never,
+      ],
+      mensaje: 'OK',
+    });
+
     vi.mocked(incidentesService.obtenerTiposAfectacion).mockResolvedValue([
       'INUNDACION',
       'CAIDA_ARBOL',
@@ -462,8 +524,8 @@ describe('H47 — IncidentesSupervisorView (Listado Comunal de Incidentes Solo L
     });
 
     // Al cambiar fechaDesde, debe resetear page=1 y actualizar URL
-    const inputDesde = screen.getByLabelText(/Fecha de creación desde/i);
-    const inputHasta = screen.getByLabelText(/Fecha de creación hasta/i);
+    const inputDesde = screen.getByLabelText(/^Fecha desde$/i);
+    const inputHasta = screen.getByLabelText(/^Fecha hasta$/i);
 
     fireEvent.change(inputDesde, { target: { value: '2026-10-01' } });
     fireEvent.change(inputHasta, { target: { value: '2026-10-31' } });
@@ -487,14 +549,12 @@ describe('H47 — IncidentesSupervisorView (Listado Comunal de Incidentes Solo L
     fireEvent.change(inputDesde, { target: { value: '2026-12-01' } });
 
     await waitFor(() => {
-      expect(screen.getByTestId('aviso-error-rango-fechas')).toHaveTextContent(
-        /no puede ser posterior/i
-      );
+      expect(screen.getByRole('alert')).toHaveTextContent(/no puede ser posterior/i);
     });
     expect(vi.mocked(incidentesService.listar).mock.calls.length).toBe(llamadasAntes);
 
     // Limpiar todos los filtros
-    fireEvent.click(screen.getByTestId('btn-limpiar-filtros-header'));
+    fireEvent.click(screen.getByRole('button', { name: /Limpiar Filtros/i }));
 
     await waitFor(() => {
       expect(window.location.search).toBe('');
@@ -745,5 +805,34 @@ describe('H47 — IncidentesSupervisorView (Listado Comunal de Incidentes Solo L
     await waitFor(() => {
       expect(screen.getByTestId('drawer-reporte-tecnico-section')).toBeInTheDocument();
     });
+  });
+
+  it('BUG-H51-WEB-01: integra BarraFiltrosSupervisor con Evento ATP, Prioridad y Tipología sincronizados con URL', async () => {
+    renderView();
+
+    const selectEvento = await screen.findByLabelText('Evento ATP:');
+    await waitFor(() => {
+      expect(selectEvento).toHaveTextContent(/ATP-2026-001/);
+    });
+
+    fireEvent.change(selectEvento, {
+      target: { value: '50000000-0000-4000-8000-000000000001' },
+    });
+    fireEvent.change(screen.getByLabelText('Prioridad:'), {
+      target: { value: 'CRITICA' },
+    });
+
+    await waitFor(() => {
+      expect(incidentesService.listar).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          vista: 'supervision',
+          eventoAtpId: '50000000-0000-4000-8000-000000000001',
+          prioridad: 'CRITICA',
+        })
+      );
+    });
+
+    expect(window.location.search).toContain('eventoAtpId=50000000-0000-4000-8000-000000000001');
+    expect(window.location.search).toContain('prioridad=CRITICA');
   });
 });

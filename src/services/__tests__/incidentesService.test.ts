@@ -75,6 +75,51 @@ describe('Servicio API Incidentes (Encargado)', () => {
       expect(res.paginacion?.total).toBe(1);
     });
 
+    it('debe propagar delegacionId, fechaDesde, fechaHasta, eventoAtpId y busqueda en listarIncidentes (H51)', async () => {
+      vi.mocked(apiClient.GET).mockResolvedValueOnce({
+        data: {
+          message: 'OK',
+          data: [],
+          paginacion: {
+            total: 0,
+            pagina: 1,
+            limite: 20,
+            totalPaginas: 0,
+            tieneSiguiente: false,
+            tieneAnterior: false,
+          },
+        },
+        error: undefined,
+        response: { ok: true, status: 200 } as Response,
+      });
+
+      const res = await listarIncidentes({
+        delegacionId: '30000000-0000-4000-8000-000000000001',
+        estado: 'EN_ATENCION',
+        fechaDesde: '2026-10-01',
+        fechaHasta: '2026-10-31',
+        eventoAtpId: '50000000-0000-4000-8000-000000000001',
+        busqueda: 'Picarte',
+      });
+
+      expect(res.exito).toBe(true);
+      expect(apiClient.GET).toHaveBeenCalledWith(
+        '/api/incidentes',
+        expect.objectContaining({
+          params: {
+            query: {
+              delegacionId: '30000000-0000-4000-8000-000000000001',
+              estado: 'EN_ATENCION',
+              fechaDesde: '2026-10-01',
+              fechaHasta: '2026-10-31',
+              eventoAtpId: '50000000-0000-4000-8000-000000000001',
+              busqueda: 'Picarte',
+            },
+          },
+        })
+      );
+    });
+
     it('debe identificar error 403 Forbidden cuando el usuario no tiene permisos', async () => {
       vi.mocked(apiClient.GET).mockResolvedValueOnce({
         data: undefined,
@@ -86,7 +131,35 @@ describe('Servicio API Incidentes (Encargado)', () => {
 
       expect(res.exito).toBe(false);
       expect(res.codigoError).toBe(403);
-      expect(res.mensaje).toContain('No posees permisos de Encargado');
+      expect(res.mensaje).toContain('No cuentas con permisos suficientes');
+    });
+
+    it('BUG-H51-WEB-04: omite query params vacíos/espacios y propaga errores 400 con detalle', async () => {
+      vi.mocked(apiClient.GET).mockResolvedValueOnce({
+        data: undefined,
+        error: {
+          message: 'Parámetros inválidos',
+          errors: [{ campo: 'fechaDesde', mensaje: 'fechaDesde no puede ser posterior a fechaHasta.' }],
+        } as unknown as never,
+        response: { ok: false, status: 400 } as Response,
+      });
+
+      const res = await listarIncidentes({
+        delegacionId: '',
+        fechaDesde: '  ',
+        fechaHasta: '',
+        eventoAtpId: '',
+        busqueda: '   Picarte   ',
+      });
+
+      expect(apiClient.GET).toHaveBeenCalledWith('/api/incidentes', {
+        params: {
+          query: { busqueda: 'Picarte' },
+        },
+      });
+      expect(res.exito).toBe(false);
+      expect(res.codigoError).toBe(400);
+      expect(res.mensaje).toBe('fechaDesde no puede ser posterior a fechaHasta.');
     });
 
     it('debe manejar error de conexión capturado en el bloque catch', async () => {

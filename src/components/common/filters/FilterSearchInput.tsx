@@ -12,6 +12,7 @@ interface FilterSearchInputProps {
   placeholder?: string;
   debounceMs?: number;
   ariaLabel?: string;
+  maxLength?: number;
 }
 
 export function FilterSearchInput({
@@ -22,6 +23,7 @@ export function FilterSearchInput({
   placeholder = 'Buscar...',
   debounceMs = 300,
   ariaLabel,
+  maxLength,
 }: FilterSearchInputProps) {
   const [localValue, setLocalValue] = useState(value);
   const ultimoValorEmitido = useRef(value);
@@ -65,6 +67,7 @@ export function FilterSearchInput({
           value={localValue}
           onChange={(e) => setLocalValue(e.target.value)}
           placeholder={placeholder}
+          maxLength={maxLength}
           className={styles.filterInput}
           aria-label={ariaLabel || label}
         />

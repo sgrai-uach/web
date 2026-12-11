@@ -252,4 +252,29 @@ describe('useMisiones hook (H68)', () => {
       { timeout: 1500 }
     );
   });
+
+  it('BUG-H51-WEB-02: cambiarPagina(1) en página 1 no muta referencia ni dispara nueva petición', async () => {
+    vi.mocked(misionesService.listar).mockResolvedValue({
+      exito: true,
+      data: [],
+      meta: { total: 0, page: 1, limit: 10, totalPages: 1, hasNext: false, hasPrev: false },
+      mensaje: 'OK',
+    });
+
+    const { result } = renderHook(() => useMisiones());
+
+    await waitFor(() => {
+      expect(result.current.cargando).toBe(false);
+    });
+
+    const llamadasIniciales = vi.mocked(misionesService.listar).mock.calls.length;
+    const refAntes = result.current.filtros;
+
+    act(() => {
+      result.current.cambiarPagina(1);
+    });
+
+    expect(result.current.filtros).toBe(refAntes);
+    expect(vi.mocked(misionesService.listar).mock.calls.length).toBe(llamadasIniciales);
+  });
 });

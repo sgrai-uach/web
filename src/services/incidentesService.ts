@@ -170,14 +170,60 @@ export const incidentesService = {
     // El API ahora autentica con Authorization Bearer (JWT): el identificador de usuario
     // se conserva por compatibilidad de firma y ya no se envía como cabecera x-user-id.
     void userId;
+    const queryLimpio: ListarIncidentesQuery = {};
+
+    if (query.page !== undefined) queryLimpio.page = query.page;
+    if (query.limit !== undefined) queryLimpio.limit = query.limit;
+    if (query.soloHoy !== undefined && query.soloHoy !== null) {
+      queryLimpio.soloHoy = query.soloHoy;
+    }
+
+    const clavesTexto = [
+      'vista',
+      'estado',
+      'prioridad',
+      'tipoAfectacion',
+      'busqueda',
+      'delegacionId',
+      'fuenteOrigen',
+      'fecha',
+      'fechaDesde',
+      'fechaHasta',
+      'eventoAtpId',
+    ] as const;
+
+    for (const clave of clavesTexto) {
+      const valor = query[clave];
+      if (typeof valor === 'string') {
+        const limpio = valor.trim();
+        if (limpio !== '') {
+          (queryLimpio as Record<string, unknown>)[clave] = limpio;
+        }
+      }
+    }
+
     try {
       const { data, error, response } = await apiClient.GET('/api/incidentes', {
         params: {
-          query: query as unknown as NonNullable<
-            paths['/api/incidentes']['get']['parameters']['query']
-          >,
+          query: queryLimpio,
         },
       });
+
+      if (response?.status === 400) {
+        const detalleError = error as
+          | { errors?: Array<{ mensaje?: string }>; message?: string }
+          | undefined;
+        const mensajeDetalle =
+          detalleError?.errors?.[0]?.mensaje ||
+          detalleError?.message ||
+          'Parámetros de búsqueda inválidos al consultar incidentes.';
+        return {
+          exito: false,
+          incidentes: [],
+          codigoError: 400,
+          mensaje: mensajeDetalle,
+        };
+      }
 
       if (response?.status === 403) {
         return {
@@ -187,7 +233,7 @@ export const incidentesService = {
           mensaje:
             query.vista === 'supervision'
               ? 'No posees permisos suficientes para consultar el listado comunal de incidentes.'
-              : 'No posees permisos de Encargado para visualizar el tablero de incidentes.',
+              : 'No cuentas con permisos suficientes para visualizar el listado de incidentes.',
         };
       }
 

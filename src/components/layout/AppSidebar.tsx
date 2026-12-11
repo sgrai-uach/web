@@ -2,9 +2,13 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { ChevronLeft, ChevronRight, Home } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
+import {
+  construirUrlSupervisorConFiltros,
+  esRutaModuloSupervision,
+} from '@/types/supervisorFiltros';
 import { NAV_GROUPS, type NavItem } from './navItems';
 import styles from './AppSidebar.module.css';
 
@@ -18,6 +22,7 @@ export default function AppSidebar({
   onToggleCollapse,
 }: AppSidebarProps) {
   const pathname = usePathname();
+  const router = useRouter();
   const { usuario, tieneAlgunPermiso } = useAuth();
 
   const visibleGroups = React.useMemo(() => {
@@ -116,6 +121,24 @@ export default function AppSidebar({
                   <Link
                     key={item.id}
                     href={item.href}
+                    onClick={(e) => {
+                      if (
+                        typeof window !== 'undefined' &&
+                        pathname !== item.href &&
+                        esRutaModuloSupervision(pathname) &&
+                        esRutaModuloSupervision(item.href) &&
+                        window.location.search
+                      ) {
+                        const hrefPreservado = construirUrlSupervisorConFiltros(
+                          item.href,
+                          window.location.search
+                        );
+                        if (hrefPreservado !== item.href) {
+                          e.preventDefault();
+                          router.push(hrefPreservado);
+                        }
+                      }
+                    }}
                     className={`${styles.itemLink} ${active ? styles.itemActive : ''}`}
                     title={collapsed ? item.label : undefined}
                   >
