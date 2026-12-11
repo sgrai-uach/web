@@ -40,6 +40,7 @@ interface EventoPrevencionDrawerProps {
   onClose: () => void;
   puedeEditar?: boolean;
   puedeAsignar?: boolean;
+  hayModalAbierto?: boolean;
   onEditarEvento?: (evento: EventoPrevencionListItemDTO) => void;
   onEventoAtpCambiado?: (eventoAtpId: string | null) => void;
 }
@@ -66,6 +67,7 @@ export const EventoPrevencionDrawer: React.FC<EventoPrevencionDrawerProps> = ({
   onClose,
   puedeEditar = false,
   puedeAsignar = false,
+  hayModalAbierto = false,
   onEditarEvento,
   onEventoAtpCambiado,
 }) => {
@@ -75,16 +77,16 @@ export const EventoPrevencionDrawer: React.FC<EventoPrevencionDrawerProps> = ({
     esperadoDesdeProp: string | null;
   } | null>(null);
 
-  // Manejo de tecla Escape para cerrar
+  // Manejo de tecla Escape para cerrar (aislado cuando hay un modal superior abierto)
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
-      if (e.key === 'Escape' && isOpen) {
+      if (e.key === 'Escape' && isOpen && !hayModalAbierto) {
         onClose();
       }
     }
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
+  }, [isOpen, hayModalAbierto, onClose]);
 
   // Bloqueo de scroll en body mientras esté abierto
   useEffect(() => {
@@ -493,6 +495,13 @@ export const EventoPrevencionDrawer: React.FC<EventoPrevencionDrawerProps> = ({
               <div className={styles.infoField}>
                 <span className={styles.label}>Última Actualización</span>
                 <span className={styles.value}>{formatearFecha(evento.actualizadoEn)}</span>
+              </div>
+
+              <div className={styles.infoField}>
+                <span className={styles.label}>Última Edición Por</span>
+                <span className={styles.value} style={{ fontFamily: evento.actualizadoPorId ? 'monospace' : undefined, fontSize: evento.actualizadoPorId ? '12px' : undefined }}>
+                  {evento.actualizadoPorId || '—'}
+                </span>
               </div>
             </div>
           </section>

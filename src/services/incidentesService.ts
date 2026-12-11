@@ -101,6 +101,14 @@ export type IncidenteDetalle = Omit<
   adjuntos?: AdjuntoEvidencia[];
 };
 export type PaginacionMeta = ListarIncidentesResponse['paginacion'];
+export interface PaginacionMetaH34Incidentes {
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+  hasNext: boolean;
+  hasPrev: boolean;
+}
 export type EstadoIncidente = IncidenteResumen['estado'];
 export type PrioridadIncidente = IncidenteResumen['prioridad'];
 export type RecursoAsociado = IncidenteDetalleResponse['data']['recursosAsociados'][number];
@@ -125,6 +133,7 @@ export interface ResultadoListadoIncidentes {
   exito: boolean;
   incidentes: IncidenteResumen[];
   paginacion?: PaginacionMeta;
+  meta?: PaginacionMetaH34Incidentes;
   mensaje: string;
   codigoError?: number;
 }
@@ -170,6 +179,7 @@ export const incidentesService = {
     }
 
     const clavesTexto = [
+      'vista',
       'estado',
       'prioridad',
       'tipoAfectacion',
@@ -220,7 +230,10 @@ export const incidentesService = {
           exito: false,
           incidentes: [],
           codigoError: 403,
-          mensaje: 'No cuentas con permisos suficientes para visualizar el listado de incidentes.',
+          mensaje:
+            query.vista === 'supervision'
+              ? 'No posees permisos suficientes para consultar el listado comunal de incidentes.'
+              : 'No cuentas con permisos suficientes para visualizar el listado de incidentes.',
         };
       }
 
@@ -234,16 +247,25 @@ export const incidentesService = {
       }
 
       if (error || !response?.ok) {
+        const errorMensaje =
+          typeof error === 'object' &&
+          error !== null &&
+          'message' in error &&
+          typeof (error as { message?: unknown }).message === 'string'
+            ? (error as { message: string }).message
+            : 'No fue posible cargar el listado de incidentes.';
         return {
           exito: false,
           incidentes: [],
           codigoError: response?.status || 500,
-          mensaje: 'No fue posible cargar el listado de incidentes.',
+          mensaje: errorMensaje,
         };
       }
 
       if (data?.data) {
-        const metaRaw = (data as unknown as { meta?: { total: number; page: number; limit: number; totalPages: number; hasNext: boolean; hasPrev: boolean } }).meta;
+        const metaRaw = (
+          data as unknown as { meta?: PaginacionMetaH34Incidentes }
+        ).meta;
         const paginacionEstandar = metaRaw
           ? {
             total: metaRaw.total,
@@ -255,10 +277,24 @@ export const incidentesService = {
           }
           : data.paginacion;
 
+        const metaEstandar: PaginacionMetaH34Incidentes | undefined = metaRaw
+          ? metaRaw
+          : data.paginacion
+            ? {
+              total: data.paginacion.total,
+              page: data.paginacion.pagina,
+              limit: data.paginacion.limite,
+              totalPages: data.paginacion.totalPaginas,
+              hasNext: data.paginacion.tieneSiguiente,
+              hasPrev: data.paginacion.tieneAnterior,
+            }
+            : undefined;
+
         return {
           exito: true,
           incidentes: data.data.map(normalizarSocialIncidente),
           paginacion: paginacionEstandar,
+          meta: metaEstandar,
           mensaje: data.message || 'Listado obtenido exitosamente.',
         };
       }
@@ -440,6 +476,23 @@ export const incidentesService = {
     }
     return DELEGACIONES_VALDIVIA_DEFAULT;
   },
+
+  /**
+   * Obtiene el catálogo de tipologías de afectación desde GET /api/incidentes/tipos.
+   */
+  async obtenerTiposAfectacion(): Promise<string[]> {
+    try {
+      const { data, response } = await apiClient.GET('/api/incidentes/tipos');
+      if (response?.ok && data && 'data' in data && Array.isArray(data.data)) {
+        return data.data
+          .map((item) => (typeof item === 'string' ? item : item?.nombre))
+          .filter((v): v is string => typeof v === 'string' && v.trim().length > 0);
+      }
+    } catch {
+      // Fallback vacío si no responde el catálogo
+    }
+    return [];
+  },
 };
 
 // Aliases para compatibilidad directa
@@ -447,3 +500,4 @@ export const listarIncidentes = incidentesService.listar;
 export const obtenerDetalleIncidente = incidentesService.obtenerDetalle;
 export const obtenerKpisIncidentes = incidentesService.obtenerKpis;
 export const obtenerDelegaciones = incidentesService.obtenerDelegaciones;
+export const obtenerTiposAfectacion = incidentesService.obtenerTiposAfectacion;

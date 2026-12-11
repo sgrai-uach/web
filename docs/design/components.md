@@ -150,7 +150,6 @@ export default function MiComponente() {
 
 ---
 
-<<<<<<< HEAD
 ## 5. `<BarraFiltrosSupervisor />` (H51)
 
 Componente modular de cabecera para las vistas del módulo de Supervisión (`src/components/supervisor/BarraFiltrosSupervisor.tsx`), construido sobre `FilterBar`, `FilterSearchInput`, `FilterSelect`, `ActiveFilterChips`, `<Button />`, CSS Modules (`BarraFiltrosSupervisor.module.css`) y tokens institucionales (`--radius-none: 0px`, `--color-primary-teal`, `--color-danger`).

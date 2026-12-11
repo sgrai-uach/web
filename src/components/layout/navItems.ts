@@ -14,9 +14,10 @@ import {
   HardHat,
   Siren,
   Compass,
+  FileSearch,
   Map,
 } from 'lucide-react';
-import { RUTA_MAPA_SUPERVISOR } from '@/lib/constants/routes';
+import { RUTA_MAPA_SUPERVISOR, RUTA_SUPERVISOR_INCIDENTES } from '@/lib/constants/routes';
 
 export interface NavItem {
   id: string;
@@ -91,6 +92,13 @@ export const NAV_GROUPS: NavGroup[] = [
         href: '/gestion/supervisor/misiones',
         icon: Compass,
         requiredPermissions: ['misiones:leer'],
+      },
+      {
+        id: 'supervisor-incidentes',
+        label: 'Incidentes Comunales',
+        href: RUTA_SUPERVISOR_INCIDENTES,
+        icon: FileSearch,
+        requiredPermissions: ['incidentes:leer', 'incidentes:kanban'],
       },
       {
         id: 'supervisor-mapa',

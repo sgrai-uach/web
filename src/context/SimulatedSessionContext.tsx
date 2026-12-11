@@ -88,6 +88,7 @@ function obtenerPermisosFallback(rol: string, esAdmin: boolean): Set<string> {
       'recursos:eliminar',
       'cuadrillas:eliminar',
       'incidentes:kanban',
+      'incidentes:leer',
       'incidentes:avisos:leer',
       'incidentes:avisos:verificar',
       'incidentes:avisos:descartar',
@@ -149,6 +150,7 @@ function obtenerPermisosFallback(rol: string, esAdmin: boolean): Set<string> {
 
   if (rol === 'Supervisor Estratégico' || rol === 'Supervisor') {
     return new Set([
+      'incidentes:leer',
       'recursos:leer',
       'recuperacion:leer',
       'misiones:leer',

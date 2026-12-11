@@ -14,7 +14,9 @@ import type {
   DetalleEventoRecuperacionResponse,
 } from '@/types/recuperacion';
 import type { CuadrillaItem } from '@/types/cuadrilla';
+import type { PuntoEnfocadoMapa } from './MapaOperativoMando';
 import type { UnidadTelemetriaEnriquecida } from '@/types/telemetria';
+import type { CoordenadaHitoMapa } from '@/types/misiones';
 import {
   VALDIVIA_CENTER,
   VALDIVIA_DEFAULT_ZOOM,
@@ -24,12 +26,14 @@ import {
   type RecursoMapaItem,
 } from '@/types/mapaIntegral';
 import {
+  escapeHtml,
   createUnidadTelemetriaIconHtml,
   createUnidadTelemetriaPopupHtml,
   obtenerEstiloCirculoPrecision,
 } from './mapaTelemetriaHelpers';
 import {
   createDelegacionPopupHtml,
+  createHitoMisionPinSvg,
   createIncidentePinSvg,
   createIncidentePopupHtml,
   createPrevencionPinSvg,
@@ -50,6 +54,10 @@ export interface SolicitudCentrarUnidad {
   seq: number;
 }
 
+export interface SolicitudCentrarCoordenada extends CoordenadaHitoMapa {
+  seq: number;
+}
+
 export interface MapaOperativoMandoInnerProps {
   /** Cuando es true, bloquea en UI cualquier botón de acción táctica, edición o despacho. */
   readOnly?: boolean;
@@ -64,6 +72,7 @@ export interface MapaOperativoMandoInnerProps {
   )[];
   eventosRecuperacion?: (EventoRecuperacionResponse | DetalleEventoRecuperacionResponse)[];
   cuadrillas?: CuadrillaItem[];
+  puntoEnfocado?: PuntoEnfocadoMapa | null;
   unidadesTelemetria?: UnidadTelemetriaEnriquecida[];
 
   onSelectIncidente?: (id: string) => void;
@@ -79,6 +88,7 @@ export interface MapaOperativoMandoInnerProps {
   mostrarPrecisionTodas?: boolean;
   unidadSeleccionadaClave?: string | null;
   unidadCentrarSolicitud?: SolicitudCentrarUnidad | null;
+  coordenadaCentrarSolicitud?: SolicitudCentrarCoordenada | null;
   centrarValdiviaSeq?: number;
   ahoraTickMs?: number;
 }
@@ -92,6 +102,7 @@ export default function MapaOperativoMandoInner({
   eventosPrevencion = [],
   eventosRecuperacion = [],
   cuadrillas = [],
+  puntoEnfocado = null,
   unidadesTelemetria = [],
   onSelectIncidente,
   onSelectCuadrilla,
@@ -106,6 +117,7 @@ export default function MapaOperativoMandoInner({
   mostrarPrecisionTodas = false,
   unidadSeleccionadaClave = null,
   unidadCentrarSolicitud = null,
+  coordenadaCentrarSolicitud = null,
   centrarValdiviaSeq = 0,
   ahoraTickMs,
 }: MapaOperativoMandoInnerProps) {
@@ -113,8 +125,10 @@ export default function MapaOperativoMandoInner({
   const mapInstanceRef = useRef<L.Map | null>(null);
   const delegacionesLayerRef = useRef<L.LayerGroup | null>(null);
   const markersLayerRef = useRef<L.LayerGroup | null>(null);
+  const focusLayerRef = useRef<L.LayerGroup | null>(null);
   const precisionLayerRef = useRef<L.LayerGroup | null>(null);
   const telemetriaLayerRef = useRef<L.LayerGroup | null>(null);
+  const hitoPinLayerRef = useRef<L.LayerGroup | null>(null);
   const telemetriaMarkersRef = useRef<Map<string, L.Marker>>(new Map());
   const precisionCirclesRef = useRef<Map<string, L.Circle>>(new Map());
   const unidadesPorClaveRef = useRef<Map<string, UnidadTelemetriaEnriquecida>>(new Map());
@@ -170,6 +184,9 @@ export default function MapaOperativoMandoInner({
     const markersLayer = L.layerGroup().addTo(map);
     markersLayerRef.current = markersLayer;
 
+    const focusLayer = L.layerGroup().addTo(map);
+    focusLayerRef.current = focusLayer;
+
     // Capa inferior para círculos de precisión GPS (no bloquea clics sobre marcadores)
     const precisionLayer = L.layerGroup().addTo(map);
     precisionLayerRef.current = precisionLayer;
@@ -177,6 +194,10 @@ export default function MapaOperativoMandoInner({
     // Capa dedicada para unidades GPS en tiempo real (evita parpadeo al actualizar incidentes)
     const telemetriaLayer = L.layerGroup().addTo(map);
     telemetriaLayerRef.current = telemetriaLayer;
+
+    // Capa dedicada para marcador de hito georreferenciado desde línea de tiempo (HU-23)
+    const hitoPinLayer = L.layerGroup().addTo(map);
+    hitoPinLayerRef.current = hitoPinLayer;
 
     const resizeTimeout = setTimeout(() => {
       map.invalidateSize();
@@ -193,8 +214,10 @@ export default function MapaOperativoMandoInner({
       mapInstanceRef.current = null;
       delegacionesLayerRef.current = null;
       markersLayerRef.current = null;
+      focusLayerRef.current = null;
       precisionLayerRef.current = null;
       telemetriaLayerRef.current = null;
+      hitoPinLayerRef.current = null;
     };
   }, []);
 
@@ -440,6 +463,46 @@ export default function MapaOperativoMandoInner({
     mostrarRecuperaciones,
   ]);
 
+  // Centrado y marcador contextual cuando se enfoca una coordenada desde bitácora (HU-42)
+  useEffect(() => {
+    const map = mapInstanceRef.current;
+    const focusLayer = focusLayerRef.current;
+    if (!map || !focusLayer) return;
+
+    focusLayer.clearLayers();
+    if (!puntoEnfocado) return;
+
+    const { latitud, longitud, etiqueta } = puntoEnfocado;
+    if (!Number.isFinite(latitud) || !Number.isFinite(longitud)) return;
+
+    map.setView([latitud, longitud], 16, { animate: true });
+
+    const pinSvg = `
+      <svg width="36" height="46" viewBox="0 0 36 46" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M18 0C8.05888 0 0 8.05888 0 18C0 31.5 18 46 18 46C18 46 36 31.5 36 18C36 8.05888 27.9411 0 18 0Z" fill="#4FAE9B"/>
+        <circle cx="18" cy="18" r="7" fill="#FFFFFF"/>
+        <circle cx="18" cy="18" r="3.5" fill="#14505A"/>
+      </svg>
+    `;
+
+    const icon = L.divIcon({
+      html: `<div style="display: flex; justify-content: center; align-items: center; filter: drop-shadow(0 2px 6px rgba(20,80,90,0.45));">${pinSvg}</div>`,
+      className: 'marcador-ubicacion-enfocada',
+      iconSize: [36, 46],
+      iconAnchor: [18, 46],
+      popupAnchor: [0, -42],
+    });
+
+    const marker = L.marker([latitud, longitud], { icon }).addTo(focusLayer);
+    marker.bindPopup(
+      `<div style="font-family: inherit; font-size: 12px; color: #2B2B2B;">
+        <strong style="color: #14505A;">${escapeHtml(etiqueta || 'Ubicación en Terreno')}</strong><br/>
+        <span>${latitud.toFixed(5)}, ${longitud.toFixed(5)}</span>
+      </div>`
+    );
+    marker.openPopup();
+  }, [puntoEnfocado]);
+
   // Capa 4: Reconciliación incremental de unidades en terreno (en vivo y última posición persistida)
   useEffect(() => {
     const telemetriaLayer = telemetriaLayerRef.current;
@@ -638,6 +701,74 @@ export default function MapaOperativoMandoInner({
       marker.openPopup();
     }
   }, [unidadCentrarSolicitud]);
+
+  // Centrar mapa y destacar marcador ante coordenadas enviadas desde Timeline de Misión (HU-23)
+  useEffect(() => {
+    const hitoLayer = hitoPinLayerRef.current;
+    const map = mapInstanceRef.current;
+    if (!hitoLayer || !map) return;
+
+    hitoLayer.clearLayers();
+
+    if (!coordenadaCentrarSolicitud) return;
+    const { latitud, longitud, etiqueta, descripcion, fechaHoraChile } =
+      coordenadaCentrarSolicitud;
+
+    if (!Number.isFinite(latitud) || !Number.isFinite(longitud)) return;
+
+    const icon = L.divIcon({
+      html: `<div style="display: flex; justify-content: center; align-items: center; filter: drop-shadow(0 2px 6px rgba(20,80,90,0.55));">${createHitoMisionPinSvg()}</div>`,
+      className: 'marcador-hito-mision',
+      iconSize: [34, 44],
+      iconAnchor: [17, 44],
+      popupAnchor: [0, -40],
+    });
+
+    const popupHtml = `
+      <div style="font-family: inherit; font-size: 13px; color: #2B2B2B; min-width: 210px; max-width: 270px; padding: 2px;">
+        <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: #1B6F7D; margin-bottom: 4px;">
+          Hito de Misión
+        </div>
+        <div style="font-weight: 700; color: #14505A; margin-bottom: 4px;">
+          ${escapeHtml(etiqueta)}
+        </div>
+        ${
+          fechaHoraChile
+            ? `<div style="font-size: 11px; color: #5F676E; margin-bottom: 4px;">${escapeHtml(fechaHoraChile)} (Chile)</div>`
+            : ''
+        }
+        ${
+          descripcion
+            ? `<div style="font-size: 12px; color: #2B2B2B; margin-bottom: 6px;">${escapeHtml(descripcion)}</div>`
+            : ''
+        }
+        <div style="font-size: 11px; color: #5F676E;">
+          GPS: ${latitud.toFixed(5)}, ${longitud.toFixed(5)}
+        </div>
+      </div>
+    `;
+
+    const marker = L.marker([latitud, longitud], {
+      icon,
+      zIndexOffset: 750,
+    }).addTo(hitoLayer);
+    marker.bindPopup(popupHtml);
+
+    const zoomDestino = Math.max(
+      typeof map.getZoom === 'function' ? map.getZoom() : 16,
+      16
+    );
+
+    if (typeof map.flyTo === 'function') {
+      map.flyTo([latitud, longitud], zoomDestino, { duration: 0.6 });
+    } else if (typeof map.setView === 'function') {
+      map.setView([latitud, longitud], zoomDestino);
+    }
+
+    if (typeof marker.openPopup === 'function') {
+      marker.openPopup();
+    }
+  }, [coordenadaCentrarSolicitud]);
 
   // Centrar mapa en coordenadas oficiales de Valdivia (-39.8142, -73.2459)
   useEffect(() => {

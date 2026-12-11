@@ -1,6 +1,7 @@
 import React from 'react';
 import {
   MapPin,
+  MapPinCheck,
   ShieldCheck,
   CheckCircle2,
   Hourglass,
@@ -8,6 +9,7 @@ import {
   ClipboardCheck,
   Ban,
   HardHat,
+  AlertTriangle,
   HeartHandshake,
   Users,
 } from 'lucide-react';
@@ -15,10 +17,20 @@ import type {
   EstadoTrazabilidadNotificacion,
   IncidenteResumen,
 } from '@/services/incidentesService';
-import { TRAZABILIDAD_CONFIG } from '@/lib/socket/trazabilidadConfig';
-import { TrazabilidadIcon } from './TrazabilidadIcon';
+import { type TipoUnidadTrazabilidad } from '@/lib/socket/trazabilidadConfig';
+import {
+  getMisionActivaPorIncidente,
+  getTrazabilidadEstado,
+  getTipoUnidadPorIncidente,
+  getTipoUnidadPorMision,
+} from '@/lib/socket/trazabilidadStore';
+import { TrazabilidadLecturaBox } from './TrazabilidadLecturaBox';
 import { obtenerNombreDelegacion } from '@/lib/utils/delegacionUtils';
-import { formatearEstadoTerreno, formatearPrioridad } from '@/lib/utils/estadoUtils';
+import {
+  debeMostrarChipRequiereCuadrilla,
+  formatearEstadoTerreno,
+  formatearPrioridad,
+} from '@/lib/utils/estadoUtils';
 import { evaluarElegibilidadDerivacionSocial } from '@/lib/utils/asistenciaSocialIncidenteUtils';
 import {
   obtenerVarianteChipEstadoTerreno,
@@ -48,15 +60,38 @@ export const IncidenteCard: React.FC<IncidenteCardProps> = ({
   puedeDerivarAsistenciaSocial = true,
   trazabilidadNotificacion,
 }) => {
+  const misionActivaStore = getMisionActivaPorIncidente(incidente.id);
+  const misionTrazabilidadId =
+    misionActivaStore ?? incidente.trazabilidadMisionId ?? undefined;
   const elegibilidadSocial = evaluarElegibilidadDerivacionSocial(incidente);
   const estadoTrazabilidad =
-    trazabilidadNotificacion ?? incidente.trazabilidadNotificacion;
-  const trazabilidadConfig = estadoTrazabilidad
-    ? TRAZABILIDAD_CONFIG[estadoTrazabilidad]
-    : undefined;
+    (misionActivaStore ? getTrazabilidadEstado(misionActivaStore) : undefined) ??
+    trazabilidadNotificacion ??
+    (misionTrazabilidadId ? getTrazabilidadEstado(misionTrazabilidadId) : undefined) ??
+    incidente.trazabilidadNotificacion;
+  const tipoUnidadTrazabilidad: TipoUnidadTrazabilidad | null =
+    (misionActivaStore
+      ? getTipoUnidadPorMision(misionActivaStore) ?? getTipoUnidadPorIncidente(incidente.id)
+      : undefined) ??
+    incidente.trazabilidadTipoUnidad ??
+    (misionTrazabilidadId ? getTipoUnidadPorMision(misionTrazabilidadId) : undefined) ??
+    getTipoUnidadPorIncidente(incidente.id) ??
+    (incidente.estado === 'EN_ATENCION' ? 'CUADRILLA' : null);
   const estaVerificado = Boolean(incidente.verificado);
+  const debeMostrarSinAcuse =
+    (incidente.estado === 'VERIFICANDO' && !estaVerificado) ||
+    Boolean(incidente.tieneMisionDespachada) ||
+    (incidente.estado === 'EN_ATENCION' &&
+      (Boolean(incidente.tieneMisionEnCurso) || Number(incidente.totalMisiones ?? 0) > 0));
   const tieneFaenasFinalizadas = Boolean(
     incidente.estado === 'EN_ATENCION' && incidente.faenasCuadrillaCompletadas
+  );
+  const tieneApoyoSolicitado = Boolean(incidente.apoyoSolicitado);
+  const requiereCuadrillaAdicional = Boolean(
+    tieneApoyoSolicitado && incidente.requiereCuadrillaAdicional
+  );
+  const apoyoSoloAmbar = Boolean(
+    tieneApoyoSolicitado && !requiereCuadrillaAdicional
   );
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -89,7 +124,7 @@ export const IncidenteCard: React.FC<IncidenteCardProps> = ({
 
   return (
     <div
-      className={`${styles.incidenteCard} ${estaVerificado ? styles.incidenteVerificado : ''} ${tieneFaenasFinalizadas ? styles.incidenteFaenasFinalizadas : ''}`}
+      className={`${styles.incidenteCard} ${estaVerificado ? styles.incidenteVerificado : ''} ${tieneFaenasFinalizadas ? styles.incidenteFaenasFinalizadas : ''} ${requiereCuadrillaAdicional ? styles.incidenteApoyoSolicitado : apoyoSoloAmbar ? styles.incidenteApoyoAmbar : ''}`}
       onClick={() => onClick(incidente)}
       onKeyDown={handleKeyDown}
       role="button"
@@ -153,8 +188,70 @@ export const IncidenteCard: React.FC<IncidenteCardProps> = ({
         </div>
       )}
 
+      {tieneApoyoSolicitado && incidente.detalleApoyoRequerido && (
+        <div
+          data-testid="card-detalle-apoyo"
+          title={incidente.detalleApoyoRequerido}
+          style={{
+            marginTop: '0.35rem',
+            marginBottom: '0.4rem',
+            padding: '5px 8px',
+            backgroundColor: apoyoSoloAmbar
+              ? 'var(--color-warning-bg, #FFF3E0)'
+              : 'var(--color-danger-bg, #FFEBEE)',
+            borderLeft: `3px solid ${
+              apoyoSoloAmbar ? 'var(--color-warning, #E65100)' : 'var(--color-danger, #D32F2F)'
+            }`,
+            fontSize: '0.75rem',
+            color: 'var(--color-charcoal, #3B3F45)',
+            lineHeight: 1.3,
+            display: '-webkit-box',
+            WebkitLineClamp: 2,
+            WebkitBoxOrient: 'vertical',
+            overflow: 'hidden',
+          }}
+        >
+          <strong
+            style={{
+              color: apoyoSoloAmbar
+                ? 'var(--color-warning, #E65100)'
+                : 'var(--color-danger, #D32F2F)',
+            }}
+          >
+            {requiereCuadrillaAdicional ? 'Cuadrilla adicional:' : 'Apoyo requerido:'}
+          </strong>{' '}
+          {incidente.detalleApoyoRequerido}
+        </div>
+      )}
+
       <div className={styles.cardFooter}>
         <div className={styles.cardMetaTags}>
+          {tieneApoyoSolicitado && (
+            <Chip
+              data-testid="badge-apoyo-solicitado"
+              variant={apoyoSoloAmbar ? 'warning' : 'danger'}
+              size="sm"
+              icon={<AlertTriangle size={11} strokeWidth={2.3} />}
+              title={
+                incidente.detalleApoyoRequerido
+                  ? `Apoyo adicional solicitado: ${incidente.detalleApoyoRequerido}`
+                  : 'La cuadrilla en terreno solicitó apoyo adicional'
+              }
+            >
+              Apoyo Solicitado
+            </Chip>
+          )}
+          {requiereCuadrillaAdicional && (
+            <Chip
+              data-testid="badge-cuadrilla-adicional-solicitada"
+              variant="danger"
+              size="sm"
+              icon={<AlertTriangle size={11} strokeWidth={2.3} />}
+              title="La cuadrilla en terreno solicitó el despacho de una cuadrilla adicional"
+            >
+              Cuadrilla adicional solicitada
+            </Chip>
+          )}
           {incidente.requiereAsistenciaSocial && (
             <Chip
               variant="warning"
@@ -216,17 +313,17 @@ export const IncidenteCard: React.FC<IncidenteCardProps> = ({
               No Abordable
             </Chip>
           )}
-          {incidente.dictamenTerreno === 'REQUIERE_CUADRILLA' &&
-            incidente.estado !== 'NO_ABORDABLE' && (
-              <Chip
-                variant="teal"
-                size="sm"
-                icon={<HardHat size={11} strokeWidth={2.2} />}
-                title="Verificación cerrada con dictamen: Requiere despacho de cuadrilla"
-              >
-                Requiere Cuadrilla
-              </Chip>
-            )}
+          {debeMostrarChipRequiereCuadrilla(incidente) && (
+            <Chip
+              data-testid="badge-requiere-cuadrilla"
+              variant="teal"
+              size="sm"
+              icon={<HardHat size={11} strokeWidth={2.2} />}
+              title="Verificación cerrada con dictamen: Requiere despacho de cuadrilla"
+            >
+              Requiere Cuadrilla
+            </Chip>
+          )}
           {(incidente.reclasificadoEnTerreno || incidente.verificado) && (
             <Chip
               data-testid="badge-verificado"
@@ -310,6 +407,31 @@ export const IncidenteCard: React.FC<IncidenteCardProps> = ({
               {incidente.totalMisiones === 1 ? 'misión' : 'misiones'}
             </Chip>
           )}
+          {(incidente.cuadrillaEnTerreno || incidente.estado === 'EN_ATENCION') && (
+            <Chip
+              data-testid={
+                incidente.cuadrillaEnTerreno
+                  ? 'badge-llegada-terreno'
+                  : 'badge-sin-llegada-terreno'
+              }
+              variant={incidente.cuadrillaEnTerreno ? 'success' : 'warning'}
+              size="sm"
+              icon={
+                incidente.cuadrillaEnTerreno ? (
+                  <MapPinCheck size={11} strokeWidth={2.2} />
+                ) : (
+                  <Hourglass size={11} strokeWidth={2.2} />
+                )
+              }
+              title={
+                incidente.cuadrillaEnTerreno
+                  ? 'La cuadrilla reportó su llegada física a terreno'
+                  : 'La cuadrilla aún no ha reportado llegada a terreno'
+              }
+            >
+              {incidente.cuadrillaEnTerreno ? 'En terreno' : 'Sin llegada a terreno'}
+            </Chip>
+          )}
         </div>
 
         <span className={styles.cardDelegacion}>
@@ -317,107 +439,17 @@ export const IncidenteCard: React.FC<IncidenteCardProps> = ({
         </span>
       </div>
 
-      {trazabilidadConfig ? (
-        <div
-          data-testid={`card-trazabilidad-${incidente.id}`}
-          style={{
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'flex-start',
-            gap: '3px',
-            width: '100%',
-            boxSizing: 'border-box',
-            flexShrink: 0,
-            overflow: 'hidden',
-            padding: '6px 8px',
-            backgroundColor: trazabilidadConfig.bg,
-            color: trazabilidadConfig.color,
-            border: '1px solid currentColor',
-            borderLeft: '4px solid currentColor',
-            borderRadius: 0,
-            fontSize: '0.72rem',
-            lineHeight: 1.25,
-          }}
-          title={`Estado de notificación en terreno: ${trazabilidadConfig.texto}`}
-        >
-          <span
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '5px',
-              fontWeight: 700,
-              maxWidth: '100%',
-              overflowWrap: 'anywhere',
-              wordBreak: 'break-word',
-            }}
-          >
-            <TrazabilidadIcon estado={estadoTrazabilidad} size={13} />
-            <span>{trazabilidadConfig.etiquetaLectura}</span>
-          </span>
-          <span
-            style={{
-              fontWeight: 600,
-              fontSize: '0.7rem',
-              lineHeight: 1.3,
-              maxWidth: '100%',
-              overflowWrap: 'anywhere',
-              wordBreak: 'break-word',
-            }}
-          >
-            {trazabilidadConfig.textoCorto}
-          </span>
-        </div>
-      ) : (
-        incidente.estado === 'VERIFICANDO' && (
-          <div
-            data-testid={`card-trazabilidad-pendiente-${incidente.id}`}
-            style={{
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'flex-start',
-              gap: '3px',
-              width: '100%',
-              boxSizing: 'border-box',
-              flexShrink: 0,
-              overflow: 'hidden',
-              padding: '6px 8px',
-              backgroundColor: '#F8FAFC',
-              color: '#5F676E',
-              border: '1px dashed #94A3B8',
-              borderRadius: 0,
-              fontSize: '0.72rem',
-              lineHeight: 1.25,
-            }}
-            title="Aún no se registra confirmación de recepción o lectura desde la patrulla en terreno"
-          >
-            <span
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '5px',
-                fontWeight: 700,
-                maxWidth: '100%',
-                overflowWrap: 'anywhere',
-                wordBreak: 'break-word',
-              }}
-            >
-              <TrazabilidadIcon size={13} />
-              <span>SIN ACUSE</span>
-            </span>
-            <span
-              style={{
-                fontWeight: 500,
-                fontSize: '0.7rem',
-                lineHeight: 1.3,
-                maxWidth: '100%',
-                overflowWrap: 'anywhere',
-                wordBreak: 'break-word',
-              }}
-            >
-              Lectura aún no confirmada
-            </span>
-          </div>
-        )
+      {(estadoTrazabilidad || debeMostrarSinAcuse) && (
+        <TrazabilidadLecturaBox
+          variante="card"
+          estado={estadoTrazabilidad}
+          tipoUnidad={tipoUnidadTrazabilidad}
+          testId={
+            estadoTrazabilidad
+              ? `card-trazabilidad-${incidente.id}`
+              : `card-trazabilidad-pendiente-${incidente.id}`
+          }
+        />
       )}
 
       {incidente.estado === 'REPORTADO' &&
