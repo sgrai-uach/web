@@ -62,6 +62,34 @@ describe('KanbanViewSwitcher', () => {
     expect(onCambiarVista).toHaveBeenCalledWith('recuperacion');
   });
 
+  it('debe mostrar y activar la vista Historial / Misiones Finalizadas (H24)', () => {
+    const onCambiarVista = vi.fn();
+    render(<KanbanViewSwitcher vistaActiva="historial" onCambiarVista={onCambiarVista} />);
+
+    const btnHistorial = screen.getByRole('button', {
+      name: /Historial \/ Misiones Finalizadas/i,
+    });
+    expect(btnHistorial).toBeInTheDocument();
+    expect(btnHistorial).toHaveAttribute('aria-pressed', 'true');
+
+    fireEvent.click(btnHistorial);
+    expect(onCambiarVista).toHaveBeenCalledWith('historial');
+  });
+
+  it('debe ocultar la vista Historial cuando mostrarHistorial es false', () => {
+    render(
+      <KanbanViewSwitcher
+        vistaActiva="kanban"
+        onCambiarVista={vi.fn()}
+        mostrarHistorial={false}
+      />
+    );
+
+    expect(
+      screen.queryByRole('button', { name: /Historial \/ Misiones Finalizadas/i })
+    ).not.toBeInTheDocument();
+  });
+
   it('BUG-H70-WEB-03: oculta Tablero Kanban cuando mostrarKanban es false para perfil Supervisor', () => {
     const onCambiarVista = vi.fn();
     render(

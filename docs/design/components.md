@@ -188,3 +188,16 @@ import MapaOperativoMando from '@/components/mando/MapaOperativoMando';
   height="620px"
 />
 ```
+
+---
+
+## 6. Historial de Misiones Finalizadas (H24)
+
+Ubicado en `src/components/mando/historial/`, compone la pestaña **Historial / Misiones Finalizadas** del Centro de Mando:
+
+- **`HistorialMisionesView`:** orquesta el hook `useHistorialMisiones`, la cabecera, el estado vacío/error, la tabla y la paginación.
+- **`HistorialMisionesFiltros`:** búsqueda textual, tipo de misión y rango de fecha de cierre (`fechaDesde` / `fechaHasta`) usando los componentes estandarizados `FilterBar`, `FilterSearchInput` y `FilterSelect`.
+- **`HistorialMisionesTabla`:** muestra código, tipo, incidente, unidad ejecutora, fechas de inicio/cierre y funcionario evaluador, con acción **Ver informe**.
+- **`HistorialMisiones.module.css`:** estilos planos, esquinas rectas, tokens institucionales y comportamiento responsive.
+
+El detalle reutiliza `MisionDetalleModal` y `MisionReportesSection`. Cuando el informe final constata damnificados, `requiereApoyoAdicional` o FIBE, `MisionDetalleModal` muestra el banner `bannerAlertaSocial` con acceso directo al drawer del incidente para ejecutar la derivación H25. La galería `MisionEvidenciasGallery` conserva el visor Lightbox para imágenes, videos y PDFs.

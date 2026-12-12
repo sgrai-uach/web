@@ -2819,4 +2819,97 @@ describe('Componente MisionDetalleModal (HU-17)', () => {
     expect(screen.getByText(/Línea de Tiempo Operativa \(2\)/i)).toBeDefined();
   });
 
+  it('H24: debe mostrar la alerta de seguimiento social y los campos del informe final', async () => {
+    const onVerIncidente = vi.fn();
+    const misionFinalizada: MisionDetalleCompleto = {
+      ...mockMision,
+      estado: 'COMPLETADA',
+      fechaCierre: '2026-11-02T12:30:00.000Z',
+      reportesTerreno: [
+        {
+          ...mockMision.reportesTerreno[0],
+          tipoReporte: 'VERIFICACION_CIERRE',
+          dictamen: 'REQUIERE_CUADRILLA',
+          requiereApoyoAdicional: true,
+          requiereAsistenciaSocial: true,
+          personasAfectadas: 4,
+          estadoTerreno: 'CRITICO',
+          accionesRealizadas: 'Evacuación preventiva y contención de aguas.',
+          danosEstimados: 'Dos viviendas con daño moderado.',
+          observaciones: 'Acceso restringido por calle anegada.',
+        },
+      ],
+    };
+
+    vi.spyOn(misionesService, 'obtenerDetalleMision').mockResolvedValueOnce({
+      exito: true,
+      datos: misionFinalizada,
+      mensaje: 'Detalle obtenido.',
+    });
+
+    render(
+      <MisionDetalleModal
+        misionId="m1000000-0000-4000-8000-000000000001"
+        onCerrar={vi.fn()}
+        onVerIncidente={onVerIncidente}
+      />
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('alerta-seguimiento-social-h24')).toBeDefined();
+    });
+
+    expect(screen.getByText(/4 persona\(s\) damnificada\(s\)/i)).toBeDefined();
+    expect(screen.getByText(/requiere apoyo adicional/i)).toBeDefined();
+    expect(screen.getByText(/requiere levantamiento de Ficha FIBE/i)).toBeDefined();
+    expect(screen.getByText('Acciones Realizadas en Terreno:')).toBeDefined();
+    expect(
+      screen.getByText('Evacuación preventiva y contención de aguas.')
+    ).toBeDefined();
+    expect(screen.getByText('Observaciones Generales:')).toBeDefined();
+    expect(screen.getByText('Acceso restringido por calle anegada.')).toBeDefined();
+
+    fireEvent.click(
+      screen.getByRole('button', { name: /Ver incidente y derivar \(H25\)/i })
+    );
+    expect(onVerIncidente).toHaveBeenCalledWith(mockMision.incidente?.id);
+  });
+
+  it('H24: no debe mostrar la alerta social si el informe final no constata damnificados ni apoyo', async () => {
+    const misionSinAlerta: MisionDetalleCompleto = {
+      ...mockMision,
+      estado: 'COMPLETADA',
+      fechaCierre: '2026-11-02T12:30:00.000Z',
+      reportesTerreno: [
+        {
+          ...mockMision.reportesTerreno[0],
+          tipoReporte: 'VERIFICACION_CIERRE',
+          dictamen: 'REQUIERE_CUADRILLA',
+          requiereApoyoAdicional: false,
+          requiereAsistenciaSocial: false,
+          personasAfectadas: 0,
+          estadoTerreno: 'ESTABLE',
+        },
+      ],
+    };
+
+    vi.spyOn(misionesService, 'obtenerDetalleMision').mockResolvedValueOnce({
+      exito: true,
+      datos: misionSinAlerta,
+      mensaje: 'Detalle obtenido.',
+    });
+
+    render(
+      <MisionDetalleModal
+        misionId="m1000000-0000-4000-8000-000000000001"
+        onCerrar={vi.fn()}
+      />
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('MIS-2026-0001')).toBeDefined();
+    });
+
+    expect(screen.queryByTestId('alerta-seguimiento-social-h24')).toBeNull();
+  });
 });

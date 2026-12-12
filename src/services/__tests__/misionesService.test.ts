@@ -413,6 +413,57 @@ describe('Servicio API Misiones - listar y obtenerDetalle (Contrato OpenAPI + JW
     expect(res.data[0].codigo).toBe('MIS-2026-0001');
   });
 
+  it('H24: debe enviar estado COMPLETADA, rango de fechas de cierre y orden por fechaCierre', async () => {
+    vi.mocked(apiClient.GET).mockResolvedValueOnce({
+      data: {
+        message: 'Listado de misiones obtenido exitosamente',
+        data: [],
+        meta: {
+          total: 0,
+          page: 1,
+          limit: 10,
+          totalPages: 0,
+          hasNext: false,
+          hasPrev: false,
+        },
+      },
+      error: undefined,
+      response: { ok: true, status: 200 } as Response,
+    });
+
+    const res = await misionesService.listar({
+      busqueda: '',
+      estado: 'COMPLETADA',
+      tipoMision: 'TODOS',
+      prioridad: '',
+      delegacion: 'TODAS',
+      fechaDesde: '2026-11-01',
+      fechaHasta: '2026-11-30',
+      ordenarPor: 'fechaCierre',
+      orden: 'desc',
+      page: 1,
+      limit: 10,
+    });
+
+    expect(apiClient.GET).toHaveBeenCalledWith(
+      '/api/misiones',
+      expect.objectContaining({
+        params: {
+          query: {
+            page: 1,
+            limit: 10,
+            estado: 'COMPLETADA',
+            fechaDesde: '2026-11-01',
+            fechaHasta: '2026-11-30',
+            ordenarPor: 'fechaCierre',
+            orden: 'desc',
+          },
+        },
+      })
+    );
+    expect(res.exito).toBe(true);
+  });
+
   it('debe propagar error de autorización 401/403 al listar misiones', async () => {
     vi.mocked(apiClient.GET).mockResolvedValueOnce({
       data: undefined,
@@ -447,6 +498,7 @@ describe('Servicio API Misiones - listar y obtenerDetalle (Contrato OpenAPI + JW
     expect(res.exito).toBe(false);
     expect(res.data).toEqual([]);
     expect(res.mensaje).toContain('Sesión no válida');
+    expect(res.codigoError).toBe(401);
   });
 
   it('debe consultar GET /api/misiones/{id} mediante apiClient tipado sin casteos manuales', async () => {

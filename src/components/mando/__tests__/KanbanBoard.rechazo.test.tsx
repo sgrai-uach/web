@@ -123,6 +123,7 @@ vi.mock('@/hooks/usePermisosMando', () => ({
   usePuedeLeerRecuperacion: () => true,
   usePuedeLeerPrevencion: () => true,
   usePuedeLeerTelemetria: () => true,
+  usePuedeLeerMisiones: () => true,
 }));
 
 vi.mock('@/services/cuadrillasService', () => ({

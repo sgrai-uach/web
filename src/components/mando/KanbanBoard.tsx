@@ -67,6 +67,7 @@ import type { CoordenadaHitoMapa } from '@/types/misiones';
 import { KanbanViewSwitcher, type VistaCentroIncidentes } from './KanbanViewSwitcher';
 import EventosPrevencionView from './prevencion/EventosPrevencionView';
 import { OperativosRecuperacionView } from './recuperacion/OperativosRecuperacionView';
+import { HistorialMisionesView } from './historial/HistorialMisionesView';
 import CuadrillaDetalleDrawer from '@/components/admin/cuadrillas/CuadrillaDetalleDrawer';
 import { cuadrillasService } from '@/services/cuadrillasService';
 import { listarEventosPrevencion } from '@/services/prevencionService';
@@ -84,6 +85,7 @@ import {
   usePuedeLeerRecuperacion,
   usePuedeLeerPrevencion,
   usePuedeLeerTelemetria,
+  usePuedeLeerMisiones,
 } from '@/hooks/usePermisosMando';
 import { extraerEstadoInicialNotificacion } from '@/lib/socket/trazabilidadConfig';
 import { setTrazabilidadEstado } from '@/lib/socket/trazabilidadStore';
@@ -113,6 +115,8 @@ export const KanbanBoard: React.FC = () => {
       ? 'prevencion'
       : vistaParam === 'recuperacion' || tabParam === 'recuperacion'
       ? 'recuperacion'
+      : vistaParam === 'historial'
+      ? 'historial'
       : vistaParam === 'mapa'
       ? 'mapa'
       : 'kanban';
@@ -188,6 +192,7 @@ export const KanbanBoard: React.FC = () => {
   const puedeLeerRecuperacion = usePuedeLeerRecuperacion();
   const puedeLeerPrevencion = usePuedeLeerPrevencion();
   const puedeLeerTelemetria = usePuedeLeerTelemetria();
+  const puedeLeerMisiones = usePuedeLeerMisiones();
   const puedeVerMapa = puedeVerKanban || puedeLeerTelemetria;
 
   useEffect(() => {
@@ -201,6 +206,8 @@ export const KanbanBoard: React.FC = () => {
           return puedeLeerRecuperacion;
         case 'prevencion':
           return puedeLeerPrevencion;
+        case 'historial':
+          return puedeLeerMisiones;
         default:
           return false;
       }
@@ -216,6 +223,8 @@ export const KanbanBoard: React.FC = () => {
       ? 'recuperacion'
       : puedeLeerPrevencion
       ? 'prevencion'
+      : puedeLeerMisiones
+      ? 'historial'
       : null;
 
     if (vistaFallback) {
@@ -226,6 +235,7 @@ export const KanbanBoard: React.FC = () => {
     puedeVerMapa,
     puedeLeerRecuperacion,
     puedeLeerPrevencion,
+    puedeLeerMisiones,
     vistaActiva,
     cambiarVistaActiva,
   ]);
@@ -1488,7 +1498,8 @@ export const KanbanBoard: React.FC = () => {
       vistaActiva === 'kanban' &&
       !puedeLeerRecuperacion &&
       !puedeVerMapa &&
-      !puedeLeerPrevencion ? (
+      !puedeLeerPrevencion &&
+      !puedeLeerMisiones ? (
         <AccesoDenegado />
       ) : (
         <>
@@ -1528,9 +1539,14 @@ export const KanbanBoard: React.FC = () => {
             mostrarMapa={puedeVerMapa}
             mostrarPrevencion={puedeLeerPrevencion}
             mostrarRecuperacion={puedeVerKanban || puedeLeerRecuperacion}
+            mostrarHistorial={puedeLeerMisiones}
           />
 
-          {error && !esForbidden && vistaActiva !== 'recuperacion' && vistaActiva !== 'prevencion' && (
+          {error &&
+            !esForbidden &&
+            vistaActiva !== 'recuperacion' &&
+            vistaActiva !== 'prevencion' &&
+            vistaActiva !== 'historial' && (
             <div style={{ marginBottom: 'var(--space-3)' }}>
               <InlineNotice variant="error">
                 {error}
@@ -1632,6 +1648,17 @@ export const KanbanBoard: React.FC = () => {
                 <EventosPrevencionView
                   onAbrirCrearPrevencion={() => setModalPrevencionAbierto(true)}
                   refreshKey={refreshKeyPrevencion}
+                />
+              </main>
+            ) : (
+              <AccesoDenegado />
+            )
+          ) : vistaActiva === 'historial' ? (
+            puedeLeerMisiones ? (
+              <main style={{ marginTop: 'var(--space-4, 16px)' }}>
+                <HistorialMisionesView
+                  userId={userId}
+                  onSelectMision={(misionId) => setMisionSeleccionadaId(misionId)}
                 />
               </main>
             ) : (
@@ -1786,6 +1813,10 @@ export const KanbanBoard: React.FC = () => {
                 `Coordenadas ${etiqueta ? `(${etiqueta})` : ''}: ${lat.toFixed(5)}, ${lng.toFixed(5)}`,
                 'Ubicación en Mapa Operativo'
               );
+            }}
+            onVerIncidente={(incidenteId) => {
+              setMisionSeleccionadaId(null);
+              setIncidenteSeleccionadoId(incidenteId);
             }}
           />
 

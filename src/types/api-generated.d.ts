@@ -3506,8 +3506,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Listar misiones operativas con filtros y paginación
-         * @description Retorna una lista paginada de misiones operativas del SGRAI para el Encargado. Admite filtros combinados por estado, tipo táctico, prioridad, delegación territorial (vía incidente o patrulla/cuadrilla), Evento ATP (vía incidente, prevención o recuperación asociados) y búsqueda textual libre.
+         * Listar misiones operativas con filtros y paginación (H24 / H34)
+         * @description Retorna una lista paginada de misiones operativas del SGRAI. Para el historial de misiones finalizadas (H24), consultar con `estado=COMPLETADA`, ordenar por `fechaCierre` y filtrar con `fechaDesde`/`fechaHasta` sobre la fecha de cierre en zona America/Santiago. Cada ítem incluye el funcionario evaluador del último informe técnico de terreno. Admite además filtros por tipo táctico, prioridad, delegación territorial, Evento ATP y búsqueda textual libre. Requiere permiso `misiones:leer`; las consultas de sincronización de la PWA filtradas por `patrullaId` o `cuadrillaId` aceptan los permisos de terreno para compatibilidad operativa.
          */
         get: {
             parameters: {
@@ -3534,8 +3534,12 @@ export interface paths {
                     eventoAtpId?: string;
                     /** @description Búsqueda textual sobre código, título o descripción de la misión */
                     busqueda?: string;
-                    /** @description Campo de ordenamiento */
-                    ordenarPor?: "creadoEn" | "codigo" | "prioridad";
+                    /** @description Inicio inclusivo del rango de fechas de cierre de misión en zona America/Santiago (YYYY-MM-DD). Se utiliza para consultar el historial de misiones finalizadas (H24). */
+                    fechaDesde?: string;
+                    /** @description Fin inclusivo del rango de fechas de cierre de misión en zona America/Santiago (YYYY-MM-DD). Máximo 366 días respecto a fechaDesde. */
+                    fechaHasta?: string;
+                    /** @description Campo de ordenamiento. `fechaCierre` se utiliza para el historial de misiones finalizadas. */
+                    ordenarPor?: "creadoEn" | "codigo" | "prioridad" | "fechaCierre";
                     /** @description Dirección de ordenamiento */
                     orden?: "asc" | "desc";
                 };
@@ -3608,6 +3612,16 @@ export interface paths {
                                 delegacionNombre?: string | null;
                                 fechaInicio?: string | null;
                                 fechaCierre?: string | null;
+                                /**
+                                 * Format: uuid
+                                 * @description UUID del funcionario evaluador del último informe técnico de terreno asociado a la misión (H24)
+                                 */
+                                evaluadorId?: string | null;
+                                /**
+                                 * @description Nombre completo del funcionario evaluador del último informe técnico de terreno asociado a la misión (H24)
+                                 * @example Carlos Gómez
+                                 */
+                                evaluadorNombre?: string | null;
                                 /** @description Fecha de registro ISO 8601 */
                                 creadoEn: string;
                                 /** @description Fecha de última modificación ISO 8601 */
@@ -3630,7 +3644,7 @@ export interface paths {
                         };
                     };
                 };
-                /** @description Parámetros de consulta inválidos */
+                /** @description Parámetros de consulta inválidos (incluye rango fechaDesde/fechaHasta inválido) */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -3639,6 +3653,13 @@ export interface paths {
                 };
                 /** @description No autenticado o token ausente/inválido */
                 401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Permisos insuficientes. El listado general e historial requieren `misiones:leer`; las consultas por unidad de terreno aceptan `misiones:terreno:verificar` o `misiones:terreno:ejecutar`. */
+                403: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -15300,6 +15321,16 @@ export interface components {
                 delegacionNombre?: string | null;
                 fechaInicio?: string | null;
                 fechaCierre?: string | null;
+                /**
+                 * Format: uuid
+                 * @description UUID del funcionario evaluador del último informe técnico de terreno asociado a la misión (H24)
+                 */
+                evaluadorId?: string | null;
+                /**
+                 * @description Nombre completo del funcionario evaluador del último informe técnico de terreno asociado a la misión (H24)
+                 * @example Carlos Gómez
+                 */
+                evaluadorNombre?: string | null;
                 /** @description Fecha de registro ISO 8601 */
                 creadoEn: string;
                 /** @description Fecha de última modificación ISO 8601 */
@@ -15374,6 +15405,16 @@ export interface components {
             delegacionNombre?: string | null;
             fechaInicio?: string | null;
             fechaCierre?: string | null;
+            /**
+             * Format: uuid
+             * @description UUID del funcionario evaluador del último informe técnico de terreno asociado a la misión (H24)
+             */
+            evaluadorId?: string | null;
+            /**
+             * @description Nombre completo del funcionario evaluador del último informe técnico de terreno asociado a la misión (H24)
+             * @example Carlos Gómez
+             */
+            evaluadorNombre?: string | null;
             /** @description Fecha de registro ISO 8601 */
             creadoEn: string;
             /** @description Fecha de última modificación ISO 8601 */

@@ -37,6 +37,7 @@ export interface ResultadoListarMisiones {
     hasPrev: boolean;
   };
   mensaje: string;
+  codigoError?: number;
 }
 
 export interface ResultadoDetalleMision {
@@ -100,6 +101,22 @@ export const misionesService = {
       query.eventoAtpId = filtros.eventoAtpId;
     }
 
+    if (filtros.fechaDesde) {
+      query.fechaDesde = filtros.fechaDesde;
+    }
+
+    if (filtros.fechaHasta) {
+      query.fechaHasta = filtros.fechaHasta;
+    }
+
+    if (filtros.ordenarPor) {
+      query.ordenarPor = filtros.ordenarPor;
+    }
+
+    if (filtros.orden) {
+      query.orden = filtros.orden;
+    }
+
     // Traducción transparente del nombre legible de delegación a UUID
     if (filtros.delegacion && filtros.delegacion !== 'TODAS') {
       const delegacionId = catalogosService.resolverDelegacionId(filtros.delegacion);
@@ -145,6 +162,7 @@ export const misionesService = {
             hasPrev: false,
           },
           mensaje: msg,
+          codigoError: status,
         };
       }
 

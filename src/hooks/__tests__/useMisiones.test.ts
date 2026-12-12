@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, act, waitFor } from '@testing-library/react';
 import { useMisiones } from '../useMisiones';
+import { FILTROS_HISTORIAL_MISIONES_DEFECTO } from '../useHistorialMisiones';
 import { misionesService } from '@/services/misionesService';
 import { getSocket } from '@/lib/socket/client';
 
@@ -123,5 +124,85 @@ describe('useMisiones hook (H68)', () => {
         llamadasAntesSocket
       );
     });
+  });
+
+  it('H24: aplica filtros iniciales de misiones finalizadas y los restaura al limpiar', async () => {
+    vi.mocked(misionesService.listar).mockResolvedValue({
+      exito: true,
+      data: [],
+      meta: { total: 0, page: 1, limit: 10, totalPages: 0, hasNext: false, hasPrev: false },
+      mensaje: 'OK',
+    });
+
+    const { result } = renderHook(() =>
+      useMisiones(undefined, true, FILTROS_HISTORIAL_MISIONES_DEFECTO)
+    );
+
+    await waitFor(() => {
+      expect(result.current.cargando).toBe(false);
+    });
+
+    expect(misionesService.listar).toHaveBeenCalledWith(
+      expect.objectContaining({
+        estado: 'COMPLETADA',
+        ordenarPor: 'fechaCierre',
+        orden: 'desc',
+        page: 1,
+      }),
+      expect.any(String)
+    );
+
+    act(() => {
+      result.current.setFiltros({ fechaDesde: '2026-11-01', fechaHasta: '2026-11-30' });
+    });
+
+    await waitFor(() => {
+      expect(misionesService.listar).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          estado: 'COMPLETADA',
+          fechaDesde: '2026-11-01',
+          fechaHasta: '2026-11-30',
+          page: 1,
+        }),
+        expect.any(String)
+      );
+    });
+
+    act(() => {
+      result.current.limpiarFiltros();
+    });
+
+    await waitFor(() => {
+      expect(misionesService.listar).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          estado: 'COMPLETADA',
+          fechaDesde: '',
+          fechaHasta: '',
+          page: 1,
+        }),
+        expect.any(String)
+      );
+    });
+  });
+
+  it('H24: expone esForbidden cuando el listado responde 403', async () => {
+    vi.mocked(misionesService.listar).mockResolvedValue({
+      exito: false,
+      data: [],
+      meta: { total: 0, page: 1, limit: 10, totalPages: 0, hasNext: false, hasPrev: false },
+      mensaje: 'No tienes permisos suficientes para listar misiones operativas.',
+      codigoError: 403,
+    });
+
+    const { result } = renderHook(() =>
+      useMisiones(undefined, true, FILTROS_HISTORIAL_MISIONES_DEFECTO)
+    );
+
+    await waitFor(() => {
+      expect(result.current.cargando).toBe(false);
+    });
+
+    expect(result.current.esForbidden).toBe(true);
+    expect(result.current.error).toContain('permisos');
   });
 });

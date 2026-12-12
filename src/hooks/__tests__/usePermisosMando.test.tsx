@@ -2,7 +2,7 @@ import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import { AuthContext, type AuthContextValue } from '@/context/AuthContext';
-import { usePuedeLeerTelemetria } from '../usePermisosMando';
+import { usePuedeLeerMisiones, usePuedeLeerTelemetria } from '../usePermisosMando';
 
 function crearWrapperAuth(overrides: Partial<AuthContextValue>) {
   const value: AuthContextValue = {
@@ -113,6 +113,77 @@ describe('usePuedeLeerTelemetria (HU-70)', () => {
     });
 
     const { result } = renderHook(() => usePuedeLeerTelemetria(), { wrapper });
+    expect(result.current).toBe(false);
+  });
+});
+
+describe('usePuedeLeerMisiones (H24)', () => {
+  it('autoriza al Encargado con permiso misiones:leer', () => {
+    const wrapper = crearWrapperAuth({
+      estaAutenticado: true,
+      token: 'jwt',
+      usuario: {
+        id: 'u-enc',
+        rut: '11.111.111-1',
+        nombre: 'Encargado',
+        email: 'encargado@valdivia.cl',
+        rolId: 'r-enc',
+        rolNombre: 'Encargado',
+        rolCodigo: 'ENCARGADO',
+        delegacionId: null,
+        delegacionNombre: null,
+        permisos: ['misiones:leer'],
+      },
+      tienePermiso: (p) => p === 'misiones:leer',
+    });
+
+    const { result } = renderHook(() => usePuedeLeerMisiones(), { wrapper });
+    expect(result.current).toBe(true);
+  });
+
+  it('autoriza al Administrador aunque no tenga el permiso explícito', () => {
+    const wrapper = crearWrapperAuth({
+      estaAutenticado: true,
+      token: 'jwt',
+      usuario: {
+        id: 'u-admin',
+        rut: '22.222.222-2',
+        nombre: 'Administrador',
+        email: 'admin@valdivia.cl',
+        rolId: 'r-admin',
+        rolNombre: 'Administrador',
+        rolCodigo: 'ADMIN',
+        delegacionId: null,
+        delegacionNombre: null,
+        permisos: [],
+      },
+      tienePermiso: () => false,
+    });
+
+    const { result } = renderHook(() => usePuedeLeerMisiones(), { wrapper });
+    expect(result.current).toBe(true);
+  });
+
+  it('deniega el acceso a un perfil sin misiones:leer', () => {
+    const wrapper = crearWrapperAuth({
+      estaAutenticado: true,
+      token: 'jwt',
+      usuario: {
+        id: 'u-cc',
+        rut: '33.333.333-3',
+        nombre: 'Operador Call Center',
+        email: 'cc@valdivia.cl',
+        rolId: 'r-cc',
+        rolNombre: 'Call Center',
+        rolCodigo: 'CALL_CENTER',
+        delegacionId: null,
+        delegacionNombre: null,
+        permisos: ['incidentes:avisos:leer'],
+      },
+      tienePermiso: (p) => p === 'incidentes:avisos:leer',
+    });
+
+    const { result } = renderHook(() => usePuedeLeerMisiones(), { wrapper });
     expect(result.current).toBe(false);
   });
 });

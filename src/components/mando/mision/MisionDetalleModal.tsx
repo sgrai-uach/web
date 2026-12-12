@@ -1,7 +1,13 @@
 'use client';
 
 import React, { useEffect, useState, useRef, useMemo } from 'react';
-import { AlertTriangle, ShieldAlert, FileQuestion, Paperclip } from 'lucide-react';
+import {
+  AlertTriangle,
+  ShieldAlert,
+  FileQuestion,
+  Paperclip,
+  HeartHandshake,
+} from 'lucide-react';
 import Button from '@/components/ui/Button';
 import Heading from '@/components/ui/Heading';
 import { getSocket } from '@/lib/socket/client';
@@ -53,6 +59,7 @@ interface MisionDetalleModalProps {
   onVerEnMapa?: (coordenada: CoordenadaHitoMapa) => void;
   onCerrar: () => void;
   onUbicarEnMapa?: (latitud: number, longitud: number, etiqueta?: string) => void;
+  onVerIncidente?: (incidenteId: string) => void;
 }
 
 export const MisionDetalleModal: React.FC<MisionDetalleModalProps> = ({
@@ -63,6 +70,7 @@ export const MisionDetalleModal: React.FC<MisionDetalleModalProps> = ({
   onVerEnMapa,
   onCerrar,
   onUbicarEnMapa,
+  onVerIncidente,
 }) => {
   const [mision, setMision] = useState<MisionDetalleCompleto | null>(null);
   const [cargando, setCargando] = useState<boolean>(Boolean(misionId));
@@ -798,6 +806,59 @@ export const MisionDetalleModal: React.FC<MisionDetalleModalProps> = ({
     return (mision.adjuntos ?? []).filter((adj) => !idsEnReportes.has(adj.id));
   }, [mision]);
 
+  const informeFinal = useMemo<ReporteTerrenoDetalle | null>(() => {
+    if (!mision || mision.reportesTerreno.length === 0) return null;
+
+    const reportesFinales = mision.reportesTerreno.filter(
+      (reporte) =>
+        esReporteVerificacionCierre(reporte) || esReporteCierreCuadrilla(reporte)
+    );
+    const candidatos = reportesFinales.length > 0 ? reportesFinales : mision.reportesTerreno;
+
+    return [...candidatos].sort((a, b) => {
+      const fechaA = new Date(a.creadoEn).getTime();
+      const fechaB = new Date(b.creadoEn).getTime();
+      if (fechaA !== fechaB) return fechaB - fechaA;
+      return Number(b.versionReporte ?? 0) - Number(a.versionReporte ?? 0);
+    })[0] ?? null;
+  }, [mision]);
+
+  const alertaSocialH24 = useMemo(() => {
+    if (!mision || mision.estado !== 'COMPLETADA' || !informeFinal) return null;
+
+    const personasAfectadas = Number(informeFinal.personasAfectadas ?? 0);
+    const requiereApoyoAdicional = Boolean(informeFinal.requiereApoyoAdicional);
+    const requiereAsistenciaSocial = Boolean(informeFinal.requiereAsistenciaSocial);
+
+    if (
+      !requiereApoyoAdicional &&
+      !requiereAsistenciaSocial &&
+      personasAfectadas <= 0
+    ) {
+      return null;
+    }
+
+    const motivos: string[] = [];
+    if (personasAfectadas > 0) {
+      motivos.push(`${personasAfectadas} persona(s) damnificada(s)`);
+    }
+    if (requiereApoyoAdicional) {
+      motivos.push('requiere apoyo adicional');
+    }
+    if (requiereAsistenciaSocial) {
+      motivos.push('requiere levantamiento de Ficha FIBE');
+    }
+
+    return {
+      personasAfectadas,
+      requiereApoyoAdicional,
+      requiereAsistenciaSocial,
+      motivos,
+    };
+  }, [mision, informeFinal]);
+
+  const incidenteIdAlerta = misionConTiempoReal?.incidente?.id ?? null;
+
   if (!misionId) return null;
 
   return (
@@ -872,6 +933,38 @@ export const MisionDetalleModal: React.FC<MisionDetalleModalProps> = ({
                       <span>{misionConTiempoReal.justificacionRechazo}</span>
                     </span>
                   </div>
+                </div>
+              )}
+
+              {/* Alerta de seguimiento social H24 / derivación H25 */}
+              {alertaSocialH24 && (
+                <div
+                  className={styles.bannerAlertaSocial}
+                  role="alert"
+                  data-testid="alerta-seguimiento-social-h24"
+                >
+                  <HeartHandshake className={styles.bannerAlertaSocialIcon} size={22} />
+                  <div className={styles.bannerAlertaSocialContent}>
+                    <strong>Seguimiento social requerido — posible derivación H25</strong>
+                    <p>
+                      El informe técnico final constata {alertaSocialH24.motivos.join(', ')}.
+                    </p>
+                    <p>
+                      Evalúe derivar el incidente a Asistencia Social (DGRD) para el
+                      levantamiento de Ficha FIBE, según el procedimiento H25.
+                    </p>
+                  </div>
+                  {onVerIncidente && incidenteIdAlerta && (
+                    <Button
+                      type="button"
+                      variant="primary"
+                      size="sm"
+                      icon={<HeartHandshake size={14} />}
+                      onClick={() => onVerIncidente(incidenteIdAlerta)}
+                    >
+                      Ver incidente y derivar (H25)
+                    </Button>
+                  )}
                 </div>
               )}
 
