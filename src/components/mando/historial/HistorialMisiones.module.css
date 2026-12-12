@@ -1,0 +1,232 @@
+.container {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4, 16px);
+  width: 100%;
+}
+
+.toolbarRow {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3, 12px);
+  flex-wrap: wrap;
+}
+
+.toolbarTitleGroup {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2, 8px);
+  flex-wrap: wrap;
+}
+
+.toolbarActions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2, 8px);
+  flex-wrap: wrap;
+}
+
+.subtitle {
+  margin: 2px 0 0 0;
+  font-size: var(--font-size-sm, 13px);
+  color: var(--color-text-muted, #5F676E);
+}
+
+.totalBadge {
+  align-self: center;
+  padding: 3px 8px;
+  background-color: var(--color-info-bg, #E0F2F1);
+  border: 1px solid #B2DFDB;
+  color: var(--color-primary-teal-dark, #14505A);
+  font-size: var(--font-size-xs, 12px);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.spinIcon {
+  animation: girar 0.9s linear infinite;
+}
+
+@keyframes girar {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.filtersGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: var(--space-3, 12px);
+  width: 100%;
+  align-items: end;
+}
+
+.dateFieldGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.dateLabel {
+  font-size: var(--font-size-xs, 0.75rem);
+  font-weight: 600;
+  color: var(--color-text-muted, #5F676E);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.dateInput {
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--border-color-neutral-dark, #CCD2D9);
+  border-radius: var(--radius-none, 0px);
+  background-color: var(--color-white, #FFFFFF);
+  color: var(--color-text-dark, #2B2B2B);
+  font-family: inherit;
+  font-size: var(--font-size-sm, 0.8125rem);
+}
+
+.dateInput:focus {
+  outline: 2px solid var(--color-primary-teal, #1B6F7D);
+  outline-offset: -1px;
+}
+
+.tableCard {
+  background-color: var(--color-white, #FFFFFF);
+  border: 1px solid var(--border-color-neutral, #DFE3E8);
+  border-radius: var(--radius-none, 0px);
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: var(--font-size-sm, 0.8125rem);
+}
+
+.thead {
+  background-color: var(--color-bg-light, #ECEFF3);
+  border-bottom: 2px solid var(--border-color-neutral-dark, #CCD2D9);
+}
+
+.th {
+  padding: 10px 12px;
+  font-size: var(--font-size-xs, 0.75rem);
+  font-weight: 700;
+  color: var(--color-charcoal, #3B3F45);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  white-space: nowrap;
+}
+
+.thAcciones {
+  composes: th;
+  text-align: right;
+}
+
+.row {
+  border-bottom: 1px solid var(--border-color-neutral, #DFE3E8);
+  transition: background-color 0.12s ease;
+}
+
+.row:hover {
+  background-color: #F6F8FA;
+}
+
+.td {
+  padding: 10px 12px;
+  color: var(--color-text-dark, #2B2B2B);
+  vertical-align: middle;
+}
+
+.tdAcciones {
+  composes: td;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.codigoBadge {
+  display: inline-block;
+  font-family: monospace;
+  font-size: var(--font-size-xs, 0.75rem);
+  font-weight: 700;
+  color: var(--color-primary-teal-dark, #14505A);
+  background-color: var(--color-info-bg, #E0F2F1);
+  padding: 2px 6px;
+  border: 1px solid #B2DFDB;
+  white-space: nowrap;
+}
+
+.tituloSubtext {
+  display: block;
+  margin-top: 3px;
+  max-width: 240px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--font-size-xs, 0.75rem);
+  color: var(--color-text-muted, #5F676E);
+}
+
+.incidenteCodigo {
+  font-weight: 600;
+  color: var(--color-primary-teal-dark, #14505A);
+  white-space: nowrap;
+}
+
+.sinDato {
+  color: var(--color-text-muted, #5F676E);
+  font-style: italic;
+}
+
+.unidadGroup {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.fechaCierre {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.evaluadorNombre {
+  font-weight: 600;
+}
+
+.loadingState {
+  padding: var(--space-8, 32px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3, 12px);
+  color: var(--color-text-muted, #5F676E);
+  background-color: var(--color-white, #FFFFFF);
+  border: 1px solid var(--border-color-neutral, #DFE3E8);
+}
+
+.loadingIcon {
+  animation: girar 1.2s linear infinite;
+}
+
+@media (max-width: 900px) {
+  .toolbarRow {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .toolbarActions {
+    justify-content: flex-end;
+  }
+
+  .table {
+    min-width: 920px;
+  }
+}

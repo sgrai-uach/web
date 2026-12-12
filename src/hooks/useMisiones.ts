@@ -19,9 +19,14 @@ export const FILTROS_MISIONES_DEFECTO: FiltrosMisiones = {
 
 export function useMisiones(
   userId: string = DEFAULT_ENCARGADO_ID,
-  enabled: boolean = true
+  enabled: boolean = true,
+  filtrosIniciales?: Partial<FiltrosMisiones>
 ) {
-  const [filtros, setFiltrosState] = useState<FiltrosMisiones>(FILTROS_MISIONES_DEFECTO);
+  const filtrosBase = useMemo<FiltrosMisiones>(
+    () => ({ ...FILTROS_MISIONES_DEFECTO, ...(filtrosIniciales ?? {}) }),
+    [filtrosIniciales]
+  );
+  const [filtros, setFiltrosState] = useState<FiltrosMisiones>(filtrosBase);
   const [misiones, setMisiones] = useState<MisionItem[]>([]);
   const [meta, setMeta] = useState({
     total: 0,
@@ -33,6 +38,7 @@ export function useMisiones(
   });
   const [cargando, setCargando] = useState<boolean>(enabled);
   const [error, setError] = useState<string | null>(null);
+  const [esForbidden, setEsForbidden] = useState<boolean>(false);
 
   const filtrosRef = useRef(filtros);
   useEffect(() => {
@@ -43,6 +49,7 @@ export function useMisiones(
     async (filtrosActuales: FiltrosMisiones) => {
       setCargando(true);
       setError(null);
+      setEsForbidden(false);
       try {
         const res = await misionesService.listar(filtrosActuales, userId);
         if (res.exito) {
@@ -50,6 +57,7 @@ export function useMisiones(
           setMeta(res.meta);
         } else {
           setError(res.mensaje);
+          setEsForbidden(res.codigoError === 403);
         }
       } catch {
         setError('Error al consultar misiones.');
@@ -164,6 +172,10 @@ export function useMisiones(
         nuevos.prioridad !== prev.prioridad ||
         nuevos.delegacion !== prev.delegacion ||
         nuevos.eventoAtpId !== prev.eventoAtpId ||
+        nuevos.fechaDesde !== prev.fechaDesde ||
+        nuevos.fechaHasta !== prev.fechaHasta ||
+        nuevos.ordenarPor !== prev.ordenarPor ||
+        nuevos.orden !== prev.orden ||
         nuevos.limit !== prev.limit
       ) {
         return { ...nuevos, page: 1 };
@@ -181,8 +193,8 @@ export function useMisiones(
   }, []);
 
   const limpiarFiltros = useCallback(() => {
-    setFiltrosState(FILTROS_MISIONES_DEFECTO);
-  }, []);
+    setFiltrosState(filtrosBase);
+  }, [filtrosBase]);
 
   const recargar = useCallback(async () => {
     await consultar(filtros);
@@ -195,7 +207,9 @@ export function useMisiones(
       filtros.tipoMision !== 'TODOS' ||
       Boolean(filtros.prioridad) ||
       filtros.delegacion !== 'TODAS' ||
-      Boolean(filtros.eventoAtpId)
+      Boolean(filtros.eventoAtpId) ||
+      Boolean(filtros.fechaDesde) ||
+      Boolean(filtros.fechaHasta)
     );
   }, [filtros]);
 
@@ -204,6 +218,7 @@ export function useMisiones(
     meta,
     cargando,
     error,
+    esForbidden,
     filtros,
     setFiltros,
     cambiarPagina,

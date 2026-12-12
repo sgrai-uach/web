@@ -30,6 +30,14 @@ export function usePuedeVerKanban(): boolean {
 }
 
 /**
+ * Evalúa si el usuario activo cuenta con permiso para consultar el historial
+ * de misiones finalizadas y sus informes técnicos (H24).
+ */
+export function usePuedeLeerMisiones(): boolean {
+  return useTieneAlgunPermiso(['misiones:leer'], true);
+}
+
+/**
  * Evalúa si el usuario activo cuenta con permiso para consultar operativos de recuperación (HU-73).
  */
 export function usePuedeLeerRecuperacion(): boolean {

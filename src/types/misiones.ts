@@ -299,6 +299,12 @@ export interface FiltrosMisiones {
   prioridad: string; // '' o PrioridadMision
   delegacion: string; // 'TODAS', 'Norte', 'Sur', 'Costa', 'Calle Calle' (nombre legible en UI)
   eventoAtpId?: string;
+  /** Inicio inclusivo del rango de fechas de cierre (YYYY-MM-DD, H24) */
+  fechaDesde?: string;
+  /** Fin inclusivo del rango de fechas de cierre (YYYY-MM-DD, H24) */
+  fechaHasta?: string;
+  ordenarPor?: 'creadoEn' | 'codigo' | 'prioridad' | 'fechaCierre';
+  orden?: 'asc' | 'desc';
   page: number;
   limit: number;
 }
