@@ -265,6 +265,10 @@ export type IncidenteMisionResumen = NonNullable<MisionDetalleDataOpenApi['incid
 };
 
 export type PrevencionMisionResumen = NonNullable<MisionDetalleDataOpenApi['prevencion']>;
+export type EventoPrevencionMisionResumen = NonNullable<
+  MisionDetalleDataOpenApi['eventoPrevencion']
+>;
+export type EventoAtpMisionResumen = NonNullable<MisionDetalleDataOpenApi['eventoAtp']>;
 type CuadrillaMisionDetalleOpenApi = NonNullable<MisionDetalleDataOpenApi['cuadrilla']>;
 export type RecursoAsignadoMision = CuadrillaMisionDetalleOpenApi['recursos'][number] & {
   esIndividual?: boolean;

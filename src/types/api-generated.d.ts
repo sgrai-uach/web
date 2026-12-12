@@ -3506,8 +3506,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Listar misiones operativas con filtros y paginación
-         * @description Retorna una lista paginada de misiones operativas del SGRAI para el Encargado. Admite filtros combinados por estado, tipo táctico, prioridad, delegación territorial (vía incidente o patrulla/cuadrilla), Evento ATP (vía incidente, prevención o recuperación asociados) y búsqueda textual libre.
+         * Listar misiones operativas con filtros y paginación (H34 / H48 / H60)
+         * @description Retorna una lista paginada de misiones operativas del SGRAI para Encargado (H34) y Supervisor en modo solo lectura (H48). Admite filtros combinados por estado, tipo táctico, prioridad, delegación territorial (vía incidente, evento de prevención, punto crítico, recuperación o patrulla/cuadrilla), Evento ATP (H60) y búsqueda textual libre. Requiere permiso RBAC 'misiones:leer' (habilitado para SUPERVISOR, ENCARGADO y ADMIN), o permisos de terreno ('misiones:terreno:verificar', 'misiones:terreno:ejecutar', 'reportes:crear') para sincronización móvil.
          */
         get: {
             parameters: {
@@ -3522,7 +3522,7 @@ export interface paths {
                     tipoMision?: "VERIFICACION" | "ATENCION_CUADRILLA" | "PREVENCION" | "RECUPERACION" | "ASISTENCIA_SOCIAL";
                     /** @description Filtrar por nivel de severidad o prioridad */
                     prioridad?: "BAJA" | "MEDIA" | "ALTA" | "CRITICA";
-                    /** @description Filtrar por UUID de delegación territorial asociada (vía incidente o patrulla/cuadrilla) */
+                    /** @description Filtrar por UUID de delegación territorial efectiva (COALESCE de incidente, evento de prevención, punto crítico, recuperación, cuadrilla o patrulla) */
                     delegacionId?: string;
                     /** @description Filtrar por UUID de incidente específico */
                     incidenteId?: string;
@@ -3532,7 +3532,7 @@ export interface paths {
                     patrullaId?: string;
                     /** @description Filtrar misiones cuya entidad de origen (incidente, prevención o recuperación) está vinculada a un Evento ATP */
                     eventoAtpId?: string;
-                    /** @description Búsqueda textual sobre código, título o descripción de la misión */
+                    /** @description Búsqueda textual sobre código, título o descripción de la misión, incidente, evento de prevención, punto crítico, recuperación, Evento ATP o unidad asignada */
                     busqueda?: string;
                     /** @description Campo de ordenamiento */
                     ordenarPor?: "creadoEn" | "codigo" | "prioridad";
@@ -3597,6 +3597,42 @@ export interface paths {
                                 incidenteCodigo?: string | null;
                                 /** @description Tipo de afectación actual del incidente asociado */
                                 incidenteTipoAfectacion?: string | null;
+                                /**
+                                 * Format: uuid
+                                 * @description UUID del punto crítico de prevención asociado si aplica
+                                 */
+                                prevencionId?: string | null;
+                                /** @description Código del punto crítico preventivo asociado (ej. PREV-001) */
+                                prevencionCodigo?: string | null;
+                                /** @description Nombre del punto crítico preventivo asociado */
+                                prevencionNombre?: string | null;
+                                /**
+                                 * Format: uuid
+                                 * @description UUID del evento de prevención asociado si aplica
+                                 */
+                                eventoPrevencionId?: string | null;
+                                /** @description Código del evento de prevención asociado (ej. EPREV-2026-001) */
+                                eventoPrevencionCodigo?: string | null;
+                                /** @description Nombre del evento de prevención asociado */
+                                eventoPrevencionNombre?: string | null;
+                                /**
+                                 * Format: uuid
+                                 * @description UUID del operativo de recuperación asociado si aplica
+                                 */
+                                recuperacionId?: string | null;
+                                /** @description Código del operativo de recuperación asociado (ej. REC-2026-001) */
+                                recuperacionCodigo?: string | null;
+                                /** @description Nombre del operativo de recuperación asociado */
+                                recuperacionNombre?: string | null;
+                                /**
+                                 * Format: uuid
+                                 * @description UUID del Evento ATP vinculado a la entidad de origen (incidente, prevención o recuperación)
+                                 */
+                                eventoAtpId?: string | null;
+                                /** @description Código oficial del Evento ATP vinculado (ej. ATP-2026-001) */
+                                eventoAtpCodigo?: string | null;
+                                /** @description Nombre descriptivo del Evento ATP vinculado */
+                                eventoAtpNombre?: string | null;
                                 /** Format: uuid */
                                 cuadrillaId?: string | null;
                                 cuadrillaNombre?: string | null;
@@ -3639,6 +3675,13 @@ export interface paths {
                 };
                 /** @description No autenticado o token ausente/inválido */
                 401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Acceso denegado. No cuenta con el permiso requerido: misiones:leer */
+                403: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -3936,17 +3979,12 @@ export interface paths {
         };
         /**
          * Consultar detalle completo de una misión operativa
-         * @description Obtiene la información exhaustiva de una misión operativa específica, incluyendo el incidente asociado o punto de prevención, la cuadrilla o patrulla asignada con sus recursos, la bitácora de tiempos y los reportes de terreno levantados con su evidencia multimedia.
+         * @description Obtiene la información exhaustiva de una misión operativa específica, incluyendo el incidente asociado, punto de prevención, evento de prevención, operativo de recuperación, Evento ATP vinculado, la cuadrilla o patrulla asignada con sus recursos, la bitácora de tiempos y los reportes de terreno levantados con su evidencia multimedia.
          */
         get: {
             parameters: {
                 query?: never;
-                header?: {
-                    /** @description Token Bearer JWT de sesión */
-                    authorization?: string;
-                    /** @description ID del usuario Encargado, Administrador o Supervisor autenticado */
-                    "x-user-id"?: string;
-                };
+                header?: never;
                 path: {
                     /** @description Identificador único UUID de la misión */
                     id: string;
@@ -4086,6 +4124,48 @@ export interface paths {
                                     /** @description Delegación territorial */
                                     delegacionNombre: string | null;
                                 } | null;
+                                /** @description Evento de prevención asociado (cuando tipoMision es PREVENCION y existe evento_prevencion_id) */
+                                eventoPrevencion?: {
+                                    /**
+                                     * Format: uuid
+                                     * @description Identificador único UUID del evento de prevención
+                                     */
+                                    id: string;
+                                    /** @description Código oficial del evento de prevención (ej. PREV-2026-0001) */
+                                    codigo: string;
+                                    /** @description Nombre descriptivo del evento preventivo */
+                                    nombre: string;
+                                    /** @description Descripción de las labores preventivas */
+                                    descripcion: string | null;
+                                    /** @description Sector intervenido */
+                                    sector: string | null;
+                                    /** @description Dirección textual o referencia geográfica */
+                                    direccion: string | null;
+                                    /** @description Estado operativo del evento preventivo */
+                                    estado: string;
+                                    /** @description Latitud WGS84 */
+                                    latitud: number;
+                                    /** @description Longitud WGS84 */
+                                    longitud: number;
+                                    /** @description Delegación territorial asociada */
+                                    delegacionNombre: string | null;
+                                } | null;
+                                /** @description Evento de Alerta Temprana Preventiva (ATP) vinculado a la entidad de origen */
+                                eventoAtp?: {
+                                    /**
+                                     * Format: uuid
+                                     * @description Identificador único UUID del Evento ATP
+                                     */
+                                    id: string;
+                                    /** @description Código oficial del Evento ATP (ej. ATP-2026-001) */
+                                    codigo: string;
+                                    /** @description Nombre descriptivo del Evento ATP */
+                                    nombre: string;
+                                    /** @description Nivel de alerta (VERDE, AMARILLA, ROJA) */
+                                    nivelAlerta: string;
+                                    /** @description Estado del Evento ATP (ACTIVO, FINALIZADO, CANCELADO) */
+                                    estado: string;
+                                } | null;
                                 /** @description Cuadrilla operativa asignada (null si fue asignada una patrulla verificadora) */
                                 cuadrilla: {
                                     /**
@@ -4174,6 +4254,8 @@ export interface paths {
                                     /** Format: uuid */
                                     id: string;
                                     codigo: string;
+                                    /** @description Nombre descriptivo del operativo de recuperación */
+                                    nombre?: string | null;
                                     estado: string;
                                     sector: string;
                                     recursos: {
@@ -15289,6 +15371,42 @@ export interface components {
                 incidenteCodigo?: string | null;
                 /** @description Tipo de afectación actual del incidente asociado */
                 incidenteTipoAfectacion?: string | null;
+                /**
+                 * Format: uuid
+                 * @description UUID del punto crítico de prevención asociado si aplica
+                 */
+                prevencionId?: string | null;
+                /** @description Código del punto crítico preventivo asociado (ej. PREV-001) */
+                prevencionCodigo?: string | null;
+                /** @description Nombre del punto crítico preventivo asociado */
+                prevencionNombre?: string | null;
+                /**
+                 * Format: uuid
+                 * @description UUID del evento de prevención asociado si aplica
+                 */
+                eventoPrevencionId?: string | null;
+                /** @description Código del evento de prevención asociado (ej. EPREV-2026-001) */
+                eventoPrevencionCodigo?: string | null;
+                /** @description Nombre del evento de prevención asociado */
+                eventoPrevencionNombre?: string | null;
+                /**
+                 * Format: uuid
+                 * @description UUID del operativo de recuperación asociado si aplica
+                 */
+                recuperacionId?: string | null;
+                /** @description Código del operativo de recuperación asociado (ej. REC-2026-001) */
+                recuperacionCodigo?: string | null;
+                /** @description Nombre del operativo de recuperación asociado */
+                recuperacionNombre?: string | null;
+                /**
+                 * Format: uuid
+                 * @description UUID del Evento ATP vinculado a la entidad de origen (incidente, prevención o recuperación)
+                 */
+                eventoAtpId?: string | null;
+                /** @description Código oficial del Evento ATP vinculado (ej. ATP-2026-001) */
+                eventoAtpCodigo?: string | null;
+                /** @description Nombre descriptivo del Evento ATP vinculado */
+                eventoAtpNombre?: string | null;
                 /** Format: uuid */
                 cuadrillaId?: string | null;
                 cuadrillaNombre?: string | null;
@@ -15363,6 +15481,42 @@ export interface components {
             incidenteCodigo?: string | null;
             /** @description Tipo de afectación actual del incidente asociado */
             incidenteTipoAfectacion?: string | null;
+            /**
+             * Format: uuid
+             * @description UUID del punto crítico de prevención asociado si aplica
+             */
+            prevencionId?: string | null;
+            /** @description Código del punto crítico preventivo asociado (ej. PREV-001) */
+            prevencionCodigo?: string | null;
+            /** @description Nombre del punto crítico preventivo asociado */
+            prevencionNombre?: string | null;
+            /**
+             * Format: uuid
+             * @description UUID del evento de prevención asociado si aplica
+             */
+            eventoPrevencionId?: string | null;
+            /** @description Código del evento de prevención asociado (ej. EPREV-2026-001) */
+            eventoPrevencionCodigo?: string | null;
+            /** @description Nombre del evento de prevención asociado */
+            eventoPrevencionNombre?: string | null;
+            /**
+             * Format: uuid
+             * @description UUID del operativo de recuperación asociado si aplica
+             */
+            recuperacionId?: string | null;
+            /** @description Código del operativo de recuperación asociado (ej. REC-2026-001) */
+            recuperacionCodigo?: string | null;
+            /** @description Nombre del operativo de recuperación asociado */
+            recuperacionNombre?: string | null;
+            /**
+             * Format: uuid
+             * @description UUID del Evento ATP vinculado a la entidad de origen (incidente, prevención o recuperación)
+             */
+            eventoAtpId?: string | null;
+            /** @description Código oficial del Evento ATP vinculado (ej. ATP-2026-001) */
+            eventoAtpCodigo?: string | null;
+            /** @description Nombre descriptivo del Evento ATP vinculado */
+            eventoAtpNombre?: string | null;
             /** Format: uuid */
             cuadrillaId?: string | null;
             cuadrillaNombre?: string | null;
@@ -21534,6 +21688,1066 @@ export interface components {
                     } | null;
                 };
                 hito: components["schemas"]["MisionHitoRegistrado"];
+            };
+        };
+        MisionDetalleCompleto: {
+            /**
+             * Format: uuid
+             * @description Identificador único UUID de la misión
+             */
+            id: string;
+            /** @description Código oficial de la misión (ej. MIS-2026-001) */
+            codigo: string;
+            /** @description Título descriptivo de la misión operativa */
+            titulo: string;
+            /** @description Instrucciones tácticas u objetivos de la misión */
+            descripcion: string | null;
+            /**
+             * @description Clasificación de la misión
+             * @enum {string}
+             */
+            tipoMision: "VERIFICACION" | "ATENCION_CUADRILLA" | "PREVENCION" | "RECUPERACION" | "ASISTENCIA_SOCIAL";
+            /**
+             * @description Estado de ejecución actual de la misión
+             * @enum {string}
+             */
+            estado: "PLANIFICADA" | "DESPACHADA" | "EN_CURSO" | "COMPLETADA" | "CANCELADA" | "RECHAZADA";
+            /**
+             * @description Nivel de prioridad o urgencia
+             * @enum {string}
+             */
+            prioridad: "BAJA" | "MEDIA" | "ALTA" | "CRITICA";
+            /**
+             * Format: uuid
+             * @description UUID del evento de prevención asociado cuando tipoMision es PREVENCION
+             */
+            eventoPrevencionId?: string | null;
+            /** @description Motivo documentado en caso de rechazo por la cuadrilla */
+            justificacionRechazo: string | null;
+            /**
+             * Format: uuid
+             * @description UUID de la última notificación emitida para esta misión (HU-35)
+             */
+            notificacionId?: string | null;
+            /**
+             * @description Estado actual de entrega y lectura de la notificación de esta misión (HU-35)
+             * @enum {string}
+             */
+            trazabilidadNotificacion?: "PENDIENTE_ENVIO" | "ENVIADA" | "RECIBIDA" | "LEIDA";
+            /** @description Fecha de inicio de trabajos en terreno (ISO 8601) */
+            fechaInicio: string | null;
+            /** @description Fecha y hora de cierre formal de la misión (ISO 8601) */
+            fechaCierre: string | null;
+            /** @description Fecha y hora de creación de la misión en formato ISO 8601 */
+            creadoEn: string;
+            /** @description Última fecha y hora de actualización en formato ISO 8601 */
+            actualizadoEn: string;
+            /** @description Usuario creador / operador que despachó la misión */
+            creadoPor: {
+                /** Format: uuid */
+                id: string;
+                nombre: string;
+                /** Format: email */
+                email: string;
+            } | null;
+            /** @description Encargado de operaciones asignado al monitoreo */
+            encargado: {
+                /** Format: uuid */
+                id: string;
+                nombre: string;
+                /** Format: email */
+                email: string;
+            } | null;
+            /** @description Incidente formal atendido (null si es misión de prevención u otro origen directo) */
+            incidente: {
+                /**
+                 * Format: uuid
+                 * @description Identificador único UUID del incidente
+                 */
+                id: string;
+                /** @description Código interno del incidente (ej. INC-2026-001) */
+                codigo: string;
+                /** @description Código de seguimiento entregado al informante */
+                codigoSeguimiento: string;
+                /** @description Tipo de emergencia o afectación */
+                tipoAfectacion: string;
+                /** @description Relato del incidente */
+                descripcion: string | null;
+                /** @description Dirección o punto geográfico en Valdivia */
+                direccion: string;
+                /** @description Latitud WGS84 */
+                latitud: number;
+                /** @description Longitud WGS84 */
+                longitud: number;
+                /** @description Estado actual del incidente (REPORTADO, VERIFICANDO, EN_ATENCION, RESUELTO) */
+                estado: string;
+                /** @description Prioridad del incidente (BAJA, MEDIA, ALTA, CRITICA) */
+                prioridad: string;
+                /** @description Requiere derivación social / ficha FIBE */
+                requiereAsistenciaSocial: boolean;
+                /** @description Fecha y hora de cierre del incidente si fue cerrado o declarado NO_ABORDABLE */
+                fechaCierre?: string | null;
+                /** @description Motivo fundado registrado si el incidente fue declarado NO_ABORDABLE */
+                motivoNoAbordable?: string | null;
+                /** @description Delegación territorial asignada */
+                delegacionNombre: string | null;
+            } | null;
+            /** @description Punto crítico preventivo atendido (null si proviene de un incidente formal) */
+            prevencion: {
+                /**
+                 * Format: uuid
+                 * @description Identificador del punto crítico de prevención
+                 */
+                id: string;
+                /** @description Código del punto crítico (ej. PREV-001) */
+                codigo: string;
+                /** @description Nombre del sector monitoreado */
+                nombre: string;
+                /** @description Detalle de vulnerabilidad del sector */
+                descripcion: string | null;
+                /** @description Latitud WGS84 */
+                latitud: number;
+                /** @description Longitud WGS84 */
+                longitud: number;
+                /** @description Delegación territorial */
+                delegacionNombre: string | null;
+            } | null;
+            /** @description Evento de prevención asociado (cuando tipoMision es PREVENCION y existe evento_prevencion_id) */
+            eventoPrevencion?: {
+                /**
+                 * Format: uuid
+                 * @description Identificador único UUID del evento de prevención
+                 */
+                id: string;
+                /** @description Código oficial del evento de prevención (ej. PREV-2026-0001) */
+                codigo: string;
+                /** @description Nombre descriptivo del evento preventivo */
+                nombre: string;
+                /** @description Descripción de las labores preventivas */
+                descripcion: string | null;
+                /** @description Sector intervenido */
+                sector: string | null;
+                /** @description Dirección textual o referencia geográfica */
+                direccion: string | null;
+                /** @description Estado operativo del evento preventivo */
+                estado: string;
+                /** @description Latitud WGS84 */
+                latitud: number;
+                /** @description Longitud WGS84 */
+                longitud: number;
+                /** @description Delegación territorial asociada */
+                delegacionNombre: string | null;
+            } | null;
+            /** @description Evento de Alerta Temprana Preventiva (ATP) vinculado a la entidad de origen */
+            eventoAtp?: {
+                /**
+                 * Format: uuid
+                 * @description Identificador único UUID del Evento ATP
+                 */
+                id: string;
+                /** @description Código oficial del Evento ATP (ej. ATP-2026-001) */
+                codigo: string;
+                /** @description Nombre descriptivo del Evento ATP */
+                nombre: string;
+                /** @description Nivel de alerta (VERDE, AMARILLA, ROJA) */
+                nivelAlerta: string;
+                /** @description Estado del Evento ATP (ACTIVO, FINALIZADO, CANCELADO) */
+                estado: string;
+            } | null;
+            /** @description Cuadrilla operativa asignada (null si fue asignada una patrulla verificadora) */
+            cuadrilla: {
+                /**
+                 * Format: uuid
+                 * @description Identificador único UUID de la cuadrilla
+                 */
+                id: string;
+                /** @description Nombre identificador de la cuadrilla */
+                nombre: string;
+                /** @description Estado operativo de la cuadrilla (DISPONIBLE, EN_MISION, NO_DISPONIBLE) */
+                estado: string;
+                /** @description Delegación territorial base */
+                delegacionNombre: string | null;
+                /** @description Delegado responsable de la brigada */
+                delegado: {
+                    /** Format: uuid */
+                    id: string;
+                    nombre: string;
+                    /** Format: email */
+                    email: string;
+                } | null;
+                /** @description Inventario de recursos asignados a la cuadrilla */
+                recursos: {
+                    /**
+                     * Format: uuid
+                     * @description Identificador del recurso
+                     */
+                    id: string;
+                    /** @description Nombre o descripción del recurso o vehículo */
+                    nombre: string;
+                    /** @description Categoría del recurso (HERRAMIENTA, VEHICULO, EQUIPO, etc.) */
+                    tipo: string;
+                    /** @description Cantidad física asignada a la unidad */
+                    cantidadAsignada: number;
+                    /** @description Indica si es maquinaria/vehículo individual (true) o insumo consumible/granel (false) */
+                    esIndividual?: boolean;
+                    /** @description Unidad de medida declarada en el detalle del recurso */
+                    unidad?: string | null;
+                    /** @description Estado actual del recurso en inventario */
+                    estadoRecurso?: string | null;
+                }[];
+            } | null;
+            /** @description Patrulla verificadora asignada (null si fue asignada una cuadrilla operativa) */
+            patrulla: {
+                /**
+                 * Format: uuid
+                 * @description Identificador único UUID de la patrulla
+                 */
+                id: string;
+                /** @description Nombre identificador de la patrulla verificadora */
+                nombre: string;
+                /** @description Estado operativo (DISPONIBLE, EN_VERIFICACION, EN_PREVENCION, NO_DISPONIBLE) */
+                estado: string;
+                /** @description Delegación territorial base */
+                delegacionNombre: string | null;
+                /** @description Líder de patrulla a cargo de la evaluación primaria */
+                lider: {
+                    /** Format: uuid */
+                    id: string;
+                    nombre: string;
+                    /** Format: email */
+                    email: string;
+                } | null;
+                /** @description Recursos logísticos asignados a la misión preventiva de la patrulla */
+                recursos?: {
+                    /**
+                     * Format: uuid
+                     * @description Identificador del recurso
+                     */
+                    id: string;
+                    /** @description Nombre o descripción del recurso o vehículo */
+                    nombre: string;
+                    /** @description Categoría del recurso (HERRAMIENTA, VEHICULO, EQUIPO, etc.) */
+                    tipo: string;
+                    /** @description Cantidad física asignada a la unidad */
+                    cantidadAsignada: number;
+                    /** @description Indica si es maquinaria/vehículo individual (true) o insumo consumible/granel (false) */
+                    esIndividual?: boolean;
+                    /** @description Unidad de medida declarada en el detalle del recurso */
+                    unidad?: string | null;
+                    /** @description Estado actual del recurso en inventario */
+                    estadoRecurso?: string | null;
+                }[];
+            } | null;
+            recuperacion?: {
+                /** Format: uuid */
+                id: string;
+                codigo: string;
+                /** @description Nombre descriptivo del operativo de recuperación */
+                nombre?: string | null;
+                estado: string;
+                sector: string;
+                recursos: {
+                    /** Format: uuid */
+                    recursoId: string;
+                    nombre: string;
+                    esIndividual?: boolean;
+                    cantidadAsignada: number;
+                }[];
+                reportePatrulla?: {
+                    resumen: string;
+                    consumos: {
+                        /** Format: uuid */
+                        recursoId: string;
+                        cantidadConsumida: number;
+                    }[];
+                    reportadoEn: string;
+                    reportadoPor: {
+                        /** Format: uuid */
+                        id: string;
+                        nombre: string;
+                    } | null;
+                } | null;
+            } | null;
+            /** @description Hitos cronológicos de tiempo de la misión para análisis táctico (HU-17) */
+            bitacoraTiempos: {
+                /**
+                 * Format: uuid
+                 * @description UUID del registro en mision_hito si aplica
+                 */
+                id?: string;
+                /**
+                 * @description Hito temporal de la misión
+                 * @example PLANIFICACION
+                 */
+                hito: string;
+                /**
+                 * @description Etiqueta legible en español del hito
+                 * @example Misión Planificada
+                 */
+                etiqueta?: string;
+                /**
+                 * @description Fecha del hito en formato YYYY-MM-DD
+                 * @example 2026-10-02
+                 */
+                fecha: string;
+                /**
+                 * @description Hora del hito en formato HH:MM:SS
+                 * @example 14:30:00
+                 */
+                hora: string;
+                /** @description Timestamp completo ISO 8601 */
+                timestamp: string;
+                /**
+                 * @description Fecha y hora en zona horaria chilena (America/Santiago)
+                 * @example 02-10-2026 11:30:00
+                 */
+                fechaHoraChile?: string;
+                /**
+                 * @description Zona horaria IANA aplicada
+                 * @example America/Santiago
+                 */
+                zonaHoraria?: string;
+                /** @description Glosa descriptiva del hito operativo */
+                descripcion: string;
+                /**
+                 * Format: uuid
+                 * @description UUID del funcionario que registró el hito
+                 */
+                registradoPorId?: string | null;
+                /** @description Funcionario que registró el hito en terreno o Centro de Mando */
+                registradoPor?: {
+                    /** Format: uuid */
+                    id: string;
+                    nombre: string;
+                    /** Format: email */
+                    email?: string;
+                } | null;
+                /** @description Latitud WGS84 reportada al momento del hito */
+                latitud?: number | null;
+                /** @description Longitud WGS84 reportada al momento del hito */
+                longitud?: number | null;
+                /** @description Metadatos estructurados del hito (ej. tipoAnterior y tipoNuevo en TIPOLOGIA_RECLASIFICADA) */
+                metadatos?: {
+                    [key: string]: unknown;
+                } | null;
+            }[];
+            /** @description Informes técnicos levantados en terreno con su respectiva evidencia multimedia (vacío si no hay reportes) */
+            reportesTerreno: {
+                /**
+                 * Format: uuid
+                 * @description Identificador único UUID del reporte de terreno
+                 */
+                id: string;
+                /**
+                 * Format: uuid
+                 * @description Identificador de la misión asociada
+                 */
+                misionId: string;
+                /**
+                 * @description Naturaleza del reporte (EVALUACION_PRIORIDAD, VERIFICACION_CIERRE, REPORTE_CUADRILLA)
+                 * @example VERIFICACION_CIERRE
+                 */
+                tipoReporte?: string;
+                /**
+                 * @description Dictamen operativo de la patrulla verificadora al cerrar la verificación (HU-39)
+                 * @example REQUIERE_CUADRILLA
+                 * @enum {string|null}
+                 */
+                dictamen?: "REQUIERE_CUADRILLA" | "NO_ABORDABLE" | null;
+                /** @description Justificación obligatoria cuando el dictamen es NO_ABORDABLE (HU-39 / HU-86) */
+                motivoNoAbordable?: string | null;
+                /** @description Indica si se solicitó derivación social / Ficha FIBE en este reporte (HU-39) */
+                requiereAsistenciaSocial?: boolean;
+                /**
+                 * @description Número correlativo de versión del reporte en esta misión (1 = inicial, 2+ = rectificaciones)
+                 * @example 1
+                 */
+                versionReporte?: number;
+                /**
+                 * @description Indica si es una modificación/reenvío de evaluación en terreno
+                 * @example false
+                 */
+                esRectificacion?: boolean;
+                /**
+                 * @description Etiqueta legible del número de reporte para el Centro de Mando
+                 * @example Reporte de Evaluación #1 (Inicial)
+                 */
+                etiquetaReporte?: string;
+                /**
+                 * @description Prioridad sugerida por el sistema en este reporte (HU-38)
+                 * @enum {string|null}
+                 */
+                prioridadSugerida?: "BAJA" | "MEDIA" | "ALTA" | "CRITICA" | null;
+                /**
+                 * @description Prioridad confirmada por la patrulla en este reporte (HU-38)
+                 * @enum {string|null}
+                 */
+                prioridadAsignada?: "BAJA" | "MEDIA" | "ALTA" | "CRITICA" | null;
+                /** @description Justificación técnica si se modificó la prioridad sugerida (HU-38) */
+                justificacionPrioridad?: string | null;
+                /** @description Desglose del formulario de evaluación en terreno (núcleo familiar, niños, discapacitados, mascotas, vivienda, riesgos) */
+                detallesEvaluacion?: {
+                    [key: string]: unknown;
+                };
+                /** @description Datos del funcionario o patrullero que emitió el reporte */
+                evaluador: {
+                    /**
+                     * Format: uuid
+                     * @description Identificador único UUID del usuario
+                     */
+                    id: string;
+                    /** @description Nombre completo del evaluador */
+                    nombre: string;
+                    /**
+                     * Format: email
+                     * @description Correo institucional
+                     */
+                    email: string;
+                    /** @description RUT del funcionario */
+                    rut?: string | null;
+                };
+                /** @description Diagnóstico técnico consolidado de la intervención */
+                resumenTecnico: string;
+                /** @description Labores y maniobras ejecutadas en terreno */
+                accionesRealizadas: string | null;
+                /** @description Indica si se requiere escalamiento logístico o relevo */
+                requiereApoyoAdicional: boolean;
+                /**
+                 * @description Indica si el apoyo adicional solicitado requiere despachar una cuadrilla adicional con una misión distinta (HU-44)
+                 * @example true
+                 */
+                requiereCuadrillaAdicional?: boolean;
+                /**
+                 * @description Detalle de los recursos materiales o humanos adicionales solicitados desde terreno (HU-44)
+                 * @example Se solicita motoniveladora y cuadrilla adicional de despeje
+                 */
+                detalleApoyoRequerido?: string | null;
+                /** @description Descripción o estimación preliminar de daños observados */
+                danosEstimados: string | null;
+                /** @description Observaciones de seguridad o condiciones de terreno */
+                observaciones: string | null;
+                /** @description Cantidad estimada de personas o familias afectadas */
+                personasAfectadas: number;
+                /** @description Estado operativo al momento del reporte (ej. FINALIZADO, EN_CURSO) */
+                estadoTerreno: string;
+                /**
+                 * @description Horas hombre invertidas por la cuadrilla (HU-68)
+                 * @example 6.5
+                 */
+                horasHombre?: number | null;
+                /** @description Listado de materiales e insumos consumidos en la faena (HU-68) */
+                materialesConsumidos?: components["schemas"]["MaterialConsumidoDetalle"][];
+                /** @description Fotografías, videos o documentos levantados como evidencia en terreno */
+                adjuntos: {
+                    /**
+                     * Format: uuid
+                     * @description Identificador único UUID del archivo adjunto
+                     */
+                    id: string;
+                    /**
+                     * @description Nombre original del archivo
+                     * @example foto_evaluacion_1.jpg
+                     */
+                    nombreArchivo: string;
+                    /**
+                     * @description Ruta de acceso pública o relativa del recurso estático bajo Caddy
+                     * @example /uploads/evidencia/foto_evaluacion_1.jpg
+                     */
+                    url: string;
+                    /**
+                     * @description MIME type del archivo
+                     * @example image/jpeg
+                     */
+                    tipoMime: string;
+                    /**
+                     * @description Tamaño en bytes del archivo
+                     * @example 1048576
+                     */
+                    tamanoBytes: number;
+                    /** @description Fecha y hora de carga del archivo en formato ISO 8601 */
+                    creadoEn: string;
+                }[];
+                /** @description Fecha y hora del levantamiento del reporte en formato ISO 8601 */
+                creadoEn: string;
+                /** @description Fecha y hora de última modificación en formato ISO 8601 */
+                actualizadoEn: string;
+            }[];
+            /** @description Evidencias multimedia consolidadas de la misión y su incidente asociado (HU-43) */
+            adjuntos?: {
+                /**
+                 * Format: uuid
+                 * @description Identificador único UUID del archivo adjunto
+                 */
+                id: string;
+                /**
+                 * @description Nombre original del archivo
+                 * @example foto_evaluacion_1.jpg
+                 */
+                nombreArchivo: string;
+                /**
+                 * @description Ruta de acceso pública o relativa del recurso estático bajo Caddy
+                 * @example /uploads/evidencia/foto_evaluacion_1.jpg
+                 */
+                url: string;
+                /**
+                 * @description MIME type del archivo
+                 * @example image/jpeg
+                 */
+                tipoMime: string;
+                /**
+                 * @description Tamaño en bytes del archivo
+                 * @example 1048576
+                 */
+                tamanoBytes: number;
+                /** @description Fecha y hora de carga del archivo en formato ISO 8601 */
+                creadoEn: string;
+            }[];
+            /** @description Estado consolidado de evaluaciones en terreno realizadas en la misión (HU-37 / HU-38 / HU-39) */
+            evaluaciones?: {
+                tipologiaEvaluada: boolean;
+                tipologiaEvaluadaEn: string | null;
+                prioridadEvaluada: boolean;
+                prioridadEvaluadaEn: string | null;
+                versionReportePrioridad: number | null;
+                personasAfectadasPrevias?: number;
+                reporteVerificacionEnviado?: boolean;
+                reporteVerificacionEnviadoEn?: string | null;
+                /** @enum {string|null} */
+                dictamenVerificacion?: "REQUIERE_CUADRILLA" | "NO_ABORDABLE" | null;
+                reporteCuadrillaEnviado?: boolean;
+                reporteCuadrillaEnviadoEn?: string | null;
+            };
+        };
+        MisionDetalleResponse: {
+            /** @example Detalle de misión obtenido exitosamente. */
+            message: string;
+            data: {
+                /**
+                 * Format: uuid
+                 * @description Identificador único UUID de la misión
+                 */
+                id: string;
+                /** @description Código oficial de la misión (ej. MIS-2026-001) */
+                codigo: string;
+                /** @description Título descriptivo de la misión operativa */
+                titulo: string;
+                /** @description Instrucciones tácticas u objetivos de la misión */
+                descripcion: string | null;
+                /**
+                 * @description Clasificación de la misión
+                 * @enum {string}
+                 */
+                tipoMision: "VERIFICACION" | "ATENCION_CUADRILLA" | "PREVENCION" | "RECUPERACION" | "ASISTENCIA_SOCIAL";
+                /**
+                 * @description Estado de ejecución actual de la misión
+                 * @enum {string}
+                 */
+                estado: "PLANIFICADA" | "DESPACHADA" | "EN_CURSO" | "COMPLETADA" | "CANCELADA" | "RECHAZADA";
+                /**
+                 * @description Nivel de prioridad o urgencia
+                 * @enum {string}
+                 */
+                prioridad: "BAJA" | "MEDIA" | "ALTA" | "CRITICA";
+                /**
+                 * Format: uuid
+                 * @description UUID del evento de prevención asociado cuando tipoMision es PREVENCION
+                 */
+                eventoPrevencionId?: string | null;
+                /** @description Motivo documentado en caso de rechazo por la cuadrilla */
+                justificacionRechazo: string | null;
+                /**
+                 * Format: uuid
+                 * @description UUID de la última notificación emitida para esta misión (HU-35)
+                 */
+                notificacionId?: string | null;
+                /**
+                 * @description Estado actual de entrega y lectura de la notificación de esta misión (HU-35)
+                 * @enum {string}
+                 */
+                trazabilidadNotificacion?: "PENDIENTE_ENVIO" | "ENVIADA" | "RECIBIDA" | "LEIDA";
+                /** @description Fecha de inicio de trabajos en terreno (ISO 8601) */
+                fechaInicio: string | null;
+                /** @description Fecha y hora de cierre formal de la misión (ISO 8601) */
+                fechaCierre: string | null;
+                /** @description Fecha y hora de creación de la misión en formato ISO 8601 */
+                creadoEn: string;
+                /** @description Última fecha y hora de actualización en formato ISO 8601 */
+                actualizadoEn: string;
+                /** @description Usuario creador / operador que despachó la misión */
+                creadoPor: {
+                    /** Format: uuid */
+                    id: string;
+                    nombre: string;
+                    /** Format: email */
+                    email: string;
+                } | null;
+                /** @description Encargado de operaciones asignado al monitoreo */
+                encargado: {
+                    /** Format: uuid */
+                    id: string;
+                    nombre: string;
+                    /** Format: email */
+                    email: string;
+                } | null;
+                /** @description Incidente formal atendido (null si es misión de prevención u otro origen directo) */
+                incidente: {
+                    /**
+                     * Format: uuid
+                     * @description Identificador único UUID del incidente
+                     */
+                    id: string;
+                    /** @description Código interno del incidente (ej. INC-2026-001) */
+                    codigo: string;
+                    /** @description Código de seguimiento entregado al informante */
+                    codigoSeguimiento: string;
+                    /** @description Tipo de emergencia o afectación */
+                    tipoAfectacion: string;
+                    /** @description Relato del incidente */
+                    descripcion: string | null;
+                    /** @description Dirección o punto geográfico en Valdivia */
+                    direccion: string;
+                    /** @description Latitud WGS84 */
+                    latitud: number;
+                    /** @description Longitud WGS84 */
+                    longitud: number;
+                    /** @description Estado actual del incidente (REPORTADO, VERIFICANDO, EN_ATENCION, RESUELTO) */
+                    estado: string;
+                    /** @description Prioridad del incidente (BAJA, MEDIA, ALTA, CRITICA) */
+                    prioridad: string;
+                    /** @description Requiere derivación social / ficha FIBE */
+                    requiereAsistenciaSocial: boolean;
+                    /** @description Fecha y hora de cierre del incidente si fue cerrado o declarado NO_ABORDABLE */
+                    fechaCierre?: string | null;
+                    /** @description Motivo fundado registrado si el incidente fue declarado NO_ABORDABLE */
+                    motivoNoAbordable?: string | null;
+                    /** @description Delegación territorial asignada */
+                    delegacionNombre: string | null;
+                } | null;
+                /** @description Punto crítico preventivo atendido (null si proviene de un incidente formal) */
+                prevencion: {
+                    /**
+                     * Format: uuid
+                     * @description Identificador del punto crítico de prevención
+                     */
+                    id: string;
+                    /** @description Código del punto crítico (ej. PREV-001) */
+                    codigo: string;
+                    /** @description Nombre del sector monitoreado */
+                    nombre: string;
+                    /** @description Detalle de vulnerabilidad del sector */
+                    descripcion: string | null;
+                    /** @description Latitud WGS84 */
+                    latitud: number;
+                    /** @description Longitud WGS84 */
+                    longitud: number;
+                    /** @description Delegación territorial */
+                    delegacionNombre: string | null;
+                } | null;
+                /** @description Evento de prevención asociado (cuando tipoMision es PREVENCION y existe evento_prevencion_id) */
+                eventoPrevencion?: {
+                    /**
+                     * Format: uuid
+                     * @description Identificador único UUID del evento de prevención
+                     */
+                    id: string;
+                    /** @description Código oficial del evento de prevención (ej. PREV-2026-0001) */
+                    codigo: string;
+                    /** @description Nombre descriptivo del evento preventivo */
+                    nombre: string;
+                    /** @description Descripción de las labores preventivas */
+                    descripcion: string | null;
+                    /** @description Sector intervenido */
+                    sector: string | null;
+                    /** @description Dirección textual o referencia geográfica */
+                    direccion: string | null;
+                    /** @description Estado operativo del evento preventivo */
+                    estado: string;
+                    /** @description Latitud WGS84 */
+                    latitud: number;
+                    /** @description Longitud WGS84 */
+                    longitud: number;
+                    /** @description Delegación territorial asociada */
+                    delegacionNombre: string | null;
+                } | null;
+                /** @description Evento de Alerta Temprana Preventiva (ATP) vinculado a la entidad de origen */
+                eventoAtp?: {
+                    /**
+                     * Format: uuid
+                     * @description Identificador único UUID del Evento ATP
+                     */
+                    id: string;
+                    /** @description Código oficial del Evento ATP (ej. ATP-2026-001) */
+                    codigo: string;
+                    /** @description Nombre descriptivo del Evento ATP */
+                    nombre: string;
+                    /** @description Nivel de alerta (VERDE, AMARILLA, ROJA) */
+                    nivelAlerta: string;
+                    /** @description Estado del Evento ATP (ACTIVO, FINALIZADO, CANCELADO) */
+                    estado: string;
+                } | null;
+                /** @description Cuadrilla operativa asignada (null si fue asignada una patrulla verificadora) */
+                cuadrilla: {
+                    /**
+                     * Format: uuid
+                     * @description Identificador único UUID de la cuadrilla
+                     */
+                    id: string;
+                    /** @description Nombre identificador de la cuadrilla */
+                    nombre: string;
+                    /** @description Estado operativo de la cuadrilla (DISPONIBLE, EN_MISION, NO_DISPONIBLE) */
+                    estado: string;
+                    /** @description Delegación territorial base */
+                    delegacionNombre: string | null;
+                    /** @description Delegado responsable de la brigada */
+                    delegado: {
+                        /** Format: uuid */
+                        id: string;
+                        nombre: string;
+                        /** Format: email */
+                        email: string;
+                    } | null;
+                    /** @description Inventario de recursos asignados a la cuadrilla */
+                    recursos: {
+                        /**
+                         * Format: uuid
+                         * @description Identificador del recurso
+                         */
+                        id: string;
+                        /** @description Nombre o descripción del recurso o vehículo */
+                        nombre: string;
+                        /** @description Categoría del recurso (HERRAMIENTA, VEHICULO, EQUIPO, etc.) */
+                        tipo: string;
+                        /** @description Cantidad física asignada a la unidad */
+                        cantidadAsignada: number;
+                        /** @description Indica si es maquinaria/vehículo individual (true) o insumo consumible/granel (false) */
+                        esIndividual?: boolean;
+                        /** @description Unidad de medida declarada en el detalle del recurso */
+                        unidad?: string | null;
+                        /** @description Estado actual del recurso en inventario */
+                        estadoRecurso?: string | null;
+                    }[];
+                } | null;
+                /** @description Patrulla verificadora asignada (null si fue asignada una cuadrilla operativa) */
+                patrulla: {
+                    /**
+                     * Format: uuid
+                     * @description Identificador único UUID de la patrulla
+                     */
+                    id: string;
+                    /** @description Nombre identificador de la patrulla verificadora */
+                    nombre: string;
+                    /** @description Estado operativo (DISPONIBLE, EN_VERIFICACION, EN_PREVENCION, NO_DISPONIBLE) */
+                    estado: string;
+                    /** @description Delegación territorial base */
+                    delegacionNombre: string | null;
+                    /** @description Líder de patrulla a cargo de la evaluación primaria */
+                    lider: {
+                        /** Format: uuid */
+                        id: string;
+                        nombre: string;
+                        /** Format: email */
+                        email: string;
+                    } | null;
+                    /** @description Recursos logísticos asignados a la misión preventiva de la patrulla */
+                    recursos?: {
+                        /**
+                         * Format: uuid
+                         * @description Identificador del recurso
+                         */
+                        id: string;
+                        /** @description Nombre o descripción del recurso o vehículo */
+                        nombre: string;
+                        /** @description Categoría del recurso (HERRAMIENTA, VEHICULO, EQUIPO, etc.) */
+                        tipo: string;
+                        /** @description Cantidad física asignada a la unidad */
+                        cantidadAsignada: number;
+                        /** @description Indica si es maquinaria/vehículo individual (true) o insumo consumible/granel (false) */
+                        esIndividual?: boolean;
+                        /** @description Unidad de medida declarada en el detalle del recurso */
+                        unidad?: string | null;
+                        /** @description Estado actual del recurso en inventario */
+                        estadoRecurso?: string | null;
+                    }[];
+                } | null;
+                recuperacion?: {
+                    /** Format: uuid */
+                    id: string;
+                    codigo: string;
+                    /** @description Nombre descriptivo del operativo de recuperación */
+                    nombre?: string | null;
+                    estado: string;
+                    sector: string;
+                    recursos: {
+                        /** Format: uuid */
+                        recursoId: string;
+                        nombre: string;
+                        esIndividual?: boolean;
+                        cantidadAsignada: number;
+                    }[];
+                    reportePatrulla?: {
+                        resumen: string;
+                        consumos: {
+                            /** Format: uuid */
+                            recursoId: string;
+                            cantidadConsumida: number;
+                        }[];
+                        reportadoEn: string;
+                        reportadoPor: {
+                            /** Format: uuid */
+                            id: string;
+                            nombre: string;
+                        } | null;
+                    } | null;
+                } | null;
+                /** @description Hitos cronológicos de tiempo de la misión para análisis táctico (HU-17) */
+                bitacoraTiempos: {
+                    /**
+                     * Format: uuid
+                     * @description UUID del registro en mision_hito si aplica
+                     */
+                    id?: string;
+                    /**
+                     * @description Hito temporal de la misión
+                     * @example PLANIFICACION
+                     */
+                    hito: string;
+                    /**
+                     * @description Etiqueta legible en español del hito
+                     * @example Misión Planificada
+                     */
+                    etiqueta?: string;
+                    /**
+                     * @description Fecha del hito en formato YYYY-MM-DD
+                     * @example 2026-10-02
+                     */
+                    fecha: string;
+                    /**
+                     * @description Hora del hito en formato HH:MM:SS
+                     * @example 14:30:00
+                     */
+                    hora: string;
+                    /** @description Timestamp completo ISO 8601 */
+                    timestamp: string;
+                    /**
+                     * @description Fecha y hora en zona horaria chilena (America/Santiago)
+                     * @example 02-10-2026 11:30:00
+                     */
+                    fechaHoraChile?: string;
+                    /**
+                     * @description Zona horaria IANA aplicada
+                     * @example America/Santiago
+                     */
+                    zonaHoraria?: string;
+                    /** @description Glosa descriptiva del hito operativo */
+                    descripcion: string;
+                    /**
+                     * Format: uuid
+                     * @description UUID del funcionario que registró el hito
+                     */
+                    registradoPorId?: string | null;
+                    /** @description Funcionario que registró el hito en terreno o Centro de Mando */
+                    registradoPor?: {
+                        /** Format: uuid */
+                        id: string;
+                        nombre: string;
+                        /** Format: email */
+                        email?: string;
+                    } | null;
+                    /** @description Latitud WGS84 reportada al momento del hito */
+                    latitud?: number | null;
+                    /** @description Longitud WGS84 reportada al momento del hito */
+                    longitud?: number | null;
+                    /** @description Metadatos estructurados del hito (ej. tipoAnterior y tipoNuevo en TIPOLOGIA_RECLASIFICADA) */
+                    metadatos?: {
+                        [key: string]: unknown;
+                    } | null;
+                }[];
+                /** @description Informes técnicos levantados en terreno con su respectiva evidencia multimedia (vacío si no hay reportes) */
+                reportesTerreno: {
+                    /**
+                     * Format: uuid
+                     * @description Identificador único UUID del reporte de terreno
+                     */
+                    id: string;
+                    /**
+                     * Format: uuid
+                     * @description Identificador de la misión asociada
+                     */
+                    misionId: string;
+                    /**
+                     * @description Naturaleza del reporte (EVALUACION_PRIORIDAD, VERIFICACION_CIERRE, REPORTE_CUADRILLA)
+                     * @example VERIFICACION_CIERRE
+                     */
+                    tipoReporte?: string;
+                    /**
+                     * @description Dictamen operativo de la patrulla verificadora al cerrar la verificación (HU-39)
+                     * @example REQUIERE_CUADRILLA
+                     * @enum {string|null}
+                     */
+                    dictamen?: "REQUIERE_CUADRILLA" | "NO_ABORDABLE" | null;
+                    /** @description Justificación obligatoria cuando el dictamen es NO_ABORDABLE (HU-39 / HU-86) */
+                    motivoNoAbordable?: string | null;
+                    /** @description Indica si se solicitó derivación social / Ficha FIBE en este reporte (HU-39) */
+                    requiereAsistenciaSocial?: boolean;
+                    /**
+                     * @description Número correlativo de versión del reporte en esta misión (1 = inicial, 2+ = rectificaciones)
+                     * @example 1
+                     */
+                    versionReporte?: number;
+                    /**
+                     * @description Indica si es una modificación/reenvío de evaluación en terreno
+                     * @example false
+                     */
+                    esRectificacion?: boolean;
+                    /**
+                     * @description Etiqueta legible del número de reporte para el Centro de Mando
+                     * @example Reporte de Evaluación #1 (Inicial)
+                     */
+                    etiquetaReporte?: string;
+                    /**
+                     * @description Prioridad sugerida por el sistema en este reporte (HU-38)
+                     * @enum {string|null}
+                     */
+                    prioridadSugerida?: "BAJA" | "MEDIA" | "ALTA" | "CRITICA" | null;
+                    /**
+                     * @description Prioridad confirmada por la patrulla en este reporte (HU-38)
+                     * @enum {string|null}
+                     */
+                    prioridadAsignada?: "BAJA" | "MEDIA" | "ALTA" | "CRITICA" | null;
+                    /** @description Justificación técnica si se modificó la prioridad sugerida (HU-38) */
+                    justificacionPrioridad?: string | null;
+                    /** @description Desglose del formulario de evaluación en terreno (núcleo familiar, niños, discapacitados, mascotas, vivienda, riesgos) */
+                    detallesEvaluacion?: {
+                        [key: string]: unknown;
+                    };
+                    /** @description Datos del funcionario o patrullero que emitió el reporte */
+                    evaluador: {
+                        /**
+                         * Format: uuid
+                         * @description Identificador único UUID del usuario
+                         */
+                        id: string;
+                        /** @description Nombre completo del evaluador */
+                        nombre: string;
+                        /**
+                         * Format: email
+                         * @description Correo institucional
+                         */
+                        email: string;
+                        /** @description RUT del funcionario */
+                        rut?: string | null;
+                    };
+                    /** @description Diagnóstico técnico consolidado de la intervención */
+                    resumenTecnico: string;
+                    /** @description Labores y maniobras ejecutadas en terreno */
+                    accionesRealizadas: string | null;
+                    /** @description Indica si se requiere escalamiento logístico o relevo */
+                    requiereApoyoAdicional: boolean;
+                    /**
+                     * @description Indica si el apoyo adicional solicitado requiere despachar una cuadrilla adicional con una misión distinta (HU-44)
+                     * @example true
+                     */
+                    requiereCuadrillaAdicional?: boolean;
+                    /**
+                     * @description Detalle de los recursos materiales o humanos adicionales solicitados desde terreno (HU-44)
+                     * @example Se solicita motoniveladora y cuadrilla adicional de despeje
+                     */
+                    detalleApoyoRequerido?: string | null;
+                    /** @description Descripción o estimación preliminar de daños observados */
+                    danosEstimados: string | null;
+                    /** @description Observaciones de seguridad o condiciones de terreno */
+                    observaciones: string | null;
+                    /** @description Cantidad estimada de personas o familias afectadas */
+                    personasAfectadas: number;
+                    /** @description Estado operativo al momento del reporte (ej. FINALIZADO, EN_CURSO) */
+                    estadoTerreno: string;
+                    /**
+                     * @description Horas hombre invertidas por la cuadrilla (HU-68)
+                     * @example 6.5
+                     */
+                    horasHombre?: number | null;
+                    /** @description Listado de materiales e insumos consumidos en la faena (HU-68) */
+                    materialesConsumidos?: components["schemas"]["MaterialConsumidoDetalle"][];
+                    /** @description Fotografías, videos o documentos levantados como evidencia en terreno */
+                    adjuntos: {
+                        /**
+                         * Format: uuid
+                         * @description Identificador único UUID del archivo adjunto
+                         */
+                        id: string;
+                        /**
+                         * @description Nombre original del archivo
+                         * @example foto_evaluacion_1.jpg
+                         */
+                        nombreArchivo: string;
+                        /**
+                         * @description Ruta de acceso pública o relativa del recurso estático bajo Caddy
+                         * @example /uploads/evidencia/foto_evaluacion_1.jpg
+                         */
+                        url: string;
+                        /**
+                         * @description MIME type del archivo
+                         * @example image/jpeg
+                         */
+                        tipoMime: string;
+                        /**
+                         * @description Tamaño en bytes del archivo
+                         * @example 1048576
+                         */
+                        tamanoBytes: number;
+                        /** @description Fecha y hora de carga del archivo en formato ISO 8601 */
+                        creadoEn: string;
+                    }[];
+                    /** @description Fecha y hora del levantamiento del reporte en formato ISO 8601 */
+                    creadoEn: string;
+                    /** @description Fecha y hora de última modificación en formato ISO 8601 */
+                    actualizadoEn: string;
+                }[];
+                /** @description Evidencias multimedia consolidadas de la misión y su incidente asociado (HU-43) */
+                adjuntos?: {
+                    /**
+                     * Format: uuid
+                     * @description Identificador único UUID del archivo adjunto
+                     */
+                    id: string;
+                    /**
+                     * @description Nombre original del archivo
+                     * @example foto_evaluacion_1.jpg
+                     */
+                    nombreArchivo: string;
+                    /**
+                     * @description Ruta de acceso pública o relativa del recurso estático bajo Caddy
+                     * @example /uploads/evidencia/foto_evaluacion_1.jpg
+                     */
+                    url: string;
+                    /**
+                     * @description MIME type del archivo
+                     * @example image/jpeg
+                     */
+                    tipoMime: string;
+                    /**
+                     * @description Tamaño en bytes del archivo
+                     * @example 1048576
+                     */
+                    tamanoBytes: number;
+                    /** @description Fecha y hora de carga del archivo en formato ISO 8601 */
+                    creadoEn: string;
+                }[];
+                /** @description Estado consolidado de evaluaciones en terreno realizadas en la misión (HU-37 / HU-38 / HU-39) */
+                evaluaciones?: {
+                    tipologiaEvaluada: boolean;
+                    tipologiaEvaluadaEn: string | null;
+                    prioridadEvaluada: boolean;
+                    prioridadEvaluadaEn: string | null;
+                    versionReportePrioridad: number | null;
+                    personasAfectadasPrevias?: number;
+                    reporteVerificacionEnviado?: boolean;
+                    reporteVerificacionEnviadoEn?: string | null;
+                    /** @enum {string|null} */
+                    dictamenVerificacion?: "REQUIERE_CUADRILLA" | "NO_ABORDABLE" | null;
+                    reporteCuadrillaEnviado?: boolean;
+                    reporteCuadrillaEnviadoEn?: string | null;
+                };
             };
         };
         RegistradoPorHito: {

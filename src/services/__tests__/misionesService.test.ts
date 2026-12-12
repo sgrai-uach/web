@@ -487,12 +487,62 @@ describe('Servicio API Misiones - listar y obtenerDetalle (Contrato OpenAPI + JW
       expect.objectContaining({
         params: {
           path: { id: 'mis-det-1' },
-          header: { 'x-user-id': DEFAULT_ENCARGADO_ID },
         },
+        headers: expect.objectContaining({
+          'x-user-id': DEFAULT_ENCARGADO_ID,
+        }),
       })
     );
     expect(res.exito).toBe(true);
     expect(res.datos?.codigo).toBe('MIS-2026-0100');
+  });
+
+  it('BUG-H48-WEB-04: obtenerDetalle envía Bearer JWT desde localStorage cuando no hay cookie', async () => {
+    window.localStorage.setItem('sgrai_auth_token', 'jwt-fallback-detalle');
+
+    vi.mocked(apiClient.GET).mockResolvedValueOnce({
+      data: {
+        message: 'OK',
+        data: {
+          id: 'mis-det-2',
+          codigo: 'MIS-2026-0101',
+          titulo: 'Inspección',
+          descripcion: null,
+          tipoMision: 'PREVENCION',
+          estado: 'EN_CURSO',
+          prioridad: 'MEDIA',
+          justificacionRechazo: null,
+          fechaInicio: '2026-11-16T12:00:00.000Z',
+          fechaCierre: null,
+          creadoEn: '2026-11-16T11:50:00.000Z',
+          actualizadoEn: '2026-11-16T12:00:00.000Z',
+          creadoPor: null,
+          encargado: null,
+          incidente: null,
+          prevencion: null,
+          cuadrilla: null,
+          patrulla: null,
+          bitacoraTiempos: [],
+          reportesTerreno: [],
+        },
+      },
+      error: undefined,
+      response: { ok: true, status: 200 } as Response,
+    });
+
+    const res = await obtenerDetalleMision('mis-det-2', 'sup-1');
+
+    expect(apiClient.GET).toHaveBeenCalledWith(
+      '/api/misiones/{id}',
+      expect.objectContaining({
+        params: { path: { id: 'mis-det-2' } },
+        headers: {
+          'x-user-id': 'sup-1',
+          Authorization: 'Bearer jwt-fallback-detalle',
+        },
+      })
+    );
+    expect(res.exito).toBe(true);
   });
 
   describe('obtenerHitosMision (HU-23)', () => {
