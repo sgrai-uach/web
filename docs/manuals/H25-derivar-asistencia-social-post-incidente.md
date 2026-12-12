@@ -115,6 +115,7 @@ Reejecutar `npm run seed:h25` después de una prueba devuelve el escenario a su 
 - **Backend (`sgrai-api`):** Endpoint `POST /api/incidentes/{id}/asistencia-social`, validación Zod, upsert en `evento_asistencia_social`, registro en `mision_hito` y emisión Socket.io `asistencia_social:creada`. Documentación técnica en [asistencia-social.md](../api/asistencia-social.md).
 - **Terreno (`sgrai-pwa`):** El cierre de cuadrilla (`HU-68`) o patrulla verificadora (`HU-39`) que informa `personasAfectadas > 0` o `requiereAsistenciaSocial = true` habilita automáticamente este flujo al resolverse el incidente.
 - **Manuales relacionados:**
+  - [H24 — Historial de Misiones Finalizadas e Informes Técnicos](./H24-historial-misiones-finalizadas.md)
   - [H15 — Tablero Kanban del Encargado](./H15-tablero-kanban-encargado.md)
   - [H28 — Crear Evento de Asistencia Social](./H28-crear-evento-asistencia-social.md)
   - [H31 — Asignar Asistente Social](./H31-asignar-asistente-social.md)
