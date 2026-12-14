@@ -7766,6 +7766,78 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/eventos-atp/asistencia-social/{id}/fibe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: {
+            parameters: {
+                query?: never;
+                header?: {
+                    authorization?: string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["RegistrarFichaFibeInput"];
+                };
+            };
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RegistrarFichaFibeResponse"];
+                    };
+                };
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        trace?: never;
+    };
     "/api/eventos-atp/asistencia-social/{id}": {
         parameters: {
             query?: never;
@@ -26421,6 +26493,73 @@ export interface components {
              * @example 4
              */
             miembrosActualizados: number;
+        };
+        RegistrarFichaFibeResponse: {
+            message: string;
+            data: {
+                id: string;
+                codigo: string;
+                descripcion: string;
+                tipoAfectacion: string;
+                personasAfectadas: number;
+                familiasAfectadas: number;
+                direccionTexto: string;
+                latitud: number;
+                longitud: number;
+                prioridad: "BAJA" | "MEDIA" | "ALTA" | "CRITICA";
+                estado: "PENDIENTE" | "ASIGNADO" | "EN_EVALUACION_FIBE" | "FINALIZADO" | "DESCARTADO";
+                contactoNombre: string | null;
+                contactoTelefono: string | null;
+                contactoRut: string | null;
+                delegacionId: string | null;
+                delegacionNombre: string | null;
+                incidenteId: string | null;
+                incidenteCodigo?: string | null;
+                asistenteSocialId: string | null;
+                asistenteSocialNombre: string | null;
+                detallesEvaluacion: {
+                    familias?: {
+                        id?: string;
+                        referencia?: string;
+                        nucleoFamiliarTotal: number;
+                        cantidadNinos: number | null;
+                        cantidadAdultosMayores: number | null;
+                        personasDiscapacitadas: number | null;
+                        personasElectrodependientes: number | null;
+                        mascotasAfectadas: number | null;
+                        nivelCompromisoVivienda?: "SIN_DANO" | "LEVE" | "MODERADO" | "GRAVE_INHABITABLE" | null;
+                        contactoNombre?: string | null;
+                        contactoTelefono?: string | null;
+                        contactoRut?: string | null;
+                    }[];
+                    nucleoFamiliarTotal?: number | null;
+                    familiasAfectadas?: number | null;
+                    cantidadNinos?: number | null;
+                    cantidadAdultosMayores?: number | null;
+                    personasDiscapacitadas?: number | null;
+                    personasElectrodependientes?: number | null;
+                    mascotasAfectadas?: number | null;
+                    nivelCompromisoVivienda?: "SIN_DANO" | "LEVE" | "MODERADO" | "GRAVE_INHABITABLE" | null;
+                    danosEstimados?: string | null;
+                } | null;
+                folioFibe?: string | null;
+                nivelDanoVivienda?: "LEVE" | "MODERADO" | "MAYOR_NO_HABITABLE" | "DESTRUCCION_TOTAL" | null;
+                observacionesFibe?: string | null;
+                fibeRegistradaEn?: string | null;
+                fibeRegistradaPorId?: string | null;
+                creadoPor: {
+                    id: string;
+                    nombre: string;
+                };
+                creadoEn: string;
+                actualizadoEn: string;
+            };
+        };
+        RegistrarFichaFibeInput: {
+            folioFibe: string;
+            personasAfectadas?: number;
+            nivelDanoVivienda?: "LEVE" | "MODERADO" | "MAYOR_NO_HABITABLE" | "DESTRUCCION_TOTAL";
+            observacionesSociales?: string | null;
         };
         AdjuntoCreadoResponse: {
             /**

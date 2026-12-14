@@ -9,9 +9,10 @@ import type {
 import { TIPOS_AFECTACION_SOCIAL } from '@/types/asistenciaSocial';
 import Pagination from '@/components/common/Pagination';
 import Button from '@/components/ui/Button';
-import { MapPin, Users, Phone, User, Calendar, Eye, UserCheck, CheckCircle2 } from 'lucide-react';
+import { MapPin, Users, Phone, User, Calendar, Eye, UserCheck, CheckCircle2, FileCheck2 } from 'lucide-react';
 import EventoAsistenciaSocialDetalleModal from './EventoAsistenciaSocialDetalleModal';
 import ModalAsignarAsistenteSocial from './ModalAsignarAsistenteSocial';
+import RegistrarFichaFibeModal from './RegistrarFichaFibeModal';
 
 interface AsistenciaSocialTablaProps {
   eventos: EventoAsistenciaSocialItem[];
@@ -25,6 +26,8 @@ interface AsistenciaSocialTablaProps {
   onCambiarLimite?: (nuevoLimite: number) => void;
   cargando?: boolean;
   puedeAsignar?: boolean;
+  puedeGestionarFibe?: boolean;
+  esAdmin?: boolean;
   usuarioId?: string;
   onEventoActualizado?: (evento?: EventoAsistenciaSocialItem) => void;
 }
@@ -107,11 +110,14 @@ export default function AsistenciaSocialTabla({
   onCambiarLimite,
   cargando = false,
   puedeAsignar = false,
+  puedeGestionarFibe = false,
+  esAdmin = false,
   usuarioId,
   onEventoActualizado,
 }: AsistenciaSocialTablaProps) {
   const [eventoSeleccionadoId, setEventoSeleccionadoId] = useState<string | null>(null);
   const [eventoParaAsignar, setEventoParaAsignar] = useState<EventoAsistenciaSocialItem | null>(null);
+  const [eventoParaFibe, setEventoParaFibe] = useState<EventoAsistenciaSocialItem | null>(null);
   const [confirmacionMensaje, setConfirmacionMensaje] = useState<string | null>(null);
 
   const eventoSeleccionado = eventoSeleccionadoId
@@ -121,6 +127,16 @@ export default function AsistenciaSocialTabla({
   const handleAsignacionExitosa = (actualizado: EventoAsistenciaSocialItem) => {
     setConfirmacionMensaje(
       `Caso ${actualizado.codigo} asignado a ${actualizado.asistenteSocialNombre || 'asistente social'}.`
+    );
+    onEventoActualizado?.(actualizado);
+  };
+
+  const handleFibeRegistrada = (actualizado: EventoAsistenciaSocialItem) => {
+    const estabaEnEvaluacion = eventoParaFibe?.estado === 'EN_EVALUACION_FIBE';
+    setConfirmacionMensaje(
+      estabaEnEvaluacion
+        ? `Ficha FIBE (${actualizado.folioFibe || 'actualizada'}) actualizada para el caso ${actualizado.codigo}.`
+        : `Ficha FIBE (${actualizado.folioFibe || 'registrada'}) guardada para el caso ${actualizado.codigo}. Estado actualizado a En Evaluación FIBE.`
     );
     onEventoActualizado?.(actualizado);
   };
@@ -375,6 +391,18 @@ export default function AsistenciaSocialTabla({
                             Asig.: {evento.asistenteSocialNombre}
                           </span>
                         )}
+                        {evento.folioFibe && (
+                          <span
+                            style={{
+                              fontSize: '11px',
+                              fontFamily: 'monospace',
+                              fontWeight: 700,
+                              color: 'var(--color-primary-teal-dark, #14505A)',
+                            }}
+                          >
+                            FIBE: {evento.folioFibe}
+                          </span>
+                        )}
                       </div>
                     </td>
 
@@ -418,6 +446,27 @@ export default function AsistenciaSocialTabla({
                             <span>Asignar Asistente</span>
                           </Button>
                         )}
+                        {puedeGestionarFibe &&
+                          (esAdmin || !usuarioId || evento.asistenteSocialId === usuarioId) &&
+                          (evento.estado === 'ASIGNADO' ||
+                            evento.estado === 'EN_EVALUACION_FIBE') && (
+                            <Button
+                              type="button"
+                              variant="primary"
+                              size="sm"
+                              onClick={() => setEventoParaFibe(evento)}
+                              icon={<FileCheck2 size={14} />}
+                              title={
+                                evento.estado === 'EN_EVALUACION_FIBE'
+                                  ? `Editar Ficha FIBE de ${evento.codigo}`
+                                  : `Registrar Ficha FIBE para ${evento.codigo}`
+                              }
+                            >
+                              {evento.estado === 'EN_EVALUACION_FIBE'
+                                ? 'Editar Ficha FIBE'
+                                : 'Registrar Ficha FIBE'}
+                            </Button>
+                          )}
                         <Button
                           type="button"
                           variant="ghost"
@@ -452,7 +501,7 @@ export default function AsistenciaSocialTabla({
           onCambiarPagina={onCambiarPagina}
           totalItems={meta.total}
           limite={meta.limite}
-          onCambiarLimite={onCambiarLimite || (() => {})}
+          onCambiarLimite={onCambiarLimite || (() => { })}
           nombreEntidad="casos registrados"
         />
       )}
@@ -466,6 +515,18 @@ export default function AsistenciaSocialTabla({
           evento={eventoParaAsignar}
           usuarioId={usuarioId}
           onAsignado={handleAsignacionExitosa}
+        />
+      )}
+
+      {/* Modal Registro / Edición de Ficha FIBE (HU-71) */}
+      {eventoParaFibe && (
+        <RegistrarFichaFibeModal
+          key={eventoParaFibe.id}
+          isOpen={true}
+          onClose={() => setEventoParaFibe(null)}
+          evento={eventoParaFibe}
+          usuarioId={usuarioId}
+          onRegistrada={handleFibeRegistrada}
         />
       )}
 
@@ -500,6 +561,10 @@ export default function AsistenciaSocialTabla({
                 estado: eventoSeleccionado.estado,
                 asistenteSocialNombre: eventoSeleccionado.asistenteSocialNombre,
                 detallesEvaluacion: eventoSeleccionado.detallesEvaluacion ?? null,
+                folioFibe: eventoSeleccionado.folioFibe ?? null,
+                nivelDanoVivienda: eventoSeleccionado.nivelDanoVivienda ?? null,
+                observacionesFibe: eventoSeleccionado.observacionesFibe ?? null,
+                fibeRegistradaEn: eventoSeleccionado.fibeRegistradaEn ?? null,
               }
             : null
         }

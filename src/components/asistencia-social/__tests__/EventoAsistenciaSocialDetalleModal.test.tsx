@@ -172,6 +172,41 @@ describe('EventoAsistenciaSocialDetalleModal', () => {
     expect(screen.getByText(/Última actualización:/i)).toBeDefined();
   });
 
+  it('muestra personasAfectadas oficial de la Ficha FIBE en el indicador superior y en la sección FIBE aunque exista desglose familiar preliminar (BUG-H71-WEB-03)', () => {
+    render(
+      <EventoAsistenciaSocialDetalleModal
+        isOpen={true}
+        onClose={vi.fn()}
+        datos={{
+          ...datosMock,
+          estado: 'EN_EVALUACION_FIBE',
+          folioFibe: 'FIBE-2026-0001',
+          nivelDanoVivienda: 'MAYOR_NO_HABITABLE',
+          observacionesFibe: 'Se verifican 6 integrantes en terreno.',
+          fibeRegistradaEn: '2026-10-05T18:00:00.000Z',
+          personasAfectadas: 6,
+          detallesEvaluacion: {
+            nucleoFamiliarTotal: 4,
+            familias: [
+              {
+                referencia: 'Familia Preliminar',
+                nucleoFamiliarTotal: 4,
+                nivelCompromisoVivienda: 'GRAVE_INHABITABLE',
+              },
+            ],
+          },
+        }}
+      />
+    );
+
+    const seccionFibe = screen.getByTestId('ficha-fibe-oficial-detalle');
+    expect(seccionFibe.textContent).toContain('FIBE-2026-0001');
+    expect(seccionFibe.textContent).toContain('Mayor no habitable');
+    expect(seccionFibe.textContent).toContain('Integrantes Evaluados (FIBE)');
+    expect(seccionFibe.textContent).toContain('6');
+    expect(screen.getAllByText('6').length).toBeGreaterThanOrEqual(2);
+  });
+
   it('H60: integra VinculoEventoAtpPanel solo en fichas persistidas y propaga onEventoAtpCambiado', async () => {
     const eventoAtpId = '50000000-0000-4000-8000-000000000001';
     vi.spyOn(permisoHook, 'usePuedeVincularEventoAtp').mockReturnValue(true);
