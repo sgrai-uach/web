@@ -25,6 +25,15 @@ import type {
 
 export const DEFAULT_ENCARGADO_ID = '00000000-0000-4000-8000-000000000003';
 
+function obtenerTokenSesion(): string | null {
+  return (
+    getAuthCookie() ||
+    (typeof window !== 'undefined'
+      ? localStorage.getItem('sgrai_auth_token') || localStorage.getItem('token')
+      : null)
+  );
+}
+
 export interface ResultadoListarMisiones {
   exito: boolean;
   data: MisionItem[];
@@ -37,6 +46,7 @@ export interface ResultadoListarMisiones {
     hasPrev: boolean;
   };
   mensaje: string;
+  codigoError?: number;
 }
 
 export interface ResultadoDetalleMision {
@@ -109,11 +119,7 @@ export const misionesService = {
     }
 
     try {
-      const token =
-        getAuthCookie() ||
-        (typeof window !== 'undefined'
-          ? localStorage.getItem('sgrai_auth_token') || localStorage.getItem('token')
-          : null);
+      const token = obtenerTokenSesion();
 
       const { data, error, response } = await apiClient.GET('/api/misiones', {
         params: {
@@ -145,6 +151,7 @@ export const misionesService = {
             hasPrev: false,
           },
           mensaje: msg,
+          codigoError: status,
         };
       }
 
@@ -184,6 +191,7 @@ export const misionesService = {
           hasPrev: false,
         },
         mensaje: 'Error de conexión con el servidor municipal.',
+        codigoError: 500,
       };
     }
   },
@@ -209,12 +217,15 @@ export const misionesService = {
     }
 
     try {
+      const token = obtenerTokenSesion();
       const { data, error, response } = await apiClient.GET('/api/misiones/{id}', {
         params: {
           path: { id: idLimpio },
-          header: { 'x-user-id': userId },
         },
-        headers: { 'x-user-id': userId },
+        headers: {
+          'x-user-id': userId,
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
       });
 
       if (response?.status === 403) {
@@ -222,7 +233,7 @@ export const misionesService = {
           exito: false,
           codigoError: 403,
           mensaje:
-            'No tienes permisos de Encargado o Administrador para visualizar el detalle de esta misión.',
+            'No tienes permisos suficientes (misiones:leer) para visualizar el detalle de esta misión.',
         };
       }
 

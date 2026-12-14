@@ -177,6 +177,25 @@ describe('AppSidebar — Control de Acceso y Visibilidad RBAC en Portal de Gesti
     expect(screen.queryByText('Bandeja de Avisos')).toBeNull();
   });
 
+  it('debe mostrar Supervisión de Misiones en Estratégico para rol SUPERVISOR con misiones:leer', () => {
+    renderSidebar({
+      usuario: {
+        id: 'usr-sup',
+        rut: '44444444-4',
+        nombre: 'Supervisor Estratégico',
+        email: 'supervisor@valdivia.cl',
+        rolId: 'rol-sup',
+        rolNombre: 'Supervisor Estratégico',
+        rolCodigo: 'SUPERVISOR',
+        delegacionId: null,
+        permisos: ['misiones:leer', 'recursos:leer'],
+      },
+    });
+
+    expect(screen.getByText('Estratégico')).toBeDefined();
+    expect(screen.getByText('Supervisión de Misiones')).toBeDefined();
+  });
+
   it('debe desplegar únicamente Inicio Gestión cuando el usuario no tiene permisos operativos', () => {
     renderSidebar({
       usuario: {
