@@ -14813,7 +14813,7 @@ export interface paths {
                     /** @description UUID opcional de Evento ATP asociado */
                     eventoAtpId?: string;
                     /** @description Formato de archivo descargable del Informe Alfa 37G (por defecto 'pdf') */
-                    formato?: components["schemas"]["FormatoSenapred"];
+                    formato?: components["schemas"]["FormatoSenapred"] & unknown;
                 };
                 header?: never;
                 path?: never;
@@ -26752,9 +26752,9 @@ export interface components {
         /**
          * @description Formato de archivo descargable del Informe Alfa 37G (por defecto 'pdf')
          * @example pdf
-         * @enum {string|null}
+         * @enum {string}
          */
-        FormatoSenapred: "pdf" | "csv" | null;
+        FormatoSenapred: "pdf" | "csv";
         ExportarSenapredAlfa37gQuery: {
             /**
              * @description Fecha de inicio inclusiva del período a reportar en zona America/Santiago (YYYY-MM-DD). Obligatoria.
@@ -26778,7 +26778,7 @@ export interface components {
              * @example 50000000-0000-4000-8000-000000000001
              */
             eventoAtpId?: string;
-            formato?: components["schemas"]["FormatoSenapred"];
+            formato?: components["schemas"]["FormatoSenapred"] & unknown;
         };
         MensajeGenericoResponse: {
             /**
