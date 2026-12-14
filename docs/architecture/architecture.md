@@ -138,7 +138,7 @@ export default function IncidentesPage() {
 
 ## 5. Estándar de Filtros Homogéneos de Supervisión (H51)
 
-Todas las vistas del módulo de Supervisión (`/gestion/dashboard`, `/gestion/reportes`, `/gestion/supervisor/incidentes`, `/gestion/supervisor/misiones` y `/gestion/supervisor/mapa`) comparten una infraestructura unificada de filtrado basada en `URLSearchParams`:
+Todas las vistas del módulo de Supervisión (`/gestion/dashboard`, `/gestion/reportes`, `/gestion/supervisor/incidentes`, `/gestion/supervisor/misiones` y `/gestion/supervisor/mapa`) comparten una infraestructura unificada de filtrado basada en `URLSearchParams`, con respaldo backend en `GET /api/dashboard/estadisticas`, `GET /api/reportes/senapred/alfa37g`, `GET /api/incidentes`, `GET /api/misiones`, `GET /api/incidentes/mapa` y `GET /api/geolocalizacion/posiciones`:
 
 - **Reportes Oficiales SENAPRED — Informe Alfa 37G (H46):** Vista `/gestion/reportes` (`src/components/supervisor/reportes/FormularioInformeAlfa.tsx`) conectada a `GET /api/reportes/senapred/alfa37g` mediante `src/services/reportesService.ts` para descarga tipada de archivos PDF y CSV con trazabilidad de auditoría.
 

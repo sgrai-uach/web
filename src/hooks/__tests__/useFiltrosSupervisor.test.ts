@@ -3,6 +3,8 @@ import { renderHook, act } from '@testing-library/react';
 import {
   FILTROS_SUPERVISOR_VACIOS,
   construirUrlSupervisorConFiltros,
+  contarFiltrosSupervisorActivos,
+  esRutaModuloSupervision,
   parsearFiltrosSupervisorDesdeSearchParams,
   serializarFiltrosSupervisorASearchParams,
   validarRangoFechasFiltrosSupervisor,
@@ -161,5 +163,37 @@ describe('Utilitarios URLSearchParams y hook useFiltrosSupervisor (H51)', () => 
     expect(href).toContain('eventoAtpId=50000000-0000-4000-8000-000000000001');
     expect(href).toContain('busqueda=Costanera');
     expect(href).not.toContain('estado=');
+  });
+
+  it('BUG-H51-WEB-05: no resucita borrador descartado al volver a URL anterior y valida rutas/conteo', () => {
+    expect(esRutaModuloSupervision('/gestion/dashboard?tab=1')).toBe(true);
+    expect(
+      contarFiltrosSupervisorActivos(
+        { ...FILTROS_SUPERVISOR_VACIOS, estado: 'EN_ATENCION' },
+        { incluirEstado: false }
+      )
+    ).toBe(0);
+
+    mockSearchParams = new URLSearchParams('busqueda=Inicial');
+    const { result, rerender } = renderHook(() =>
+      useFiltrosSupervisor({ vista: 'misiones', debounceMs: 300 })
+    );
+
+    act(() => {
+      result.current.actualizarFiltro('busqueda', 'Descartado');
+    });
+    expect(result.current.filtros.busqueda).toBe('Descartado');
+
+    act(() => {
+      mockSearchParams = new URLSearchParams('busqueda=Otro');
+      rerender();
+    });
+    expect(result.current.filtros.busqueda).toBe('Otro');
+
+    act(() => {
+      mockSearchParams = new URLSearchParams('busqueda=Inicial');
+      rerender();
+    });
+    expect(result.current.filtros.busqueda).toBe('Inicial');
   });
 });

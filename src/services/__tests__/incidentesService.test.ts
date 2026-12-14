@@ -131,7 +131,35 @@ describe('Servicio API Incidentes (Encargado)', () => {
 
       expect(res.exito).toBe(false);
       expect(res.codigoError).toBe(403);
-      expect(res.mensaje).toContain('No posees permisos de Encargado');
+      expect(res.mensaje).toContain('No cuentas con permisos suficientes');
+    });
+
+    it('BUG-H51-WEB-04: omite query params vacíos/espacios y propaga errores 400 con detalle', async () => {
+      vi.mocked(apiClient.GET).mockResolvedValueOnce({
+        data: undefined,
+        error: {
+          message: 'Parámetros inválidos',
+          errors: [{ campo: 'fechaDesde', mensaje: 'fechaDesde no puede ser posterior a fechaHasta.' }],
+        } as unknown as never,
+        response: { ok: false, status: 400 } as Response,
+      });
+
+      const res = await listarIncidentes({
+        delegacionId: '',
+        fechaDesde: '  ',
+        fechaHasta: '',
+        eventoAtpId: '',
+        busqueda: '   Picarte   ',
+      });
+
+      expect(apiClient.GET).toHaveBeenCalledWith('/api/incidentes', {
+        params: {
+          query: { busqueda: 'Picarte' },
+        },
+      });
+      expect(res.exito).toBe(false);
+      expect(res.codigoError).toBe(400);
+      expect(res.mensaje).toBe('fechaDesde no puede ser posterior a fechaHasta.');
     });
 
     it('debe manejar error de conexión capturado en el bloque catch', async () => {

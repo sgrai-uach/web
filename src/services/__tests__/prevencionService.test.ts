@@ -439,7 +439,7 @@ describe('prevencionService - editarEventoPrevencion (HU-77)', () => {
       nombre: 'Limpieza urgente de colectores',
       descripcion: 'Despeje prioritario de rejillas antes del frente de lluvia.',
       prioridad: 'CRITICA',
-      estado: 'EN_CURSO',
+      estado: 'EN_EJECUCION',
       fechaEstimadaFin: '2026-11-26T20:00:00.000Z',
       actualizadoPorId: DEFAULT_ENCARGADO_ID,
     } as unknown as EventoPrevencionDTO;
@@ -467,7 +467,6 @@ describe('prevencionService - editarEventoPrevencion (HU-77)', () => {
         fechaEstimadaFin: '2026-11-26T20:00:00.000Z',
       },
       headers: {
-        'x-user-id': DEFAULT_ENCARGADO_ID,
         Authorization: 'Bearer mock-jwt-token',
       },
     });
@@ -512,10 +511,10 @@ describe('prevencionService - editarEventoPrevencion (HU-77)', () => {
     });
   });
 
-  it('debe arrojar PrevencionServiceError 403 cuando falta el permiso prevencion:eventos:crear', async () => {
+  it('debe arrojar PrevencionServiceError 403 preservando el mensaje específico del backend', async () => {
     vi.mocked(apiClient.PATCH).mockResolvedValueOnce({
       data: undefined,
-      error: { message: 'Forbidden' } as unknown as never,
+      error: { message: 'Permiso prevencion:eventos:crear requerido para editar.' } as unknown as never,
       response: { ok: false, status: 403 } as Response,
     });
 
@@ -523,7 +522,7 @@ describe('prevencionService - editarEventoPrevencion (HU-77)', () => {
       editarEventoPrevencion(eventoId, { nombre: 'Nuevo nombre válido' })
     ).rejects.toMatchObject({
       statusCode: 403,
-      message: 'Acceso denegado. Se requiere el permiso "prevencion:eventos:crear".',
+      message: 'Permiso prevencion:eventos:crear requerido para editar.',
     });
   });
 });

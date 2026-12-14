@@ -102,5 +102,54 @@ describe('BarraFiltrosSupervisor (H51)', () => {
     expect(limpiarBtn).toBeEnabled();
     fireEvent.click(limpiarBtn);
     expect(onLimpiarFiltros).toHaveBeenCalledTimes(1);
+
+    await waitFor(() => {
+      expect(screen.getByText(/ATP-2026-001/i)).toBeInTheDocument();
+    });
+  });
+
+  it('BUG-H51-WEB-05 y 06: con mostrarEstado={false} ignora estado en contador, no expone UUID crudo de Evento ATP y aplica maxLength=120', async () => {
+    const onCambioFiltro = vi.fn();
+    const onLimpiarFiltros = vi.fn();
+    const uuidDesconocido = '50000000-0000-4000-8000-999999999999';
+
+    render(
+      <BarraFiltrosSupervisor
+        vista="dashboard"
+        filtros={{
+          ...FILTROS_SUPERVISOR_VACIOS,
+          estado: 'EN_ATENCION',
+        }}
+        onCambioFiltro={onCambioFiltro}
+        onLimpiarFiltros={onLimpiarFiltros}
+        mostrarEstado={false}
+      />
+    );
+
+    expect(screen.getByRole('button', { name: 'Limpiar Filtros' })).toBeDisabled();
+    expect(screen.queryByText(/activo/i)).toBeNull();
+    expect(screen.getByLabelText(/Búsqueda libre/i)).toHaveAttribute('maxlength', '120');
+
+    await waitFor(() => {
+      expect(screen.getByText(/ATP-2026-001/i)).toBeInTheDocument();
+    });
+
+    render(
+      <BarraFiltrosSupervisor
+        vista="misiones"
+        filtros={{
+          ...FILTROS_SUPERVISOR_VACIOS,
+          eventoAtpId: uuidDesconocido,
+        }}
+        onCambioFiltro={onCambioFiltro}
+        onLimpiarFiltros={onLimpiarFiltros}
+        opcionesEstado={OPCIONES_ESTADO_MISIONES_SUPERVISOR}
+      />
+    );
+
+    await waitFor(() => {
+      expect(screen.getAllByText('Evento ATP seleccionado').length).toBeGreaterThanOrEqual(1);
+    });
+    expect(screen.queryByText(uuidDesconocido)).toBeNull();
   });
 });

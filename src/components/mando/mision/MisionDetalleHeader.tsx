@@ -3,7 +3,8 @@
 import React from 'react';
 import { X, Calendar, Clock } from 'lucide-react';
 import type { MisionDetalleCompleto } from '@/types/misiones';
-import { formatearEstado, formatearPrioridad, formatearTipoMision } from '@/lib/utils/estadoUtils';
+import { formatearPrioridad, formatearTipoMision } from '@/lib/utils/estadoUtils';
+import { obtenerBadgeEstadoMision } from '@/lib/utils/misionHitos';
 import {
   obtenerVarianteChipEstadoMision,
   obtenerVarianteChipPrioridad,
@@ -54,9 +55,9 @@ export const MisionDetalleHeader: React.FC<MisionDetalleHeaderProps> = ({
           <Chip
             variant={obtenerVarianteChipEstadoMision(mision.estado)}
             size="md"
-            title={`Estado operativo: ${formatearEstado(mision.estado)}`}
+            title={`Estado operativo: ${obtenerBadgeEstadoMision(mision.estado).label}`}
           >
-            {formatearEstado(mision.estado)}
+            {obtenerBadgeEstadoMision(mision.estado).label}
           </Chip>
           <Chip
             variant={obtenerVarianteChipPrioridad(mision.prioridad)}

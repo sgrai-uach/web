@@ -124,6 +124,7 @@ export default function AppSidebar({
                     onClick={(e) => {
                       if (
                         typeof window !== 'undefined' &&
+                        pathname !== item.href &&
                         esRutaModuloSupervision(pathname) &&
                         esRutaModuloSupervision(item.href) &&
                         window.location.search

@@ -64,8 +64,11 @@ export const OPCIONES_ESTADO_INCIDENTES_SUPERVISOR: readonly OpcionEstadoSupervi
   { valor: 'NO_ABORDABLE', etiqueta: 'No Abordable' },
 ] as const;
 
-export const OPCIONES_ESTADO_MAPA_SUPERVISOR: readonly OpcionEstadoSupervisor[] =
-  OPCIONES_ESTADO_INCIDENTES_SUPERVISOR;
+export const OPCIONES_ESTADO_MAPA_SUPERVISOR: readonly OpcionEstadoSupervisor[] = [
+  { valor: 'REPORTADO', etiqueta: 'Reportado' },
+  { valor: 'VERIFICANDO', etiqueta: 'Verificando' },
+  { valor: 'EN_ATENCION', etiqueta: 'En Atención' },
+] as const;
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const FECHA_CORTA_REGEX = /^\d{4}-\d{2}-\d{2}$/;
@@ -128,13 +131,14 @@ export function validarRangoFechasFiltrosSupervisor(
  * Indica si una ruta pertenece al módulo de Supervisión (Dashboard, Incidentes, Misiones o Mapa).
  */
 export function esRutaModuloSupervision(ruta: string): boolean {
+  const rutaLimpia = ruta.split('?')[0].split('#')[0];
   return (
-    ruta === '/gestion/supervisor' ||
-    ruta.startsWith('/gestion/supervisor/') ||
-    ruta === '/gestion/dashboard' ||
-    ruta.startsWith('/gestion/dashboard/') ||
-    ruta === '/gestion/reportes' ||
-    ruta.startsWith('/gestion/reportes/')
+    rutaLimpia === '/gestion/supervisor' ||
+    rutaLimpia.startsWith('/gestion/supervisor/') ||
+    rutaLimpia === '/gestion/dashboard' ||
+    rutaLimpia.startsWith('/gestion/dashboard/') ||
+    rutaLimpia === '/gestion/reportes' ||
+    rutaLimpia.startsWith('/gestion/reportes/')
   );
 }
 
@@ -257,10 +261,13 @@ export function construirUrlSupervisorConFiltros(
   return queryFinal ? `${rutaBase}?${queryFinal}` : rutaBase;
 }
 
-export function contarFiltrosSupervisorActivos(filtros: FiltrosSupervisorState): number {
+export function contarFiltrosSupervisorActivos(
+  filtros: FiltrosSupervisorState,
+  opciones?: { incluirEstado?: boolean }
+): number {
   let total = 0;
   if (filtros.delegacionId.trim()) total += 1;
-  if (filtros.estado.trim()) total += 1;
+  if (opciones?.incluirEstado !== false && filtros.estado.trim()) total += 1;
   if (filtros.fechaDesde.trim() || filtros.fechaHasta.trim()) total += 1;
   if (filtros.eventoAtpId.trim()) total += 1;
   if (filtros.busqueda.trim()) total += 1;
