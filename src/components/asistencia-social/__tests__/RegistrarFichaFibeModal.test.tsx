@@ -267,4 +267,72 @@ describe('RegistrarFichaFibeModal (HU-71)', () => {
     });
     expect(screen.queryByText('Observación inválida desde backend.')).toBeNull();
   });
+
+  it('inicializa personasAfectadas en vacío cuando es 0 y valida rango 1..5000 y folio con al menos un alfanumérico (BUG-H71-WEB-07)', async () => {
+    const eventoSinPersonas: EventoAsistenciaSocialItem = {
+      ...mockEventoAsignado,
+      personasAfectadas: 0,
+    };
+
+    const spyRegistrar = vi
+      .spyOn(asistenciaSocialService, 'registrarFichaFibe')
+      .mockResolvedValueOnce({
+        ...eventoSinPersonas,
+        estado: 'EN_EVALUACION_FIBE',
+        folioFibe: 'FIBE-2026-0099',
+      });
+
+    render(
+      <RegistrarFichaFibeModal
+        isOpen={true}
+        onClose={vi.fn()}
+        evento={eventoSinPersonas}
+        onRegistrada={vi.fn()}
+      />
+    );
+
+    const inputFolio = screen.getByLabelText(/Folio oficial de Ficha FIBE/i) as HTMLInputElement;
+    const inputPersonas = screen.getByLabelText(/Integrantes familiares evaluados/i) as HTMLInputElement;
+    expect(inputPersonas.value).toBe('');
+
+    // Solo guiones debe ser rechazado
+    fireEvent.change(inputFolio, { target: { value: '---' } });
+    fireEvent.click(screen.getByRole('button', { name: /Guardar Ficha FIBE/i }));
+    await waitFor(() => {
+      expect(screen.getByText(/al menos un carácter alfanumérico/i)).toBeDefined();
+    });
+
+    // Folio válido, pero personasAfectadas = 0 debe ser rechazado
+    fireEvent.change(inputFolio, { target: { value: 'FIBE-2026-0099' } });
+    fireEvent.change(inputPersonas, { target: { value: '0' } });
+    fireEvent.click(screen.getByRole('button', { name: /Guardar Ficha FIBE/i }));
+    await waitFor(() => {
+      expect(screen.getByText(/debe ser al menos 1/i)).toBeDefined();
+    });
+
+    // personasAfectadas = 5001 debe ser rechazado
+    fireEvent.change(inputPersonas, { target: { value: '5001' } });
+    fireEvent.click(screen.getByRole('button', { name: /Guardar Ficha FIBE/i }));
+    await waitFor(() => {
+      expect(screen.getByText(/no puede superar 5000/i)).toBeDefined();
+    });
+
+    expect(spyRegistrar).not.toHaveBeenCalled();
+
+    // Al dejar personasAfectadas vacío, se omite y guarda correctamente
+    fireEvent.change(inputPersonas, { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: /Guardar Ficha FIBE/i }));
+    await waitFor(() => {
+      expect(spyRegistrar).toHaveBeenCalledWith(
+        eventoSinPersonas.id,
+        {
+          folioFibe: 'FIBE-2026-0099',
+          personasAfectadas: undefined,
+          nivelDanoVivienda: 'MAYOR_NO_HABITABLE',
+          observacionesSociales: null,
+        },
+        undefined
+      );
+    });
+  });
 });

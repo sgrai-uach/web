@@ -40,9 +40,9 @@ export default function RegistrarFichaFibeModal({
 
   const [folioFibe, setFolioFibe] = useState(evento?.folioFibe ?? '');
   const [personasAfectadas, setPersonasAfectadas] = useState<string>(
-    evento?.personasAfectadas !== undefined && evento?.personasAfectadas !== null
+    evento?.personasAfectadas && evento.personasAfectadas > 0
       ? String(evento.personasAfectadas)
-      : '0'
+      : ''
   );
   const [nivelDanoVivienda, setNivelDanoVivienda] = useState<string>(nivelInicial);
   const [observacionesSociales, setObservacionesSociales] = useState<string>(
@@ -224,7 +224,8 @@ export default function RegistrarFichaFibeModal({
               id="fibe-personas"
               name="personasAfectadas"
               type="number"
-              min={0}
+              min={1}
+              max={5000}
               step={1}
               value={personasAfectadas}
               onChange={(e) => {

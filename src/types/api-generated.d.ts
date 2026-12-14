@@ -7702,7 +7702,6 @@ export interface paths {
                 query?: never;
                 header?: {
                     authorization?: string;
-                    "x-user-id"?: string;
                 };
                 path: {
                     id: string;
@@ -25330,7 +25329,7 @@ export interface components {
                     danosEstimados?: string | null;
                 } | null;
                 folioFibe?: string | null;
-                nivelDanoVivienda?: "LEVE" | "MODERADO" | "MAYOR_NO_HABITABLE" | "DESTRUCCION_TOTAL" | "SIN_DANO" | "GRAVE_INHABITABLE" | null;
+                nivelDanoVivienda?: "LEVE" | "MODERADO" | "MAYOR_NO_HABITABLE" | "DESTRUCCION_TOTAL" | null;
                 observacionesFibe?: string | null;
                 fibeRegistradaEn?: string | null;
                 fibeRegistradaPorId?: string | null;
@@ -25344,7 +25343,7 @@ export interface components {
         };
         RegistrarFichaFibeInput: {
             folioFibe: string;
-            personasAfectadas?: number | null;
+            personasAfectadas?: number;
             nivelDanoVivienda?: "LEVE" | "MODERADO" | "MAYOR_NO_HABITABLE" | "DESTRUCCION_TOTAL";
             observacionesSociales?: string | null;
         };

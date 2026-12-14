@@ -27,6 +27,7 @@ interface AsistenciaSocialTablaProps {
   cargando?: boolean;
   puedeAsignar?: boolean;
   puedeGestionarFibe?: boolean;
+  esAdmin?: boolean;
   usuarioId?: string;
   onEventoActualizado?: (evento?: EventoAsistenciaSocialItem) => void;
 }
@@ -110,6 +111,7 @@ export default function AsistenciaSocialTabla({
   cargando = false,
   puedeAsignar = false,
   puedeGestionarFibe = false,
+  esAdmin = false,
   usuarioId,
   onEventoActualizado,
 }: AsistenciaSocialTablaProps) {
@@ -445,6 +447,7 @@ export default function AsistenciaSocialTabla({
                           </Button>
                         )}
                         {puedeGestionarFibe &&
+                          (esAdmin || !usuarioId || evento.asistenteSocialId === usuarioId) &&
                           (evento.estado === 'ASIGNADO' ||
                             evento.estado === 'EN_EVALUACION_FIBE') && (
                             <Button

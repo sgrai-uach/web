@@ -44,6 +44,13 @@ export default function AsistenciaSocialClient({
   const puedeCrear = tienePermisoCrear;
   const puedeAsignar = tienePermisoCrear;
   const userIdActivo = auth?.usuario?.id ?? usuarioActivo.id;
+  const esAdmin = auth
+    ? !auth.cargando &&
+      auth.estaAutenticado &&
+      (auth.usuario?.rolCodigo === 'ADMIN' ||
+        auth.usuario?.rolCodigo === 'ADMINISTRADOR' ||
+        auth.usuario?.rolNombre === 'Administrador')
+    : usuarioActivo.rol === 'Administrador' || Boolean(usuarioActivo.esAdmin);
 
   const tienePermisoLectura = auth
     ? !auth.cargando &&
@@ -173,6 +180,7 @@ export default function AsistenciaSocialClient({
           cargando={cargando}
           puedeAsignar={puedeAsignar}
           puedeGestionarFibe={puedeGestionarFibe}
+          esAdmin={esAdmin}
           usuarioId={userIdActivo}
           onEventoActualizado={(actualizado) => {
             if (actualizado) {

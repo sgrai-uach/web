@@ -405,12 +405,12 @@ export type DerivarAsistenciaSocialFormInput = z.infer<typeof derivarAsistenciaS
 
 export interface RegistrarFichaFibeDTO {
   folioFibe: string;
-  personasAfectadas?: number | null;
+  personasAfectadas?: number;
   nivelDanoVivienda?: NivelDanoViviendaFibe;
   observacionesSociales?: string | null;
 }
 
-export const FOLIO_FIBE_REGEX = /^[A-Za-z0-9-]+$/;
+export const FOLIO_FIBE_REGEX = /^(?=.*[A-Za-z0-9])[A-Za-z0-9-]+$/;
 
 export const registrarFichaFibeSchema = z.object({
   folioFibe: z
@@ -420,14 +420,14 @@ export const registrarFichaFibeSchema = z.object({
     .max(50, 'El folio FIBE no puede superar los 50 caracteres.')
     .regex(
       FOLIO_FIBE_REGEX,
-      'El folio FIBE solo puede contener letras, números y guiones (sin espacios).'
+      'El folio FIBE solo puede contener letras, números y guiones (al menos un carácter alfanumérico, sin espacios).'
     )
     .transform((val) => val.toUpperCase()),
   personasAfectadas: z
     .number({ message: 'Debe ingresar un número entero válido.' })
     .int('Debe ser un número entero.')
-    .min(0, 'La cantidad de integrantes evaluados no puede ser negativa.')
-    .nullable()
+    .min(1, 'La cantidad de integrantes evaluados debe ser al menos 1.')
+    .max(5000, 'La cantidad de integrantes evaluados no puede superar 5000.')
     .optional(),
   nivelDanoVivienda: z
     .enum(['LEVE', 'MODERADO', 'MAYOR_NO_HABITABLE', 'DESTRUCCION_TOTAL'], {

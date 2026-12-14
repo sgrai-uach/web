@@ -337,12 +337,21 @@ describe('AsistenciaSocialClient', () => {
     });
   });
 
-  it('muestra Registrar Ficha FIBE solo cuando tiene permiso asistencia_social:fibe:gestionar y lo oculta si el rol Asistente Social carece del permiso', async () => {
-    const mockAsignado: EventoAsistenciaSocialItem = {
+  it('muestra Registrar Ficha FIBE solo cuando tiene permiso asistencia_social:fibe:gestionar y pertenece al profesional asignado (BUG-H71-WEB-02 y 08)', async () => {
+    const mockAsignadoPropio: EventoAsistenciaSocialItem = {
       ...mockItem,
       estado: 'ASIGNADO',
-      asistenteSocialId: 'asoc-1',
-      asistenteSocialNombre: 'Camila Valenzuela',
+      asistenteSocialId: '00000000-0000-4000-8000-000000000003',
+      asistenteSocialNombre: 'Asistente Social Activo',
+    };
+
+    const mockAsignadoOtro: EventoAsistenciaSocialItem = {
+      ...mockItem,
+      id: '70000000-0000-4000-8000-000000000002',
+      codigo: 'AS-2026-0002',
+      estado: 'ASIGNADO',
+      asistenteSocialId: 'otro-asistente-id',
+      asistenteSocialNombre: 'Otro Profesional',
     };
 
     // Caso 1: Asistente Social SIN permiso asistencia_social:fibe:gestionar -> NO debe ver el botón
@@ -350,7 +359,7 @@ describe('AsistenciaSocialClient', () => {
     mockHasPermission = vi.fn((perm: string) => perm === 'asistencia_social:leer');
 
     vi.spyOn(asistenciaSocialService, 'obtenerEventosAsistenciaSocial').mockResolvedValueOnce({
-      data: [mockAsignado],
+      data: [mockAsignadoPropio],
       total: 1,
       pagina: 1,
       limite: 10,
@@ -366,15 +375,15 @@ describe('AsistenciaSocialClient', () => {
     expect(screen.queryByRole('button', { name: /Registrar Ficha FIBE/i })).toBeNull();
     unmount();
 
-    // Caso 2: Usuario CON permiso asistencia_social:fibe:gestionar -> SÍ debe ver el botón
+    // Caso 2: Asistente Social CON permiso -> solo ve el botón en su propio caso, NO en el de otro profesional
     mockHasPermission = vi.fn(
       (perm: string) =>
         perm === 'asistencia_social:leer' || perm === 'asistencia_social:fibe:gestionar'
     );
 
     vi.spyOn(asistenciaSocialService, 'obtenerEventosAsistenciaSocial').mockResolvedValueOnce({
-      data: [mockAsignado],
-      total: 1,
+      data: [mockAsignadoPropio, mockAsignadoOtro],
+      total: 2,
       pagina: 1,
       limite: 10,
       totalPaginas: 1,
@@ -383,7 +392,8 @@ describe('AsistenciaSocialClient', () => {
     render(<AsistenciaSocialClient basePath="/gestion/asistente-social" />);
 
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: /Registrar Ficha FIBE/i })).toBeDefined();
+      const botones = screen.getAllByRole('button', { name: /Registrar Ficha FIBE/i });
+      expect(botones).toHaveLength(1);
     });
   });
 });

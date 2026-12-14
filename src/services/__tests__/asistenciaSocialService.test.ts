@@ -666,4 +666,18 @@ describe('asistenciaSocialService', () => {
       })
     ).rejects.toMatchObject({ statusCode: 404 });
   });
+
+  it('debe lanzar AsistenciaSocialServiceError con statusCode 0 ante error de red en registrarFichaFibe (BUG-H71-WEB-06)', async () => {
+    vi.spyOn(apiClient, 'PATCH').mockRejectedValueOnce(new TypeError('Failed to fetch'));
+
+    await expect(
+      registrarFichaFibe('70000000-0000-4000-8000-000000000050', {
+        folioFibe: 'FIBE-2026-0099',
+        personasAfectadas: 3,
+      })
+    ).rejects.toMatchObject({
+      name: 'AsistenciaSocialServiceError',
+      statusCode: 0,
+    });
+  });
 });

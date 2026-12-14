@@ -832,10 +832,11 @@ export async function registrarFichaFibe(
   payload: RegistrarFichaFibeDTO,
   userId?: string
 ): Promise<EventoAsistenciaSocialItem> {
+  void userId;
   const folioNormalizado = payload.folioFibe.trim().toUpperCase();
   const body: {
     folioFibe: string;
-    personasAfectadas?: number | null;
+    personasAfectadas?: number;
     nivelDanoVivienda?: NivelDanoViviendaFibe;
     observacionesSociales?: string | null;
   } = {
@@ -861,22 +862,13 @@ export async function registrarFichaFibe(
       {
         params: {
           path: { id: eventoId },
-          header: {
-            ...(userId ? { 'x-user-id': userId } : {}),
-          },
         },
-        headers: {
-          ...(userId ? { 'x-user-id': userId } : {}),
-        },
-        body: body as unknown as components['schemas']['RegistrarFichaFibeInput'],
+        body,
       }
     );
 
     if (response?.status === 200 && data) {
-      const rawData =
-        (data as unknown as { data?: EventoAsistenciaSocialItem }).data ||
-        (data as unknown as EventoAsistenciaSocialItem);
-      const respData = normalizarEventoSocial(rawData);
+      const respData = normalizarEventoSocial(data.data);
       eventosSocialesMemoria = eventosSocialesMemoria.map((item) =>
         item.id === respData.id ? respData : item
       );
@@ -947,92 +939,10 @@ export async function registrarFichaFibe(
         err.message.includes('NetworkError'));
 
     if (isNetworkError) {
-      const folioDuplicado = eventosSocialesMemoria.find(
-        (item) =>
-          item.id !== eventoId &&
-          item.estado !== 'DESCARTADO' &&
-          item.folioFibe &&
-          item.folioFibe.toUpperCase() === folioNormalizado
+      throw new AsistenciaSocialServiceError(
+        'No fue posible conectar con el servidor para registrar la Ficha FIBE. Verifique su conexión e intente nuevamente.',
+        { statusCode: 0 }
       );
-
-      if (folioDuplicado) {
-        const msg = `El folio FIBE ${folioNormalizado} ya está registrado en el expediente ${folioDuplicado.codigo}.`;
-        throw new AsistenciaSocialServiceError(msg, {
-          statusCode: 409,
-          fieldErrors: { folioFibe: msg },
-        });
-      }
-
-      const existente = eventosSocialesMemoria.find((item) => item.id === eventoId);
-      if (
-        existente &&
-        existente.estado !== 'ASIGNADO' &&
-        existente.estado !== 'EN_EVALUACION_FIBE'
-      ) {
-        throw new AsistenciaSocialServiceError(
-          'Solo se puede registrar la Ficha FIBE en casos en estado ASIGNADO o EN_EVALUACION_FIBE.',
-          { statusCode: 409 }
-        );
-      }
-
-      const ahora = new Date().toISOString();
-      const actualizado: EventoAsistenciaSocialItem = existente
-        ? {
-            ...existente,
-            estado: 'EN_EVALUACION_FIBE',
-            folioFibe: folioNormalizado,
-            personasAfectadas:
-              body.personasAfectadas !== undefined && body.personasAfectadas !== null
-                ? body.personasAfectadas
-                : existente.personasAfectadas,
-            nivelDanoVivienda:
-              body.nivelDanoVivienda ?? existente.nivelDanoVivienda ?? null,
-            observacionesFibe:
-              body.observacionesSociales !== undefined
-                ? body.observacionesSociales
-                : (existente.observacionesFibe ?? null),
-            fibeRegistradaEn: existente.fibeRegistradaEn ?? ahora,
-            fibeRegistradaPorId: userId ?? existente.fibeRegistradaPorId ?? null,
-            actualizadoEn: ahora,
-          }
-        : {
-            id: eventoId,
-            codigo: 'AS-2026-0000',
-            descripcion: '',
-            tipoAfectacion: 'OTRO_EXCEPCIONAL',
-            personasAfectadas: body.personasAfectadas ?? 0,
-            familiasAfectadas: 1,
-            direccionTexto: '',
-            latitud: -39.814,
-            longitud: -73.245,
-            prioridad: 'MEDIA',
-            estado: 'EN_EVALUACION_FIBE',
-            contactoNombre: null,
-            contactoTelefono: null,
-            contactoRut: null,
-            delegacionId: null,
-            delegacionNombre: null,
-            incidenteId: null,
-            eventoAtpId: null,
-            asistenteSocialId: userId ?? null,
-            asistenteSocialNombre: 'Asistente Social',
-            folioFibe: folioNormalizado,
-            nivelDanoVivienda: body.nivelDanoVivienda ?? null,
-            observacionesFibe: body.observacionesSociales ?? null,
-            fibeRegistradaEn: ahora,
-            fibeRegistradaPorId: userId ?? null,
-            creadoPor: {
-              id: userId || '00000000-0000-4000-8000-000000000003',
-              nombre: 'Encargado de Operaciones',
-            },
-            creadoEn: ahora,
-            actualizadoEn: ahora,
-          };
-
-      eventosSocialesMemoria = eventosSocialesMemoria.map((item) =>
-        item.id === eventoId ? actualizado : item
-      );
-      return actualizado;
     }
 
     throw new AsistenciaSocialServiceError(

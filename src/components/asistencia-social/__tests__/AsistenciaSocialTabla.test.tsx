@@ -78,4 +78,35 @@ describe('AsistenciaSocialTabla — Acciones FIBE (HU-71)', () => {
     expect(screen.queryByRole('button', { name: /Registrar Ficha FIBE/i })).toBeNull();
     expect(screen.queryByRole('button', { name: /Editar Ficha FIBE/i })).toBeNull();
   });
+
+  it('oculta acciones FIBE si el caso pertenece a otro asistente social y las muestra si esAdmin es true (BUG-H71-WEB-08)', () => {
+    const eventoAjeno = crearEventoMock('99', 'AS-2026-0099', 'ASIGNADO');
+    eventoAjeno.asistenteSocialId = 'otro-asoc';
+
+    const { rerender } = render(
+      <AsistenciaSocialTabla
+        eventos={[eventoAjeno]}
+        meta={{ total: 1, pagina: 1, limite: 10, totalPaginas: 1 }}
+        onCambiarPagina={vi.fn()}
+        puedeGestionarFibe={true}
+        esAdmin={false}
+        usuarioId="asoc-1"
+      />
+    );
+
+    expect(screen.queryByRole('button', { name: /Registrar Ficha FIBE/i })).toBeNull();
+
+    rerender(
+      <AsistenciaSocialTabla
+        eventos={[eventoAjeno]}
+        meta={{ total: 1, pagina: 1, limite: 10, totalPaginas: 1 }}
+        onCambiarPagina={vi.fn()}
+        puedeGestionarFibe={true}
+        esAdmin={true}
+        usuarioId="admin-1"
+      />
+    );
+
+    expect(screen.getByRole('button', { name: /Registrar Ficha FIBE/i })).toBeDefined();
+  });
 });
