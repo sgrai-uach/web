@@ -13,6 +13,7 @@ import {
   AlertTriangle,
   HardHat,
   Siren,
+  Compass,
   FileSearch,
   Map,
 } from 'lucide-react';
@@ -85,6 +86,13 @@ export const NAV_GROUPS: NavGroup[] = [
     id: 'estrategico',
     title: 'Estratégico',
     items: [
+      {
+        id: 'supervisor-misiones',
+        label: 'Supervisión de Misiones',
+        href: '/gestion/supervisor/misiones',
+        icon: Compass,
+        requiredPermissions: ['misiones:leer'],
+      },
       {
         id: 'supervisor-incidentes',
         label: 'Incidentes Comunales',
