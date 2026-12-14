@@ -22,6 +22,7 @@ import type { AsistenteSocialItem } from '@/types/asistenteSocialPersonal';
 import { obtenerAsistentesSociales } from '@/services/asistentesSocialesService';
 import { obtenerEtiquetaTipoUnidadTerreno } from '../mapaIconHelpers';
 import { formatearTiempoRelativo } from '@/lib/utils/timeUtils';
+import { formatearEstado } from '@/lib/utils/estadoUtils';
 import styles from '@/styles/mando.module.css';
 
 export interface UnidadTerrenoDrawerProps {
@@ -82,13 +83,9 @@ export const UnidadTerrenoDrawer: React.FC<UnidadTerrenoDrawerProps> = ({
     setCargandoFicha(true);
     setErrorFicha(null);
     try {
-      const res = await obtenerAsistentesSociales({
-        pagina: 1,
-        limite: 100,
-      });
       const nombreNormalizado = props.nombre.trim().toLowerCase();
-      const match =
-        res.data.find(
+      const buscarCoincidencia = (lista: AsistenteSocialItem[]) =>
+        lista.find(
           (a) =>
             (props.usuarioId && a.usuarioId === props.usuarioId) ||
             (props.personalId && a.personalId === props.personalId) ||
@@ -96,6 +93,21 @@ export const UnidadTerrenoDrawer: React.FC<UnidadTerrenoDrawerProps> = ({
             a.usuarioId === props.id ||
             a.nombreCompleto.trim().toLowerCase() === nombreNormalizado
         ) ?? null;
+
+      const resBusqueda = await obtenerAsistentesSociales({
+        busqueda: props.nombre,
+        pagina: 1,
+        limite: 50,
+      });
+      let match = buscarCoincidencia(resBusqueda.data);
+
+      if (!match) {
+        const resCompleta = await obtenerAsistentesSociales({
+          pagina: 1,
+          limite: 100,
+        });
+        match = buscarCoincidencia(resCompleta.data);
+      }
 
       if (!match) {
         setErrorFicha('No se encontraron datos adicionales en la nómina de asistentes sociales.');
@@ -140,7 +152,7 @@ export const UnidadTerrenoDrawer: React.FC<UnidadTerrenoDrawerProps> = ({
                 </Chip>
               )}
               <Chip variant="info" size="sm">
-                {props.estado}
+                {formatearEstado(props.estado)}
               </Chip>
               <Chip variant={props.ubicacionReciente ? 'success' : 'warning'} size="sm">
                 {props.ubicacionReciente ? 'Señal reciente' : 'Señal > 30 min'}
@@ -299,7 +311,7 @@ export const UnidadTerrenoDrawer: React.FC<UnidadTerrenoDrawerProps> = ({
                     </div>
                     <div>
                       <div className={styles.drawerDataLabel}>Estado en Nómina</div>
-                      <div className={styles.drawerDataValue}>{fichaAsistente.estadoOperativo}</div>
+                      <div className={styles.drawerDataValue}>{formatearEstado(fichaAsistente.estadoOperativo)}</div>
                     </div>
                   </div>
                   <div style={{ marginTop: '12px' }}>

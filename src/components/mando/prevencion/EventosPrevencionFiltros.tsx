@@ -7,6 +7,7 @@ import { SelectorEventoAtp } from '@/components/eventos-atp/SelectorEventoAtp';
 import type { CatalogoItem } from '@/types/catalogos';
 import type { EstadoEventoPrevencion } from '@/types/evento-prevencion';
 import type { EventoAtpResumen } from '@/types/eventoAtp';
+import { formatearEstado } from '@/lib/utils/estadoUtils';
 import styles from './EventosPrevencion.module.css';
 
 export interface EventosPrevencionFiltrosProps {
@@ -208,7 +209,7 @@ export const EventosPrevencionFiltros: React.FC<EventosPrevencionFiltrosProps> =
 
           {estado && (
             <span className={styles.chipFiltro}>
-              Estado: {estado === 'EN_EJECUCION' ? 'En Ejecución' : estado}
+              Estado: {formatearEstado(estado)}
               <Button
                 variant="ghost"
                 size="sm"

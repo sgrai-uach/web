@@ -2,12 +2,15 @@ import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MapaOperativoMando } from '../MapaOperativoMando';
+import MapaOperativoMandoInner from '../MapaOperativoMandoInner';
 import {
   createIncidenteMapaIconHtml,
+  createIncidenteMapaPopupHtml,
+  createRecursoTerrenoPopupHtml,
   createUnidadTerrenoIconHtml,
 } from '../mapaIconHelpers';
 import { UnidadTerrenoDrawer } from '../drawer/UnidadTerrenoDrawer';
-import type { RecursoTerrenoMapaFeature } from '@/types/mapa';
+import type { IncidenteMapaFeature, RecursoTerrenoMapaFeature } from '@/types/mapa';
 
 vi.mock('@/services/asistentesSocialesService', () => ({
   obtenerAsistentesSociales: vi.fn().mockResolvedValue({
@@ -28,7 +31,7 @@ vi.mock('@/services/asistentesSocialesService', () => ({
         casosFibeAsignados: 2,
       },
     ],
-    meta: { total: 1, pagina: 1, limite: 20, totalPaginas: 1 },
+    meta: { total: 1, pagina: 1, limite: 50, totalPaginas: 1 },
   }),
 }));
 
@@ -88,7 +91,7 @@ vi.mock('@/hooks/useMapaEncargado', () => ({
           tipoUnidad: 'ASISTENTE_SOCIAL',
           nombre: 'Asistente María',
           codigo: 'AS-02',
-          estado: 'EN_TERRENO',
+          estado: 'EN_MISION',
           delegacionId: 'del-1',
           delegacionNombre: 'Centro',
           misionActivaId: null,
@@ -124,7 +127,7 @@ describe('MapaOperativoMando y marcadores H19', () => {
     vi.clearAllMocks();
   });
 
-  it('renderiza las 5 capas conmutables, filtro de delegación y botón Centrar en Valdivia', () => {
+  it('renderiza y permite conmutar las 5 capas, filtrar delegación y centrar en Valdivia', () => {
     const onDelegacionChange = vi.fn();
 
     render(
@@ -137,34 +140,43 @@ describe('MapaOperativoMando y marcadores H19', () => {
       />
     );
 
-    expect(screen.getByText(/Incidentes activos \(1\)/i)).toBeInTheDocument();
-    expect(screen.getByText(/Patrullas \(1\)/i)).toBeInTheDocument();
-    expect(screen.getByText(/Cuadrillas \(0\)/i)).toBeInTheDocument();
-    expect(screen.getByText(/Asistentes Sociales \(1\)/i)).toBeInTheDocument();
-    expect(screen.getByText(/Solo Ficha FIBE \(1\)/i)).toBeInTheDocument();
+    const chkInc = screen.getByRole('checkbox', { name: /Incidentes activos \(1\)/i });
+    const chkPat = screen.getByRole('checkbox', { name: /Patrullas \(1\)/i });
+    const chkCua = screen.getByRole('checkbox', { name: /Cuadrillas \(0\)/i });
+    const chkAs = screen.getByRole('checkbox', { name: /Asistentes Sociales \(1\)/i });
+    const chkFibe = screen.getByRole('checkbox', { name: /Solo Ficha FIBE \(1\)/i });
 
-    const btnValdivia = screen.getByRole('button', { name: /Centrar en Valdivia/i });
-    expect(btnValdivia).toBeInTheDocument();
+    expect(chkInc).toBeChecked();
+    expect(chkPat).toBeChecked();
+    expect(chkCua).toBeChecked();
+    expect(chkAs).toBeChecked();
+    expect(chkFibe).not.toBeChecked();
+
+    fireEvent.click(chkInc);
+    fireEvent.click(chkPat);
+    fireEvent.click(chkCua);
+    fireEvent.click(chkAs);
+    fireEvent.click(chkFibe);
+
+    expect(chkInc).not.toBeChecked();
+    expect(chkPat).not.toBeChecked();
+    expect(chkCua).not.toBeChecked();
+    expect(chkAs).not.toBeChecked();
+    expect(chkFibe).toBeChecked();
+
+    const btnValdivia = screen.getByTestId('btn-centrar-valdivia');
     fireEvent.click(btnValdivia);
 
     const selectDelegacion = screen.getByLabelText(/Filtrar mapa por delegación territorial/i);
     fireEvent.change(selectDelegacion, { target: { value: 'del-1' } });
     expect(onDelegacionChange).toHaveBeenCalledWith('del-1');
-
-    // Conmutar filtro FIBE
-    const fibeCheckbox = screen.getByRole('checkbox', { name: /Solo Ficha FIBE/i });
-    fireEvent.click(fibeCheckbox);
-    expect(fibeCheckbox).toBeChecked();
   });
 
-  it('genera marcadores SVG con lucide-react sin emojis y atenúa unidades sin señal reciente', () => {
-    const incHtml = createIncidenteMapaIconHtml({
-      prioridad: 'CRITICA',
-      requiereAsistenciaSocial: true,
-      fibeDestacado: true,
-    });
-    expect(incHtml).toContain('<svg');
-    expect(incHtml).toContain('FIBE');
+  it('diferencia colores por prioridad y atenúa unidades sin señal reciente (> 30 min)', () => {
+    expect(createIncidenteMapaIconHtml({ prioridad: 'CRITICA' })).toContain('#D32F2F');
+    expect(createIncidenteMapaIconHtml({ prioridad: 'ALTA' })).toContain('#E65100');
+    expect(createIncidenteMapaIconHtml({ prioridad: 'MEDIA' })).toContain('#1B6F7D');
+    expect(createIncidenteMapaIconHtml({ prioridad: 'BAJA' })).toContain('#5F676E');
 
     const unidadAntiguaHtml = createUnidadTerrenoIconHtml({
       id: 'as-1',
@@ -173,10 +185,56 @@ describe('MapaOperativoMando y marcadores H19', () => {
       nombre: 'Asistente María',
     });
     expect(unidadAntiguaHtml).toContain('<svg');
-    expect(unidadAntiguaHtml).toContain('opacity: 1');
+    expect(unidadAntiguaHtml).toContain('opacity: 0.58');
+    expect(unidadAntiguaHtml).toContain('dashed');
   });
 
-  it('abre UnidadTerrenoDrawer y ejecuta acción de centrar en mapa', () => {
+  it('respeta regla ICS en Asignar patrulla y formatea estados en popups', () => {
+    const baseProps = {
+      id: 'inc-1',
+      folio: 'F-1',
+      codigo: 'INC-1',
+      tipoAfectacion: 'Inundación',
+      prioridad: 'ALTA',
+      estado: 'REPORTADO',
+      direccionTexto: 'Av. Picarte 100',
+      requiereAsistenciaSocial: false,
+      delegacionId: null,
+      delegacionNombre: null,
+      misionActivaId: null,
+      creadoEn: '2026-12-14T00:00:00Z',
+    };
+
+    expect(createIncidenteMapaPopupHtml(baseProps, true)).toContain('Asignar patrulla');
+    expect(
+      createIncidenteMapaPopupHtml({ ...baseProps, misionActivaId: 'mis-1' }, true)
+    ).toContain('Confirmación pendiente');
+    expect(
+      createIncidenteMapaPopupHtml({ ...baseProps, misionActivaId: 'mis-1' }, true)
+    ).not.toContain('Asignar patrulla');
+    expect(
+      createIncidenteMapaPopupHtml({ ...baseProps, estado: 'VERIFICANDO' }, true)
+    ).not.toContain('Asignar patrulla');
+
+    const popupUnidad = createRecursoTerrenoPopupHtml({
+      id: 'pat-1',
+      personalId: 'p-1',
+      usuarioId: 'u-1',
+      tipoUnidad: 'PATRULLA',
+      nombre: 'Patrulla 1',
+      codigo: 'PAT-01',
+      estado: 'DISPONIBLE',
+      delegacionId: null,
+      delegacionNombre: null,
+      misionActivaId: null,
+      ultimaActualizacionUbicacion: '2026-12-14T00:00:00Z',
+      ubicacionReciente: true,
+    });
+    expect(popupUnidad).toContain('Disponible');
+    expect(popupUnidad).not.toContain('DISPONIBLE');
+  });
+
+  it('abre UnidadTerrenoDrawer y ejecuta acción de centrar en mapa con estado formateado', () => {
     const onCerrar = vi.fn();
     const onCentrar = vi.fn();
     const unidad: RecursoTerrenoMapaFeature = {
@@ -208,6 +266,7 @@ describe('MapaOperativoMando y marcadores H19', () => {
     );
 
     expect(screen.getByText('Patrulla Alfa')).toBeInTheDocument();
+    expect(screen.getByText('Disponible')).toBeInTheDocument();
     expect(screen.getByText('Señal reciente')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /Centrar en mapa/i }));
@@ -248,5 +307,39 @@ describe('MapaOperativoMando y marcadores H19', () => {
     });
     expect(screen.getByText('mperez@valdivia.cl')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Abrir nómina de Asistentes Sociales/i })).toBeInTheDocument();
+  });
+
+  it('renderiza más de 100 marcadores simultáneos en MapaOperativoMandoInner sin errores', () => {
+    const muchosIncidentes: IncidenteMapaFeature[] = Array.from({ length: 110 }, (_, idx) => ({
+      type: 'Feature',
+      id: `inc-${idx}`,
+      geometry: {
+        type: 'Point',
+        coordinates: [-73.2459 + idx * 0.0005, -39.8142 + idx * 0.0005],
+      },
+      properties: {
+        id: `inc-${idx}`,
+        folio: `F-${idx}`,
+        codigo: `INC-${idx}`,
+        tipoAfectacion: 'Inundación',
+        prioridad: idx % 2 === 0 ? 'ALTA' : 'MEDIA',
+        estado: 'REPORTADO',
+        direccionTexto: `Calle ${idx}`,
+        requiereAsistenciaSocial: idx % 5 === 0,
+        delegacionId: null,
+        delegacionNombre: null,
+        misionActivaId: null,
+        creadoEn: '2026-12-14T00:00:00Z',
+      },
+    }));
+
+    const { container } = render(
+      <MapaOperativoMandoInner
+        incidentesMapa={muchosIncidentes}
+        recursosTerrenoMapa={[]}
+        mostrarIncidentes={true}
+      />
+    );
+    expect(container.firstChild).toBeTruthy();
   });
 });

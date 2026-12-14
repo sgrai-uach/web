@@ -29,6 +29,18 @@ function ConsumerComponent() {
       <span data-testid="has-any-role">
         {hasAnyPermission(['seguridad:roles:leer', 'recursos:leer']) ? 'SI' : 'NO'}
       </span>
+      <span data-testid="has-incidentes-leer">
+        {hasPermission('incidentes:leer') ? 'SI' : 'NO'}
+      </span>
+      <span data-testid="has-incidentes-kanban">
+        {hasPermission('incidentes:kanban') ? 'SI' : 'NO'}
+      </span>
+      <button
+        data-testid="btn-cambiar-supervisor"
+        onClick={() => cambiarUsuarioPorId('00000000-0000-4000-8000-000000000010')}
+      >
+        Cambiar a Supervisor
+      </button>
       <button
         data-testid="btn-cambiar-callcenter"
         onClick={() => cambiarUsuarioPorId('00000000-0000-4000-8000-000000000002')}
@@ -133,6 +145,26 @@ describe('SimulatedSessionContext', () => {
     await waitFor(() => {
       expect(screen.getByTestId('has-roles-manage').textContent).toBe('SI');
       expect(screen.getByTestId('has-any-role').textContent).toBe('SI');
+    });
+  });
+
+  it('BUG-H47-WEB-01: otorga incidentes:leer (y no incidentes:kanban) en fallback al perfil Supervisor Estratégico', async () => {
+    vi.spyOn(seguridadService, 'obtenerUsuarioActivo').mockRejectedValue(
+      new Error('API temporalmente no disponible')
+    );
+
+    render(
+      <SimulatedSessionProvider>
+        <ConsumerComponent />
+      </SimulatedSessionProvider>
+    );
+
+    fireEvent.click(screen.getByTestId('btn-cambiar-supervisor'));
+
+    await waitFor(() => {
+      expect(screen.getByTestId('user-role').textContent).toBe('Supervisor Estratégico');
+      expect(screen.getByTestId('has-incidentes-leer').textContent).toBe('SI');
+      expect(screen.getByTestId('has-incidentes-kanban').textContent).toBe('NO');
     });
   });
 });

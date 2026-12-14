@@ -163,28 +163,24 @@ export function useMapaEncargado({
     const socket = getSocket();
     let mounted = true;
 
-    let limpiarSalas: (() => void) | null = null;
-
-    const unirseSalaMapa = () => {
-      limpiarSalas?.();
-      limpiarSalas = suscribirSalasSocket(socket, [{ sala: 'mapa', eventosJoin: ['join'] }]);
-      socket.emit('join', 'mapa', (ack?: { ok?: boolean }) => {
-        if (!mounted) return;
-        if (ack && ack.ok === false) {
-          setEstadoConexion('sin_permiso');
-        } else {
-          setEstadoConexion('en_vivo');
-        }
-      });
-    };
-
-    if (socket.connected) {
-      unirseSalaMapa();
-    }
+    const limpiarSalas = suscribirSalasSocket(socket, [
+      {
+        sala: 'mapa',
+        eventosJoin: ['join'],
+        eventosLeave: ['leave'],
+        onJoinAck: (ack) => {
+          if (!mounted) return;
+          if (ack && ack.ok === false) {
+            setEstadoConexion('sin_permiso');
+          } else {
+            setEstadoConexion('en_vivo');
+          }
+        },
+      },
+    ]);
 
     const onConnect = () => {
       if (!mounted) return;
-      unirseSalaMapa();
       void cargarDatos();
     };
 

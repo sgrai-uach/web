@@ -152,7 +152,7 @@ export default function EventoAsistenciaSocialForm({
     estadoOperativo: 'disponible',
   });
   const profesionalesDisponibles = asistentesDisponibles.filter(
-    (a) => a.estadoOperativo === 'disponible'
+    (a) => a.estadoOperativo === 'disponible' && (a.casosFibeAsignados ?? 0) === 0
   );
 
   // Ubicación y sincronización bidireccional mapa-dirección

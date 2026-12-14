@@ -33,19 +33,19 @@ const PRIORITY_VISUAL_MAP: Record<string, PriorityVisualConfig> = {
     Icon: AlertTriangle,
   },
   ALTA: {
-    color: '#D32F2F',
+    color: '#E65100',
     label: 'ALTA',
     borderStyle: '2px solid #FFFFFF',
     Icon: AlertTriangle,
   },
   MEDIA: {
-    color: '#D32F2F',
+    color: '#1B6F7D',
     label: 'MED',
     borderStyle: '2px solid #FFFFFF',
     Icon: AlertTriangle,
   },
   BAJA: {
-    color: '#D32F2F',
+    color: '#5F676E',
     label: 'BAJA',
     borderStyle: '2px solid #FFFFFF',
     Icon: AlertTriangle,
@@ -138,11 +138,11 @@ export function createUnidadTerrenoIconHtml(
     ? '#A9CBA4' // --color-sage
     : '#E65100'; // --color-warning
 
-  // Formas distintas por tipo: círculo para Patrulla, cuadrado redondeado para Cuadrilla, círculo con doble borde para Asistente Social
-  const borderRadius = esPatrulla || esAsistente ? '9999px' : '4px';
   const Icon = esPatrulla ? Shield : esAsistente ? UserCheck : HardHat;
   const iconSvg = renderLucideSvg(Icon, 16, '#FFFFFF');
 
+  const opacity = unidad.ubicacionReciente ? '1' : '0.58';
+  const borderStyle = unidad.ubicacionReciente ? 'solid' : 'dashed';
   const ringSelection = seleccionada
     ? `box-shadow: 0 0 0 3px ${accentColor}, 0 2px 8px rgba(0,0,0,0.35);`
     : 'box-shadow: 0 2px 6px rgba(0,0,0,0.28);';
@@ -152,7 +152,7 @@ export function createUnidadTerrenoIconHtml(
       data-testid="marcador-unidad-${escapeHtml(unidad.tipoUnidad)}-${escapeHtml(unidad.id)}"
       data-tipo-unidad="${escapeHtml(unidad.tipoUnidad)}"
       data-ubicacion-reciente="${unidad.ubicacionReciente ? 'true' : 'false'}"
-      style="position: relative; width: 32px; height: 32px; border-radius: ${borderRadius}; background-color: ${fillColor}; border: 2px solid #FFFFFF; outline: 2px solid ${accentColor}; display: flex; align-items: center; justify-content: center; opacity: 1; ${ringSelection} cursor: pointer;"
+      style="position: relative; width: 32px; height: 32px; border-radius: 0px; background-color: ${fillColor}; border: 2px ${borderStyle} #FFFFFF; outline: 2px solid ${accentColor}; display: flex; align-items: center; justify-content: center; opacity: ${opacity}; ${ringSelection} cursor: pointer;"
     >
       ${iconSvg}
     </div>
@@ -197,8 +197,13 @@ export function createIncidenteMapaPopupHtml(
     ? `<span style="background-color: #FFF3E0; color: #E65100; border: 1px solid #FFCC80; padding: 1px 6px; font-size: 11px; font-weight: 700;">Requiere Ficha FIBE</span>`
     : '';
 
+  const pendienteConfirmacion = inc.estado === 'REPORTADO' && Boolean(inc.misionActivaId);
+  const chipConfirmacionPendiente = pendienteConfirmacion
+    ? `<span style="background-color: #FFF3E0; color: #E65100; border: 1px solid #FFCC80; padding: 1px 6px; font-size: 11px; font-weight: 700;">Confirmación pendiente</span>`
+    : '';
+
   const btnAsignar =
-    puedeAsignar && (inc.estado === 'REPORTADO' || inc.estado === 'VERIFICANDO')
+    puedeAsignar && inc.estado === 'REPORTADO' && !inc.misionActivaId
       ? `<button type="button" data-action="asignar-patrulla" data-incidente-id="${escapeHtml(inc.id)}" style="background-color: #4FAE9B; color: #FFFFFF; border: none; padding: 5px 10px; font-size: 12px; font-weight: 700; cursor: pointer; border-radius: 0;">Asignar patrulla</button>`
       : '';
 
@@ -212,6 +217,7 @@ export function createIncidenteMapaPopupHtml(
       <div style="color: #5F676E; margin-bottom: 4px;">${escapeHtml(inc.direccionTexto)}</div>
       <div style="display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px;">
         <span style="background-color: #E0F2F1; color: #14505A; padding: 1px 6px; font-size: 11px; font-weight: 600;">${escapeHtml(formatearEstado(inc.estado))}</span>
+        ${chipConfirmacionPendiente}
         ${badgeFibe}
       </div>
       <div style="display: flex; gap: 6px; flex-wrap: wrap;">
@@ -238,7 +244,7 @@ export function createRecursoTerrenoPopupHtml(
     <div style="min-width: 225px; font-family: inherit; font-size: 12px; color: #2B2B2B;">
       <div style="font-size: 11px; font-weight: 700; color: #14505A; margin-bottom: 2px;">${escapeHtml(tipoLabel)}</div>
       <div style="font-weight: 700; font-size: 13px; margin-bottom: 4px;">${escapeHtml(unidad.nombre)}</div>
-      <div style="color: #5F676E; margin-bottom: 4px;">Estado: <strong>${escapeHtml(unidad.estado)}</strong></div>
+      <div style="color: #5F676E; margin-bottom: 4px;">Estado: <strong>${escapeHtml(formatearEstado(unidad.estado))}</strong></div>
       ${unidad.delegacionNombre ? `<div style="color: #5F676E; margin-bottom: 4px;">Delegación: ${escapeHtml(unidad.delegacionNombre)}</div>` : ''}
       <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 8px; flex-wrap: wrap;">
         ${vigenciaBadge}

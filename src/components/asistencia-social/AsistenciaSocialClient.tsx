@@ -35,28 +35,23 @@ export default function AsistenciaSocialClient({
   const { usuarioActivo, hasPermission } = useSimulatedSession();
   const auth = useContext(AuthContext);
 
-  const esEncargado =
-    usuarioActivo.rol === 'Encargado' ||
-    auth?.usuario?.rolNombre === 'Encargado' ||
-    auth?.usuario?.rolCodigo === 'ENCARGADO';
+  const tienePermisoCrear = auth
+    ? !auth.cargando &&
+      auth.estaAutenticado &&
+      auth.tienePermiso('asistencia_social:crear')
+    : hasPermission('asistencia_social:crear');
 
-  const esAdmin =
-    usuarioActivo.rol === 'Administrador' ||
-    Boolean(usuarioActivo.esAdmin) ||
-    auth?.usuario?.rolCodigo === 'ADMIN';
+  const puedeCrear = tienePermisoCrear;
+  const puedeAsignar = tienePermisoCrear;
+  const userIdActivo = auth?.usuario?.id ?? usuarioActivo.id;
 
-  const tienePermisoCrear =
-    hasPermission('asistencia_social:crear') ||
-    Boolean(auth?.tienePermiso && auth.tienePermiso('asistencia_social:crear'));
-
-  const puedeCrear = esEncargado || esAdmin || tienePermisoCrear;
-
-  const tienePermisoLectura =
-    puedeCrear ||
-    usuarioActivo.rol === 'Asistente Social' ||
-    auth?.usuario?.rolNombre === 'Asistente Social' ||
-    hasPermission('asistencia_social:leer') ||
-    Boolean(auth?.tienePermiso && auth.tienePermiso('asistencia_social:leer'));
+  const tienePermisoLectura = auth
+    ? !auth.cargando &&
+      auth.estaAutenticado &&
+      (tienePermisoCrear || auth.tienePermiso('asistencia_social:leer'))
+    : tienePermisoCrear ||
+      usuarioActivo.rol === 'Asistente Social' ||
+      hasPermission('asistencia_social:leer');
 
   const estadoParam = searchParams.get('estado');
   const estadoInicial: EstadoEventoSocial | undefined =
@@ -75,9 +70,9 @@ export default function AsistenciaSocialClient({
     estado: estadoInicial,
   }));
 
-  const { eventos, meta, cargando, actualizarEventoLocalmente } = useEventosAsistenciaSocial(
+  const { eventos, meta, cargando, recargar, actualizarEventoLocalmente } = useEventosAsistenciaSocial(
     filtros,
-    usuarioActivo.id
+    userIdActivo
   );
 
   const handleCambiarBusqueda = useCallback((busqueda: string) => {
@@ -170,9 +165,15 @@ export default function AsistenciaSocialClient({
           meta={meta}
           onCambiarPagina={handleCambiarPagina}
           cargando={cargando}
-          puedeAsignar={tienePermisoCrear}
-          usuarioId={usuarioActivo.id}
-          onEventoActualizado={actualizarEventoLocalmente}
+          puedeAsignar={puedeAsignar}
+          usuarioId={userIdActivo}
+          onEventoActualizado={(actualizado) => {
+            if (actualizado) {
+              actualizarEventoLocalmente(actualizado);
+            } else {
+              void recargar();
+            }
+          }}
         />
       )}
     </div>

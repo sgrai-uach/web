@@ -35,6 +35,18 @@ export type ObtenerEventoAtpResponse = NonNullable<
   paths['/api/eventos-atp/{id}']['get']['responses'][200]['content']
 >['application/json'];
 
+export type ObtenerResumenEventoAtpResponse = NonNullable<
+  paths['/api/eventos-atp/{id}/resumen']['get']['responses'][200]['content']
+>['application/json'];
+
+export type ResumenEventoAtp = ObtenerResumenEventoAtpResponse['data'];
+
+export type ContadoresEntidadesEventoAtp = ResumenEventoAtp['contadores'];
+
+export type EstadoEventoAtpFiltro = NonNullable<
+  ListarEventosAtpQuery['estado']
+>;
+
 export type EventoAtpDetalleCompleto = ObtenerEventoAtpResponse['data'];
 
 export type EventoAtpDetalleVinculos = ObtenerEventoAtpResponse['data']['vinculos'];
@@ -123,6 +135,15 @@ export const ESTADOS_EVENTO_ATP: ReadonlyArray<{
   { value: 'ACTIVO', label: 'Activo' },
   { value: 'FINALIZADO', label: 'Finalizado' },
   { value: 'CANCELADO', label: 'Cancelado' },
+];
+
+export const ESTADOS_FILTRO_EVENTO_ATP: ReadonlyArray<{
+  value: EstadoEventoAtpFiltro;
+  label: string;
+}> = [
+  { value: 'ACTIVO', label: 'Activo' },
+  { value: 'FINALIZADO', label: 'Finalizado' },
+  { value: 'TODOS', label: 'Todos' },
 ];
 
 /**

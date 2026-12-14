@@ -3,7 +3,7 @@
 - **Código de Historia:** H19
 - **Rol Destinatario:** Encargado de Gestión del Riesgo de Desastres y Operaciones (Centro de Mando)
 - **Permiso RBAC Requerido:** `incidentes:kanban` (o rol Administrador)
-- **Ruta del Módulo:** `/gestion/centro-incidentes?tab=mapa`
+- **Ruta del Módulo:** `/gestion/centro-incidentes?tab=mapa` (también compatible con `?vista=mapa`)
 - **Versión:** 1.0.0 (SGRAI)
 
 ---
@@ -23,7 +23,7 @@ Proveer al Encargado una vista cartográfica interactiva en tiempo real sobre la
 
 2. **Conmutar Capas Cartográficas:**
    - En la barra superior de **Capas Cartográficas**, active o desactive de forma independiente:
-     - **Incidentes activos:** Muestra emergencias en estado `REPORTADO`, `VERIFICANDO` o `EN_ATENCION` (rojo `#D32F2F`, ícono de alerta y etiqueta de prioridad).
+     - **Incidentes activos:** Muestra emergencias en estado `REPORTADO`, `VERIFICANDO` o `EN_ATENCION` (colores diferenciados por prioridad: Crítica `#D32F2F`, Alta `#E65100`, Media `#1B6F7D`, Baja `#5F676E`, con ícono de alerta y etiqueta textual).
      - **Patrullas:** Unidades verificadoras en terreno (color Teal Oscuro `#14505A`, ícono de escudo).
      - **Cuadrillas:** Cuadrillas operativas en terreno (color Carbón `#3B3F45`, ícono de casco).
      - **Asistentes Sociales:** Personal social en terreno (color Teal `#1B6F7D`, ícono de usuario).
@@ -51,7 +51,7 @@ Proveer al Encargado una vista cartográfica interactiva en tiempo real sobre la
 
 | Situación | Comportamiento en Pantalla | Acción Recomendada |
 |---|---|---|
-| **Unidad con señal > 30 minutos** | El popup y el panel lateral muestran la etiqueta `Señal > 30 min`. | Verifique comunicación radial o estado de la misión antes de despachar por proximidad. |
+| **Unidad con señal > 30 minutos** | El marcador se atenúa (`opacity: 0.58`) con borde discontinuo y el popup/drawer muestran `Señal > 30 min`. | Verifique comunicación radial o estado de la misión antes de despachar por proximidad. |
 | **Desconexión temporal de Socket.io** | El indicador superior cambia a `Mapa sin conexión en vivo`. | Presione **"Actualizar"** para sincronizar manualmente mientras se restablece la sala `mapa`. |
 | **Sin permiso `incidentes:kanban` (`403`)** | La pestaña "Mapa Operativo" no se habilita para el usuario. | Solicite al Administrador la asignación del permiso `incidentes:kanban`. |
 

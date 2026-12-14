@@ -1,13 +1,14 @@
 /**
  * Capa DAL (Data Access Layer) para el Mapa Interactivo del Encargado (H19).
- * Consume los endpoints GeoJSON (EPSG:4326) de sgrai-api:
- * - GET /api/incidentes/mapa
- * - GET /api/recursos/terreno/mapa
+ * Consume los endpoints de sgrai-api:
+ * - GET /api/incidentes/mapa (soporta tanto GeoJSON FeatureCollection como formato unificado { data, meta } de HU-49)
+ * - GET /api/recursos/terreno/mapa (GeoJSON FeatureCollection EPSG:4326)
  */
 
 import apiClient from '@/lib/api/client';
 import type {
   IncidenteMapaFeature,
+  IncidenteMapaItemApi,
   IncidentesMapaQuery,
   RecursoTerrenoMapaFeature,
   RecursosTerrenoMapaQuery,
@@ -21,6 +22,31 @@ export interface ResultadoMapaFeatures<T> {
   codigoError?: number;
   esNoAutorizado?: boolean;
   esForbidden?: boolean;
+}
+
+function normalizarIncidenteItemAFeature(item: IncidenteMapaItemApi): IncidenteMapaFeature {
+  return {
+    type: 'Feature',
+    id: item.id,
+    geometry: {
+      type: 'Point',
+      coordinates: [item.longitud, item.latitud],
+    },
+    properties: {
+      id: item.id,
+      folio: item.folio ?? null,
+      codigo: item.codigo,
+      tipoAfectacion: item.tipoAfectacion,
+      prioridad: item.prioridad,
+      estado: item.estado,
+      direccionTexto: item.direccion,
+      requiereAsistenciaSocial: Boolean(item.requiereAsistenciaSocial),
+      delegacionId: item.delegacion?.id ?? null,
+      delegacionNombre: item.delegacion?.nombre ?? null,
+      misionActivaId: item.misionActiva?.id ?? null,
+      creadoEn: item.creadoEn,
+    },
+  };
 }
 
 export const mapaService = {
@@ -70,10 +96,43 @@ export const mapaService = {
         };
       }
 
+      const raw = data as unknown as {
+        type?: string;
+        features?: IncidenteMapaFeature[];
+        metadata?: { total?: number };
+        data?: IncidenteMapaItemApi[];
+        meta?: { total?: number };
+      };
+
+      if (Array.isArray(raw.features)) {
+        const features = query.requiereAsistenciaSocial
+          ? raw.features.filter((f) => f.properties?.requiereAsistenciaSocial)
+          : raw.features;
+        return {
+          exito: true,
+          features,
+          total: raw.metadata?.total ?? features.length,
+          mensaje: 'OK',
+        };
+      }
+
+      if (Array.isArray(raw.data)) {
+        const mapped = raw.data.map(normalizarIncidenteItemAFeature);
+        const features = query.requiereAsistenciaSocial
+          ? mapped.filter((f) => f.properties.requiereAsistenciaSocial)
+          : mapped;
+        return {
+          exito: true,
+          features,
+          total: raw.meta?.total ?? features.length,
+          mensaje: 'OK',
+        };
+      }
+
       return {
         exito: true,
-        features: Array.isArray(data.features) ? data.features : [],
-        total: data.metadata?.total ?? data.features?.length ?? 0,
+        features: [],
+        total: 0,
         mensaje: 'OK',
       };
     } catch (err) {
