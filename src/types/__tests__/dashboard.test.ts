@@ -10,6 +10,7 @@ import {
   formatearEjeDuracion,
   formatearFechaCortaChile,
   pluralizar,
+  validarRangoFechasDashboard,
 } from '../dashboard';
 
 describe('types/dashboard utilidades y enums (H45)', () => {
@@ -77,5 +78,12 @@ describe('types/dashboard utilidades y enums (H45)', () => {
 
     expect(pluralizar(1, 'activo', 'activos')).toBe('1 activo');
     expect(pluralizar(4, 'activo', 'activos')).toBe('4 activos');
+  });
+
+  it('BUG-H45-WEB-03: valida rango efectivo cuando solo se ingresa fechaDesde sin fechaHasta', () => {
+    expect(validarRangoFechasDashboard('2027-01-01', '', '2026-12-14')).toContain('posterior');
+    expect(validarRangoFechasDashboard('2020-01-01', '', '2026-12-14')).toContain('366');
+    expect(validarRangoFechasDashboard('2025-01-01', '', '2026-12-14')).toContain('366');
+    expect(validarRangoFechasDashboard('2026-11-01', '', '2026-12-14')).toBeNull();
   });
 });

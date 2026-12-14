@@ -104,7 +104,7 @@ export const InventarioConsumoPanel: React.FC<InventarioConsumoPanelProps> = ({
           </p>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+        <div className={styles.inventarioHeaderControls}>
           <Chip variant={inventario.alertasBajoStock.length > 0 ? 'warning' : 'success'} size="md">
             {inventario.alertasBajoStock.length > 0
               ? `${inventario.alertasBajoStock.length} en Bajo Stock`
@@ -151,16 +151,16 @@ export const InventarioConsumoPanel: React.FC<InventarioConsumoPanelProps> = ({
         </div>
       </div>
 
-      <div style={{ position: 'relative' }}>
+      <div className={styles.inventarioBarStage}>
         {estadoHover && (
-          <div className={styles.chartTooltip} style={{ top: '-46px', right: 0 }} role="status">
+          <div className={`${styles.chartTooltip} ${styles.inventarioBarTooltip}`} role="status">
             <div className={styles.chartTooltipTitle}>{estadoHover.label}</div>
             <div>{pluralizar(estadoHover.count, 'recurso', 'recursos')}</div>
           </div>
         )}
         <svg
           viewBox="0 0 500 22"
-          style={{ width: '100%', height: '22px', display: 'block' }}
+          className={styles.inventarioBarSvg}
           role="img"
           aria-label="Distribución proporcional de recursos por estado operativo"
         >

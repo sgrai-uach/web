@@ -22,6 +22,7 @@ export function useDashboardEstadisticas(
 ): UseDashboardEstadisticasResult {
   const [estadisticas, setEstadisticas] = useState<DashboardEstadisticasData | null>(null);
   const [cargando, setCargando] = useState<boolean>(habilitado);
+  const [haConsultado, setHaConsultado] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [codigoError, setCodigoError] = useState<number | null>(null);
 
@@ -29,6 +30,10 @@ export function useDashboardEstadisticas(
 
   const cargar = useCallback(async () => {
     if (!habilitado) {
+      secuenciaRef.current += 1;
+      setEstadisticas(null);
+      setError(null);
+      setCodigoError(null);
       setCargando(false);
       return;
     }
@@ -38,28 +43,52 @@ export function useDashboardEstadisticas(
     setError(null);
     setCodigoError(null);
 
-    const res = await dashboardService.obtenerEstadisticas(filtros, userId);
+    try {
+      const res = await dashboardService.obtenerEstadisticas(filtros, userId);
 
-    if (solicitudId !== secuenciaRef.current) {
-      return;
+      if (solicitudId !== secuenciaRef.current) {
+        return;
+      }
+
+      if (res.exito && res.datos) {
+        setEstadisticas(res.datos);
+        setError(null);
+        setCodigoError(null);
+      } else {
+        setEstadisticas(null);
+        setError(res.mensaje);
+        setCodigoError(res.codigoError ?? 500);
+      }
+    } catch {
+      if (solicitudId !== secuenciaRef.current) {
+        return;
+      }
+      setEstadisticas(null);
+      setError('No fue posible conectar con el servicio de estadísticas.');
+      setCodigoError(500);
+    } finally {
+      if (solicitudId === secuenciaRef.current) {
+        setHaConsultado(true);
+        setCargando(false);
+      }
     }
-
-    if (res.exito && res.datos) {
-      setEstadisticas(res.datos);
-      setError(null);
-      setCodigoError(null);
-    } else {
-      setError(res.mensaje);
-      setCodigoError(res.codigoError ?? 500);
-    }
-
-    setCargando(false);
   }, [habilitado, filtros, userId]);
 
   useEffect(() => {
     let montado = true;
     if (!habilitado) {
-      return;
+      secuenciaRef.current += 1;
+      void Promise.resolve().then(() => {
+        if (!montado) return;
+        setEstadisticas(null);
+        setError(null);
+        setCodigoError(null);
+        setCargando(false);
+        setHaConsultado(false);
+      });
+      return () => {
+        montado = false;
+      };
     }
 
     void Promise.resolve().then(() => {
@@ -75,10 +104,10 @@ export function useDashboardEstadisticas(
   }, [cargar, habilitado]);
 
   return {
-    estadisticas,
-    cargando,
-    error,
-    codigoError,
+    estadisticas: habilitado ? estadisticas : null,
+    cargando: habilitado && (cargando || (!haConsultado && !error)),
+    error: habilitado ? error : null,
+    codigoError: habilitado ? codigoError : null,
     recargar: cargar,
   };
 }

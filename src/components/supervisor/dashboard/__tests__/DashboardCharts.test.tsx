@@ -3,6 +3,7 @@ import '@testing-library/jest-dom/vitest';
 import { describe, it, expect, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { DashboardKpiGrid } from '../DashboardKpiGrid';
+import { DashboardSkeleton } from '../DashboardSkeleton';
 import { IncidentesMensualesChart } from '../IncidentesMensualesChart';
 import { IncidentesTipologiaChart } from '../IncidentesTipologiaChart';
 import { TiemposDelegacionChart } from '../TiemposDelegacionChart';
@@ -222,5 +223,124 @@ describe('Componentes visuales del Dashboard Estadístico (H45)', () => {
     expect(screen.getByText('Sin incidentes en el período')).toBeInTheDocument();
     expect(screen.getByText('Sin tipologías registradas')).toBeInTheDocument();
     expect(screen.getByText('Sin métricas de tiempo')).toBeInTheDocument();
+  });
+
+  it('BUG-H45-WEB-01: consolida tipologías duplicadas en ambos gráficos y agrupa excedentes en "Otras"', () => {
+    const mesMixto = {
+      mes: '2026-09',
+      etiqueta: 'Sep 2026',
+      total: 15,
+      porEstado: {
+        REPORTADO: 2,
+        VERIFICANDO: 2,
+        EN_ATENCION: 3,
+        RESUELTO: 8,
+        NO_ABORDABLE: 0,
+      },
+      porTipologia: [
+        { tipologia: 'Anegamiento', cantidad: 5 },
+        { tipologia: 'Anegamiento', cantidad: 1 },
+        { tipologia: 'Inundación', cantidad: 3 },
+        { tipologia: 'inundación', cantidad: 1 },
+        { tipologia: 'Caída de árbol', cantidad: 2 },
+        { tipologia: 'Deslizamiento', cantidad: 1 },
+        { tipologia: 'Corte de ruta', cantidad: 1 },
+        { tipologia: 'Corte de energía', cantidad: 1 },
+      ],
+    };
+
+    const tipologiasLargas = [
+      { tipoIncidenteId: '1', tipologia: 'Inundación', total: 16, porcentaje: 40 },
+      { tipoIncidenteId: null, tipologia: 'Inundación', total: 4, porcentaje: 10 },
+      { tipoIncidenteId: '2', tipologia: 'Anegamiento', total: 6, porcentaje: 15 },
+      { tipoIncidenteId: '3', tipologia: 'Caída de árbol', total: 4, porcentaje: 10 },
+      { tipoIncidenteId: '4', tipologia: 'Deslizamiento', total: 2, porcentaje: 5 },
+      { tipoIncidenteId: '5', tipologia: 'Corte de ruta', total: 2, porcentaje: 5 },
+      { tipoIncidenteId: '6', tipologia: 'Corte de energía', total: 2, porcentaje: 5 },
+      { tipoIncidenteId: '7', tipologia: 'Incendio estructural', total: 2, porcentaje: 5 },
+      { tipoIncidenteId: '8', tipologia: 'Voladura de techo', total: 1, porcentaje: 2.5 },
+      { tipoIncidenteId: '9', tipologia: 'Socavón', total: 1, porcentaje: 2.5 },
+    ];
+
+    render(
+      <>
+        <IncidentesMensualesChart meses={[mesMixto]} />
+        <IncidentesTipologiaChart tipologias={tipologiasLargas} />
+      </>
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Por tipología' }));
+    expect(screen.getAllByText('Otras').length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByText('Inundación (50%)')).toBeInTheDocument();
+  });
+
+  it('BUG-H45-WEB-05: actualiza aria-label/cursor, evita ticks Y duplicados con maxTotal=1 y soporta teclado en SVG/tabla', () => {
+    const onSeleccionarEstado = vi.fn();
+    const onSeleccionarDelegacion = vi.fn();
+
+    const mesUnitario = {
+      mes: '2026-12',
+      etiqueta: 'Dic 2026',
+      total: 1,
+      porEstado: {
+        REPORTADO: 1,
+        VERIFICANDO: 0,
+        EN_ATENCION: 0,
+        RESUELTO: 0,
+        NO_ABORDABLE: 0,
+      },
+      porTipologia: [{ tipologia: 'Inundación', cantidad: 1 }],
+    };
+
+    const { container } = render(
+      <>
+        <DashboardSkeleton />
+        <InventarioConsumoPanel inventario={DATOS_MOCK.inventario} />
+        <IncidentesMensualesChart
+          meses={[mesUnitario]}
+          onSeleccionarEstado={onSeleccionarEstado}
+        />
+        <TiemposDelegacionChart
+          delegaciones={DATOS_MOCK.tiemposPorDelegacion}
+          onSeleccionarDelegacion={onSeleccionarDelegacion}
+        />
+      </>
+    );
+
+    // No deben quedar estilos inline estáticos de maquetación en skeleton / panel de inventario
+    expect(screen.getByTestId('dashboard-skeleton').getAttribute('style')).toBeNull();
+    const svgInventario = screen.getByRole('img', {
+      name: /Distribución proporcional de recursos/i,
+    });
+    expect(svgInventario.getAttribute('style')).toBeNull();
+
+    // Ticks del eje Y con maxTotal = 1 deben ser [0, 1] sin duplicar '1'
+    const svgMensual = screen.getByRole('img', {
+      name: /incidentes mensuales por estado/i,
+    });
+    const textosEjeY = Array.from(svgMensual.querySelectorAll('text')).map(
+      (n) => n.textContent
+    );
+    expect(textosEjeY.filter((t) => t === '1')).toHaveLength(2); // 1 del eje Y + 1 del total arriba de la barra
+
+    // Activación por teclado en barra de estado
+    const barraEstado = container.querySelector('rect[role="button"]');
+    expect(barraEstado).not.toBeNull();
+    fireEvent.keyDown(barraEstado!, { key: 'Enter' });
+    expect(onSeleccionarEstado).toHaveBeenCalledWith('REPORTADO');
+
+    // Al cambiar a Por tipología, cambia aria-label y desaparece role="button" de los rect
+    fireEvent.click(screen.getByRole('button', { name: 'Por tipología' }));
+    expect(
+      screen.getByRole('img', { name: /incidentes mensuales por tipología/i })
+    ).toBeInTheDocument();
+    expect(container.querySelectorAll('rect[role="button"]').length).toBe(0);
+
+    // Activación por teclado en fila y grupo SVG de TiemposDelegacionChart
+    const filaDelegacion = screen.getByRole('button', {
+      name: /Filtrar por Delegación Municipal Norte/i,
+    });
+    fireEvent.keyDown(filaDelegacion, { key: ' ' });
+    expect(onSeleccionarDelegacion).toHaveBeenCalledWith('del-1');
   });
 });

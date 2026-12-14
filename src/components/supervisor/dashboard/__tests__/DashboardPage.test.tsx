@@ -133,8 +133,12 @@ const DATOS_BASE: DashboardEstadisticasData = {
   actualizadoEn: '2026-12-07T18:00:00.000Z',
 };
 
-function renderDashboard(permisos: string[], rolCodigo = 'SUPERVISOR') {
-  const authValue: AuthContextValue = {
+function crearAuthValue(
+  permisos: string[],
+  rolCodigo = 'SUPERVISOR',
+  cargando = false
+): AuthContextValue {
+  return {
     usuario: {
       id: 'usr-sup-1',
       rut: '12.345.678-9',
@@ -148,7 +152,7 @@ function renderDashboard(permisos: string[], rolCodigo = 'SUPERVISOR') {
     },
     token: 'jwt-test',
     estaAutenticado: true,
-    cargando: false,
+    cargando,
     login: vi.fn(),
     logout: vi.fn(),
     tienePermiso: (p) => (rolCodigo === 'ADMIN' ? true : permisos.includes(p)),
@@ -156,6 +160,10 @@ function renderDashboard(permisos: string[], rolCodigo = 'SUPERVISOR') {
       rolCodigo === 'ADMIN' ? true : ps.some((p) => permisos.includes(p)),
     refrescarPerfil: vi.fn(),
   };
+}
+
+function renderDashboard(permisos: string[], rolCodigo = 'SUPERVISOR', cargando = false) {
+  const authValue = crearAuthValue(permisos, rolCodigo, cargando);
 
   return render(
     <AuthContext.Provider value={authValue}>
@@ -167,6 +175,7 @@ function renderDashboard(permisos: string[], rolCodigo = 'SUPERVISOR') {
 describe('SupervisorDashboardPage (/gestion/dashboard — H45)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    localStorage.clear();
     currentSearchParams = new URLSearchParams();
   });
 
@@ -228,7 +237,8 @@ describe('SupervisorDashboardPage (/gestion/dashboard — H45)', () => {
     const { rerender } = renderDashboard(['dashboard:estadisticas:leer']);
 
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: 'Trimestre' })).toBeInTheDocument();
+      expect(screen.getByText('Generador 5kW')).toBeInTheDocument();
+      expect(mockObtenerEstadisticas).toHaveBeenCalledTimes(1);
     });
 
     fireEvent.click(screen.getByRole('button', { name: 'Trimestre' }));
@@ -242,39 +252,31 @@ describe('SupervisorDashboardPage (/gestion/dashboard — H45)', () => {
     const [, qs = ''] = urlTrimestre.split('?');
     currentSearchParams = new URLSearchParams(qs);
     rerender(
-      <AuthContext.Provider
-        value={{
-          usuario: {
-            id: 'usr-sup-1',
-            rut: '12.345.678-9',
-            nombre: 'Supervisor Test',
-            email: 'supervisor@valdivia.cl',
-            rolId: 'rol-sup',
-            rolNombre: 'Supervisor Estratégico',
-            rolCodigo: 'SUPERVISOR',
-            delegacionId: null,
-            permisos: ['dashboard:estadisticas:leer'],
-          },
-          token: 'jwt-test',
-          estaAutenticado: true,
-          cargando: false,
-          login: vi.fn(),
-          logout: vi.fn(),
-          tienePermiso: (p) => ['dashboard:estadisticas:leer'].includes(p),
-          tieneAlgunPermiso: (ps) =>
-            ps.some((p) => ['dashboard:estadisticas:leer'].includes(p)),
-          refrescarPerfil: vi.fn(),
-        }}
-      >
+      <AuthContext.Provider value={crearAuthValue(['dashboard:estadisticas:leer'])}>
         <SupervisorDashboardPage />
       </AuthContext.Provider>
     );
+
+    await waitFor(() => {
+      expect(mockObtenerEstadisticas).toHaveBeenCalledTimes(2);
+    });
 
     const btnLimpiar = screen.getByRole('button', { name: 'Limpiar Filtros' });
     expect(btnLimpiar).not.toBeDisabled();
     fireEvent.click(btnLimpiar);
     const urlLimpia = mockReplace.mock.calls.at(-1)?.[0] as string;
     expect(urlLimpia).toBe('/gestion/dashboard');
+
+    currentSearchParams = new URLSearchParams();
+    rerender(
+      <AuthContext.Provider value={crearAuthValue(['dashboard:estadisticas:leer'])}>
+        <SupervisorDashboardPage />
+      </AuthContext.Provider>
+    );
+
+    await waitFor(() => {
+      expect(mockObtenerEstadisticas).toHaveBeenCalledTimes(3);
+    });
   });
 
   it('muestra EmptyState global cuando no hay incidentes ni recursos en el rango', async () => {
@@ -315,5 +317,158 @@ describe('SupervisorDashboardPage (/gestion/dashboard — H45)', () => {
         screen.getByText('Sin datos disponibles para el rango seleccionado')
       ).toBeInTheDocument();
     });
+  });
+
+  it('BUG-H45-WEB-02: limpia métricas obsoletas ante error 500 y se recupera con Reintentar', async () => {
+    mockObtenerEstadisticas
+      .mockResolvedValueOnce({
+        exito: true,
+        datos: DATOS_BASE,
+        mensaje: 'OK',
+      })
+      .mockResolvedValueOnce({
+        exito: false,
+        datos: null,
+        mensaje: 'Error interno al consultar métricas.',
+        codigoError: 500,
+      })
+      .mockResolvedValueOnce({
+        exito: true,
+        datos: DATOS_BASE,
+        mensaje: 'OK',
+      });
+
+    renderDashboard(['dashboard:estadisticas:leer']);
+
+    await waitFor(() => {
+      expect(screen.getByText('Generador 5kW')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Actualizar listado' }));
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        'Error interno al consultar métricas.'
+      );
+      expect(screen.queryByText('Generador 5kW')).not.toBeInTheDocument();
+      expect(screen.queryByText(/Período analizado:/i)).not.toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /Reintentar/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText('Generador 5kW')).toBeInTheDocument();
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    });
+  });
+
+  it('BUG-H45-WEB-02/06: muestra AccesoDenegadoState cuando la API responde 403', async () => {
+    mockObtenerEstadisticas.mockResolvedValueOnce({
+      exito: false,
+      datos: null,
+      mensaje: 'Acceso denegado.',
+      codigoError: 403,
+    });
+
+    renderDashboard(['dashboard:estadisticas:leer']);
+
+    await waitFor(() => {
+      expect(screen.getByText(/Acceso Restringido/i)).toBeInTheDocument();
+    });
+  });
+
+  it('BUG-H45-WEB-02/06: muestra DashboardSkeleton inmediatamente al transicionar cargandoAuth true -> false', async () => {
+    let resolverPromesa!: (val: unknown) => void;
+    mockObtenerEstadisticas.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolverPromesa = resolve;
+        }) as never
+    );
+
+    const { rerender } = renderDashboard(['dashboard:estadisticas:leer'], 'SUPERVISOR', true);
+    expect(screen.getByText(/Verificando permisos de supervisión estratégica/i)).toBeInTheDocument();
+
+    rerender(
+      <AuthContext.Provider value={crearAuthValue(['dashboard:estadisticas:leer'], 'SUPERVISOR', false)}>
+        <SupervisorDashboardPage />
+      </AuthContext.Provider>
+    );
+
+    expect(screen.getByTestId('dashboard-skeleton')).toBeInTheDocument();
+
+    await waitFor(() => {
+      expect(mockObtenerEstadisticas).toHaveBeenCalledTimes(1);
+    });
+
+    resolverPromesa({ exito: true, datos: DATOS_BASE, mensaje: 'OK' });
+
+    await waitFor(() => {
+      expect(screen.getByText('Generador 5kW')).toBeInTheDocument();
+    });
+  });
+
+  it('BUG-H45-WEB-03: bloquea consulta con solo fechaDesde futuro o > 366 días y expande FilterBar al pulsar Personalizado', async () => {
+    localStorage.setItem('sgrai_filtros_supervisor_dashboard', 'true');
+    mockObtenerEstadisticas.mockResolvedValue({
+      exito: true,
+      datos: DATOS_BASE,
+      mensaje: 'OK',
+    });
+
+    const { rerender } = renderDashboard(['dashboard:estadisticas:leer']);
+
+    await waitFor(() => {
+      expect(screen.getByText('Generador 5kW')).toBeInTheDocument();
+    });
+
+    // Con la barra colapsada, el input fechaDesde no está en el DOM hasta pulsar Personalizado
+    expect(document.getElementById('supervisor-dashboard-fecha-desde')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Personalizado' }));
+
+    await waitFor(() => {
+      const inputDesde = document.getElementById('supervisor-dashboard-fecha-desde');
+      expect(inputDesde).not.toBeNull();
+      expect(document.activeElement).toBe(inputDesde);
+    });
+
+    // Simular solo fechaDesde muy antigua (> 366 días) sin fechaHasta
+    currentSearchParams = new URLSearchParams('fechaDesde=2020-01-01');
+    rerender(
+      <AuthContext.Provider value={crearAuthValue(['dashboard:estadisticas:leer'])}>
+        <SupervisorDashboardPage />
+      </AuthContext.Provider>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert')).toHaveTextContent('366');
+      expect(screen.queryByText('Generador 5kW')).not.toBeInTheDocument();
+    });
+    expect(mockObtenerEstadisticas).toHaveBeenCalledTimes(1);
+  });
+
+  it('BUG-H45-WEB-06: aplica cross-filtering integrado al seleccionar estado y delegación', async () => {
+    mockObtenerEstadisticas.mockResolvedValue({
+      exito: true,
+      datos: DATOS_BASE,
+      mensaje: 'OK',
+    });
+
+    renderDashboard(['dashboard:estadisticas:leer']);
+
+    await waitFor(() => {
+      expect(screen.getByText('Generador 5kW')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Resuelto' }));
+    expect(mockReplace.mock.calls.at(-1)?.[0]).toContain('estado=RESUELTO');
+
+    const filaNorte = screen.getByRole('button', {
+      name: /Filtrar por Delegación Norte/i,
+    });
+    fireEvent.keyDown(filaNorte, { key: 'Enter' });
+    expect(mockReplace.mock.calls.at(-1)?.[0]).toContain(
+      'delegacionId=30000000-0000-4000-8000-000000000001'
+    );
   });
 });

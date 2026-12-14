@@ -10,6 +10,7 @@ import {
   abreviarNombreDelegacion,
   formatearDuracionMinutos,
   formatearEjeDuracion,
+  pluralizar,
   type TiempoDelegacionItem,
 } from '@/types/dashboard';
 import styles from './DashboardEstadistico.module.css';
@@ -186,19 +187,34 @@ export const TiemposDelegacionChart: React.FC<TiemposDelegacionChartProps> = ({
               const opacidad =
                 delegacionSeleccionadaId && !esActiva ? 0.4 : 1;
 
+              const esInteractivo = Boolean(onSeleccionarDelegacion && del.delegacionId);
+
               return (
                 <g
                   key={del.delegacionId ?? del.delegacionNombre}
                   tabIndex={0}
-                  style={{
-                    cursor: onSeleccionarDelegacion && del.delegacionId ? 'pointer' : 'default',
-                    opacity: opacidad,
-                  }}
+                  className={
+                    esInteractivo ? styles.svgControlInteractivo : styles.svgControlEstatico
+                  }
+                  style={{ opacity: opacidad }}
+                  role={esInteractivo ? 'button' : undefined}
+                  aria-pressed={esInteractivo ? esActiva : undefined}
+                  aria-label={
+                    esInteractivo
+                      ? `${del.delegacionNombre}: ${pluralizar(del.totalIncidentes, 'incidente', 'incidentes')}. Activar para filtrar por delegación`
+                      : `${del.delegacionNombre}: ${pluralizar(del.totalIncidentes, 'incidente', 'incidentes')}`
+                  }
                   onMouseEnter={() => setTooltipItem(del)}
                   onMouseLeave={() => setTooltipItem(null)}
                   onFocus={() => setTooltipItem(del)}
                   onBlur={() => setTooltipItem(null)}
                   onClick={() => manejarToggleDelegacion(del.delegacionId)}
+                  onKeyDown={(e) => {
+                    if (esInteractivo && (e.key === 'Enter' || e.key === ' ')) {
+                      e.preventDefault();
+                      manejarToggleDelegacion(del.delegacionId);
+                    }
+                  }}
                 >
                   <rect
                     x={centerX - slotWidth / 2 + 4}
@@ -276,7 +292,19 @@ export const TiemposDelegacionChart: React.FC<TiemposDelegacionChartProps> = ({
                   className={`${esClickeable ? styles.filaInteractiva : ''} ${
                     esActiva ? styles.filaActiva : ''
                   }`.trim()}
+                  tabIndex={esClickeable ? 0 : undefined}
+                  role={esClickeable ? 'button' : undefined}
+                  aria-pressed={esClickeable ? esActiva : undefined}
+                  aria-label={
+                    esClickeable ? `Filtrar por ${del.delegacionNombre}` : undefined
+                  }
                   onClick={() => manejarToggleDelegacion(del.delegacionId)}
+                  onKeyDown={(e) => {
+                    if (esClickeable && (e.key === 'Enter' || e.key === ' ')) {
+                      e.preventDefault();
+                      manejarToggleDelegacion(del.delegacionId);
+                    }
+                  }}
                 >
                   <td className={styles.celdaDelegacion} title={del.delegacionNombre}>
                     {abreviarNombreDelegacion(del.delegacionNombre)}

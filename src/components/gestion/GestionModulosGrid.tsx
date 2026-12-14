@@ -218,7 +218,7 @@ const MODULOS_SISTEMA: ModuloConfig[] = [
       'Métricas consolidadas de respuesta, estadísticas temporales de incidentes y generación de reportes normativos para SENAPRED.',
     href: '/gestion/dashboard',
     icon: BarChart3,
-    requiredPermissions: ['dashboard:estadisticas:leer', 'reportes:senapred:exportar'],
+    requiredPermissions: ['dashboard:estadisticas:leer'],
     badge: 'Solo lectura',
     accionPrimaria: 'Abrir Dashboard',
   },

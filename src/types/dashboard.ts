@@ -1,5 +1,9 @@
 import type { paths } from '@/types/api-generated';
 import {
+  MAX_DIAS_RANGO_FECHAS_SUPERVISOR,
+  validarRangoFechasFiltrosSupervisor,
+} from '@/types/supervisorFiltros';
+import {
   EstadoIncidenteEnum,
   EstadoRecursoEnum,
   ModoGraficoMensualEnum,
@@ -211,4 +215,38 @@ export function abreviarNombreDelegacion(nombre: string | null | undefined): str
  */
 export function pluralizar(cantidad: number, singular: string, plural: string): string {
   return `${cantidad} ${cantidad === 1 ? singular : plural}`;
+}
+
+/**
+ * Valida el rango de fechas del dashboard incluyendo el rango efectivo [fechaDesde, hoy]
+ * cuando solo se especifica fechaDesde (evita fechas futuras o > 366 días).
+ */
+export function validarRangoFechasDashboard(
+  fechaDesde: string,
+  fechaHasta: string,
+  hoyYmd: string = obtenerFechaHoyChile()
+): string | null {
+  const errorBase = validarRangoFechasFiltrosSupervisor(fechaDesde, fechaHasta);
+  if (errorBase) {
+    return errorBase;
+  }
+
+  const desde = fechaDesde.trim();
+  const hasta = fechaHasta.trim();
+
+  if (desde && !hasta) {
+    const desdeMs = Date.parse(`${desde}T00:00:00Z`);
+    const hoyMs = Date.parse(`${hoyYmd}T00:00:00Z`);
+
+    if (desdeMs > hoyMs) {
+      return 'La fecha "Desde" no puede ser posterior a la fecha actual cuando "Fecha hasta" está vacía.';
+    }
+
+    const diferenciaDias = (hoyMs - desdeMs) / 86_400_000;
+    if (diferenciaDias > MAX_DIAS_RANGO_FECHAS_SUPERVISOR) {
+      return `El rango efectivo entre "Fecha desde" y hoy no puede superar los ${MAX_DIAS_RANGO_FECHAS_SUPERVISOR} días.`;
+    }
+  }
+
+  return null;
 }

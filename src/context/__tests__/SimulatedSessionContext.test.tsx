@@ -35,6 +35,9 @@ function ConsumerComponent() {
       <span data-testid="has-incidentes-kanban">
         {hasPermission('incidentes:kanban') ? 'SI' : 'NO'}
       </span>
+      <span data-testid="has-dashboard-leer">
+        {hasPermission('dashboard:estadisticas:leer') ? 'SI' : 'NO'}
+      </span>
       <button
         data-testid="btn-cambiar-supervisor"
         onClick={() => cambiarUsuarioPorId('00000000-0000-4000-8000-000000000010')}
@@ -80,6 +83,7 @@ describe('SimulatedSessionContext', () => {
     expect(screen.getByTestId('has-roles-manage').textContent).toBe('SI');
     expect(screen.getByTestId('has-recursos-eliminar').textContent).toBe('SI');
     expect(screen.getByTestId('has-any-role').textContent).toBe('SI');
+    expect(screen.getByTestId('has-dashboard-leer').textContent).toBe('SI');
   });
 
   it('debe cambiar de usuario y persistir en localStorage', async () => {
@@ -165,6 +169,7 @@ describe('SimulatedSessionContext', () => {
       expect(screen.getByTestId('user-role').textContent).toBe('Supervisor Estratégico');
       expect(screen.getByTestId('has-incidentes-leer').textContent).toBe('SI');
       expect(screen.getByTestId('has-incidentes-kanban').textContent).toBe('NO');
+      expect(screen.getByTestId('has-dashboard-leer').textContent).toBe('SI');
     });
   });
 });
