@@ -13,6 +13,7 @@ import AccesoDenegadoState from '@/components/common/AccesoDenegadoState';
 import { FilterSelect, type ActiveChipItem } from '@/components/common/filters';
 import Chip from '@/components/ui/Chip';
 import Button from '@/components/ui/Button';
+import Heading from '@/components/ui/Heading';
 import { BarraFiltrosSupervisor } from '@/components/supervisor/BarraFiltrosSupervisor';
 import { SupervisorMisionesTabla } from '@/components/supervisor/misiones/SupervisorMisionesTabla';
 import { SupervisorMisionDetalleDrawer } from '@/components/supervisor/misiones/SupervisorMisionDetalleDrawer';
@@ -63,6 +64,12 @@ function SupervisorMisionesContenido() {
       ? tipoMisionRaw
       : 'TODOS';
 
+  const pageRaw = Number.parseInt(searchParams.get('page') || '1', 10);
+  const paginaUrl = Number.isInteger(pageRaw) && pageRaw >= 1 ? pageRaw : 1;
+
+  const limitRaw = Number.parseInt(searchParams.get('limit') || '20', 10);
+  const limiteUrl = [10, 20, 50].includes(limitRaw) ? limitRaw : 20;
+
   const filtrosExternosMisiones = useMemo(
     () => ({
       busqueda: filtrosAplicados.busqueda,
@@ -73,8 +80,10 @@ function SupervisorMisionesContenido() {
       fechaDesde: filtrosAplicados.fechaDesde || undefined,
       fechaHasta: filtrosAplicados.fechaHasta || undefined,
       eventoAtpId: filtrosAplicados.eventoAtpId || undefined,
+      page: paginaUrl,
+      limit: limiteUrl,
     }),
-    [filtrosAplicados, tipoMision]
+    [filtrosAplicados, tipoMision, paginaUrl, limiteUrl]
   );
 
   const {
@@ -83,14 +92,13 @@ function SupervisorMisionesContenido() {
     cargando,
     error,
     codigoError,
-    cambiarPagina,
-    cambiarLimite,
     recargar,
   } = useMisiones(
     usuario?.id,
     puedeLeerMisiones && !errorRangoFechas,
     {
-      initialLimit: 20,
+      initialLimit: limiteUrl,
+      rooms: ['supervisor'],
       filtrosExternos: filtrosExternosMisiones,
     }
   );
@@ -102,15 +110,13 @@ function SupervisorMisionesContenido() {
       campo: K,
       valor: (typeof filtrosSupervisor)[K]
     ) => {
-      cambiarPagina(1);
       actualizarFiltro(campo, valor);
     },
-    [actualizarFiltro, cambiarPagina]
+    [actualizarFiltro]
   );
 
   const manejarCambioTipoMision = useCallback(
     (nuevoTipo: string) => {
-      cambiarPagina(1);
       const params = new URLSearchParams(searchParams.toString());
       if (nuevoTipo && nuevoTipo !== 'TODOS') {
         params.set('tipoMision', nuevoTipo);
@@ -121,13 +127,38 @@ function SupervisorMisionesContenido() {
       const qs = params.toString();
       router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
     },
-    [cambiarPagina, pathname, router, searchParams]
+    [pathname, router, searchParams]
+  );
+
+  const manejarCambiarPagina = useCallback(
+    (nuevaPagina: number) => {
+      const paginaNormalizada = Math.max(1, Math.trunc(nuevaPagina));
+      const params = new URLSearchParams(searchParams.toString());
+      if (paginaNormalizada > 1) {
+        params.set('page', String(paginaNormalizada));
+      } else {
+        params.delete('page');
+      }
+      const qs = params.toString();
+      router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+    },
+    [pathname, router, searchParams]
+  );
+
+  const manejarCambiarLimite = useCallback(
+    (nuevoLimite: number) => {
+      const params = new URLSearchParams(searchParams.toString());
+      params.set('limit', String(nuevoLimite));
+      params.delete('page');
+      const qs = params.toString();
+      router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+    },
+    [pathname, router, searchParams]
   );
 
   const limpiarTodosLosFiltros = useCallback(() => {
-    cambiarPagina(1);
     limpiarFiltrosUrl();
-  }, [cambiarPagina, limpiarFiltrosUrl]);
+  }, [limpiarFiltrosUrl]);
 
   const chipsAdicionales: ActiveChipItem[] = useMemo(() => {
     if (tipoMision === 'TODOS') return [];
@@ -215,12 +246,13 @@ function SupervisorMisionesContenido() {
         }
       />
 
-      {error && codigoError !== 403 && (
-        <div className={styles.errorBanner} role="alert">
-          <div className={styles.errorContent}>
-            <AlertTriangle size={18} aria-hidden="true" />
-            <span>{error}</span>
-          </div>
+      {error && codigoError !== 403 ? (
+        <div className={styles.errorStateBox} role="alert" data-testid="supervisor-misiones-error">
+          <AlertTriangle size={32} color="var(--color-danger, #D32F2F)" aria-hidden="true" />
+          <Heading as="h3" variant="h4" color="charcoal-dark" noMargin>
+            No fue posible cargar las misiones
+          </Heading>
+          <p className={styles.errorStateText}>{error}</p>
           <Button
             type="button"
             variant="outline"
@@ -231,28 +263,30 @@ function SupervisorMisionesContenido() {
             <span>Reintentar</span>
           </Button>
         </div>
+      ) : (
+        <>
+          <SupervisorMisionesTabla
+            misiones={misiones}
+            cargando={cargando}
+            hayFiltrosActivos={hayFiltrosActivos}
+            onLimpiarFiltros={limpiarTodosLosFiltros}
+            onSeleccionarMision={(id) => setMisionSeleccionadaId(id)}
+          />
+
+          <Pagination
+            pagina={meta.page}
+            totalPaginas={meta.totalPages}
+            total={meta.total}
+            limite={meta.limit}
+            onCambiarPagina={manejarCambiarPagina}
+            onCambiarLimite={manejarCambiarLimite}
+            opcionesLimite={[10, 20, 50]}
+            nombreEntidad="misiones"
+          />
+        </>
       )}
-
-      <SupervisorMisionesTabla
-        misiones={misiones}
-        cargando={cargando}
-        hayFiltrosActivos={hayFiltrosActivos}
-        onLimpiarFiltros={limpiarTodosLosFiltros}
-        onSeleccionarMision={(id) => setMisionSeleccionadaId(id)}
-      />
-
-      <Pagination
-        pagina={meta.page}
-        totalPaginas={meta.totalPages}
-        total={meta.total}
-        limite={meta.limit}
-        onCambiarPagina={cambiarPagina}
-        onCambiarLimite={cambiarLimite}
-        opcionesLimite={[10, 20, 50]}
-        nombreEntidad="misiones"
-      />
-
       <SupervisorMisionDetalleDrawer
+        key={misionSeleccionadaId ?? 'closed'}
         misionId={misionSeleccionadaId}
         userId={usuario?.id}
         onCerrar={() => setMisionSeleccionadaId(null)}

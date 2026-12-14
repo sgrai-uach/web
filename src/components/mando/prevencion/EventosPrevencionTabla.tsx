@@ -245,7 +245,7 @@ export const EventosPrevencionTabla: React.FC<EventosPrevencionTablaProps> = ({
                     {puedeEditar && onEditarEvento && (
                       <Button
                         type="button"
-                        variant="secondary"
+                        variant="teal"
                         size="sm"
                         disabled={ev.estado === 'COMPLETADA' || ev.estado === 'CANCELADA'}
                         title={
@@ -255,15 +255,8 @@ export const EventosPrevencionTabla: React.FC<EventosPrevencionTablaProps> = ({
                         }
                         onClick={() => onEditarEvento(ev)}
                         aria-label={`Editar ${ev.codigo}`}
-                        style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '4px',
-                          backgroundColor: 'var(--color-primary-teal)',
-                          color: 'var(--color-white)',
-                        }}
                       >
-                        <Pencil size={13} aria-hidden="true" />
+                        <Pencil size={13} style={{ marginRight: '4px' }} aria-hidden="true" />
                         <span>Editar</span>
                       </Button>
                     )}

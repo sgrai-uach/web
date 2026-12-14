@@ -4,13 +4,13 @@
 > **Historia de Usuario:** H51 — Filtros en vistas del Supervisor  
 > **Rol Destinatario:** Supervisor Estratégico  
 > **Sistema:** SGRAI — Dirección de Gestión de Riesgos de Desastres, Municipalidad de Valdivia  
-> **Vistas Alcanzadas:** Misiones (`/gestion/supervisor/misiones`), Incidentes (`/gestion/supervisor/incidentes`), Mapa (`/gestion/supervisor/mapa`) y Dashboard (`/gestion/dashboard`)
+> **Vistas Integradas en esta Rama (4/4 CA-1):** Dashboard (`/gestion/dashboard`), Incidentes (`/gestion/supervisor/incidentes`), Misiones (`/gestion/supervisor/misiones`) y Mapa Integral (`/gestion/supervisor/mapa`).
 
 ---
 
 ## 1. Objetivo de la Funcionalidad
 
-Proveer al **Supervisor Estratégico** una barra de filtros uniforme, predecible y compartible mediante URL en todas las vistas del módulo de supervisión, permitiendo focalizar análisis por delegación municipal, estado operativo, rango de fechas, Evento ATP y búsqueda textual sin perder el contexto al recargar o cambiar de vista.
+Proveer al **Supervisor Estratégico** una barra de filtros uniforme, predecible y compartible mediante URL para todo el módulo de supervisión. En esta rama (`H51`), la barra unificada (`BarraFiltrosSupervisor`) y la sincronización bidireccional con `URLSearchParams` (`useFiltrosSupervisor`) quedan operativas en las **4 vistas del módulo** (`/gestion/dashboard`, `/gestion/supervisor/incidentes`, `/gestion/supervisor/misiones` y `/gestion/supervisor/mapa`), con navegación real entre todas ellas desde `AppSidebar` preservando los filtros transversales activos.
 
 ---
 
@@ -42,4 +42,4 @@ Proveer al **Supervisor Estratégico** una barra de filtros uniforme, predecible
 
 ## 5. Relación con Otros Repositorios
 
-- **API Backend (`sgrai-api`):** Los parámetros estandarizados están respaldados por el esquema `FiltrosSupervisorQuerySchema` (`src/lib/shared/supervisor-filters.schema.ts`) y los endpoints `GET /api/misiones` y `GET /api/incidentes` (estándar H34 + H51).
+- **API Backend (`sgrai-api`):** Los parámetros estandarizados están respaldados por el esquema `FiltrosSupervisorQuerySchema` (`src/lib/shared/supervisor-filters.schema.ts`) y los endpoints `GET /api/dashboard/estadisticas`, `GET /api/incidentes`, `GET /api/misiones`, `GET /api/incidentes/mapa` y `GET /api/geolocalizacion/posiciones` (estándar H34 + H45 + H47 + H48 + H49 + H51).

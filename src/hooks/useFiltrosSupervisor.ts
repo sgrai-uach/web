@@ -41,19 +41,23 @@ export function useFiltrosSupervisor(opciones: UseFiltrosSupervisorOptions) {
     [searchParams, estadosPermitidos]
   );
 
-  // Estado local de borrador para búsqueda con debounce, sincronizado sin setState en useEffect
-  const [busquedaBorrador, setBusquedaBorrador] = useState<{
-    urlBase: string;
-    valor: string;
+  // Estado local de borrador para búsqueda con debounce, sincronizado en render cuando cambia la URL
+  const [estadoBusqueda, setEstadoBusqueda] = useState<{
+    urlAnterior: string;
+    borrador: string;
   }>(() => ({
-    urlBase: filtrosUrl.busqueda,
-    valor: filtrosUrl.busqueda,
+    urlAnterior: filtrosUrl.busqueda,
+    borrador: filtrosUrl.busqueda,
   }));
 
-  const busquedaInput =
-    busquedaBorrador.urlBase === filtrosUrl.busqueda
-      ? busquedaBorrador.valor
-      : filtrosUrl.busqueda;
+  if (estadoBusqueda.urlAnterior !== filtrosUrl.busqueda) {
+    setEstadoBusqueda({
+      urlAnterior: filtrosUrl.busqueda,
+      borrador: filtrosUrl.busqueda,
+    });
+  }
+
+  const busquedaInput = estadoBusqueda.borrador;
 
   const filtros: FiltrosSupervisorState = useMemo(
     () => ({
@@ -112,9 +116,9 @@ export function useFiltrosSupervisor(opciones: UseFiltrosSupervisorOptions) {
 
       if (tieneCambioBusqueda) {
         const nuevaBusqueda = parcial.busqueda ?? '';
-        setBusquedaBorrador({
-          urlBase: filtrosUrl.busqueda,
-          valor: nuevaBusqueda,
+        setEstadoBusqueda({
+          urlAnterior: filtrosUrl.busqueda,
+          borrador: nuevaBusqueda,
         });
 
         // Si solo cambió búsqueda y no es borrado explícito inmediato, esperar al debounce
@@ -153,7 +157,7 @@ export function useFiltrosSupervisor(opciones: UseFiltrosSupervisorOptions) {
   );
 
   const limpiarFiltros = useCallback(() => {
-    setBusquedaBorrador({ urlBase: '', valor: '' });
+    setEstadoBusqueda({ urlAnterior: filtrosUrl.busqueda, borrador: '' });
     const params = serializarFiltrosSupervisorASearchParams(
       FILTROS_SUPERVISOR_VACIOS,
       searchParamsRef.current,
@@ -165,7 +169,7 @@ export function useFiltrosSupervisor(opciones: UseFiltrosSupervisorOptions) {
     }
 
     navegarConParams(params);
-  }, [clavesExtrasAlLimpiar, navegarConParams]);
+  }, [clavesExtrasAlLimpiar, filtrosUrl.busqueda, navegarConParams]);
 
   const errorRangoFechas = useMemo(
     () =>

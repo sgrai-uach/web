@@ -1,0 +1,44 @@
+.pageContainer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5, 20px);
+  width: 100%;
+  max-width: var(--container-max-width, 1400px);
+  margin: 0 auto;
+}
+
+.headerBadges {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2, 8px);
+}
+
+.actionMeta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-1, 4px);
+}
+
+.lastSyncText {
+  font-size: var(--font-size-xs, 0.75rem);
+  color: var(--color-text-muted, #5F676E);
+}
+
+.loadingSessionCard {
+  background-color: var(--color-white, #FFFFFF);
+  border: 1px solid var(--border-color-neutral, #DFE3E8);
+  border-top: 4px solid var(--color-primary-teal, #1B6F7D);
+  padding: var(--space-8, 32px) var(--space-6, 24px);
+  text-align: center;
+  color: var(--color-text-muted, #5F676E);
+  font-size: var(--font-size-base, 0.875rem);
+}
+
+@media (max-width: 768px) {
+  .actionMeta {
+    align-items: flex-start;
+  }
+}
+

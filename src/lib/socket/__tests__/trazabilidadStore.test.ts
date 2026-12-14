@@ -2,10 +2,15 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import {
   clearTrazabilidadCache,
   getIncidentePorMision,
+  getMisionActivaPorIncidente,
   getSnapshotTrazabilidadIncidentes,
   getSnapshotTrazabilidadMisiones,
+  getTipoUnidadPorIncidente,
+  getTipoUnidadPorMision,
   getTrazabilidadEstado,
   getTrazabilidadPorIncidente,
+  limpiarTrazabilidadIncidente,
+  limpiarTrazabilidadMision,
   setTrazabilidadEstado,
   subscribeTrazabilidad,
   vincularMisionIncidente,
@@ -98,6 +103,79 @@ describe('trazabilidadStore', () => {
     expect(listener).not.toHaveBeenCalled();
 
     unsubscribe();
+  });
+
+  it('soporta ciclo multi-misión (patrulla LEIDA -> cuadrilla ENVIADA -> RECIBIDA -> LEIDA) sin quedar bloqueado por la misión previa', () => {
+    // 1. Patrulla completa su ciclo y queda en LEIDA
+    setTrazabilidadEstado('mis-patrulla-1', 'LEIDA', 'inc-multi-1', {
+      tipoUnidad: 'PATRULLA',
+      reemplazarMisionActiva: true,
+    });
+    expect(getTrazabilidadPorIncidente('inc-multi-1')).toBe('LEIDA');
+    expect(getMisionActivaPorIncidente('inc-multi-1')).toBe('mis-patrulla-1');
+    expect(getTipoUnidadPorIncidente('inc-multi-1')).toBe('PATRULLA');
+
+    // 2. Se despacha cuadrilla para el mismo incidente: debe reiniciar la trazabilidad activa del incidente
+    setTrazabilidadEstado('mis-cuadrilla-2', 'ENVIADA', 'inc-multi-1', {
+      tipoUnidad: 'CUADRILLA',
+      reemplazarMisionActiva: true,
+    });
+    expect(getTrazabilidadPorIncidente('inc-multi-1')).toBe('ENVIADA');
+    expect(getMisionActivaPorIncidente('inc-multi-1')).toBe('mis-cuadrilla-2');
+    expect(getTipoUnidadPorMision('mis-cuadrilla-2')).toBe('CUADRILLA');
+    expect(getTipoUnidadPorIncidente('inc-multi-1')).toBe('CUADRILLA');
+    // La misión previa conserva su estado histórico
+    expect(getTrazabilidadEstado('mis-patrulla-1')).toBe('LEIDA');
+
+    // 3. Progresa hacia RECIBIDA y LEIDA
+    setTrazabilidadEstado('mis-cuadrilla-2', 'RECIBIDA', 'inc-multi-1', {
+      tipoUnidad: 'CUADRILLA',
+      reemplazarMisionActiva: true,
+    });
+    expect(getTrazabilidadPorIncidente('inc-multi-1')).toBe('RECIBIDA');
+
+    setTrazabilidadEstado('mis-cuadrilla-2', 'LEIDA', 'inc-multi-1', {
+      tipoUnidad: 'CUADRILLA',
+      reemplazarMisionActiva: true,
+    });
+    expect(getTrazabilidadPorIncidente('inc-multi-1')).toBe('LEIDA');
+  });
+
+  it('limpia trazabilidad por misión rechazada e incidente en memoria y localStorage sin afectar misiones más nuevas', () => {
+    setTrazabilidadEstado('mis-cuadrilla-rej', 'LEIDA', 'inc-limp-1', {
+      tipoUnidad: 'CUADRILLA',
+      reemplazarMisionActiva: true,
+    });
+    expect(getTrazabilidadPorIncidente('inc-limp-1')).toBe('LEIDA');
+
+    limpiarTrazabilidadMision('mis-cuadrilla-rej', 'inc-limp-1');
+
+    expect(getTrazabilidadEstado('mis-cuadrilla-rej')).toBeUndefined();
+    expect(getTrazabilidadPorIncidente('inc-limp-1')).toBeUndefined();
+    expect(getMisionActivaPorIncidente('inc-limp-1')).toBeUndefined();
+    expect(getTipoUnidadPorIncidente('inc-limp-1')).toBeUndefined();
+
+    const raw = window.localStorage.getItem('sgrai_trazabilidad_notificaciones_v2');
+    expect(JSON.parse(raw!).incidentes['inc-limp-1']).toBeUndefined();
+    expect(JSON.parse(raw!).misiones['mis-cuadrilla-rej']).toBeUndefined();
+
+    // Multi-cuadrilla: limpiar una misión anterior no borra la misión activa más nueva
+    setTrazabilidadEstado('mis-cuadrilla-a', 'LEIDA', 'inc-limp-2', {
+      tipoUnidad: 'CUADRILLA',
+      reemplazarMisionActiva: true,
+    });
+    setTrazabilidadEstado('mis-cuadrilla-b', 'RECIBIDA', 'inc-limp-2', {
+      tipoUnidad: 'CUADRILLA',
+      reemplazarMisionActiva: true,
+    });
+
+    limpiarTrazabilidadMision('mis-cuadrilla-a', 'inc-limp-2');
+    expect(getMisionActivaPorIncidente('inc-limp-2')).toBe('mis-cuadrilla-b');
+    expect(getTrazabilidadPorIncidente('inc-limp-2')).toBe('RECIBIDA');
+
+    limpiarTrazabilidadIncidente('inc-limp-2');
+    expect(getMisionActivaPorIncidente('inc-limp-2')).toBeUndefined();
+    expect(getTrazabilidadPorIncidente('inc-limp-2')).toBeUndefined();
   });
 });
 

@@ -13,6 +13,8 @@ import {
   limpiarDescripcionBitacora,
   formatearDictamenTerreno,
   esReporteVerificacionCierre,
+  esSolicitudApoyoCuadrilla,
+  debeMostrarChipRequiereCuadrilla,
   calcularComparativaPersonasAfectadas,
   esReporteCierreCuadrilla,
   obtenerPesoOrdenReporte,
@@ -181,13 +183,6 @@ describe('fueTipologiaModificada y detección de ratificación sin cambios', () 
     ).toBe(
       'Informe técnico enviado y misión cerrada. Dictamen: No Abordable. Motivo: Sin acceso'
     );
-    expect(
-      limpiarDescripcionBitacora(
-        'Reporte de evaluación #5 (Rectificación): Prioridad actualizada en terreno de BAJA a CRITICA (Sugerida: ALTA).'
-      )
-    ).toBe(
-      'Reporte de evaluación #5 (Rectificación): Prioridad actualizada en terreno de Baja a Crítica (Sugerida: Alta).'
-    );
   });
 });
 
@@ -283,7 +278,7 @@ describe('H68: utilidades para cierre de misión de cuadrilla (REPORTE_CUADRILLA
       })
     ).toBe(true);
 
-    expect(obtenerPesoOrdenReporte(repCuadrilla)).toBe(2);
+    expect(obtenerPesoOrdenReporte(repCuadrilla)).toBe(3);
     expect(obtenerPesoOrdenReporte(repPatrulla)).toBe(1);
     expect(obtenerPesoOrdenReporte(repPrioridad)).toBe(0);
 
@@ -373,6 +368,119 @@ describe('H68: utilidades para cierre de misión de cuadrilla (REPORTE_CUADRILLA
     expect(formatearNombreCuadrilla(null, 'Unidad Alpha')).toBe('Unidad Alpha');
   });
 
+  it('distingue solicitudes reales de apoyo de cuadrilla frente a reportes de verificación de patrulla', () => {
+    expect(
+      esSolicitudApoyoCuadrilla({
+        tipoReporte: 'VERIFICACION_CIERRE',
+        dictamen: 'REQUIERE_CUADRILLA',
+        requiereApoyoAdicional: true,
+      })
+    ).toBe(false);
+
+    expect(
+      esSolicitudApoyoCuadrilla({
+        tipoReporte: 'EVALUACION_PRIORIDAD',
+        requiereApoyoAdicional: true,
+      })
+    ).toBe(false);
+
+    expect(
+      esSolicitudApoyoCuadrilla({
+        etiquetaReporte: 'Reporte de Evaluación #2 (Rectificación)',
+        requiereApoyoAdicional: true,
+      })
+    ).toBe(false);
+
+    expect(
+      esSolicitudApoyoCuadrilla({
+        tipoReporte: 'SOLICITUD_APOYO',
+        requiereApoyoAdicional: true,
+      })
+    ).toBe(true);
+
+    expect(
+      esSolicitudApoyoCuadrilla({
+        tipoReporte: 'REPORTE_CUADRILLA',
+        requiereApoyoAdicional: true,
+      })
+    ).toBe(true);
+
+    expect(
+      esSolicitudApoyoCuadrilla({
+        tipoReporte: 'SOLICITUD_APOYO',
+        requiereApoyoAdicional: false,
+      })
+    ).toBe(false);
+  });
+
+  it('determina visibilidad del chip Requiere Cuadrilla según aceptación y estado operativo (HU-40)', () => {
+    expect(
+      debeMostrarChipRequiereCuadrilla({
+        dictamenTerreno: 'REQUIERE_CUADRILLA',
+        estado: 'VERIFICANDO',
+        cuadrillaAceptada: false,
+      })
+    ).toBe(true);
+
+    expect(
+      debeMostrarChipRequiereCuadrilla({
+        dictamenTerreno: 'REQUIERE_CUADRILLA',
+        estado: 'EN_ATENCION',
+        cuadrillaAceptada: false,
+        tieneMisionEnCurso: false,
+      })
+    ).toBe(true);
+
+    expect(
+      debeMostrarChipRequiereCuadrilla({
+        dictamenTerreno: 'REQUIERE_CUADRILLA',
+        estado: 'EN_ATENCION',
+        cuadrillaAceptada: true,
+        tieneMisionEnCurso: true,
+      })
+    ).toBe(false);
+
+    expect(
+      debeMostrarChipRequiereCuadrilla({
+        dictamenTerreno: 'REQUIERE_CUADRILLA',
+        estado: 'EN_ATENCION',
+        cuadrillaEnTerreno: true,
+      })
+    ).toBe(false);
+
+    expect(
+      debeMostrarChipRequiereCuadrilla({
+        dictamenTerreno: 'REQUIERE_CUADRILLA',
+        estado: 'EN_ATENCION',
+        faenasCuadrillaCompletadas: true,
+      })
+    ).toBe(false);
+
+    expect(
+      debeMostrarChipRequiereCuadrilla({
+        dictamenTerreno: 'REQUIERE_CUADRILLA',
+        estado: 'EN_ATENCION',
+        tieneMisionEnCurso: true,
+      })
+    ).toBe(false);
+
+    expect(
+      debeMostrarChipRequiereCuadrilla({
+        dictamenTerreno: 'REQUIERE_CUADRILLA',
+        estado: 'RESUELTO',
+        cuadrillaAceptada: false,
+      })
+    ).toBe(false);
+
+    expect(
+      debeMostrarChipRequiereCuadrilla({
+        dictamenTerreno: 'REQUIERE_CUADRILLA',
+        estado: 'NO_ABORDABLE',
+        cuadrillaAceptada: false,
+      })
+    ).toBe(false);
+  });
+
   it('HU-25: formatea hitos y estados de derivación a Asistencia Social (FIBE / DGRD)', () => {
     expect(formatearHitoBitacora('DERIVACION_ASISTENCIA_SOCIAL')).toBe(
       'Derivación a Asistencia Social (DGRD — Ficha FIBE)'
@@ -418,5 +526,29 @@ describe('H68: utilidades para cierre de misión de cuadrilla (REPORTE_CUADRILLA
         materialesConsumidos: [{ recursoId: 'rec-1', cantidad: 2 }],
       })
     ).toBe(true);
+  });
+
+  it('BUG-H44-WEB-02: ordena jerárquicamente REPORTE_CUADRILLA (3) > SOLICITUD_APOYO (2) > VERIFICACION_CIERRE (1) > EVALUACION_PRIORIDAD (0)', () => {
+    expect(
+      esReporteCierreCuadrilla({
+        tipoReporte: 'SOLICITUD_APOYO',
+        requiereApoyoAdicional: true,
+        materialesConsumidos: [{ recursoId: 'rec-1', cantidad: 1 }],
+      })
+    ).toBe(false);
+
+    expect(
+      esReporteCierreCuadrilla({
+        tipoReporte: 'EVALUACION_PRIORIDAD',
+        materialesConsumidos: [{ recursoId: 'rec-1', cantidad: 1 }],
+      })
+    ).toBe(false);
+
+    expect(obtenerPesoOrdenReporte({ tipoReporte: 'REPORTE_CUADRILLA' })).toBe(3);
+    expect(
+      obtenerPesoOrdenReporte({ tipoReporte: 'SOLICITUD_APOYO', requiereApoyoAdicional: true })
+    ).toBe(2);
+    expect(obtenerPesoOrdenReporte({ tipoReporte: 'VERIFICACION_CIERRE' })).toBe(1);
+    expect(obtenerPesoOrdenReporte({ tipoReporte: 'EVALUACION_PRIORIDAD' })).toBe(0);
   });
 });

@@ -9,7 +9,9 @@ import {
   Layers,
   Paperclip,
   ShieldAlert,
+  ShieldCheck,
   X,
+  Zap,
 } from 'lucide-react';
 import Button from '@/components/ui/Button';
 import Chip from '@/components/ui/Chip';
@@ -23,6 +25,8 @@ import {
   formatearEstado,
   formatearPrioridad,
   formatearTipoMision,
+  formatearTipologia,
+  formatearTipoRecurso,
 } from '@/lib/utils/estadoUtils';
 import {
   obtenerVarianteChipEstadoMision,
@@ -55,6 +59,14 @@ function formatearFechaDrawer(iso?: string | null): string {
   });
 }
 
+function obtenerVarianteAlertaAtp(nivel?: string | null): 'danger' | 'warning' | 'success' | 'neutral' {
+  const norm = (nivel ?? '').trim().toUpperCase();
+  if (norm === 'ROJA') return 'danger';
+  if (norm === 'AMARILLA') return 'warning';
+  if (norm === 'VERDE') return 'success';
+  return 'neutral';
+}
+
 export const SupervisorMisionDetalleDrawer: React.FC<
   SupervisorMisionDetalleDrawerProps
 > = ({ misionId, userId = DEFAULT_ENCARGADO_ID, onCerrar }) => {
@@ -64,11 +76,20 @@ export const SupervisorMisionDetalleDrawer: React.FC<
   const [codigoError, setCodigoError] = useState<number | undefined>(undefined);
 
   useEffect(() => {
-    if (!misionId) return;
+    if (!misionId) {
+      queueMicrotask(() => {
+        setMision(null);
+        setCargando(false);
+        setError(null);
+        setCodigoError(undefined);
+      });
+      return;
+    }
     let activo = true;
 
     queueMicrotask(() => {
       if (!activo) return;
+      setMision(null);
       setCargando(true);
       setError(null);
       setCodigoError(undefined);
@@ -120,7 +141,7 @@ export const SupervisorMisionDetalleDrawer: React.FC<
     mision.tipoMision === 'VERIFICACION' &&
     mision.incidente?.tipoAfectacion &&
     mision.incidente?.codigo
-      ? `Verificación: ${mision.incidente.tipoAfectacion} - ${mision.incidente.codigo}`
+      ? `Verificación: ${formatearTipologia(mision.incidente.tipoAfectacion)} - ${mision.incidente.codigo}`
       : mision?.titulo || 'Detalle de Misión';
 
   return (
@@ -139,16 +160,16 @@ export const SupervisorMisionDetalleDrawer: React.FC<
               <>
                 <div className={styles.headerBadges}>
                   <span className={styles.codigoBadge}>{mision.codigo}</span>
-                  <Chip variant="neutral" size="sm">
+                  <Chip variant="neutral" size="md">
                     {formatearTipoMision(mision.tipoMision)}
                   </Chip>
-                  <Chip variant={obtenerVarianteChipEstadoMision(mision.estado)} size="sm">
+                  <Chip variant={obtenerVarianteChipEstadoMision(mision.estado)} size="md">
                     {formatearEstado(mision.estado)}
                   </Chip>
-                  <Chip variant={obtenerVarianteChipPrioridad(mision.prioridad)} size="sm">
+                  <Chip variant={obtenerVarianteChipPrioridad(mision.prioridad)} size="md">
                     {formatearPrioridad(mision.prioridad)}
                   </Chip>
-                  <Chip variant="solid-teal" size="sm">
+                  <Chip variant="solid-teal" size="md">
                     Solo lectura
                   </Chip>
                 </div>
@@ -225,7 +246,7 @@ export const SupervisorMisionDetalleDrawer: React.FC<
                   role="alert"
                   data-testid="drawer-justificacion-rechazo"
                 >
-                  <AlertTriangle size={20} style={{ flexShrink: 0, marginTop: '2px' }} aria-hidden="true" />
+                  <AlertTriangle size={20} className={styles.rechazoIcon} aria-hidden="true" />
                   <div>
                     <span className={styles.rechazoTitulo}>
                       Justificación de Rechazo en Terreno
@@ -241,7 +262,104 @@ export const SupervisorMisionDetalleDrawer: React.FC<
                 incidente={mision.incidente}
                 prevencion={mision.prevencion}
                 descripcionMision={mision.descripcion}
+                tipoMision={mision.tipoMision}
+                tieneContextoAlternativo={Boolean(mision.recuperacion || mision.eventoPrevencion)}
               />
+
+              {mision.eventoAtp && (
+                <section
+                  className={styles.cardBloque}
+                  aria-label="Evento ATP asociado"
+                  data-testid="drawer-evento-atp-section"
+                >
+                  <div className={styles.cardHeader}>
+                    <Zap size={18} color="var(--color-primary-teal, #1B6F7D)" aria-hidden="true" />
+                    <Heading as="h3" variant="h4" color="teal" noMargin>
+                      Evento ATP Asociado ({mision.eventoAtp.codigo})
+                    </Heading>
+                  </div>
+                  <div className={styles.recGrid}>
+                    <div className={styles.recItem}>
+                      <span className={styles.recLabel}>Nombre</span>
+                      <span className={styles.recValor}>{mision.eventoAtp.nombre}</span>
+                    </div>
+                    <div className={styles.recItem}>
+                      <span className={styles.recLabel}>Nivel de Alerta</span>
+                      <span className={styles.recValor}>
+                        <Chip
+                          variant={obtenerVarianteAlertaAtp(mision.eventoAtp.nivelAlerta)}
+                          size="sm"
+                        >
+                          Alerta {formatearEstado(mision.eventoAtp.nivelAlerta)}
+                        </Chip>
+                      </span>
+                    </div>
+                    <div className={styles.recItem}>
+                      <span className={styles.recLabel}>Estado</span>
+                      <span className={styles.recValor}>
+                        {formatearEstado(mision.eventoAtp.estado)}
+                      </span>
+                    </div>
+                  </div>
+                </section>
+              )}
+
+              {mision.eventoPrevencion && (
+                <section
+                  className={styles.cardBloque}
+                  aria-label="Evento de prevención asociado"
+                  data-testid="drawer-evento-prevencion-section"
+                >
+                  <div className={styles.cardHeader}>
+                    <ShieldCheck size={18} color="var(--color-primary-teal, #1B6F7D)" aria-hidden="true" />
+                    <Heading as="h3" variant="h4" color="teal" noMargin>
+                      Evento de Prevención ({mision.eventoPrevencion.codigo})
+                    </Heading>
+                  </div>
+                  <div className={styles.recGrid}>
+                    <div className={styles.recItem}>
+                      <span className={styles.recLabel}>Nombre</span>
+                      <span className={styles.recValor}>{mision.eventoPrevencion.nombre}</span>
+                    </div>
+                    {mision.eventoPrevencion.sector && (
+                      <div className={styles.recItem}>
+                        <span className={styles.recLabel}>Sector</span>
+                        <span className={styles.recValor}>{mision.eventoPrevencion.sector}</span>
+                      </div>
+                    )}
+                    {mision.eventoPrevencion.direccion && (
+                      <div className={styles.recItem}>
+                        <span className={styles.recLabel}>Dirección</span>
+                        <span className={styles.recValor}>{mision.eventoPrevencion.direccion}</span>
+                      </div>
+                    )}
+                    <div className={styles.recItem}>
+                      <span className={styles.recLabel}>Delegación</span>
+                      <span className={styles.recValor}>
+                        {mision.eventoPrevencion.delegacionNombre || 'Sin delegación'}
+                      </span>
+                    </div>
+                    <div className={styles.recItem}>
+                      <span className={styles.recLabel}>Estado</span>
+                      <span className={styles.recValor}>
+                        {formatearEstado(mision.eventoPrevencion.estado)}
+                      </span>
+                    </div>
+                    <div className={styles.recItem}>
+                      <span className={styles.recLabel}>Coordenadas</span>
+                      <span className={styles.recValor}>
+                        {mision.eventoPrevencion.latitud.toFixed(4)},{' '}
+                        {mision.eventoPrevencion.longitud.toFixed(4)}
+                      </span>
+                    </div>
+                  </div>
+                  {mision.eventoPrevencion.descripcion && (
+                    <div className={styles.reportePatrullaBox}>
+                      <strong>Descripción:</strong> {mision.eventoPrevencion.descripcion}
+                    </div>
+                  )}
+                </section>
+              )}
 
               {mision.recuperacion && (
                 <section
@@ -250,12 +368,18 @@ export const SupervisorMisionDetalleDrawer: React.FC<
                   data-testid="drawer-recuperacion-section"
                 >
                   <div className={styles.cardHeader}>
-                    <Layers size={18} color="var(--color-primary-teal, #1B6F7D)" />
+                    <Layers size={18} color="var(--color-primary-teal, #1B6F7D)" aria-hidden="true" />
                     <Heading as="h3" variant="h4" color="teal" noMargin>
                       Operativo de Recuperación ({mision.recuperacion.codigo})
                     </Heading>
                   </div>
                   <div className={styles.recGrid}>
+                    {mision.recuperacion.nombre && (
+                      <div className={styles.recItem}>
+                        <span className={styles.recLabel}>Nombre</span>
+                        <span className={styles.recValor}>{mision.recuperacion.nombre}</span>
+                      </div>
+                    )}
                     <div className={styles.recItem}>
                       <span className={styles.recLabel}>Código</span>
                       <span className={styles.recValor}>{mision.recuperacion.codigo}</span>
@@ -272,10 +396,71 @@ export const SupervisorMisionDetalleDrawer: React.FC<
                     </div>
                   </div>
 
+                  {mision.recuperacion.recursos && mision.recuperacion.recursos.length > 0 && (
+                    <div data-testid="drawer-recuperacion-recursos">
+                      <div className={styles.recSubtitulo}>Recursos asignados al operativo</div>
+                      <table className={styles.recTable}>
+                        <thead>
+                          <tr>
+                            <th className={styles.recTh}>Recurso</th>
+                            <th className={styles.recTh}>Tipo</th>
+                            <th className={styles.recTh}>Cantidad</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {mision.recuperacion.recursos.map((rec) => (
+                            <tr key={rec.recursoId}>
+                              <td className={styles.recTd}>{rec.nombre}</td>
+                              <td className={styles.recTd}>
+                                {formatearTipoRecurso(rec.esIndividual)}
+                              </td>
+                              <td className={styles.recTd}>{rec.cantidadAsignada}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+
                   {mision.recuperacion.reportePatrulla && (
-                    <div className={styles.reportePatrullaBox}>
-                      <strong>Reporte de Cierre de Recuperación:</strong>{' '}
-                      {mision.recuperacion.reportePatrulla.resumen}
+                    <div className={styles.reportePatrullaBox} data-testid="drawer-recuperacion-reporte">
+                      <div>
+                        <strong>Reporte de Cierre de Recuperación:</strong>{' '}
+                        {mision.recuperacion.reportePatrulla.resumen}
+                      </div>
+                      <div className={styles.reporteMeta}>
+                        {mision.recuperacion.reportePatrulla.reportadoPor?.nombre && (
+                          <span>
+                            Reportado por:{' '}
+                            <strong>{mision.recuperacion.reportePatrulla.reportadoPor.nombre}</strong>
+                          </span>
+                        )}
+                        {mision.recuperacion.reportePatrulla.reportadoEn && (
+                          <span>
+                            Fecha:{' '}
+                            {formatearFechaDrawer(mision.recuperacion.reportePatrulla.reportadoEn)}
+                          </span>
+                        )}
+                      </div>
+                      {mision.recuperacion.reportePatrulla.consumos &&
+                        mision.recuperacion.reportePatrulla.consumos.length > 0 && (
+                          <div className={styles.consumosList}>
+                            <span className={styles.recLabel}>Insumos consumidos:</span>
+                            <ul className={styles.consumosUl}>
+                              {mision.recuperacion.reportePatrulla.consumos.map((c) => {
+                                const recMatch = mision.recuperacion?.recursos?.find(
+                                  (r) => r.recursoId === c.recursoId
+                                );
+                                return (
+                                  <li key={c.recursoId}>
+                                    {recMatch ? recMatch.nombre : c.recursoId}:{' '}
+                                    <strong>{c.cantidadConsumida}</strong>
+                                  </li>
+                                );
+                              })}
+                            </ul>
+                          </div>
+                        )}
                     </div>
                   )}
                 </section>

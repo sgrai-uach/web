@@ -138,7 +138,8 @@ export default function IncidentesPage() {
 
 ## 5. Estándar de Filtros Homogéneos de Supervisión (H51)
 
-Todas las vistas del módulo de Supervisión (`/gestion/dashboard`, `/gestion/supervisor/incidentes`, `/gestion/supervisor/misiones` y `/gestion/supervisor/mapa`) comparten una infraestructura unificada de filtrado basada en `URLSearchParams`:
+Las **4 vistas del módulo de Supervisión (`CA-1`, `100%`)** comparten una infraestructura unificada de filtrado basada en `URLSearchParams`:
+- **Vistas integradas (`4/4`):** `/gestion/dashboard` (`H45`), `/gestion/supervisor/incidentes` (`H47`), `/gestion/supervisor/misiones` (`H48`) y `/gestion/supervisor/mapa` (`H49`), con navegación bidireccional desde `AppSidebar` preservando filtros transversales y respaldo backend en `GET /api/dashboard/estadisticas`, `GET /api/incidentes`, `GET /api/misiones`, `GET /api/incidentes/mapa` y `GET /api/geolocalizacion/posiciones`.
 
 - **Contratos y utilitarios puros (`src/types/supervisorFiltros.ts`):**
   - `FiltrosSupervisorState`: `{ delegacionId, estado, fechaDesde, fechaHasta, eventoAtpId, busqueda }`.
