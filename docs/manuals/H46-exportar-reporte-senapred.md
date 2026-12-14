@@ -51,4 +51,4 @@ Permitir al Supervisor Estratégico generar, descargar y auditar el **Informe Al
 
 ## 5. Trazabilidad Técnica
 
-- Especificación del endpoint y mapeo de campos en `sgrai-api`: [`reporteria-y-analitica.md`](../../../api/docs/api/reporteria-y-analitica.md).
+- **Backend (`sgrai-api`):** Endpoint `GET /api/reportes/senapred/alfa37g`, mapeo taxonómico SENAPRED y registro de auditoría en `auditoria_exportacion_reporte` documentados en `docs/api/reporteria-y-analitica.md` del repositorio `sgrai-api`.

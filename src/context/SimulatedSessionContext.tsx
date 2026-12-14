@@ -113,6 +113,8 @@ function obtenerPermisosFallback(rol: string, esAdmin: boolean): Set<string> {
       'recuperacion:editar',
       'recuperacion:cerrar',
       'geolocalizacion:mapa:leer',
+      'dashboard:estadisticas:leer',
+      'reportes:senapred:exportar',
     ]);
   }
 
@@ -141,6 +143,8 @@ function obtenerPermisosFallback(rol: string, esAdmin: boolean): Set<string> {
       'recuperacion:editar',
       'recuperacion:cerrar',
       'geolocalizacion:mapa:leer',
+      'dashboard:estadisticas:leer',
+      'reportes:senapred:exportar',
     ]);
   }
 
@@ -156,6 +160,9 @@ function obtenerPermisosFallback(rol: string, esAdmin: boolean): Set<string> {
       'misiones:leer',
       'prevencion:eventos:leer',
       'geolocalizacion:mapa:leer',
+      'eventos_atp:leer',
+      'dashboard:estadisticas:leer',
+      'reportes:senapred:exportar',
     ]);
   }
 

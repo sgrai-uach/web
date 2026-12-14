@@ -35,10 +35,10 @@ import {
 import styles from './ReportesSenapred.module.css';
 
 export interface FormularioInformeAlfaProps {
-  usuarioId?: string;
   delegaciones: CatalogoItem[];
   eventosAtp: EventoAtpResumen[];
   cargandoCatalogos?: boolean;
+  errorCatalogoAtp?: string | null;
   fechaDesdeInicial: string;
   fechaHastaInicial: string;
   delegacionIdInicial?: string;
@@ -46,10 +46,10 @@ export interface FormularioInformeAlfaProps {
 }
 
 export const FormularioInformeAlfa: React.FC<FormularioInformeAlfaProps> = ({
-  usuarioId,
   delegaciones,
   eventosAtp,
   cargandoCatalogos = false,
+  errorCatalogoAtp = null,
   fechaDesdeInicial,
   fechaHastaInicial,
   delegacionIdInicial = '',
@@ -69,6 +69,16 @@ export const FormularioInformeAlfa: React.FC<FormularioInformeAlfaProps> = ({
   const presetActivo = useMemo(
     () => detectarPresetReporteDesdeFechas(fechaDesde, fechaHasta),
     [fechaDesde, fechaHasta]
+  );
+
+  const eventoAtpFueraDeCatalogo = useMemo(
+    () =>
+      Boolean(
+        eventoAtpId &&
+          !cargandoCatalogos &&
+          !eventosAtp.some((atp) => atp.id === eventoAtpId)
+      ),
+    [eventoAtpId, cargandoCatalogos, eventosAtp]
   );
 
   const errorValidacion = useMemo(() => {
@@ -111,19 +121,25 @@ export const FormularioInformeAlfa: React.FC<FormularioInformeAlfaProps> = ({
     setExportando(true);
     setResultado(null);
 
-    const res = await reportesService.exportarInformeAlfa37g(
-      {
+    try {
+      const res = await reportesService.exportarInformeAlfa37g({
         fechaDesde: fechaDesde.trim(),
         fechaHasta: fechaHasta.trim(),
         delegacionId: delegacionId || undefined,
         eventoAtpId: eventoAtpId || undefined,
         formato,
-      },
-      usuarioId
-    );
+      });
 
-    setResultado(res);
-    setExportando(false);
+      setResultado(res);
+    } catch {
+      setResultado({
+        exito: false,
+        mensaje: 'Ocurrió un error inesperado al exportar el Informe Alfa 37G.',
+        codigoError: 500,
+      });
+    } finally {
+      setExportando(false);
+    }
   };
 
   return (
@@ -241,6 +257,11 @@ export const FormularioInformeAlfa: React.FC<FormularioInformeAlfaProps> = ({
                 }}
               >
                 <option value="">Consolidado general (sin filtro ATP)</option>
+                {eventoAtpFueraDeCatalogo && (
+                  <option value={eventoAtpId}>
+                    Evento ATP precargado ({eventoAtpId.slice(0, 8)}… — fuera de catálogo)
+                  </option>
+                )}
                 {eventosAtp.map((atp) => (
                   <option key={atp.id} value={atp.id}>
                     {atp.codigo} · {atp.nombre}
@@ -250,6 +271,31 @@ export const FormularioInformeAlfa: React.FC<FormularioInformeAlfaProps> = ({
               <p className={styles.helperText}>
                 Exporta únicamente los eventos y recursos vinculados a una alerta ATP.
               </p>
+              {errorCatalogoAtp && (
+                <div className={styles.warningNotice} role="status">
+                  <AlertTriangle size={14} aria-hidden="true" />
+                  <span>{errorCatalogoAtp}</span>
+                </div>
+              )}
+              {eventoAtpFueraDeCatalogo && (
+                <div className={styles.warningNotice} role="status">
+                  <AlertTriangle size={14} aria-hidden="true" />
+                  <span>
+                    El Evento ATP precargado desde la URL no figura en los primeros 100 registros del catálogo.
+                  </span>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      setEventoAtpId('');
+                      setResultado(null);
+                    }}
+                  >
+                    Quitar filtro ATP
+                  </Button>
+                </div>
+              )}
             </div>
           </div>
 
@@ -297,7 +343,19 @@ export const FormularioInformeAlfa: React.FC<FormularioInformeAlfaProps> = ({
           {resultado && !resultado.exito && (
             <div className={styles.errorBanner} role="alert">
               <AlertTriangle size={18} aria-hidden="true" />
-              <span>{resultado.mensaje}</span>
+              <div className={styles.errorBannerBody}>
+                <span>{resultado.mensaje}</span>
+                {resultado.erroresCampo && resultado.erroresCampo.length > 0 && (
+                  <ul className={styles.errorFieldList}>
+                    {resultado.erroresCampo.map((err, idx) => (
+                      <li key={`${err.campo}-${idx}`}>
+                        {err.campo ? <strong>{err.campo}: </strong> : null}
+                        {err.mensaje}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
             </div>
           )}
 
@@ -375,7 +433,9 @@ export const FormularioInformeAlfa: React.FC<FormularioInformeAlfaProps> = ({
               <Building2 size={16} aria-hidden="true" />
             </div>
             <div>
-              <h3 className={styles.infoTitle}>Resumen Comunal de Eventos</h3>
+              <Heading as="h3" variant="h5" color="charcoal-dark" noMargin className={styles.infoTitle}>
+                Resumen Comunal de Eventos
+              </Heading>
               <p className={styles.infoDesc}>
                 Total de incidentes por estado ICS, prioridad, tipología, delegación municipal y
                 operativos de prevención y recuperación.
@@ -388,7 +448,9 @@ export const FormularioInformeAlfa: React.FC<FormularioInformeAlfaProps> = ({
               <Users size={16} aria-hidden="true" />
             </div>
             <div>
-              <h3 className={styles.infoTitle}>Catastro de Personas y Familias</h3>
+              <Heading as="h3" variant="h5" color="charcoal-dark" noMargin className={styles.infoTitle}>
+                Catastro de Personas y Familias
+              </Heading>
               <p className={styles.infoDesc}>
                 Personas afectadas, familias, niños, adultos mayores, discapacidad,
                 electrodependientes y fichas FIBE sin doble conteo.
@@ -401,7 +463,9 @@ export const FormularioInformeAlfa: React.FC<FormularioInformeAlfaProps> = ({
               <Home size={16} aria-hidden="true" />
             </div>
             <div>
-              <h3 className={styles.infoTitle}>Evaluación Habitacional SENAPRED</h3>
+              <Heading as="h3" variant="h5" color="charcoal-dark" noMargin className={styles.infoTitle}>
+                Evaluación Habitacional SENAPRED
+              </Heading>
               <p className={styles.infoDesc}>
                 Clasificación oficial de viviendas en Sin daño, Daño Menor (habitable), Daño Mayor
                 (no habitable) y Destruida / Inhabitable.
@@ -414,7 +478,9 @@ export const FormularioInformeAlfa: React.FC<FormularioInformeAlfaProps> = ({
               <Truck size={16} aria-hidden="true" />
             </div>
             <div>
-              <h3 className={styles.infoTitle}>Recursos Tácticos y Cuadrillas</h3>
+              <Heading as="h3" variant="h5" color="charcoal-dark" noMargin className={styles.infoTitle}>
+                Recursos Tácticos y Cuadrillas
+              </Heading>
               <p className={styles.infoDesc}>
                 Misiones desplegadas, cuadrillas movilizadas, horas-hombre registradas, patrullas
                 verificadoras e insumos logísticos consumidos.

@@ -109,8 +109,7 @@ async function extraerDetalleErrorApi(
 
 export const reportesService = {
   async exportarInformeAlfa37g(
-    filtros: FiltrosExportacionSenapred,
-    userId?: string
+    filtros: FiltrosExportacionSenapred
   ): Promise<ResultadoExportacionSenapred> {
     const formato = filtros.formato || 'pdf';
     const query: Alfa37gQuery = {
@@ -139,7 +138,6 @@ export const reportesService = {
           params: { query },
           parseAs: 'blob',
           headers: {
-            ...(userId ? { 'x-user-id': userId } : {}),
             ...(token ? { Authorization: `Bearer ${token}` } : {}),
           },
         }

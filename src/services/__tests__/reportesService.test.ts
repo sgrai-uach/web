@@ -69,14 +69,11 @@ describe('reportesService (H46)', () => {
       }),
     } as never);
 
-    const res = await reportesService.exportarInformeAlfa37g(
-      {
-        fechaDesde: '2026-10-01',
-        fechaHasta: '2026-10-31',
-        formato: 'pdf',
-      },
-      'usr-sup'
-    );
+    const res = await reportesService.exportarInformeAlfa37g({
+      fechaDesde: '2026-10-01',
+      fechaHasta: '2026-10-31',
+      formato: 'pdf',
+    });
 
     expect(apiClient.GET).toHaveBeenCalledWith(
       '/api/reportes/senapred/alfa37g',
@@ -89,8 +86,15 @@ describe('reportesService (H46)', () => {
             formato: 'pdf',
           },
         },
+        headers: {
+          Authorization: 'Bearer jwt-token-test',
+        },
       })
     );
+    const llamadaOpciones = vi.mocked(apiClient.GET).mock.calls[0]?.[1] as {
+      headers?: Record<string, string>;
+    };
+    expect(llamadaOpciones?.headers).not.toHaveProperty('x-user-id');
     expect(clickSpy).toHaveBeenCalledTimes(1);
     expect(res.exito).toBe(true);
     expect(res.nombreArchivo).toBe(
@@ -116,7 +120,10 @@ describe('reportesService (H46)', () => {
 
     vi.mocked(apiClient.GET).mockResolvedValueOnce({
       data: undefined,
-      error: { message: 'Rango inválido' },
+      error: {
+        message: 'Rango inválido',
+        errors: [{ campo: 'fechaHasta', mensaje: 'Máximo 366 días' }],
+      },
       response: new Response(null, { status: 400 }),
     } as never);
 
@@ -127,6 +134,9 @@ describe('reportesService (H46)', () => {
     });
     expect(res400.exito).toBe(false);
     expect(res400.mensaje).toBe('Rango inválido');
+    expect(res400.erroresCampo).toEqual([
+      { campo: 'fechaHasta', mensaje: 'Máximo 366 días' },
+    ]);
 
     vi.mocked(apiClient.GET).mockRejectedValueOnce(new Error('Network down'));
 

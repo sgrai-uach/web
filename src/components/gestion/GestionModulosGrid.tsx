@@ -242,11 +242,13 @@ const MODULOS_SISTEMA: ModuloConfig[] = [
 ];
 
 export default function GestionModulosGrid() {
-  const { tieneAlgunPermiso, tienePermiso } = useAuth();
+  const { usuario, tieneAlgunPermiso, tienePermiso } = useAuth();
+  const esAdmin =
+    usuario?.rolCodigo === 'ADMIN' || usuario?.rolCodigo === 'ADMINISTRADOR';
 
-  // Filtrar módulos según los permisos del usuario activo
-  const modulosAutorizados = MODULOS_SISTEMA.filter((mod) =>
-    tieneAlgunPermiso(mod.requiredPermissions)
+  // Filtrar módulos según los permisos del usuario activo (Administrador tiene acceso total)
+  const modulosAutorizados = MODULOS_SISTEMA.filter(
+    (mod) => esAdmin || tieneAlgunPermiso(mod.requiredPermissions)
   );
 
   return (
@@ -299,7 +301,9 @@ export default function GestionModulosGrid() {
             const Icon = modulo.icon;
             const tienePermisoAccionSecundaria =
               modulo.accionSecundaria &&
-              (!modulo.accionSecundaria.permiso || tienePermiso(modulo.accionSecundaria.permiso));
+              (esAdmin ||
+                !modulo.accionSecundaria.permiso ||
+                tienePermiso(modulo.accionSecundaria.permiso));
 
             return (
               <div

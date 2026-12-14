@@ -65,7 +65,6 @@ vi.mock('@/services/empleadosService', () => ({
 function createAuthContextValue(usuario: AuthContextValue['usuario']): AuthContextValue {
   const tieneAlgunPermiso = (codigos: string[]): boolean => {
     if (!usuario) return false;
-    if (usuario.rolCodigo === 'ADMIN') return true;
     return codigos.some((c) => usuario.permisos.includes(c));
   };
 
@@ -76,7 +75,7 @@ function createAuthContextValue(usuario: AuthContextValue['usuario']): AuthConte
     cargando: false,
     login: vi.fn(),
     logout: vi.fn(),
-    tienePermiso: (cod) => (usuario?.rolCodigo === 'ADMIN' ? true : Boolean(usuario?.permisos.includes(cod))),
+    tienePermiso: (cod) => Boolean(usuario?.permisos.includes(cod)),
     tieneAlgunPermiso,
     refrescarPerfil: vi.fn(),
   };

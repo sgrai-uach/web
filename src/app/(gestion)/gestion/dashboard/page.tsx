@@ -10,6 +10,7 @@ import {
   RotateCw,
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
+import { usePuedeExportarSenapred } from '@/hooks/usePuedeExportarSenapred';
 import { useFiltrosSupervisor } from '@/hooks/useFiltrosSupervisor';
 import { useDashboardEstadisticas } from '@/hooks/useDashboardEstadisticas';
 import { Breadcrumbs } from '@/components/common/Breadcrumbs';
@@ -45,6 +46,7 @@ function DashboardEstadisticoContenido() {
   const { usuario, cargando: cargandoAuth, tienePermiso } = useAuth();
   const puedeLeerDashboard =
     !cargandoAuth && tienePermiso('dashboard:estadisticas:leer');
+  const puedeExportarSenapred = usePuedeExportarSenapred();
 
   const {
     filtros: filtrosSupervisor,
@@ -170,7 +172,7 @@ function DashboardEstadisticoContenido() {
             >
               Ver misiones del período
             </Button>
-            {tienePermiso('reportes:senapred:exportar') && (
+            {puedeExportarSenapred && (
               <Button
                 variant="secondary"
                 size="sm"

@@ -168,6 +168,32 @@
   line-height: 1.45;
 }
 
+.errorBannerBody {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.errorFieldList {
+  margin: 0;
+  padding-left: 18px;
+  font-size: var(--font-size-xs, 0.75rem);
+}
+
+.warningNotice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2, 8px);
+  padding: var(--space-2, 8px) var(--space-3, 12px);
+  background-color: var(--color-warning-bg, #fff3e0);
+  border: 1px solid var(--color-warning, #e65100);
+  border-radius: var(--radius-none, 0px);
+  color: var(--color-warning, #e65100);
+  font-size: var(--font-size-xs, 0.75rem);
+  line-height: 1.4;
+}
+
 .successCard {
   display: flex;
   flex-direction: column;

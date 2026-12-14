@@ -119,3 +119,53 @@ export function detectarPresetReporteDesdeFechas(
 
   return 'personalizado';
 }
+
+const REGEX_FECHA_ISO_CORTA = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * Deriva un rango inicial consistente cuando la URL trae parámetros parciales
+ * (ej. solo `fechaHasta` de un mes anterior), evitando que `fechaDesde > fechaHasta`.
+ */
+export function resolverRangoInicialReporteSenapred({
+  fechaDesdeUrl,
+  fechaHastaUrl,
+  ahora = new Date(),
+}: {
+  fechaDesdeUrl?: string;
+  fechaHastaUrl?: string;
+  ahora?: Date;
+}): { fechaDesde: string; fechaHasta: string } {
+  const rangoDefecto = calcularRangoPresetReporteSenapred('mes_actual', ahora);
+  const desdeValida =
+    typeof fechaDesdeUrl === 'string' && REGEX_FECHA_ISO_CORTA.test(fechaDesdeUrl.trim())
+      ? fechaDesdeUrl.trim()
+      : undefined;
+  const hastaValida =
+    typeof fechaHastaUrl === 'string' && REGEX_FECHA_ISO_CORTA.test(fechaHastaUrl.trim())
+      ? fechaHastaUrl.trim()
+      : undefined;
+
+  if (desdeValida && hastaValida) {
+    return { fechaDesde: desdeValida, fechaHasta: hastaValida };
+  }
+
+  if (hastaValida && !desdeValida) {
+    const [anio, mes] = hastaValida.split('-');
+    return {
+      fechaDesde: `${anio}-${mes}-01`,
+      fechaHasta: hastaValida,
+    };
+  }
+
+  if (desdeValida && !hastaValida) {
+    return {
+      fechaDesde: desdeValida,
+      fechaHasta:
+        desdeValida > rangoDefecto.fechaHasta
+          ? desdeValida
+          : rangoDefecto.fechaHasta,
+    };
+  }
+
+  return rangoDefecto;
+}
