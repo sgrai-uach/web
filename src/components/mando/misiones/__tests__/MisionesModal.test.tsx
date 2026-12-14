@@ -174,6 +174,92 @@ describe('MisionesModal y MisionesFiltros', () => {
     expect(badgeActualizado.textContent).toContain('Leída por operador en terreno');
   });
 
+  it('muestra botón "Ver Detalles" en MisionesTabla cuando se provee onSelectMision', () => {
+    const onSelectMision = vi.fn();
+    const misionesMock: MisionItem[] = [
+      {
+        id: 'mis-tabla-btn',
+        codigo: 'MIS-2026-0888',
+        titulo: 'Despeje de colector',
+        descripcion: 'Limpieza preventiva',
+        tipoMision: 'ATENCION_CUADRILLA',
+        estado: 'EN_CURSO',
+        prioridad: 'ALTA',
+        delegacionNombre: 'Sur',
+        cuadrillaNombre: 'Cuadrilla Sur',
+        patrullaNombre: null,
+        incidenteId: 'inc-888',
+        incidenteCodigo: 'INC-2026-0888',
+        justificacionRechazo: null,
+        trazabilidadNotificacion: null,
+        fechaInicio: null,
+        fechaCierre: null,
+        creadoEn: '2026-11-12T10:00:00Z',
+        actualizadoEn: '2026-11-12T10:00:00Z',
+      },
+    ];
+
+    render(
+      <MisionesTabla
+        misiones={misionesMock}
+        cargando={false}
+        hayFiltrosActivos={false}
+        onLimpiarFiltros={vi.fn()}
+        onSelectMision={onSelectMision}
+      />
+    );
+
+    const btnDetalle = screen.getByRole('button', {
+      name: /Ver detalles de la misión MIS-2026-0888/i,
+    });
+    fireEvent.click(btnDetalle);
+    expect(onSelectMision).toHaveBeenCalledWith('mis-tabla-btn');
+  });
+
+  it('HU-42: actualiza reactivamente el estado de la misión en MisionesTabla a En Trabajos de Terreno ante evento en vivo', async () => {
+    const {
+      clearMisionesRealtimeStore,
+      actualizarEstadoMisionTiempoReal,
+    } = await import('@/lib/socket/misionesStore');
+    clearMisionesRealtimeStore();
+
+    const misionesMock: MisionItem[] = [
+      {
+        id: 'mis-tabla-h42',
+        codigo: 'MIS-2026-0042',
+        titulo: 'Atención de inundación sector Las Ánimas',
+        tipoMision: 'ATENCION_CUADRILLA',
+        estado: 'DESPACHADA',
+        prioridad: 'ALTA',
+        delegacionNombre: 'Norte',
+        cuadrillaNombre: 'Cuadrilla Norte 1',
+        creadoEn: '2026-11-17T21:00:00.000Z',
+      },
+    ];
+
+    render(
+      <MisionesTabla
+        misiones={misionesMock}
+        cargando={false}
+        hayFiltrosActivos={false}
+        onLimpiarFiltros={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText('Despachada')).toBeDefined();
+
+    await act(async () => {
+      actualizarEstadoMisionTiempoReal({
+        misionId: 'mis-tabla-h42',
+        codigo: 'MIS-2026-0042',
+        estado: 'EN_CURSO',
+      });
+      await Promise.resolve();
+    });
+
+    expect(screen.getByText('En Trabajos de Terreno')).toBeDefined();
+  });
+
   it('H60: filtra por Evento ATP en MisionesFiltros y muestra chip removible', async () => {
     const eventosAtpService = await import('@/services/eventosAtpService');
     const spyListarAtp = vi.spyOn(eventosAtpService, 'listarEventosAtp').mockResolvedValue({

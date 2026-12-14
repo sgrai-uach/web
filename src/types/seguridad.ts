@@ -21,6 +21,7 @@ export const PERMISOS_SISTEMA = {
   RECURSOS_LEER: 'recursos:leer',
   RECURSOS_CREAR: 'recursos:crear',
   RECURSOS_EDITAR: 'recursos:editar',
+  RECUPERACION_CERRAR: 'recuperacion:cerrar',
   MISIONES_TERRENO_EJECUTAR: 'misiones:terreno:ejecutar',
 } as const;
 

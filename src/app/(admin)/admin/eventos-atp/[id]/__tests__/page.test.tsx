@@ -111,10 +111,15 @@ function crearSesion(overrides: Partial<SimulatedSessionContextValue> = {}) {
     setUsuarioActivo: vi.fn(),
     cambiarUsuarioPorId: vi.fn(),
     usuariosDisponibles: [],
-    permisos: new Set<string>(['eventos_atp:vincular']),
+    permisos: new Set<string>([
+      'eventos_atp:leer',
+      'eventos_atp:vincular',
+    ]),
     cargandoPermisos: false,
     refrescarPermisos: vi.fn(),
-    hasPermission: vi.fn((perm: string) => perm === 'eventos_atp:vincular'),
+    hasPermission: vi.fn((perm: string) =>
+      ['eventos_atp:leer', 'eventos_atp:vincular'].includes(perm)
+    ),
     hasAnyPermission: vi.fn(() => true),
     usuarioDetalleServidor: null,
     isMounted: true,
@@ -208,7 +213,7 @@ describe('DetalleEventoAtpPage (H60)', () => {
     expect(mockObtenerEventoAtp).not.toHaveBeenCalled();
   });
 
-  it('muestra AccesoDenegadoState si el usuario no posee eventos_atp:vincular ni eventos_atp:crear', () => {
+  it('muestra AccesoDenegadoState si el usuario no posee eventos_atp:leer', () => {
     renderPagina(
       crearSesion({
         usuarioActivo: usuarioInformante,
@@ -219,6 +224,48 @@ describe('DetalleEventoAtpPage (H60)', () => {
 
     expect(screen.getByText(/Acceso Restringido/i)).toBeInTheDocument();
     expect(mockObtenerEventoAtp).not.toHaveBeenCalled();
+  });
+
+  it('permite consultar el detalle con solo eventos_atp:leer sin cargar candidatos ni mostrar controles', async () => {
+    mockObtenerEventoAtp.mockResolvedValue({
+      exito: true,
+      datos: detalleMock('ACTIVO'),
+      mensaje: 'ok',
+    });
+
+    renderPagina(
+      crearSesion({
+        permisos: new Set<string>(['eventos_atp:leer']),
+        hasPermission: vi.fn((perm: string) => perm === 'eventos_atp:leer'),
+      })
+    );
+
+    expect(await screen.findByText(/Incidentes/i)).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /Vincular seleccionados/i })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /Desvincular seleccionados/i })
+    ).not.toBeInTheDocument();
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+    expect(mockListarIncidentes).not.toHaveBeenCalled();
+    expect(mockListarEventosPrevencion).not.toHaveBeenCalled();
+    expect(mockListarOperativosRecuperacion).not.toHaveBeenCalled();
+    expect(mockObtenerEventosAsistenciaSocial).not.toHaveBeenCalled();
+  });
+
+  it('muestra AccesoDenegadoState cuando el detalle responde 403', async () => {
+    mockObtenerEventoAtp.mockResolvedValue({
+      exito: false,
+      codigoError: 403,
+      mensaje: 'Acceso denegado.',
+    });
+
+    renderPagina();
+
+    expect(
+      await screen.findByText(/Acceso Restringido/i)
+    ).toBeInTheDocument();
   });
 
   it('permite vincular cuando el Evento ATP está ACTIVO', async () => {

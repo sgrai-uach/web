@@ -87,7 +87,9 @@ export function useCuadrillas(filtros: FiltrosCuadrillasState): UseCuadrillasRet
               ? null
               : cuadrillaActualizada.misionActiva !== undefined
                 ? cuadrillaActualizada.misionActiva
-                : actual.misionActiva,
+                : estadoNorm === 'EN_MISION' && actual.misionActiva
+                  ? { ...actual.misionActiva, estado: 'EN_CURSO' }
+                  : actual.misionActiva,
         };
         return copia;
       });

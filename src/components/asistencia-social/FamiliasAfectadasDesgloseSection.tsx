@@ -41,7 +41,7 @@ export default function FamiliasAfectadasDesgloseSection({
       personasDiscapacitadas: 0,
       personasElectrodependientes: 0,
       mascotasAfectadas: 0,
-      nivelCompromisoVivienda: '',
+      nivelCompromisoVivienda: null,
     };
     onChangeFamilias([...familias, nuevaFamilia]);
   };
@@ -53,7 +53,7 @@ export default function FamiliasAfectadasDesgloseSection({
   const handleActualizarCampo = (
     indice: number,
     campo: keyof FamiliaAfectadaSocialDTO,
-    valor: string | number
+    valor: string | number | null
   ) => {
     const actualizadas = familias.map((fam, idx) => {
       if (idx !== indice) return fam;
@@ -302,7 +302,11 @@ export default function FamiliasAfectadasDesgloseSection({
                     value={fam.nivelCompromisoVivienda || ''}
                     disabled={disabled}
                     onChange={(e) =>
-                      handleActualizarCampo(idx, 'nivelCompromisoVivienda', e.target.value)
+                      handleActualizarCampo(
+                        idx,
+                        'nivelCompromisoVivienda',
+                        e.target.value ? e.target.value : null
+                      )
                     }
                     options={[
                       { value: '', label: 'Sin especificar' },

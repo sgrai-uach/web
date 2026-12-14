@@ -1,14 +1,16 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   AlertCircle,
   MapPin,
+  RefreshCw,
+  Search,
   UserCheck,
 } from 'lucide-react';
 import Modal from '@/components/common/Modal';
 import Button from '@/components/ui/Button';
-import SelectorAsistenteSocialDisponible from './SelectorAsistenteSocialDisponible';
+import { useAsistentesSociales } from '@/hooks/useAsistentesSociales';
 import {
   asignarAsistenteSocial,
   AsistenciaSocialServiceError,
@@ -34,18 +36,41 @@ export default function ModalAsignarAsistenteSocial({
   usuarioId,
   onAsignado,
 }: ModalAsignarAsistenteSocialProps) {
+  const [busqueda, setBusqueda] = useState('');
+  const [busquedaDebounced, setBusquedaDebounced] = useState('');
   const [asistenteSeleccionadoId, setAsistenteSeleccionadoId] = useState('');
   const [guardando, setGuardando] = useState(false);
   const [errorMensaje, setErrorMensaje] = useState<string | null>(null);
-  const [refreshTrigger, setRefreshTrigger] = useState(0);
 
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setBusquedaDebounced(busqueda);
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [busqueda]);
+
+  const { asistentes, cargando, error, recargar } = useAsistentesSociales({
+    pagina: 1,
+    limite: 50,
+    estadoOperativo: 'disponible',
+    busqueda: busquedaDebounced,
+  });
+
+  const disponibles = asistentes.filter(
+    (a) => a.estadoOperativo === 'disponible' && (a.casosFibeAsignados ?? 0) === 0
+  );
+  const seleccionValida = Boolean(
+    asistenteSeleccionadoId &&
+      disponibles.some((a) => a.usuarioId === asistenteSeleccionadoId)
+  );
+  const asistenteSeleccionadoVigente = seleccionValida ? asistenteSeleccionadoId : '';
   if (!isOpen || !evento) return null;
 
   const handleConfirmar = async () => {
     setErrorMensaje(null);
 
     const validacion = asignarAsistenteSocialSchema.safeParse({
-      asistenteSocialId: asistenteSeleccionadoId,
+      asistenteSocialId: asistenteSeleccionadoVigente,
     });
 
     if (!validacion.success) {
@@ -69,7 +94,7 @@ export default function ModalAsignarAsistenteSocial({
         setErrorMensaje(err.message);
         if (err.statusCode === 409) {
           setAsistenteSeleccionadoId('');
-          setRefreshTrigger((prev) => prev + 1);
+          void recargar();
         }
       } else {
         setErrorMensaje('Ocurrió un error inesperado al asignar el asistente social.');
@@ -101,7 +126,7 @@ export default function ModalAsignarAsistenteSocial({
             variant="primary"
             size="md"
             onClick={handleConfirmar}
-            disabled={guardando || !asistenteSeleccionadoId}
+            disabled={guardando || !seleccionValida}
           >
             <UserCheck size={16} />
             <span>{guardando ? 'Asignando...' : 'Confirmar Asignación'}</span>
@@ -130,15 +155,91 @@ export default function ModalAsignarAsistenteSocial({
         </div>
       )}
 
-      <SelectorAsistenteSocialDisponible
-        value={asistenteSeleccionadoId}
-        onChange={(id) => {
-          setAsistenteSeleccionadoId(id);
-          setErrorMensaje(null);
-        }}
-        disabled={guardando}
-        refreshTrigger={refreshTrigger}
-      />
+      <div className={styles.toolbar}>
+        <div className={styles.searchWrapper}>
+          <Search size={15} className={styles.searchIcon} />
+          <input
+            type="text"
+            className={styles.searchInput}
+            placeholder="Buscar asistente social disponible por nombre o RUT..."
+            value={busqueda}
+            onChange={(e) => setBusqueda(e.target.value)}
+            aria-label="Buscar asistente social disponible"
+          />
+        </div>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={() => recargar()}
+          disabled={cargando || guardando}
+          title="Actualizar nómina de disponibles"
+        >
+          <RefreshCw size={14} />
+          <span>Actualizar</span>
+        </Button>
+      </div>
+
+      <div className={styles.listaContainer} role="radiogroup" aria-label="Asistentes sociales disponibles">
+        {cargando ? (
+          <div className={styles.estadoMensaje}>
+            Cargando profesionales disponibles...
+          </div>
+        ) : error ? (
+          <div className={styles.alertaError} role="alert" style={{ flexDirection: 'column', gap: '8px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <AlertCircle size={16} style={{ flexShrink: 0 }} />
+              <span>{error.message || 'No se pudo cargar la nómina de asistentes sociales.'}</span>
+            </div>
+            <div>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => void recargar()}
+              >
+                Reintentar
+              </Button>
+            </div>
+          </div>
+        ) : disponibles.length === 0 ? (
+          <div className={styles.estadoMensaje}>
+            No hay asistentes sociales con estado disponible en este momento.
+          </div>
+        ) : (
+          disponibles.map((asistente) => {
+            const seleccionado = asistenteSeleccionadoVigente === asistente.usuarioId;
+            return (
+              <label
+                key={asistente.usuarioId}
+                className={`${styles.opcionCard} ${seleccionado ? styles.opcionCardSeleccionada : ''}`}
+              >
+                <input
+                  type="radio"
+                  name="asistenteSocialId"
+                  value={asistente.usuarioId}
+                  checked={seleccionado}
+                  onChange={() => setAsistenteSeleccionadoId(asistente.usuarioId)}
+                  className={styles.radioInput}
+                />
+                <div className={styles.opcionInfo}>
+                  <div className={styles.opcionHeader}>
+                    <span className={styles.nombreProfesional}>{asistente.nombreCompleto}</span>
+                    <span className={styles.badgeDisponible}>Disponible</span>
+                  </div>
+                  <div className={styles.metaProfesional}>
+                    <span>RUT: {asistente.rut}</span>
+                    {asistente.delegacionNombre && (
+                      <span>Delegación: {asistente.delegacionNombre}</span>
+                    )}
+                    <span>Fichas FIBE activas: {asistente.casosFibeAsignados}</span>
+                  </div>
+                </div>
+              </label>
+            );
+          })
+        )}
+      </div>
     </Modal>
   );
 }

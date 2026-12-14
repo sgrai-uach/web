@@ -10,9 +10,14 @@ import type {
 const SALAS_RECUPERACION = ['encargado', 'sala:encargados', 'mapa'] as const;
 const roomRefCounts = new Map<string, number>();
 
+export interface RecuperacionActualizadaEvent
+  extends EditarOperativoRecuperacionData {
+  accion?: 'EDITADA' | 'CERRADA' | 'REPORTE_TERRENO' | 'EN_EJECUCION' | string;
+}
+
 export interface UseRecuperacionSocketOptions {
   onRecuperacionCreada?: (evento: EventoRecuperacionResponse) => void;
-  onRecuperacionActualizada?: (evento: EditarOperativoRecuperacionData) => void;
+  onRecuperacionActualizada?: (evento: RecuperacionActualizadaEvent) => void;
   onRecursoActualizado?: (payload: unknown) => void;
   onPatrullaActualizada?: (payload: unknown) => void;
   onEventoAtpVinculado?: (payload: unknown) => void;
@@ -118,30 +123,49 @@ export function useRecuperacionSocket({
     };
 
     const handleRecuperacionActualizada = (
-      payload: EditarOperativoRecuperacionData | { data: EditarOperativoRecuperacionData; evento?: EditarOperativoRecuperacionData }
+      payload:
+        | RecuperacionActualizadaEvent
+        | { data?: RecuperacionActualizadaEvent; evento?: RecuperacionActualizadaEvent }
     ) => {
-      const obj = payload && typeof payload === 'object' ? (payload as Record<string, unknown>) : null;
+      const obj =
+        payload && typeof payload === 'object' ? (payload as Record<string, unknown>) : null;
       const eventoObj =
         obj && 'evento' in obj && typeof obj.evento === 'object' && obj.evento !== null
-          ? (obj.evento as EditarOperativoRecuperacionData)
+          ? (obj.evento as RecuperacionActualizadaEvent)
           : null;
       const dataObj =
         obj && 'data' in obj && typeof obj.data === 'object' && obj.data !== null
-          ? (obj.data as EditarOperativoRecuperacionData)
+          ? (obj.data as RecuperacionActualizadaEvent)
           : null;
-      const evento = eventoObj || dataObj || (payload as EditarOperativoRecuperacionData);
+      const evento = eventoObj || dataObj || (payload as RecuperacionActualizadaEvent);
       const targetId = evento && 'id' in evento ? String(evento.id) : null;
       const targetCodigo = evento && 'codigo' in evento ? String(evento.codigo) : null;
 
-      if (!eventoId || (targetId && targetId === eventoId) || (targetCodigo && targetCodigo === eventoId)) {
+      if (
+        !eventoId ||
+        (targetId && targetId === eventoId) ||
+        (targetCodigo && targetCodigo === eventoId)
+      ) {
         const codigo = targetCodigo || 'Evento';
-        const sector = evento && 'sector' in evento && evento.sector ? String(evento.sector) : null;
-        setUltimoEvento(
-          sector ? `Recuperación actualizada: ${codigo} en ${sector}` : `Recuperación actualizada: ${codigo}`
-        );
+        const sector =
+          evento && 'sector' in evento && evento.sector ? String(evento.sector) : null;
+        const sufijoSector = sector ? ` en ${sector}` : '';
+
+        if (evento?.accion === 'CERRADA' || evento?.estado === 'COMPLETADA') {
+          setUltimoEvento(`Recuperación concluida: ${codigo}${sufijoSector}`);
+        } else if (evento?.accion === 'REPORTE_TERRENO') {
+          setUltimoEvento(
+            `Reporte de cierre en terreno recibido para ${codigo}${sufijoSector}`
+          );
+        } else if (evento?.accion === 'EN_EJECUCION') {
+          setUltimoEvento(`Operativo en ejecución: ${codigo}${sufijoSector}`);
+        } else {
+          setUltimoEvento(`Recuperación actualizada: ${codigo}${sufijoSector}`);
+        }
+
         if (callbackActualizadaRef.current && evento) {
           const argumento = eventoObj
-            ? (payload as unknown as EditarOperativoRecuperacionData)
+            ? (payload as unknown as RecuperacionActualizadaEvent)
             : evento;
           callbackActualizadaRef.current(argumento);
         }
