@@ -4,6 +4,7 @@ import React, { useState, useCallback, useContext } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useSimulatedSession } from '@/context/SimulatedSessionContext';
 import { AuthContext } from '@/context/AuthContext';
+import { usePermisosAsistenciaSocial } from '@/hooks/usePermisosAsistenciaSocial';
 import { useEventosAsistenciaSocial } from '@/hooks/useEventosAsistenciaSocial';
 import AsistenciaSocialHeader from './AsistenciaSocialHeader';
 import AsistenciaSocialFiltros from './AsistenciaSocialFiltros';
@@ -32,41 +33,20 @@ export default function AsistenciaSocialClient({
   basePath = '/gestion/asistente-social',
 }: AsistenciaSocialClientProps) {
   const searchParams = useSearchParams();
-  const { usuarioActivo, hasPermission } = useSimulatedSession();
+  const { usuarioActivo } = useSimulatedSession();
   const auth = useContext(AuthContext);
+  const permisos = usePermisosAsistenciaSocial();
 
-  const tienePermisoCrear = auth
-    ? !auth.cargando &&
-      auth.estaAutenticado &&
-      auth.tienePermiso('asistencia_social:crear')
-    : hasPermission('asistencia_social:crear');
-
-  const puedeCrear = tienePermisoCrear;
-  const puedeAsignar = tienePermisoCrear;
-  const userIdActivo = auth?.usuario?.id ?? usuarioActivo.id;
-  const esAdmin = auth
-    ? !auth.cargando &&
-      auth.estaAutenticado &&
-      (auth.usuario?.rolCodigo === 'ADMIN' ||
-        auth.usuario?.rolCodigo === 'ADMINISTRADOR' ||
-        auth.usuario?.rolNombre === 'Administrador')
-    : usuarioActivo.rol === 'Administrador' || Boolean(usuarioActivo.esAdmin);
-
-  const tienePermisoLectura = auth
-    ? !auth.cargando &&
-      auth.estaAutenticado &&
-      (tienePermisoCrear ||
-        auth.tienePermiso('asistencia_social:leer') ||
-        auth.tienePermiso('asistencia_social:fibe:gestionar'))
-    : tienePermisoCrear ||
-      hasPermission('asistencia_social:leer') ||
-      hasPermission('asistencia_social:fibe:gestionar');
-
-  const puedeGestionarFibe = auth
-    ? !auth.cargando &&
-      auth.estaAutenticado &&
-      auth.tienePermiso('asistencia_social:fibe:gestionar')
-    : hasPermission('asistencia_social:fibe:gestionar');
+  const {
+    cargando: cargandoSesion,
+    sesionLista,
+    usuarioId: userIdActivo,
+    esAdmin,
+    puedeLeer: tienePermisoLectura,
+    puedeCrear,
+    puedeAsignar,
+    puedeGestionarFibe,
+  } = permisos;
 
   const estadoParam = searchParams.get('estado');
   const estadoInicial: EstadoEventoSocial | undefined =
@@ -76,6 +56,7 @@ export default function AsistenciaSocialClient({
         ? (estadoParam as EstadoEventoSocial)
         : undefined;
 
+  const [modalAbierto, setModalAbierto] = useState(false);
   const [filtros, setFiltros] = useState<FiltrosEventosAsistenciaSocialState>(() => ({
     pagina: 1,
     limite: 10,
@@ -85,10 +66,14 @@ export default function AsistenciaSocialClient({
     estado: estadoInicial,
   }));
 
-  const { eventos, meta, cargando, recargar, actualizarEventoLocalmente } = useEventosAsistenciaSocial(
-    filtros,
-    userIdActivo
-  );
+  const {
+    eventos,
+    eventosConocidos,
+    meta,
+    cargando,
+    recargar,
+    actualizarEventoLocalmente,
+  } = useEventosAsistenciaSocial(filtros, userIdActivo ?? undefined);
 
   const handleCambiarBusqueda = useCallback((busqueda: string) => {
     setFiltros((prev) => ({ ...prev, busqueda, pagina: 1 }));
@@ -126,13 +111,29 @@ export default function AsistenciaSocialClient({
     setFiltros((prev) => ({ ...prev, pagina: nuevaPagina }));
   }, []);
 
-  if (!tienePermisoLectura) {
+  if (cargandoSesion) {
+    return (
+      <div
+        role="status"
+        aria-live="polite"
+        style={{
+          padding: 'var(--space-6, 24px)',
+          color: 'var(--color-text-muted, #5F676E)',
+          fontSize: 'var(--font-size-sm, 13px)',
+        }}
+      >
+        Cargando sesión y permisos de Asistencia Social...
+      </div>
+    );
+  }
+
+  if (!sesionLista || !tienePermisoLectura) {
     return (
       <AccesoDenegadoState
-        rolUsuario={usuarioActivo.rol}
+        rolUsuario={auth?.usuario?.rolNombre ?? usuarioActivo.rol}
         modulo="el Módulo de Asistencia Social"
         permisoRequerido="asistencia_social:leer"
-        mensajePersonalizado="Se requieren credenciales de Encargado, Administrador o Asistente Social para revisar la bandeja de casos sociales."
+        mensajePersonalizado="No cuenta con un permiso vigente para revisar la bandeja de casos sociales. Solicite asistencia_social:leer, asistencia_social:crear o asistencia_social:fibe:gestionar."
         botonVolverHref="/gestion"
         botonVolverTexto="Volver a Operaciones"
       />
@@ -167,7 +168,7 @@ export default function AsistenciaSocialClient({
       />
 
       {/* Tabla de Eventos o Estado Vacío */}
-      {!cargando && eventos.length === 0 ? (
+      {!cargando && eventos.length === 0 && !modalAbierto ? (
         <AsistenciaSocialEmptyState
           tieneFiltros={tieneFiltrosActivos}
           onLimpiarFiltros={handleLimpiarFiltros}
@@ -177,13 +178,14 @@ export default function AsistenciaSocialClient({
       ) : (
         <AsistenciaSocialTabla
           eventos={eventos}
+          eventosConocidos={eventosConocidos}
           meta={meta}
           onCambiarPagina={handleCambiarPagina}
           cargando={cargando}
           puedeAsignar={puedeAsignar}
           puedeGestionarFibe={puedeGestionarFibe}
           esAdmin={esAdmin}
-          usuarioId={userIdActivo}
+          usuarioId={userIdActivo ?? undefined}
           onEventoActualizado={(actualizado) => {
             if (actualizado) {
               actualizarEventoLocalmente(actualizado);
@@ -191,6 +193,7 @@ export default function AsistenciaSocialClient({
               void recargar();
             }
           }}
+          onModalAbiertoChange={setModalAbierto}
         />
       )}
     </div>

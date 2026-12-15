@@ -24,7 +24,6 @@ export interface ModalFinalizarCasoSocialProps {
   isOpen: boolean;
   onClose: () => void;
   caso: CasoSocialFinalizable | null;
-  usuarioId?: string;
   onSuccess: (data: EventoAsistenciaSocialItem) => void;
 }
 
@@ -40,7 +39,6 @@ export default function ModalFinalizarCasoSocial({
   isOpen,
   onClose,
   caso,
-  usuarioId,
   onSuccess,
 }: ModalFinalizarCasoSocialProps) {
   const toast = useOptionalToast();
@@ -72,11 +70,7 @@ export default function ModalFinalizarCasoSocial({
     setError(null);
 
     try {
-      const actualizado = await finalizarCasoSocial(
-        caso.id,
-        observaciones,
-        usuarioId
-      );
+      const actualizado = await finalizarCasoSocial(caso.id, observaciones);
       toast?.showSuccess(
         `El caso ${actualizado.codigo} fue finalizado y archivado como lectura.`,
         'Caso social finalizado'
@@ -179,7 +173,7 @@ export default function ModalFinalizarCasoSocial({
             onChange={(event) => setObservaciones(event.target.value)}
             maxLength={MAX_OBSERVACIONES}
             rows={4}
-            placeholder="Ej. Se entrega kit de emergencia y se deriva a DIDECO para seguimiento habitacional."
+            placeholder="Ej. Se completa la evaluación FIBE en terreno y se consolida el expediente en el archivo DGRD."
             disabled={enviando}
             style={{
               width: '100%',

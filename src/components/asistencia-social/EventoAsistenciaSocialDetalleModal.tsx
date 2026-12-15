@@ -21,7 +21,12 @@ import {
 } from 'lucide-react';
 import Modal from '@/components/common/Modal';
 import Button from '@/components/ui/Button';
+import Chip from '@/components/ui/Chip';
 import Heading from '@/components/ui/Heading';
+import {
+  obtenerVarianteChipEstadoAsistenciaSocial,
+  obtenerVarianteChipPrioridad,
+} from '@/lib/utils/chipVariants';
 import {
   TIPOS_AFECTACION_SOCIAL,
   NIVELES_COMPROMISO_VIVIENDA,
@@ -81,33 +86,6 @@ interface EventoAsistenciaSocialDetalleModalProps {
   onSolicitarFinalizar?: () => void;
 }
 
-const PRIORIDAD_STYLES: Record<string, { bg: string; color: string; border: string; label: string }> = {
-  CRITICA: {
-    bg: 'var(--color-danger-bg, #FFEBEE)',
-    color: 'var(--color-danger, #D32F2F)',
-    border: '1px solid var(--color-danger, #D32F2F)',
-    label: 'Crítica — Inminente',
-  },
-  ALTA: {
-    bg: 'var(--color-warning-bg, #FFF3E0)',
-    color: 'var(--color-warning, #E65100)',
-    border: '1px solid #FFB74D',
-    label: 'Alta — Daño severo',
-  },
-  MEDIA: {
-    bg: 'var(--color-info-bg, #E0F2F1)',
-    color: 'var(--color-primary-teal, #1B6F7D)',
-    border: '1px solid var(--color-accent-mint, #4FAE9B)',
-    label: 'Media — Moderada',
-  },
-  BAJA: {
-    bg: 'var(--color-bg-light, #ECEFF3)',
-    color: 'var(--color-charcoal, #3B3F45)',
-    border: '1px solid var(--border-color-neutral, #DFE3E8)',
-    label: 'Baja — Preventiva',
-  },
-};
-
 const COMPROMISO_VIVIENDA_STYLES: Record<
   string,
   { bg: string; color: string; border: string; label: string }
@@ -138,39 +116,35 @@ const COMPROMISO_VIVIENDA_STYLES: Record<
   },
 };
 
-function getEstadoBadgeStyle(estado?: string) {
-  switch (estado) {
-    case 'ASIGNADO':
-      return {
-        backgroundColor: 'var(--color-info-bg, #E0F2F1)',
-        color: 'var(--color-primary-teal, #1B6F7D)',
-        border: '1px solid #80CBC4',
-      };
-    case 'EN_EVALUACION_FIBE':
-      return {
-        backgroundColor: '#E8EAF6',
-        color: '#283593',
-        border: '1px solid #9FA8DA',
-      };
-    case 'FINALIZADO':
-      return {
-        backgroundColor: 'var(--color-success-bg, #E8F5E9)',
-        color: 'var(--color-success, #2E7D32)',
-        border: '1px solid #A5D6A7',
-      };
-    case 'DESCARTADO':
-      return {
-        backgroundColor: 'var(--color-bg-light, #ECEFF3)',
-        color: 'var(--color-text-muted, #5F676E)',
-        border: '1px solid var(--border-color-neutral, #DFE3E8)',
-      };
-    case 'PENDIENTE':
+function getPrioridadLabel(prioridad?: string | null): string {
+  switch (prioridad) {
+    case 'CRITICA':
+      return 'Crítica';
+    case 'ALTA':
+      return 'Alta';
+    case 'MEDIA':
+      return 'Media';
+    case 'BAJA':
+      return 'Baja';
     default:
-      return {
-        backgroundColor: '#FFF8E1',
-        color: '#F57F17',
-        border: '1px solid #FFE082',
-      };
+      return prioridad || 'Sin seleccionar';
+  }
+}
+
+function getEstadoAsistenciaLabel(estado?: string | null): string {
+  switch (estado) {
+    case 'PENDIENTE':
+      return 'Pendiente';
+    case 'ASIGNADO':
+      return 'Asignado';
+    case 'EN_EVALUACION_FIBE':
+      return 'En evaluación FIBE';
+    case 'FINALIZADO':
+      return 'Finalizado';
+    case 'DESCARTADO':
+      return 'Descartado';
+    default:
+      return estado ? estado.replace(/_/g, ' ') : 'Pendiente';
   }
 }
 
@@ -200,13 +174,6 @@ export default function EventoAsistenciaSocialDetalleModal({
 
   const tipoInfo = TIPOS_AFECTACION_SOCIAL.find((t) => t.value === datos.tipoAfectacion);
   const tipoLabel = tipoInfo?.label || (datos.tipoAfectacion ? datos.tipoAfectacion.replace(/_/g, ' ') : 'Sin especificar');
-  const prioridadInfo = PRIORIDAD_STYLES[datos.prioridad] || {
-    bg: 'var(--color-bg-light, #ECEFF3)',
-    color: 'var(--color-text-muted, #5F676E)',
-    border: '1px solid var(--border-color-neutral, #DFE3E8)',
-    label: datos.prioridad || 'Sin seleccionar',
-  };
-
   const tieneCoordenadas =
     datos.latitud !== null &&
     datos.latitud !== undefined &&
@@ -385,38 +352,20 @@ export default function EventoAsistenciaSocialDetalleModal({
           </div>
 
           <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
-            {/* Badge de Prioridad */}
-            <span
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '4px',
-                padding: '4px 10px',
-                fontSize: '12px',
-                fontWeight: 700,
-                backgroundColor: prioridadInfo.bg,
-                color: prioridadInfo.color,
-                border: prioridadInfo.border,
-                textTransform: 'uppercase',
-              }}
+            <Chip
+              variant={obtenerVarianteChipPrioridad(datos.prioridad)}
+              size="md"
+              icon={<ShieldAlert size={14} />}
             >
-              <ShieldAlert size={14} />
-              {prioridadInfo.label}
-            </span>
+              {getPrioridadLabel(datos.prioridad)}
+            </Chip>
 
-            {/* Badge de Estado */}
-            <span
-              style={{
-                display: 'inline-block',
-                padding: '4px 10px',
-                fontSize: '12px',
-                fontWeight: 700,
-                textTransform: 'uppercase',
-                ...getEstadoBadgeStyle(datos.estado),
-              }}
+            <Chip
+              variant={obtenerVarianteChipEstadoAsistenciaSocial(datos.estado)}
+              size="md"
             >
-              {datos.estado ? datos.estado.replace(/_/g, ' ') : 'PENDIENTE'}
-            </span>
+              {getEstadoAsistenciaLabel(datos.estado)}
+            </Chip>
           </div>
         </div>
 
@@ -432,6 +381,7 @@ export default function EventoAsistenciaSocialDetalleModal({
               tipoEntidad="EVENTO_ASISTENCIA_SOCIAL"
               entidadId={datos.id}
               eventoAtpId={eventoAtpIdActual}
+              readOnly={datos.estado === 'FINALIZADO' || datos.estado === 'DESCARTADO'}
               onCambio={(nuevoEventoAtpId) => {
                 setEventoAtpIdActual(nuevoEventoAtpId);
                 onEventoAtpCambiado?.(nuevoEventoAtpId);

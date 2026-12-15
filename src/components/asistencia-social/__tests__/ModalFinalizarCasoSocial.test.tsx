@@ -93,7 +93,6 @@ describe('ModalFinalizarCasoSocial (HU-72)', () => {
       <ModalFinalizarCasoSocial
         isOpen={true}
         caso={caso}
-        usuarioId="user-1"
         onClose={onClose}
         onSuccess={onSuccess}
       />
@@ -110,8 +109,7 @@ describe('ModalFinalizarCasoSocial (HU-72)', () => {
     await waitFor(() => {
       expect(finalizarCasoSocial).toHaveBeenCalledWith(
         caso.id,
-        '  Se entrega kit de emergencia.  ',
-        'user-1'
+        '  Se entrega kit de emergencia.  '
       );
     });
     await waitFor(() => {
@@ -163,5 +161,23 @@ describe('ModalFinalizarCasoSocial (HU-72)', () => {
     ) as HTMLTextAreaElement;
 
     expect(textarea.maxLength).toBe(2000);
+  });
+
+  it('HU-72 no referencia DIDECO ni albergues en el dictamen de ejemplo (§3.5)', () => {
+    const { container } = render(
+      <ModalFinalizarCasoSocial
+        isOpen={true}
+        caso={caso}
+        onClose={vi.fn()}
+        onSuccess={vi.fn()}
+      />
+    );
+
+    const textarea = screen.getByLabelText(
+      /Resumen de dictamen final \(opcional\)/i
+    ) as HTMLTextAreaElement;
+    expect(textarea.placeholder).toMatch(/FIBE/i);
+    expect(container.textContent).not.toMatch(/dideco|albergue/i);
+    expect(textarea.placeholder).not.toMatch(/dideco|albergue/i);
   });
 });

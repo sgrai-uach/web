@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import type {
   EventoAsistenciaSocialItem,
   PrioridadEventoSocial,
@@ -9,6 +9,11 @@ import type {
 import { TIPOS_AFECTACION_SOCIAL } from '@/types/asistenciaSocial';
 import Pagination from '@/components/common/Pagination';
 import Button from '@/components/ui/Button';
+import Chip from '@/components/ui/Chip';
+import {
+  obtenerVarianteChipEstadoAsistenciaSocial,
+  obtenerVarianteChipPrioridad,
+} from '@/lib/utils/chipVariants';
 import { MapPin, Users, Phone, User, Calendar, Eye, UserCheck, CheckCircle2, FileCheck2 } from 'lucide-react';
 import EventoAsistenciaSocialDetalleModal from './EventoAsistenciaSocialDetalleModal';
 import ModalAsignarAsistenteSocial from './ModalAsignarAsistenteSocial';
@@ -17,6 +22,7 @@ import RegistrarFichaFibeModal from './RegistrarFichaFibeModal';
 
 interface AsistenciaSocialTablaProps {
   eventos: EventoAsistenciaSocialItem[];
+  eventosConocidos?: Record<string, EventoAsistenciaSocialItem>;
   meta: {
     total: number;
     pagina: number;
@@ -31,71 +37,38 @@ interface AsistenciaSocialTablaProps {
   esAdmin?: boolean;
   usuarioId?: string;
   onEventoActualizado?: (evento?: EventoAsistenciaSocialItem) => void;
+  onModalAbiertoChange?: (abierto: boolean) => void;
 }
 
-function getPrioridadBadgeStyle(prioridad: PrioridadEventoSocial) {
+function getPrioridadLabel(prioridad: PrioridadEventoSocial | string): string {
   switch (prioridad) {
     case 'CRITICA':
-      return {
-        backgroundColor: 'var(--color-danger-bg, #FFEBEE)',
-        color: 'var(--color-danger, #D32F2F)',
-        border: '1px solid var(--color-danger, #D32F2F)',
-      };
+      return 'Crítica';
     case 'ALTA':
-      return {
-        backgroundColor: 'var(--color-warning-bg, #FFF3E0)',
-        color: 'var(--color-warning, #E65100)',
-        border: '1px solid #FFB74D',
-      };
+      return 'Alta';
     case 'MEDIA':
-      return {
-        backgroundColor: 'var(--color-info-bg, #E0F2F1)',
-        color: 'var(--color-primary-teal, #1B6F7D)',
-        border: '1px solid var(--color-accent-mint, #4FAE9B)',
-      };
+      return 'Media';
     case 'BAJA':
+      return 'Baja';
     default:
-      return {
-        backgroundColor: 'var(--color-bg-light, #ECEFF3)',
-        color: 'var(--color-charcoal, #3B3F45)',
-        border: '1px solid var(--border-color-neutral, #DFE3E8)',
-      };
+      return prioridad;
   }
 }
 
-function getEstadoBadgeStyle(estado: EstadoEventoSocial) {
+function getEstadoAsistenciaLabel(estado: EstadoEventoSocial | string): string {
   switch (estado) {
     case 'PENDIENTE':
-      return {
-        backgroundColor: '#FFF8E1',
-        color: '#F57F17',
-        border: '1px solid #FFE082',
-      };
+      return 'Pendiente';
     case 'ASIGNADO':
-      return {
-        backgroundColor: 'var(--color-info-bg, #E0F2F1)',
-        color: 'var(--color-primary-teal, #1B6F7D)',
-        border: '1px solid #80CBC4',
-      };
+      return 'Asignado';
     case 'EN_EVALUACION_FIBE':
-      return {
-        backgroundColor: '#E8EAF6',
-        color: '#283593',
-        border: '1px solid #9FA8DA',
-      };
+      return 'En evaluación FIBE';
     case 'FINALIZADO':
-      return {
-        backgroundColor: 'var(--color-success-bg, #E8F5E9)',
-        color: 'var(--color-success, #2E7D32)',
-        border: '1px solid #A5D6A7',
-      };
+      return 'Finalizado';
     case 'DESCARTADO':
+      return 'Descartado';
     default:
-      return {
-        backgroundColor: 'var(--color-bg-light, #ECEFF3)',
-        color: 'var(--color-text-muted, #5F676E)',
-        border: '1px solid #DFE3E8',
-      };
+      return estado.replace(/_/g, ' ');
   }
 }
 
@@ -106,6 +79,7 @@ function getTipoAfectacionLabel(tipo: string): string {
 
 export default function AsistenciaSocialTabla({
   eventos,
+  eventosConocidos,
   meta,
   onCambiarPagina,
   onCambiarLimite,
@@ -115,15 +89,22 @@ export default function AsistenciaSocialTabla({
   esAdmin = false,
   usuarioId,
   onEventoActualizado,
+  onModalAbiertoChange,
 }: AsistenciaSocialTablaProps) {
   const [eventoSeleccionadoId, setEventoSeleccionadoId] = useState<string | null>(null);
   const [casoAFinalizar, setCasoAFinalizar] = useState<EventoAsistenciaSocialItem | null>(null);
+
+  useEffect(() => {
+    onModalAbiertoChange?.(Boolean(eventoSeleccionadoId || casoAFinalizar));
+  }, [eventoSeleccionadoId, casoAFinalizar, onModalAbiertoChange]);
   const [eventoParaAsignar, setEventoParaAsignar] = useState<EventoAsistenciaSocialItem | null>(null);
   const [eventoParaFibe, setEventoParaFibe] = useState<EventoAsistenciaSocialItem | null>(null);
   const [confirmacionMensaje, setConfirmacionMensaje] = useState<string | null>(null);
 
   const eventoSeleccionado = eventoSeleccionadoId
-    ? eventos.find((e) => e.id === eventoSeleccionadoId) ?? null
+    ? eventosConocidos?.[eventoSeleccionadoId] ??
+      eventos.find((e) => e.id === eventoSeleccionadoId) ??
+      null
     : null;
 
   const handleAsignacionExitosa = (actualizado: EventoAsistenciaSocialItem) => {
@@ -226,9 +207,6 @@ export default function AsistenciaSocialTabla({
               </tr>
             ) : (
               eventos.map((evento) => {
-                const prioridadStyle = getPrioridadBadgeStyle(evento.prioridad);
-                const estadoStyle = getEstadoBadgeStyle(evento.estado);
-
                 return (
                   <tr
                     key={evento.id}
@@ -249,19 +227,13 @@ export default function AsistenciaSocialTabla({
                         >
                           {evento.codigo}
                         </span>
-                        <span
-                          style={{
-                            display: 'inline-block',
-                            padding: '2px 6px',
-                            fontSize: '11px',
-                            fontWeight: 700,
-                            textTransform: 'uppercase',
-                            width: 'fit-content',
-                            ...prioridadStyle,
-                          }}
+                        <Chip
+                          variant={obtenerVarianteChipPrioridad(evento.prioridad)}
+                          size="sm"
+                          style={{ width: 'fit-content' }}
                         >
-                          {evento.prioridad}
-                        </span>
+                          {getPrioridadLabel(evento.prioridad)}
+                        </Chip>
                       </div>
                     </td>
 
@@ -376,18 +348,12 @@ export default function AsistenciaSocialTabla({
 
                     <td style={{ padding: '12px 16px', verticalAlign: 'top', whiteSpace: 'nowrap' }}>
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', alignItems: 'flex-start' }}>
-                        <span
-                          style={{
-                            display: 'inline-block',
-                            padding: '2px 8px',
-                            fontSize: '11px',
-                            fontWeight: 700,
-                            textTransform: 'uppercase',
-                            ...estadoStyle,
-                          }}
+                        <Chip
+                          variant={obtenerVarianteChipEstadoAsistenciaSocial(evento.estado)}
+                          size="sm"
                         >
-                          {evento.estado.replace(/_/g, ' ')}
-                        </span>
+                          {getEstadoAsistenciaLabel(evento.estado)}
+                        </Chip>
                         {evento.asistenteSocialNombre && (
                           <span style={{ fontSize: '11px', color: 'var(--color-text-muted, #5F676E)' }}>
                             Asig.: {evento.asistenteSocialNombre}
@@ -617,7 +583,6 @@ export default function AsistenciaSocialTabla({
         key={casoAFinalizar?.id}
         isOpen={Boolean(casoAFinalizar)}
         caso={casoAFinalizar}
-        usuarioId={usuarioId}
         onClose={() => setCasoAFinalizar(null)}
         onSuccess={(actualizado) => {
           setCasoAFinalizar(null);

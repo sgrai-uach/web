@@ -43,6 +43,8 @@ function normalizarEventoSocial(
     tipo_afectacion?: string;
     personas_afectadas?: number;
     familias_afectadas?: number;
+    fecha_cierre?: string | null;
+    observaciones_cierre?: string | null;
     direccion_texto?: string;
     contacto_nombre?: string | null;
     contacto_telefono?: string | null;
@@ -75,6 +77,12 @@ function normalizarEventoSocial(
     personasAfectadas: item.personasAfectadas ?? item.personas_afectadas ?? 0,
     familiasAfectadas: item.familiasAfectadas ?? item.familias_afectadas ?? 0,
     direccionTexto: item.direccionTexto ?? item.direccion_texto ?? '',
+    fechaCierre:
+      item.fechaCierre !== undefined ? item.fechaCierre : (item.fecha_cierre ?? null),
+    observacionesCierre:
+      item.observacionesCierre !== undefined
+        ? item.observacionesCierre
+        : (item.observaciones_cierre ?? null),
     contactoNombre: item.contactoNombre !== undefined ? item.contactoNombre : (item.contacto_nombre ?? null),
     contactoTelefono:
       item.contactoTelefono !== undefined ? item.contactoTelefono : (item.contacto_telefono ?? null),
@@ -421,8 +429,7 @@ export async function crearEventoAsistenciaSocial(
  */
 export async function finalizarCasoSocial(
   id: string,
-  observacionesCierre?: string | null,
-  userId?: string
+  observacionesCierre?: string | null
 ): Promise<EventoAsistenciaSocialItem> {
   const body = {
     estado: 'FINALIZADO' as const,
@@ -431,22 +438,15 @@ export async function finalizarCasoSocial(
 
   try {
     const { data, error, response } = await apiClient.PATCH(
-      '/api/eventos-atp/asistencia-social/{id}' as unknown as Parameters<typeof apiClient.PATCH>[0],
+      '/api/eventos-atp/asistencia-social/{id}',
       {
-        params: {
-          path: { id },
-          header: {
-            ...(userId ? { 'x-user-id': userId } : {}),
-          },
-        },
-        body: body as unknown as Parameters<typeof apiClient.PATCH>[1]['body'],
-      } as unknown as Parameters<typeof apiClient.PATCH>[1]
+        params: { path: { id } },
+        body,
+      }
     );
 
-    if (response?.status === 200 && data) {
-      const respData =
-        (data as unknown as { data?: EventoAsistenciaSocialItem }).data ||
-        (data as unknown as EventoAsistenciaSocialItem);
+    if (response?.status === 200 && data?.data) {
+      const respData = normalizarEventoSocial(data.data);
       eventosSocialesMemoria = eventosSocialesMemoria.map((evento) =>
         evento.id === respData.id ? respData : evento
       );
@@ -462,14 +462,15 @@ export async function finalizarCasoSocial(
 
     if (statusCode === 403) {
       throw new AsistenciaSocialServiceError(
-        'No cuenta con los permisos requeridos para finalizar casos de asistencia social.',
+        errorBody.message ||
+          'No cuenta con los permisos requeridos para finalizar este caso de asistencia social.',
         { statusCode: 403 }
       );
     }
 
     if (statusCode === 404) {
       throw new AsistenciaSocialServiceError(
-        'El caso de asistencia social no existe o fue archivado.',
+        errorBody.message || 'El caso de asistencia social no existe o fue archivado.',
         { statusCode: 404 }
       );
     }
