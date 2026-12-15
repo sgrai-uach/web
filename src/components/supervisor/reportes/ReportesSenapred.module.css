@@ -314,3 +314,166 @@
     padding: var(--space-4, 16px);
   }
 }
+
+.singleColumnLayout {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5, 20px);
+}
+
+.atpSelectorBox {
+  background-color: var(--color-bg-light, #eceff3);
+  border: 1px solid var(--border-color-neutral, #dfe3e8);
+  padding: var(--space-4, 16px);
+}
+
+.draftActionsRow {
+  margin-top: var(--space-3, 12px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-3, 12px);
+}
+
+.sectionPanel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3, 12px);
+  padding: var(--space-4, 16px);
+  border: 1px solid var(--border-color-neutral, #dfe3e8);
+  background-color: var(--color-white, #ffffff);
+}
+
+.sectionHeaderInline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-2, 8px);
+}
+
+.sectionBlock {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3, 12px);
+}
+
+.fourColsGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: var(--space-3, 12px);
+}
+
+.threeColsGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--space-3, 12px);
+}
+
+.tipoEventoGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3, 12px);
+}
+
+.tipoEventoCol {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.tipoEventoOption {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--font-size-sm, 0.8125rem);
+  color: var(--color-text-dark, #2b2b2b);
+  cursor: pointer;
+}
+
+.referenciaBanner {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  background-color: var(--color-info-bg, #e0f2f1);
+  border-left: 3px solid var(--color-primary-teal, #1b6f7d);
+  color: var(--color-primary-teal-dark, #14505a);
+  font-size: var(--font-size-xs, 0.75rem);
+  line-height: 1.45;
+}
+
+.matrixScroll {
+  overflow-x: auto;
+}
+
+.matrixTable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--font-size-xs, 0.75rem);
+}
+
+.matrixTable th,
+.matrixTable td {
+  border: 1px solid var(--border-color-neutral-dark, #ccd2d9);
+  padding: 6px;
+  text-align: center;
+}
+
+.matrixTable thead th {
+  background-color: var(--color-bg-light, #eceff3);
+  color: var(--color-primary-teal-dark, #14505a);
+  font-weight: 700;
+}
+
+.matrixCategoryHeader,
+.matrixCategoryCell {
+  text-align: left !important;
+  font-weight: 700;
+  color: var(--color-text-dark, #2b2b2b);
+  min-width: 170px;
+}
+
+.matrixInput {
+  width: 68px;
+  min-height: 34px;
+  padding: 4px 6px;
+  border: 1px solid var(--border-color-neutral-dark, #ccd2d9);
+  border-radius: 0;
+  text-align: center;
+  font-family: inherit;
+  font-size: var(--font-size-sm, 0.8125rem);
+}
+
+.matrixTotalCell,
+.matrixFootCell {
+  font-weight: 700;
+  background-color: var(--color-bg-light, #eceff3);
+  min-width: 56px;
+}
+
+.textareaHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2, 8px);
+}
+
+.textarea {
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid var(--border-color-neutral-dark, #ccd2d9);
+  border-radius: 0;
+  font-family: inherit;
+  font-size: var(--font-size-base, 0.875rem);
+  color: var(--color-text-dark, #2b2b2b);
+  resize: vertical;
+  box-sizing: border-box;
+}
+
+@media (max-width: 768px) {
+  .tipoEventoGrid {
+    grid-template-columns: 1fr;
+  }
+}

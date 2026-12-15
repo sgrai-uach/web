@@ -1,18 +1,33 @@
 /**
- * Capa DAL (Data Access Layer) para exportación de reportes oficiales SENAPRED (H46).
- * Consume GET /api/reportes/senapred/alfa37g mediante openapi-fetch tipado.
+ * Capa DAL (Data Access Layer) para generación y descarga del Informe ALFA oficial SENAPRED (H46).
+ * Consume GET /api/reportes/senapred/alfa37g/borrador y POST /api/reportes/senapred/alfa37g.
  */
 
 import apiClient from '@/lib/api/client';
 import { getAuthCookie } from '@/lib/utils/cookieUtils';
 import type { paths } from '@/types/api-generated';
 import type {
+  FiltrosBorradorInformeAlfa,
   FiltrosExportacionSenapred,
+  PayloadEmitirInformeAlfa,
+  ResultadoBorradorInformeAlfa,
   ResultadoExportacionSenapred,
 } from '@/types/reportesSenapred';
 
+type BorradorQuery =
+  paths['/api/reportes/senapred/alfa37g/borrador']['get']['parameters']['query'];
+
 type Alfa37gQuery =
   paths['/api/reportes/senapred/alfa37g']['get']['parameters']['query'];
+
+function obtenerTokenLocal(): string | null {
+  return (
+    getAuthCookie() ||
+    (typeof window !== 'undefined'
+      ? localStorage.getItem('sgrai_auth_token') || localStorage.getItem('token')
+      : null)
+  );
+}
 
 export function extraerNombreArchivoContentDisposition(
   headerValue: string | null,
@@ -108,34 +123,72 @@ async function extraerDetalleErrorApi(
 }
 
 export const reportesService = {
-  async exportarInformeAlfa37g(
-    filtros: FiltrosExportacionSenapred
-  ): Promise<ResultadoExportacionSenapred> {
-    const formato = filtros.formato || 'pdf';
-    const query: Alfa37gQuery = {
-      fechaDesde: filtros.fechaDesde.trim(),
-      fechaHasta: filtros.fechaHasta.trim(),
-      formato,
+  async obtenerBorradorInformeAlfa(
+    filtros: FiltrosBorradorInformeAlfa
+  ): Promise<ResultadoBorradorInformeAlfa> {
+    const query: BorradorQuery = {
+      eventoAtpId: filtros.eventoAtpId.trim(),
     };
-
-    if (filtros.delegacionId?.trim()) {
-      query.delegacionId = filtros.delegacionId.trim();
-    }
-    if (filtros.eventoAtpId?.trim()) {
-      query.eventoAtpId = filtros.eventoAtpId.trim();
-    }
+    if (filtros.fechaDesde?.trim()) query.fechaDesde = filtros.fechaDesde.trim();
+    if (filtros.fechaHasta?.trim()) query.fechaHasta = filtros.fechaHasta.trim();
+    if (filtros.delegacionId?.trim()) query.delegacionId = filtros.delegacionId.trim();
 
     try {
-      const token =
-        getAuthCookie() ||
-        (typeof window !== 'undefined'
-          ? localStorage.getItem('sgrai_auth_token') || localStorage.getItem('token')
-          : null);
-
+      const token = obtenerTokenLocal();
       const { data, error, response } = await apiClient.GET(
-        '/api/reportes/senapred/alfa37g',
+        '/api/reportes/senapred/alfa37g/borrador',
         {
           params: { query },
+          headers: {
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
+        }
+      );
+
+      if (error || !response?.ok || !data?.data) {
+        const status = response?.status || 500;
+        const detalle = await extraerDetalleErrorApi(error);
+        const msg =
+          status === 401
+            ? 'Sesión no válida o expirada al consultar el borrador del Informe ALFA.'
+            : status === 403
+              ? 'No cuentas con permisos para consultar reportes oficiales SENAPRED.'
+              : status === 404
+                ? detalle.message || 'El Evento ATP o delegación seleccionada no existe.'
+                : detalle.message || `Error ${status} al consolidar el borrador del Informe ALFA.`;
+
+        return {
+          exito: false,
+          mensaje: msg,
+          codigoError: status,
+        };
+      }
+
+      return {
+        exito: true,
+        data: data.data,
+        mensaje: data.message || 'Borrador del Informe ALFA cargado.',
+      };
+    } catch {
+      return {
+        exito: false,
+        mensaje: 'Error de conexión con el servidor al cargar el borrador del Informe ALFA.',
+        codigoError: 500,
+      };
+    }
+  },
+
+  async emitirInformeAlfaSenapred(
+    payload: PayloadEmitirInformeAlfa
+  ): Promise<ResultadoExportacionSenapred> {
+    const formato = payload.formato || 'pdf';
+
+    try {
+      const token = obtenerTokenLocal();
+      const { data, error, response } = await apiClient.POST(
+        '/api/reportes/senapred/alfa37g',
+        {
+          body: payload,
           parseAs: 'blob',
           headers: {
             ...(token ? { Authorization: `Bearer ${token}` } : {}),
@@ -150,14 +203,14 @@ export const reportesService = {
 
         const msg =
           status === 401
-            ? 'Sesión no válida o expirada al exportar el Informe Alfa 37G.'
+            ? 'Sesión no válida o expirada al emitir el Informe ALFA.'
             : status === 403
-              ? 'No cuentas con permisos para exportar reportes oficiales SENAPRED.'
+              ? 'No cuentas con permisos para emitir reportes oficiales SENAPRED.'
               : status === 404
-                ? mensajeApi || 'La delegación o Evento ATP seleccionado no existe.'
+                ? mensajeApi || 'El Evento ATP o delegación seleccionada no existe.'
                 : status === 400
-                  ? mensajeApi || 'Los parámetros del período o filtros seleccionados no son válidos.'
-                  : mensajeApi || `Error ${status} al generar el Informe Alfa 37G.`;
+                  ? mensajeApi || 'Revise los campos del Informe ALFA antes de exportar.'
+                  : mensajeApi || `Error ${status} al generar el Informe ALFA.`;
 
         return {
           exito: false,
@@ -177,17 +230,19 @@ export const reportesService = {
       if (!blob) {
         return {
           exito: false,
-          mensaje: 'No se recibió contenido binario válido del Informe Alfa 37G.',
+          mensaje: 'No se recibió contenido binario válido del Informe ALFA.',
           codigoError: 500,
         };
       }
 
-      const fallbackNombre = `informe-alfa-37g-${query.fechaDesde}_a_${query.fechaHasta}.${formato}`;
+      const fallbackNombre = `informe-alfa.${formato}`;
       const nombreArchivo = extraerNombreArchivoContentDisposition(
         response.headers.get('content-disposition'),
         fallbackNombre
       );
       const auditoriaId = response.headers.get('x-reporte-auditoria-id');
+      const numeroInforme =
+        response.headers.get('x-reporte-numero-informe') || payload.numeroInforme;
 
       descargarBlobEnNavegador(blob, nombreArchivo);
 
@@ -195,14 +250,94 @@ export const reportesService = {
         exito: true,
         nombreArchivo,
         auditoriaId,
+        numeroInforme,
         formato,
         generadoEn: new Date().toISOString(),
-        mensaje: `Informe Alfa 37G (${formato.toUpperCase()}) descargado exitosamente.`,
+        mensaje: `Informe ALFA N° ${numeroInforme} (${formato.toUpperCase()}) descargado exitosamente.`,
       };
     } catch {
       return {
         exito: false,
-        mensaje: 'Error de conexión con el servidor municipal al exportar el Informe Alfa 37G.',
+        mensaje: 'Error de conexión con el servidor municipal al emitir el Informe ALFA.',
+        codigoError: 500,
+      };
+    }
+  },
+
+  async exportarInformeAlfa37g(
+    filtros: FiltrosExportacionSenapred
+  ): Promise<ResultadoExportacionSenapred> {
+    const formato = filtros.formato || 'pdf';
+    const query: Alfa37gQuery = {
+      eventoAtpId: filtros.eventoAtpId.trim(),
+      formato,
+    };
+
+    if (filtros.fechaDesde?.trim()) query.fechaDesde = filtros.fechaDesde.trim();
+    if (filtros.fechaHasta?.trim()) query.fechaHasta = filtros.fechaHasta.trim();
+    if (filtros.delegacionId?.trim()) query.delegacionId = filtros.delegacionId.trim();
+
+    try {
+      const token = obtenerTokenLocal();
+      const { data, error, response } = await apiClient.GET(
+        '/api/reportes/senapred/alfa37g',
+        {
+          params: { query },
+          parseAs: 'blob',
+          headers: {
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
+        }
+      );
+
+      if (error || !response?.ok) {
+        const status = response?.status || 500;
+        const detalle = await extraerDetalleErrorApi(error);
+        return {
+          exito: false,
+          mensaje: detalle.message || `Error ${status} al generar el Informe ALFA.`,
+          codigoError: status,
+          erroresCampo: detalle.errors,
+        };
+      }
+
+      const blob =
+        data instanceof Blob
+          ? data
+          : typeof response.blob === 'function'
+            ? await response.blob()
+            : null;
+
+      if (!blob) {
+        return {
+          exito: false,
+          mensaje: 'No se recibió contenido binario válido del Informe ALFA.',
+          codigoError: 500,
+        };
+      }
+
+      const nombreArchivo = extraerNombreArchivoContentDisposition(
+        response.headers.get('content-disposition'),
+        `informe-alfa.${formato}`
+      );
+      const auditoriaId = response.headers.get('x-reporte-auditoria-id');
+      const numeroInforme = response.headers.get('x-reporte-numero-informe');
+
+      descargarBlobEnNavegador(blob, nombreArchivo);
+
+      return {
+        exito: true,
+        nombreArchivo,
+        auditoriaId,
+        numeroInforme,
+        formato,
+        generadoEn: new Date().toISOString(),
+        mensaje: `Informe ALFA (${formato.toUpperCase()}) descargado exitosamente.`,
+      };
+    } catch {
+      return {
+        exito: false,
+        mensaje: 'Error de conexión con el servidor municipal al exportar el Informe ALFA.',
         codigoError: 500,
       };
     }

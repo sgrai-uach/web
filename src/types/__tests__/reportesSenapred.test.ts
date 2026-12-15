@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import {
   calcularRangoPresetReporteSenapred,
+  calcularTotalFilaAfectacion,
+  crearMatrizAfectacionVacia,
   detectarPresetReporteDesdeFechas,
   resolverRangoInicialReporteSenapred,
 } from '../reportesSenapred';
@@ -45,44 +47,33 @@ describe('reportesSenapred helpers (H46)', () => {
     );
   });
 
-  it('resuelve rango inicial consistente cuando llega solo fechaHasta o solo fechaDesde (BUG-H46-WEB-03)', () => {
-    // Solo fechaHasta de un mes pasado -> fechaDesde = primer día de ese mes
+  it('resuelve rango inicial opcional sin forzar fechas cuando no vienen en URL', () => {
+    expect(resolverRangoInicialReporteSenapred({})).toEqual({
+      fechaDesde: '',
+      fechaHasta: '',
+    });
+
     expect(
       resolverRangoInicialReporteSenapred({
+        fechaDesdeUrl: '2026-11-01',
         fechaHastaUrl: '2026-11-15',
-        ahora: ahoraFija,
       })
     ).toEqual({
       fechaDesde: '2026-11-01',
       fechaHasta: '2026-11-15',
     });
+  });
 
-    // Solo fechaDesde pasada -> fechaHasta = hoy
+  it('calcula totales de fila y crea matriz vacía con las 10 categorías oficiales', () => {
+    const matriz = crearMatrizAfectacionVacia();
+    expect(Object.keys(matriz)).toHaveLength(10);
     expect(
-      resolverRangoInicialReporteSenapred({
-        fechaDesdeUrl: '2026-11-05',
-        ahora: ahoraFija,
+      calcularTotalFilaAfectacion({
+        adultasH: 32,
+        adultasM: 43,
+        nnaH: 12,
+        nnaM: 16,
       })
-    ).toEqual({
-      fechaDesde: '2026-11-05',
-      fechaHasta: '2026-12-14',
-    });
-
-    // Solo fechaDesde futura -> fechaHasta = fechaDesde
-    expect(
-      resolverRangoInicialReporteSenapred({
-        fechaDesdeUrl: '2027-01-10',
-        ahora: ahoraFija,
-      })
-    ).toEqual({
-      fechaDesde: '2027-01-10',
-      fechaHasta: '2027-01-10',
-    });
-
-    // Sin parámetros -> mes actual
-    expect(resolverRangoInicialReporteSenapred({ ahora: ahoraFija })).toEqual({
-      fechaDesde: '2026-12-01',
-      fechaHasta: '2026-12-14',
-    });
+    ).toBe(103);
   });
 });

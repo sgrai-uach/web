@@ -1,4 +1,4 @@
-# Manual de Usuario — H46: Exportar Reporte a SENAPRED (Informe Alfa 37G)
+# Manual de Usuario — H46: Exportar Informe ALFA Oficial para SENAPRED
 
 - **Rol dirigido:** Supervisor Estratégico (`SUPERVISOR`) y Administrador (`ADMIN`).
 - **Ruta del módulo:** `/gestion/reportes`
@@ -8,47 +8,29 @@
 
 ## 1. Objetivo
 
-Permitir al Supervisor Estratégico generar, descargar y auditar el **Informe Alfa 37G** consolidado en el formato exigido por **SENAPRED**, integrando en un solo documento el resumen comunal de eventos, catastro de personas y familias afectadas, evaluación habitacional por nivel de daño y despliegue de recursos tácticos y cuadrillas.
+Permitir al Supervisor Estratégico generar, revisar y descargar el **Informe ALFA — Sistema de Evaluación de Daños y Necesidades** en el formato oficial de **SENAPRED**, vinculado directamente a un **Evento ATP** específico (con corte temporal y delegación opcionales), consolidando automáticamente los datos levantados en terreno (`sgrai-pwa`) y en Asistencia Social / Ficha FIBE (`sgrai-web`).
 
 ---
 
-## 2. Pasos para Generar y Descargar el Informe Alfa 37G
+## 2. Pasos para Generar y Descargar el Informe ALFA
 
 1. **Ingresar al módulo:**
-   - En la barra lateral izquierda, bajo el grupo **Estratégico**, selecciona **Reportes SENAPRED**.
-   - También puedes acceder desde la tarjeta **Reportes SENAPRED (Alfa 37G)** en `/gestion` o mediante el botón **Exportar Alfa 37G** en `/gestion/dashboard` (el cual precarga automáticamente el rango de fechas, delegación y Evento ATP activos).
-2. **Definir el período obligatorio:**
-   - Utiliza los atajos rápidos (**Hoy**, **Últimos 7 días**, **Mes actual**, **Trimestre**) o ingresa manualmente **Fecha desde** y **Fecha hasta** (máximo 366 días).
-3. **Aplicar filtros opcionales:**
-   - **Delegación municipal:** Selecciona una delegación específica o deja *"Todas las delegaciones comunales"* para el consolidado comunal.
-   - **Evento ATP asociado:** Selecciona una Alerta Temprana Preventiva si deseas acotar el informe a una contingencia específica.
-4. **Elegir el formato de salida:**
-   - **PDF Formal (Informe Alfa 37G):** Documento institucional multipágina listo para firma, timbre y envío oficial a SENAPRED.
-   - **CSV / Excel UTF-8:** Tabla delimitada por `;` con BOM UTF-8 compatible con Microsoft Excel y LibreOffice Calc.
-5. **Presionar `Exportar SENAPRED`:**
-   - El sistema invocará `GET /api/reportes/senapred/alfa37g`, descargará el archivo en tu navegador y mostrará en pantalla la tarjeta de confirmación con el **nombre de archivo** y el **Folio de Auditoría** (`UUID`).
+   - En la barra lateral izquierda, bajo **Estratégico**, selecciona **Reportes SENAPRED**, o bien haz clic en **Generar Informe ALFA** desde el resumen de un Evento ATP.
+2. **Seleccionar el Evento ATP (obligatorio):**
+   - Elige el Evento ATP correspondiente (ej. `ATP-2026-0001`). Opcionalmente puedes acotar por **Delegación municipal** o un **corte de fechas**.
+   - El sistema consulta `GET /api/reportes/senapred/alfa37g/borrador` y precarga automáticamente las 10 secciones del formulario oficial.
+3. **Revisar y completar las 10 secciones:**
+   - **Encabezado (`N°`), 1. Identificación y 2. Ocurrencia:** Verifica el correlativo anual autogenerado (`<N> A/<AÑO>`), tu contacto (`Nombre - Teléfono`) y la fecha/hora de ocurrencia del evento.
+   - **3. Tipo de Evento:** Confirma la casilla oficial SENAPRED preseleccionada (ej. `Meteorológico`) o ajusta si corresponde.
+   - **4. Afectación a Personas:** Revisa la matriz `Adultas (H/M)` y `NNA* (H/M)` precargada desde los integrantes censados en terreno y FIBE; completa o ajusta cualquier categoría si existen registros históricos sin desagregación.
+   - **5. Daño a Viviendas:** Verifica los totales de **Daño Menor**, **Daño Mayor** y **Destruida**.
+   - **6–9. Decisiones, Recursos, Necesidades y Observaciones:** Ajusta o complementa los textos redactados automáticamente por SGRAI.
+   - **10. Responsable y Formato:** Confirma tu identificación y elige **PDF Oficial (Informe ALFA)** (1 página horizontal con logo SENAPRED) o **CSV / Excel UTF-8**.
+4. **Presionar `Exportar Informe ALFA`:**
+   - El sistema registra auditoría persistente con el correlativo anual y descarga el archivo oficial.
 
 ---
 
-## 3. Interpretación de Secciones del Informe
+## 3. Trazabilidad Técnica
 
-- **Sección I (Identificación):** Banda superior destacada con **Fecha y Hora de Emisión** (Chile) y período informado, más jurisdicción (Región de Los Ríos / Provincia de Valdivia / Comuna de Valdivia), delegación y Evento ATP.
-- **Sección II (Resumen Comunal de Eventos):** Incidentes por estado ICS, prioridad, tipología, delegación y operativos de prevención y recuperación.
-- **Sección III (Catastro de Personas y Familias):** Personas afectadas, familias, niños, adultos mayores, personas con discapacidad, electrodependientes, mascotas y casos FIBE (aplicando regla anti-doble conteo cuando un incidente cuenta con ficha social).
-- **Sección IV (Evaluación Habitacional):** Clasificación oficial SENAPRED de viviendas en *Sin daño*, *Daño Menor (habitable)*, *Daño Mayor (no habitable)* y *Destruida / Inhabitable*.
-- **Sección V (Despliegue de Recursos y Cuadrillas):** Misiones desplegadas, cuadrillas movilizadas con horas-hombre, patrullas verificadoras e insumos logísticos movilizados y consumidos.
-- **Sección VI (Datos de Emisión y Trazabilidad):** Identificación completa de quien emitió el informe (nombre, RUT, rol institucional, correo, delegación), fecha/hora de emisión, Folio de Auditoría y archivo generado.
-
----
-
-## 4. Casos Especiales y Mensajes de Error
-
-- **Sin permiso `reportes:senapred:exportar` (`403`):** Se muestra la pantalla de acceso denegado institucional; solicita al Administrador asignar el permiso a tu rol.
-- **Rango mayor a 366 días o `Fecha desde` posterior a `Fecha hasta` (`400`):** El botón **Exportar SENAPRED** permanece deshabilitado hasta corregir las fechas.
-- **Delegación o Evento ATP inexistente (`404`):** Recarga la página para actualizar los catálogos disponibles.
-
----
-
-## 5. Trazabilidad Técnica
-
-- **Backend (`sgrai-api`):** Endpoint `GET /api/reportes/senapred/alfa37g`, mapeo taxonómico SENAPRED y registro de auditoría en `auditoria_exportacion_reporte` documentados en `docs/api/reporteria-y-analitica.md` del repositorio `sgrai-api`.
+- **Backend (`sgrai-api`):** `GET /api/reportes/senapred/alfa37g/borrador` y `POST /api/reportes/senapred/alfa37g`, documentados en `docs/api/reporteria-y-analitica.md` del repositorio `api`.

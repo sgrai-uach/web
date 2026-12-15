@@ -2,7 +2,6 @@
 
 import React, { Suspense, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { BarChart3 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { usePuedeExportarSenapred } from '@/hooks/usePuedeExportarSenapred';
 import { useCatalogos } from '@/hooks/useCatalogos';
@@ -14,13 +13,12 @@ import { Breadcrumbs } from '@/components/common/Breadcrumbs';
 import PageTitleCard from '@/components/common/PageTitleCard';
 import AccesoDenegadoState from '@/components/common/AccesoDenegadoState';
 import Chip from '@/components/ui/Chip';
-import Button from '@/components/ui/Button';
 import { FormularioInformeAlfa } from '@/components/supervisor/reportes/FormularioInformeAlfa';
 import styles from '@/components/supervisor/reportes/ReportesSenapred.module.css';
 
 function ReportesSenapredContenido() {
   const searchParams = useSearchParams();
-  const { usuario, cargando: cargandoAuth, tienePermiso } = useAuth();
+  const { usuario, cargando: cargandoAuth } = useAuth();
   const puedeExportarSenapred = usePuedeExportarSenapred();
 
   const { delegaciones, cargando: cargandoDelegaciones } = useCatalogos();
@@ -117,10 +115,6 @@ function ReportesSenapredContenido() {
       fechaDesdeUrl: filtrosInicialesUrl.fechaDesde,
       fechaHastaUrl: filtrosInicialesUrl.fechaHasta,
     });
-  const puedeVerDashboard =
-    usuario?.rolCodigo === 'ADMIN' ||
-    usuario?.rolCodigo === 'ADMINISTRADOR' ||
-    tienePermiso('dashboard:estadisticas:leer');
   const formKey = `${fechaDesdeInicial}|${fechaHastaInicial}|${
     filtrosInicialesUrl.delegacionId ?? ''
   }|${filtrosInicialesUrl.eventoAtpId ?? ''}`;
@@ -139,22 +133,10 @@ function ReportesSenapredContenido() {
         title="Reportes Oficiales SENAPRED"
         badge={
           <Chip variant="solid-teal" size="md">
-            Informe Alfa 37G
+            Informe ALFA
           </Chip>
         }
-        description="Emisión y descarga auditada del consolidado comunal de emergencias, catastro de damnificados, daños habitacionales y despliegue de recursos para SENAPRED."
-        actionSlot={
-          puedeVerDashboard ? (
-            <Button
-              variant="outline"
-              size="sm"
-              href="/gestion/dashboard"
-              icon={<BarChart3 size={14} />}
-            >
-              Volver al Dashboard
-            </Button>
-          ) : undefined
-        }
+        description="Generación y descarga auditada del Informe ALFA oficial (Sistema de Evaluación de Daños y Necesidades) vinculado a un Evento ATP."
       />
 
       <FormularioInformeAlfa

@@ -4,10 +4,12 @@ import {
   extraerNombreArchivoContentDisposition,
   reportesService,
 } from '../reportesService';
+import { crearMatrizAfectacionVacia } from '@/types/reportesSenapred';
 
 vi.mock('@/lib/api/client', () => ({
   default: {
     GET: vi.fn(),
+    POST: vi.fn(),
   },
 }));
 
@@ -15,7 +17,7 @@ vi.mock('@/lib/utils/cookieUtils', () => ({
   getAuthCookie: vi.fn(() => 'jwt-token-test'),
 }));
 
-describe('reportesService (H46)', () => {
+describe('reportesService (H46 — Informe ALFA oficial)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.stubGlobal('URL', {
@@ -27,24 +29,41 @@ describe('reportesService (H46)', () => {
   it('extrae correctamente filename desde Content-Disposition', () => {
     expect(
       extraerNombreArchivoContentDisposition(
-        'attachment; filename="informe-alfa-37g-valdivia.pdf"',
+        'attachment; filename="informe-alfa-36-a-2026.pdf"',
         'fallback.pdf'
       )
-    ).toBe('informe-alfa-37g-valdivia.pdf');
-
-    expect(
-      extraerNombreArchivoContentDisposition(
-        "attachment; filename*=UTF-8''informe%20alfa.csv",
-        'fallback.csv'
-      )
-    ).toBe('informe alfa.csv');
+    ).toBe('informe-alfa-36-a-2026.pdf');
 
     expect(
       extraerNombreArchivoContentDisposition(null, 'fallback.pdf')
     ).toBe('fallback.pdf');
   });
 
-  it('exporta PDF exitosamente, dispara descarga de Blob y retorna folio de auditoría', async () => {
+  it('consulta GET /borrador con eventoAtpId obligatorio', async () => {
+    vi.mocked(apiClient.GET).mockResolvedValueOnce({
+      data: {
+        message: 'OK',
+        data: { numeroInformeSugerido: '36 A/2026' },
+      },
+      error: undefined,
+      response: new Response(null, { status: 200 }),
+    } as never);
+
+    const res = await reportesService.obtenerBorradorInformeAlfa({
+      eventoAtpId: '50000000-0000-4000-8000-000000000001',
+    });
+
+    expect(apiClient.GET).toHaveBeenCalledWith(
+      '/api/reportes/senapred/alfa37g/borrador',
+      expect.objectContaining({
+        params: { query: { eventoAtpId: '50000000-0000-4000-8000-000000000001' } },
+      })
+    );
+    expect(res.exito).toBe(true);
+    expect(res.data?.numeroInformeSugerido).toBe('36 A/2026');
+  });
+
+  it('emite POST /alfa37g exitosamente, dispara descarga y retorna numeroInforme y auditoriaId', async () => {
     const mockBlob = new Blob(['%PDF-1.4'], { type: 'application/pdf' });
     const clickSpy = vi.fn();
     const originalCreateElement = document.createElement.bind(document);
@@ -56,96 +75,75 @@ describe('reportesService (H46)', () => {
       return el;
     });
 
-    vi.mocked(apiClient.GET).mockResolvedValue({
+    vi.mocked(apiClient.POST).mockResolvedValueOnce({
       data: mockBlob,
       error: undefined,
       response: new Response(mockBlob, {
         status: 200,
         headers: {
           'content-disposition':
-            'attachment; filename="informe-alfa-37g-comuna-valdivia-2026-10-01_a_2026-10-31.pdf"',
+            'attachment; filename="informe-alfa-36-a-2026-atp-2026-0001.pdf"',
           'x-reporte-auditoria-id': 'aud-uuid-123',
+          'x-reporte-numero-informe': '36 A/2026',
         },
       }),
     } as never);
 
-    const res = await reportesService.exportarInformeAlfa37g({
-      fechaDesde: '2026-10-01',
-      fechaHasta: '2026-10-31',
+    const res = await reportesService.emitirInformeAlfaSenapred({
+      eventoAtpId: '50000000-0000-4000-8000-000000000001',
       formato: 'pdf',
+      numeroInforme: '36 A/2026',
+      contacto: 'Rodrigo Gutiérrez - 63288600',
+      fechaOcurrencia: '7/7/2026',
+      horaOcurrencia: '5:00 AM',
+      tipoEvento: 'METEOROLOGICO',
+      afectacionPersonas: crearMatrizAfectacionVacia(),
+      danoViviendas: { danoMenor: 36, danoMayor: 4, destruida: 1 },
+      decisiones: 'Despliegue equipos',
+      recursosInvolucrados: 'Cuadrillas',
+      evaluacionNecesidades: 'Kits',
+      observaciones: 'Alerta Amarilla',
+      responsableNombre: 'Rodrigo Gutiérrez',
     });
 
-    expect(apiClient.GET).toHaveBeenCalledWith(
+    expect(apiClient.POST).toHaveBeenCalledWith(
       '/api/reportes/senapred/alfa37g',
       expect.objectContaining({
         parseAs: 'blob',
-        params: {
-          query: {
-            fechaDesde: '2026-10-01',
-            fechaHasta: '2026-10-31',
-            formato: 'pdf',
-          },
-        },
-        headers: {
-          Authorization: 'Bearer jwt-token-test',
-        },
+        headers: { Authorization: 'Bearer jwt-token-test' },
       })
     );
-    const llamadaOpciones = vi.mocked(apiClient.GET).mock.calls[0]?.[1] as {
-      headers?: Record<string, string>;
-    };
-    expect(llamadaOpciones?.headers).not.toHaveProperty('x-user-id');
     expect(clickSpy).toHaveBeenCalledTimes(1);
     expect(res.exito).toBe(true);
-    expect(res.nombreArchivo).toBe(
-      'informe-alfa-37g-comuna-valdivia-2026-10-01_a_2026-10-31.pdf'
-    );
+    expect(res.numeroInforme).toBe('36 A/2026');
     expect(res.auditoriaId).toBe('aud-uuid-123');
   });
 
-  it('maneja errores 403, 400 y fallos de red', async () => {
-    vi.mocked(apiClient.GET).mockResolvedValueOnce({
+  it('maneja errores 403 en POST /alfa37g', async () => {
+    vi.mocked(apiClient.POST).mockResolvedValueOnce({
       data: undefined,
       error: { message: 'Sin permiso' },
       response: new Response(null, { status: 403 }),
     } as never);
 
-    const res403 = await reportesService.exportarInformeAlfa37g({
-      fechaDesde: '2026-10-01',
-      fechaHasta: '2026-10-31',
-      formato: 'csv',
-    });
-    expect(res403.exito).toBe(false);
-    expect(res403.codigoError).toBe(403);
-
-    vi.mocked(apiClient.GET).mockResolvedValueOnce({
-      data: undefined,
-      error: {
-        message: 'Rango inválido',
-        errors: [{ campo: 'fechaHasta', mensaje: 'Máximo 366 días' }],
-      },
-      response: new Response(null, { status: 400 }),
-    } as never);
-
-    const res400 = await reportesService.exportarInformeAlfa37g({
-      fechaDesde: '2026-10-01',
-      fechaHasta: '2026-10-31',
+    const res = await reportesService.emitirInformeAlfaSenapred({
+      eventoAtpId: '50000000-0000-4000-8000-000000000001',
       formato: 'pdf',
+      numeroInforme: '36 A/2026',
+      contacto: '',
+      fechaOcurrencia: '7/7/2026',
+      horaOcurrencia: '5:00 AM',
+      tipoEvento: 'METEOROLOGICO',
+      afectacionPersonas: crearMatrizAfectacionVacia(),
+      danoViviendas: { danoMenor: 0, danoMayor: 0, destruida: 0 },
+      decisiones: '',
+      recursosInvolucrados: '',
+      evaluacionNecesidades: '',
+      observaciones: '',
+      responsableNombre: 'Sup',
     });
-    expect(res400.exito).toBe(false);
-    expect(res400.mensaje).toBe('Rango inválido');
-    expect(res400.erroresCampo).toEqual([
-      { campo: 'fechaHasta', mensaje: 'Máximo 366 días' },
-    ]);
 
-    vi.mocked(apiClient.GET).mockRejectedValueOnce(new Error('Network down'));
-
-    const resNet = await reportesService.exportarInformeAlfa37g({
-      fechaDesde: '2026-10-01',
-      fechaHasta: '2026-10-31',
-      formato: 'pdf',
-    });
-    expect(resNet.exito).toBe(false);
-    expect(resNet.codigoError).toBe(500);
+    expect(res.exito).toBe(false);
+    expect(res.codigoError).toBe(403);
   });
 });

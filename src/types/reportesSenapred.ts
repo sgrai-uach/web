@@ -1,6 +1,134 @@
 import { obtenerFechaHoyChile } from './dashboard';
+import type { components } from './api-generated';
 
 export type FormatoReporteSenapred = 'pdf' | 'csv';
+
+export type TipoEventoSenapred =
+  components['schemas']['TipoEventoSenapred'];
+
+export type CategoriaAfectacionSenapred =
+  components['schemas']['ClasificacionAfectacionPersonaSenapred'];
+
+export type FilaAfectacionPersonas =
+  components['schemas']['FilaAfectacionPersonas'];
+
+export type MatrizAfectacionPersonas =
+  components['schemas']['MatrizAfectacionPersonas'];
+
+export type DanoViviendasSenapred =
+  components['schemas']['DanoViviendasSenapred'];
+
+export type ReferenciaSgraiBorrador =
+  components['schemas']['ReferenciaSgraiBorrador'];
+
+export type BorradorInformeAlfa =
+  components['schemas']['BorradorInformeAlfaData'];
+
+export type PayloadEmitirInformeAlfa =
+  components['schemas']['EmitirInformeAlfaBody'];
+
+export const TIPOS_EVENTO_SENAPRED_COL1: ReadonlyArray<{
+  valor: TipoEventoSenapred;
+  etiqueta: string;
+}> = [
+  { valor: 'ACCIDENTE_MINERO', etiqueta: 'Accidente Minero' },
+  { valor: 'ACCIDENTE_MEDIO_DE_TRANSPORTE', etiqueta: 'Accidente Medio de Transporte' },
+  {
+    valor: 'ACCIDENTE_CON_MATERIALES_PELIGROSOS',
+    etiqueta: 'Accidente con Materiales Peligrosos',
+  },
+  { valor: 'ACCIDENTE_RECREACIONAL', etiqueta: 'Accidente Recreacional' },
+  {
+    valor: 'ACCIDENTE_DE_INFRAESTRUCTURA_POR_COLAPSO',
+    etiqueta: 'Accidente de Infraestructura por Colapso',
+  },
+  { valor: 'ACTIVIDAD_VOLCANICA', etiqueta: 'Actividad Volcánica' },
+  { valor: 'BIOLOGICO', etiqueta: 'Biológico' },
+  { valor: 'DEFICIT_HIDRICO', etiqueta: 'Déficit Hídrico' },
+  { valor: 'INCENDIO_ESTRUCTURAL', etiqueta: 'Incendio Estructural' },
+  { valor: 'INCENDIO_FORESTAL', etiqueta: 'Incendio Forestal' },
+  { valor: 'OTRO', etiqueta: 'Otro' },
+];
+
+export const TIPOS_EVENTO_SENAPRED_COL2: ReadonlyArray<{
+  valor: TipoEventoSenapred;
+  etiqueta: string;
+}> = [
+  {
+    valor: 'INACCESIBILIDAD_AL_AGUA_POTABLE',
+    etiqueta: 'Inaccesibilidad al Agua Potable',
+  },
+  {
+    valor: 'INTERRUPCION_DE_SERVICIO_DE_AGUA_POTABLE',
+    etiqueta: 'Interrupción de Servicio de Agua Potable',
+  },
+  {
+    valor: 'INTERRUPCION_DE_SERVICIO_BASICO',
+    etiqueta: 'Interrupción de Servicio Básico',
+  },
+  {
+    valor: 'INTERRUPCION_DE_CONECTIVIDAD',
+    etiqueta: 'Interrupción de Conectividad',
+  },
+  { valor: 'METEOROLOGICO', etiqueta: 'Meteorológico' },
+  { valor: 'REMOCION_EN_MASA', etiqueta: 'Remoción en Masa' },
+  { valor: 'SISMO', etiqueta: 'Sismo' },
+  { valor: 'TSUNAMI', etiqueta: 'Tsunami' },
+  { valor: 'VACIAMIENTO_DE_LAGO', etiqueta: 'Vaciamiento de Lago' },
+];
+
+export const CATEGORIAS_AFECTACION_SENAPRED: ReadonlyArray<{
+  clave: CategoriaAfectacionSenapred;
+  etiqueta: string;
+}> = [
+  { clave: 'AFECTADAS', etiqueta: 'Afectadas' },
+  { clave: 'AISLADAS', etiqueta: 'Aisladas' },
+  { clave: 'ALBERGADAS', etiqueta: 'Albergadas' },
+  { clave: 'DAMNIFICADAS', etiqueta: 'Damnificadas' },
+  { clave: 'DAMNIFICADAS_LABORALES', etiqueta: 'Damnificadas Laborales' },
+  { clave: 'DESAPARECIDAS', etiqueta: 'Desaparecidas' },
+  { clave: 'EVACUADAS', etiqueta: 'Evacuadas' },
+  { clave: 'EXTRAVIADAS', etiqueta: 'Extraviadas' },
+  { clave: 'FALLECIDAS', etiqueta: 'Fallecidas' },
+  { clave: 'LESIONADAS', etiqueta: 'Lesionadas' },
+];
+
+export function calcularTotalFilaAfectacion(fila: {
+  adultasH?: number | null;
+  adultasM?: number | null;
+  nnaH?: number | null;
+  nnaM?: number | null;
+}): number {
+  return (
+    Math.max(0, Math.trunc(fila.adultasH ?? 0)) +
+    Math.max(0, Math.trunc(fila.adultasM ?? 0)) +
+    Math.max(0, Math.trunc(fila.nnaH ?? 0)) +
+    Math.max(0, Math.trunc(fila.nnaM ?? 0))
+  );
+}
+
+export function crearMatrizAfectacionVacia(): MatrizAfectacionPersonas {
+  const fila = (): FilaAfectacionPersonas => ({
+    adultasH: 0,
+    adultasM: 0,
+    nnaH: 0,
+    nnaM: 0,
+    total: 0,
+  });
+
+  return {
+    AFECTADAS: fila(),
+    AISLADAS: fila(),
+    ALBERGADAS: fila(),
+    DAMNIFICADAS: fila(),
+    DAMNIFICADAS_LABORALES: fila(),
+    DESAPARECIDAS: fila(),
+    EVACUADAS: fila(),
+    EXTRAVIADAS: fila(),
+    FALLECIDAS: fila(),
+    LESIONADAS: fila(),
+  };
+}
 
 export type PresetPeriodoReporte =
   | 'hoy'
@@ -27,28 +155,43 @@ export const OPCIONES_FORMATO_REPORTE_SENAPRED: ReadonlyArray<{
 }> = [
   {
     valor: 'pdf',
-    etiqueta: 'PDF Formal (Informe Alfa 37G)',
-    descripcion: 'Documento oficial paginado para envío y firma institucional.',
+    etiqueta: 'PDF Oficial (Informe ALFA)',
+    descripcion: 'Planilla oficial horizontal de 1 página con logo SENAPRED.',
   },
   {
     valor: 'csv',
     etiqueta: 'CSV / Excel UTF-8',
-    descripcion: 'Tabla estructurada delimitada por punto y coma para análisis.',
+    descripcion: 'Tabla estructurada con las 10 secciones delimitada por punto y coma.',
   },
 ];
 
-export interface FiltrosExportacionSenapred {
-  fechaDesde: string;
-  fechaHasta: string;
+export interface FiltrosBorradorInformeAlfa {
+  eventoAtpId: string;
+  fechaDesde?: string;
+  fechaHasta?: string;
   delegacionId?: string;
-  eventoAtpId?: string;
+}
+
+export interface FiltrosExportacionSenapred {
+  eventoAtpId: string;
+  fechaDesde?: string;
+  fechaHasta?: string;
+  delegacionId?: string;
   formato: FormatoReporteSenapred;
+}
+
+export interface ResultadoBorradorInformeAlfa {
+  exito: boolean;
+  data?: BorradorInformeAlfa;
+  mensaje: string;
+  codigoError?: number;
 }
 
 export interface ResultadoExportacionSenapred {
   exito: boolean;
   nombreArchivo?: string;
   auditoriaId?: string | null;
+  numeroInforme?: string | null;
   formato?: FormatoReporteSenapred;
   generadoEn?: string;
   mensaje: string;
@@ -122,50 +265,29 @@ export function detectarPresetReporteDesdeFechas(
 
 const REGEX_FECHA_ISO_CORTA = /^\d{4}-\d{2}-\d{2}$/;
 
-/**
- * Deriva un rango inicial consistente cuando la URL trae parámetros parciales
- * (ej. solo `fechaHasta` de un mes anterior), evitando que `fechaDesde > fechaHasta`.
- */
 export function resolverRangoInicialReporteSenapred({
   fechaDesdeUrl,
   fechaHastaUrl,
-  ahora = new Date(),
 }: {
   fechaDesdeUrl?: string;
   fechaHastaUrl?: string;
   ahora?: Date;
 }): { fechaDesde: string; fechaHasta: string } {
-  const rangoDefecto = calcularRangoPresetReporteSenapred('mes_actual', ahora);
   const desdeValida =
     typeof fechaDesdeUrl === 'string' && REGEX_FECHA_ISO_CORTA.test(fechaDesdeUrl.trim())
       ? fechaDesdeUrl.trim()
-      : undefined;
+      : '';
   const hastaValida =
     typeof fechaHastaUrl === 'string' && REGEX_FECHA_ISO_CORTA.test(fechaHastaUrl.trim())
       ? fechaHastaUrl.trim()
-      : undefined;
+      : '';
 
   if (desdeValida && hastaValida) {
     return { fechaDesde: desdeValida, fechaHasta: hastaValida };
   }
 
-  if (hastaValida && !desdeValida) {
-    const [anio, mes] = hastaValida.split('-');
-    return {
-      fechaDesde: `${anio}-${mes}-01`,
-      fechaHasta: hastaValida,
-    };
-  }
-
-  if (desdeValida && !hastaValida) {
-    return {
-      fechaDesde: desdeValida,
-      fechaHasta:
-        desdeValida > rangoDefecto.fechaHasta
-          ? desdeValida
-          : rangoDefecto.fechaHasta,
-    };
-  }
-
-  return rangoDefecto;
+  return {
+    fechaDesde: desdeValida,
+    fechaHasta: hastaValida,
+  };
 }

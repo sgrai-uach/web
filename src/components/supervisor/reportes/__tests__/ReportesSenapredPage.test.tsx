@@ -4,6 +4,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { AuthContext, type AuthContextValue } from '@/context/AuthContext';
 import SupervisorReportesPage from '@/app/(gestion)/gestion/reportes/page';
+import { crearMatrizAfectacionVacia } from '@/types/reportesSenapred';
 
 let mockSearchParamsString = '';
 
@@ -15,7 +16,6 @@ vi.mock('@/hooks/useCatalogos', () => ({
   useCatalogos: () => ({
     delegaciones: [
       { id: '30000000-0000-4000-8000-000000000001', nombre: 'Delegación Norte' },
-      { id: '30000000-0000-4000-8000-000000000002', nombre: 'Delegación Sur' },
     ],
     cargando: false,
     resolverNombre: (id: string) => id,
@@ -29,33 +29,28 @@ vi.mock('@/services/eventosAtpService', () => ({
   obtenerEventoAtp: (...args: unknown[]) => mockObtenerEventoAtp(...args),
 }));
 
-const mockExportarInformeAlfa37g = vi.fn();
+const mockObtenerBorrador = vi.fn();
+const mockEmitirInforme = vi.fn();
 vi.mock('@/services/reportesService', () => ({
   reportesService: {
-    exportarInformeAlfa37g: (...args: unknown[]) =>
-      mockExportarInformeAlfa37g(...args),
+    obtenerBorradorInformeAlfa: (...args: unknown[]) => mockObtenerBorrador(...args),
+    emitirInformeAlfaSenapred: (...args: unknown[]) => mockEmitirInforme(...args),
   },
 }));
 
 function buildAuthValue(permisos: string[], rolCodigo = 'SUPERVISOR'): AuthContextValue {
-  const usuario: AuthContextValue['usuario'] = {
-    id: '00000000-0000-4000-8000-000000000010',
-    rut: '11111111-1',
-    nombre: rolCodigo === 'ADMIN' ? 'Administrador' : 'Supervisor Estratégico',
-    email: rolCodigo === 'ADMIN' ? 'admin@valdivia.cl' : 'supervisor@valdivia.cl',
-    rolId:
-      rolCodigo === 'ADMIN'
-        ? '20000000-0000-4000-8000-000000000001'
-        : '20000000-0000-4000-8000-000000000010',
-    rolNombre: rolCodigo === 'ADMIN' ? 'Administrador' : 'Supervisor Estratégico',
-    rolCodigo,
-    delegacionId: null,
-    permisos,
-  };
-
-  // Sin bypass artificial de ADMIN: refleja el comportamiento real de AuthContext
   return {
-    usuario,
+    usuario: {
+      id: '00000000-0000-4000-8000-000000000010',
+      rut: '11111111-1',
+      nombre: rolCodigo === 'ADMIN' ? 'Administrador' : 'Supervisor Estratégico',
+      email: 'supervisor@valdivia.cl',
+      rolId: '20000000-0000-4000-8000-000000000010',
+      rolNombre: rolCodigo === 'ADMIN' ? 'Administrador' : 'Supervisor Estratégico',
+      rolCodigo,
+      delegacionId: null,
+      permisos,
+    },
     token: 'jwt-valid',
     estaAutenticado: true,
     cargando: false,
@@ -75,7 +70,7 @@ function renderConAuth(permisos: string[], rolCodigo = 'SUPERVISOR') {
   );
 }
 
-describe('/gestion/reportes — Exportación Informe Alfa 37G SENAPRED (H46)', () => {
+describe('/gestion/reportes — Informe ALFA oficial SENAPRED (H46)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockSearchParamsString = '';
@@ -85,196 +80,133 @@ describe('/gestion/reportes — Exportación Informe Alfa 37G SENAPRED (H46)', (
         {
           id: '50000000-0000-4000-8000-000000000001',
           codigo: 'ATP-2026-01',
-          nombre: 'Sistema Frontal Primavera',
+          nombre: 'Sistema Frontal Julio',
+          nivelAlerta: 'AMARILLA',
         },
       ],
     });
     mockObtenerEventoAtp.mockResolvedValue({ exito: false });
-  });
 
-  it('bloquea acceso con AccesoDenegadoState si falta reportes:senapred:exportar en SUPERVISOR', () => {
-    renderConAuth(['dashboard:estadisticas:leer'], 'SUPERVISOR');
+    const matriz = crearMatrizAfectacionVacia();
+    matriz.AFECTADAS = {
+      adultasH: 32,
+      adultasM: 43,
+      nnaH: 12,
+      nnaM: 16,
+      total: 103,
+    };
 
-    expect(screen.getByText(/Acceso Restringido/i)).toBeInTheDocument();
-    expect(
-      screen.queryByRole('button', { name: /Exportar SENAPRED/i })
-    ).toBeNull();
-  });
-
-  it('permite acceso al perfil ADMIN aunque permisos[] no contenga reportes:senapred:exportar (BUG-H46-WEB-02)', async () => {
-    renderConAuth([], 'ADMIN');
-
-    await waitFor(() => {
-      expect(mockListarEventosAtp).toHaveBeenCalled();
-    });
-
-    expect(
-      screen.getByRole('button', { name: /Exportar SENAPRED/i })
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole('link', { name: /Volver al Dashboard/i })
-    ).toBeInTheDocument();
-  });
-
-  it('precarga filtros desde URLSearchParams, permite cambiar formato a CSV y muestra folio de auditoría al exportar', async () => {
-    mockSearchParamsString =
-      'fechaDesde=2026-10-01&fechaHasta=2026-10-31&delegacionId=30000000-0000-4000-8000-000000000001&eventoAtpId=50000000-0000-4000-8000-000000000001';
-
-    mockExportarInformeAlfa37g.mockResolvedValue({
+    mockObtenerBorrador.mockResolvedValue({
       exito: true,
-      nombreArchivo: 'informe-alfa-37g-atp-2026-01-2026-10-01_a_2026-10-31.csv',
-      auditoriaId: 'aud-9999-8888',
-      formato: 'csv',
-      generadoEn: '2026-10-31T15:00:00.000Z',
-      mensaje: 'Informe Alfa 37G (CSV) descargado exitosamente.',
+      mensaje: 'OK',
+      data: {
+        eventoAtp: {
+          id: '50000000-0000-4000-8000-000000000001',
+          codigo: 'ATP-2026-01',
+          nombre: 'Sistema Frontal Julio',
+          descripcion: 'Lluvias intensas',
+          tipoAmenaza: 'METEOROLOGICA',
+          nivelAlerta: 'AMARILLA',
+          estado: 'ACTIVO',
+          fechaInicio: '2026-07-07T09:00:00.000Z',
+          fechaTermino: '2026-07-09T20:00:00.000Z',
+        },
+        filtros: {
+          delegacionId: null,
+          delegacionNombre: 'Todas las delegaciones comunales',
+          fechaDesde: null,
+          fechaHasta: null,
+        },
+        numeroInformeSugerido: '36 A/2026',
+        correlativoSugerido: 36,
+        anioInforme: 2026,
+        identificacion: {
+          region: 'De Los Ríos',
+          provincia: 'Valdivia',
+          comuna: 'Valdivia',
+          fuente: 'Dirección de Gestión de Riesgos de Desastres - Municipalidad de Valdivia',
+          contacto: 'Rodrigo Gutiérrez - 63288600',
+        },
+        ocurrencia: { fecha: '7/7/2026', hora: '5:00 AM' },
+        tipoEvento: 'METEOROLOGICO',
+        tipoEventoOtro: null,
+        afectacionPersonas: matriz,
+        danoViviendas: { danoMenor: 36, danoMayor: 4, destruida: 1 },
+        decisiones: 'Despliegue equipos en terreno',
+        recursosInvolucrados: 'Cuadrillas y motobombas',
+        evaluacionNecesidades: '41 kits de aseo',
+        observaciones: 'Alerta Amarilla lluvias intensas',
+        responsable: {
+          identificacion: 'Rodrigo Gutiérrez',
+          fecha: '7/9/2026',
+          hora: '12:43 hr',
+        },
+        referenciaSgrai: {
+          totalIncidentes: 10,
+          casosAsistenciaSocial: 5,
+          casosFibeRegistrados: 4,
+          casosFibePendientes: 1,
+          personasTotalSgrai: 103,
+          personasDesagregadasAuto: 103,
+          personasSinDesgloseSexoEdad: 0,
+          ninosTotalSgrai: 28,
+          personasEnViviendaDanoMenor: 103,
+          personasEnViviendaDanoMayorODestruida: 0,
+          cuadrillasMovilizadas: 2,
+          patrullasMovilizadas: 1,
+          asistentesSocialesMovilizados: 1,
+          operativosPrevencion: 1,
+          operativosRecuperacion: 0,
+        },
+      },
+    });
+  });
+
+  it('bloquea acceso sin permiso reportes:senapred:exportar en SUPERVISOR', () => {
+    renderConAuth(['dashboard:estadisticas:leer'], 'SUPERVISOR');
+    expect(screen.getByText(/Acceso Restringido/i)).toBeInTheDocument();
+  });
+
+  it('permite acceso a ADMIN aunque permisos[] esté vacío', async () => {
+    renderConAuth([], 'ADMIN');
+    await waitFor(() => {
+      expect(mockListarEventosAtp).toHaveBeenCalled();
+    });
+    const botonExportar = screen.getByRole('button', { name: /Exportar Informe ALFA/i });
+    expect(botonExportar).toBeInTheDocument();
+    expect(botonExportar).toBeDisabled();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('carga borrador al llegar con eventoAtpId en URL y emite Informe ALFA con éxito', async () => {
+    mockSearchParamsString = 'eventoAtpId=50000000-0000-4000-8000-000000000001';
+    mockEmitirInforme.mockResolvedValueOnce({
+      exito: true,
+      nombreArchivo: 'informe-alfa-36-a-2026-atp-2026-01.pdf',
+      auditoriaId: 'aud-999',
+      numeroInforme: '36 A/2026',
+      formato: 'pdf',
+      mensaje: 'Informe ALFA N° 36 A/2026 (PDF) descargado exitosamente.',
     });
 
     renderConAuth(['reportes:senapred:exportar']);
 
     await waitFor(() => {
-      expect(mockListarEventosAtp).toHaveBeenCalled();
-    });
-
-    expect((screen.getByLabelText(/Fecha desde/i) as HTMLInputElement).value).toBe(
-      '2026-10-01'
-    );
-    expect((screen.getByLabelText(/Fecha hasta/i) as HTMLInputElement).value).toBe(
-      '2026-10-31'
-    );
-
-    const radioCsv = screen.getByRole('radio', { name: /CSV \/ Excel UTF-8/i });
-    fireEvent.click(radioCsv);
-
-    const btnExportar = screen.getByRole('button', { name: /Exportar SENAPRED/i });
-    fireEvent.click(btnExportar);
-
-    await waitFor(() => {
-      expect(mockExportarInformeAlfa37g).toHaveBeenCalledWith({
-        fechaDesde: '2026-10-01',
-        fechaHasta: '2026-10-31',
-        delegacionId: '30000000-0000-4000-8000-000000000001',
-        eventoAtpId: '50000000-0000-4000-8000-000000000001',
-        formato: 'csv',
-      });
-    });
-
-    expect(await screen.findByText(/aud-9999-8888/i)).toBeInTheDocument();
-    expect(
-      screen.getByText(/informe-alfa-37g-atp-2026-01-2026-10-01_a_2026-10-31\.csv/i)
-    ).toBeInTheDocument();
-  });
-
-  it('deriva fechaDesde consistente cuando llega solo fechaHasta de un mes previo y resincroniza ante cambios de searchParams (BUG-H46-WEB-03)', async () => {
-    mockSearchParamsString = 'fechaHasta=2026-11-15';
-
-    const { rerender } = renderConAuth(['reportes:senapred:exportar']);
-
-    await waitFor(() => {
-      expect(mockListarEventosAtp).toHaveBeenCalled();
-    });
-
-    expect((screen.getByLabelText(/Fecha desde/i) as HTMLInputElement).value).toBe(
-      '2026-11-01'
-    );
-    expect((screen.getByLabelText(/Fecha hasta/i) as HTMLInputElement).value).toBe(
-      '2026-11-15'
-    );
-    expect(
-      screen.getByRole('button', { name: /Exportar SENAPRED/i })
-    ).not.toBeDisabled();
-
-    // Cambio dinámico de searchParams mientras la vista permanece montada
-    mockSearchParamsString = 'fechaDesde=2026-09-01&fechaHasta=2026-09-30';
-    rerender(
-      <AuthContext.Provider value={buildAuthValue(['reportes:senapred:exportar'])}>
-        <SupervisorReportesPage />
-      </AuthContext.Provider>
-    );
-
-    await waitFor(() => {
-      expect((screen.getByLabelText(/Fecha desde/i) as HTMLInputElement).value).toBe(
-        '2026-09-01'
+      expect(mockObtenerBorrador).toHaveBeenCalledWith(
+        expect.objectContaining({
+          eventoAtpId: '50000000-0000-4000-8000-000000000001',
+        })
       );
-      expect((screen.getByLabelText(/Fecha hasta/i) as HTMLInputElement).value).toBe(
-        '2026-09-30'
-      );
     });
-  });
 
-  it('notifica si falla la carga de Eventos ATP y evita selector desincronizado si eventoAtpId no figura en catálogo (BUG-H46-WEB-03, BUG-H46-WEB-04)', async () => {
-    mockListarEventosAtp.mockResolvedValueOnce({
-      exito: false,
-      eventos: [],
-      mensaje: 'Servicio de Eventos ATP temporalmente no disponible.',
-    });
-    mockSearchParamsString =
-      'fechaDesde=2026-10-01&fechaHasta=2026-10-31&eventoAtpId=50000000-0000-4000-8000-000000000099';
+    expect(screen.getByDisplayValue('36 A/2026')).toBeInTheDocument();
+    expect(screen.getByDisplayValue('7/7/2026')).toBeInTheDocument();
 
-    renderConAuth(['reportes:senapred:exportar']);
-
-    expect(
-      await screen.findByText(/Servicio de Eventos ATP temporalmente no disponible\./i)
-    ).toBeInTheDocument();
-    expect(
-      await screen.findByText(/no figura en los primeros 100 registros/i)
-    ).toBeInTheDocument();
-
-    const selectAtp = screen.getByLabelText(/Evento ATP asociado/i) as HTMLSelectElement;
-    expect(selectAtp.value).toBe('50000000-0000-4000-8000-000000000099');
-
-    fireEvent.click(screen.getByRole('button', { name: /Quitar filtro ATP/i }));
-    expect(selectAtp.value).toBe('');
-  });
-
-  it('muestra error de validación si rango supera 366 días y deshabilita envío', async () => {
-    mockSearchParamsString = 'fechaDesde=2025-01-01&fechaHasta=2026-06-01';
-    renderConAuth(['reportes:senapred:exportar']);
+    fireEvent.click(screen.getByRole('button', { name: /Exportar Informe ALFA/i }));
 
     await waitFor(() => {
-      expect(mockListarEventosAtp).toHaveBeenCalled();
+      expect(mockEmitirInforme).toHaveBeenCalledTimes(1);
     });
-
-    expect(
-      screen.getByText(/El rango de fechas no puede superar los 366 días/i)
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole('button', { name: /Exportar SENAPRED/i })
-    ).toBeDisabled();
-  });
-
-  it('despliega mensaje y erroresCampo ante HTTP 400, y libera estado exportando si ocurre una excepción (BUG-H46-WEB-04)', async () => {
-    mockSearchParamsString = 'fechaDesde=2026-10-01&fechaHasta=2026-10-31';
-    mockExportarInformeAlfa37g.mockResolvedValueOnce({
-      exito: false,
-      codigoError: 400,
-      mensaje: 'Parámetros de exportación inválidos.',
-      erroresCampo: [
-        { campo: 'fechaHasta', mensaje: 'No puede exceder 366 días.' },
-      ],
-    });
-
-    renderConAuth(['reportes:senapred:exportar']);
-
-    await waitFor(() => {
-      expect(mockListarEventosAtp).toHaveBeenCalled();
-    });
-
-    fireEvent.click(screen.getByRole('button', { name: /Exportar SENAPRED/i }));
-
-    expect(
-      await screen.findByText(/Parámetros de exportación inválidos\./i)
-    ).toBeInTheDocument();
-    expect(screen.getByText(/No puede exceder 366 días\./i)).toBeInTheDocument();
-
-    // Excepción inesperada -> finally debe liberar el botón
-    mockExportarInformeAlfa37g.mockRejectedValueOnce(new Error('Boom'));
-    fireEvent.click(screen.getByRole('button', { name: /Exportar SENAPRED/i }));
-
-    expect(
-      await screen.findByText(/Ocurrió un error inesperado al exportar el Informe Alfa 37G\./i)
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole('button', { name: /Exportar SENAPRED/i })
-    ).not.toBeDisabled();
+    expect(screen.getByText(/aud-999/i)).toBeInTheDocument();
   });
 });
