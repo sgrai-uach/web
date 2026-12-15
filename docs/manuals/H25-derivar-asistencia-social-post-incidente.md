@@ -81,7 +81,36 @@ stateDiagram-v2
 
 ---
 
-## 5. Relación con otros repositorios y manuales
+## 5. Datos de prueba (`npm run seed:h25`)
+
+Para probar el flujo sin preparar datos manualmente, en `sgrai-api` ejecuta:
+
+```bash
+npm run db:migrate
+npm run seed:h25
+```
+
+El seed es idempotente y **resetea** el escenario: restaura `INC-2026-0006` a `RESUELTO` sin evento social, elimina sus hitos de derivación y vuelve a crear dos profesionales disponibles, uno en descanso y uno inactivo.
+
+**Credenciales:**
+
+- `encargado@valdivia.cl` / `Valdivia2026!`
+- `admin@valdivia.cl` / `Valdivia2026!`
+
+**Datos disponibles:**
+
+| Dato | Código / ID | Uso |
+|---|---|---|
+| Incidente happy path | `INC-2026-0006` | Derivar a Asistencia Social |
+| Caso PENDIENTE independiente | `AS-QA-H25-01` | Asignar Asistente Social desde el panel |
+| Incidente con evento PENDIENTE | `INC-QA-H25-02` → `AS-QA-H25-02` | Probar el banner **FIBE Pendiente** |
+| Incidentes no elegibles | `INC-QA-H25-03` (`EN_ATENCION`) e `INC-QA-H25-04` (sin afectación) | Validar rechazos |
+
+Reejecutar `npm run seed:h25` después de una prueba devuelve el escenario a su estado inicial.
+
+---
+
+## 6. Relación con otros repositorios y manuales
 
 - **Backend (`sgrai-api`):** Endpoint `POST /api/incidentes/{id}/asistencia-social`, validación Zod, upsert en `evento_asistencia_social`, registro en `mision_hito` y emisión Socket.io `asistencia_social:creada`. Documentación técnica en [asistencia-social.md](../api/asistencia-social.md).
 - **Terreno (`sgrai-pwa`):** El cierre de cuadrilla (`HU-68`) o patrulla verificadora (`HU-39`) que informa `personasAfectadas > 0` o `requiereAsistenciaSocial = true` habilita automáticamente este flujo al resolverse el incidente.

@@ -452,17 +452,19 @@ describe('useEventosAsistenciaSocial', () => {
     expect(socket.emit).toHaveBeenCalledWith('salir', 'sala:encargados');
   });
 
-  it('debe actualizar reactivamente un caso al recibir asistencia_social:actualizada', async () => {
-    vi.spyOn(asistenciaSocialService, 'obtenerEventosAsistenciaSocial').mockResolvedValueOnce({
-      data: [{ ...mockItem, estado: 'EN_EVALUACION_FIBE' }],
-      total: 1,
+  it('BUG-H31-WEB-04: incorpora evento a la bandeja ASIGNADO al recibir asistencia_social:actualizada y no re-emite join al cambiar filtros', async () => {
+    vi.spyOn(asistenciaSocialService, 'obtenerEventosAsistenciaSocial').mockResolvedValue({
+      data: [],
+      total: 0,
       pagina: 1,
       limite: 10,
       totalPaginas: 1,
     });
 
-    const { result } = renderHook(() =>
-      useEventosAsistenciaSocial({ pagina: 1, limite: 10 })
+    const { result, rerender } = renderHook(
+      ({ busqueda }: { busqueda: string }) =>
+        useEventosAsistenciaSocial({ pagina: 1, limite: 10, estado: 'ASIGNADO', busqueda }),
+      { initialProps: { busqueda: '' } }
     );
 
     await waitFor(() => {
@@ -470,22 +472,30 @@ describe('useEventosAsistenciaSocial', () => {
     });
 
     const socket = getSocket() as unknown as {
+      emit: ReturnType<typeof vi.fn>;
       _trigger: (event: string, payload?: unknown) => void;
     };
+
+    const emisionesIniciales = socket.emit.mock.calls.length;
 
     act(() => {
       socket._trigger('asistencia_social:actualizada', {
         ...mockItem,
-        estado: 'FINALIZADO',
-        fechaCierre: '2026-11-20T15:30:00.000Z',
-        observacionesCierre: 'Se entrega kit de emergencia.',
+        estado: 'ASIGNADO',
+        asistenteSocialId: '50000000-0000-4000-8000-000000000001',
+        asistenteSocialNombre: 'Camila Valenzuela Castro',
       });
     });
 
     expect(result.current.eventos).toHaveLength(1);
-    expect(result.current.eventos[0].estado).toBe('FINALIZADO');
-    expect(result.current.eventos[0].observacionesCierre).toBe(
-      'Se entrega kit de emergencia.'
-    );
+    expect(result.current.eventos[0].estado).toBe('ASIGNADO');
+
+    rerender({ busqueda: 'Valdivia' });
+
+    await waitFor(() => {
+      expect(result.current.cargando).toBe(false);
+    });
+
+    expect(socket.emit.mock.calls.length).toBe(emisionesIniciales);
   });
 });

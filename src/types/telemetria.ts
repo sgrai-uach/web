@@ -54,8 +54,14 @@ export interface UnidadTelemetriaEnriquecida extends PosicionUnidadActivaDTO {
   delegacionNombre?: string | null;
   /** Código de misión activa si está disponible */
   misionCodigo?: string | null;
+  /** Tipo de misión activa si está disponible */
+  misionTipo?: string | null;
+  /** Estado de misión activa si está disponible */
+  misionEstado?: string | null;
   /** Estado operativo de la unidad si está disponible */
   estadoOperativo?: string | null;
+  /** true si proviene de señal GPS en vivo (Redis); false si es última posición persistida en BD */
+  senalActiva?: boolean;
 }
 
 /** TTL canónico sincronizado con Redis en sgrai-api (300 segundos / 5 minutos). */

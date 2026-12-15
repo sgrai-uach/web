@@ -112,6 +112,14 @@
   font-weight: 600;
 }
 
+.rowError {
+  display: block;
+  margin-top: 4px;
+  font-size: var(--font-size-xs, 12px);
+  color: var(--color-danger, #D32F2F);
+  font-weight: 600;
+}
+
 .fieldHint {
   font-size: var(--font-size-xs, 12px);
   color: var(--color-text-muted, #5F676E);

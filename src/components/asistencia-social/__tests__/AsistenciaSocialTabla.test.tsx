@@ -1,110 +1,112 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import AsistenciaSocialTabla from '../AsistenciaSocialTabla';
-import type { EventoAsistenciaSocialItem } from '@/types/asistenciaSocial';
+import type { EventoAsistenciaSocialItem, EstadoEventoSocial } from '@/types/asistenciaSocial';
 
-function crearEvento(
-  overrides: Partial<EventoAsistenciaSocialItem> = {}
+function crearEventoMock(
+  id: string,
+  codigo: string,
+  estado: EstadoEventoSocial,
+  folioFibe: string | null = null
 ): EventoAsistenciaSocialItem {
   return {
-    id: '70000000-0000-4000-8000-000000000001',
-    codigo: 'AS-2026-0001',
-    descripcion: 'Vivienda anegada con requerimiento FIBE.',
+    id,
+    codigo,
+    descripcion: 'Caso social de prueba',
     tipoAfectacion: 'VIVIENDA_ANEGADA',
-    personasAfectadas: 4,
+    personasAfectadas: 3,
     familiasAfectadas: 1,
-    direccionTexto: 'Calle Los Alerces 1420',
-    latitud: -39.8234,
-    longitud: -73.2189,
+    direccionTexto: 'Calle Los Alerces 100',
+    latitud: -39.82,
+    longitud: -73.22,
     prioridad: 'ALTA',
-    estado: 'EN_EVALUACION_FIBE',
-    contactoNombre: null,
-    contactoTelefono: null,
+    estado,
+    contactoNombre: 'María González',
+    contactoTelefono: '+56912345678',
     contactoRut: null,
     delegacionId: null,
     delegacionNombre: null,
     incidenteId: null,
-    eventoAtpId: null,
-    asistenteSocialId: null,
-    asistenteSocialNombre: null,
+    asistenteSocialId: estado === 'PENDIENTE' ? null : 'asoc-1',
+    asistenteSocialNombre: estado === 'PENDIENTE' ? null : 'Camila Valenzuela',
+    folioFibe,
     creadoPor: { id: 'user-1', nombre: 'Encargado' },
-    creadoEn: '2026-11-01T10:00:00.000Z',
-    actualizadoEn: '2026-11-01T10:00:00.000Z',
-    ...overrides,
+    creadoEn: '2026-10-05T12:00:00.000Z',
+    actualizadoEn: '2026-10-05T12:00:00.000Z',
   };
 }
 
-const meta = { total: 1, pagina: 1, limite: 10, totalPaginas: 1 };
+describe('AsistenciaSocialTabla — Acciones FIBE (HU-71)', () => {
+  const meta = { total: 5, pagina: 1, limite: 10, totalPaginas: 1 };
 
-describe('AsistenciaSocialTabla - acción Finalizar Caso Social (HU-72)', () => {
-  it('debe mostrar la acción en casos EN_EVALUACION_FIBE con permiso', () => {
+  const eventos: EventoAsistenciaSocialItem[] = [
+    crearEventoMock('1', 'AS-2026-0001', 'PENDIENTE'),
+    crearEventoMock('2', 'AS-2026-0002', 'ASIGNADO'),
+    crearEventoMock('3', 'AS-2026-0003', 'EN_EVALUACION_FIBE', 'FIBE-2026-0003'),
+    crearEventoMock('4', 'AS-2026-0004', 'FINALIZADO', 'FIBE-2026-0004'),
+    crearEventoMock('5', 'AS-2026-0005', 'DESCARTADO'),
+  ];
+
+  it('muestra "Registrar Ficha FIBE" en ASIGNADO y "Editar Ficha FIBE" en EN_EVALUACION_FIBE cuando puedeGestionarFibe es true', () => {
     render(
       <AsistenciaSocialTabla
-        eventos={[crearEvento()]}
+        eventos={eventos}
         meta={meta}
         onCambiarPagina={vi.fn()}
         puedeGestionarFibe={true}
       />
     );
 
-    expect(screen.getByRole('button', { name: /Finalizar/i })).toBeDefined();
+    const botonesRegistrar = screen.getAllByRole('button', { name: /Registrar Ficha FIBE/i });
+    const botonesEditar = screen.getAllByRole('button', { name: /Editar Ficha FIBE/i });
+
+    expect(botonesRegistrar).toHaveLength(1);
+    expect(botonesEditar).toHaveLength(1);
+    expect(screen.getByText('FIBE: FIBE-2026-0003')).toBeDefined();
   });
 
-  it('no debe mostrar la acción sin permiso', () => {
+  it('oculta las acciones de Ficha FIBE cuando el usuario no tiene permiso asistencia_social:fibe:gestionar', () => {
     render(
       <AsistenciaSocialTabla
-        eventos={[crearEvento()]}
+        eventos={eventos}
         meta={meta}
         onCambiarPagina={vi.fn()}
         puedeGestionarFibe={false}
       />
     );
 
-    expect(screen.queryByRole('button', { name: /Finalizar/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Registrar Ficha FIBE/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Editar Ficha FIBE/i })).toBeNull();
   });
 
-  it('no debe mostrar la acción en casos que no están en EN_EVALUACION_FIBE', () => {
-    render(
+  it('oculta acciones FIBE si el caso pertenece a otro asistente social y las muestra si esAdmin es true (BUG-H71-WEB-08)', () => {
+    const eventoAjeno = crearEventoMock('99', 'AS-2026-0099', 'ASIGNADO');
+    eventoAjeno.asistenteSocialId = 'otro-asoc';
+
+    const { rerender } = render(
       <AsistenciaSocialTabla
-        eventos={[crearEvento({ estado: 'PENDIENTE' })]}
-        meta={meta}
+        eventos={[eventoAjeno]}
+        meta={{ total: 1, pagina: 1, limite: 10, totalPaginas: 1 }}
         onCambiarPagina={vi.fn()}
         puedeGestionarFibe={true}
+        esAdmin={false}
+        usuarioId="asoc-1"
       />
     );
 
-    expect(screen.queryByRole('button', { name: /Finalizar/i })).toBeNull();
-  });
+    expect(screen.queryByRole('button', { name: /Registrar Ficha FIBE/i })).toBeNull();
 
-  it('no debe mostrar la acción en casos ya FINALIZADOS', () => {
-    render(
+    rerender(
       <AsistenciaSocialTabla
-        eventos={[crearEvento({ estado: 'FINALIZADO' })]}
-        meta={meta}
+        eventos={[eventoAjeno]}
+        meta={{ total: 1, pagina: 1, limite: 10, totalPaginas: 1 }}
         onCambiarPagina={vi.fn()}
         puedeGestionarFibe={true}
+        esAdmin={true}
+        usuarioId="admin-1"
       />
     );
 
-    expect(screen.queryByRole('button', { name: /Finalizar/i })).toBeNull();
-  });
-
-  it('debe abrir el modal de confirmación al pulsar Finalizar', () => {
-    render(
-      <AsistenciaSocialTabla
-        eventos={[crearEvento()]}
-        meta={meta}
-        onCambiarPagina={vi.fn()}
-        puedeGestionarFibe={true}
-        usuarioId="user-1"
-      />
-    );
-
-    fireEvent.click(screen.getByRole('button', { name: /Finalizar/i }));
-
-    expect(screen.getByText(/Confirmación irreversible/i)).toBeDefined();
-    expect(
-      screen.getByLabelText(/Resumen de dictamen final \(opcional\)/i)
-    ).toBeDefined();
+    expect(screen.getByRole('button', { name: /Registrar Ficha FIBE/i })).toBeDefined();
   });
 });

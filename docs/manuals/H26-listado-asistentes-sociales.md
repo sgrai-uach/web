@@ -56,7 +56,7 @@ La tabla presenta las siguientes columnas de información operativa:
 Los estados provienen de la definición institucional y se presentan sin emojis ni colores saturados:
 
 * **Disponible:** Badge en verde sutil (`--color-success-bg` y `--color-success`). El profesional está apto para recibir nuevas asignaciones inmediatas.
-* **En Misión:** Badge en ámbar institucional (`--color-warning-bg` y `--color-warning`). El profesional está actualmente desplegado en terreno levantando fichas FIBE.
+* **En Misión:** Badge en ámbar institucional (`--color-warning-bg` y `--color-warning`). El profesional tiene un caso de asistencia social activo asignado o está desplegado en terreno levantando fichas FIBE. Al asignarlo desde H31/H28/H25, el sistema lo reserva automáticamente y deja de ofrecerlo como disponible hasta el cierre del caso.
 * **Descanso:** Badge en neutro institucional (`--color-bg-light` y `--color-charcoal`). El funcionario está fuera de turno programado.
 * **Licencia Médica:** Badge en gris atenuado (`--color-bg-light` y `--color-text-muted`).
 * **Inactivo:** Badge en gris tenue para personal desvinculado o en receso operativo.

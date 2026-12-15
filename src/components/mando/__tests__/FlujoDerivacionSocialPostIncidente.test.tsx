@@ -62,7 +62,7 @@ describe('Flujo E2E Frontend: Derivación a Asistencia Social post-incidente RES
           delegacionId: 'del-1',
           delegacionNombre: 'Centro',
           estadoOperativo: 'disponible',
-          casosFibeAsignados: 1,
+          casosFibeAsignados: 0,
         },
       ],
       meta: { total: 1, pagina: 1, limite: 50, totalPaginas: 1 },

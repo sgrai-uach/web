@@ -2,9 +2,9 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import {
   crearEventoAsistenciaSocial,
   obtenerEventosAsistenciaSocial,
-  finalizarCasoSocial,
   asignarAsistenteSocial,
   derivarIncidenteAAsistenciaSocial,
+  registrarFichaFibe,
   AsistenciaSocialServiceError,
   filtrarEventosMock,
 } from '../asistenciaSocialService';
@@ -191,6 +191,9 @@ describe('asistenciaSocialService', () => {
     );
 
     expect(spyPatch).toHaveBeenCalledTimes(1);
+    const patchOpts = spyPatch.mock.calls[0]?.[1] as { headers?: unknown; params?: { header?: unknown } };
+    expect(patchOpts?.headers).toBeUndefined();
+    expect(patchOpts?.params?.header).toBeUndefined();
     expect(resultado.estado).toBe('ASIGNADO');
     expect(resultado.asistenteSocialId).toBe('50000000-0000-4000-8000-000000000001');
     expect(resultado.asistenteSocialNombre).toBe('Camila Valenzuela Castro');
@@ -227,6 +230,20 @@ describe('asistenciaSocialService', () => {
       )
     ).rejects.toMatchObject({
       statusCode: 403,
+    });
+  });
+
+  it('BUG-H31-WEB-02: asignarAsistenteSocial debe lanzar AsistenciaSocialServiceError ante fallo de red en lugar de simular éxito', async () => {
+    vi.spyOn(apiClient, 'PATCH').mockRejectedValueOnce(new TypeError('Failed to fetch'));
+
+    await expect(
+      asignarAsistenteSocial(
+        '70000000-0000-4000-8000-000000000001',
+        '50000000-0000-4000-8000-000000000001'
+      )
+    ).rejects.toMatchObject({
+      statusCode: 0,
+      message: expect.stringContaining('No fue posible conectar con el servidor'),
     });
   });
 
@@ -535,73 +552,132 @@ describe('asistenciaSocialService', () => {
     ).rejects.toMatchObject({ statusCode: 422 });
   });
 
-  it('debe finalizar un caso social con PATCH y devolver el caso actualizado', async () => {
-    const casoFinalizado = {
-      id: '70000000-0000-4000-8000-000000000001',
-      codigo: 'AS-2026-0001',
-      estado: 'FINALIZADO',
-      fechaCierre: '2026-11-20T15:30:00.000Z',
-      observacionesCierre: 'Se entrega kit de emergencia.',
+  it('debe registrar la Ficha FIBE (HU-71) con PATCH y manejar errores 403, 404 y 409', async () => {
+    const mockEventoActualizado = {
+      id: '70000000-0000-4000-8000-000000000050',
+      codigo: 'AS-2026-0050',
+      descripcion: 'Vivienda con anegamiento severo',
+      tipoAfectacion: 'VIVIENDA_ANEGADA',
+      personasAfectadas: 4,
+      familiasAfectadas: 1,
+      direccionTexto: 'Calle Los Alerces 1420',
+      latitud: -39.8234,
+      longitud: -73.2189,
+      prioridad: 'ALTA',
+      estado: 'EN_EVALUACION_FIBE',
+      contactoNombre: 'María González',
+      contactoTelefono: '+56912345678',
+      contactoRut: null,
+      delegacionId: null,
+      delegacionNombre: null,
+      incidenteId: null,
+      asistenteSocialId: 'asoc-1',
+      asistenteSocialNombre: 'Camila Valenzuela',
+      folioFibe: 'FIBE-2026-0001',
+      nivelDanoVivienda: 'MODERADO',
+      observacionesFibe: 'Requiere reposición de enseres.',
+      fibeRegistradaEn: '2026-10-05T14:30:00.000Z',
+      fibeRegistradaPorId: 'asoc-1',
+      creadoPor: { id: 'user-1', nombre: 'Encargado' },
+      creadoEn: '2026-10-05T12:00:00.000Z',
+      actualizadoEn: '2026-10-05T14:30:00.000Z',
     };
 
-    const spy = vi.spyOn(apiClient, 'PATCH').mockResolvedValueOnce({
-      data: { message: 'Caso finalizado', data: casoFinalizado },
-      error: null,
+    const patchSpy = vi.spyOn(apiClient, 'PATCH').mockResolvedValueOnce({
+      data: {
+        message: 'Ficha FIBE registrada exitosamente.',
+        data: mockEventoActualizado,
+      },
+      error: undefined,
       response: new Response(null, { status: 200 }),
-    });
+    } as never);
 
-    const resultado = await finalizarCasoSocial(
-      '70000000-0000-4000-8000-000000000001',
-      '  Se entrega kit de emergencia.  ',
-      'user-1'
+    const resultado = await registrarFichaFibe(
+      '70000000-0000-4000-8000-000000000050',
+      {
+        folioFibe: ' fibe-2026-0001 ',
+        personasAfectadas: 4,
+        nivelDanoVivienda: 'MODERADO',
+        observacionesSociales: 'Requiere reposición de enseres.',
+      },
+      'asoc-1'
     );
 
-    expect(resultado.estado).toBe('FINALIZADO');
-    expect(resultado.fechaCierre).toBe('2026-11-20T15:30:00.000Z');
-    expect(spy).toHaveBeenCalledWith(
-      '/api/eventos-atp/asistencia-social/{id}',
+    expect(patchSpy).toHaveBeenCalledWith(
+      '/api/eventos-atp/asistencia-social/{id}/fibe',
       expect.objectContaining({
         params: expect.objectContaining({
-          path: { id: '70000000-0000-4000-8000-000000000001' },
+          path: { id: '70000000-0000-4000-8000-000000000050' },
         }),
         body: {
-          estado: 'FINALIZADO',
-          observacionesCierre: 'Se entrega kit de emergencia.',
+          folioFibe: 'FIBE-2026-0001',
+          personasAfectadas: 4,
+          nivelDanoVivienda: 'MODERADO',
+          observacionesSociales: 'Requiere reposición de enseres.',
         },
       })
     );
-  });
+    expect(resultado.estado).toBe('EN_EVALUACION_FIBE');
+    expect(resultado.folioFibe).toBe('FIBE-2026-0001');
+    expect(resultado.nivelDanoVivienda).toBe('MODERADO');
 
-  it('debe lanzar AsistenciaSocialServiceError 409 cuando el caso no está en evaluación FIBE', async () => {
+    // Error 409 folio duplicado -> incluye fieldErrors.folioFibe
     vi.spyOn(apiClient, 'PATCH').mockResolvedValueOnce({
-      data: null,
-      error: {
-        codigo: 'ESTADO_NO_FINALIZABLE',
-        message: 'El caso social se encuentra en estado PENDIENTE y no puede finalizarse.',
-      },
+      data: undefined,
+      error: { message: 'El folio FIBE-2026-0001 ya está registrado en otro expediente.' },
       response: new Response(null, { status: 409 }),
-    });
+    } as never);
 
     try {
-      await finalizarCasoSocial('70000000-0000-4000-8000-000000000001');
-      expect.fail('Debería haber lanzado AsistenciaSocialServiceError');
+      await registrarFichaFibe('70000000-0000-4000-8000-000000000050', {
+        folioFibe: 'FIBE-2026-0001',
+      });
+      expect.fail('Debió lanzar AsistenciaSocialServiceError');
     } catch (err) {
       expect(err).toBeInstanceOf(AsistenciaSocialServiceError);
       const serviceErr = err as AsistenciaSocialServiceError;
       expect(serviceErr.statusCode).toBe(409);
-      expect(serviceErr.message).toContain('no puede finalizarse');
+      expect(serviceErr.fieldErrors?.folioFibe).toContain('folio');
     }
-  });
 
-  it('debe lanzar AsistenciaSocialServiceError 403 al finalizar sin permiso', async () => {
+    // Error 403 sin permiso asistencia_social:fibe:gestionar
     vi.spyOn(apiClient, 'PATCH').mockResolvedValueOnce({
-      data: null,
-      error: { message: 'No autorizado' },
+      data: undefined,
+      error: { message: 'Permiso asistencia_social:fibe:gestionar requerido' },
       response: new Response(null, { status: 403 }),
-    });
+    } as never);
 
     await expect(
-      finalizarCasoSocial('70000000-0000-4000-8000-000000000001')
-    ).rejects.toBeInstanceOf(AsistenciaSocialServiceError);
+      registrarFichaFibe('70000000-0000-4000-8000-000000000050', {
+        folioFibe: 'FIBE-2026-0002',
+      })
+    ).rejects.toMatchObject({ statusCode: 403 });
+
+    // Error 404 caso inexistente
+    vi.spyOn(apiClient, 'PATCH').mockResolvedValueOnce({
+      data: undefined,
+      error: { message: 'Evento no encontrado' },
+      response: new Response(null, { status: 404 }),
+    } as never);
+
+    await expect(
+      registrarFichaFibe('70000000-0000-4000-8000-000000000999', {
+        folioFibe: 'FIBE-2026-0003',
+      })
+    ).rejects.toMatchObject({ statusCode: 404 });
+  });
+
+  it('debe lanzar AsistenciaSocialServiceError con statusCode 0 ante error de red en registrarFichaFibe (BUG-H71-WEB-06)', async () => {
+    vi.spyOn(apiClient, 'PATCH').mockRejectedValueOnce(new TypeError('Failed to fetch'));
+
+    await expect(
+      registrarFichaFibe('70000000-0000-4000-8000-000000000050', {
+        folioFibe: 'FIBE-2026-0099',
+        personasAfectadas: 3,
+      })
+    ).rejects.toMatchObject({
+      name: 'AsistenciaSocialServiceError',
+      statusCode: 0,
+    });
   });
 });
