@@ -80,7 +80,7 @@ describe('Servicio API Incidentes (Encargado)', () => {
     it('debe identificar error 403 Forbidden cuando el usuario no tiene permisos', async () => {
       vi.mocked(apiClient.GET).mockResolvedValueOnce({
         data: undefined,
-        error: { message: 'Permiso denegado' } as unknown as never,
+        error: { message: 'Permiso denegado' },
         response: { ok: false, status: 403 } as Response,
       });
 
@@ -202,7 +202,7 @@ describe('Servicio API Incidentes (Encargado)', () => {
     it('debe manejar error 404 cuando el incidente no existe', async () => {
       vi.mocked(apiClient.GET).mockResolvedValueOnce({
         data: undefined,
-        error: { message: 'No encontrado' } as unknown as never,
+        error: { message: 'No encontrado' },
         response: { ok: false, status: 404 } as Response,
       });
 
@@ -265,7 +265,7 @@ describe('Servicio API Incidentes (Encargado)', () => {
     it('debe retornar código 401 cuando el servidor rechaza la sesión por falta de token JWT', async () => {
       vi.mocked(apiClient.GET).mockResolvedValueOnce({
         data: undefined,
-        error: { message: 'Unauthorized' } as unknown as never,
+        error: { message: 'Unauthorized' },
         response: { ok: false, status: 401 } as Response,
       });
 
@@ -279,7 +279,7 @@ describe('Servicio API Incidentes (Encargado)', () => {
     it('debe retornar código 403 cuando el usuario no cuenta con permiso de Encargado', async () => {
       vi.mocked(apiClient.GET).mockResolvedValueOnce({
         data: undefined,
-        error: { message: 'Forbidden' } as unknown as never,
+        error: { message: 'Forbidden' },
         response: { ok: false, status: 403 } as Response,
       });
 
@@ -363,7 +363,7 @@ describe('Servicio API Incidentes (Encargado)', () => {
               },
             ],
           },
-        } as unknown as never,
+        },
         response: { ok: false, status: 409 } as Response,
       });
 
@@ -385,7 +385,7 @@ describe('Servicio API Incidentes (Encargado)', () => {
     it('debe retornar 403 cuando no posee el permiso incidentes:kanban', async () => {
       vi.mocked(apiClient.PATCH).mockResolvedValueOnce({
         data: undefined,
-        error: { message: 'No cuenta con el permiso requerido: incidentes:kanban' } as unknown as never,
+        error: { message: 'No cuenta con el permiso requerido: incidentes:kanban' },
         response: { ok: false, status: 403 } as Response,
       });
 
@@ -404,6 +404,52 @@ describe('Servicio API Incidentes (Encargado)', () => {
       expect(res.exito).toBe(false);
       expect(res.codigoError).toBe(500);
       expect(res.mensaje).toContain('Error de conexión');
+    });
+
+    it('debe retornar 401 cuando la sesión no es válida', async () => {
+      vi.mocked(apiClient.PATCH).mockResolvedValueOnce({
+        data: undefined,
+        error: { message: 'Token inválido' },
+        response: { ok: false, status: 401 } as Response,
+      });
+
+      const res = await resolverIncidente(incidenteId);
+
+      expect(res.exito).toBe(false);
+      expect(res.codigoError).toBe(401);
+      expect(res.mensaje).toContain('Sesión no válida');
+    });
+
+    it('debe retornar 404 cuando el incidente no existe', async () => {
+      vi.mocked(apiClient.PATCH).mockResolvedValueOnce({
+        data: undefined,
+        error: { message: 'No se encontró ningún incidente' },
+        response: { ok: false, status: 404 } as Response,
+      });
+
+      const res = await resolverIncidente(incidenteId);
+
+      expect(res.exito).toBe(false);
+      expect(res.codigoError).toBe(404);
+      expect(res.mensaje).toContain('No se encontró ningún incidente');
+    });
+
+    it('debe retornar 409 INCIDENTE_SIN_MISIONES sin misiones abiertas', async () => {
+      vi.mocked(apiClient.PATCH).mockResolvedValueOnce({
+        data: undefined,
+        error: {
+          message: 'No es posible declarar el incidente como RESUELTO: no tiene misiones tácticas asignadas.',
+          codigo: 'INCIDENTE_SIN_MISIONES',
+        },
+        response: { ok: false, status: 409 } as Response,
+      });
+
+      const res = await resolverIncidente(incidenteId);
+
+      expect(res.exito).toBe(false);
+      expect(res.codigoError).toBe(409);
+      expect(res.mensaje).toContain('no tiene misiones tácticas asignadas');
+      expect(res.misionesAbiertas).toEqual([]);
     });
   });
 });

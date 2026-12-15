@@ -38,12 +38,9 @@ El incidente debe encontrarse en la columna **En Atención** (`EN_ATENCION`).
 
 El incidente debe tener **al menos una misión táctica registrada**. Un incidente sin misiones no ha sido atendido: la interfaz no muestra la acción de resolución y la API responde `409 Conflict` con `INCIDENTE_SIN_MISIONES`.
 
-Además, todas las misiones asignadas al incidente, tanto de patrullas como de cuadrillas, deben encontrarse en estado:
+Además, el incidente debe contar con al menos una misión efectiva en estado `COMPLETADA` o `CANCELADA`, y no puede mantener misiones activas en `PLANIFICADA`, `DESPACHADA` o `EN_CURSO`.
 
-- `COMPLETADA`, o
-- `CANCELADA`.
-
-Si existe una misión en `PLANIFICADA`, `DESPACHADA`, `EN_CURSO` o `RECHAZADA`, la API rechazará la resolución con `409 Conflict`.
+Las misiones históricas en estado terminal `RECHAZADA` no bloquean la resolución cuando ya existe una misión de reemplazo efectiva (`COMPLETADA` o `CANCELADA`). Si todas las misiones del incidente fueron rechazadas, la API rechaza la resolución con `409 Conflict` (`INCIDENTE_SIN_MISIONES_EFECTIVAS`).
 
 ### 2.4 Retorno de equipos
 
@@ -104,6 +101,16 @@ Si la operación es exitosa:
 3. El contador de **En Atención** disminuye y el contador de **Resuelto** aumenta.
 4. El incidente queda disponible para consulta histórica.
 
+### Evidencia visual del flujo
+
+![Botón Resolver incidente en la tarjeta Kanban](assets/H86-resolucion-formal-de-incidentes-resueltos/01-boton-resolver-tarjeta.png)
+
+![Modal de confirmación de resolución formal](assets/H86-resolucion-formal-de-incidentes-resueltos/02-modal-confirmar-resolucion.png)
+
+![Alerta 409 Conflict con misiones abiertas](assets/H86-resolucion-formal-de-incidentes-resueltos/03-conflicto-409-misiones-abiertas.png)
+
+![Incidente en columna Resuelto con fecha de cierre visible](assets/H86-resolucion-formal-de-incidentes-resueltos/04-incidente-resuelto-fecha-cierre.png)
+
 ---
 
 ## 4. Reglas de Validación y Errores
@@ -114,8 +121,9 @@ Condiciones:
 
 - Incidente en `EN_ATENCION`.
 - Al menos una misión táctica registrada.
-- Todas las misiones en `COMPLETADA` o `CANCELADA`.
-- Usuario con `incidentes:kanban`.
+- Al menos una misión efectiva en `COMPLETADA` o `CANCELADA`.
+- Ninguna misión activa en `PLANIFICADA`, `DESPACHADA` o `EN_CURSO` (las misiones históricas `RECHAZADA` no bloquean).
+- Usuario con `incidentes:kanban` o rol `ADMIN`/`ADMINISTRADOR`.
 
 Efectos:
 
@@ -141,7 +149,9 @@ Acciones recomendadas:
 
 - Si la misión está `EN_CURSO`, espere el cierre desde la PWA de terreno.
 - Si la misión está `DESPACHADA` o `PLANIFICADA`, coordine su ejecución o cancelación.
-- Si la misión fue `RECHAZADA`, reasigne la atención antes de resolver.
+- Las misiones históricas en estado `RECHAZADA` son terminales y no requieren intervención adicional; si todas las misiones fueron rechazadas, despache y complete una misión de reemplazo.
+
+Si el incidente no registra ninguna misión `COMPLETADA` o `CANCELADA`, la API responde `409 Conflict` con `codigo: 'INCIDENTE_SIN_MISIONES_EFECTIVAS'`.
 
 ### 4.4 Incidente ya resuelto o cerrado
 
@@ -160,8 +170,9 @@ La resolución se propaga por WebSocket a las salas operativas:
 - `sala:encargados`
 - `encargado`
 - `mapa`
+- Salas de las unidades asociadas (`patrulla:{id}` y/o `cuadrilla:{id}`) para reflejar en terreno el estado `RESUELTO` en modo solo lectura.
 
-Otras sesiones del Centro de Mando verán la tarjeta moverse a **Resuelto** sin recargar la página. El dashboard de KPIs también se actualiza automáticamente.
+Otras sesiones del Centro de Mando verán la tarjeta moverse a **Resuelto** sin recargar la página y el panel lateral mostrará la fecha de cierre. El dashboard de KPIs también se actualiza automáticamente.
 
 ---
 
@@ -185,7 +196,7 @@ Otras sesiones del Centro de Mando verán la tarjeta moverse a **Resuelto** sin 
 | No aparece el botón y se muestra un aviso | El incidente no tiene misiones tácticas registradas | Despache y cierre al menos una misión antes de resolver. |
 | La API responde `409` al confirmar | Una misión cambió de estado entre la revisión y la confirmación, o el incidente no tiene misiones | Actualice el panel y vuelva a intentar cuando exista al menos una misión y todas estén cerradas. |
 | No aparece la acción | El usuario no tiene `incidentes:kanban` o el incidente no está en `EN_ATENCION` | Verifique el permiso y la columna del incidente. |
-| La tarjeta no se mueve en otra sesión | Problema de conexión WebSocket | Use **Actualizar Tablero** o recargue la página. |
+| La tarjeta no se mueve en otra sesión | Problema de conexión WebSocket | Use **Actualizar** o recargue la página. |
 | El incidente ya no aparece en En Atención | Fue resuelto por otro usuario | Consulte la columna **Resuelto**. |
 
 ---
@@ -193,7 +204,7 @@ Otras sesiones del Centro de Mando verán la tarjeta moverse a **Resuelto** sin 
 ## 8. Criterios de Aceptación Cubiertos
 
 - Acción o mecanismo habilitado desde la columna **En Atención** hacia **Resuelto**.
-- Validación estricta en backend: solo se resuelve si existe al menos una misión táctica y todas están `COMPLETADA` o `CANCELADA`; en caso contrario, `409 Conflict`.
-- Persistencia de `estado = 'RESUELTO'` y `fecha_cierre = CURRENT_TIMESTAMP`.
-- Emisión de `incidente:actualizado` con `nuevoEstado: 'RESUELTO'` a las salas operativas.
+- Validación estricta en backend: solo se resuelve si existe al menos una misión efectiva `COMPLETADA` o `CANCELADA` y ninguna misión activa; las misiones históricas `RECHAZADA` no bloquean y en caso contrario responde `409 Conflict`.
+- Persistencia de `estado = 'RESUELTO'` y `fecha_cierre = CURRENT_TIMESTAMP`, visible en el detalle del incidente.
+- Emisión de `incidente:actualizado` con `nuevoEstado: 'RESUELTO'` a las salas operativas de mando y a las salas de las unidades asociadas.
 - Endpoint `PATCH /api/incidentes/{id}` protegido por `incidentes:kanban`.

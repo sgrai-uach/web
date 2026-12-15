@@ -669,6 +669,29 @@ export const KanbanBoard: React.FC = () => {
             },
           }
         );
+      } else if (datos.nuevoEstado === 'RESUELTO') {
+        showSuccess(
+          `El incidente ${datos.codigo || ''} fue declarado Resuelto y archivado en las estadísticas comunales.`,
+          'Incidente Resuelto',
+          {
+            icon: 'incidente',
+            codeBadge: datos.codigo,
+            priorityBadge: datos.prioridad,
+            dedupKey: `resolucion-incidente:${datos.id}`,
+            details: datos.fechaCierre
+              ? [
+                  {
+                    label: 'Fecha de cierre',
+                    value: new Date(datos.fechaCierre).toLocaleString('es-CL'),
+                  },
+                ]
+              : undefined,
+            action: {
+              label: 'Ver incidente',
+              onClick: () => setIncidenteSeleccionadoIdRef.current?.(datos.id),
+            },
+          }
+        );
       } else {
         showInfo(
           `Incidente ${datos.codigo || ''} actualizado a estado ${formatearEstado(datos.nuevoEstado)}.`,
@@ -688,7 +711,7 @@ export const KanbanBoard: React.FC = () => {
 
       refrescarKpisRef.current?.(false);
     },
-    [showInfo, showWarning, esToastIncidenteDuplicado]
+    [showInfo, showWarning, showSuccess, esToastIncidenteDuplicado]
   );
 
   const cargarEventosPrevencion = useCallback(() => {

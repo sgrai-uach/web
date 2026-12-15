@@ -2544,7 +2544,7 @@ describe('Componente IncidenteDetalleDrawer e integración HU-17', () => {
       });
 
       expect(screen.getByText(/1 misión\(es\) abierta\(s\)/i)).toBeDefined();
-      expect(screen.getByText(/MIS-2026-0001 \(EN_CURSO\)/i)).toBeDefined();
+      expect(screen.getByText(/MIS-2026-0001 \(En curso\)/i)).toBeDefined();
 
       const btnResolver = screen.getByRole('button', { name: 'Resolver incidente' });
       expect(btnResolver).toBeDisabled();

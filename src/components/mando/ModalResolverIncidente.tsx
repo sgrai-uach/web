@@ -6,12 +6,15 @@ import Button from '@/components/ui/Button';
 import Chip from '@/components/ui/Chip';
 import InlineNotice from '@/components/ui/InlineNotice';
 import { useOptionalToast } from '@/components/ui/Toast';
-import { CheckCircle2 } from 'lucide-react';
+import { CheckCircle2, XCircle } from 'lucide-react';
+import { formatearEstado } from '@/lib/utils/estadoUtils';
+import { obtenerVarianteChipEstadoMision } from '@/lib/utils/chipVariants';
 import {
   resolverIncidente,
   type MisionAbiertaResolucion,
   type ResolucionIncidenteData,
 } from '@/services/incidentesService';
+import styles from './ModalResolverIncidente.module.css';
 
 export interface MisionResolubleResumen {
   id: string;
@@ -35,7 +38,7 @@ export interface ModalResolverIncidenteProps {
   onConflicto?: (misionesAbiertas: MisionAbiertaResolucion[], mensaje: string) => void;
 }
 
-const ESTADOS_MISION_CERRADA = new Set(['COMPLETADA', 'CANCELADA']);
+const ESTADOS_MISION_CERRADA = new Set(['COMPLETADA', 'CANCELADA', 'RECHAZADA']);
 
 /**
  * HU-86 - Modal compartido de confirmación para declarar un incidente como RESUELTO.
@@ -130,7 +133,7 @@ export const ModalResolverIncidente: React.FC<ModalResolverIncidenteProps> = ({
           .join('-')}`,
         details: abiertas.map((mision) => ({
           label: mision.codigo,
-          value: mision.estado,
+          value: formatearEstado(mision.estado),
         })),
       });
     }
@@ -161,25 +164,15 @@ export const ModalResolverIncidente: React.FC<ModalResolverIncidenteProps> = ({
       }
     >
       {incidente && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
-          <div>
-            <strong style={{ fontSize: '1rem', color: 'var(--color-primary-teal-dark, #14505A)' }}>
-              {incidente.codigo}
-            </strong>
+        <div className={styles.contenedor}>
+          <div className={styles.encabezado}>
+            <strong className={styles.codigoIncidente}>{incidente.codigo}</strong>
             {incidente.direccion && (
-              <p
-                style={{
-                  margin: '0.25rem 0 0',
-                  fontSize: '0.8125rem',
-                  color: 'var(--color-text-muted, #5F676E)',
-                }}
-              >
-                {incidente.direccion}
-              </p>
+              <p className={styles.direccion}>{incidente.direccion}</p>
             )}
           </div>
 
-          <p style={{ margin: 0, fontSize: '0.875rem', lineHeight: 1.45 }}>
+          <p className={styles.descripcion}>
             Esta acción cerrará el ciclo operativo del incidente, registrará la fecha de
             cierre y lo archivará en las estadísticas comunales. No podrá revertirse desde
             el tablero.
@@ -187,34 +180,32 @@ export const ModalResolverIncidente: React.FC<ModalResolverIncidenteProps> = ({
 
           <InlineNotice variant="info" title="Validación previa">
             El sistema verificará que todas las misiones tácticas estén en estado{' '}
-            <strong>COMPLETADA</strong> o <strong>CANCELADA</strong>. Si existe una misión
-            abierta, la resolución será rechazada con <strong>409 Conflict</strong>.
+            <strong>Completada</strong> o <strong>Cancelada</strong>. Las misiones
+            históricas en estado <strong>Rechazada</strong> no bloquean la resolución. Si
+            existe una misión abierta, la resolución será rechazada con{' '}
+            <strong>409 Conflict</strong>.
           </InlineNotice>
 
           {misionesCerradas.length > 0 && (
-            <div>
-              <span
-                style={{
-                  display: 'block',
-                  marginBottom: '0.35rem',
-                  fontSize: '0.75rem',
-                  fontWeight: 700,
-                  color: 'var(--color-text-muted, #5F676E)',
-                  textTransform: 'uppercase',
-                  letterSpacing: '0.02em',
-                }}
-              >
+            <div className={styles.seccionMisiones}>
+              <span className={styles.tituloSeccion}>
                 Misiones cerradas ({misionesCerradas.length})
               </span>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem' }}>
+              <div className={styles.listaChips}>
                 {misionesCerradas.map((mision) => (
                   <Chip
                     key={mision.id}
-                    variant="success"
+                    variant={obtenerVarianteChipEstadoMision(mision.estado)}
                     size="sm"
-                    icon={<CheckCircle2 size={11} />}
+                    icon={
+                      mision.estado.toUpperCase() === 'RECHAZADA' ? (
+                        <XCircle size={11} />
+                      ) : (
+                        <CheckCircle2 size={11} />
+                      )
+                    }
                   >
-                    {mision.codigo} · {mision.estado}
+                    {mision.codigo} · {formatearEstado(mision.estado)}
                   </Chip>
                 ))}
               </div>
@@ -223,10 +214,10 @@ export const ModalResolverIncidente: React.FC<ModalResolverIncidenteProps> = ({
 
           {misionesAbiertasMostradas.length > 0 && (
             <InlineNotice variant="warning" title="Misiones abiertas">
-              <ul style={{ margin: '0.25rem 0 0', paddingLeft: '1.1rem' }}>
+              <ul className={styles.listaMisiones}>
                 {misionesAbiertasMostradas.map((mision) => (
                   <li key={mision.id}>
-                    {mision.codigo} — {mision.estado}
+                    {mision.codigo} — {formatearEstado(mision.estado)}
                   </li>
                 ))}
               </ul>

@@ -28,10 +28,14 @@ vi.mock('@/components/ui/Toast', () => ({
   useToast: () => ({
     showInfo: showInfoMock,
     showWarning: showWarningMock,
+    showSuccess: vi.fn(),
+    showError: vi.fn(),
   }),
   useOptionalToast: () => ({
     showInfo: showInfoMock,
     showWarning: showWarningMock,
+    showSuccess: vi.fn(),
+    showError: vi.fn(),
   }),
 }));
 

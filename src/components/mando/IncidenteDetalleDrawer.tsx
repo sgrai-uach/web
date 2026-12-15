@@ -118,6 +118,7 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
   const detalleRef = useRef<IncidenteDetalle | null>(null);
   const solicitudDetalleSeqRef = useRef<number>(0);
   const incidenteIdActualRef = useRef<string | null>(incidenteId);
+  const ultimaRecargaPorMisionRef = useRef<number>(0);
 
   useEffect(() => {
     detalleRef.current = detalle;
@@ -332,7 +333,7 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
     if (!detalle?.misiones) return [];
     return detalle.misiones.filter((mision) => {
       const estado = String(mision.estado).toUpperCase();
-      return estado !== 'COMPLETADA' && estado !== 'CANCELADA';
+      return estado !== 'COMPLETADA' && estado !== 'CANCELADA' && estado !== 'RECHAZADA';
     });
   }, [detalle]);
 
@@ -371,6 +372,7 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
 
   const handleResolucionConflicto = () => {
     void cargarDetalle(true);
+    onIncidenteActualizado?.();
   };
 
   const handleDespachoExitoso = (resultado: DespacharCuadrillaResponse['data']) => {
@@ -680,6 +682,24 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
                 : new Date().toISOString(),
           };
         });
+
+        const estadoEntrante =
+          typeof rawDatos?.nuevoEstado === 'string'
+            ? rawDatos.nuevoEstado
+            : typeof rawDatos?.estado === 'string'
+              ? rawDatos.estado
+              : undefined;
+        const tieneReporteEntrante = Boolean(
+          rawDatos?.reporteTerreno && typeof rawDatos.reporteTerreno === 'object'
+        );
+        if (
+          estadoEntrante === 'EN_ATENCION' &&
+          !tieneReporteEntrante &&
+          Date.now() - ultimaRecargaPorMisionRef.current > 100
+        ) {
+          ultimaRecargaPorMisionRef.current = Date.now();
+          void cargarDetalle(true);
+        }
       }
     };
 
@@ -772,6 +792,7 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
           clearTimeout(refrescoTimer);
           refrescoTimer = null;
         }
+        ultimaRecargaPorMisionRef.current = Date.now();
         void cargarDetalle(true);
         return;
       }
@@ -782,6 +803,32 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
       refrescoTimer = setTimeout(() => {
         refrescoTimer = null;
         cargarDetalle(true);
+      }, 80);
+    };
+
+    const handleNuevaMisionIncidente = (raw: unknown) => {
+      const p = raw as Record<string, unknown> | null | undefined;
+      const datos = (p?.datos || p?.data || p) as Record<string, unknown> | null | undefined;
+      const incId =
+        typeof datos?.incidenteId === 'string'
+          ? datos.incidenteId
+          : typeof datos?.incidente_id === 'string'
+            ? datos.incidente_id
+            : undefined;
+      const misionId =
+        typeof datos?.misionId === 'string'
+          ? datos.misionId
+          : typeof datos?.id === 'string'
+            ? datos.id
+            : undefined;
+      const pertenece =
+        incId === incidenteId ||
+        Boolean(misionId && detalleRef.current?.misiones.some((m) => m.id === misionId));
+      if (!pertenece) return;
+      if (refrescoTimer) clearTimeout(refrescoTimer);
+      refrescoTimer = setTimeout(() => {
+        refrescoTimer = null;
+        void cargarDetalle(true);
       }, 80);
     };
 
@@ -979,6 +1026,8 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
     socket.on('incidente:actualizado', handleActualizadoSocket);
     socket.on('notificacion:trazabilidad_actualizada', handleTrazabilidad);
     socket.on('mision:actualizada', handleMisionActualizada);
+    socket.on('mision:creada', handleNuevaMisionIncidente);
+    socket.on('mision:asignada', handleNuevaMisionIncidente);
     socket.on('mision:hito_registrado', handleMisionHito);
     socket.on('mision:rechazada', handleMisionRechazada);
     socket.on('adjunto:creado', handleAdjuntoCreado);
@@ -994,6 +1043,8 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
       socket.off('incidente:actualizado', handleActualizadoSocket);
       socket.off('notificacion:trazabilidad_actualizada', handleTrazabilidad);
       socket.off('mision:actualizada', handleMisionActualizada);
+      socket.off('mision:creada', handleNuevaMisionIncidente);
+      socket.off('mision:asignada', handleNuevaMisionIncidente);
       socket.off('mision:hito_registrado', handleMisionHito);
       socket.off('mision:rechazada', handleMisionRechazada);
       socket.off('adjunto:creado', handleAdjuntoCreado);
@@ -1246,6 +1297,41 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
               return null;
             })()}
 
+          {/* Banner de resolución formal del incidente (HU-86) */}
+          {detalle && detalle.estado === 'RESUELTO' && detalle.fechaCierre && (
+            <div
+              data-testid="banner-incidente-resuelto"
+              role="status"
+              style={{
+                backgroundColor: 'var(--color-success-bg, #E8F5E9)',
+                padding: 'var(--space-3, 12px) var(--space-4, 16px)',
+                borderBottom: '2px solid #C8E6C9',
+                borderLeft: '4px solid var(--color-success, #2E7D32)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                flexWrap: 'wrap',
+                gap: '6px',
+              }}
+            >
+              <strong
+                style={{
+                  fontSize: '0.875rem',
+                  color: 'var(--color-primary-teal-dark, #14505A)',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                }}
+              >
+                <CheckCircle2 size={15} aria-hidden="true" />
+                <span>Incidente resuelto formalmente</span>
+              </strong>
+              <span style={{ fontSize: '0.75rem', color: 'var(--color-text-muted, #5F676E)' }}>
+                Cierre: {new Date(detalle.fechaCierre).toLocaleString('es-CL')}
+              </span>
+            </div>
+          )}
+
           {/* Banner informativo de cierre por No Abordabilidad en terreno (HU-39 / HU-86) */}
           {detalle && detalle.estado === 'NO_ABORDABLE' && (
             <div
@@ -1405,7 +1491,7 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
                     }}
                   >
                     {misionesAbiertasDetalle
-                      .map((mision) => `${mision.codigo} (${mision.estado})`)
+                      .map((mision) => `${mision.codigo} (${formatearEstado(mision.estado)})`)
                       .join(' · ')}
                   </span>
                 )}
@@ -1420,7 +1506,7 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
                 title={
                   puedeResolverIncidente
                     ? 'Declarar formalmente el incidente como Resuelto'
-                    : 'Todas las misiones tácticas deben estar COMPLETADA o CANCELADA'
+                    : 'Todas las misiones tácticas deben estar Completadas o Canceladas'
                 }
                 aria-label="Resolver incidente"
               >
