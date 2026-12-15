@@ -7348,6 +7348,7 @@ export interface paths {
                                         contactoNombre?: string | null;
                                         contactoTelefono?: string | null;
                                         contactoRut?: string | null;
+                                        integrantes?: components["schemas"]["IntegranteFamilia"][];
                                     }[];
                                     nucleoFamiliarTotal?: number | null;
                                     familiasAfectadas?: number | null;
@@ -7360,6 +7361,34 @@ export interface paths {
                                     nivelCompromisoVivienda?: "SIN_DANO" | "LEVE" | "MODERADO" | "GRAVE_INHABITABLE" | null;
                                     danosEstimados?: string | null;
                                 } | null;
+                                /**
+                                 * @description Folio oficial de la Ficha Básica de Emergencia (FIBE) registrado en terreno
+                                 * @example FIBE-2026-0001
+                                 */
+                                folioFibe?: string | null;
+                                /**
+                                 * @description Nivel de daño en vivienda confirmado en la evaluación FIBE
+                                 * @example MODERADO
+                                 * @enum {string|null}
+                                 */
+                                nivelDanoVivienda?: "LEVE" | "MODERADO" | "MAYOR_NO_HABITABLE" | "DESTRUCCION_TOTAL" | null;
+                                /**
+                                 * @description Observaciones sociales registradas durante el levantamiento FIBE
+                                 * @example Grupo familiar con adulto mayor postrado; requiere reposición de enseres.
+                                 */
+                                observacionesFibe?: string | null;
+                                /**
+                                 * Format: date-time
+                                 * @description Fecha y hora de registro oficial de la Ficha FIBE
+                                 * @example 2026-10-05T14:30:00.000Z
+                                 */
+                                fibeRegistradaEn?: string | null;
+                                /**
+                                 * Format: uuid
+                                 * @description UUID del funcionario que registró la Ficha FIBE
+                                 * @example 00000000-0000-4000-8000-000000000019
+                                 */
+                                fibeRegistradaPorId?: string | null;
                                 /** @description Funcionario responsable de la creación del evento */
                                 creadoPor: {
                                     /**
@@ -7557,6 +7586,7 @@ export interface paths {
                                 contactoNombre?: string | null;
                                 contactoTelefono?: string | null;
                                 contactoRut?: string | null;
+                                integrantes?: components["schemas"]["IntegranteFamilia"][];
                             }[];
                             nucleoFamiliarTotal?: number | null;
                             familiasAfectadas?: number | null;
@@ -7669,6 +7699,7 @@ export interface paths {
                                         contactoNombre?: string | null;
                                         contactoTelefono?: string | null;
                                         contactoRut?: string | null;
+                                        integrantes?: components["schemas"]["IntegranteFamilia"][];
                                     }[];
                                     nucleoFamiliarTotal?: number | null;
                                     familiasAfectadas?: number | null;
@@ -7681,6 +7712,34 @@ export interface paths {
                                     nivelCompromisoVivienda?: "SIN_DANO" | "LEVE" | "MODERADO" | "GRAVE_INHABITABLE" | null;
                                     danosEstimados?: string | null;
                                 } | null;
+                                /**
+                                 * @description Folio oficial de la Ficha Básica de Emergencia (FIBE) registrado en terreno
+                                 * @example FIBE-2026-0001
+                                 */
+                                folioFibe?: string | null;
+                                /**
+                                 * @description Nivel de daño en vivienda confirmado en la evaluación FIBE
+                                 * @example MODERADO
+                                 * @enum {string|null}
+                                 */
+                                nivelDanoVivienda?: "LEVE" | "MODERADO" | "MAYOR_NO_HABITABLE" | "DESTRUCCION_TOTAL" | null;
+                                /**
+                                 * @description Observaciones sociales registradas durante el levantamiento FIBE
+                                 * @example Grupo familiar con adulto mayor postrado; requiere reposición de enseres.
+                                 */
+                                observacionesFibe?: string | null;
+                                /**
+                                 * Format: date-time
+                                 * @description Fecha y hora de registro oficial de la Ficha FIBE
+                                 * @example 2026-10-05T14:30:00.000Z
+                                 */
+                                fibeRegistradaEn?: string | null;
+                                /**
+                                 * Format: uuid
+                                 * @description UUID del funcionario que registró la Ficha FIBE
+                                 * @example 00000000-0000-4000-8000-000000000019
+                                 */
+                                fibeRegistradaPorId?: string | null;
                                 /** @description Funcionario responsable de la creación del evento */
                                 creadoPor: {
                                     /**
@@ -7768,78 +7827,6 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
-        trace?: never;
-    };
-    "/api/eventos-atp/asistencia-social/{id}/fibe": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch: {
-            parameters: {
-                query?: never;
-                header?: {
-                    authorization?: string;
-                };
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": components["schemas"]["RegistrarFichaFibeInput"];
-                };
-            };
-            responses: {
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["RegistrarFichaFibeResponse"];
-                    };
-                };
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                409: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
         trace?: never;
     };
     "/api/eventos-atp/asistencia-social/{id}": {
@@ -7980,6 +7967,7 @@ export interface paths {
                                         contactoNombre?: string | null;
                                         contactoTelefono?: string | null;
                                         contactoRut?: string | null;
+                                        integrantes?: components["schemas"]["IntegranteFamilia"][];
                                     }[];
                                     nucleoFamiliarTotal?: number | null;
                                     familiasAfectadas?: number | null;
@@ -7992,6 +7980,34 @@ export interface paths {
                                     nivelCompromisoVivienda?: "SIN_DANO" | "LEVE" | "MODERADO" | "GRAVE_INHABITABLE" | null;
                                     danosEstimados?: string | null;
                                 } | null;
+                                /**
+                                 * @description Folio oficial de la Ficha Básica de Emergencia (FIBE) registrado en terreno
+                                 * @example FIBE-2026-0001
+                                 */
+                                folioFibe?: string | null;
+                                /**
+                                 * @description Nivel de daño en vivienda confirmado en la evaluación FIBE
+                                 * @example MODERADO
+                                 * @enum {string|null}
+                                 */
+                                nivelDanoVivienda?: "LEVE" | "MODERADO" | "MAYOR_NO_HABITABLE" | "DESTRUCCION_TOTAL" | null;
+                                /**
+                                 * @description Observaciones sociales registradas durante el levantamiento FIBE
+                                 * @example Grupo familiar con adulto mayor postrado; requiere reposición de enseres.
+                                 */
+                                observacionesFibe?: string | null;
+                                /**
+                                 * Format: date-time
+                                 * @description Fecha y hora de registro oficial de la Ficha FIBE
+                                 * @example 2026-10-05T14:30:00.000Z
+                                 */
+                                fibeRegistradaEn?: string | null;
+                                /**
+                                 * Format: uuid
+                                 * @description UUID del funcionario que registró la Ficha FIBE
+                                 * @example 00000000-0000-4000-8000-000000000019
+                                 */
+                                fibeRegistradaPorId?: string | null;
                                 /** @description Funcionario responsable de la creación del evento */
                                 creadoPor: {
                                     /**
@@ -8060,6 +8076,95 @@ export interface paths {
                     content?: never;
                 };
                 /** @description Conflicto de estado (evento no está en PENDIENTE) o el usuario seleccionado no tiene rol ASISTENTE_SOCIAL / no está disponible */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Error interno del servidor */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/eventos-atp/asistencia-social/{id}/fibe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Registrar Ficha Básica de Emergencia (FIBE) en caso social (HU-71)
+         * @description Registra o actualiza los datos oficiales recopilados en terreno de la Ficha Básica de Emergencia (FIBE) para un caso de asistencia social en estado ASIGNADO o EN_EVALUACION_FIBE, validando unicidad de folio_fibe, transicionando el estado a EN_EVALUACION_FIBE, registrando auditoría y emitiendo asistencia_social:actualizada vía WebSocket.
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description UUID del evento de asistencia social */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            /** @description Folio oficial FIBE obligatorio y datos confirmados de integrantes evaluados, daño en vivienda y observaciones sociales */
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["RegistrarFichaFibeInput"];
+                };
+            };
+            responses: {
+                /** @description Ficha FIBE registrada exitosamente; evento actualizado a estado EN_EVALUACION_FIBE */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RegistrarFichaFibeResponse"];
+                    };
+                };
+                /** @description Identificador o datos de la Ficha FIBE inválidos */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No autenticado */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Acceso denegado. Se requiere permiso 'asistencia_social:fibe:gestionar' y estar asignado al caso (o rol Administrador) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Evento de asistencia social no encontrado */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Conflicto de negocio: folio_fibe duplicado en el sistema o estado del evento inválido (debe estar en ASIGNADO o EN_EVALUACION_FIBE) */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -14862,7 +14967,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/reportes/senapred/alfa37g": {
+    "/api/reportes/senapred/alfa37g/borrador": {
         parameters: {
             query?: never;
             header?: never;
@@ -14870,22 +14975,20 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Exportar Informe Alfa 37G consolidado para SENAPRED (H46)
-         * @description Genera y descarga el reporte oficial consolidado en estándar Informe Alfa 37G (PDF formal o CSV UTF-8) con resumen comunal de eventos, catastro de personas y familias, evaluación habitacional y despliegue de recursos/cuadrillas. Registra auditoría persistente de cada descarga. Requiere permiso 'reportes:senapred:exportar'.
+         * Obtener borrador prellenado del Informe ALFA oficial vinculado a Evento ATP (H46)
+         * @description Consolida los datos de un Evento ATP (incidentes, reportes de terreno, fichas FIBE H71, desglose sexo/edad, cuadrillas y recursos) y retorna el borrador editable de las 10 secciones del Informe ALFA oficial SENAPRED. Requiere permiso 'reportes:senapred:exportar'.
          */
         get: {
             parameters: {
                 query: {
-                    /** @description Fecha de inicio inclusiva del período a reportar en zona America/Santiago (YYYY-MM-DD). Obligatoria. */
-                    fechaDesde: string;
-                    /** @description Fecha de término inclusiva del período a reportar en zona America/Santiago (YYYY-MM-DD). Máximo 366 días respecto a fechaDesde. Obligatoria. */
-                    fechaHasta: string;
+                    /** @description UUID del Evento ATP al cual se vincula el Informe ALFA (obligatorio) */
+                    eventoAtpId: string;
+                    /** @description Fecha de inicio opcional de corte parcial en zona America/Santiago (YYYY-MM-DD) */
+                    fechaDesde?: string;
+                    /** @description Fecha de término opcional de corte parcial en zona America/Santiago (YYYY-MM-DD) */
+                    fechaHasta?: string;
                     /** @description UUID opcional de delegación municipal */
                     delegacionId?: string;
-                    /** @description UUID opcional de Evento ATP asociado */
-                    eventoAtpId?: string;
-                    /** @description Formato de archivo descargable del Informe Alfa 37G (por defecto 'pdf') */
-                    formato?: components["schemas"]["FormatoSenapred"] & unknown;
                 };
                 header?: never;
                 path?: never;
@@ -14893,20 +14996,16 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description Informe Alfa 37G generado y descargado exitosamente */
+                /** @description Borrador del Informe ALFA consolidado exitosamente */
                 200: {
                     headers: {
-                        "Content-Disposition": string;
-                        /** @description UUID del registro persistente en auditoria_exportacion_reporte */
-                        "X-Reporte-Auditoria-Id": string;
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/pdf": string;
-                        "text/csv": string;
+                        "application/json": components["schemas"]["BorradorInformeAlfaResponse"];
                     };
                 };
-                /** @description Parámetros inválidos (fechas obligatorias ausentes, rango > 366 días o formato inválido) */
+                /** @description Parámetros inválidos (falta eventoAtpId o rango de fechas inválido) */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -14927,14 +15026,14 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Delegación municipal o Evento ATP especificado no encontrado */
+                /** @description Evento ATP o delegación municipal no encontrada */
                 404: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content?: never;
                 };
-                /** @description Error interno del servidor al generar el Informe Alfa 37G */
+                /** @description Error interno del servidor al consolidar el borrador del Informe ALFA */
                 500: {
                     headers: {
                         [name: string]: unknown;
@@ -14945,6 +15044,165 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reportes/senapred/alfa37g": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Exportar Informe ALFA oficial SENAPRED vinculado a Evento ATP (H46)
+         * @description Genera y descarga el Informe ALFA oficial (PDF 1 página horizontal o CSV UTF-8) consolidando automáticamente el Evento ATP especificado. Registra auditoría persistente con correlativo anual. Requiere permiso 'reportes:senapred:exportar'.
+         */
+        get: {
+            parameters: {
+                query: {
+                    /** @description UUID del Evento ATP al cual se vincula el Informe ALFA (obligatorio) */
+                    eventoAtpId: string;
+                    /** @description Fecha de inicio opcional de corte parcial en zona America/Santiago (YYYY-MM-DD) */
+                    fechaDesde?: string;
+                    /** @description Fecha de término opcional de corte parcial en zona America/Santiago (YYYY-MM-DD) */
+                    fechaHasta?: string;
+                    /** @description UUID opcional de delegación municipal */
+                    delegacionId?: string;
+                    /** @description Formato de archivo descargable del Informe ALFA (por defecto 'pdf') */
+                    formato?: components["schemas"]["FormatoSenapred"] & unknown;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Informe ALFA oficial generado y descargado exitosamente */
+                200: {
+                    headers: {
+                        "Content-Disposition": string;
+                        /** @description UUID del registro persistente en auditoria_exportacion_reporte */
+                        "X-Reporte-Auditoria-Id": string;
+                        /** @description Número oficial correlativo emitido (ej. 36 A/2026) */
+                        "X-Reporte-Numero-Informe": string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/pdf": string;
+                        "text/csv": string;
+                    };
+                };
+                /** @description Parámetros inválidos (eventoAtpId ausente, fechas inválidas o formato inválido) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No autenticado / token Bearer ausente o inválido */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Acceso denegado. Se requiere el permiso 'reportes:senapred:exportar'. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Evento ATP o delegación municipal no encontrada */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Error interno del servidor al generar el Informe ALFA oficial */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Emitir y descargar Informe ALFA oficial SENAPRED con datos revisados (H46)
+         * @description Emite y descarga el Informe ALFA oficial (PDF 1 página Landscape con logo SENAPRED o CSV UTF-8) utilizando las 10 secciones revisadas/completadas por el Supervisor, registrando auditoría persistente y correlativo anual. Requiere permiso 'reportes:senapred:exportar'.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["EmitirInformeAlfaBody"];
+                };
+            };
+            responses: {
+                /** @description Informe ALFA oficial emitido y descargado exitosamente */
+                200: {
+                    headers: {
+                        "Content-Disposition": string;
+                        /** @description UUID del registro persistente en auditoria_exportacion_reporte */
+                        "X-Reporte-Auditoria-Id": string;
+                        /** @description Número oficial correlativo emitido (ej. 36 A/2026) */
+                        "X-Reporte-Numero-Informe": string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/pdf": string;
+                        "text/csv": string;
+                    };
+                };
+                /** @description Datos del Informe ALFA inválidos */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No autenticado / token Bearer ausente o inválido */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Acceso denegado. Se requiere el permiso 'reportes:senapred:exportar'. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Evento ATP o delegación municipal no encontrada */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Error interno del servidor al emitir el Informe ALFA oficial */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -18137,7 +18395,24 @@ export interface components {
             contacto_telefono?: string | null;
             contactoRut?: string | null;
             contacto_rut?: string | null;
+            integrantes?: components["schemas"]["IntegranteFamilia"][];
         };
+        IntegranteFamilia: {
+            id?: string;
+            sexo: components["schemas"]["SexoPersona"];
+            edad: number | null;
+            clasificacionSenapred?: components["schemas"]["ClasificacionAfectacionPersonaSenapred"];
+        };
+        /**
+         * @description Sexo de la persona según desagregación SENAPRED (H: Hombre, M: Mujer)
+         * @enum {string}
+         */
+        SexoPersona: "H" | "M";
+        /**
+         * @description Clasificación excluyente de afectación a personas según Informe ALFA SENAPRED
+         * @enum {string}
+         */
+        ClasificacionAfectacionPersonaSenapred: "AFECTADAS" | "AISLADAS" | "ALBERGADAS" | "DAMNIFICADAS" | "DAMNIFICADAS_LABORALES" | "DESAPARECIDAS" | "EVACUADAS" | "EXTRAVIADAS" | "FALLECIDAS" | "LESIONADAS";
         RiesgosActivosEvaluacion: {
             riesgoElectrico?: boolean;
             riesgo_electrico?: boolean;
@@ -18278,6 +18553,7 @@ export interface components {
                         /** @enum {string} */
                         nivelCompromisoVivienda: "SIN_DANO" | "LEVE" | "MODERADO" | "GRAVE_INHABITABLE";
                         requiereAsistenciaSocial?: boolean;
+                        integrantes?: components["schemas"]["IntegranteFamilia"][];
                     }[];
                     nucleoFamiliarTotal: number;
                     familiasAfectadas: number;
@@ -19538,6 +19814,7 @@ export interface components {
             contactoNombre?: string | null;
             contactoTelefono?: string | null;
             contactoRut?: string | null;
+            integrantes?: components["schemas"]["IntegranteFamilia"][];
         };
         DetallesEvaluacionSocial: {
             familias?: {
@@ -19559,6 +19836,7 @@ export interface components {
                 contactoNombre?: string | null;
                 contactoTelefono?: string | null;
                 contactoRut?: string | null;
+                integrantes?: components["schemas"]["IntegranteFamilia"][];
             }[];
             nucleoFamiliarTotal?: number | null;
             familiasAfectadas?: number | null;
@@ -19676,6 +19954,7 @@ export interface components {
                     contactoNombre?: string | null;
                     contactoTelefono?: string | null;
                     contactoRut?: string | null;
+                    integrantes?: components["schemas"]["IntegranteFamilia"][];
                 }[];
                 nucleoFamiliarTotal?: number | null;
                 familiasAfectadas?: number | null;
@@ -19777,6 +20056,7 @@ export interface components {
                     contactoNombre?: string | null;
                     contactoTelefono?: string | null;
                     contactoRut?: string | null;
+                    integrantes?: components["schemas"]["IntegranteFamilia"][];
                 }[];
                 nucleoFamiliarTotal?: number | null;
                 familiasAfectadas?: number | null;
@@ -19789,6 +20069,34 @@ export interface components {
                 nivelCompromisoVivienda?: "SIN_DANO" | "LEVE" | "MODERADO" | "GRAVE_INHABITABLE" | null;
                 danosEstimados?: string | null;
             } | null;
+            /**
+             * @description Folio oficial de la Ficha Básica de Emergencia (FIBE) registrado en terreno
+             * @example FIBE-2026-0001
+             */
+            folioFibe?: string | null;
+            /**
+             * @description Nivel de daño en vivienda confirmado en la evaluación FIBE
+             * @example MODERADO
+             * @enum {string|null}
+             */
+            nivelDanoVivienda?: "LEVE" | "MODERADO" | "MAYOR_NO_HABITABLE" | "DESTRUCCION_TOTAL" | null;
+            /**
+             * @description Observaciones sociales registradas durante el levantamiento FIBE
+             * @example Grupo familiar con adulto mayor postrado; requiere reposición de enseres.
+             */
+            observacionesFibe?: string | null;
+            /**
+             * Format: date-time
+             * @description Fecha y hora de registro oficial de la Ficha FIBE
+             * @example 2026-10-05T14:30:00.000Z
+             */
+            fibeRegistradaEn?: string | null;
+            /**
+             * Format: uuid
+             * @description UUID del funcionario que registró la Ficha FIBE
+             * @example 00000000-0000-4000-8000-000000000019
+             */
+            fibeRegistradaPorId?: string | null;
             /** @description Funcionario responsable de la creación del evento */
             creadoPor: {
                 /**
@@ -19914,6 +20222,7 @@ export interface components {
                         contactoNombre?: string | null;
                         contactoTelefono?: string | null;
                         contactoRut?: string | null;
+                        integrantes?: components["schemas"]["IntegranteFamilia"][];
                     }[];
                     nucleoFamiliarTotal?: number | null;
                     familiasAfectadas?: number | null;
@@ -19926,6 +20235,34 @@ export interface components {
                     nivelCompromisoVivienda?: "SIN_DANO" | "LEVE" | "MODERADO" | "GRAVE_INHABITABLE" | null;
                     danosEstimados?: string | null;
                 } | null;
+                /**
+                 * @description Folio oficial de la Ficha Básica de Emergencia (FIBE) registrado en terreno
+                 * @example FIBE-2026-0001
+                 */
+                folioFibe?: string | null;
+                /**
+                 * @description Nivel de daño en vivienda confirmado en la evaluación FIBE
+                 * @example MODERADO
+                 * @enum {string|null}
+                 */
+                nivelDanoVivienda?: "LEVE" | "MODERADO" | "MAYOR_NO_HABITABLE" | "DESTRUCCION_TOTAL" | null;
+                /**
+                 * @description Observaciones sociales registradas durante el levantamiento FIBE
+                 * @example Grupo familiar con adulto mayor postrado; requiere reposición de enseres.
+                 */
+                observacionesFibe?: string | null;
+                /**
+                 * Format: date-time
+                 * @description Fecha y hora de registro oficial de la Ficha FIBE
+                 * @example 2026-10-05T14:30:00.000Z
+                 */
+                fibeRegistradaEn?: string | null;
+                /**
+                 * Format: uuid
+                 * @description UUID del funcionario que registró la Ficha FIBE
+                 * @example 00000000-0000-4000-8000-000000000019
+                 */
+                fibeRegistradaPorId?: string | null;
                 /** @description Funcionario responsable de la creación del evento */
                 creadoPor: {
                     /**
@@ -20070,6 +20407,7 @@ export interface components {
                         contactoNombre?: string | null;
                         contactoTelefono?: string | null;
                         contactoRut?: string | null;
+                        integrantes?: components["schemas"]["IntegranteFamilia"][];
                     }[];
                     nucleoFamiliarTotal?: number | null;
                     familiasAfectadas?: number | null;
@@ -20082,6 +20420,34 @@ export interface components {
                     nivelCompromisoVivienda?: "SIN_DANO" | "LEVE" | "MODERADO" | "GRAVE_INHABITABLE" | null;
                     danosEstimados?: string | null;
                 } | null;
+                /**
+                 * @description Folio oficial de la Ficha Básica de Emergencia (FIBE) registrado en terreno
+                 * @example FIBE-2026-0001
+                 */
+                folioFibe?: string | null;
+                /**
+                 * @description Nivel de daño en vivienda confirmado en la evaluación FIBE
+                 * @example MODERADO
+                 * @enum {string|null}
+                 */
+                nivelDanoVivienda?: "LEVE" | "MODERADO" | "MAYOR_NO_HABITABLE" | "DESTRUCCION_TOTAL" | null;
+                /**
+                 * @description Observaciones sociales registradas durante el levantamiento FIBE
+                 * @example Grupo familiar con adulto mayor postrado; requiere reposición de enseres.
+                 */
+                observacionesFibe?: string | null;
+                /**
+                 * Format: date-time
+                 * @description Fecha y hora de registro oficial de la Ficha FIBE
+                 * @example 2026-10-05T14:30:00.000Z
+                 */
+                fibeRegistradaEn?: string | null;
+                /**
+                 * Format: uuid
+                 * @description UUID del funcionario que registró la Ficha FIBE
+                 * @example 00000000-0000-4000-8000-000000000019
+                 */
+                fibeRegistradaPorId?: string | null;
                 /** @description Funcionario responsable de la creación del evento */
                 creadoPor: {
                     /**
@@ -20268,6 +20634,7 @@ export interface components {
                         contactoNombre?: string | null;
                         contactoTelefono?: string | null;
                         contactoRut?: string | null;
+                        integrantes?: components["schemas"]["IntegranteFamilia"][];
                     }[];
                     nucleoFamiliarTotal?: number | null;
                     familiasAfectadas?: number | null;
@@ -20280,6 +20647,34 @@ export interface components {
                     nivelCompromisoVivienda?: "SIN_DANO" | "LEVE" | "MODERADO" | "GRAVE_INHABITABLE" | null;
                     danosEstimados?: string | null;
                 } | null;
+                /**
+                 * @description Folio oficial de la Ficha Básica de Emergencia (FIBE) registrado en terreno
+                 * @example FIBE-2026-0001
+                 */
+                folioFibe?: string | null;
+                /**
+                 * @description Nivel de daño en vivienda confirmado en la evaluación FIBE
+                 * @example MODERADO
+                 * @enum {string|null}
+                 */
+                nivelDanoVivienda?: "LEVE" | "MODERADO" | "MAYOR_NO_HABITABLE" | "DESTRUCCION_TOTAL" | null;
+                /**
+                 * @description Observaciones sociales registradas durante el levantamiento FIBE
+                 * @example Grupo familiar con adulto mayor postrado; requiere reposición de enseres.
+                 */
+                observacionesFibe?: string | null;
+                /**
+                 * Format: date-time
+                 * @description Fecha y hora de registro oficial de la Ficha FIBE
+                 * @example 2026-10-05T14:30:00.000Z
+                 */
+                fibeRegistradaEn?: string | null;
+                /**
+                 * Format: uuid
+                 * @description UUID del funcionario que registró la Ficha FIBE
+                 * @example 00000000-0000-4000-8000-000000000019
+                 */
+                fibeRegistradaPorId?: string | null;
                 /** @description Funcionario responsable de la creación del evento */
                 creadoPor: {
                     /**
@@ -26822,34 +27217,196 @@ export interface components {
             data: components["schemas"]["DashboardEstadisticasData"];
         };
         /**
-         * @description Formato de archivo descargable del Informe Alfa 37G (por defecto 'pdf')
+         * @description Formato de archivo descargable del Informe ALFA (por defecto 'pdf')
          * @example pdf
          * @enum {string}
          */
         FormatoSenapred: "pdf" | "csv";
-        ExportarSenapredAlfa37gQuery: {
+        /**
+         * @description Clasificación oficial del evento en la Sección 3 del Informe ALFA SENAPRED
+         * @example METEOROLOGICO
+         * @enum {string}
+         */
+        TipoEventoSenapred: "ACCIDENTE_MINERO" | "ACCIDENTE_MEDIO_DE_TRANSPORTE" | "ACCIDENTE_CON_MATERIALES_PELIGROSOS" | "ACCIDENTE_RECREACIONAL" | "ACCIDENTE_DE_INFRAESTRUCTURA_POR_COLAPSO" | "ACTIVIDAD_VOLCANICA" | "BIOLOGICO" | "DEFICIT_HIDRICO" | "INCENDIO_ESTRUCTURAL" | "INCENDIO_FORESTAL" | "INACCESIBILIDAD_AL_AGUA_POTABLE" | "INTERRUPCION_DE_SERVICIO_DE_AGUA_POTABLE" | "INTERRUPCION_DE_SERVICIO_BASICO" | "INTERRUPCION_DE_CONECTIVIDAD" | "METEOROLOGICO" | "REMOCION_EN_MASA" | "SISMO" | "TSUNAMI" | "VACIAMIENTO_DE_LAGO" | "OTRO";
+        FilaAfectacionPersonasInput: {
+            /** @default 0 */
+            adultasH: number | null;
+            /** @default 0 */
+            adultasM: number | null;
+            /** @default 0 */
+            nnaH: number | null;
+            /** @default 0 */
+            nnaM: number | null;
+        };
+        FilaAfectacionPersonas: components["schemas"]["FilaAfectacionPersonasInput"] & {
+            /** @default 0 */
+            total: number | null;
+        };
+        MatrizAfectacionPersonasInput: {
+            AFECTADAS?: components["schemas"]["FilaAfectacionPersonasInput"];
+            AISLADAS?: components["schemas"]["FilaAfectacionPersonasInput"];
+            ALBERGADAS?: components["schemas"]["FilaAfectacionPersonasInput"];
+            DAMNIFICADAS?: components["schemas"]["FilaAfectacionPersonasInput"];
+            DAMNIFICADAS_LABORALES?: components["schemas"]["FilaAfectacionPersonasInput"];
+            DESAPARECIDAS?: components["schemas"]["FilaAfectacionPersonasInput"];
+            EVACUADAS?: components["schemas"]["FilaAfectacionPersonasInput"];
+            EXTRAVIADAS?: components["schemas"]["FilaAfectacionPersonasInput"];
+            FALLECIDAS?: components["schemas"]["FilaAfectacionPersonasInput"];
+            LESIONADAS?: components["schemas"]["FilaAfectacionPersonasInput"];
+        };
+        MatrizAfectacionPersonas: {
+            AFECTADAS: components["schemas"]["FilaAfectacionPersonas"];
+            AISLADAS: components["schemas"]["FilaAfectacionPersonas"];
+            ALBERGADAS: components["schemas"]["FilaAfectacionPersonas"];
+            DAMNIFICADAS: components["schemas"]["FilaAfectacionPersonas"];
+            DAMNIFICADAS_LABORALES: components["schemas"]["FilaAfectacionPersonas"];
+            DESAPARECIDAS: components["schemas"]["FilaAfectacionPersonas"];
+            EVACUADAS: components["schemas"]["FilaAfectacionPersonas"];
+            EXTRAVIADAS: components["schemas"]["FilaAfectacionPersonas"];
+            FALLECIDAS: components["schemas"]["FilaAfectacionPersonas"];
+            LESIONADAS: components["schemas"]["FilaAfectacionPersonas"];
+        };
+        DanoViviendasSenapred: {
+            /** @default 0 */
+            danoMenor: number | null;
+            /** @default 0 */
+            danoMayor: number | null;
+            /** @default 0 */
+            destruida: number | null;
+        };
+        ReferenciaSgraiBorrador: {
+            totalIncidentes: number;
+            casosAsistenciaSocial: number;
+            casosFibeRegistrados: number;
+            casosFibePendientes: number;
+            personasTotalSgrai: number;
+            personasDesagregadasAuto: number;
+            personasSinDesgloseSexoEdad: number;
+            ninosTotalSgrai: number;
+            personasEnViviendaDanoMenor: number;
+            personasEnViviendaDanoMayorODestruida: number;
+            cuadrillasMovilizadas: number;
+            patrullasMovilizadas: number;
+            asistentesSocialesMovilizados: number;
+            operativosPrevencion: number;
+            operativosRecuperacion: number;
+        };
+        BorradorInformeAlfaQuery: {
             /**
-             * @description Fecha de inicio inclusiva del período a reportar en zona America/Santiago (YYYY-MM-DD). Obligatoria.
-             * @example 2026-10-01
+             * Format: uuid
+             * @description UUID del Evento ATP al cual se vincula el Informe ALFA (obligatorio)
+             * @example 50000000-0000-4000-8000-000000000001
              */
-            fechaDesde: string;
+            eventoAtpId: string;
             /**
-             * @description Fecha de término inclusiva del período a reportar en zona America/Santiago (YYYY-MM-DD). Máximo 366 días respecto a fechaDesde. Obligatoria.
-             * @example 2026-10-31
+             * @description Fecha de inicio opcional de corte parcial en zona America/Santiago (YYYY-MM-DD)
+             * @example 2026-07-07
              */
-            fechaHasta: string;
+            fechaDesde?: string;
+            /**
+             * @description Fecha de término opcional de corte parcial en zona America/Santiago (YYYY-MM-DD)
+             * @example 2026-07-09
+             */
+            fechaHasta?: string;
             /**
              * Format: uuid
              * @description UUID opcional de delegación municipal
              * @example 30000000-0000-4000-8000-000000000001
              */
             delegacionId?: string;
+        };
+        BorradorInformeAlfaData: {
+            eventoAtp: {
+                /** Format: uuid */
+                id: string;
+                codigo: string;
+                nombre: string;
+                descripcion: string;
+                tipoAmenaza: string;
+                nivelAlerta: string;
+                estado: string;
+                fechaInicio: string;
+                fechaTermino: string;
+            };
+            filtros: {
+                /** Format: uuid */
+                delegacionId: string | null;
+                delegacionNombre: string;
+                fechaDesde: string | null;
+                fechaHasta: string | null;
+            };
+            numeroInformeSugerido: string;
+            correlativoSugerido: number;
+            anioInforme: number;
+            identificacion: {
+                region: string;
+                provincia: string;
+                comuna: string;
+                fuente: string;
+                contacto: string;
+            };
+            ocurrencia: {
+                fecha: string;
+                hora: string;
+            };
+            tipoEvento: components["schemas"]["TipoEventoSenapred"];
+            tipoEventoOtro: string | null;
+            afectacionPersonas: components["schemas"]["MatrizAfectacionPersonas"];
+            danoViviendas: components["schemas"]["DanoViviendasSenapred"];
+            decisiones: string;
+            recursosInvolucrados: string;
+            evaluacionNecesidades: string;
+            observaciones: string;
+            responsable: {
+                identificacion: string;
+                fecha: string;
+                hora: string;
+            };
+            referenciaSgrai: components["schemas"]["ReferenciaSgraiBorrador"];
+        };
+        BorradorInformeAlfaResponse: {
+            message: string;
+            data: components["schemas"]["BorradorInformeAlfaData"];
+        };
+        EmitirInformeAlfaBody: {
+            /** Format: uuid */
+            eventoAtpId: string;
+            formato?: components["schemas"]["FormatoSenapred"] & unknown;
             /**
-             * Format: uuid
-             * @description UUID opcional de Evento ATP asociado
-             * @example 50000000-0000-4000-8000-000000000001
+             * @description Fecha calendario en formato ISO corto YYYY-MM-DD
+             * @example 2026-10-01
              */
-            eventoAtpId?: string;
+            fechaDesde?: string;
+            /**
+             * @description Fecha calendario en formato ISO corto YYYY-MM-DD
+             * @example 2026-10-01
+             */
+            fechaHasta?: string;
+            /** Format: uuid */
+            delegacionId?: string;
+            /** @example 36 A/2026 */
+            numeroInforme: string;
+            /** @default  */
+            contacto: string;
+            /** @example 7/7/2026 */
+            fechaOcurrencia: string;
+            /** @example 5:00 AM */
+            horaOcurrencia: string;
+            tipoEvento: components["schemas"]["TipoEventoSenapred"];
+            tipoEventoOtro?: string | null;
+            afectacionPersonas: components["schemas"]["MatrizAfectacionPersonasInput"];
+            danoViviendas: components["schemas"]["DanoViviendasSenapred"];
+            /** @default  */
+            decisiones: string;
+            /** @default  */
+            recursosInvolucrados: string;
+            /** @default  */
+            evaluacionNecesidades: string;
+            /** @default  */
+            observaciones: string;
+            responsableNombre: string;
+        };
+        ExportarSenapredAlfa37gQuery: components["schemas"]["BorradorInformeAlfaQuery"] & {
             formato?: components["schemas"]["FormatoSenapred"] & unknown;
         };
         MensajeGenericoResponse: {
@@ -26939,42 +27496,97 @@ export interface components {
             miembrosActualizados: number;
         };
         RegistrarFichaFibeResponse: {
+            /** @example Ficha FIBE registrada exitosamente en el expediente de asistencia social. */
             message: string;
             data: {
+                /**
+                 * Format: uuid
+                 * @example 70000000-0000-4000-8000-000000000001
+                 */
                 id: string;
+                /** @example AS-2026-0001 */
                 codigo: string;
+                /** @example Familia de 4 integrantes con vivienda inundada. */
                 descripcion: string;
+                /** @example VIVIENDA_ANEGADA */
                 tipoAfectacion: string;
+                /** @example 4 */
                 personasAfectadas: number;
+                /** @example 1 */
                 familiasAfectadas: number;
+                /** @example Calle Los Alerces 1420, Sector Collico */
                 direccionTexto: string;
+                /** @example -39.8234 */
                 latitud: number;
+                /** @example -73.2189 */
                 longitud: number;
+                /**
+                 * @example ALTA
+                 * @enum {string}
+                 */
                 prioridad: "BAJA" | "MEDIA" | "ALTA" | "CRITICA";
+                /**
+                 * @example PENDIENTE
+                 * @enum {string}
+                 */
                 estado: "PENDIENTE" | "ASIGNADO" | "EN_EVALUACION_FIBE" | "FINALIZADO" | "DESCARTADO";
+                /** @example María González */
                 contactoNombre: string | null;
+                /** @example +56912345678 */
                 contactoTelefono: string | null;
+                /** @example 12.345.678-9 */
                 contactoRut: string | null;
+                /**
+                 * Format: uuid
+                 * @example 30000000-0000-4000-8000-000000000001
+                 */
                 delegacionId: string | null;
+                /** @example Delegación Municipal Costa */
                 delegacionNombre: string | null;
+                /**
+                 * Format: uuid
+                 * @example null
+                 */
                 incidenteId: string | null;
+                /**
+                 * @description Código del incidente vinculado si aplica
+                 * @example INC-2026-0006
+                 */
                 incidenteCodigo?: string | null;
+                /**
+                 * Format: uuid
+                 * @example null
+                 */
+                eventoAtpId?: string | null;
+                /**
+                 * Format: uuid
+                 * @example null
+                 */
                 asistenteSocialId: string | null;
+                /** @example null */
                 asistenteSocialNombre: string | null;
+                /** @description Desglose demográfico por familia y condición habitacional (null en modo aproximado) */
                 detallesEvaluacion: {
                     familias?: {
                         id?: string;
                         referencia?: string;
                         nucleoFamiliarTotal: number;
+                        /** @default 0 */
                         cantidadNinos: number | null;
+                        /** @default 0 */
                         cantidadAdultosMayores: number | null;
+                        /** @default 0 */
                         personasDiscapacitadas: number | null;
+                        /** @default 0 */
                         personasElectrodependientes: number | null;
+                        /** @default 0 */
                         mascotasAfectadas: number | null;
+                        /** @enum {string|null} */
                         nivelCompromisoVivienda?: "SIN_DANO" | "LEVE" | "MODERADO" | "GRAVE_INHABITABLE" | null;
                         contactoNombre?: string | null;
                         contactoTelefono?: string | null;
                         contactoRut?: string | null;
+                        integrantes?: components["schemas"]["IntegranteFamilia"][];
                     }[];
                     nucleoFamiliarTotal?: number | null;
                     familiasAfectadas?: number | null;
@@ -26983,27 +27595,99 @@ export interface components {
                     personasDiscapacitadas?: number | null;
                     personasElectrodependientes?: number | null;
                     mascotasAfectadas?: number | null;
+                    /** @enum {string|null} */
                     nivelCompromisoVivienda?: "SIN_DANO" | "LEVE" | "MODERADO" | "GRAVE_INHABITABLE" | null;
                     danosEstimados?: string | null;
                 } | null;
+                /**
+                 * @description Folio oficial de la Ficha Básica de Emergencia (FIBE) registrado en terreno
+                 * @example FIBE-2026-0001
+                 */
                 folioFibe?: string | null;
+                /**
+                 * @description Nivel de daño en vivienda confirmado en la evaluación FIBE
+                 * @example MODERADO
+                 * @enum {string|null}
+                 */
                 nivelDanoVivienda?: "LEVE" | "MODERADO" | "MAYOR_NO_HABITABLE" | "DESTRUCCION_TOTAL" | null;
+                /**
+                 * @description Observaciones sociales registradas durante el levantamiento FIBE
+                 * @example Grupo familiar con adulto mayor postrado; requiere reposición de enseres.
+                 */
                 observacionesFibe?: string | null;
+                /**
+                 * Format: date-time
+                 * @description Fecha y hora de registro oficial de la Ficha FIBE
+                 * @example 2026-10-05T14:30:00.000Z
+                 */
                 fibeRegistradaEn?: string | null;
+                /**
+                 * Format: uuid
+                 * @description UUID del funcionario que registró la Ficha FIBE
+                 * @example 00000000-0000-4000-8000-000000000019
+                 */
                 fibeRegistradaPorId?: string | null;
+                /** @description Funcionario responsable de la creación del evento */
                 creadoPor: {
+                    /**
+                     * Format: uuid
+                     * @example 00000000-0000-4000-8000-000000000003
+                     */
                     id: string;
+                    /** @example Encargado de Operaciones */
                     nombre: string;
                 };
+                /** @description Funcionario que realizó la asignación del asistente social */
+                asignadoPor?: {
+                    /**
+                     * Format: uuid
+                     * @example 00000000-0000-4000-8000-000000000003
+                     */
+                    id: string;
+                    /** @example Encargado de Operaciones */
+                    nombre: string;
+                } | null;
+                /**
+                 * Format: date-time
+                 * @example 2026-10-05T12:15:00.000Z
+                 */
+                asignadoEn?: string | null;
+                /**
+                 * Format: date-time
+                 * @example 2026-10-05T12:00:00.000Z
+                 */
                 creadoEn: string;
+                /**
+                 * Format: date-time
+                 * @example 2026-10-05T12:00:00.000Z
+                 */
                 actualizadoEn: string;
             };
         };
         RegistrarFichaFibeInput: {
+            /**
+             * @description Folio oficial único de la Ficha Básica de Emergencia (FIBE) recopilada en terreno (alfanumérico y guiones)
+             * @example FIBE-2026-0001
+             */
             folioFibe: string;
+            /**
+             * @description Cantidad oficial de integrantes familiares evaluados (1 a 5000); si se omite, conserva el valor actual del evento social
+             * @example 4
+             */
             personasAfectadas?: number;
+            /**
+             * @description Nivel de daño en vivienda confirmado en la Ficha FIBE (LEVE, MODERADO, MAYOR_NO_HABITABLE, DESTRUCCION_TOTAL); si se omite, reutiliza el valor preliminar del evento social si existe
+             * @example MODERADO
+             * @enum {string}
+             */
             nivelDanoVivienda?: "LEVE" | "MODERADO" | "MAYOR_NO_HABITABLE" | "DESTRUCCION_TOTAL";
+            /**
+             * @description Observaciones sociales de la emergencia recopiladas en terreno (opcional)
+             * @example Vivienda con filtración severa en techumbre; se coordina entrega de kit básico.
+             */
             observacionesSociales?: string | null;
+            /** @description Desglose de integrantes del hogar con sexo (H/M), edad y clasificación SENAPRED opcional para alimentar el Informe ALFA */
+            integrantes?: components["schemas"]["IntegranteFamilia"][];
         };
         AdjuntoCreadoResponse: {
             /**

@@ -1,14 +1,22 @@
 'use client';
 
 import React from 'react';
-import { Home, Plus, Trash2, Users, RotateCcw, AlertCircle, Info, Phone } from 'lucide-react';
+import { Home, Plus, Trash2, Users, RotateCcw, AlertCircle, Info, Phone, UserPlus } from 'lucide-react';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
 import Select from '@/components/ui/Select';
 import { validarCoherenciaFamiliaSocial } from '@/lib/utils/asistenciaSocialIncidenteUtils';
 import {
   NIVELES_COMPROMISO_VIVIENDA,
+  OPCIONES_CLASIFICACION_SENAPRED,
+  crearIntegranteSocialPorDefecto,
+  resumirIntegrantesSocial,
+  sincronizarIntegrantesSocialPorEtario,
+  sincronizarIntegrantesSocialPorTotal,
+  type ClasificacionAfectacionPersonaSenapred,
   type FamiliaAfectadaSocialDTO,
+  type IntegranteFamiliaSocialDTO,
+  type SexoPersonaSocial,
 } from '@/types/asistenciaSocial';
 
 export interface FamiliasAfectadasDesgloseSectionProps {
@@ -42,6 +50,7 @@ export default function FamiliasAfectadasDesgloseSection({
       personasElectrodependientes: 0,
       mascotasAfectadas: 0,
       nivelCompromisoVivienda: null,
+      integrantes: [crearIntegranteSocialPorDefecto(30)],
     };
     onChangeFamilias([...familias, nuevaFamilia]);
   };
@@ -50,16 +59,39 @@ export default function FamiliasAfectadasDesgloseSection({
     onChangeFamilias(familias.filter((_, idx) => idx !== indice));
   };
 
+  const handleActualizarParcheFamilia = (
+    indice: number,
+    parche: Partial<FamiliaAfectadaSocialDTO>
+  ) => {
+    onChangeFamilias(
+      familias.map((fam, idx) => (idx === indice ? { ...fam, ...parche } : fam))
+    );
+  };
+
   const handleActualizarCampo = (
     indice: number,
     campo: keyof FamiliaAfectadaSocialDTO,
     valor: string | number | null
   ) => {
+    handleActualizarParcheFamilia(indice, { [campo]: valor });
+  };
+
+  const handleAplicarIntegrantes = (
+    indice: number,
+    nuevos: IntegranteFamiliaSocialDTO[]
+  ) => {
     const actualizadas = familias.map((fam, idx) => {
       if (idx !== indice) return fam;
+      if (nuevos.length === 0) {
+        return { ...fam, integrantes: [] };
+      }
+      const res = resumirIntegrantesSocial(nuevos);
       return {
         ...fam,
-        [campo]: valor,
+        integrantes: nuevos,
+        nucleoFamiliarTotal: res.total,
+        cantidadNinos: res.ninos,
+        cantidadAdultosMayores: res.adultosMayores,
       };
     });
     onChangeFamilias(actualizadas);
@@ -334,10 +366,12 @@ export default function FamiliasAfectadasDesgloseSection({
                     disabled={disabled}
                     error={erroresFam.nucleoFamiliarTotal}
                     onChange={(e) =>
-                      handleActualizarCampo(
+                      handleActualizarParcheFamilia(
                         idx,
-                        'nucleoFamiliarTotal',
-                        Math.max(1, parseNonNegInt(e.target.value))
+                        sincronizarIntegrantesSocialPorTotal(
+                          fam,
+                          Math.max(1, parseNonNegInt(e.target.value))
+                        )
                       )
                     }
                   />
@@ -351,7 +385,14 @@ export default function FamiliasAfectadasDesgloseSection({
                     disabled={disabled}
                     error={erroresFam.cantidadNinos}
                     onChange={(e) =>
-                      handleActualizarCampo(idx, 'cantidadNinos', parseNonNegInt(e.target.value))
+                      handleActualizarParcheFamilia(
+                        idx,
+                        sincronizarIntegrantesSocialPorEtario(
+                          fam,
+                          'cantidadNinos',
+                          parseNonNegInt(e.target.value)
+                        )
+                      )
                     }
                   />
 
@@ -363,10 +404,13 @@ export default function FamiliasAfectadasDesgloseSection({
                     value={fam.cantidadAdultosMayores ?? 0}
                     disabled={disabled}
                     onChange={(e) =>
-                      handleActualizarCampo(
+                      handleActualizarParcheFamilia(
                         idx,
-                        'cantidadAdultosMayores',
-                        parseNonNegInt(e.target.value)
+                        sincronizarIntegrantesSocialPorEtario(
+                          fam,
+                          'cantidadAdultosMayores',
+                          parseNonNegInt(e.target.value)
+                        )
                       )
                     }
                   />
@@ -442,6 +486,160 @@ export default function FamiliasAfectadasDesgloseSection({
                     <span>{mensajesCoherencia[0]}</span>
                   </div>
                 )}
+
+                <div
+                  style={{
+                    padding: '10px',
+                    backgroundColor: 'var(--color-bg-light, #ECEFF3)',
+                    border: '1px solid var(--border-color-neutral, #DFE3E8)',
+                  }}
+                >
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      flexWrap: 'wrap',
+                      gap: '8px',
+                    }}
+                  >
+                    <span
+                      style={{
+                        fontSize: '12px',
+                        fontWeight: 700,
+                        color: 'var(--color-primary-teal-dark, #14505A)',
+                      }}
+                    >
+                      Integrantes del hogar (Sexo y Edad — SENAPRED)
+                    </span>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={disabled}
+                      onClick={() => {
+                        const objetivo =
+                          Math.max(
+                            fam.nucleoFamiliarTotal,
+                            fam.integrantes?.length ?? 0
+                          ) + 1;
+                        handleActualizarParcheFamilia(
+                          idx,
+                          sincronizarIntegrantesSocialPorTotal(fam, objetivo)
+                        );
+                      }}
+                    >
+                      <UserPlus size={13} style={{ marginRight: '4px' }} />
+                      <span>Agregar integrante</span>
+                    </Button>
+                  </div>
+
+                  {(fam.integrantes?.length ?? 0) > 0 && (
+                    <div style={{ marginTop: '8px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                      {(() => {
+                        const res = resumirIntegrantesSocial(fam.integrantes);
+                        return (
+                          <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--color-primary-teal-dark, #14505A)' }}>
+                            Adultas: {res.adultasH} H / {res.adultasM} M · NNA (&lt;18): {res.nnaH} H / {res.nnaM} M
+                          </div>
+                        );
+                      })()}
+                      {(fam.integrantes ?? []).map((intg, iIdx) => (
+                        <div
+                          key={intg.id || `int-${iIdx}`}
+                          style={{
+                            display: 'grid',
+                            gridTemplateColumns: 'auto 1fr 90px 1fr auto',
+                            gap: '6px',
+                            alignItems: 'center',
+                            backgroundColor: '#FFFFFF',
+                            padding: '6px',
+                            border: '1px solid var(--border-color-neutral, #DFE3E8)',
+                          }}
+                        >
+                          <span style={{ fontSize: '11px', fontWeight: 700 }}>#{iIdx + 1}</span>
+                          <select
+                            aria-label={`Sexo integrante #${iIdx + 1} Familia #${idx + 1}`}
+                            value={intg.sexo}
+                            disabled={disabled}
+                            onChange={(e) => {
+                              const actuales = fam.integrantes ?? [];
+                              handleAplicarIntegrantes(
+                                idx,
+                                actuales.map((item, k) =>
+                                  k === iIdx ? { ...item, sexo: e.target.value as SexoPersonaSocial } : item
+                                )
+                              );
+                            }}
+                            style={{ padding: '4px 6px', border: '1px solid #CCD2D9', fontSize: '12px' }}
+                          >
+                            <option value="H">Hombre (H)</option>
+                            <option value="M">Mujer (M)</option>
+                          </select>
+                          <input
+                            type="number"
+                            min={0}
+                            max={120}
+                            step={1}
+                            aria-label={`Edad integrante #${iIdx + 1} Familia #${idx + 1}`}
+                            value={intg.edad}
+                            disabled={disabled}
+                            onChange={(e) => {
+                              const edad = Math.max(0, Math.min(120, Math.trunc(Number(e.target.value) || 0)));
+                              const actuales = fam.integrantes ?? [];
+                              handleAplicarIntegrantes(
+                                idx,
+                                actuales.map((item, k) => (k === iIdx ? { ...item, edad } : item))
+                              );
+                            }}
+                            style={{ padding: '4px 6px', border: '1px solid #CCD2D9', fontSize: '12px' }}
+                          />
+                          <select
+                            aria-label={`Condición SENAPRED integrante #${iIdx + 1} Familia #${idx + 1}`}
+                            value={intg.clasificacionSenapred ?? ''}
+                            disabled={disabled}
+                            onChange={(e) => {
+                              const val = e.target.value as ClasificacionAfectacionPersonaSenapred | '';
+                              const actuales = fam.integrantes ?? [];
+                              handleAplicarIntegrantes(
+                                idx,
+                                actuales.map((item, k) =>
+                                  k === iIdx
+                                    ? { ...item, clasificacionSenapred: val || undefined }
+                                    : item
+                                )
+                              );
+                            }}
+                            style={{ padding: '4px 6px', border: '1px solid #CCD2D9', fontSize: '12px' }}
+                          >
+                            <option value="">Auto (según vivienda)</option>
+                            {OPCIONES_CLASIFICACION_SENAPRED.map((op) => (
+                              <option key={op.value} value={op.value}>
+                                {op.label}
+                              </option>
+                            ))}
+                          </select>
+                          <Button
+                            type="button"
+                            variant="destructive"
+                            size="sm"
+                            disabled={disabled}
+                            aria-label={`Quitar integrante #${iIdx + 1} Familia #${idx + 1}`}
+                            onClick={() => {
+                              const actuales = fam.integrantes ?? [];
+                              handleAplicarIntegrantes(
+                                idx,
+                                actuales.filter((_, k) => k !== iIdx)
+                              );
+                            }}
+                          >
+                            <Trash2 size={12} />
+                          </Button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
 
                 <div
                   style={{

@@ -925,4 +925,22 @@ describe('EventoAsistenciaSocialForm', () => {
     expect(totalInput.value).toBe('5');
     expect(screen.getByTestId('familia-coherencia-error-0')).toBeDefined();
   });
+
+  it('muestra de inmediato el selector de sexo al añadir familia y al incrementar Total Integrantes', async () => {
+    render(<EventoAsistenciaSocialForm basePath="/gestion/asistente-social" />);
+    await screen.findByRole('option', { name: /Camila Valenzuela Castro/i });
+
+    fireEvent.click(screen.getByRole('button', { name: /Añadir Familia \/ Hogar/i }));
+
+    expect(
+      screen.getByLabelText(/Sexo integrante #1 Familia #1/i)
+    ).toBeInTheDocument();
+
+    const totalInput = document.getElementById('fam-total-0') as HTMLInputElement;
+    fireEvent.change(totalInput, { target: { value: '3' } });
+
+    expect(screen.getByLabelText(/Sexo integrante #1 Familia #1/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/Sexo integrante #2 Familia #1/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/Sexo integrante #3 Familia #1/i)).toBeInTheDocument();
+  });
 });

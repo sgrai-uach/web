@@ -335,4 +335,53 @@ describe('RegistrarFichaFibeModal (HU-71)', () => {
       );
     });
   });
+
+  it('muestra de inmediato los selectores de sexo al cambiar Integrantes familiares evaluados y los envía al guardar', async () => {
+    const eventoSinIntegrantes: EventoAsistenciaSocialItem = {
+      ...mockEventoAsignado,
+      personasAfectadas: 0,
+      detallesEvaluacion: undefined,
+    };
+    const spyRegistrar = vi
+      .spyOn(asistenciaSocialService, 'registrarFichaFibe')
+      .mockResolvedValueOnce(eventoSinIntegrantes);
+
+    render(
+      <RegistrarFichaFibeModal
+        isOpen={true}
+        onClose={vi.fn()}
+        evento={eventoSinIntegrantes}
+        onRegistrada={vi.fn()}
+      />
+    );
+
+    const inputFolio = screen.getByLabelText(/Folio oficial de Ficha FIBE/i);
+    const inputPersonas = screen.getByLabelText(/Integrantes familiares evaluados/i);
+
+    fireEvent.change(inputFolio, { target: { value: 'FIBE-2026-0123' } });
+    fireEvent.change(inputPersonas, { target: { value: '2' } });
+
+    const sexo1 = screen.getByLabelText(/Sexo integrante FIBE #1/i) as HTMLSelectElement;
+    const sexo2 = screen.getByLabelText(/Sexo integrante FIBE #2/i) as HTMLSelectElement;
+    expect(sexo1).toBeInTheDocument();
+    expect(sexo2).toBeInTheDocument();
+
+    fireEvent.change(sexo2, { target: { value: 'M' } });
+    fireEvent.click(screen.getByRole('button', { name: /Guardar Ficha FIBE/i }));
+
+    await waitFor(() => {
+      expect(spyRegistrar).toHaveBeenCalledWith(
+        eventoSinIntegrantes.id,
+        expect.objectContaining({
+          folioFibe: 'FIBE-2026-0123',
+          personasAfectadas: 2,
+          integrantes: expect.arrayContaining([
+            expect.objectContaining({ sexo: 'H', edad: 30 }),
+            expect.objectContaining({ sexo: 'M', edad: 30 }),
+          ]),
+        }),
+        undefined
+      );
+    });
+  });
 });
