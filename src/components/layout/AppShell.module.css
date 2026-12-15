@@ -19,3 +19,8 @@
   width: 100%;
   margin: 0 auto;
 }
+
+/* Vistas que necesitan aprovechar todo el ancho disponible del shell. */
+.mainContent:has([data-layout='wide']) {
+  max-width: none;
+}

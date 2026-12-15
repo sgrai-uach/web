@@ -9,8 +9,8 @@ import type {
 } from '@/services/incidentesService';
 import Button from '@/components/ui/Button';
 import Heading from '@/components/ui/Heading';
-import { seleccionarEstadoTrazabilidadMayor } from '@/lib/socket/trazabilidadConfig';
 import { IncidenteCard } from './IncidenteCard';
+import { seleccionarEstadoTrazabilidadMayor } from '@/lib/socket/trazabilidadConfig';
 import styles from '@/styles/mando.module.css';
 
 interface KanbanColumnProps {
@@ -27,6 +27,8 @@ interface KanbanColumnProps {
   puedeAsignarPatrulla?: boolean;
   onResolver?: (incidente: IncidenteResumen) => void;
   puedeResolver?: boolean;
+  onDerivarAsistenciaSocial?: (incidente: IncidenteResumen) => void;
+  puedeDerivarAsistenciaSocial?: boolean;
   trazabilidadPorIncidente?: Record<string, EstadoTrazabilidadNotificacion>;
 }
 
@@ -44,6 +46,8 @@ export const KanbanColumn: React.FC<KanbanColumnProps> = ({
   puedeAsignarPatrulla = true,
   onResolver,
   puedeResolver = false,
+  onDerivarAsistenciaSocial,
+  puedeDerivarAsistenciaSocial = true,
   trazabilidadPorIncidente,
 }) => {
   const getHeaderStyle = (est: EstadoIncidente) => {
@@ -94,6 +98,8 @@ export const KanbanColumn: React.FC<KanbanColumnProps> = ({
               puedeAsignarPatrulla={puedeAsignarPatrulla}
               onResolver={onResolver}
               puedeResolver={puedeResolver}
+              onDerivarAsistenciaSocial={onDerivarAsistenciaSocial}
+              puedeDerivarAsistenciaSocial={puedeDerivarAsistenciaSocial}
               trazabilidadNotificacion={seleccionarEstadoTrazabilidadMayor(
                 incidente.trazabilidadNotificacion,
                 trazabilidadPorIncidente?.[incidente.id]

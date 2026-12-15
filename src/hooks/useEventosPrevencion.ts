@@ -146,6 +146,9 @@ export function useEventosPrevencion(options: UseEventosPrevencionOptions = {}) 
     onEventoCreado: () => {
       recargar();
     },
+    onEventoActualizado: () => {
+      recargar();
+    },
     onEventoAtpVinculado: () => {
       recargar();
     },

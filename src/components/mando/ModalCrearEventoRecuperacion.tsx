@@ -13,6 +13,8 @@ import { SelectorEventoAtp } from '@/components/eventos-atp/SelectorEventoAtp';
 import { getCatalogos } from '@/services/catalogosService';
 import { getRecursos } from '@/services/recursosService';
 import { patrullasService } from '@/services/patrullasService';
+import { formatearEstado } from '@/lib/utils/estadoUtils';
+import InlineNotice from '@/components/ui/InlineNotice';
 import {
   crearEventoRecuperacion,
   RecuperacionServiceError,
@@ -85,6 +87,7 @@ export const ModalCrearEventoRecuperacion: React.FC<ModalCrearEventoRecuperacion
   const [delegaciones, setDelegaciones] = useState<CatalogoItem[]>([]);
   const [inventario, setInventario] = useState<RecursoItem[]>([]);
   const [patrullasApi, setPatrullasApi] = useState<PatrullaVerificadoraItem[]>([]);
+  const [errorPatrullas, setErrorPatrullas] = useState<string | null>(null);
   const [cargandoCatalogos, setCargandoCatalogos] = useState(false);
   const [mostrarSoloDisponibles, setMostrarSoloDisponibles] = useState(true);
 
@@ -99,7 +102,6 @@ export const ModalCrearEventoRecuperacion: React.FC<ModalCrearEventoRecuperacion
     }
     return Array.from(unicas.values());
   }, [patrullasProp, patrullasApi]);
-
   // Errores y estado de envío
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [erroresCampos, setErroresCampos] = useState<Record<string, string>>({});
@@ -135,6 +137,7 @@ export const ModalCrearEventoRecuperacion: React.FC<ModalCrearEventoRecuperacion
       setErroresCampos({});
       setBannerConflicto(null);
       setErrorGeneral(null);
+      setErrorPatrullas(null);
 
       if (patrullasProp && patrullasProp.length > 0) {
         const primeraDisponible = patrullasProp.find((p) => p.estado === 'DISPONIBLE');
@@ -165,22 +168,28 @@ export const ModalCrearEventoRecuperacion: React.FC<ModalCrearEventoRecuperacion
         if (resRecursos?.data) {
           setInventario(resRecursos.data);
         }
-        if (resPatrullas && resPatrullas.exito) {
-          const mapeadas: PatrullaVerificadoraItem[] = (resPatrullas.data || []).map((p) => ({
-            id: p.id,
-            nombre: p.nombre,
-            estado: p.estado,
-            delegacionId: p.delegacion?.id ?? null,
-            delegacionNombre: p.delegacion?.nombre ?? null,
-          }));
-          setPatrullasApi(mapeadas);
+        if (resPatrullas) {
+          if (resPatrullas.exito && Array.isArray(resPatrullas.data)) {
+            const mapeadas: PatrullaVerificadoraItem[] = resPatrullas.data.map((p) => ({
+              id: p.id,
+              nombre: p.nombre,
+              estado: p.estado,
+              delegacionId: p.delegacion?.id ?? null,
+              delegacionNombre: p.delegacion?.nombre ?? null,
+            }));
+            setPatrullasApi(mapeadas);
 
-          const primeraDisponible = mapeadas.find((p) => p.estado === 'DISPONIBLE');
-          setPatrullaId((prev) => {
-            const sigueDisponible = mapeadas.some((m) => m.id === prev && m.estado === 'DISPONIBLE');
-            if (sigueDisponible) return prev;
-            return primeraDisponible ? primeraDisponible.id : '';
-          });
+            const primeraDisponible = mapeadas.find((p) => p.estado === 'DISPONIBLE');
+            setPatrullaId((prev) => {
+              const sigueDisponible = mapeadas.some((m) => m.id === prev && m.estado === 'DISPONIBLE');
+              if (sigueDisponible) return prev;
+              return primeraDisponible ? primeraDisponible.id : '';
+            });
+          } else if (!resPatrullas.exito) {
+            setErrorPatrullas(
+              resPatrullas.mensaje || 'No fue posible consultar las patrullas disponibles.'
+            );
+          }
         }
       } finally {
         if (activo) {
@@ -409,6 +418,24 @@ export const ModalCrearEventoRecuperacion: React.FC<ModalCrearEventoRecuperacion
               err.message ||
               'Uno de los activos individuales seleccionados se encuentra en mantención o no disponible.',
           });
+          if (!patrullasProp || patrullasProp.length === 0) {
+            void patrullasService
+              .listar({ limit: 100 }, userId)
+              .then((res) => {
+                if (res.exito && Array.isArray(res.data)) {
+                  setPatrullasApi(
+                    res.data.map((p) => ({
+                      id: p.id,
+                      nombre: p.nombre,
+                      estado: p.estado,
+                      delegacionId: p.delegacion?.id ?? null,
+                      delegacionNombre: p.delegacion?.nombre ?? null,
+                    }))
+                  );
+                }
+              })
+              .catch(() => {});
+          }
         } else if (err.tipoConflicto === 'STOCK_INSUFICIENTE') {
           setBannerConflicto({
             tipo: 'STOCK_INSUFICIENTE',
@@ -650,6 +677,8 @@ export const ModalCrearEventoRecuperacion: React.FC<ModalCrearEventoRecuperacion
             </label>
           </div>
 
+          {errorPatrullas && <InlineNotice variant="warning">{errorPatrullas}</InlineNotice>}
+
           <Select
             id="recuperacion-patrulla"
             value={patrullaId}
@@ -658,13 +687,18 @@ export const ModalCrearEventoRecuperacion: React.FC<ModalCrearEventoRecuperacion
             disabled={isSubmitting || cargandoCatalogos}
           >
             <option value="">
-              {cargandoCatalogos ? 'Cargando patrullas desde servidor...' : 'Seleccione una patrulla verificadora...'}
+              {cargandoCatalogos
+                ? 'Cargando patrullas...'
+                : 'Seleccione una patrulla verificadora...'}
             </option>
             {patrullasFiltradas.map((p) => {
               const esDisponible = p.estado === 'DISPONIBLE';
+              const etiquetaEstado = esDisponible
+                ? 'Disponible'
+                : `No disponible (${formatearEstado(p.estado)})`;
               return (
-                <option key={p.id} value={p.id}>
-                  {p.nombre} — {esDisponible ? 'DISPONIBLE' : `(${p.estado})`}
+                <option key={p.id} value={p.id} disabled={!esDisponible}>
+                  {p.nombre} — {etiquetaEstado}
                   {p.delegacionNombre ? ` — ${p.delegacionNombre}` : ''}
                 </option>
               );

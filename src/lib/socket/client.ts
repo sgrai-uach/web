@@ -21,6 +21,33 @@ export function resolveSocketUrl(): string | undefined {
 
 let socket: Socket | null = null;
 let lastHandshakeToken: string | null = null;
+const roomRefCounts = new Map<string, number>();
+
+export function retainSocketRooms(rooms: readonly string[]): void {
+  for (const room of rooms) {
+    roomRefCounts.set(room, (roomRefCounts.get(room) ?? 0) + 1);
+  }
+}
+
+export function emitJoinSocketRooms(targetSocket: Socket, rooms: readonly string[]): void {
+  for (const room of rooms) {
+    targetSocket.emit('unirse', room);
+    targetSocket.emit('join', room);
+  }
+}
+
+export function releaseSocketRooms(targetSocket: Socket, rooms: readonly string[]): void {
+  for (const room of rooms) {
+    const current = roomRefCounts.get(room) ?? 0;
+    if (current <= 1) {
+      roomRefCounts.delete(room);
+      targetSocket.emit('salir', room);
+      targetSocket.emit('leave', room);
+    } else {
+      roomRefCounts.set(room, current - 1);
+    }
+  }
+}
 
 function readCurrentToken(): string | null {
   if (typeof window === 'undefined') return null;
@@ -90,4 +117,5 @@ export function __resetSocketForTests(): void {
     socket = null;
   }
   lastHandshakeToken = null;
+  roomRefCounts.clear();
 }

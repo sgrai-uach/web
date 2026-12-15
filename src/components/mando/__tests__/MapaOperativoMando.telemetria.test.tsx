@@ -224,5 +224,29 @@ describe('MapaOperativoMando — Controles de Telemetría GPS en Vivo (HU-70)', 
       'CUADRILLA:cuad-1'
     );
   });
+
+  it('muestra barra de hito georreferenciado y permite ocultar marcador (HU-23)', () => {
+    const onLimpiar = vi.fn();
+    render(
+      <MapaOperativoMando
+        coordenadaCentrarSolicitud={{
+          seq: 1,
+          hitoId: 'h-1',
+          misionId: 'm-1',
+          etiqueta: 'Llegada a Terreno',
+          latitud: -39.819588,
+          longitud: -73.245209,
+        }}
+        onLimpiarCoordenadaCentrada={onLimpiar}
+      />
+    );
+
+    const banner = screen.getByTestId('banner-hito-centrado-mapa');
+    expect(banner).toHaveTextContent('Llegada a Terreno');
+    expect(banner).toHaveTextContent('-39.81959, -73.24521');
+
+    fireEvent.click(screen.getByRole('button', { name: /Ocultar marcador de hito/i }));
+    expect(onLimpiar).toHaveBeenCalledTimes(1);
+  });
 });
 

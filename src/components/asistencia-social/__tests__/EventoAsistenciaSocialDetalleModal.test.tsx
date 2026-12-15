@@ -47,7 +47,7 @@ describe('EventoAsistenciaSocialDetalleModal', () => {
       />
     );
 
-    expect(screen.getByText(/Ficha de Asistencia Social FIBE/i)).toBeDefined();
+    expect(screen.getByText(/Detalle de Evento de Asistencia Social/i)).toBeDefined();
     expect(screen.getByText('AS-2026-0001')).toBeDefined();
     expect(screen.getByText(/Anegamiento severo de vivienda en sector Isla Teja/i)).toBeDefined();
     expect(screen.getByText('Los Robles 1025, Isla Teja')).toBeDefined();
@@ -72,7 +72,7 @@ describe('EventoAsistenciaSocialDetalleModal', () => {
       />
     );
 
-    expect(screen.getByText(/Ficha de Evento Social \(Vista Previa\)/i)).toBeDefined();
+    expect(screen.getByText(/Detalle de Evento de Asistencia Social \(Vista Previa\)/i)).toBeDefined();
     expect(screen.getByText(/Borrador en Pantalla/i)).toBeDefined();
 
     const confirmarBtn = screen.getByRole('button', { name: /Confirmar y Guardar Evento/i });
@@ -82,7 +82,7 @@ describe('EventoAsistenciaSocialDetalleModal', () => {
     expect(handleConfirmar).toHaveBeenCalledTimes(1);
   });
 
-  it('debe invocar onClose al hacer clic en Cerrar Ficha', () => {
+  it('debe invocar onClose al hacer clic en Cerrar Detalle', () => {
     const handleClose = vi.fn();
     render(
       <EventoAsistenciaSocialDetalleModal
@@ -92,9 +92,119 @@ describe('EventoAsistenciaSocialDetalleModal', () => {
       />
     );
 
-    const cerrarBtn = screen.getByRole('button', { name: /Cerrar Ficha/i });
+    const cerrarBtn = screen.getByRole('button', { name: /Cerrar Detalle/i });
     fireEvent.click(cerrarBtn);
     expect(handleClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('muestra indicador de Estimación Aproximada cuando no existen familias desglosadas', () => {
+    render(
+      <EventoAsistenciaSocialDetalleModal
+        isOpen={true}
+        onClose={vi.fn()}
+        datos={{ ...datosMock, detallesEvaluacion: null }}
+      />
+    );
+
+    expect(screen.getByTestId('ficha-desglose-demografico')).toBeDefined();
+    expect(screen.getByText(/Estimación Aproximada \(Sin desglose por familia\)/i)).toBeDefined();
+    expect(screen.getByText('No especificados')).toBeDefined();
+  });
+
+  it('muestra el desglose completo por familias, grupos vulnerables, compromiso habitacional y trazabilidad descartando aproximación previa', () => {
+    render(
+      <EventoAsistenciaSocialDetalleModal
+        isOpen={true}
+        onClose={vi.fn()}
+        datos={{
+          ...datosMock,
+          estado: 'ASIGNADO',
+          asistenteSocialNombre: 'Camila Valenzuela Castro',
+          actualizadoEn: '2026-10-05T16:30:00.000Z',
+          personasAfectadas: 99,
+          familiasAfectadas: 99,
+          detallesEvaluacion: {
+            nivelCompromisoVivienda: 'GRAVE_INHABITABLE',
+            danosEstimados: 'Pérdida total de enseres en dormitorio principal',
+            familias: [
+              {
+                referencia: 'Familia Soto',
+                nucleoFamiliarTotal: 4,
+                cantidadNinos: 2,
+                cantidadAdultosMayores: 1,
+                personasDiscapacitadas: 1,
+                personasElectrodependientes: 0,
+                mascotasAfectadas: 1,
+                nivelCompromisoVivienda: 'GRAVE_INHABITABLE',
+                contactoNombre: 'Ana Soto',
+                contactoTelefono: '+56911111111',
+              },
+              {
+                referencia: 'Familia Ríos',
+                nucleoFamiliarTotal: 2,
+                cantidadNinos: 0,
+                cantidadAdultosMayores: 1,
+                personasDiscapacitadas: 0,
+                personasElectrodependientes: 1,
+                mascotasAfectadas: 0,
+                nivelCompromisoVivienda: 'MODERADO',
+                contactoNombre: 'Pedro Ríos',
+                contactoTelefono: '+56922222222',
+              },
+            ],
+          },
+        }}
+      />
+    );
+
+    expect(screen.getByText('ASIGNADO')).toBeDefined();
+    expect(screen.getByText('Camila Valenzuela Castro')).toBeDefined();
+    expect(screen.getByText(/Desglose por Familia \(2 hogares\)/i)).toBeDefined();
+    expect(screen.getByText(/aproximación descartada/i)).toBeDefined();
+    expect(screen.getByText('Pérdida total de enseres en dormitorio principal')).toBeDefined();
+    expect(screen.getAllByText('Daño grave / Inhabitable').length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByTestId('ficha-resumen-grupos-vulnerables')).toBeDefined();
+    expect(screen.getByTestId('ficha-familia-item-0').textContent).toContain('Familia #1 — Familia Soto');
+    expect(screen.getByTestId('ficha-familia-item-1').textContent).toContain('Familia #2 — Familia Ríos');
+    expect(screen.getByTestId('detalle-contacto-familia-0').textContent).toContain('Ana Soto');
+    expect(screen.getByTestId('detalle-contacto-familia-1').textContent).toContain('Pedro Ríos');
+    expect(screen.queryByText('99')).toBeNull();
+    expect(screen.getByText(/Última actualización:/i)).toBeDefined();
+  });
+
+  it('muestra personasAfectadas oficial de la Ficha FIBE en el indicador superior y en la sección FIBE aunque exista desglose familiar preliminar (BUG-H71-WEB-03)', () => {
+    render(
+      <EventoAsistenciaSocialDetalleModal
+        isOpen={true}
+        onClose={vi.fn()}
+        datos={{
+          ...datosMock,
+          estado: 'EN_EVALUACION_FIBE',
+          folioFibe: 'FIBE-2026-0001',
+          nivelDanoVivienda: 'MAYOR_NO_HABITABLE',
+          observacionesFibe: 'Se verifican 6 integrantes en terreno.',
+          fibeRegistradaEn: '2026-10-05T18:00:00.000Z',
+          personasAfectadas: 6,
+          detallesEvaluacion: {
+            nucleoFamiliarTotal: 4,
+            familias: [
+              {
+                referencia: 'Familia Preliminar',
+                nucleoFamiliarTotal: 4,
+                nivelCompromisoVivienda: 'GRAVE_INHABITABLE',
+              },
+            ],
+          },
+        }}
+      />
+    );
+
+    const seccionFibe = screen.getByTestId('ficha-fibe-oficial-detalle');
+    expect(seccionFibe.textContent).toContain('FIBE-2026-0001');
+    expect(seccionFibe.textContent).toContain('Mayor no habitable');
+    expect(seccionFibe.textContent).toContain('Integrantes Evaluados (FIBE)');
+    expect(seccionFibe.textContent).toContain('6');
+    expect(screen.getAllByText('6').length).toBeGreaterThanOrEqual(2);
   });
 
   it('H60: integra VinculoEventoAtpPanel solo en fichas persistidas y propaga onEventoAtpCambiado', async () => {
