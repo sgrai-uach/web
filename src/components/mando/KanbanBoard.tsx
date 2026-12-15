@@ -1706,12 +1706,6 @@ export const KanbanBoard: React.FC = () => {
                     }
                   }}
                   onSelectCuadrilla={(cuadrillaId) => setCuadrillaSeleccionadaId(cuadrillaId)}
-                  onCrearPrevencion={
-                    puedeVerKanban ? () => setModalPrevencionAbierto(true) : undefined
-                  }
-                  onCrearRecuperacion={
-                    puedeVerKanban ? () => setModalRecuperacionAbierto(true) : undefined
-                  }
                 />
               </main>
             ) : (

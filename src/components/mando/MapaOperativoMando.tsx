@@ -53,7 +53,6 @@ import Chip from '@/components/ui/Chip';
 import InlineNotice from '@/components/ui/InlineNotice';
 import {
   ShieldAlert,
-  Truck,
   Layers,
   Radio,
   WifiOff,
@@ -180,8 +179,6 @@ export const MapaOperativoMando: React.FC<MapaOperativoMandoProps> = ({
   onRefrescar,
   onSelectIncidente,
   onSelectCuadrilla,
-  onCrearRecuperacion,
-  onCrearPrevencion,
   height = '520px',
 }) => {
   // Capas en modo H19 (Centro de Mando)
@@ -327,12 +324,21 @@ export const MapaOperativoMando: React.FC<MapaOperativoMandoProps> = ({
   );
 
   const contadoresGeoJson = useMemo(() => {
-    const patrullasCount = recursosTerrenoGeoJson.filter(
-      (f) => f.properties.tipoUnidad === 'PATRULLA'
-    ).length;
-    const cuadrillasCount = recursosTerrenoGeoJson.filter(
-      (f) => f.properties.tipoUnidad === 'CUADRILLA'
-    ).length;
+    const patrullasIds = new Set(
+      recursosTerrenoGeoJson
+        .filter((f) => f.properties.tipoUnidad === 'PATRULLA')
+        .map((f) => f.properties.id)
+    );
+    const cuadrillasIds = new Set(
+      recursosTerrenoGeoJson
+        .filter((f) => f.properties.tipoUnidad === 'CUADRILLA')
+        .map((f) => f.properties.id)
+    );
+    for (const u of unidadesEnriquecidas) {
+      if (u.tipoUnidad === 'PATRULLA') patrullasIds.add(u.unidadId);
+      if (u.tipoUnidad === 'CUADRILLA') cuadrillasIds.add(u.unidadId);
+    }
+
     const asistentesCount = recursosTerrenoGeoJson.filter(
       (f) => f.properties.tipoUnidad === 'ASISTENTE_SOCIAL'
     ).length;
@@ -343,11 +349,11 @@ export const MapaOperativoMando: React.FC<MapaOperativoMandoProps> = ({
     return {
       incidentes: incidentesGeoJson.length,
       fibe: fibeCount,
-      patrullas: patrullasCount,
-      cuadrillas: cuadrillasCount,
+      patrullas: patrullasIds.size,
+      cuadrillas: cuadrillasIds.size,
       asistentes: asistentesCount,
     };
-  }, [incidentesGeoJson, recursosTerrenoGeoJson]);
+  }, [incidentesGeoJson, recursosTerrenoGeoJson, unidadesEnriquecidas]);
 
   const usarIncidentesGeoJson =
     !modoIntegral &&
@@ -392,9 +398,16 @@ export const MapaOperativoMando: React.FC<MapaOperativoMandoProps> = ({
   );
 
   const unidadesFiltradas = useMemo(() => {
-    if (filtroUnidad === 'TODAS') return unidadesEnriquecidas;
-    return unidadesEnriquecidas.filter((u) => u.tipoUnidad === filtroUnidad);
-  }, [unidadesEnriquecidas, filtroUnidad]);
+    if (modoIntegral) {
+      if (filtroUnidad === 'TODAS') return unidadesEnriquecidas;
+      return unidadesEnriquecidas.filter((u) => u.tipoUnidad === filtroUnidad);
+    }
+    return unidadesEnriquecidas.filter((u) => {
+      if (u.tipoUnidad === 'PATRULLA' && !mostrarPatrullas) return false;
+      if (u.tipoUnidad === 'CUADRILLA' && !mostrarCuadrillas) return false;
+      return true;
+    });
+  }, [unidadesEnriquecidas, filtroUnidad, modoIntegral, mostrarPatrullas, mostrarCuadrillas]);
 
   const unidadSeleccionadaActiva = useMemo(() => {
     if (!unidadSeleccionadaClave) return null;
@@ -471,25 +484,25 @@ export const MapaOperativoMando: React.FC<MapaOperativoMandoProps> = ({
 
   return (
     <div className={styles.wrapper} data-readonly={readOnly ? 'true' : 'false'}>
-      {/* Barra de herramientas de capas cartográficas */}
-      <div className={styles.toolbar}>
-        <div className={styles.layersRow}>
-          <div className={styles.layersTitle}>
-            <Layers size={16} aria-hidden="true" />
-            <span>Capas Cartográficas:</span>
-            {readOnly && (
-              <Chip
-                variant="info"
-                size="sm"
-                icon={<Eye size={11} />}
-                data-testid="badge-mapa-solo-lectura"
-              >
-                Solo lectura
-              </Chip>
-            )}
-          </div>
+      {/* Barra de herramientas de capas cartográficas (arriba solo en modoIntegral HU-49) */}
+      {modoIntegral && (
+        <div className={styles.toolbar}>
+          <div className={styles.layersRow}>
+            <div className={styles.layersTitle}>
+              <Layers size={16} aria-hidden="true" />
+              <span>Capas Cartográficas:</span>
+              {readOnly && (
+                <Chip
+                  variant="info"
+                  size="sm"
+                  icon={<Eye size={11} />}
+                  data-testid="badge-mapa-solo-lectura"
+                >
+                  Solo lectura
+                </Chip>
+              )}
+            </div>
 
-          {modoIntegral ? (
             <div
               role="group"
               aria-label="Selector de capas cartográficas integrales"
@@ -582,115 +595,32 @@ export const MapaOperativoMando: React.FC<MapaOperativoMandoProps> = ({
                 <span>Límites delegaciones ({delegacionesConGeometria.length}/{limitesDelegaciones.length})</span>
               </label>
             </div>
-          ) : (
-            <>
-              <label className={styles.layerToggle}>
-                <input
-                  type="checkbox"
-                  checked={mostrarIncidentes}
-                  onChange={(e) => setMostrarIncidentes(e.target.checked)}
-                />
-                <AlertTriangle size={14} color="#D32F2F" aria-hidden="true" />
-                <span>Incidentes activos ({incidentesMostradosCount})</span>
-              </label>
+          </div>
 
-              <label className={styles.layerToggle}>
-                <input
-                  type="checkbox"
-                  checked={mostrarPatrullas}
-                  onChange={(e) => setMostrarPatrullas(e.target.checked)}
-                />
-                <Shield size={14} color="#14505A" aria-hidden="true" />
-                <span>Patrullas ({contadoresGeoJson.patrullas})</span>
-              </label>
-
-              <label className={styles.layerToggle}>
-                <input
-                  type="checkbox"
-                  checked={mostrarCuadrillas}
-                  onChange={(e) => setMostrarCuadrillas(e.target.checked)}
-                />
-                <HardHat size={14} color="#3B3F45" aria-hidden="true" />
-                <span>Cuadrillas ({contadoresGeoJson.cuadrillas})</span>
-              </label>
-
-              <label className={styles.layerToggle}>
-                <input
-                  type="checkbox"
-                  checked={mostrarAsistentesSociales}
-                  onChange={(e) => setMostrarAsistentesSociales(e.target.checked)}
-                />
-                <UserCheck size={14} color="#1B6F7D" aria-hidden="true" />
-                <span>Asistentes Sociales ({contadoresGeoJson.asistentes})</span>
-              </label>
-
-              <label className={styles.layerToggleFibe}>
-                <input
-                  type="checkbox"
-                  checked={soloFibe}
-                  onChange={(e) => setSoloFibe(e.target.checked)}
-                />
-                <HeartHandshake size={14} aria-hidden="true" />
-                <span>Solo Ficha FIBE ({contadoresGeoJson.fibe})</span>
-              </label>
-
-              <label className={styles.layerToggle}>
-                <input
-                  type="checkbox"
-                  checked={mostrarPrevenciones}
-                  onChange={(e) => setMostrarPrevenciones(e.target.checked)}
-                />
-                <ShieldAlert size={14} color="#D97706" aria-hidden="true" />
-                <span>Eventos de Prevención ({eventosPrevencionGeorrefCount})</span>
-              </label>
-
-              {eventosRecuperacion && (
-                <label
-                  className={styles.layerToggle}
-                  title={
-                    eventosRecuperacionGeorrefCount === 0
-                      ? 'El listado de recuperación actual no incluye coordenadas geográficas'
-                      : undefined
-                  }
-                >
-                  <input
-                    type="checkbox"
-                    checked={mostrarRecuperaciones}
-                    onChange={(e) => setMostrarRecuperaciones(e.target.checked)}
-                  />
-                  <PackageCheck size={14} color="#0D9488" aria-hidden="true" />
-                  <span>Eventos de Recuperación ({eventosRecuperacionGeorrefCount})</span>
+          <div className={styles.actionsGroup}>
+            {onCambiarDelegacionFiltro && (
+              <div className={styles.delegacionFilterGroup}>
+                <label htmlFor="filtro-delegacion-mapa" className={styles.delegacionFilterLabel}>
+                  <Filter size={13} aria-hidden="true" />
+                  <span>Delegación:</span>
                 </label>
-              )}
-            </>
-          )}
-        </div>
+                <select
+                  id="filtro-delegacion-mapa"
+                  aria-label="Filtrar capas del mapa por Delegación Municipal"
+                  className={styles.delegacionSelect}
+                  value={delegacionIdFiltro}
+                  onChange={(e) => onCambiarDelegacionFiltro(e.target.value)}
+                >
+                  <option value="">Todas las delegaciones</option>
+                  {delegacionesCatalogo.map((del) => (
+                    <option key={del.id} value={del.id}>
+                      {del.nombre}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
 
-        <div className={styles.actionsGroup}>
-          {modoIntegral && onCambiarDelegacionFiltro && (
-            <div className={styles.delegacionFilterGroup}>
-              <label htmlFor="filtro-delegacion-mapa" className={styles.delegacionFilterLabel}>
-                <Filter size={13} aria-hidden="true" />
-                <span>Delegación:</span>
-              </label>
-              <select
-                id="filtro-delegacion-mapa"
-                aria-label="Filtrar capas del mapa por Delegación Municipal"
-                className={styles.delegacionSelect}
-                value={delegacionIdFiltro}
-                onChange={(e) => onCambiarDelegacionFiltro(e.target.value)}
-              >
-                <option value="">Todas las delegaciones</option>
-                {delegacionesCatalogo.map((del) => (
-                  <option key={del.id} value={del.id}>
-                    {del.nombre}
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
-
-          {modoIntegral && (
             <Button
               type="button"
               variant="outline"
@@ -703,51 +633,24 @@ export const MapaOperativoMando: React.FC<MapaOperativoMandoProps> = ({
             >
               Centrar en Valdivia
             </Button>
-          )}
 
-          {modoIntegral && onRefrescar && (
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              onClick={onRefrescar}
-              loading={recargandoCapas}
-              title="Actualizar manualmente las 5 capas cartográficas"
-              aria-label="Actualizar capas del mapa"
-              icon={<RefreshCw size={14} />}
-            >
-              Actualizar
-            </Button>
-          )}
-
-          {!readOnly && onCrearPrevencion && (
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              onClick={onCrearPrevencion}
-              title="Crear un nuevo evento de prevención territorial"
-              className={styles.btnPrevencion}
-            >
-              <ShieldAlert size={14} className={styles.btnIcon} />
-              <span>Crear Prevención</span>
-            </Button>
-          )}
-
-          {!readOnly && onCrearRecuperacion && (
-            <Button
-              type="button"
-              variant="primary"
-              size="sm"
-              onClick={onCrearRecuperacion}
-              title="Crear un nuevo evento de recuperación territorial"
-            >
-              <Truck size={14} className={styles.btnIcon} />
-              <span>Crear Recuperación</span>
-            </Button>
-          )}
+            {onRefrescar && (
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={onRefrescar}
+                loading={recargandoCapas}
+                title="Actualizar manualmente las 5 capas cartográficas"
+                aria-label="Actualizar capas del mapa"
+                icon={<RefreshCw size={14} />}
+              >
+                Actualizar
+              </Button>
+            )}
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Leyenda de simbología diferenciada (H49) */}
       {modoIntegral && (
@@ -904,67 +807,78 @@ export const MapaOperativoMando: React.FC<MapaOperativoMandoProps> = ({
               </Chip>
             )}
 
-            <Chip variant="neutral" size="sm" data-testid="telemetria-contador-chip">
-              {unidadesEnriquecidas.length}{' '}
-              {modoIntegral
-                ? unidadesEnriquecidas.length === 1
+            {modoIntegral ? (
+              <Chip variant="neutral" size="sm" data-testid="telemetria-contador-chip">
+                {unidadesEnriquecidas.length}{' '}
+                {unidadesEnriquecidas.length === 1
                   ? 'unidad en terreno'
-                  : 'unidades en terreno'
-                : unidadesEnriquecidas.length === 1
-                  ? 'unidad transmitiendo'
-                  : 'unidades transmitiendo'}
-            </Chip>
+                  : 'unidades en terreno'}
+              </Chip>
+            ) : (
+              <>
+                <Chip variant="neutral" size="sm" data-testid="telemetria-patrullas-chip">
+                  {totalPatrullas}{' '}
+                  {totalPatrullas === 1 ? 'patrulla transmitiendo' : 'patrullas transmitiendo'}
+                </Chip>
+                <Chip variant="neutral" size="sm" data-testid="telemetria-cuadrillas-chip">
+                  {totalCuadrillas}{' '}
+                  {totalCuadrillas === 1 ? 'cuadrilla transmitiendo' : 'cuadrillas transmitiendo'}
+                </Chip>
+              </>
+            )}
 
-            <div
-              role="group"
-              aria-label="Filtrar unidades en terreno por tipo"
-              className={telemetryStyles.filterGroup}
-            >
-              <Button
-                type="button"
-                variant={filtroUnidad === 'TODAS' ? 'secondary' : 'ghost'}
-                size="sm"
-                aria-pressed={filtroUnidad === 'TODAS'}
-                onClick={() => setFiltroUnidad('TODAS')}
-                className={`${telemetryStyles.filterBtn} ${
-                  filtroUnidad === 'TODAS' ? telemetryStyles.filterBtnActive : ''
-                }`}
+            {modoIntegral && (
+              <div
+                role="group"
+                aria-label="Filtrar unidades en terreno por tipo"
+                className={telemetryStyles.filterGroup}
               >
-                <span>Todas ({unidadesEnriquecidas.length})</span>
-              </Button>
-              <Button
-                type="button"
-                variant={filtroUnidad === 'PATRULLA' ? 'secondary' : 'ghost'}
-                size="sm"
-                aria-pressed={filtroUnidad === 'PATRULLA'}
-                onClick={() => setFiltroUnidad('PATRULLA')}
-                className={`${telemetryStyles.filterBtn} ${
-                  filtroUnidad === 'PATRULLA' ? telemetryStyles.filterBtnActive : ''
-                }`}
-              >
-                <span
-                  className={`${telemetryStyles.unitDot} ${telemetryStyles.dotPatrulla}`}
-                  aria-hidden="true"
-                />
-                <span>Patrullas ({totalPatrullas})</span>
-              </Button>
-              <Button
-                type="button"
-                variant={filtroUnidad === 'CUADRILLA' ? 'secondary' : 'ghost'}
-                size="sm"
-                aria-pressed={filtroUnidad === 'CUADRILLA'}
-                onClick={() => setFiltroUnidad('CUADRILLA')}
-                className={`${telemetryStyles.filterBtn} ${
-                  filtroUnidad === 'CUADRILLA' ? telemetryStyles.filterBtnActive : ''
-                }`}
-              >
-                <span
-                  className={`${telemetryStyles.unitDot} ${telemetryStyles.dotCuadrilla}`}
-                  aria-hidden="true"
-                />
-                <span>Cuadrillas ({totalCuadrillas})</span>
-              </Button>
-            </div>
+                <Button
+                  type="button"
+                  variant={filtroUnidad === 'TODAS' ? 'secondary' : 'ghost'}
+                  size="sm"
+                  aria-pressed={filtroUnidad === 'TODAS'}
+                  onClick={() => setFiltroUnidad('TODAS')}
+                  className={`${telemetryStyles.filterBtn} ${
+                    filtroUnidad === 'TODAS' ? telemetryStyles.filterBtnActive : ''
+                  }`}
+                >
+                  <span>Todas ({unidadesEnriquecidas.length})</span>
+                </Button>
+                <Button
+                  type="button"
+                  variant={filtroUnidad === 'PATRULLA' ? 'secondary' : 'ghost'}
+                  size="sm"
+                  aria-pressed={filtroUnidad === 'PATRULLA'}
+                  onClick={() => setFiltroUnidad('PATRULLA')}
+                  className={`${telemetryStyles.filterBtn} ${
+                    filtroUnidad === 'PATRULLA' ? telemetryStyles.filterBtnActive : ''
+                  }`}
+                >
+                  <span
+                    className={`${telemetryStyles.unitDot} ${telemetryStyles.dotPatrulla}`}
+                    aria-hidden="true"
+                  />
+                  <span>Patrullas ({totalPatrullas})</span>
+                </Button>
+                <Button
+                  type="button"
+                  variant={filtroUnidad === 'CUADRILLA' ? 'secondary' : 'ghost'}
+                  size="sm"
+                  aria-pressed={filtroUnidad === 'CUADRILLA'}
+                  onClick={() => setFiltroUnidad('CUADRILLA')}
+                  className={`${telemetryStyles.filterBtn} ${
+                    filtroUnidad === 'CUADRILLA' ? telemetryStyles.filterBtnActive : ''
+                  }`}
+                >
+                  <span
+                    className={`${telemetryStyles.unitDot} ${telemetryStyles.dotCuadrilla}`}
+                    aria-hidden="true"
+                  />
+                  <span>Cuadrillas ({totalCuadrillas})</span>
+                </Button>
+              </div>
+            )}
           </div>
 
           <div className={telemetryStyles.rightGroup}>
@@ -1002,6 +916,97 @@ export const MapaOperativoMando: React.FC<MapaOperativoMandoProps> = ({
                   <span>{modoIntegral ? 'Ubicar unidad' : 'Centrar'}</span>
                 </Button>
               </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Barra de Capas Cartográficas abajo (H19) */}
+      {!modoIntegral && (
+        <div className={styles.toolbar} aria-label="Control de capas cartográficas">
+          <div className={styles.layersRow}>
+            <div className={styles.layersTitle}>
+              <Layers size={16} aria-hidden="true" />
+              <span>Capas Cartográficas:</span>
+            </div>
+
+            <label className={styles.layerToggle}>
+              <input
+                type="checkbox"
+                checked={mostrarIncidentes}
+                onChange={(e) => setMostrarIncidentes(e.target.checked)}
+              />
+              <AlertTriangle size={14} color="#D32F2F" aria-hidden="true" />
+              <span>Incidentes activos ({incidentesMostradosCount})</span>
+            </label>
+
+            <label className={styles.layerToggle}>
+              <input
+                type="checkbox"
+                checked={mostrarPatrullas}
+                onChange={(e) => setMostrarPatrullas(e.target.checked)}
+              />
+              <Shield size={14} color="#14505A" aria-hidden="true" />
+              <span>Patrullas ({contadoresGeoJson.patrullas})</span>
+            </label>
+
+            <label className={styles.layerToggle}>
+              <input
+                type="checkbox"
+                checked={mostrarCuadrillas}
+                onChange={(e) => setMostrarCuadrillas(e.target.checked)}
+              />
+              <HardHat size={14} color="#3B3F45" aria-hidden="true" />
+              <span>Cuadrillas ({contadoresGeoJson.cuadrillas})</span>
+            </label>
+
+            <label className={styles.layerToggle}>
+              <input
+                type="checkbox"
+                checked={mostrarAsistentesSociales}
+                onChange={(e) => setMostrarAsistentesSociales(e.target.checked)}
+              />
+              <UserCheck size={14} color="#1B6F7D" aria-hidden="true" />
+              <span>Asistentes Sociales ({contadoresGeoJson.asistentes})</span>
+            </label>
+
+            <label className={styles.layerToggleFibe}>
+              <input
+                type="checkbox"
+                checked={soloFibe}
+                onChange={(e) => setSoloFibe(e.target.checked)}
+              />
+              <HeartHandshake size={14} aria-hidden="true" />
+              <span>Solo Ficha FIBE ({contadoresGeoJson.fibe})</span>
+            </label>
+
+            <label className={styles.layerToggle}>
+              <input
+                type="checkbox"
+                checked={mostrarPrevenciones}
+                onChange={(e) => setMostrarPrevenciones(e.target.checked)}
+              />
+              <ShieldAlert size={14} color="#D97706" aria-hidden="true" />
+              <span>Eventos de Prevención ({eventosPrevencionGeorrefCount})</span>
+            </label>
+
+            {eventosRecuperacion && (
+              <label
+                className={styles.layerToggle}
+                title={
+                  eventosRecuperacionGeorrefCount === 0
+                    ? 'El listado de recuperación actual no incluye coordenadas geográficas'
+                    : undefined
+                }
+              >
+                <input
+                  type="checkbox"
+                  checked={mostrarRecuperaciones}
+                  onChange={(e) => setMostrarRecuperaciones(e.target.checked)}
+                />
+                <PackageCheck size={14} color="#0D9488" aria-hidden="true" />
+                <span>Eventos de Recuperación ({eventosRecuperacionGeorrefCount})</span>
+              </label>
             )}
           </div>
         </div>
