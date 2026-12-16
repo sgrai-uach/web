@@ -31,6 +31,19 @@ Permitir al Supervisor Estratégico generar, revisar y descargar el **Informe AL
 
 ---
 
-## 3. Trazabilidad Técnica
+## 3. Casos Especiales y Mensajes de Error Esperables
+
+- **Acceso restringido (`403`):** Si el usuario no tiene el permiso `reportes:senapred:exportar` (ni rol `ADMIN`), la vista muestra el estado de *Acceso Restringido* y no permite emitir ni consultar borradores.
+- **Catálogo de Eventos ATP no disponible:** Si falla la carga inicial del selector de Eventos ATP, se muestra un aviso no bloqueante con el botón **Reintentar carga** para recuperar el catálogo sin recargar la página.
+- **Error al consolidar borrador del Evento ATP:** Si `GET /api/reportes/senapred/alfa37g/borrador` falla, el sistema limpia cualquier borrador previo, bloquea el botón **Exportar Informe ALFA** y ofrece **Reintentar borrador** para evitar emitir datos de otro evento.
+- **Validaciones de fechas de corte:**
+  - `fechaDesde` posterior a `fechaHasta` o rango superior a **366 días** bloquea la emisión con mensaje de error explícito.
+  - Fechas de calendario inválidas retornan `HTTP 400` detallando cada campo con error.
+- **Tipo de evento `OTRO`:** Si se selecciona `OTRO` en la Sección 3, el campo de especificación de texto pasa a ser obligatorio antes de exportar.
+- **Personas sin desglose sexo/edad:** Si un expediente histórico en terreno/FIBE no tiene desagregados sus integrantes, el borrador muestra una alerta informativa indicando la diferencia para que el Supervisor complete la matriz manualmente en Sección 4.
+
+---
+
+## 4. Trazabilidad Técnica
 
 - **Backend (`sgrai-api`):** `GET /api/reportes/senapred/alfa37g/borrador` y `POST /api/reportes/senapred/alfa37g`, documentados en `docs/api/reporteria-y-analitica.md` del repositorio `api`.

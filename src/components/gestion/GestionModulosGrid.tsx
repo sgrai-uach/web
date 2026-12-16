@@ -223,21 +223,21 @@ const MODULOS_SISTEMA: ModuloConfig[] = [
     badge: 'Solo lectura',
     accionPrimaria: 'Abrir Dashboard',
     accionSecundaria: {
-      label: 'Exportar Alfa 37G',
+      label: 'Exportar Informe ALFA',
       href: '/gestion/reportes',
       permiso: 'reportes:senapred:exportar',
     },
   },
   {
     id: 'reportes-senapred',
-    titulo: 'Reportes SENAPRED (Alfa 37G)',
+    titulo: 'Reportes SENAPRED (Informe ALFA)',
     descripcion:
-      'Generación y descarga oficial del Informe Alfa 37G consolidado en PDF o CSV con registro de auditoría.',
+      'Generación y descarga oficial del Informe ALFA vinculado a un Evento ATP en PDF o CSV con registro de auditoría.',
     href: '/gestion/reportes',
     icon: FileDown,
     requiredPermissions: ['reportes:senapred:exportar'],
     badge: 'Oficial',
-    accionPrimaria: 'Generar Informe Alfa',
+    accionPrimaria: 'Generar Informe ALFA',
   },
 ];
 

@@ -179,7 +179,7 @@ function DashboardEstadisticoContenido() {
                 href={construirHrefConFiltros('/gestion/reportes')}
                 icon={<FileDown size={14} />}
               >
-                Exportar Alfa 37G
+                Exportar Informe ALFA
               </Button>
             )}
           </div>

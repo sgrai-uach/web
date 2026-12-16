@@ -384,4 +384,96 @@ describe('RegistrarFichaFibeModal (HU-71)', () => {
       );
     });
   });
+
+  it('edita expedientes multifamiliares sin aplanar hogares y envía familias[] (BUG-H46-WEB-07)', async () => {
+    const eventoMultifamilia: EventoAsistenciaSocialItem = {
+      ...mockEventoAsignado,
+      personasAfectadas: 4,
+      detallesEvaluacion: {
+        familias: [
+          {
+            id: 'fam-1',
+            referencia: 'Hogar Norte',
+            nucleoFamiliarTotal: 2,
+            integrantes: [
+              { id: 'i1', sexo: 'H', edad: 40 },
+              { id: 'i2', sexo: 'M', edad: 38 },
+            ],
+          },
+          {
+            id: 'fam-2',
+            referencia: 'Hogar Sur',
+            nucleoFamiliarTotal: 2,
+            integrantes: [
+              { id: 'i3', sexo: 'H', edad: 12 },
+              { id: 'i4', sexo: 'M', edad: 10 },
+            ],
+          },
+        ],
+      },
+    };
+    const spyRegistrar = vi
+      .spyOn(asistenciaSocialService, 'registrarFichaFibe')
+      .mockResolvedValueOnce(eventoMultifamilia);
+
+    render(
+      <RegistrarFichaFibeModal
+        isOpen={true}
+        onClose={vi.fn()}
+        evento={eventoMultifamilia}
+        onRegistrada={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText(/Hogar Norte \(2 pers\.\)/i)).toBeInTheDocument();
+    expect(screen.getByText(/Hogar Sur \(2 pers\.\)/i)).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText(/Folio oficial de Ficha FIBE/i), {
+      target: { value: 'FIBE-2026-0777' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Agregar a Hogar Sur/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Guardar Ficha FIBE/i }));
+
+    await waitFor(() => {
+      expect(spyRegistrar).toHaveBeenCalledWith(
+        eventoMultifamilia.id,
+        expect.objectContaining({
+          folioFibe: 'FIBE-2026-0777',
+          personasAfectadas: 5,
+          familias: [
+            expect.objectContaining({ id: 'fam-1', integrantes: expect.any(Array) }),
+            expect.objectContaining({ id: 'fam-2', integrantes: expect.any(Array) }),
+          ],
+        }),
+        undefined
+      );
+      const payloadEnviado = spyRegistrar.mock.calls[0]?.[1];
+      expect(payloadEnviado?.integrantes).toBeUndefined();
+      expect(payloadEnviado?.familias?.[0]?.integrantes).toHaveLength(2);
+      expect(payloadEnviado?.familias?.[1]?.integrantes).toHaveLength(3);
+    });
+  });
+
+  it('al pulsar Agregar integrante con personasAfectadas=4 sin integrantes previos no sobrescribe 4->1 (BUG-H46-WEB-07)', () => {
+    const eventoSinDesglose: EventoAsistenciaSocialItem = {
+      ...mockEventoAsignado,
+      personasAfectadas: 4,
+      detallesEvaluacion: undefined,
+    };
+
+    render(
+      <RegistrarFichaFibeModal
+        isOpen={true}
+        onClose={vi.fn()}
+        evento={eventoSinDesglose}
+        onRegistrada={vi.fn()}
+      />
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /Agregar integrante/i }));
+
+    const inputPersonas = screen.getByLabelText(/Integrantes familiares evaluados/i) as HTMLInputElement;
+    expect(inputPersonas.value).toBe('5');
+    expect(screen.getByLabelText(/Sexo integrante FIBE #5/i)).toBeInTheDocument();
+  });
 });

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -37,6 +37,7 @@ export interface FormularioInformeAlfaProps {
   eventosAtp: EventoAtpResumen[];
   cargandoCatalogos?: boolean;
   errorCatalogoAtp?: string | null;
+  onReintentarCatalogoAtp?: () => void;
   fechaDesdeInicial?: string;
   fechaHastaInicial?: string;
   delegacionIdInicial?: string;
@@ -48,6 +49,7 @@ export const FormularioInformeAlfa: React.FC<FormularioInformeAlfaProps> = ({
   eventosAtp,
   cargandoCatalogos = false,
   errorCatalogoAtp = null,
+  onReintentarCatalogoAtp,
   fechaDesdeInicial = '',
   fechaHastaInicial = '',
   delegacionIdInicial = '',
@@ -60,6 +62,7 @@ export const FormularioInformeAlfa: React.FC<FormularioInformeAlfaProps> = ({
   const [formato, setFormato] = useState<FormatoReporteSenapred>('pdf');
 
   // Estado del borrador y campos editables de las 10 secciones del Informe ALFA
+  const requestIdRef = useRef(0);
   const [borradorBase, setBorradorBase] = useState<BorradorInformeAlfa | null>(null);
   const [cargandoBorrador, setCargandoBorrador] = useState(false);
   const [errorBorrador, setErrorBorrador] = useState<string | null>(null);
@@ -144,6 +147,23 @@ export const FormularioInformeAlfa: React.FC<FormularioInformeAlfaProps> = ({
     return errorValidacion;
   }, [errorRangoFechas, eventoAtpId, cargandoBorrador, borradorBase, errorValidacion]);
 
+  const limpiarBorradorActual = useCallback(() => {
+    setBorradorBase(null);
+    setNumeroInforme('');
+    setContacto('');
+    setFechaOcurrencia('');
+    setHoraOcurrencia('');
+    setTipoEvento('METEOROLOGICO');
+    setTipoEventoOtro('');
+    setAfectacionPersonas(crearMatrizAfectacionVacia());
+    setDanoViviendas({ danoMenor: 0, danoMayor: 0, destruida: 0 });
+    setDecisiones('');
+    setRecursosInvolucrados('');
+    setEvaluacionNecesidades('');
+    setObservaciones('');
+    setResponsableNombre('');
+  }, []);
+
   const aplicarBorrador = useCallback((b: BorradorInformeAlfa) => {
     setBorradorBase(b);
     setNumeroInforme(b.numeroInformeSugerido);
@@ -163,9 +183,12 @@ export const FormularioInformeAlfa: React.FC<FormularioInformeAlfaProps> = ({
 
   const cargarBorrador = useCallback(
     async (atpId: string, delId: string, desde: string, hasta: string) => {
+      const reqId = ++requestIdRef.current;
+
       if (!atpId.trim()) {
-        setBorradorBase(null);
+        limpiarBorradorActual();
         setErrorBorrador(null);
+        setCargandoBorrador(false);
         return;
       }
 
@@ -183,16 +206,21 @@ export const FormularioInformeAlfa: React.FC<FormularioInformeAlfaProps> = ({
         fechaHasta: hasta || undefined,
       });
 
+      if (reqId !== requestIdRef.current) {
+        return;
+      }
+
       setCargandoBorrador(false);
 
       if (!res.exito || !res.data) {
+        limpiarBorradorActual();
         setErrorBorrador(res.mensaje);
         return;
       }
 
       aplicarBorrador(res.data);
     },
-    [aplicarBorrador]
+    [aplicarBorrador, limpiarBorradorActual]
   );
 
   useEffect(() => {
@@ -202,7 +230,10 @@ export const FormularioInformeAlfa: React.FC<FormularioInformeAlfaProps> = ({
     const timer = setTimeout(() => {
       void cargarBorrador(eventoAtpId, delegacionId, fechaDesde, fechaHasta);
     }, 0);
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+      requestIdRef.current += 1;
+    };
   }, [eventoAtpId, delegacionId, fechaDesde, fechaHasta, cargarBorrador]);
 
   const manejarRestablecer = () => {
@@ -218,7 +249,13 @@ export const FormularioInformeAlfa: React.FC<FormularioInformeAlfaProps> = ({
 
   const manejarExportar = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (errorValidacion || exportando || cargandoBorrador) {
+    if (
+      errorValidacion ||
+      exportando ||
+      cargandoBorrador ||
+      Boolean(errorBorrador) ||
+      !borradorBase
+    ) {
       return;
     }
 
@@ -299,11 +336,10 @@ export const FormularioInformeAlfa: React.FC<FormularioInformeAlfaProps> = ({
                   disabled={cargandoCatalogos || cargandoBorrador}
                   onChange={(e) => {
                     const nextAtp = e.target.value;
+                    requestIdRef.current += 1;
+                    limpiarBorradorActual();
+                    setErrorBorrador(null);
                     setEventoAtpId(nextAtp);
-                    if (!nextAtp.trim()) {
-                      setBorradorBase(null);
-                      setErrorBorrador(null);
-                    }
                     setResultado(null);
                   }}
                 >
@@ -385,9 +421,53 @@ export const FormularioInformeAlfa: React.FC<FormularioInformeAlfaProps> = ({
             </div>
 
             {errorCatalogoAtp && (
-              <div className={styles.warningNotice} role="status" style={{ marginTop: '10px' }}>
-                <AlertTriangle size={14} aria-hidden="true" />
-                <span>{errorCatalogoAtp}</span>
+              <div
+                className={styles.warningNotice}
+                role="status"
+                style={{ marginTop: '10px', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <AlertTriangle size={14} aria-hidden="true" />
+                  <span>{errorCatalogoAtp}</span>
+                </div>
+                {onReintentarCatalogoAtp && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={cargandoCatalogos}
+                    onClick={onReintentarCatalogoAtp}
+                    icon={<RefreshCw size={13} />}
+                  >
+                    Reintentar carga
+                  </Button>
+                )}
+              </div>
+            )}
+
+            {eventoAtpFueraDeCatalogo && (
+              <div
+                className={styles.warningNotice}
+                role="status"
+                style={{ marginTop: '10px', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}
+              >
+                <span>
+                  El Evento ATP seleccionado no figura en el catálogo activo cargado.
+                </span>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    requestIdRef.current += 1;
+                    limpiarBorradorActual();
+                    setErrorBorrador(null);
+                    setEventoAtpId('');
+                    setResultado(null);
+                  }}
+                >
+                  Limpiar selección ATP
+                </Button>
               </div>
             )}
 
@@ -415,13 +495,33 @@ export const FormularioInformeAlfa: React.FC<FormularioInformeAlfaProps> = ({
           </div>
 
           {errorBorrador && (
-            <div className={styles.errorBanner} role="alert">
-              <AlertTriangle size={18} aria-hidden="true" />
-              <span>{errorBorrador}</span>
+            <div
+              className={styles.errorBanner}
+              role="alert"
+              style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <AlertTriangle size={18} aria-hidden="true" />
+                <span>{errorBorrador}</span>
+              </div>
+              {eventoAtpId && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={cargandoBorrador}
+                  onClick={() =>
+                    void cargarBorrador(eventoAtpId, delegacionId, fechaDesde, fechaHasta)
+                  }
+                  icon={<RefreshCw size={13} />}
+                >
+                  Reintentar borrador
+                </Button>
+              )}
             </div>
           )}
 
-          {eventoAtpId && (
+          {eventoAtpId && borradorBase && !errorBorrador && (
             <>
               {/* SECCIONES 1 Y 2: IDENTIFICACIÓN Y OCURRENCIA */}
               <div className={styles.sectionPanel}>
@@ -870,7 +970,13 @@ export const FormularioInformeAlfa: React.FC<FormularioInformeAlfaProps> = ({
               type="submit"
               variant="primary"
               size="md"
-              disabled={exportando || cargandoBorrador || Boolean(errorValidacion)}
+              disabled={
+                exportando ||
+                cargandoBorrador ||
+                Boolean(errorBorrador) ||
+                !borradorBase ||
+                Boolean(errorValidacion)
+              }
               icon={<FileDown size={16} />}
             >
               {exportando ? 'Generando Informe ALFA...' : 'Exportar Informe ALFA'}

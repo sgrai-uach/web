@@ -209,4 +209,192 @@ describe('/gestion/reportes — Informe ALFA oficial SENAPRED (H46)', () => {
     });
     expect(screen.getByText(/aud-999/i)).toBeInTheDocument();
   });
+
+  it('limpia borradorBase, bloquea exportación ante errorBorrador y descarta respuestas tardías (BUG-H46-WEB-06)', async () => {
+    const atpA = '50000000-0000-4000-8000-000000000001';
+    const atpB = '50000000-0000-4000-8000-000000000002';
+    mockListarEventosAtp.mockResolvedValue({
+      exito: true,
+      eventos: [
+        { id: atpA, codigo: 'ATP-A', nombre: 'Evento A', nivelAlerta: 'AMARILLA' },
+        { id: atpB, codigo: 'ATP-B', nombre: 'Evento B', nivelAlerta: 'ROJA' },
+      ],
+    });
+
+    let resolverA: ((v: unknown) => void) | undefined;
+    mockObtenerBorrador.mockImplementation(({ eventoAtpId }: { eventoAtpId: string }) => {
+      if (eventoAtpId === atpA) {
+        return new Promise((resolve) => {
+          resolverA = resolve;
+        });
+      }
+      return Promise.resolve({
+        exito: false,
+        mensaje: 'Evento ATP B no encontrado.',
+      });
+    });
+
+    renderConAuth(['reportes:senapred:exportar']);
+    await waitFor(() => expect(mockListarEventosAtp).toHaveBeenCalled());
+
+    const selectAtp = screen.getByLabelText(/Evento ATP vinculado/i) as HTMLSelectElement;
+    fireEvent.change(selectAtp, { target: { value: atpA } });
+    await waitFor(() => expect(mockObtenerBorrador).toHaveBeenCalledWith(expect.objectContaining({ eventoAtpId: atpA })));
+
+    fireEvent.change(selectAtp, { target: { value: atpB } });
+    await waitFor(() => {
+      expect(screen.getByText(/Evento ATP B no encontrado\./i)).toBeInTheDocument();
+    });
+
+    // Respuesta tardía de ATP-A no debe sobrescribir el error vigente de ATP-B
+    resolverA?.({
+      exito: true,
+      mensaje: 'OK',
+      data: {
+        eventoAtp: {
+          id: atpA,
+          codigo: 'ATP-A',
+          nombre: 'Evento A',
+          descripcion: 'Desc',
+          tipoAmenaza: 'METEOROLOGICA',
+          nivelAlerta: 'AMARILLA',
+          estado: 'ACTIVO',
+          fechaInicio: '2026-07-07T09:00:00.000Z',
+          fechaTermino: '2026-07-09T20:00:00.000Z',
+        },
+        filtros: {
+          delegacionId: null,
+          delegacionNombre: 'Todas las delegaciones comunales',
+          fechaDesde: null,
+          fechaHasta: null,
+        },
+        numeroInformeSugerido: '36 A/2026',
+        correlativoSugerido: 36,
+        anioInforme: 2026,
+        identificacion: {
+          region: 'De Los Ríos',
+          provincia: 'Valdivia',
+          comuna: 'Valdivia',
+          fuente: 'DGRD',
+          contacto: 'Sup',
+        },
+        ocurrencia: { fecha: '7/7/2026', hora: '5:00 AM' },
+        tipoEvento: 'METEOROLOGICO',
+        tipoEventoOtro: null,
+        afectacionPersonas: crearMatrizAfectacionVacia(),
+        danoViviendas: { danoMenor: 0, danoMayor: 0, destruida: 0 },
+        decisiones: '',
+        recursosInvolucrados: '',
+        evaluacionNecesidades: '',
+        observaciones: '',
+        responsable: { identificacion: 'Sup', fecha: '7/9/2026', hora: '12:00 hr' },
+        referenciaSgrai: {
+          totalIncidentes: 0,
+          casosAsistenciaSocial: 0,
+          casosFibeRegistrados: 0,
+          casosFibePendientes: 0,
+          personasTotalSgrai: 0,
+          personasDesagregadasAuto: 0,
+          personasSinDesgloseSexoEdad: 0,
+          ninosTotalSgrai: 0,
+          personasEnViviendaDanoMenor: 0,
+          personasEnViviendaDanoMayorODestruida: 0,
+          cuadrillasMovilizadas: 0,
+          patrullasMovilizadas: 0,
+          asistentesSocialesMovilizados: 0,
+          operativosPrevencion: 0,
+          operativosRecuperacion: 0,
+        },
+      },
+    });
+
+    await waitFor(() => {
+      expect(screen.getByText(/Evento ATP B no encontrado\./i)).toBeInTheDocument();
+    });
+    expect(screen.getByRole('button', { name: /Exportar Informe ALFA/i })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /Reintentar borrador/i })).toBeInTheDocument();
+  });
+
+  it('muestra aviso y botón Reintentar carga cuando falla listarEventosAtp sin mencionar consolidado general (BUG-H46-WEB-08)', async () => {
+    mockListarEventosAtp
+      .mockResolvedValueOnce({ exito: false, eventos: [], mensaje: '' })
+      .mockResolvedValueOnce({
+        exito: true,
+        eventos: [
+          {
+            id: '50000000-0000-4000-8000-000000000001',
+            codigo: 'ATP-2026-01',
+            nombre: 'Sistema Frontal Julio',
+            nivelAlerta: 'AMARILLA',
+          },
+        ],
+      });
+
+    renderConAuth(['reportes:senapred:exportar']);
+
+    await waitFor(() => {
+      expect(
+        screen.getByText(/selección de un Evento ATP es obligatoria/i)
+      ).toBeInTheDocument();
+    });
+    expect(screen.queryByText(/consolidado general/i)).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: /Reintentar carga/i }));
+    await waitFor(() => {
+      expect(mockListarEventosAtp).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  it('despliega erroresCampo en HTTP 400, libera estado con finally y valida fechas/OTRO/Restablecer (BUG-H46-WEB-09)', async () => {
+    mockSearchParamsString = 'eventoAtpId=50000000-0000-4000-8000-000000000001';
+    mockEmitirInforme
+      .mockResolvedValueOnce({
+        exito: false,
+        mensaje: 'Datos inválidos.',
+        codigoError: 400,
+        erroresCampo: [{ campo: 'numeroInforme', mensaje: 'Número inválido' }],
+      })
+      .mockRejectedValueOnce(new Error('Network failure'));
+
+    renderConAuth(['reportes:senapred:exportar']);
+    await waitFor(() => expect(screen.getByDisplayValue('36 A/2026')).toBeInTheDocument());
+
+    // 1. HTTP 400 con erroresCampo
+    fireEvent.click(screen.getByRole('button', { name: /Exportar Informe ALFA/i }));
+    await waitFor(() => {
+      expect(screen.getByText(/Número inválido/i)).toBeInTheDocument();
+    });
+
+    // 2. Excepción liberada por finally
+    fireEvent.click(screen.getByRole('button', { name: /Exportar Informe ALFA/i }));
+    await waitFor(() => {
+      expect(
+        screen.getByText(/Ocurrió un error inesperado al emitir el Informe ALFA oficial/i)
+      ).toBeInTheDocument();
+    });
+    expect(screen.getByRole('button', { name: /Exportar Informe ALFA/i })).not.toBeDisabled();
+
+    // 3. Validación OTRO sin especificación
+    fireEvent.click(screen.getByRole('radio', { name: /Otro/i }));
+    expect(
+      screen.getByText(/Debe especificar el tipo de evento cuando selecciona la opción Otro/i)
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Exportar Informe ALFA/i })).toBeDisabled();
+
+    // 4. Restablecer borrador
+    fireEvent.click(screen.getByRole('button', { name: /Restablecer borrador/i }));
+    expect(screen.getByDisplayValue('36 A/2026')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Exportar Informe ALFA/i })).not.toBeDisabled();
+
+    // 5. Validación de fechas (> 366 días y fechaDesde > fechaHasta)
+    const inputDesde = document.getElementById('senapred-fecha-desde') as HTMLInputElement;
+    const inputHasta = document.getElementById('senapred-fecha-hasta') as HTMLInputElement;
+    fireEvent.change(inputDesde, { target: { value: '2026-10-10' } });
+    fireEvent.change(inputHasta, { target: { value: '2026-10-01' } });
+    expect(screen.getByText(/no puede ser posterior a la fecha/i)).toBeInTheDocument();
+
+    fireEvent.change(inputDesde, { target: { value: '2024-01-01' } });
+    fireEvent.change(inputHasta, { target: { value: '2026-01-01' } });
+    expect(screen.getByText(/366 días/i)).toBeInTheDocument();
+  });
 });

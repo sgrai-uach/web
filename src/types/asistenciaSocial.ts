@@ -662,45 +662,97 @@ export const derivarAsistenciaSocialSchema = z.object({
 
 export type DerivarAsistenciaSocialFormInput = z.infer<typeof derivarAsistenciaSocialSchema>;
 
+export interface FamiliaFibeIntegrantesDTO {
+  id?: string;
+  referencia?: string;
+  integrantes: IntegranteFamiliaSocialDTO[];
+}
+
+export const familiaFibeIntegrantesSchema = z.object({
+  id: z.string().trim().max(100).optional(),
+  referencia: z.string().trim().max(120).optional(),
+  integrantes: z.array(integranteFamiliaSocialSchema).max(500),
+});
+
 export interface RegistrarFichaFibeDTO {
   folioFibe: string;
   personasAfectadas?: number;
   nivelDanoVivienda?: NivelDanoViviendaFibe;
   observacionesSociales?: string | null;
   integrantes?: IntegranteFamiliaSocialDTO[];
+  familias?: FamiliaFibeIntegrantesDTO[];
 }
 
 export const FOLIO_FIBE_REGEX = /^(?=.*[A-Za-z0-9])[A-Za-z0-9-]+$/;
 
-export const registrarFichaFibeSchema = z.object({
-  folioFibe: z
-    .string({ message: 'El folio oficial de la Ficha FIBE es obligatorio.' })
-    .trim()
-    .min(1, 'El folio oficial de la Ficha FIBE es obligatorio.')
-    .max(50, 'El folio FIBE no puede superar los 50 caracteres.')
-    .regex(
-      FOLIO_FIBE_REGEX,
-      'El folio FIBE solo puede contener letras, números y guiones (al menos un carácter alfanumérico, sin espacios).'
-    )
-    .transform((val) => val.toUpperCase()),
-  personasAfectadas: z
-    .number({ message: 'Debe ingresar un número entero válido.' })
-    .int('Debe ser un número entero.')
-    .min(1, 'La cantidad de integrantes evaluados debe ser al menos 1.')
-    .max(5000, 'La cantidad de integrantes evaluados no puede superar 5000.')
-    .optional(),
-  nivelDanoVivienda: z
-    .enum(['LEVE', 'MODERADO', 'MAYOR_NO_HABITABLE', 'DESTRUCCION_TOTAL'], {
-      message: 'Debe seleccionar un nivel de daño en vivienda válido.',
-    })
-    .optional(),
-  observacionesSociales: z
-    .string()
-    .trim()
-    .max(2000, 'Las observaciones sociales no pueden superar los 2000 caracteres.')
-    .nullable()
-    .optional(),
-  integrantes: z.array(integranteFamiliaSocialSchema).max(500).optional(),
-});
+export const registrarFichaFibeSchema = z
+  .object({
+    folioFibe: z
+      .string({ message: 'El folio oficial de la Ficha FIBE es obligatorio.' })
+      .trim()
+      .min(1, 'El folio oficial de la Ficha FIBE es obligatorio.')
+      .max(50, 'El folio FIBE no puede superar los 50 caracteres.')
+      .regex(
+        FOLIO_FIBE_REGEX,
+        'El folio FIBE solo puede contener letras, números y guiones (al menos un carácter alfanumérico, sin espacios).'
+      )
+      .transform((val) => val.toUpperCase()),
+    personasAfectadas: z
+      .number({ message: 'Debe ingresar un número entero válido.' })
+      .int('Debe ser un número entero.')
+      .min(1, 'La cantidad de integrantes evaluados debe ser al menos 1.')
+      .max(5000, 'La cantidad de integrantes evaluados no puede superar 5000.')
+      .optional(),
+    nivelDanoVivienda: z
+      .enum(['LEVE', 'MODERADO', 'MAYOR_NO_HABITABLE', 'DESTRUCCION_TOTAL'], {
+        message: 'Debe seleccionar un nivel de daño en vivienda válido.',
+      })
+      .optional(),
+    observacionesSociales: z
+      .string()
+      .trim()
+      .max(2000, 'Las observaciones sociales no pueden superar los 2000 caracteres.')
+      .nullable()
+      .optional(),
+    integrantes: z.array(integranteFamiliaSocialSchema).max(500).optional(),
+    familias: z.array(familiaFibeIntegrantesSchema).max(50).optional(),
+  })
+  .superRefine((datos, ctx) => {
+    if (datos.familias !== undefined) {
+      const total = datos.familias.reduce((acc, fam) => acc + fam.integrantes.length, 0);
+      if (total > 500) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['familias'],
+          message: 'El total acumulado de integrantes entre familias no puede superar 500.',
+        });
+      }
+      if (
+        datos.personasAfectadas !== undefined &&
+        total > 0 &&
+        datos.personasAfectadas !== total
+      ) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['personasAfectadas'],
+          message:
+            'La cantidad de integrantes evaluados debe coincidir con la suma de integrantes de las familias.',
+        });
+      }
+    }
+    if (
+      datos.integrantes !== undefined &&
+      datos.integrantes.length > 0 &&
+      datos.personasAfectadas !== undefined &&
+      datos.personasAfectadas < datos.integrantes.length
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['personasAfectadas'],
+        message:
+          'La cantidad de integrantes evaluados no puede ser menor al desglose de integrantes.',
+      });
+    }
+  });
 
 export type RegistrarFichaFibeFormInput = z.infer<typeof registrarFichaFibeSchema>;

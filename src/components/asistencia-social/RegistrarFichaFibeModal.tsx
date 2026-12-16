@@ -54,13 +54,34 @@ export default function RegistrarFichaFibeModal({
   const [observacionesSociales, setObservacionesSociales] = useState<string>(
     evento?.observacionesFibe ?? ''
   );
-  const integrantesIniciales: IntegranteFamiliaSocialDTO[] = (
-    evento?.detallesEvaluacion?.familias ?? []
-  ).flatMap((f) => (Array.isArray(f.integrantes) ? f.integrantes : []));
+  const familiasPrevias = evento?.detallesEvaluacion?.familias ?? [];
+  const esMultifamilia = familiasPrevias.length > 1;
+
+  const [familiasEdicion, setFamiliasEdicion] = useState<
+    Array<{ id?: string; referencia: string; integrantes: IntegranteFamiliaSocialDTO[] }>
+  >(() =>
+    familiasPrevias.map((f, fIdx) => ({
+      ...(f.id ? { id: f.id } : {}),
+      referencia: f.referencia || `Hogar #${fIdx + 1}`,
+      integrantes: Array.isArray(f.integrantes)
+        ? f.integrantes
+        : ajustarListaIntegrantesSocialPorCantidad(
+            [],
+            Math.max(0, Number(f.nucleoFamiliarTotal) || 0),
+            `int-fibe-f${fIdx + 1}`
+          ),
+    }))
+  );
+
+  const integrantesIniciales: IntegranteFamiliaSocialDTO[] =
+    !esMultifamilia && familiasPrevias.length === 1 && Array.isArray(familiasPrevias[0]?.integrantes)
+      ? familiasPrevias[0]!.integrantes
+      : [];
   const [integrantes, setIntegrantes] = useState<IntegranteFamiliaSocialDTO[]>(
     integrantesIniciales
   );
   const [integrantesModificados, setIntegrantesModificados] = useState(false);
+  const [borradoresEdad, setBorradoresEdad] = useState<Record<string, string>>({});
 
   const [guardando, setGuardando] = useState(false);
   const [errorGeneral, setErrorGeneral] = useState<string | null>(null);
@@ -93,7 +114,17 @@ export default function RegistrarFichaFibeModal({
       ...(personasNum !== undefined ? { personasAfectadas: personasNum } : {}),
       ...(nivelDanoVivienda ? { nivelDanoVivienda } : {}),
       observacionesSociales: observacionesSociales.trim() === '' ? null : observacionesSociales,
-      ...(integrantesModificados ? { integrantes } : {}),
+      ...(esMultifamilia && integrantesModificados
+        ? {
+            familias: familiasEdicion.map(({ id, referencia, integrantes: ints }) => ({
+              ...(id ? { id } : {}),
+              referencia,
+              integrantes: ints,
+            })),
+          }
+        : !esMultifamilia && integrantesModificados
+          ? { integrantes }
+          : {}),
     };
 
     const validacion = registrarFichaFibeSchema.safeParse(inputParse);
@@ -119,7 +150,11 @@ export default function RegistrarFichaFibeModal({
           personasAfectadas: validacion.data.personasAfectadas,
           nivelDanoVivienda: validacion.data.nivelDanoVivienda,
           observacionesSociales: validacion.data.observacionesSociales,
-          ...(integrantesModificados ? { integrantes: validacion.data.integrantes } : {}),
+          ...(esMultifamilia && integrantesModificados
+            ? { familias: validacion.data.familias }
+            : !esMultifamilia && integrantesModificados
+              ? { integrantes: validacion.data.integrantes }
+              : {}),
         },
         usuarioId
       );
@@ -240,10 +275,12 @@ export default function RegistrarFichaFibeModal({
               name="personasAfectadas"
               type="number"
               min={1}
-              max={5000}
+              max={!esMultifamilia && integrantes.length > 0 ? 500 : 5000}
               step={1}
               value={personasAfectadas}
+              readOnly={esMultifamilia}
               onChange={(e) => {
+                if (esMultifamilia) return;
                 const raw = e.target.value;
                 setPersonasAfectadas(raw);
                 limpiarErrorCampo('personasAfectadas');
@@ -301,6 +338,221 @@ export default function RegistrarFichaFibeModal({
           </div>
         </div>
 
+        {esMultifamilia ? (
+          <div className={styles.fieldGroup}>
+            <label className={styles.label}>
+              Integrantes por Hogar / Familia ({familiasEdicion.length} familias)
+            </label>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              {familiasEdicion.map((fam, fIdx) => {
+                const resFam = resumirIntegrantesSocial(fam.integrantes);
+                return (
+                  <div
+                    key={fam.id || `fibe-fam-${fIdx}`}
+                    style={{
+                      border: '1px solid var(--border-color-neutral, #DFE3E8)',
+                      padding: '8px',
+                      backgroundColor: '#FFFFFF',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '6px',
+                    }}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '6px' }}>
+                      <strong style={{ fontSize: '12px', color: 'var(--color-primary-teal-dark, #14505A)' }}>
+                        {fam.referencia || `Hogar #${fIdx + 1}`} ({fam.integrantes.length} pers.)
+                      </strong>
+                      <div style={{ display: 'flex', gap: '6px', alignItems: 'center', flexWrap: 'wrap' }}>
+                        <Chip variant="info" size="sm">
+                          Adultas: {resFam.adultasH} H / {resFam.adultasM} M
+                        </Chip>
+                        <Chip variant="teal" size="sm">
+                          NNA (&lt;18): {resFam.nnaH} H / {resFam.nnaM} M
+                        </Chip>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          disabled={guardando}
+                          onClick={() => {
+                            const nextFams = familiasEdicion.map((item, k) =>
+                              k === fIdx
+                                ? {
+                                    ...item,
+                                    integrantes: [
+                                      ...item.integrantes,
+                                      {
+                                        id: `int-fibe-f${fIdx + 1}-${Date.now()}-${item.integrantes.length + 1}`,
+                                        sexo: 'H' as SexoPersonaSocial,
+                                        edad: 30,
+                                      },
+                                    ],
+                                  }
+                                : item
+                            );
+                            const total = nextFams.reduce((acc, it) => acc + it.integrantes.length, 0);
+                            setFamiliasEdicion(nextFams);
+                            setIntegrantesModificados(true);
+                            setPersonasAfectadas(String(total));
+                          }}
+                          icon={<UserPlus size={13} />}
+                        >
+                          Agregar a {fam.referencia || `Hogar #${fIdx + 1}`}
+                        </Button>
+                      </div>
+                    </div>
+                    {fam.integrantes.map((intg, iIdx) => {
+                      const claveEdad = `mf-${fIdx}:${intg.id || iIdx}`;
+                      return (
+                        <div
+                          key={intg.id || `fibe-mf-int-${fIdx}-${iIdx}`}
+                          style={{
+                            display: 'grid',
+                            gridTemplateColumns: 'auto 1fr 82px 1fr auto',
+                            gap: '6px',
+                            alignItems: 'center',
+                            padding: '6px',
+                            border: '1px solid var(--border-color-neutral, #DFE3E8)',
+                            backgroundColor: 'var(--color-bg-light, #ECEFF3)',
+                          }}
+                        >
+                          <span style={{ fontSize: '12px', fontWeight: 700 }}>#{iIdx + 1}</span>
+                          <select
+                            aria-label={`Sexo integrante FIBE #${iIdx + 1} ${fam.referencia || `Hogar #${fIdx + 1}`}`}
+                            value={intg.sexo}
+                            disabled={guardando}
+                            onChange={(e) => {
+                              const nextFams = familiasEdicion.map((fItem, k) =>
+                                k === fIdx
+                                  ? {
+                                      ...fItem,
+                                      integrantes: fItem.integrantes.map((it, m) =>
+                                        m === iIdx ? { ...it, sexo: e.target.value as SexoPersonaSocial } : it
+                                      ),
+                                    }
+                                  : fItem
+                              );
+                              setFamiliasEdicion(nextFams);
+                              setIntegrantesModificados(true);
+                            }}
+                            className={styles.select}
+                          >
+                            <option value="H">Hombre (H)</option>
+                            <option value="M">Mujer (M)</option>
+                          </select>
+                          <input
+                            type="number"
+                            min={0}
+                            max={120}
+                            step={1}
+                            aria-label={`Edad integrante FIBE #${iIdx + 1} ${fam.referencia || `Hogar #${fIdx + 1}`}`}
+                            value={borradoresEdad[claveEdad] ?? String(intg.edad)}
+                            disabled={guardando}
+                            onChange={(e) => {
+                              const raw = e.target.value;
+                              setBorradoresEdad((prev) => ({ ...prev, [claveEdad]: raw }));
+                              if (raw.trim() === '') return;
+                              if (/^\d+$/.test(raw.trim())) {
+                                const edad = Math.max(0, Math.min(120, Math.trunc(Number(raw.trim()))));
+                                const nextFams = familiasEdicion.map((fItem, k) =>
+                                  k === fIdx
+                                    ? {
+                                        ...fItem,
+                                        integrantes: fItem.integrantes.map((it, m) =>
+                                          m === iIdx ? { ...it, edad } : it
+                                        ),
+                                      }
+                                    : fItem
+                                );
+                                setFamiliasEdicion(nextFams);
+                                setIntegrantesModificados(true);
+                              }
+                            }}
+                            onBlur={(e) => {
+                              const raw = e.target.value.trim();
+                              setBorradoresEdad((prev) => {
+                                const next = { ...prev };
+                                delete next[claveEdad];
+                                return next;
+                              });
+                              if (raw === '') return;
+                              const edad = Math.max(0, Math.min(120, Math.trunc(Number(raw) || 0)));
+                              const nextFams = familiasEdicion.map((fItem, k) =>
+                                k === fIdx
+                                  ? {
+                                      ...fItem,
+                                      integrantes: fItem.integrantes.map((it, m) =>
+                                        m === iIdx ? { ...it, edad } : it
+                                      ),
+                                    }
+                                  : fItem
+                              );
+                              setFamiliasEdicion(nextFams);
+                              setIntegrantesModificados(true);
+                            }}
+                            className={styles.input}
+                          />
+                          <select
+                            aria-label={`Condición SENAPRED FIBE #${iIdx + 1} ${fam.referencia || `Hogar #${fIdx + 1}`}`}
+                            value={intg.clasificacionSenapred ?? ''}
+                            disabled={guardando}
+                            onChange={(e) => {
+                              const val = e.target.value as ClasificacionAfectacionPersonaSenapred | '';
+                              const nextFams = familiasEdicion.map((fItem, k) =>
+                                k === fIdx
+                                  ? {
+                                      ...fItem,
+                                      integrantes: fItem.integrantes.map((it, m) =>
+                                        m === iIdx ? { ...it, clasificacionSenapred: val || undefined } : it
+                                      ),
+                                    }
+                                  : fItem
+                              );
+                              setFamiliasEdicion(nextFams);
+                              setIntegrantesModificados(true);
+                            }}
+                            className={styles.select}
+                          >
+                            <option value="">Auto (según vivienda)</option>
+                            {OPCIONES_CLASIFICACION_SENAPRED.map((op) => (
+                              <option key={op.value} value={op.value}>
+                                {op.label}
+                              </option>
+                            ))}
+                          </select>
+                          <Button
+                            type="button"
+                            variant="destructive"
+                            size="sm"
+                            disabled={guardando || fam.integrantes.length <= 1}
+                            aria-label={`Quitar integrante FIBE #${iIdx + 1} ${fam.referencia || `Hogar #${fIdx + 1}`}`}
+                            onClick={() => {
+                              if (fam.integrantes.length <= 1) return;
+                              const nextFams = familiasEdicion.map((fItem, k) =>
+                                k === fIdx
+                                  ? {
+                                      ...fItem,
+                                      integrantes: fItem.integrantes.filter((_, m) => m !== iIdx),
+                                    }
+                                  : fItem
+                              );
+                              const total = nextFams.reduce((acc, it) => acc + it.integrantes.length, 0);
+                              setFamiliasEdicion(nextFams);
+                              setIntegrantesModificados(true);
+                              setPersonasAfectadas(String(total));
+                            }}
+                          >
+                            <Trash2 size={13} />
+                          </Button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        ) : (
         <div className={styles.fieldGroup}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
             <label className={styles.label}>
@@ -312,10 +564,15 @@ export default function RegistrarFichaFibeModal({
               size="sm"
               disabled={guardando}
               onClick={() => {
-                const nuevos: IntegranteFamiliaSocialDTO[] = [
-                  ...integrantes,
-                  { id: `int-fibe-${Date.now()}-${integrantes.length + 1}`, sexo: 'H', edad: 30 },
-                ];
+                const objetivo = Math.min(
+                  500,
+                  Math.max(Number(personasAfectadas) || 0, integrantes.length) + 1
+                );
+                const nuevos = ajustarListaIntegrantesSocialPorCantidad(
+                  integrantes,
+                  objetivo,
+                  'int-fibe'
+                );
                 setIntegrantes(nuevos);
                 setIntegrantesModificados(true);
                 setPersonasAfectadas(String(nuevos.length));
@@ -377,10 +634,32 @@ export default function RegistrarFichaFibeModal({
                     max={120}
                     step={1}
                     aria-label={`Edad integrante FIBE #${idx + 1}`}
-                    value={intg.edad}
+                    value={borradoresEdad[`uf:${intg.id || idx}`] ?? String(intg.edad)}
                     disabled={guardando}
                     onChange={(e) => {
-                      const edad = Math.max(0, Math.min(120, Math.trunc(Number(e.target.value) || 0)));
+                      const claveEdad = `uf:${intg.id || idx}`;
+                      const raw = e.target.value;
+                      setBorradoresEdad((prev) => ({ ...prev, [claveEdad]: raw }));
+                      if (raw.trim() === '') return;
+                      if (/^\d+$/.test(raw.trim())) {
+                        const edad = Math.max(0, Math.min(120, Math.trunc(Number(raw.trim()))));
+                        const nuevos = integrantes.map((item, k) =>
+                          k === idx ? { ...item, edad } : item
+                        );
+                        setIntegrantes(nuevos);
+                        setIntegrantesModificados(true);
+                      }
+                    }}
+                    onBlur={(e) => {
+                      const claveEdad = `uf:${intg.id || idx}`;
+                      const raw = e.target.value.trim();
+                      setBorradoresEdad((prev) => {
+                        const next = { ...prev };
+                        delete next[claveEdad];
+                        return next;
+                      });
+                      if (raw === '') return;
+                      const edad = Math.max(0, Math.min(120, Math.trunc(Number(raw) || 0)));
                       const nuevos = integrantes.map((item, k) =>
                         k === idx ? { ...item, edad } : item
                       );
@@ -436,6 +715,7 @@ export default function RegistrarFichaFibeModal({
             </span>
           )}
         </div>
+        )}
 
         <div className={styles.fieldGroup}>
           <label htmlFor="fibe-observaciones" className={styles.label}>

@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import { Home, Plus, Trash2, Users, RotateCcw, AlertCircle, Info, Phone, UserPlus } from 'lucide-react';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
@@ -39,6 +39,9 @@ export default function FamiliasAfectadasDesgloseSection({
   disabled = false,
   errorGeneral,
 }: FamiliasAfectadasDesgloseSectionProps) {
+  const [borradoresTotal, setBorradoresTotal] = useState<Record<string, string>>({});
+  const [borradoresEdad, setBorradoresEdad] = useState<Record<string, string>>({});
+
   const handleAgregarFamilia = () => {
     const nuevaFamilia: FamiliaAfectadaSocialDTO = {
       id: `fam-${Date.now()}-${familias.length + 1}`,
@@ -80,11 +83,11 @@ export default function FamiliasAfectadasDesgloseSection({
     indice: number,
     nuevos: IntegranteFamiliaSocialDTO[]
   ) => {
+    if (nuevos.length === 0) {
+      return;
+    }
     const actualizadas = familias.map((fam, idx) => {
       if (idx !== indice) return fam;
-      if (nuevos.length === 0) {
-        return { ...fam, integrantes: [] };
-      }
       const res = resumirIntegrantesSocial(nuevos);
       return {
         ...fam,
@@ -362,18 +365,38 @@ export default function FamiliasAfectadasDesgloseSection({
                     type="number"
                     label="Total Integrantes *"
                     min={1}
-                    value={fam.nucleoFamiliarTotal}
+                    max={500}
+                    value={borradoresTotal[fam.id || `fam-${idx}`] ?? String(fam.nucleoFamiliarTotal)}
                     disabled={disabled}
                     error={erroresFam.nucleoFamiliarTotal}
-                    onChange={(e) =>
+                    onChange={(e) => {
+                      const clave = fam.id || `fam-${idx}`;
+                      const raw = e.target.value;
+                      setBorradoresTotal((prev) => ({ ...prev, [clave]: raw }));
+                      if (raw.trim() === '') return;
+                      const parsed = Number(raw);
+                      if (Number.isInteger(parsed) && parsed >= 1 && parsed <= 500) {
+                        handleActualizarParcheFamilia(
+                          idx,
+                          sincronizarIntegrantesSocialPorTotal(fam, parsed)
+                        );
+                      }
+                    }}
+                    onBlur={(e) => {
+                      const clave = fam.id || `fam-${idx}`;
+                      const raw = e.target.value.trim();
+                      setBorradoresTotal((prev) => {
+                        const next = { ...prev };
+                        delete next[clave];
+                        return next;
+                      });
+                      if (raw === '') return;
+                      const parsed = Math.max(1, Math.min(500, Math.trunc(Number(raw) || 1)));
                       handleActualizarParcheFamilia(
                         idx,
-                        sincronizarIntegrantesSocialPorTotal(
-                          fam,
-                          Math.max(1, parseNonNegInt(e.target.value))
-                        )
-                      )
-                    }
+                        sincronizarIntegrantesSocialPorTotal(fam, parsed)
+                      );
+                    }}
                   />
 
                   <Input
@@ -582,10 +605,35 @@ export default function FamiliasAfectadasDesgloseSection({
                             max={120}
                             step={1}
                             aria-label={`Edad integrante #${iIdx + 1} Familia #${idx + 1}`}
-                            value={intg.edad}
+                            value={
+                              borradoresEdad[`${fam.id || idx}:${intg.id || iIdx}`] ??
+                              String(intg.edad)
+                            }
                             disabled={disabled}
                             onChange={(e) => {
-                              const edad = Math.max(0, Math.min(120, Math.trunc(Number(e.target.value) || 0)));
+                              const claveEdad = `${fam.id || idx}:${intg.id || iIdx}`;
+                              const raw = e.target.value;
+                              setBorradoresEdad((prev) => ({ ...prev, [claveEdad]: raw }));
+                              if (raw.trim() === '') return;
+                              if (/^\d+$/.test(raw.trim())) {
+                                const edad = Math.max(0, Math.min(120, Math.trunc(Number(raw.trim()))));
+                                const actuales = fam.integrantes ?? [];
+                                handleAplicarIntegrantes(
+                                  idx,
+                                  actuales.map((item, k) => (k === iIdx ? { ...item, edad } : item))
+                                );
+                              }
+                            }}
+                            onBlur={(e) => {
+                              const claveEdad = `${fam.id || idx}:${intg.id || iIdx}`;
+                              const raw = e.target.value.trim();
+                              setBorradoresEdad((prev) => {
+                                const next = { ...prev };
+                                delete next[claveEdad];
+                                return next;
+                              });
+                              if (raw === '') return;
+                              const edad = Math.max(0, Math.min(120, Math.trunc(Number(raw) || 0)));
                               const actuales = fam.integrantes ?? [];
                               handleAplicarIntegrantes(
                                 idx,
@@ -623,10 +671,11 @@ export default function FamiliasAfectadasDesgloseSection({
                             type="button"
                             variant="destructive"
                             size="sm"
-                            disabled={disabled}
+                            disabled={disabled || (fam.integrantes?.length ?? 0) <= 1}
                             aria-label={`Quitar integrante #${iIdx + 1} Familia #${idx + 1}`}
                             onClick={() => {
                               const actuales = fam.integrantes ?? [];
+                              if (actuales.length <= 1) return;
                               handleAplicarIntegrantes(
                                 idx,
                                 actuales.filter((_, k) => k !== iIdx)

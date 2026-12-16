@@ -1,6 +1,6 @@
 'use client';
 
-import React, { Suspense, useEffect, useMemo, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import { usePuedeExportarSenapred } from '@/hooks/usePuedeExportarSenapred';
@@ -31,60 +31,64 @@ function ReportesSenapredContenido() {
     [searchParams]
   );
 
+  const montadoRef = useRef(true);
+  useEffect(() => {
+    montadoRef.current = true;
+    return () => {
+      montadoRef.current = false;
+    };
+  }, []);
+
+  const cargarCatalogoAtp = useCallback(async () => {
+    if (!puedeExportarSenapred) return;
+    setCargandoAtp(true);
+    setErrorCatalogoAtp(null);
+
+    try {
+      const res = await listarEventosAtp({ limit: 100 });
+      if (!montadoRef.current) return;
+      if (!res.exito) {
+        setEventosAtp([]);
+        setErrorCatalogoAtp(
+          res.mensaje ||
+            'No fue posible cargar el catálogo de Eventos ATP. La selección de un Evento ATP es obligatoria para emitir el Informe ALFA; intenta recargar el catálogo.'
+        );
+        return;
+      }
+
+      let lista = res.eventos;
+      const atpUrlId = filtrosInicialesUrl.eventoAtpId;
+      if (atpUrlId && !lista.some((e) => e.id === atpUrlId)) {
+        const detalleAtp = await obtenerEventoAtp(atpUrlId).catch(() => null);
+        if (montadoRef.current && detalleAtp?.exito && detalleAtp.datos) {
+          lista = [...lista, detalleAtp.datos];
+        }
+      }
+
+      if (montadoRef.current) {
+        setEventosAtp(lista);
+      }
+    } catch {
+      if (montadoRef.current) {
+        setEventosAtp([]);
+        setErrorCatalogoAtp(
+          'No fue posible conectar con el catálogo de Eventos ATP. La selección de un Evento ATP es obligatoria para emitir el Informe ALFA; intenta recargar el catálogo.'
+        );
+      }
+    } finally {
+      if (montadoRef.current) {
+        setCargandoAtp(false);
+      }
+    }
+  }, [puedeExportarSenapred, filtrosInicialesUrl.eventoAtpId]);
+
   useEffect(() => {
     if (!puedeExportarSenapred) return;
-    let montado = true;
-
-    Promise.resolve()
-      .then(() => {
-        if (montado) {
-          setCargandoAtp(true);
-          setErrorCatalogoAtp(null);
-        }
-        return listarEventosAtp({ limit: 100 });
-      })
-      .then(async (res) => {
-        if (!montado) return;
-        if (!res.exito) {
-          setEventosAtp([]);
-          setErrorCatalogoAtp(
-            res.mensaje ||
-              'No fue posible cargar el catálogo de Eventos ATP. Puedes exportar igualmente el consolidado general.'
-          );
-          return;
-        }
-
-        let lista = res.eventos;
-        const atpUrlId = filtrosInicialesUrl.eventoAtpId;
-        if (atpUrlId && !lista.some((e) => e.id === atpUrlId)) {
-          const detalleAtp = await obtenerEventoAtp(atpUrlId).catch(() => null);
-          if (montado && detalleAtp?.exito && detalleAtp.datos) {
-            lista = [...lista, detalleAtp.datos];
-          }
-        }
-
-        if (montado) {
-          setEventosAtp(lista);
-        }
-      })
-      .catch(() => {
-        if (montado) {
-          setEventosAtp([]);
-          setErrorCatalogoAtp(
-            'No fue posible conectar con el catálogo de Eventos ATP. Puedes exportar igualmente el consolidado general.'
-          );
-        }
-      })
-      .finally(() => {
-        if (montado) {
-          setCargandoAtp(false);
-        }
-      });
-
-    return () => {
-      montado = false;
-    };
-  }, [puedeExportarSenapred, filtrosInicialesUrl.eventoAtpId]);
+    const timer = setTimeout(() => {
+      void cargarCatalogoAtp();
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [puedeExportarSenapred, cargarCatalogoAtp]);
 
   if (cargandoAuth) {
     return (
@@ -145,6 +149,7 @@ function ReportesSenapredContenido() {
         eventosAtp={eventosAtp}
         cargandoCatalogos={cargandoDelegaciones || cargandoAtp}
         errorCatalogoAtp={errorCatalogoAtp}
+        onReintentarCatalogoAtp={() => void cargarCatalogoAtp()}
         fechaDesdeInicial={fechaDesdeInicial}
         fechaHastaInicial={fechaHastaInicial}
         delegacionIdInicial={filtrosInicialesUrl.delegacionId}

@@ -317,7 +317,7 @@ describe('SupervisorDashboardPage (/gestion/dashboard — H45)', () => {
     });
   });
 
-  it('muestra botón Exportar Alfa 37G preservando filtros para SUPERVISOR con permiso y ADMIN sin permiso en array (BUG-H46-WEB-02, BUG-H46-WEB-05)', async () => {
+  it('muestra botón Exportar Informe ALFA preservando filtros para SUPERVISOR con permiso y ADMIN sin permiso en array (BUG-H46-WEB-02, BUG-H46-WEB-05, BUG-H46-WEB-08)', async () => {
     currentSearchParams = new URLSearchParams(
       'fechaDesde=2026-10-01&fechaHasta=2026-10-31&delegacionId=30000000-0000-4000-8000-000000000001'
     );
@@ -332,7 +332,7 @@ describe('SupervisorDashboardPage (/gestion/dashboard — H45)', () => {
     await waitFor(() => {
       expect(screen.getByText('Dashboard Estadístico de Gestión')).toBeInTheDocument();
     });
-    expect(screen.queryByRole('link', { name: /Exportar Alfa 37G/i })).toBeNull();
+    expect(screen.queryByRole('link', { name: /Exportar Informe ALFA/i })).toBeNull();
     unmount();
 
     // 2. SUPERVISOR con reportes:senapred:exportar -> ve el botón con filtros
@@ -341,10 +341,10 @@ describe('SupervisorDashboardPage (/gestion/dashboard — H45)', () => {
       'reportes:senapred:exportar',
     ]);
     await waitFor(() => {
-      expect(screen.getByRole('link', { name: /Exportar Alfa 37G/i })).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: /Exportar Informe ALFA/i })).toBeInTheDocument();
     });
     const hrefSup = screen
-      .getByRole('link', { name: /Exportar Alfa 37G/i })
+      .getByRole('link', { name: /Exportar Informe ALFA/i })
       .getAttribute('href');
     expect(hrefSup).toContain('/gestion/reportes');
     expect(hrefSup).toContain('fechaDesde=2026-10-01');
@@ -382,7 +382,7 @@ describe('SupervisorDashboardPage (/gestion/dashboard — H45)', () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByRole('link', { name: /Exportar Alfa 37G/i })).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: /Exportar Informe ALFA/i })).toBeInTheDocument();
     });
   });
 });

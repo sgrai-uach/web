@@ -137,7 +137,7 @@ describe('GestionModulosGrid — RBAC', () => {
     expect(screen.queryByText('Roles y Seguridad (RBAC)')).not.toBeInTheDocument();
   });
 
-  it('muestra la tarjeta Reportes SENAPRED (Alfa 37G) para Supervisor con permiso reportes:senapred:exportar', () => {
+  it('muestra la tarjeta Reportes SENAPRED (Informe ALFA) para Supervisor con permiso reportes:senapred:exportar', () => {
     const authVal = createAuthContextValue({
       id: 'usr-sup-h46',
       rut: '77777777-7',
@@ -156,8 +156,8 @@ describe('GestionModulosGrid — RBAC', () => {
       </AuthContext.Provider>
     );
 
-    expect(screen.getByText('Reportes SENAPRED (Alfa 37G)')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Generar Informe Alfa/i })).toHaveAttribute(
+    expect(screen.getByText('Reportes SENAPRED (Informe ALFA)')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Generar Informe ALFA/i })).toHaveAttribute(
       'href',
       '/gestion/reportes'
     );
