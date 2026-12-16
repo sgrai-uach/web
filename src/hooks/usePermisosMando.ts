@@ -6,20 +6,43 @@ function useTieneAlgunPermiso(permisos: string[], permitirAdmin = false): boolea
   const simulated = useContext(SimulatedSessionContext);
   const auth = useContext(AuthContext);
 
+  // Política Fail-Closed: nunca otorgar permisos durante la carga de sesión.
+  if (auth?.cargando) {
+    return false;
+  }
+
   if (auth) {
-    if (auth.cargando) return false;
-    if (auth.estaAutenticado) {
-      if (permitirAdmin && auth.usuario?.rolCodigo === 'ADMIN') return true;
-      return permisos.some((p) => auth.tienePermiso(p));
+    // Si existe AuthContext, la autorización depende exclusivamente de la sesión
+    // real autenticada; sin sesión no se cae al perfil simulado por defecto.
+    if (!auth.usuario || !auth.estaAutenticado) {
+      return false;
     }
+    const rolCodigo = auth.usuario.rolCodigo;
+    if (permitirAdmin && (rolCodigo === 'ADMIN' || rolCodigo === 'ADMINISTRADOR')) {
+      return true;
+    }
+    return permisos.some((p) => auth.tienePermiso(p));
   }
 
-  if (simulated) {
-    if (simulated.usuarioActivo?.esAdmin) return true;
-    return permisos.some((p) => simulated.hasPermission(p));
+  // Fallback de sesión simulada únicamente cuando no hay AuthProvider y la
+  // hidratación/permisos simulados ya finalizaron.
+  if (!simulated || simulated.cargandoPermisos || !simulated.isMounted) {
+    return false;
+  }
+  if (!simulated.usuarioActivo) {
+    return false;
   }
 
-  return false;
+  const esAdminSimulado =
+    Boolean(simulated.usuarioActivo.esAdmin) ||
+    simulated.usuarioActivo.rol === 'Administrador' ||
+    simulated.usuarioActivo.rol === 'ADMIN' ||
+    simulated.usuarioActivo.rol === 'ADMINISTRADOR';
+  if (permitirAdmin && esAdminSimulado) {
+    return true;
+  }
+
+  return permisos.some((p) => simulated.hasPermission(p));
 }
 
 /**
@@ -27,6 +50,14 @@ function useTieneAlgunPermiso(permisos: string[], permitirAdmin = false): boolea
  */
 export function usePuedeVerKanban(): boolean {
   return useTieneAlgunPermiso(['incidentes:kanban', 'misiones:asignar']);
+}
+
+/**
+ * Evalúa si el usuario activo puede declarar formalmente un incidente como RESUELTO (HU-86).
+ * Requiere el permiso específico `incidentes:kanban`; no basta con `misiones:asignar`.
+ */
+export function usePuedeResolverIncidente(): boolean {
+  return useTieneAlgunPermiso(['incidentes:kanban'], true);
 }
 
 /**

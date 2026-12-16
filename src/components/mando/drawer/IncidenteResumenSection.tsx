@@ -125,6 +125,14 @@ export const IncidenteResumenSection: React.FC<IncidenteResumenSectionProps> = (
             {new Date(detalle.creadoEn).toLocaleString('es-CL')}
           </span>
         </div>
+        {detalle.estado === 'RESUELTO' && detalle.fechaCierre && (
+          <div>
+            <span className={styles.drawerDataLabel}>Fecha de Cierre</span>
+            <span className={styles.drawerDataValue} data-testid="resumen-fecha-cierre">
+              {new Date(detalle.fechaCierre).toLocaleString('es-CL')}
+            </span>
+          </div>
+        )}
       </div>
 
       <div style={{ marginTop: '0.75rem' }}>

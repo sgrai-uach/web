@@ -28,10 +28,14 @@ vi.mock('@/components/ui/Toast', () => ({
   useToast: () => ({
     showInfo: showInfoMock,
     showWarning: showWarningMock,
+    showSuccess: vi.fn(),
+    showError: vi.fn(),
   }),
   useOptionalToast: () => ({
     showInfo: showInfoMock,
     showWarning: showWarningMock,
+    showSuccess: vi.fn(),
+    showError: vi.fn(),
   }),
 }));
 
@@ -127,6 +131,7 @@ vi.mock('@/hooks/usePermisosMando', async (importOriginal) => {
     usePuedeLeerRecuperacion: () => true,
     usePuedeLeerPrevencion: () => true,
     usePuedeLeerTelemetria: () => true,
+    usePuedeResolverIncidente: () => true,
   };
 });
 

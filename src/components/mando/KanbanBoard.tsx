@@ -54,6 +54,7 @@ import { KanbanFiltros } from './KanbanFiltros';
 import { KanbanColumn } from './KanbanColumn';
 import { IncidentesKpiCards } from './IncidentesKpiCards';
 import { IncidenteDetalleDrawer } from './IncidenteDetalleDrawer';
+import { ModalResolverIncidente } from './ModalResolverIncidente';
 import { AccesoDenegado } from './AccesoDenegado';
 import { MisionesModal } from './misiones/MisionesModal';
 import { MisionDetalleModal } from './mision/MisionDetalleModal';
@@ -86,6 +87,7 @@ import {
   usePuedeVerKanban,
   usePuedeLeerRecuperacion,
   usePuedeLeerPrevencion,
+  usePuedeResolverIncidente,
   usePuedeVerMapaEncargado,
 } from '@/hooks/usePermisosMando';
 import { extraerEstadoInicialNotificacion } from '@/lib/socket/trazabilidadConfig';
@@ -181,9 +183,11 @@ export const KanbanBoard: React.FC = () => {
   const [cuadrillasOperativas, setCuadrillasOperativas] = useState<CuadrillaItem[]>([]);
   const [patrullasOperativas, setPatrullasOperativas] = useState<PatrullaVerificadoraDTO[]>([]);
   const [incidenteParaAsignar, setIncidenteParaAsignar] = useState<IncidenteResumen | null>(null);
+  const [incidenteParaResolver, setIncidenteParaResolver] = useState<IncidenteResumen | null>(null);
   const [incidenteParaDerivarSocial, setIncidenteParaDerivarSocial] =
     useState<IncidenteResumen | null>(null);
   const puedeAsignar = usePuedeAsignarMision();
+  const puedeResolverIncidente = usePuedeResolverIncidente();
   const puedeDerivarSocial = usePuedeDerivarAsistenciaSocial();
   const puedeCrearEventoAtp = usePuedeCrearEventoAtp();
   const puedeLeerEventoAtp = usePuedeLeerEventoAtp();
@@ -665,6 +669,29 @@ export const KanbanBoard: React.FC = () => {
             },
           }
         );
+      } else if (datos.nuevoEstado === 'RESUELTO') {
+        showSuccess(
+          `El incidente ${datos.codigo || ''} fue declarado Resuelto y archivado en las estadísticas comunales.`,
+          'Incidente Resuelto',
+          {
+            icon: 'incidente',
+            codeBadge: datos.codigo,
+            priorityBadge: datos.prioridad,
+            dedupKey: `resolucion-incidente:${datos.id}`,
+            details: datos.fechaCierre
+              ? [
+                  {
+                    label: 'Fecha de cierre',
+                    value: new Date(datos.fechaCierre).toLocaleString('es-CL'),
+                  },
+                ]
+              : undefined,
+            action: {
+              label: 'Ver incidente',
+              onClick: () => setIncidenteSeleccionadoIdRef.current?.(datos.id),
+            },
+          }
+        );
       } else {
         showInfo(
           `Incidente ${datos.codigo || ''} actualizado a estado ${formatearEstado(datos.nuevoEstado)}.`,
@@ -684,7 +711,7 @@ export const KanbanBoard: React.FC = () => {
 
       refrescarKpisRef.current?.(false);
     },
-    [showInfo, showWarning, esToastIncidenteDuplicado]
+    [showInfo, showWarning, showSuccess, esToastIncidenteDuplicado]
   );
 
   const cargarEventosPrevencion = useCallback(() => {
@@ -1730,6 +1757,8 @@ export const KanbanBoard: React.FC = () => {
                     onSeleccionarIncidente={(inc) => setIncidenteSeleccionadoId(inc.id)}
                     onAsignarPatrulla={(inc) => setIncidenteParaAsignar(inc)}
                     puedeAsignarPatrulla={puedeAsignar}
+                    onResolver={(inc) => setIncidenteParaResolver(inc)}
+                    puedeResolver={puedeResolverIncidente}
                     onDerivarAsistenciaSocial={(inc) => setIncidenteParaDerivarSocial(inc)}
                     puedeDerivarAsistenciaSocial={puedeDerivarSocial}
                     trazabilidadPorIncidente={trazabilidadPorIncidente}
@@ -1798,6 +1827,33 @@ export const KanbanBoard: React.FC = () => {
               refrescarKpis();
               cargarCuadrillas();
               setIncidenteParaAsignar(null);
+            }}
+          />
+
+          {/* Modal de Resolución Formal del Incidente (HU-86) */}
+          <ModalResolverIncidente
+            key={incidenteParaResolver ? `resolver-${incidenteParaResolver.id}` : 'resolver-cerrado'}
+            isOpen={!!incidenteParaResolver}
+            onClose={() => setIncidenteParaResolver(null)}
+            incidente={
+              incidenteParaResolver
+                ? {
+                  id: incidenteParaResolver.id,
+                  codigo: incidenteParaResolver.codigo,
+                  direccion: incidenteParaResolver.direccion,
+                }
+                : null
+            }
+            onSuccess={(data) => {
+              moverIncidenteAEstado(data.id, 'RESUELTO');
+              setIncidenteParaResolver(null);
+              recargar();
+              refrescarKpis();
+              cargarCuadrillas();
+            }}
+            onConflicto={() => {
+              recargar();
+              refrescarKpis();
             }}
           />
 
