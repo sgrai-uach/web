@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
 import type { FiltrosKanban } from '@/hooks/useIncidentesKanban';
 import type { PrioridadIncidente } from '@/services/incidentesService';
 import { obtenerTiposAfectacion } from '@/services/avisosService';
@@ -14,8 +14,7 @@ import {
   type ActiveChipItem,
 } from '@/components/common/filters';
 import filterStyles from '@/components/common/filters/FilterComponents.module.css';
-import { listarEventosAtp } from '@/services/eventosAtpService';
-import type { EventoAtpResumen } from '@/types/eventoAtp';
+import { useEventosAtpActivos } from '@/hooks/useEventosAtpActivos';
 
 interface KanbanFiltrosProps {
   filtros: FiltrosKanban;
@@ -63,22 +62,15 @@ export const KanbanFiltros: React.FC<KanbanFiltrosProps> = ({
   contadoresPorEstado,
 }) => {
   const { nombresDelegaciones } = useCatalogos();
-  const [eventosAtp, setEventosAtp] = useState<EventoAtpResumen[]>([]);
 
-  useEffect(() => {
-    let activo = true;
-
-    queueMicrotask(() => {
-      if (!activo) return;
-      listarEventosAtp({ estado: 'ACTIVO', limit: 100 }).then((res) => {
-        if (activo) setEventosAtp(res.exito ? res.eventos : []);
-      });
-    });
-
-    return () => {
-      activo = false;
-    };
-  }, []);
+  // Catálogo de Eventos ATP vigentes: se actualiza en vivo ante bajas (H63).
+  const { eventos: eventosAtp } = useEventosAtpActivos({
+    onEliminado: (payload) => {
+      if (filtros.eventoAtpId === payload.id) {
+        onFiltrosChange({ ...filtros, eventoAtpId: undefined });
+      }
+    },
+  });
 
   const [tiposAfectacion, setTiposAfectacion] = React.useState<string[]>([]);
 

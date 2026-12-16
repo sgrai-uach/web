@@ -58,6 +58,12 @@ const MENSAJE_ACCESO_DENEGADO =
   'Acceso denegado. Se requiere perfil de Administrador o el permiso eventos_atp:crear.';
 
 /**
+ * Mensaje institucional para la denegación de la baja lógica (403).
+ */
+const MENSAJE_ACCESO_DENEGADO_ELIMINAR =
+  'Acceso denegado. Se requiere el permiso eventos_atp:eliminar o el rol Administrador.';
+
+/**
  * Extrae el mensaje del cuerpo de error de la API cuando existe.
  * Devuelve `null` si la respuesta no trae un mensaje utilizable.
  */
@@ -487,8 +493,13 @@ export async function eliminarEventoAtp(
     if (statusCode === 401) {
       mensaje = MENSAJE_SESION_EXPIRADA;
     } else if (statusCode === 403) {
+      // Se cita siempre el permiso requerido y se conserva el motivo
+      // específico devuelto por el servidor cuando existe.
+      const motivo = (apiError.message ?? '').trim();
       mensaje =
-        'Acceso denegado. Se requiere el permiso eventos_atp:eliminar o el rol Administrador.';
+        motivo && !/^acceso denegado\.?$/i.test(motivo)
+          ? `${MENSAJE_ACCESO_DENEGADO_ELIMINAR} Motivo del servidor: ${motivo}`
+          : MENSAJE_ACCESO_DENEGADO_ELIMINAR;
     } else if (statusCode === 404) {
       mensaje =
         apiError.message ||

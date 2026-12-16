@@ -114,30 +114,34 @@ Al recargar la página se reconstruye el estado desde la URL.
 `DELETE /api/eventos-atp/{id}`
 
 - Requiere `eventos_atp:eliminar` o rol Administrador.
-- `200`: aplica `activo=false`, `eliminado_en` y `eliminado_por_id`, solo cuando no quedan entidades vinculadas, y emite `evento_atp:eliminado` a `admin`, `encargado` y `mapa`.
-- `404`: evento inexistente o ya dado de baja.
-- `409`: existen entidades vinculadas. Devuelve `detalles` con listas de `incidentes`, `eventosPrevencion`, `recuperaciones`, `eventosAsistenciaSocial`, `misiones` y `totales`.
+- `200`: aplica `activo=false`, `eliminado_en` y `eliminado_por_id`, solo cuando no quedan operaciones activas, y emite `evento_atp:eliminado` a `admin`, `administrador`, `encargado`, `sala:encargados` y `mapa`.
+- `404`: evento inexistente, inactivo o ya dado de baja.
+- `409`: existen operaciones activas. Devuelve `detalles` con listas de `incidentes`, `eventosPrevencion`, `recuperaciones`, `eventosAsistenciaSocial`, `misiones` y `totales`.
 
 ### Criterios de bloqueo
 
 | Tipo | Condición |
 |---|---|
-| Incidente | Cualquier estado, incluidos `RESUELTO` y `NO_ABORDABLE`. |
-| Prevención | `activo = true` y no eliminada, sin importar su estado. |
-| Recuperación | No eliminada, sin importar su estado. |
-| Asistencia social | No eliminada, sin importar su estado. |
-| Misión | `PLANIFICADA`, `DESPACHADA` o `EN_CURSO`, vinculada por incidente, prevención o recuperación. |
+| Incidente | Estado distinto de `RESUELTO` y `NO_ABORDABLE` (se normaliza con `UPPER` y reemplazo de espacios). |
+| Prevención | `activo = true`, no eliminada y estado `PLANIFICADA` o `EN_EJECUCION`. |
+| Recuperación | No eliminada y estado `PLANIFICADA` o `EN_EJECUCION`. |
+| Asistencia social | No eliminada y estado `PENDIENTE`, `ASIGNADO` o `EN_EVALUACION_FIBE`. |
+| Misión | `PLANIFICADA`, `DESPACHADA` o `EN_CURSO`, vinculada por incidente, prevención o recuperación vigentes. |
+
+Las entidades ya cerradas (`RESUELTO`, `NO_ABORDABLE`, `COMPLETADA`, `CANCELADA`, `FINALIZADO`, `DESCARTADO`) **no impiden la baja** y conservan su `evento_atp_id` para trazabilidad y reportería SENAPRED (CA-5).
 
 ### Frontend
 
 - `usePuedeEliminarEventoAtp` con política fail-closed.
 - `EventoAtpEliminarModal` reutilizado por listado y detalle:
-  - advertencia de baja lógica;
-  - bloqueo de botones durante la petición;
-  - render agrupado del `409`;
+  - advertencia de baja lógica con preservación del historial;
+  - bloqueo de botones durante la petición y guarda síncrona anti doble envío;
+  - render agrupado del `409` con `Heading` y `Chip` planos y estados en Sentence Case;
+  - el detalle de operaciones activas se conserva aunque se cierre el aviso;
   - toast de éxito.
-- El listado refresca y cierra el drawer si corresponde; el detalle redirige al catálogo.
+- El listado refresca y cierra el drawer si corresponde; el detalle redirige al catálogo. Ambas pantallas deduplican el eco del socket para no mostrar avisos duplicados ni refrescar dos veces.
 - `useEventoAtpEliminadoSocket` escucha el evento y mantiene las interfaces sincronizadas.
+- `useEventosAtpActivos` mantiene el catálogo de Eventos ATP vigentes de los filtros de Kanban, Misiones y Asistencia Social, retirando en vivo la opción del evento eliminado.
 
 ## 9. Pruebas
 

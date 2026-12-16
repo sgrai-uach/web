@@ -1,7 +1,7 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import '@testing-library/jest-dom/vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import EventosAtpPage from '../page';
 import { AuthContext, type AuthContextValue } from '@/context/AuthContext';
 import {
@@ -15,8 +15,47 @@ vi.mock('next/navigation', () => ({
   usePathname: () => '/admin/eventos-atp',
 }));
 
+const socketListeners: Record<string, ((...args: unknown[]) => void)[]> = {};
+
+const mockSocket = {
+  connected: true,
+  connect: vi.fn(),
+  emit: vi.fn(),
+  on: vi.fn((event: string, handler: (...args: unknown[]) => void) => {
+    if (!socketListeners[event]) socketListeners[event] = [];
+    socketListeners[event].push(handler);
+    return mockSocket;
+  }),
+  off: vi.fn((event: string, handler: (...args: unknown[]) => void) => {
+    if (socketListeners[event]) {
+      socketListeners[event] = socketListeners[event].filter(
+        (h) => h !== handler
+      );
+    }
+    return mockSocket;
+  }),
+  _trigger: (event: string, payload?: unknown) => {
+    (socketListeners[event] ?? []).forEach((handler) => handler(payload));
+  },
+  _clear: () => {
+    Object.keys(socketListeners).forEach((key) => delete socketListeners[key]);
+  },
+};
+
 vi.mock('@/lib/socket/client', () => ({
-  getSocket: () => null,
+  getSocket: () => mockSocket,
+}));
+
+const mockToastSuccess = vi.fn();
+const mockToastWarning = vi.fn();
+
+vi.mock('@/components/ui/Toast', () => ({
+  useOptionalToast: () => ({
+    showSuccess: mockToastSuccess,
+    showWarning: mockToastWarning,
+    showError: vi.fn(),
+    showInfo: vi.fn(),
+  }),
 }));
 
 const usuarioAdmin: UsuarioSimulado = {
@@ -119,6 +158,9 @@ const evento = {
 describe('Página de Eventos ATP (H62)', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
+    mockSocket._clear();
+    mockToastSuccess.mockClear();
+    mockToastWarning.mockClear();
   });
 
   it('mantiene Fail-Closed durante la hidratación de sesión y no dispara carga temprana', () => {
@@ -472,5 +514,161 @@ describe('Página de Eventos ATP (H62)', () => {
     expect(
       await screen.findByText(/Sin eventos coincidentes/i)
     ).toBeInTheDocument();
+  });
+
+  it('BUG-H63-WEB-02: la baja local refresca el listado una sola vez y emite un único toast', async () => {
+    const listar = vi
+      .spyOn(eventosAtpService, 'listarEventosAtp')
+      .mockResolvedValue({
+        exito: true,
+        eventos: [evento],
+        meta: {
+          total: 1,
+          page: 1,
+          limit: 10,
+          totalPages: 1,
+          hasNext: false,
+          hasPrev: false,
+        },
+        mensaje: 'ok',
+      });
+
+    vi.spyOn(eventosAtpService, 'eliminarEventoAtp').mockResolvedValue({
+      id: evento.id,
+      codigo: evento.codigo,
+      nombre: evento.nombre,
+      activo: false,
+      eliminadoPorId: '00000000-0000-4000-8000-000000000001',
+      eliminadoEn: '2026-12-04T15:30:00.000Z',
+    });
+
+    renderPagina();
+
+    await screen.findByText('ATP-2026-0001');
+
+    const llamadasIniciales = listar.mock.calls.length;
+
+    fireEvent.click(
+      screen.getByRole('button', { name: /Eliminar el Evento ATP/i })
+    );
+    fireEvent.click(
+      await screen.findByRole('button', { name: /Sí, dar de baja/i })
+    );
+
+    await waitFor(() => {
+      expect(mockToastSuccess).toHaveBeenCalledTimes(1);
+    });
+
+    // Un solo refresco del listado tras la baja local.
+    await waitFor(() => {
+      expect(listar.mock.calls.length).toBe(llamadasIniciales + 1);
+    });
+    expect(mockToastWarning).not.toHaveBeenCalled();
+  });
+
+  it('BUG-H63-WEB-02: el eco propio del socket no genera aviso de otro usuario ni una segunda consulta', async () => {
+    const listar = vi
+      .spyOn(eventosAtpService, 'listarEventosAtp')
+      .mockResolvedValue({
+        exito: true,
+        eventos: [evento],
+        meta: {
+          total: 1,
+          page: 1,
+          limit: 10,
+          totalPages: 1,
+          hasNext: false,
+          hasPrev: false,
+        },
+        mensaje: 'ok',
+      });
+
+    vi.spyOn(eventosAtpService, 'eliminarEventoAtp').mockResolvedValue({
+      id: evento.id,
+      codigo: evento.codigo,
+      nombre: evento.nombre,
+      activo: false,
+      eliminadoPorId: '00000000-0000-4000-8000-000000000001',
+      eliminadoEn: '2026-12-04T15:30:00.000Z',
+    });
+
+    renderPagina();
+
+    await screen.findByText('ATP-2026-0001');
+
+
+    fireEvent.click(
+      screen.getByRole('button', { name: /Eliminar el Evento ATP/i })
+    );
+    fireEvent.click(
+      await screen.findByRole('button', { name: /Sí, dar de baja/i })
+    );
+
+    await waitFor(() => {
+      expect(mockToastSuccess).toHaveBeenCalledTimes(1);
+    });
+
+    const llamadasTrasBaja = listar.mock.calls.length;
+
+    // Eco del socket de la propia baja (mismo usuario que elimina).
+    await act(async () => {
+      mockSocket._trigger('evento_atp:eliminado', {
+        id: evento.id,
+        codigo: evento.codigo,
+        nombre: evento.nombre,
+        activo: false,
+        eliminadoPorId: '00000000-0000-4000-8000-000000000001',
+        eliminadoEn: '2026-12-04T15:30:00.000Z',
+      });
+    });
+
+    expect(mockToastWarning).not.toHaveBeenCalled();
+    expect(mockToastSuccess).toHaveBeenCalledTimes(1);
+    expect(listar.mock.calls.length).toBe(llamadasTrasBaja);
+  });
+
+  it('BUG-H63-WEB-02: la baja remota informa el motivo y refresca una sola vez', async () => {
+    const listar = vi
+      .spyOn(eventosAtpService, 'listarEventosAtp')
+      .mockResolvedValue({
+        exito: true,
+        eventos: [evento],
+        meta: {
+          total: 1,
+          page: 1,
+          limit: 10,
+          totalPages: 1,
+          hasNext: false,
+          hasPrev: false,
+        },
+        mensaje: 'ok',
+      });
+
+    renderPagina();
+
+    await screen.findByText('ATP-2026-0001');
+
+    const llamadasIniciales = listar.mock.calls.length;
+
+    await act(async () => {
+      mockSocket._trigger('evento_atp:eliminado', {
+        id: evento.id,
+        codigo: evento.codigo,
+        nombre: evento.nombre,
+        activo: false,
+        eliminadoPorId: '00000000-0000-4000-8000-000000000099',
+        eliminadoEn: '2026-12-04T15:30:00.000Z',
+      });
+    });
+
+    await waitFor(() => {
+      expect(mockToastWarning).toHaveBeenCalledTimes(1);
+    });
+    expect(mockToastWarning).toHaveBeenCalledWith(
+      expect.stringContaining('otro usuario'),
+      expect.any(String)
+    );
+    expect(mockToastSuccess).not.toHaveBeenCalled();
+    expect(listar.mock.calls.length).toBe(llamadasIniciales + 1);
   });
 });

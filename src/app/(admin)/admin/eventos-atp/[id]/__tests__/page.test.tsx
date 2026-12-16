@@ -21,6 +21,7 @@ const mockListarOperativosRecuperacion = vi.fn();
 const mockObtenerEventosAsistenciaSocial = vi.fn();
 const mockShowSuccess = vi.fn();
 const mockShowError = vi.fn();
+const mockShowWarning = vi.fn();
 
 vi.mock('next/navigation', () => ({
   useParams: () => ({ id: '50000000-0000-4000-8000-000000000001' }),
@@ -32,7 +33,7 @@ vi.mock('@/components/ui/Toast', () => ({
   useToast: () => ({
     showSuccess: mockShowSuccess,
     showError: mockShowError,
-    showWarning: vi.fn(),
+    showWarning: mockShowWarning,
     showInfo: vi.fn(),
   }),
 }));
@@ -630,5 +631,94 @@ describe('DetalleEventoAtpPage (H60)', () => {
     await waitFor(() => {
       expect(mockRouterPush).toHaveBeenCalledWith('/admin/eventos-atp');
     });
+  });
+
+  it('BUG-H63-WEB-02: la baja local genera un único aviso de éxito y una única redirección', async () => {
+    mockObtenerEventoAtp.mockResolvedValue({
+      exito: true,
+      datos: detalleMock('ACTIVO'),
+      mensaje: 'ok',
+    });
+    mockEliminarEventoAtp.mockResolvedValue({
+      id: '50000000-0000-4000-8000-000000000001',
+      codigo: 'ATP-2026-0001',
+      nombre: 'Sistema Frontal Mayo 2026',
+      activo: false,
+      eliminadoPorId: '00000000-0000-4000-8000-000000000001',
+      eliminadoEn: '2026-12-04T15:30:00.000Z',
+    });
+
+    renderPagina(crearSesion({ usuarioActivo: usuarioAdministrador }));
+
+    fireEvent.click(
+      await screen.findByRole('button', { name: /Eliminar Evento ATP/i })
+    );
+    fireEvent.click(
+      screen.getByRole('button', { name: /Sí, dar de baja/i })
+    );
+
+    await waitFor(() => {
+      expect(mockShowSuccess).toHaveBeenCalledTimes(1);
+      expect(mockRouterPush).toHaveBeenCalledTimes(1);
+    });
+
+    // El eco del socket de la propia baja no debe duplicar avisos ni redirecciones.
+    const socket = getSocket() as unknown as {
+      _trigger: (event: string, payload?: unknown) => void;
+    };
+
+    await act(async () => {
+      socket._trigger('evento_atp:eliminado', {
+        id: '50000000-0000-4000-8000-000000000001',
+        codigo: 'ATP-2026-0001',
+        nombre: 'Sistema Frontal Mayo 2026',
+        activo: false,
+        eliminadoPorId: '00000000-0000-4000-8000-000000000001',
+        eliminadoEn: '2026-12-04T15:30:00.000Z',
+      });
+    });
+
+    expect(mockShowSuccess).toHaveBeenCalledTimes(1);
+    expect(mockShowWarning).not.toHaveBeenCalled();
+    expect(mockRouterPush).toHaveBeenCalledTimes(1);
+  });
+
+  it('BUG-H63-WEB-02: la baja remota avisa que otro usuario realizó la baja', async () => {
+    mockObtenerEventoAtp.mockResolvedValue({
+      exito: true,
+      datos: detalleMock('ACTIVO'),
+      mensaje: 'ok',
+    });
+
+    renderPagina(crearSesion({ usuarioActivo: usuarioAdministrador }));
+
+    await screen.findByRole('heading', {
+      name: /ATP-2026-0001 · Sistema Frontal Mayo 2026/i,
+    });
+
+    const socket = getSocket() as unknown as {
+      _trigger: (event: string, payload?: unknown) => void;
+    };
+
+    await act(async () => {
+      socket._trigger('evento_atp:eliminado', {
+        id: '50000000-0000-4000-8000-000000000001',
+        codigo: 'ATP-2026-0001',
+        nombre: 'Sistema Frontal Mayo 2026',
+        activo: false,
+        eliminadoPorId: '00000000-0000-4000-8000-000000000099',
+        eliminadoEn: '2026-12-04T15:30:00.000Z',
+      });
+    });
+
+    await waitFor(() => {
+      expect(mockShowWarning).toHaveBeenCalledTimes(1);
+    });
+    expect(mockShowWarning).toHaveBeenCalledWith(
+      expect.stringContaining('otro usuario'),
+      expect.any(String)
+    );
+    expect(mockShowSuccess).not.toHaveBeenCalled();
+    expect(mockRouterPush).toHaveBeenCalledTimes(1);
   });
 });

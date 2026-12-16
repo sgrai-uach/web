@@ -224,7 +224,7 @@ export function useMisiones(
           setFiltrosState((prev) => ({
             ...prev,
             eventoAtpId: undefined,
-            pagina: 1,
+            page: 1,
           }));
           return;
         }

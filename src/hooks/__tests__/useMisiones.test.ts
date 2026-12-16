@@ -161,6 +161,7 @@ describe('useMisiones hook (H68)', () => {
         expect.any(String)
       );
     });
+  });
 
   it('BUG-H48-WEB-01: mantiene cargando=true en transición enabled: false -> true y limpia misiones ante error', async () => {
     let resolverFetch!: (v: Awaited<ReturnType<typeof misionesService.listar>>) => void;

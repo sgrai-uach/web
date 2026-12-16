@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { Breadcrumbs } from '@/components/common/Breadcrumbs';
 import PageTitleCard from '@/components/common/PageTitleCard';
@@ -29,7 +29,7 @@ import { RUTA_INICIO_GESTION } from '@/lib/constants/routes';
 
 export default function EventosAtpPage() {
   const pathname = usePathname() || '';
-  const { cargandoSesion, rolUsuario } = useEstadoSesionEventoAtp();
+  const { cargandoSesion, rolUsuario, userId } = useEstadoSesionEventoAtp();
   const puedeLeer = usePuedeLeerEventoAtp();
   const puedeCrear = usePuedeCrearEventoAtp();
   const puedeEliminar = usePuedeEliminarEventoAtp();
@@ -61,26 +61,54 @@ export default function EventosAtpPage() {
     refrescar,
   } = useEventosAtpListado({ enabled: puedeVer });
 
-  const refrescarTrasEliminacion = (
-    eventoEliminado: EventoAtpEliminadoPayload
-  ) => {
-    if (eventoSeleccionado?.id === eventoEliminado.id) {
-      setEventoSeleccionado(null);
-    }
-    if (eventoAEliminar?.id === eventoEliminado.id) {
-      setEventoAEliminar(null);
-    }
+  const eliminacionesProcesadasRef = useRef<Set<string>>(new Set());
 
-    if (eventos.length === 1 && pagina > 1) {
-      cambiarPagina(pagina - 1);
-    } else {
-      refrescar();
-    }
-  };
+  /**
+   * Refresca el listado tras una baja lógica y cierra los paneles asociados.
+   *
+   * El manejador es idempotente: la acción local y el eco del evento Socket.io
+   * `evento_atp:eliminado` convergen en el mismo punto, de modo que el listado
+   * se consulta una sola vez por cada Evento ATP eliminado.
+   */
+  const refrescarTrasEliminacion = useCallback(
+    (eventoEliminado: EventoAtpEliminadoPayload) => {
+      if (eliminacionesProcesadasRef.current.has(eventoEliminado.id)) return;
+      eliminacionesProcesadasRef.current.add(eventoEliminado.id);
+
+      setEventoSeleccionado((prev) =>
+        prev?.id === eventoEliminado.id ? null : prev
+      );
+      setEventoAEliminar((prev) =>
+        prev?.id === eventoEliminado.id ? null : prev
+      );
+
+      if (eventos.length === 1 && pagina > 1) {
+        cambiarPagina(pagina - 1);
+      } else {
+        refrescar();
+      }
+    },
+    [cambiarPagina, eventos.length, pagina, refrescar]
+  );
 
   useEventoAtpEliminadoSocket({
     enabled: puedeVer,
-    onEliminado: refrescarTrasEliminacion,
+    onEliminado: (payload) => {
+      const propia =
+        Boolean(userId) && payload.eliminadoPorId === userId;
+      const yaProcesada = eliminacionesProcesadasRef.current.has(payload.id);
+
+      refrescarTrasEliminacion(payload);
+
+      // El eco de la baja ejecutada por el propio usuario no genera un aviso
+      // adicional: el toast de éxito lo emite la acción local.
+      if (propia || yaProcesada) return;
+
+      toast?.showWarning(
+        `El Evento ATP ${payload.codigo} fue dado de baja por otro usuario.`,
+        'Evento ATP eliminado'
+      );
+    },
   });
 
   const handleEliminadoExitoso = (payload: EventoAtpEliminadoPayload) => {

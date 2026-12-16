@@ -47,7 +47,7 @@ describe('EventoAtpEliminarModal (H63)', () => {
     );
 
     expect(
-      screen.getByText(/Baja lógica con protección de vínculos/i)
+      screen.getByText(/Baja lógica con protección de historial/i)
     ).toBeInTheDocument();
     expect(screen.getByText(/ATP-2026-0001/i)).toBeInTheDocument();
     expect(screen.getByText(/Activo/i)).toBeInTheDocument();
@@ -172,7 +172,7 @@ describe('EventoAtpEliminarModal (H63)', () => {
     vi.mocked(eventosAtpService.eliminarEventoAtp).mockRejectedValueOnce(
       new eventosAtpService.EventoAtpServiceError({
         message:
-          "No es posible dar de baja el Evento ATP 'ATP-2026-0001' porque mantiene entidades vinculadas.",
+          "No es posible dar de baja el Evento ATP 'ATP-2026-0001' porque mantiene operaciones activas vinculadas.",
         statusCode: 409,
         dependenciasActivas: dependencias,
       })
@@ -192,7 +192,7 @@ describe('EventoAtpEliminarModal (H63)', () => {
     );
 
     expect(
-      await screen.findByText(/Entidades vinculadas impiden la baja/i)
+      await screen.findByText(/Operaciones activas impiden la baja/i)
     ).toBeInTheDocument();
     expect(screen.getByTestId('dependencias-incidentes')).toHaveTextContent(
       'INC-2026-0001'
@@ -209,7 +209,7 @@ describe('EventoAtpEliminarModal (H63)', () => {
     expect(screen.getByTestId('dependencias-misiones')).toHaveTextContent(
       'MIS-2026-0001'
     );
-    expect(screen.getByText(/Total de entidades vinculadas: 5/i)).toBeInTheDocument();
+    expect(screen.getByText(/Total de operaciones activas: 5/i)).toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: /Sí, dar de baja/i })
     ).toBeDisabled();
@@ -256,5 +256,203 @@ describe('EventoAtpEliminarModal (H63)', () => {
     fireEvent.click(screen.getByRole('button', { name: /Cancelar/i }));
 
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('BUG-H63-WEB-04: conserva las operaciones activas y el bloqueo al cerrar el aviso del 409', async () => {
+    const dependencias = {
+      incidentes: [
+        {
+          id: 'a0000000-0000-4000-8000-000000000001',
+          codigo: 'INC-2026-0001',
+          nombre: 'Inundación',
+          estado: 'EN_ATENCION',
+        },
+      ],
+      eventosPrevencion: [],
+      recuperaciones: [],
+      eventosAsistenciaSocial: [],
+      misiones: [],
+      totales: {
+        incidentes: 1,
+        eventosPrevencion: 0,
+        recuperaciones: 0,
+        eventosAsistenciaSocial: 0,
+        misiones: 0,
+        total: 1,
+      },
+    };
+
+    vi.mocked(eventosAtpService.eliminarEventoAtp).mockRejectedValueOnce(
+      new eventosAtpService.EventoAtpServiceError({
+        message:
+          "No es posible dar de baja el Evento ATP 'ATP-2026-0001' porque mantiene operaciones activas vinculadas.",
+        statusCode: 409,
+        dependenciasActivas: dependencias,
+      })
+    );
+
+    render(
+      <EventoAtpEliminarModal
+        isOpen
+        evento={evento}
+        onClose={vi.fn()}
+        onEliminado={vi.fn()}
+      />
+    );
+
+    fireEvent.click(
+      screen.getByRole('button', { name: /Sí, dar de baja/i })
+    );
+
+    expect(
+      await screen.findByText(/Operaciones activas impiden la baja/i)
+    ).toBeInTheDocument();
+
+    fireEvent.click(
+      screen.getByRole('button', { name: /Cerrar notificación/i })
+    );
+
+    // El detalle de operaciones activas se conserva y la baja sigue bloqueada.
+    expect(screen.getByTestId('dependencias-incidentes')).toHaveTextContent(
+      'INC-2026-0001'
+    );
+    expect(
+      screen.getByRole('button', { name: /Sí, dar de baja/i })
+    ).toBeDisabled();
+  });
+
+  it('BUG-H63-WEB-04: envía una sola petición ante doble clic rápido', async () => {
+    let resolver: ((value: typeof payloadEliminado) => void) | undefined;
+    vi.mocked(eventosAtpService.eliminarEventoAtp).mockReturnValue(
+      new Promise((resolve) => {
+        resolver = resolve;
+      })
+    );
+
+    render(
+      <EventoAtpEliminarModal
+        isOpen
+        evento={evento}
+        onClose={vi.fn()}
+        onEliminado={vi.fn()}
+      />
+    );
+
+    const boton = screen.getByRole('button', { name: /Sí, dar de baja/i });
+    fireEvent.click(boton);
+    fireEvent.click(boton);
+    fireEvent.click(boton);
+
+    expect(eventosAtpService.eliminarEventoAtp).toHaveBeenCalledTimes(1);
+
+    resolver?.(payloadEliminado);
+    await waitFor(() =>
+      expect(eventosAtpService.eliminarEventoAtp).toHaveBeenCalledTimes(1)
+    );
+  });
+
+  it('BUG-H63-WEB-04: renderiza sin errores un 409 con detalle parcial', async () => {
+    vi.mocked(eventosAtpService.eliminarEventoAtp).mockRejectedValueOnce(
+      new eventosAtpService.EventoAtpServiceError({
+        message:
+          "No es posible dar de baja el Evento ATP 'ATP-2026-0001' porque mantiene operaciones activas vinculadas.",
+        statusCode: 409,
+        dependenciasActivas: {
+          incidentes: [
+            {
+              id: 'a0000000-0000-4000-8000-000000000001',
+              codigo: 'INC-2026-0001',
+              nombre: 'Inundación',
+              estado: 'EN_ATENCION',
+            },
+          ],
+        } as never,
+      })
+    );
+
+    render(
+      <EventoAtpEliminarModal
+        isOpen
+        evento={evento}
+        onClose={vi.fn()}
+        onEliminado={vi.fn()}
+      />
+    );
+
+    fireEvent.click(
+      screen.getByRole('button', { name: /Sí, dar de baja/i })
+    );
+
+    expect(
+      await screen.findByText(/Operaciones activas impiden la baja/i)
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/Total de operaciones activas: 1/i)
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /Sí, dar de baja/i })
+    ).toBeDisabled();
+  });
+
+  it('BUG-H63-WEB-05: muestra los estados en Sentence Case con Chip plano', async () => {
+    const dependencias = {
+      incidentes: [
+        {
+          id: 'a0000000-0000-4000-8000-000000000001',
+          codigo: 'INC-2026-0001',
+          nombre: 'Inundación',
+          estado: 'EN_ATENCION',
+        },
+      ],
+      eventosPrevencion: [],
+      recuperaciones: [],
+      eventosAsistenciaSocial: [],
+      misiones: [
+        {
+          id: 'd0000000-0000-4000-8000-000000000001',
+          codigo: 'MIS-2026-0001',
+          nombre: 'Atención de emergencia',
+          estado: 'EN_CURSO',
+          tipoMision: 'ATENCION_CUADRILLA',
+        },
+      ],
+      totales: {
+        incidentes: 1,
+        eventosPrevencion: 0,
+        recuperaciones: 0,
+        eventosAsistenciaSocial: 0,
+        misiones: 1,
+        total: 2,
+      },
+    };
+
+    vi.mocked(eventosAtpService.eliminarEventoAtp).mockRejectedValueOnce(
+      new eventosAtpService.EventoAtpServiceError({
+        message:
+          "No es posible dar de baja el Evento ATP 'ATP-2026-0001' porque mantiene operaciones activas vinculadas.",
+        statusCode: 409,
+        dependenciasActivas: dependencias,
+      })
+    );
+
+    render(
+      <EventoAtpEliminarModal
+        isOpen
+        evento={evento}
+        onClose={vi.fn()}
+        onEliminado={vi.fn()}
+      />
+    );
+
+    fireEvent.click(
+      screen.getByRole('button', { name: /Sí, dar de baja/i })
+    );
+
+    await screen.findByText(/Operaciones activas impiden la baja/i);
+
+    expect(screen.getByText('En atención')).toBeInTheDocument();
+    expect(screen.getByText('En curso')).toBeInTheDocument();
+    expect(screen.getByText('Atención de cuadrilla')).toBeInTheDocument();
+    expect(screen.queryByText('EN_ATENCION')).toBeNull();
   });
 });

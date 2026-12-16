@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, usePathname, useRouter } from 'next/navigation';
 import { Trash2 } from 'lucide-react';
 import { Breadcrumbs } from '@/components/common/Breadcrumbs';
@@ -215,24 +215,51 @@ export default function DetalleEventoAtpPage() {
     }
   }, [puedeVer, eventoAtpId, cargar]);
 
+  const eliminacionProcesadaRef = useRef<string | null>(null);
+
+  /**
+   * Finaliza la baja lógica de un Evento ATP desde el detalle.
+   *
+   * La acción local y el eco del evento Socket.io `evento_atp:eliminado` se
+   * atienden con un único manejador idempotente: se muestra un solo aviso y
+   * se redirige una sola vez al catálogo, sin confundir una baja ejecutada
+   * por el propio usuario con una baja remota.
+   */
+  const finalizarEliminacion = useCallback(
+    (payload: { id: string; codigo: string }, propia: boolean) => {
+      if (eliminacionProcesadaRef.current === payload.id) return;
+      eliminacionProcesadaRef.current = payload.id;
+
+      if (propia) {
+        toast.showSuccess(
+          `El Evento ATP ${payload.codigo} fue dado de baja. Sus vínculos históricos se conservan para auditoría.`,
+          'Evento ATP eliminado'
+        );
+      } else {
+        toast.showWarning(
+          `El Evento ATP ${payload.codigo} fue dado de baja por otro usuario.`,
+          'Evento ATP eliminado'
+        );
+      }
+
+      router.push(basePath);
+    },
+    [basePath, router, toast]
+  );
+
   useEventoAtpEliminadoSocket({
     enabled: puedeVer && Boolean(eventoAtpId),
     onEliminado: (payload) => {
       if (payload.id !== eventoAtpId) return;
-      toast.showWarning(
-        `El Evento ATP ${payload.codigo} fue dado de baja por otro usuario.`,
-        'Evento ATP eliminado'
-      );
-      router.push(basePath);
+      finalizarEliminacion(payload, payload.eliminadoPorId === userId);
     },
   });
 
-  const handleEliminadoExitoso = () => {
-    toast.showSuccess(
-      'El Evento ATP fue dado de baja. Sus vínculos históricos se conservan para auditoría.',
-      'Evento ATP eliminado'
-    );
-    router.push(basePath);
+  const handleEliminadoExitoso = (payload: {
+    id: string;
+    codigo: string;
+  }) => {
+    finalizarEliminacion(payload, true);
   };
 
   const toggleSeleccion = (clave: string, id: string) => {

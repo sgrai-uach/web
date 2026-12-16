@@ -478,7 +478,7 @@ describe('eventosAtpService (H63) - baja lógica', () => {
         error: 'Conflict',
         codigo: 'EVENTO_ATP_CON_OPERACIONES_ACTIVAS',
         message:
-          "No es posible dar de baja el Evento ATP 'ATP-2026-0001' porque mantiene entidades vinculadas.",
+          "No es posible dar de baja el Evento ATP 'ATP-2026-0001' porque mantiene operaciones activas vinculadas.",
         detalles: dependencias,
       },
       response: { status: 409 } as Response,
@@ -488,13 +488,28 @@ describe('eventosAtpService (H63) - baja lógica', () => {
       name: 'EventoAtpServiceError',
       statusCode: 409,
       dependenciasActivas: dependencias,
-      message: expect.stringContaining('mantiene entidades vinculadas'),
+      message: expect.stringContaining('mantiene operaciones activas vinculadas'),
     });
   });
 
-  it('traduce el 403 a un mensaje de permiso de eliminación', async () => {
+  it('conserva el motivo específico devuelto por el servidor en un 403', async () => {
     vi.spyOn(apiClient, 'DELETE').mockResolvedValueOnce({
-      error: { message: 'Acceso denegado.' },
+      error: {
+        message:
+          'Acceso denegado. Se requiere el perfil de Administrador o el permiso eventos_atp:eliminar.',
+      },
+      response: { status: 403 } as Response,
+    } as never);
+
+    await expect(eliminarEventoAtp(eventoAtpId)).rejects.toMatchObject({
+      statusCode: 403,
+      message: expect.stringContaining('eventos_atp:eliminar'),
+    });
+  });
+
+  it('usa el mensaje institucional de permiso cuando el servidor no entrega motivo', async () => {
+    vi.spyOn(apiClient, 'DELETE').mockResolvedValueOnce({
+      error: {},
       response: { status: 403 } as Response,
     } as never);
 

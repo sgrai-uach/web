@@ -1,12 +1,11 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { RotateCw } from 'lucide-react';
 import Button from '@/components/ui/Button';
 import { useCatalogos } from '@/hooks/useCatalogos';
 import type { FiltrosMisiones, EstadoMision, TipoMision, PrioridadMision } from '@/types/misiones';
-import { listarEventosAtp } from '@/services/eventosAtpService';
-import type { EventoAtpResumen } from '@/types/eventoAtp';
+import { useEventosAtpActivos } from '@/hooks/useEventosAtpActivos';
 import {
   FilterBar,
   FilterSearchInput,
@@ -58,17 +57,15 @@ export const MisionesFiltros: React.FC<MisionesFiltrosProps> = ({
   cargando,
 }) => {
   const { nombresDelegaciones } = useCatalogos();
-  const [eventosAtp, setEventosAtp] = useState<EventoAtpResumen[]>([]);
 
-  useEffect(() => {
-    let activo = true;
-    listarEventosAtp({ estado: 'ACTIVO', limit: 100 }).then((res) => {
-      if (activo) setEventosAtp(res.exito ? res.eventos : []);
-    });
-    return () => {
-      activo = false;
-    };
-  }, []);
+  // Catálogo de Eventos ATP vigentes: se actualiza en vivo ante bajas (H63).
+  const { eventos: eventosAtp } = useEventosAtpActivos({
+    onEliminado: (payload) => {
+      if (filtros.eventoAtpId === payload.id) {
+        onFiltrosChange({ eventoAtpId: undefined });
+      }
+    },
+  });
 
   const opcionesEventoAtp = [
     { valor: '', etiqueta: 'Todos los Eventos ATP' },

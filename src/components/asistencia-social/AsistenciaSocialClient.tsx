@@ -99,12 +99,18 @@ export default function AsistenciaSocialClient({
   useEventoAtpEliminadoSocket({
     enabled: tienePermisoLectura,
     onEliminado: (payload) => {
-      setFiltros((prev) =>
-        prev.eventoAtpId === payload.id
-          ? { ...prev, eventoAtpId: undefined, pagina: 1 }
-          : prev
-      );
-      void recargarSilencioso();
+      const filtroActivo = filtros.eventoAtpId === payload.id;
+
+      if (filtroActivo) {
+        setFiltros((prev) => ({
+          ...prev,
+          eventoAtpId: undefined,
+          pagina: 1,
+        }));
+        return;
+      }
+
+      void recargar();
     },
   });
 

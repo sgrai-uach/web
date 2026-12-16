@@ -526,7 +526,7 @@ describe('useEventosAsistenciaSocial', () => {
     expect(socket.emit).toHaveBeenCalledWith('salir', 'sala:encargados');
   });
 
-  it('H63: recarga la bandeja al recibir evento_atp:eliminado', async () => {
+  it('BUG-H63-WEB-03: no duplica la recarga ante evento_atp:eliminado (la gestiona el cliente)', async () => {
     const spy = vi
       .spyOn(asistenciaSocialService, 'obtenerEventosAsistenciaSocial')
       .mockResolvedValue({
@@ -554,7 +554,37 @@ describe('useEventosAsistenciaSocial', () => {
       });
     });
 
-    await waitFor(() => expect(spy).toHaveBeenCalledTimes(2));
+    // La reaccion vive en AsistenciaSocialClient: el hook no vuelve a pedir
+    // la bandeja y se evita la doble consulta.
+    expect(spy).toHaveBeenCalledTimes(1);
+    expect(result.current.eventos).toHaveLength(1);
+  });
+
+  it('BUG-H63-WEB-03: conserva los datos cargados durante una recarga', async () => {
+    const spy = vi
+      .spyOn(asistenciaSocialService, 'obtenerEventosAsistenciaSocial')
+      .mockResolvedValue({
+        data: [mockItem],
+        total: 1,
+        pagina: 1,
+        limite: 10,
+        totalPaginas: 1,
+      });
+
+    const { result } = renderHook(() =>
+      useEventosAsistenciaSocial({ pagina: 1, limite: 10, estado: 'PENDIENTE' })
+    );
+
+    await waitFor(() => expect(result.current.cargando).toBe(false));
+    expect(result.current.eventos).toHaveLength(1);
+
+    await act(async () => {
+      await result.current.recargar();
+    });
+
+    expect(spy).toHaveBeenCalledTimes(2);
+    expect(result.current.eventos).toHaveLength(1);
+  });
 
   it('BUG-H31-WEB-04: incorpora evento a la bandeja ASIGNADO al recibir asistencia_social:actualizada y no re-emite join al cambiar filtros', async () => {
     vi.spyOn(asistenciaSocialService, 'obtenerEventosAsistenciaSocial').mockResolvedValue({

@@ -91,7 +91,6 @@ export function useEventosAsistenciaSocial(
     setCargando(true);
     setError(null);
     setStatusCode(null);
-    setData(null);
 
     try {
       const response = await obtenerEventosAsistenciaSocial(
@@ -109,7 +108,6 @@ export function useEventosAsistenciaSocial(
         setError(err);
         setStatusCode(500);
       }
-      setData(null);
     } finally {
       if (requestId === requestIdRef.current) {
         setCargando(false);
@@ -317,20 +315,14 @@ export function useEventosAsistenciaSocial(
       void fetchDataRef.current();
     };
 
-    const handleEventoAtpEliminado = () => {
-      fetchData();
-    };
-
     socketInstance.on('asistencia_social:creada', handleAsistenciaSocialCreada);
     socketInstance.on('asistencia_social:actualizada', handleAsistenciaSocialActualizada);
     socketInstance.on('evento_atp:vinculado', handleEventoAtpVinculado);
-    socketInstance.on('evento_atp:eliminado', handleEventoAtpEliminado);
 
     return () => {
       socketInstance?.off('asistencia_social:creada', handleAsistenciaSocialCreada);
       socketInstance?.off('asistencia_social:actualizada', handleAsistenciaSocialActualizada);
       socketInstance?.off('evento_atp:vinculado', handleEventoAtpVinculado);
-      socketInstance?.off('evento_atp:eliminado', handleEventoAtpEliminado);
       desuscribirSalas();
     };
   }, []);

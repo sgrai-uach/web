@@ -76,10 +76,9 @@
   color: #6b4f00;
 }
 
-.dependenciaGrupo h4 {
+.dependenciaGrupoTitulo {
   margin: 0 0 6px;
   font-size: 13px;
-  color: #5c4500;
 }
 
 .dependenciaGrupo ul {
@@ -96,15 +95,9 @@
   color: #3b3f45;
 }
 
-.estadoBadge {
-  display: inline-block;
+.estadoChip {
   margin-left: 8px;
-  padding: 1px 6px;
-  font-size: 11px;
-  font-weight: 700;
-  color: #5c4500;
-  background-color: #fce8b2;
-  border-radius: 3px;
+  border-radius: var(--radius-none, 0px);
 }
 
 .tipoMision {
