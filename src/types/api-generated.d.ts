@@ -2272,7 +2272,82 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Declarar formalmente un incidente como RESUELTO (HU-86)
+         * @description Permite al Encargado del Centro de Mando declarar formalmente un incidente como RESUELTO, cerrando su ciclo operativo. Requiere que el incidente se encuentre en estado EN_ATENCION, que tenga al menos una misión táctica registrada, que no mantenga misiones activas (PLANIFICADA, DESPACHADA, EN_CURSO) y que exista al menos una misión efectiva en estado COMPLETADA o CANCELADA. Las misiones históricas en estado terminal RECHAZADA no bloquean la resolución. Si no tiene misiones (INCIDENTE_SIN_MISIONES), existe alguna misión abierta (MISIONES_ABIERTAS) o todas sus misiones fueron rechazadas sin una efectiva cerrada (INCIDENTE_SIN_MISIONES_EFECTIVAS), responde 409 Conflict con el detalle correspondiente. Persiste atómicamente incidente.estado = 'RESUELTO' y fecha_cierre = CURRENT_TIMESTAMP, y emite el evento WebSocket 'incidente:actualizado' con nuevoEstado = 'RESUELTO' a las salas operativas del Centro de Mando y a las salas de las unidades asociadas. Requiere el permiso RBAC 'incidentes:kanban'.
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Identificador UUID del incidente */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            /** @description Estado terminal al que se desea transicionar el incidente */
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ResolverIncidenteInput"];
+                };
+            };
+            responses: {
+                /** @description Incidente declarado RESUELTO exitosamente */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ResolverIncidenteResponse"];
+                    };
+                };
+                /** @description Identificador UUID o cuerpo de petición inválido */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No autenticado / token Bearer ausente o inválido */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No autorizado / falta permiso incidentes:kanban */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Incidente no encontrado */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Conflicto: el incidente no está EN_ATENCION, ya fue resuelto, no tiene misiones tácticas registradas, no registra misiones efectivas COMPLETADA/CANCELADA o existen misiones tácticas abiertas */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ResolverIncidenteConflicto"];
+                    };
+                };
+                /** @description Error interno del servidor */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
         trace?: never;
     };
     "/api/incidentes/{id}/tipologia": {
@@ -14275,7 +14350,7 @@ export interface paths {
             parameters: {
                 query?: {
                     /** @description Filtrar posiciones activas por tipo de unidad (PATRULLA o CUADRILLA) */
-                    tipoUnidad?: "PATRULLA" | "CUADRILLA";
+                    tipoUnidad?: "PATRULLA" | "CUADRILLA" | "ASISTENTE_SOCIAL";
                     /** @description Filtrar posición activa por UUID específico de unidad */
                     unidadId?: string;
                     /** @description Cuando es true, entrega unidades activas en terreno con su señal Redis en vivo (senalActiva: true) o su última posición persistida en PostgreSQL (senalActiva: false). */
@@ -14310,7 +14385,7 @@ export interface paths {
                                  * @description Tipo de unidad
                                  * @enum {string}
                                  */
-                                tipoUnidad: "PATRULLA" | "CUADRILLA";
+                                tipoUnidad: "PATRULLA" | "CUADRILLA" | "ASISTENTE_SOCIAL";
                                 /** @description Latitud actual */
                                 lat: number;
                                 /** @description Longitud actual */
@@ -14530,8 +14605,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Obtener capa cartográfica de incidentes activos (HU-49)
-         * @description Retorna los incidentes activos georreferenciados (REPORTADO, VERIFICANDO, EN_ATENCION) en solo lectura y sin datos personales del informante. Soporta filtros por bbox (GIST), delegacionId, prioridad y estado (tope 2000). Requiere permiso 'geolocalizacion:mapa:leer' o 'incidentes:kanban'.
+         * Obtener capa cartográfica de incidentes activos (HU-49 / H19)
+         * @description Retorna los incidentes activos georreferenciados (REPORTADO, VERIFICANDO, EN_ATENCION) en solo lectura y sin datos personales del informante. Soporta filtros por bbox (GIST), delegacionId, prioridad, estado, requiereAsistenciaSocial (FIBE) y formato ('estandar' por defecto o 'geojson'). Requiere permiso 'geolocalizacion:mapa:leer' o 'incidentes:kanban'.
          */
         get: {
             parameters: {
@@ -14544,6 +14619,10 @@ export interface paths {
                     estado?: "REPORTADO" | "VERIFICANDO" | "EN_ATENCION";
                     /** @description Filtrar incidentes activos por nivel de prioridad */
                     prioridad?: "BAJA" | "MEDIA" | "ALTA" | "CRITICA";
+                    /** @description Filtrar incidentes con requerimiento de Ficha FIBE (requiere_asistencia_social = true) */
+                    requiereAsistenciaSocial?: boolean;
+                    /** @description Formato de respuesta: 'estandar' (por defecto, compatible con HU-49) o 'geojson' (FeatureCollection EPSG:4326 para H19) */
+                    formato?: "estandar" | "geojson";
                 };
                 header?: never;
                 path?: never;
@@ -14551,7 +14630,7 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description Capa de incidentes activos obtenida exitosamente */
+                /** @description Capa de incidentes activos obtenida exitosamente (estándar o GeoJSON) */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -14645,6 +14724,49 @@ export interface paths {
                                  */
                                 truncado: boolean;
                             };
+                        } | {
+                            /** @enum {string} */
+                            type: "FeatureCollection";
+                            features: {
+                                /** @enum {string} */
+                                type: "Feature";
+                                /** Format: uuid */
+                                id: string;
+                                geometry: {
+                                    /** @enum {string} */
+                                    type: "Point";
+                                    /**
+                                     * @description Coordenadas [longitud, latitud] en sistema WGS84 (EPSG:4326)
+                                     * @example [
+                                     *       -73.2459,
+                                     *       -39.8142
+                                     *     ]
+                                     */
+                                    coordinates: number[];
+                                };
+                                properties: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    folio: string | null;
+                                    codigo: string;
+                                    tipoAfectacion: string;
+                                    prioridad: string;
+                                    estado: string;
+                                    direccionTexto: string;
+                                    requiereAsistenciaSocial: boolean;
+                                    /** Format: uuid */
+                                    delegacionId: string | null;
+                                    delegacionNombre: string | null;
+                                    /** Format: uuid */
+                                    misionActivaId: string | null;
+                                    creadoEn: string;
+                                };
+                            }[];
+                            metadata: {
+                                total: number;
+                                /** @enum {number} */
+                                srid: 4326;
+                            };
                         };
                     };
                 };
@@ -14684,6 +14806,245 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/recursos/terreno/mapa": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Obtener unidades en terreno georreferenciadas en formato GeoJSON (H19)
+         * @description Retorna un FeatureCollection GeoJSON (EPSG:4326) con patrullas verificadoras, cuadrillas operativas y asistentes sociales en terreno fusionando personal.ultima_ubicacion, tablas de unidad y telemetría activa en Redis. Soporta filtros por tipoUnidad, delegacionId, estado, soloUbicacionReciente y bbox. Requiere permiso 'geolocalizacion:mapa:leer' o 'incidentes:kanban'.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Filtrar por tipo de unidad en terreno: PATRULLA, CUADRILLA o ASISTENTE_SOCIAL */
+                    tipoUnidad?: "PATRULLA" | "CUADRILLA" | "ASISTENTE_SOCIAL";
+                    /** @description Filtrar por UUID de delegación territorial */
+                    delegacionId?: string;
+                    /** @description Filtrar por estado operativo de la unidad */
+                    estado?: string;
+                    /** @description Si es true, filtra únicamente unidades con ubicación actualizada en los últimos 30 minutos */
+                    soloUbicacionReciente?: boolean;
+                    /** @description Bounding box opcional para acotar el área visible del mapa (minLng,minLat,maxLng,maxLat en EPSG:4326) */
+                    bbox?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description FeatureCollection GeoJSON de unidades en terreno obtenida exitosamente */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            type: "FeatureCollection";
+                            features: {
+                                /** @enum {string} */
+                                type: "Feature";
+                                /** Format: uuid */
+                                id: string;
+                                geometry: {
+                                    /** @enum {string} */
+                                    type: "Point";
+                                    /**
+                                     * @description Coordenadas [longitud, latitud] en sistema WGS84 (EPSG:4326)
+                                     * @example [
+                                     *       -73.2459,
+                                     *       -39.8142
+                                     *     ]
+                                     */
+                                    coordinates: number[];
+                                };
+                                properties: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** Format: uuid */
+                                    personalId: string | null;
+                                    /** Format: uuid */
+                                    usuarioId: string | null;
+                                    /** @enum {string} */
+                                    tipoUnidad: "PATRULLA" | "CUADRILLA" | "ASISTENTE_SOCIAL";
+                                    nombre: string;
+                                    codigo: string | null;
+                                    estado: string;
+                                    /** Format: uuid */
+                                    delegacionId: string | null;
+                                    delegacionNombre: string | null;
+                                    /** Format: uuid */
+                                    misionActivaId: string | null;
+                                    ultimaActualizacionUbicacion: string | null;
+                                    ubicacionReciente: boolean;
+                                };
+                            }[];
+                            metadata: {
+                                total: number;
+                                /** @enum {number} */
+                                srid: 4326;
+                            };
+                        };
+                    };
+                };
+                /** @description Parámetros de consulta inválidos */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No autenticado */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Acceso denegado. Requiere permiso 'geolocalizacion:mapa:leer' o 'incidentes:kanban'. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Error interno del servidor */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/personal/ubicacion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Actualizar última ubicación GPS del funcionario autenticado (H19)
+         * @description Actualiza personal.ultima_ubicacion (PostGIS EPSG:4326) y personal.ultima_actualizacion_ubicacion para el funcionario autenticado (ej. Asistente Social en terreno) y retransmite la posición a la sala WebSocket 'mapa'. Valida usuario activo (401), rol operativo + aptitud en terreno (403) y monotonicidad temporal (409).
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /**
+                         * @description Latitud actual en sistema WGS84 (EPSG:4326)
+                         * @example -39.81422
+                         */
+                        lat: number;
+                        /**
+                         * @description Longitud actual en sistema WGS84 (EPSG:4326)
+                         * @example -73.24589
+                         */
+                        lng: number;
+                        /**
+                         * @description Marca temporal del reporte GPS (ISO 8601 o epoch en milisegundos)
+                         * @example 2026-11-24T15:00:00.000Z
+                         */
+                        timestamp?: string | number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Ubicación personal actualizada exitosamente */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @example Ubicación personal actualizada exitosamente. */
+                            message: string;
+                            data: {
+                                /** Format: uuid */
+                                personalId: string;
+                                /** Format: uuid */
+                                usuarioId: string;
+                                nombre: string;
+                                rolCodigo: string | null;
+                                lat: number;
+                                lng: number;
+                                ultimaActualizacionUbicacion: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Coordenadas inválidas */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No autenticado o usuario inactivo */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Acceso denegado: rol no operativo o personal sin habilitación en terreno */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description El usuario no posee ficha en personal */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Conflicto temporal: timestamp anterior a la última ubicación registrada */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Error interno del servidor */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
         trace?: never;
     };
     "/api/puntos-criticos/mapa": {
@@ -21166,7 +21527,7 @@ export interface components {
              * @example PATRULLA
              * @enum {string}
              */
-            tipoUnidad: "PATRULLA" | "CUADRILLA";
+            tipoUnidad: "PATRULLA" | "CUADRILLA" | "ASISTENTE_SOCIAL";
             /**
              * @description Latitud en formato estándar WGS84
              * @example -39.81422
@@ -21202,7 +21563,7 @@ export interface components {
             /** Format: uuid */
             unidadId: string;
             /** @enum {string} */
-            tipoUnidad: "PATRULLA" | "CUADRILLA";
+            tipoUnidad: "PATRULLA" | "CUADRILLA" | "ASISTENTE_SOCIAL";
             motivo: string;
             detenidoEn: string;
         };
@@ -21212,7 +21573,7 @@ export interface components {
              * @example PATRULLA
              * @enum {string}
              */
-            tipoUnidad?: "PATRULLA" | "CUADRILLA";
+            tipoUnidad?: "PATRULLA" | "CUADRILLA" | "ASISTENTE_SOCIAL";
             /**
              * Format: uuid
              * @description Filtrar posición activa por UUID específico de unidad
@@ -21246,7 +21607,7 @@ export interface components {
              * @description Tipo de unidad
              * @enum {string}
              */
-            tipoUnidad: "PATRULLA" | "CUADRILLA";
+            tipoUnidad: "PATRULLA" | "CUADRILLA" | "ASISTENTE_SOCIAL";
             /** @description Latitud actual */
             lat: number;
             /** @description Longitud actual */
@@ -21319,7 +21680,7 @@ export interface components {
                  * @description Tipo de unidad
                  * @enum {string}
                  */
-                tipoUnidad: "PATRULLA" | "CUADRILLA";
+                tipoUnidad: "PATRULLA" | "CUADRILLA" | "ASISTENTE_SOCIAL";
                 /** @description Latitud actual */
                 lat: number;
                 /** @description Longitud actual */
@@ -21923,6 +22284,64 @@ export interface components {
             /** @example Catálogo oficial de tipos de incidente obtenido exitosamente. */
             message: string;
             data: components["schemas"]["TipoIncidenteCatalogoItem"][];
+        };
+        ResolverIncidenteInput: {
+            /**
+             * @description Estado terminal al que se desea transicionar el incidente.
+             * @example RESUELTO
+             * @enum {string}
+             */
+            estado: "RESUELTO";
+        };
+        ResolverIncidenteResponse: {
+            /** @example Incidente declarado RESUELTO exitosamente. */
+            message: string;
+            data: {
+                /**
+                 * Format: uuid
+                 * @description UUID del incidente resuelto
+                 */
+                id: string;
+                /** @description Código interno del incidente */
+                codigo: string;
+                /**
+                 * @description Estado terminal del incidente
+                 * @example RESUELTO
+                 * @enum {string}
+                 */
+                estado: "RESUELTO";
+                /**
+                 * @description Fecha y hora de cierre en formato ISO 8601
+                 * @example 2026-12-01T17:25:00.000Z
+                 */
+                fechaCierre: string;
+                /**
+                 * @description Última fecha y hora de actualización en formato ISO 8601
+                 * @example 2026-12-01T17:25:00.000Z
+                 */
+                actualizadoEn: string;
+            };
+        };
+        ResolverIncidenteConflicto: {
+            message: string;
+            /** @description Código de conflicto de dominio (ej. MISIONES_ABIERTAS) */
+            codigo?: string;
+            details?: {
+                misionesAbiertas: components["schemas"]["MisionResolucionEstado"][];
+            };
+        };
+        MisionResolucionEstado: {
+            /**
+             * Format: uuid
+             * @description UUID de la misión táctica
+             */
+            id: string;
+            /** @description Código oficial de la misión */
+            codigo: string;
+            /** @description Estado operativo actual de la misión */
+            estado: string;
+            /** @description Tipo de misión táctica */
+            tipoMision: string;
         };
         ReclasificarTipologiaInput: {
             /**

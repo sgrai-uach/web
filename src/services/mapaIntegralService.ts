@@ -41,6 +41,21 @@ interface RespuestaCapaShape<T> {
   meta?: MapaCapaMeta;
 }
 
+interface RespuestaCapaGeoJson {
+  type: 'FeatureCollection';
+  features: unknown[];
+  metadata?: {
+    total?: number;
+    srid?: number;
+  };
+}
+
+type RespuestaDataCapaMapa<T> = RespuestaCapaShape<T> | RespuestaCapaGeoJson;
+
+function esRespuestaCapaEstandar<T>(data: RespuestaDataCapaMapa<T>): data is RespuestaCapaShape<T> {
+  return typeof data === 'object' && data !== null && 'data' in data;
+}
+
 function esCoordenadaValida(lat: unknown, lng: unknown): boolean {
   return (
     typeof lat === 'number' &&
@@ -69,7 +84,7 @@ function extraerMensajeError(error: unknown, fallback: string): string {
 
 async function ejecutarConsultaCapaMapa<T>(
   ejecutor: () => Promise<{
-    data?: RespuestaCapaShape<T>;
+    data?: RespuestaDataCapaMapa<T>;
     error?: unknown;
     response?: Response;
   }>,
@@ -84,6 +99,15 @@ async function ejecutarConsultaCapaMapa<T>(
     const statusCode = response?.status ?? (data ? 200 : 500);
 
     if (response?.ok && data) {
+      if (!esRespuestaCapaEstandar(data)) {
+        return {
+          exito: false,
+          data: [],
+          codigoError: statusCode,
+          mensaje: options.mensajeDefectoError,
+        };
+      }
+
       const lista = Array.isArray(data.data) ? data.data : [];
       const filtrados = options.filtrarItem ? lista.filter(options.filtrarItem) : lista;
       return {
