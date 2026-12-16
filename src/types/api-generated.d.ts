@@ -14131,7 +14131,7 @@ export interface paths {
             parameters: {
                 query?: {
                     /** @description Filtrar posiciones activas por tipo de unidad (PATRULLA o CUADRILLA) */
-                    tipoUnidad?: "PATRULLA" | "CUADRILLA";
+                    tipoUnidad?: "PATRULLA" | "CUADRILLA" | "ASISTENTE_SOCIAL";
                     /** @description Filtrar posición activa por UUID específico de unidad */
                     unidadId?: string;
                     /** @description Cuando es true, entrega unidades activas en terreno con su señal Redis en vivo (senalActiva: true) o su última posición persistida en PostgreSQL (senalActiva: false). */
@@ -14166,7 +14166,7 @@ export interface paths {
                                  * @description Tipo de unidad
                                  * @enum {string}
                                  */
-                                tipoUnidad: "PATRULLA" | "CUADRILLA";
+                                tipoUnidad: "PATRULLA" | "CUADRILLA" | "ASISTENTE_SOCIAL";
                                 /** @description Latitud actual */
                                 lat: number;
                                 /** @description Longitud actual */
@@ -14287,6 +14287,229 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/recursos/terreno/mapa": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Obtener unidades en terreno georreferenciadas en formato GeoJSON (H19)
+         * @description Retorna un FeatureCollection GeoJSON (EPSG:4326) con patrullas verificadoras, cuadrillas operativas y asistentes sociales en terreno consumiendo personal.ultima_ubicacion (combinado con telemetría activa en Redis). Soporta filtros por tipoUnidad, delegacionId, estado, soloUbicacionReciente y bbox. Requiere permiso RBAC 'incidentes:kanban'.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Filtrar por tipo de unidad en terreno: PATRULLA, CUADRILLA o ASISTENTE_SOCIAL */
+                    tipoUnidad?: "PATRULLA" | "CUADRILLA" | "ASISTENTE_SOCIAL";
+                    /** @description Filtrar por UUID de delegación territorial */
+                    delegacionId?: string;
+                    /** @description Filtrar por estado operativo de la unidad */
+                    estado?: string;
+                    /** @description Si es true, filtra únicamente unidades con ubicación actualizada en los últimos 30 minutos */
+                    soloUbicacionReciente?: boolean;
+                    /** @description Bounding box geográfico EPSG:4326: minLng,minLat,maxLng,maxLat */
+                    bbox?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description FeatureCollection GeoJSON de unidades en terreno obtenida exitosamente */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            type: "FeatureCollection";
+                            features: {
+                                /** @enum {string} */
+                                type: "Feature";
+                                /** Format: uuid */
+                                id: string;
+                                geometry: {
+                                    /** @enum {string} */
+                                    type: "Point";
+                                    /**
+                                     * @description Coordenadas [longitud, latitud] en sistema WGS84 (EPSG:4326)
+                                     * @example [
+                                     *       -73.2459,
+                                     *       -39.8142
+                                     *     ]
+                                     */
+                                    coordinates: number[];
+                                };
+                                properties: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** Format: uuid */
+                                    personalId: string | null;
+                                    /** Format: uuid */
+                                    usuarioId: string | null;
+                                    /** @enum {string} */
+                                    tipoUnidad: "PATRULLA" | "CUADRILLA" | "ASISTENTE_SOCIAL";
+                                    nombre: string;
+                                    codigo: string | null;
+                                    estado: string;
+                                    /** Format: uuid */
+                                    delegacionId: string | null;
+                                    delegacionNombre: string | null;
+                                    /** Format: uuid */
+                                    misionActivaId: string | null;
+                                    ultimaActualizacionUbicacion: string | null;
+                                    ubicacionReciente: boolean;
+                                };
+                            }[];
+                            metadata: {
+                                total: number;
+                                /** @enum {number} */
+                                srid: 4326;
+                            };
+                        };
+                    };
+                };
+                /** @description Parámetros de consulta inválidos */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No autenticado */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Acceso denegado. Requiere permiso 'incidentes:kanban'. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Error interno del servidor */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/personal/ubicacion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Actualizar última ubicación GPS del funcionario autenticado (H19)
+         * @description Actualiza personal.ultima_ubicacion (PostGIS EPSG:4326) y personal.ultima_actualizacion_ubicacion para el funcionario autenticado (ej. Asistente Social en terreno) y retransmite la posición a la sala WebSocket 'mapa'.
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /**
+                         * @description Latitud actual en sistema WGS84 (EPSG:4326)
+                         * @example -39.81422
+                         */
+                        lat: number;
+                        /**
+                         * @description Longitud actual en sistema WGS84 (EPSG:4326)
+                         * @example -73.24589
+                         */
+                        lng: number;
+                        /**
+                         * @description Marca temporal del reporte GPS (ISO 8601 o epoch en milisegundos)
+                         * @example 2026-11-24T15:00:00.000Z
+                         */
+                        timestamp?: string | number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Ubicación personal actualizada exitosamente */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @example Ubicación personal actualizada exitosamente. */
+                            message: string;
+                            data: {
+                                /** Format: uuid */
+                                personalId: string;
+                                /** Format: uuid */
+                                usuarioId: string;
+                                lat: number;
+                                lng: number;
+                                ultimaActualizacionUbicacion: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Coordenadas inválidas */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No autenticado */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description El usuario no posee ficha en personal */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Error interno del servidor */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
         trace?: never;
     };
     "/api/misiones/{id}/apoyo": {
@@ -20978,7 +21201,7 @@ export interface components {
              * @example PATRULLA
              * @enum {string}
              */
-            tipoUnidad: "PATRULLA" | "CUADRILLA";
+            tipoUnidad: "PATRULLA" | "CUADRILLA" | "ASISTENTE_SOCIAL";
             /**
              * @description Latitud en formato estándar WGS84
              * @example -39.81422
@@ -21014,7 +21237,7 @@ export interface components {
             /** Format: uuid */
             unidadId: string;
             /** @enum {string} */
-            tipoUnidad: "PATRULLA" | "CUADRILLA";
+            tipoUnidad: "PATRULLA" | "CUADRILLA" | "ASISTENTE_SOCIAL";
             motivo: string;
             detenidoEn: string;
         };
@@ -21024,7 +21247,7 @@ export interface components {
              * @example PATRULLA
              * @enum {string}
              */
-            tipoUnidad?: "PATRULLA" | "CUADRILLA";
+            tipoUnidad?: "PATRULLA" | "CUADRILLA" | "ASISTENTE_SOCIAL";
             /**
              * Format: uuid
              * @description Filtrar posición activa por UUID específico de unidad
@@ -21058,7 +21281,7 @@ export interface components {
              * @description Tipo de unidad
              * @enum {string}
              */
-            tipoUnidad: "PATRULLA" | "CUADRILLA";
+            tipoUnidad: "PATRULLA" | "CUADRILLA" | "ASISTENTE_SOCIAL";
             /** @description Latitud actual */
             lat: number;
             /** @description Longitud actual */
@@ -21131,7 +21354,7 @@ export interface components {
                  * @description Tipo de unidad
                  * @enum {string}
                  */
-                tipoUnidad: "PATRULLA" | "CUADRILLA";
+                tipoUnidad: "PATRULLA" | "CUADRILLA" | "ASISTENTE_SOCIAL";
                 /** @description Latitud actual */
                 lat: number;
                 /** @description Longitud actual */
