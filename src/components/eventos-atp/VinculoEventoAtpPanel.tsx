@@ -23,6 +23,7 @@ export interface VinculoEventoAtpPanelProps {
   entidadId: string;
   eventoAtpId: string | null;
   eventoAtpCodigo?: string | null;
+  readOnly?: boolean;
   onCambio?: (nuevoEventoAtpId: string | null) => void;
 }
 
@@ -44,6 +45,7 @@ export const VinculoEventoAtpPanel: React.FC<VinculoEventoAtpPanelProps> = ({
   entidadId,
   eventoAtpId,
   eventoAtpCodigo,
+  readOnly = false,
   onCambio,
 }) => {
   const puedeVincular = usePuedeVincularEventoAtp();
@@ -69,7 +71,7 @@ export const VinculoEventoAtpPanel: React.FC<VinculoEventoAtpPanelProps> = ({
   }, [entidadId]);
 
   useEffect(() => {
-    if (!eventoAtpId || eventoAtpCodigo || !puedeVincular) return;
+    if (!eventoAtpId || eventoAtpCodigo || (!puedeVincular && !readOnly)) return;
 
     let activo = true;
     obtenerEventoAtp(eventoAtpId).then((res) => {
@@ -81,7 +83,7 @@ export const VinculoEventoAtpPanel: React.FC<VinculoEventoAtpPanelProps> = ({
     return () => {
       activo = false;
     };
-  }, [eventoAtpId, eventoAtpCodigo, puedeVincular]);
+  }, [eventoAtpId, eventoAtpCodigo, puedeVincular, readOnly]);
 
   const codigoMostrar =
     eventoAtpCodigo ??
@@ -97,7 +99,7 @@ export const VinculoEventoAtpPanel: React.FC<VinculoEventoAtpPanelProps> = ({
   });
 
   const handleVincular = async () => {
-    if (!seleccionado) return;
+    if (readOnly || !seleccionado) return;
 
     setProcesando(true);
     setError(null);
@@ -124,7 +126,7 @@ export const VinculoEventoAtpPanel: React.FC<VinculoEventoAtpPanelProps> = ({
   };
 
   const handleDesvincular = async () => {
-    if (!eventoAtpId) return;
+    if (readOnly || !eventoAtpId) return;
 
     setProcesando(true);
     setError(null);
@@ -149,13 +151,22 @@ export const VinculoEventoAtpPanel: React.FC<VinculoEventoAtpPanelProps> = ({
     }
   };
 
-  if (!puedeVincular) {
+  if (readOnly || !puedeVincular) {
     return (
-      <section aria-label="Evento ATP vinculado">
+      <section
+        aria-label="Evento ATP vinculado"
+        data-readonly={readOnly ? 'true' : undefined}
+      >
+        {readOnly && (
+          <Heading as="h3" variant="h4" color="teal" noMargin>
+            Evento ATP
+          </Heading>
+        )}
         <p style={{ margin: 0, fontSize: '13px', color: '#5F676E' }}>
           {eventoAtpId
             ? `Vinculado al Evento ATP ${codigoMostrar}.`
             : 'Sin Evento ATP vinculado.'}
+          {readOnly ? ' Expediente archivado en modo solo lectura.' : ''}
         </p>
       </section>
     );

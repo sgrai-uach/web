@@ -157,7 +157,7 @@ describe('EventoAsistenciaSocialDetalleModal', () => {
       />
     );
 
-    expect(screen.getByText('ASIGNADO')).toBeDefined();
+    expect(screen.getByText('Asignado')).toBeDefined();
     expect(screen.getByText('Camila Valenzuela Castro')).toBeDefined();
     expect(screen.getByText(/Desglose por Familia \(2 hogares\)/i)).toBeDefined();
     expect(screen.getByText(/aproximación descartada/i)).toBeDefined();
@@ -288,5 +288,91 @@ describe('EventoAsistenciaSocialDetalleModal', () => {
       });
     });
     expect(onEventoAtpCambiado).toHaveBeenCalledWith(eventoAtpId);
+  });
+
+  it('HU-72 debe mostrar el botón Finalizar Caso Social solo cuando puedeFinalizar es true', () => {
+    const onSolicitarFinalizar = vi.fn();
+    const { rerender } = render(
+      <EventoAsistenciaSocialDetalleModal
+        isOpen={true}
+        onClose={vi.fn()}
+        datos={datosMock}
+        puedeFinalizar={false}
+        onSolicitarFinalizar={onSolicitarFinalizar}
+      />
+    );
+
+    expect(
+      screen.queryByRole('button', { name: /Finalizar Caso Social/i })
+    ).toBeNull();
+
+    rerender(
+      <EventoAsistenciaSocialDetalleModal
+        isOpen={true}
+        onClose={vi.fn()}
+        datos={{ ...datosMock, estado: 'EN_EVALUACION_FIBE' }}
+        puedeFinalizar={true}
+        onSolicitarFinalizar={onSolicitarFinalizar}
+      />
+    );
+
+    const boton = screen.getByRole('button', { name: /Finalizar Caso Social/i });
+    fireEvent.click(boton);
+
+    expect(onSolicitarFinalizar).toHaveBeenCalled();
+  });
+
+  it('HU-72 debe mostrar fecha y dictamen de cierre en casos FINALIZADOS', () => {
+    render(
+      <EventoAsistenciaSocialDetalleModal
+        isOpen={true}
+        onClose={vi.fn()}
+        datos={{
+          ...datosMock,
+          estado: 'FINALIZADO',
+          fechaCierre: '2026-11-20T15:30:00.000Z',
+          observacionesCierre:
+            'Se completa la evaluación FIBE en terreno y se consolida el expediente en el archivo DGRD.',
+        }}
+      />
+    );
+
+    expect(screen.getByText(/Cierre del Caso Social/i)).toBeDefined();
+    expect(
+      screen.getByText(/Se completa la evaluación FIBE en terreno/i)
+    ).toBeDefined();
+  });
+
+  it('HU-72 bloquea la vinculación ATP en expedientes FINALIZADO y DESCARTADO (CA-4)', async () => {
+    vi.spyOn(permisoHook, 'usePuedeVincularEventoAtp').mockReturnValue(true);
+    vi.spyOn(eventosAtpService, 'listarEventosAtp').mockResolvedValue({
+      exito: true,
+      eventos: [],
+      mensaje: 'ok',
+    });
+
+    for (const estado of ['FINALIZADO', 'DESCARTADO']) {
+      const { unmount } = render(
+        <EventoAsistenciaSocialDetalleModal
+          isOpen={true}
+          onClose={vi.fn()}
+          datos={{ ...datosMock, id: 'as-archivado', estado, eventoAtpId: null }}
+        />
+      );
+
+      await waitFor(() =>
+        expect(screen.getByText(/Expediente archivado en modo solo lectura/i)).toBeDefined()
+      );
+      expect(
+        screen.queryByLabelText(/Vincular a Evento ATP activo/i)
+      ).toBeNull();
+      expect(
+        screen.queryByRole('button', { name: /Vincular Evento ATP/i })
+      ).toBeNull();
+      expect(
+        screen.queryByRole('button', { name: /Desvincular/i })
+      ).toBeNull();
+      unmount();
+    }
   });
 });

@@ -22,6 +22,26 @@ export function obtenerVarianteChipEstadoIncidente(estado?: string | null): Chip
   }
 }
 
+export function obtenerVarianteChipEstadoAsistenciaSocial(
+  estado?: string | null
+): ChipVariant {
+  const norm = (estado || '').trim().toUpperCase();
+  switch (norm) {
+    case 'PENDIENTE':
+      return 'neutral';
+    case 'ASIGNADO':
+      return 'teal';
+    case 'EN_EVALUACION_FIBE':
+      return 'info';
+    case 'FINALIZADO':
+      return 'success';
+    case 'DESCARTADO':
+      return 'danger';
+    default:
+      return 'neutral';
+  }
+}
+
 export function obtenerVarianteChipEstadoMision(estado?: string | null): ChipVariant {
   const norm = (estado || '').trim().toUpperCase();
   switch (norm) {

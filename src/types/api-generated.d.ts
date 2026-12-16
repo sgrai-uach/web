@@ -7363,6 +7363,17 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 estado: "PENDIENTE" | "ASIGNADO" | "EN_EVALUACION_FIBE" | "FINALIZADO" | "DESCARTADO";
+                                /**
+                                 * Format: date-time
+                                 * @description Fecha y hora del cierre formal del caso social (HU-72)
+                                 * @example 2026-11-20T15:30:00.000Z
+                                 */
+                                fechaCierre?: string | null;
+                                /**
+                                 * @description Resumen opcional del dictamen final registrado al cierre (HU-72)
+                                 * @example Se completa la evaluación FIBE en terreno y se consolida el expediente en el archivo DGRD.
+                                 */
+                                observacionesCierre?: string | null;
                                 /** @example María González */
                                 contactoNombre: string | null;
                                 /** @example +56912345678 */
@@ -7712,6 +7723,17 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 estado: "PENDIENTE" | "ASIGNADO" | "EN_EVALUACION_FIBE" | "FINALIZADO" | "DESCARTADO";
+                                /**
+                                 * Format: date-time
+                                 * @description Fecha y hora del cierre formal del caso social (HU-72)
+                                 * @example 2026-11-20T15:30:00.000Z
+                                 */
+                                fechaCierre?: string | null;
+                                /**
+                                 * @description Resumen opcional del dictamen final registrado al cierre (HU-72)
+                                 * @example Se completa la evaluación FIBE en terreno y se consolida el expediente en el archivo DGRD.
+                                 */
+                                observacionesCierre?: string | null;
                                 /** @example María González */
                                 contactoNombre: string | null;
                                 /** @example +56912345678 */
@@ -7911,8 +7933,8 @@ export interface paths {
         options?: never;
         head?: never;
         /**
-         * Asignar asistente social a evento de asistencia social
-         * @description Asigna un asistente social disponible (rol ASISTENTE_SOCIAL) a un evento de asistencia social en estado PENDIENTE, realizando la transición atómica a ASIGNADO y emitiendo el evento WebSocket asistencia_social:actualizada.
+         * Asignar asistente social o finalizar caso de asistencia social
+         * @description Operación polivalente sobre un caso de asistencia social. Si el cuerpo incluye 'asistenteSocialId', asigna un asistente social disponible (rol ASISTENTE_SOCIAL) a un evento en estado PENDIENTE y lo transiciona atómicamente a ASIGNADO (H31 / H25). Si el cuerpo incluye 'estado: FINALIZADO', cierra formalmente un caso en estado EN_EVALUACION_FIBE, persistiendo la fecha de cierre y el dictamen final opcional (H72). Ambos flujos emiten el evento WebSocket asistencia_social:actualizada.
          */
         patch: {
             parameters: {
@@ -7924,8 +7946,8 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            /** @description UUID del asistente social disponible a asignar */
-            requestBody?: {
+            /** @description UUID del asistente social disponible a asignar, o estado FINALIZADO con dictamen opcional para cerrar el caso. No se permite combinar ambos ni omitir ambos campos. */
+            requestBody: {
                 content: {
                     "application/json": {
                         /**
@@ -7934,11 +7956,19 @@ export interface paths {
                          * @example 00000000-0000-4000-8000-000000000006
                          */
                         asistenteSocialId: string;
+                    } | {
+                        /** @enum {string} */
+                        estado: "FINALIZADO";
+                        /**
+                         * @description Resumen opcional del dictamen final de la evaluación social
+                         * @example Se completa la evaluación FIBE en terreno y se consolida el expediente en el archivo DGRD.
+                         */
+                        observacionesCierre?: string | null;
                     };
                 };
             };
             responses: {
-                /** @description Asistente social asignado exitosamente; evento actualizado a estado ASIGNADO */
+                /** @description Asistente social asignado (estado ASIGNADO) o caso social finalizado (estado FINALIZADO) */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -7979,6 +8009,195 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 estado: "PENDIENTE" | "ASIGNADO" | "EN_EVALUACION_FIBE" | "FINALIZADO" | "DESCARTADO";
+                                /**
+                                 * Format: date-time
+                                 * @description Fecha y hora del cierre formal del caso social (HU-72)
+                                 * @example 2026-11-20T15:30:00.000Z
+                                 */
+                                fechaCierre?: string | null;
+                                /**
+                                 * @description Resumen opcional del dictamen final registrado al cierre (HU-72)
+                                 * @example Se completa la evaluación FIBE en terreno y se consolida el expediente en el archivo DGRD.
+                                 */
+                                observacionesCierre?: string | null;
+                                /** @example María González */
+                                contactoNombre: string | null;
+                                /** @example +56912345678 */
+                                contactoTelefono: string | null;
+                                /** @example 12.345.678-9 */
+                                contactoRut: string | null;
+                                /**
+                                 * Format: uuid
+                                 * @example 30000000-0000-4000-8000-000000000001
+                                 */
+                                delegacionId: string | null;
+                                /** @example Delegación Municipal Costa */
+                                delegacionNombre: string | null;
+                                /**
+                                 * Format: uuid
+                                 * @example null
+                                 */
+                                incidenteId: string | null;
+                                /**
+                                 * @description Código del incidente vinculado si aplica
+                                 * @example INC-2026-0006
+                                 */
+                                incidenteCodigo?: string | null;
+                                /**
+                                 * Format: uuid
+                                 * @example null
+                                 */
+                                eventoAtpId?: string | null;
+                                /**
+                                 * Format: uuid
+                                 * @example null
+                                 */
+                                asistenteSocialId: string | null;
+                                /** @example null */
+                                asistenteSocialNombre: string | null;
+                                /** @description Desglose demográfico por familia y condición habitacional (null en modo aproximado) */
+                                detallesEvaluacion: {
+                                    familias?: {
+                                        id?: string;
+                                        referencia?: string;
+                                        nucleoFamiliarTotal: number;
+                                        /** @default 0 */
+                                        cantidadNinos: number | null;
+                                        /** @default 0 */
+                                        cantidadAdultosMayores: number | null;
+                                        /** @default 0 */
+                                        personasDiscapacitadas: number | null;
+                                        /** @default 0 */
+                                        personasElectrodependientes: number | null;
+                                        /** @default 0 */
+                                        mascotasAfectadas: number | null;
+                                        /** @enum {string|null} */
+                                        nivelCompromisoVivienda?: "SIN_DANO" | "LEVE" | "MODERADO" | "GRAVE_INHABITABLE" | null;
+                                        contactoNombre?: string | null;
+                                        contactoTelefono?: string | null;
+                                        contactoRut?: string | null;
+                                    }[];
+                                    nucleoFamiliarTotal?: number | null;
+                                    familiasAfectadas?: number | null;
+                                    cantidadNinos?: number | null;
+                                    cantidadAdultosMayores?: number | null;
+                                    personasDiscapacitadas?: number | null;
+                                    personasElectrodependientes?: number | null;
+                                    mascotasAfectadas?: number | null;
+                                    /** @enum {string|null} */
+                                    nivelCompromisoVivienda?: "SIN_DANO" | "LEVE" | "MODERADO" | "GRAVE_INHABITABLE" | null;
+                                    danosEstimados?: string | null;
+                                } | null;
+                                /**
+                                 * @description Folio oficial de la Ficha Básica de Emergencia (FIBE) registrado en terreno
+                                 * @example FIBE-2026-0001
+                                 */
+                                folioFibe?: string | null;
+                                /**
+                                 * @description Nivel de daño en vivienda confirmado en la evaluación FIBE
+                                 * @example MODERADO
+                                 * @enum {string|null}
+                                 */
+                                nivelDanoVivienda?: "LEVE" | "MODERADO" | "MAYOR_NO_HABITABLE" | "DESTRUCCION_TOTAL" | null;
+                                /**
+                                 * @description Observaciones sociales registradas durante el levantamiento FIBE
+                                 * @example Grupo familiar con adulto mayor postrado; requiere reposición de enseres.
+                                 */
+                                observacionesFibe?: string | null;
+                                /**
+                                 * Format: date-time
+                                 * @description Fecha y hora de registro oficial de la Ficha FIBE
+                                 * @example 2026-10-05T14:30:00.000Z
+                                 */
+                                fibeRegistradaEn?: string | null;
+                                /**
+                                 * Format: uuid
+                                 * @description UUID del funcionario que registró la Ficha FIBE
+                                 * @example 00000000-0000-4000-8000-000000000019
+                                 */
+                                fibeRegistradaPorId?: string | null;
+                                /** @description Funcionario responsable de la creación del evento */
+                                creadoPor: {
+                                    /**
+                                     * Format: uuid
+                                     * @example 00000000-0000-4000-8000-000000000003
+                                     */
+                                    id: string;
+                                    /** @example Encargado de Operaciones */
+                                    nombre: string;
+                                };
+                                /** @description Funcionario que realizó la asignación del asistente social */
+                                asignadoPor?: {
+                                    /**
+                                     * Format: uuid
+                                     * @example 00000000-0000-4000-8000-000000000003
+                                     */
+                                    id: string;
+                                    /** @example Encargado de Operaciones */
+                                    nombre: string;
+                                } | null;
+                                /**
+                                 * Format: date-time
+                                 * @example 2026-10-05T12:15:00.000Z
+                                 */
+                                asignadoEn?: string | null;
+                                /**
+                                 * Format: date-time
+                                 * @example 2026-10-05T12:00:00.000Z
+                                 */
+                                creadoEn: string;
+                                /**
+                                 * Format: date-time
+                                 * @example 2026-10-05T12:00:00.000Z
+                                 */
+                                actualizadoEn: string;
+                            };
+                        } | {
+                            /** @example Caso de asistencia social finalizado exitosamente. */
+                            message: string;
+                            data: {
+                                /**
+                                 * Format: uuid
+                                 * @example 70000000-0000-4000-8000-000000000001
+                                 */
+                                id: string;
+                                /** @example AS-2026-0001 */
+                                codigo: string;
+                                /** @example Familia de 4 integrantes con vivienda inundada. */
+                                descripcion: string;
+                                /** @example VIVIENDA_ANEGADA */
+                                tipoAfectacion: string;
+                                /** @example 4 */
+                                personasAfectadas: number;
+                                /** @example 1 */
+                                familiasAfectadas: number;
+                                /** @example Calle Los Alerces 1420, Sector Collico */
+                                direccionTexto: string;
+                                /** @example -39.8234 */
+                                latitud: number;
+                                /** @example -73.2189 */
+                                longitud: number;
+                                /**
+                                 * @example ALTA
+                                 * @enum {string}
+                                 */
+                                prioridad: "BAJA" | "MEDIA" | "ALTA" | "CRITICA";
+                                /**
+                                 * @example PENDIENTE
+                                 * @enum {string}
+                                 */
+                                estado: "PENDIENTE" | "ASIGNADO" | "EN_EVALUACION_FIBE" | "FINALIZADO" | "DESCARTADO";
+                                /**
+                                 * Format: date-time
+                                 * @description Fecha y hora del cierre formal del caso social (HU-72)
+                                 * @example 2026-11-20T15:30:00.000Z
+                                 */
+                                fechaCierre?: string | null;
+                                /**
+                                 * @description Resumen opcional del dictamen final registrado al cierre (HU-72)
+                                 * @example Se completa la evaluación FIBE en terreno y se consolida el expediente en el archivo DGRD.
+                                 */
+                                observacionesCierre?: string | null;
                                 /** @example María González */
                                 contactoNombre: string | null;
                                 /** @example +56912345678 */
@@ -8114,35 +8333,35 @@ export interface paths {
                         };
                     };
                 };
-                /** @description Identificador o cuerpo de solicitud inválido */
+                /** @description Identificador o cuerpo de solicitud inválido, cuerpo ambiguo o sin intención de cierre/asignación, o dictamen superior a 2000 caracteres */
                 400: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content?: never;
                 };
-                /** @description No autenticado */
+                /** @description No autenticado. Se requiere 'Authorization: Bearer <token>'. */
                 401: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content?: never;
                 };
-                /** @description Acceso denegado. Se requiere permiso 'asistencia_social:crear' */
+                /** @description Acceso denegado. Se requiere permiso 'asistencia_social:crear' (asignación) o 'asistencia_social:fibe:gestionar' (cierre). En cierre, un Asistente Social solo puede finalizar casos asignados a su propio usuario. */
                 403: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content?: never;
                 };
-                /** @description Evento de asistencia social o usuario asistente social no encontrado */
+                /** @description Evento, caso o usuario asistente social no encontrado */
                 404: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content?: never;
                 };
-                /** @description Conflicto de estado (evento no está en PENDIENTE) o el usuario seleccionado no tiene rol ASISTENTE_SOCIAL / no está disponible */
+                /** @description Conflicto de estado: el evento no está en PENDIENTE, el asistente no está disponible, o el caso no está en EN_EVALUACION_FIBE (codigo ESTADO_NO_FINALIZABLE) */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -14289,229 +14508,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/recursos/terreno/mapa": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Obtener unidades en terreno georreferenciadas en formato GeoJSON (H19)
-         * @description Retorna un FeatureCollection GeoJSON (EPSG:4326) con patrullas verificadoras, cuadrillas operativas y asistentes sociales en terreno consumiendo personal.ultima_ubicacion (combinado con telemetría activa en Redis). Soporta filtros por tipoUnidad, delegacionId, estado, soloUbicacionReciente y bbox. Requiere permiso RBAC 'incidentes:kanban'.
-         */
-        get: {
-            parameters: {
-                query?: {
-                    /** @description Filtrar por tipo de unidad en terreno: PATRULLA, CUADRILLA o ASISTENTE_SOCIAL */
-                    tipoUnidad?: "PATRULLA" | "CUADRILLA" | "ASISTENTE_SOCIAL";
-                    /** @description Filtrar por UUID de delegación territorial */
-                    delegacionId?: string;
-                    /** @description Filtrar por estado operativo de la unidad */
-                    estado?: string;
-                    /** @description Si es true, filtra únicamente unidades con ubicación actualizada en los últimos 30 minutos */
-                    soloUbicacionReciente?: boolean;
-                    /** @description Bounding box geográfico EPSG:4326: minLng,minLat,maxLng,maxLat */
-                    bbox?: string;
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description FeatureCollection GeoJSON de unidades en terreno obtenida exitosamente */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            /** @enum {string} */
-                            type: "FeatureCollection";
-                            features: {
-                                /** @enum {string} */
-                                type: "Feature";
-                                /** Format: uuid */
-                                id: string;
-                                geometry: {
-                                    /** @enum {string} */
-                                    type: "Point";
-                                    /**
-                                     * @description Coordenadas [longitud, latitud] en sistema WGS84 (EPSG:4326)
-                                     * @example [
-                                     *       -73.2459,
-                                     *       -39.8142
-                                     *     ]
-                                     */
-                                    coordinates: number[];
-                                };
-                                properties: {
-                                    /** Format: uuid */
-                                    id: string;
-                                    /** Format: uuid */
-                                    personalId: string | null;
-                                    /** Format: uuid */
-                                    usuarioId: string | null;
-                                    /** @enum {string} */
-                                    tipoUnidad: "PATRULLA" | "CUADRILLA" | "ASISTENTE_SOCIAL";
-                                    nombre: string;
-                                    codigo: string | null;
-                                    estado: string;
-                                    /** Format: uuid */
-                                    delegacionId: string | null;
-                                    delegacionNombre: string | null;
-                                    /** Format: uuid */
-                                    misionActivaId: string | null;
-                                    ultimaActualizacionUbicacion: string | null;
-                                    ubicacionReciente: boolean;
-                                };
-                            }[];
-                            metadata: {
-                                total: number;
-                                /** @enum {number} */
-                                srid: 4326;
-                            };
-                        };
-                    };
-                };
-                /** @description Parámetros de consulta inválidos */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description No autenticado */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Acceso denegado. Requiere permiso 'incidentes:kanban'. */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Error interno del servidor */
-                500: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/personal/ubicacion": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /**
-         * Actualizar última ubicación GPS del funcionario autenticado (H19)
-         * @description Actualiza personal.ultima_ubicacion (PostGIS EPSG:4326) y personal.ultima_actualizacion_ubicacion para el funcionario autenticado (ej. Asistente Social en terreno) y retransmite la posición a la sala WebSocket 'mapa'.
-         */
-        patch: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        /**
-                         * @description Latitud actual en sistema WGS84 (EPSG:4326)
-                         * @example -39.81422
-                         */
-                        lat: number;
-                        /**
-                         * @description Longitud actual en sistema WGS84 (EPSG:4326)
-                         * @example -73.24589
-                         */
-                        lng: number;
-                        /**
-                         * @description Marca temporal del reporte GPS (ISO 8601 o epoch en milisegundos)
-                         * @example 2026-11-24T15:00:00.000Z
-                         */
-                        timestamp?: string | number;
-                    };
-                };
-            };
-            responses: {
-                /** @description Ubicación personal actualizada exitosamente */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            /** @example Ubicación personal actualizada exitosamente. */
-                            message: string;
-                            data: {
-                                /** Format: uuid */
-                                personalId: string;
-                                /** Format: uuid */
-                                usuarioId: string;
-                                lat: number;
-                                lng: number;
-                                ultimaActualizacionUbicacion: string;
-                            };
-                        };
-                    };
-                };
-                /** @description Coordenadas inválidas */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description No autenticado */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description El usuario no posee ficha en personal */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Error interno del servidor */
-                500: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        trace?: never;
-    };
     "/api/misiones/{id}/apoyo": {
         parameters: {
             query?: never;
@@ -14609,8 +14605,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Obtener capa cartográfica de incidentes activos (HU-49)
-         * @description Retorna los incidentes activos georreferenciados (REPORTADO, VERIFICANDO, EN_ATENCION) en solo lectura y sin datos personales del informante. Soporta filtros por bbox (GIST), delegacionId, prioridad y estado (tope 2000). Requiere permiso 'geolocalizacion:mapa:leer' o 'incidentes:kanban'.
+         * Obtener capa cartográfica de incidentes activos (HU-49 / H19)
+         * @description Retorna los incidentes activos georreferenciados (REPORTADO, VERIFICANDO, EN_ATENCION) en solo lectura y sin datos personales del informante. Soporta filtros por bbox (GIST), delegacionId, prioridad, estado, requiereAsistenciaSocial (FIBE) y formato ('estandar' por defecto o 'geojson'). Requiere permiso 'geolocalizacion:mapa:leer' o 'incidentes:kanban'.
          */
         get: {
             parameters: {
@@ -14623,6 +14619,10 @@ export interface paths {
                     estado?: "REPORTADO" | "VERIFICANDO" | "EN_ATENCION";
                     /** @description Filtrar incidentes activos por nivel de prioridad */
                     prioridad?: "BAJA" | "MEDIA" | "ALTA" | "CRITICA";
+                    /** @description Filtrar incidentes con requerimiento de Ficha FIBE (requiere_asistencia_social = true) */
+                    requiereAsistenciaSocial?: boolean;
+                    /** @description Formato de respuesta: 'estandar' (por defecto, compatible con HU-49) o 'geojson' (FeatureCollection EPSG:4326 para H19) */
+                    formato?: "estandar" | "geojson";
                 };
                 header?: never;
                 path?: never;
@@ -14630,7 +14630,7 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description Capa de incidentes activos obtenida exitosamente */
+                /** @description Capa de incidentes activos obtenida exitosamente (estándar o GeoJSON) */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -14724,6 +14724,49 @@ export interface paths {
                                  */
                                 truncado: boolean;
                             };
+                        } | {
+                            /** @enum {string} */
+                            type: "FeatureCollection";
+                            features: {
+                                /** @enum {string} */
+                                type: "Feature";
+                                /** Format: uuid */
+                                id: string;
+                                geometry: {
+                                    /** @enum {string} */
+                                    type: "Point";
+                                    /**
+                                     * @description Coordenadas [longitud, latitud] en sistema WGS84 (EPSG:4326)
+                                     * @example [
+                                     *       -73.2459,
+                                     *       -39.8142
+                                     *     ]
+                                     */
+                                    coordinates: number[];
+                                };
+                                properties: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    folio: string | null;
+                                    codigo: string;
+                                    tipoAfectacion: string;
+                                    prioridad: string;
+                                    estado: string;
+                                    direccionTexto: string;
+                                    requiereAsistenciaSocial: boolean;
+                                    /** Format: uuid */
+                                    delegacionId: string | null;
+                                    delegacionNombre: string | null;
+                                    /** Format: uuid */
+                                    misionActivaId: string | null;
+                                    creadoEn: string;
+                                };
+                            }[];
+                            metadata: {
+                                total: number;
+                                /** @enum {number} */
+                                srid: 4326;
+                            };
                         };
                     };
                 };
@@ -14763,6 +14806,245 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/recursos/terreno/mapa": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Obtener unidades en terreno georreferenciadas en formato GeoJSON (H19)
+         * @description Retorna un FeatureCollection GeoJSON (EPSG:4326) con patrullas verificadoras, cuadrillas operativas y asistentes sociales en terreno fusionando personal.ultima_ubicacion, tablas de unidad y telemetría activa en Redis. Soporta filtros por tipoUnidad, delegacionId, estado, soloUbicacionReciente y bbox. Requiere permiso 'geolocalizacion:mapa:leer' o 'incidentes:kanban'.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Filtrar por tipo de unidad en terreno: PATRULLA, CUADRILLA o ASISTENTE_SOCIAL */
+                    tipoUnidad?: "PATRULLA" | "CUADRILLA" | "ASISTENTE_SOCIAL";
+                    /** @description Filtrar por UUID de delegación territorial */
+                    delegacionId?: string;
+                    /** @description Filtrar por estado operativo de la unidad */
+                    estado?: string;
+                    /** @description Si es true, filtra únicamente unidades con ubicación actualizada en los últimos 30 minutos */
+                    soloUbicacionReciente?: boolean;
+                    /** @description Bounding box opcional para acotar el área visible del mapa (minLng,minLat,maxLng,maxLat en EPSG:4326) */
+                    bbox?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description FeatureCollection GeoJSON de unidades en terreno obtenida exitosamente */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            type: "FeatureCollection";
+                            features: {
+                                /** @enum {string} */
+                                type: "Feature";
+                                /** Format: uuid */
+                                id: string;
+                                geometry: {
+                                    /** @enum {string} */
+                                    type: "Point";
+                                    /**
+                                     * @description Coordenadas [longitud, latitud] en sistema WGS84 (EPSG:4326)
+                                     * @example [
+                                     *       -73.2459,
+                                     *       -39.8142
+                                     *     ]
+                                     */
+                                    coordinates: number[];
+                                };
+                                properties: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** Format: uuid */
+                                    personalId: string | null;
+                                    /** Format: uuid */
+                                    usuarioId: string | null;
+                                    /** @enum {string} */
+                                    tipoUnidad: "PATRULLA" | "CUADRILLA" | "ASISTENTE_SOCIAL";
+                                    nombre: string;
+                                    codigo: string | null;
+                                    estado: string;
+                                    /** Format: uuid */
+                                    delegacionId: string | null;
+                                    delegacionNombre: string | null;
+                                    /** Format: uuid */
+                                    misionActivaId: string | null;
+                                    ultimaActualizacionUbicacion: string | null;
+                                    ubicacionReciente: boolean;
+                                };
+                            }[];
+                            metadata: {
+                                total: number;
+                                /** @enum {number} */
+                                srid: 4326;
+                            };
+                        };
+                    };
+                };
+                /** @description Parámetros de consulta inválidos */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No autenticado */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Acceso denegado. Requiere permiso 'geolocalizacion:mapa:leer' o 'incidentes:kanban'. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Error interno del servidor */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/personal/ubicacion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Actualizar última ubicación GPS del funcionario autenticado (H19)
+         * @description Actualiza personal.ultima_ubicacion (PostGIS EPSG:4326) y personal.ultima_actualizacion_ubicacion para el funcionario autenticado (ej. Asistente Social en terreno) y retransmite la posición a la sala WebSocket 'mapa'. Valida usuario activo (401), rol operativo + aptitud en terreno (403) y monotonicidad temporal (409).
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /**
+                         * @description Latitud actual en sistema WGS84 (EPSG:4326)
+                         * @example -39.81422
+                         */
+                        lat: number;
+                        /**
+                         * @description Longitud actual en sistema WGS84 (EPSG:4326)
+                         * @example -73.24589
+                         */
+                        lng: number;
+                        /**
+                         * @description Marca temporal del reporte GPS (ISO 8601 o epoch en milisegundos)
+                         * @example 2026-11-24T15:00:00.000Z
+                         */
+                        timestamp?: string | number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Ubicación personal actualizada exitosamente */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @example Ubicación personal actualizada exitosamente. */
+                            message: string;
+                            data: {
+                                /** Format: uuid */
+                                personalId: string;
+                                /** Format: uuid */
+                                usuarioId: string;
+                                nombre: string;
+                                rolCodigo: string | null;
+                                lat: number;
+                                lng: number;
+                                ultimaActualizacionUbicacion: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Coordenadas inválidas */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No autenticado o usuario inactivo */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Acceso denegado: rol no operativo o personal sin habilitación en terreno */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description El usuario no posee ficha en personal */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Conflicto temporal: timestamp anterior a la última ubicación registrada */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Error interno del servidor */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
         trace?: never;
     };
     "/api/puntos-criticos/mapa": {
@@ -19937,6 +20219,17 @@ export interface components {
              * @enum {string}
              */
             estado: "PENDIENTE" | "ASIGNADO" | "EN_EVALUACION_FIBE" | "FINALIZADO" | "DESCARTADO";
+            /**
+             * Format: date-time
+             * @description Fecha y hora del cierre formal del caso social (HU-72)
+             * @example 2026-11-20T15:30:00.000Z
+             */
+            fechaCierre?: string | null;
+            /**
+             * @description Resumen opcional del dictamen final registrado al cierre (HU-72)
+             * @example Se completa la evaluación FIBE en terreno y se consolida el expediente en el archivo DGRD.
+             */
+            observacionesCierre?: string | null;
             /** @example María González */
             contactoNombre: string | null;
             /** @example +56912345678 */
@@ -20102,6 +20395,17 @@ export interface components {
                  * @enum {string}
                  */
                 estado: "PENDIENTE" | "ASIGNADO" | "EN_EVALUACION_FIBE" | "FINALIZADO" | "DESCARTADO";
+                /**
+                 * Format: date-time
+                 * @description Fecha y hora del cierre formal del caso social (HU-72)
+                 * @example 2026-11-20T15:30:00.000Z
+                 */
+                fechaCierre?: string | null;
+                /**
+                 * @description Resumen opcional del dictamen final registrado al cierre (HU-72)
+                 * @example Se completa la evaluación FIBE en terreno y se consolida el expediente en el archivo DGRD.
+                 */
+                observacionesCierre?: string | null;
                 /** @example María González */
                 contactoNombre: string | null;
                 /** @example +56912345678 */
@@ -20286,6 +20590,17 @@ export interface components {
                  * @enum {string}
                  */
                 estado: "PENDIENTE" | "ASIGNADO" | "EN_EVALUACION_FIBE" | "FINALIZADO" | "DESCARTADO";
+                /**
+                 * Format: date-time
+                 * @description Fecha y hora del cierre formal del caso social (HU-72)
+                 * @example 2026-11-20T15:30:00.000Z
+                 */
+                fechaCierre?: string | null;
+                /**
+                 * @description Resumen opcional del dictamen final registrado al cierre (HU-72)
+                 * @example Se completa la evaluación FIBE en terreno y se consolida el expediente en el archivo DGRD.
+                 */
+                observacionesCierre?: string | null;
                 /** @example María González */
                 contactoNombre: string | null;
                 /** @example +56912345678 */
@@ -20512,6 +20827,17 @@ export interface components {
                  * @enum {string}
                  */
                 estado: "PENDIENTE" | "ASIGNADO" | "EN_EVALUACION_FIBE" | "FINALIZADO" | "DESCARTADO";
+                /**
+                 * Format: date-time
+                 * @description Fecha y hora del cierre formal del caso social (HU-72)
+                 * @example 2026-11-20T15:30:00.000Z
+                 */
+                fechaCierre?: string | null;
+                /**
+                 * @description Resumen opcional del dictamen final registrado al cierre (HU-72)
+                 * @example Se completa la evaluación FIBE en terreno y se consolida el expediente en el archivo DGRD.
+                 */
+                observacionesCierre?: string | null;
                 /** @example María González */
                 contactoNombre: string | null;
                 /** @example +56912345678 */
@@ -24780,6 +25106,194 @@ export interface components {
                 asignadoEn: string;
             };
         };
+        FinalizarCasoSocialInput: {
+            /** @enum {string} */
+            estado: "FINALIZADO";
+            /**
+             * @description Resumen opcional del dictamen final de la evaluación social
+             * @example Se completa la evaluación FIBE en terreno y se consolida el expediente en el archivo DGRD.
+             */
+            observacionesCierre?: string | null;
+        };
+        FinalizarCasoSocialResponse: {
+            /** @example Caso de asistencia social finalizado exitosamente. */
+            message: string;
+            data: {
+                /**
+                 * Format: uuid
+                 * @example 70000000-0000-4000-8000-000000000001
+                 */
+                id: string;
+                /** @example AS-2026-0001 */
+                codigo: string;
+                /** @example Familia de 4 integrantes con vivienda inundada. */
+                descripcion: string;
+                /** @example VIVIENDA_ANEGADA */
+                tipoAfectacion: string;
+                /** @example 4 */
+                personasAfectadas: number;
+                /** @example 1 */
+                familiasAfectadas: number;
+                /** @example Calle Los Alerces 1420, Sector Collico */
+                direccionTexto: string;
+                /** @example -39.8234 */
+                latitud: number;
+                /** @example -73.2189 */
+                longitud: number;
+                /**
+                 * @example ALTA
+                 * @enum {string}
+                 */
+                prioridad: "BAJA" | "MEDIA" | "ALTA" | "CRITICA";
+                /**
+                 * @example PENDIENTE
+                 * @enum {string}
+                 */
+                estado: "PENDIENTE" | "ASIGNADO" | "EN_EVALUACION_FIBE" | "FINALIZADO" | "DESCARTADO";
+                /**
+                 * Format: date-time
+                 * @description Fecha y hora del cierre formal del caso social (HU-72)
+                 * @example 2026-11-20T15:30:00.000Z
+                 */
+                fechaCierre?: string | null;
+                /**
+                 * @description Resumen opcional del dictamen final registrado al cierre (HU-72)
+                 * @example Se completa la evaluación FIBE en terreno y se consolida el expediente en el archivo DGRD.
+                 */
+                observacionesCierre?: string | null;
+                /** @example María González */
+                contactoNombre: string | null;
+                /** @example +56912345678 */
+                contactoTelefono: string | null;
+                /** @example 12.345.678-9 */
+                contactoRut: string | null;
+                /**
+                 * Format: uuid
+                 * @example 30000000-0000-4000-8000-000000000001
+                 */
+                delegacionId: string | null;
+                /** @example Delegación Municipal Costa */
+                delegacionNombre: string | null;
+                /**
+                 * Format: uuid
+                 * @example null
+                 */
+                incidenteId: string | null;
+                /**
+                 * @description Código del incidente vinculado si aplica
+                 * @example INC-2026-0006
+                 */
+                incidenteCodigo?: string | null;
+                /**
+                 * Format: uuid
+                 * @example null
+                 */
+                eventoAtpId?: string | null;
+                /**
+                 * Format: uuid
+                 * @example null
+                 */
+                asistenteSocialId: string | null;
+                /** @example null */
+                asistenteSocialNombre: string | null;
+                /** @description Desglose demográfico por familia y condición habitacional (null en modo aproximado) */
+                detallesEvaluacion: {
+                    familias?: {
+                        id?: string;
+                        referencia?: string;
+                        nucleoFamiliarTotal: number;
+                        /** @default 0 */
+                        cantidadNinos: number | null;
+                        /** @default 0 */
+                        cantidadAdultosMayores: number | null;
+                        /** @default 0 */
+                        personasDiscapacitadas: number | null;
+                        /** @default 0 */
+                        personasElectrodependientes: number | null;
+                        /** @default 0 */
+                        mascotasAfectadas: number | null;
+                        /** @enum {string|null} */
+                        nivelCompromisoVivienda?: "SIN_DANO" | "LEVE" | "MODERADO" | "GRAVE_INHABITABLE" | null;
+                        contactoNombre?: string | null;
+                        contactoTelefono?: string | null;
+                        contactoRut?: string | null;
+                    }[];
+                    nucleoFamiliarTotal?: number | null;
+                    familiasAfectadas?: number | null;
+                    cantidadNinos?: number | null;
+                    cantidadAdultosMayores?: number | null;
+                    personasDiscapacitadas?: number | null;
+                    personasElectrodependientes?: number | null;
+                    mascotasAfectadas?: number | null;
+                    /** @enum {string|null} */
+                    nivelCompromisoVivienda?: "SIN_DANO" | "LEVE" | "MODERADO" | "GRAVE_INHABITABLE" | null;
+                    danosEstimados?: string | null;
+                } | null;
+                /**
+                 * @description Folio oficial de la Ficha Básica de Emergencia (FIBE) registrado en terreno
+                 * @example FIBE-2026-0001
+                 */
+                folioFibe?: string | null;
+                /**
+                 * @description Nivel de daño en vivienda confirmado en la evaluación FIBE
+                 * @example MODERADO
+                 * @enum {string|null}
+                 */
+                nivelDanoVivienda?: "LEVE" | "MODERADO" | "MAYOR_NO_HABITABLE" | "DESTRUCCION_TOTAL" | null;
+                /**
+                 * @description Observaciones sociales registradas durante el levantamiento FIBE
+                 * @example Grupo familiar con adulto mayor postrado; requiere reposición de enseres.
+                 */
+                observacionesFibe?: string | null;
+                /**
+                 * Format: date-time
+                 * @description Fecha y hora de registro oficial de la Ficha FIBE
+                 * @example 2026-10-05T14:30:00.000Z
+                 */
+                fibeRegistradaEn?: string | null;
+                /**
+                 * Format: uuid
+                 * @description UUID del funcionario que registró la Ficha FIBE
+                 * @example 00000000-0000-4000-8000-000000000019
+                 */
+                fibeRegistradaPorId?: string | null;
+                /** @description Funcionario responsable de la creación del evento */
+                creadoPor: {
+                    /**
+                     * Format: uuid
+                     * @example 00000000-0000-4000-8000-000000000003
+                     */
+                    id: string;
+                    /** @example Encargado de Operaciones */
+                    nombre: string;
+                };
+                /** @description Funcionario que realizó la asignación del asistente social */
+                asignadoPor?: {
+                    /**
+                     * Format: uuid
+                     * @example 00000000-0000-4000-8000-000000000003
+                     */
+                    id: string;
+                    /** @example Encargado de Operaciones */
+                    nombre: string;
+                } | null;
+                /**
+                 * Format: date-time
+                 * @example 2026-10-05T12:15:00.000Z
+                 */
+                asignadoEn?: string | null;
+                /**
+                 * Format: date-time
+                 * @example 2026-10-05T12:00:00.000Z
+                 */
+                creadoEn: string;
+                /**
+                 * Format: date-time
+                 * @example 2026-10-05T12:00:00.000Z
+                 */
+                actualizadoEn: string;
+            };
+        };
         CrearEventoPrevencionInput: {
             /**
              * @description Título o nombre descriptivo de la operación preventiva
@@ -27098,6 +27612,17 @@ export interface components {
                  * @enum {string}
                  */
                 estado: "PENDIENTE" | "ASIGNADO" | "EN_EVALUACION_FIBE" | "FINALIZADO" | "DESCARTADO";
+                /**
+                 * Format: date-time
+                 * @description Fecha y hora del cierre formal del caso social (HU-72)
+                 * @example 2026-11-20T15:30:00.000Z
+                 */
+                fechaCierre?: string | null;
+                /**
+                 * @description Resumen opcional del dictamen final registrado al cierre (HU-72)
+                 * @example Se completa la evaluación FIBE en terreno y se consolida el expediente en el archivo DGRD.
+                 */
+                observacionesCierre?: string | null;
                 /** @example María González */
                 contactoNombre: string | null;
                 /** @example +56912345678 */

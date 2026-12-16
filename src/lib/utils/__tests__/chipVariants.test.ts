@@ -4,6 +4,7 @@ import {
   obtenerVarianteChipEstadoMision,
   obtenerVarianteChipPrioridad,
   obtenerVarianteChipEstadoPrevencion,
+  obtenerVarianteChipEstadoAsistenciaSocial,
 } from '../chipVariants';
 
 describe('chipVariants utility', () => {
@@ -36,6 +37,17 @@ describe('chipVariants utility', () => {
       expect(obtenerVarianteChipPrioridad('ALTA')).toBe('warning');
       expect(obtenerVarianteChipPrioridad('CRITICA')).toBe('danger');
       expect(obtenerVarianteChipPrioridad('CRÍTICA')).toBe('danger');
+    });
+  });
+
+  describe('HU-72 obtenerVarianteChipEstadoAsistenciaSocial', () => {
+    it('mapea los estados del caso social a variantes semánticas', () => {
+      expect(obtenerVarianteChipEstadoAsistenciaSocial('PENDIENTE')).toBe('neutral');
+      expect(obtenerVarianteChipEstadoAsistenciaSocial('ASIGNADO')).toBe('teal');
+      expect(obtenerVarianteChipEstadoAsistenciaSocial('EN_EVALUACION_FIBE')).toBe('info');
+      expect(obtenerVarianteChipEstadoAsistenciaSocial('FINALIZADO')).toBe('success');
+      expect(obtenerVarianteChipEstadoAsistenciaSocial('DESCARTADO')).toBe('danger');
+      expect(obtenerVarianteChipEstadoAsistenciaSocial(null)).toBe('neutral');
     });
   });
 
