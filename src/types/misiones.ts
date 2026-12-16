@@ -302,6 +302,9 @@ export interface FiltrosMisiones {
   tipoMision: string; // 'TODOS' o TipoMision
   prioridad: string; // '' o PrioridadMision
   delegacion: string; // 'TODAS', 'Norte', 'Sur', 'Costa', 'Calle Calle' (nombre legible en UI)
+  delegacionId?: string; // UUID canónico de delegación (H51)
+  fechaDesde?: string; // YYYY-MM-DD (H51)
+  fechaHasta?: string; // YYYY-MM-DD (H51)
   eventoAtpId?: string;
   page: number;
   limit: number;

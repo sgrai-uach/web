@@ -30,14 +30,16 @@ Permitir al **Supervisor Estratégico** consultar de forma consolidada y en moda
 1. Inicie sesión en SGRAI con una cuenta autorizada (ej. `supervisor@valdivia.cl`).
 2. En la barra lateral, ubique el grupo **Estratégico** y seleccione **Supervisión de Misiones** (o acceda desde la tarjeta **Supervisión de Misiones** en `/gestion`).
 
-### Paso 2: Filtrar y Buscar Misiones (Estándar H34)
-1. Utilice la barra de filtros combinados (`AND`) para acotar los resultados:
-   - **Estado de Misión:** `Todos`, `Planificada`, `Despachada`, `En Curso`, `Completada`, `Cancelada` o `Rechazada`.
-   - **Buscador de texto:** busque por código de misión (`MIS-...`), código de incidente, nombre de evento, unidad asignada o descripción.
+### Paso 2: Filtrar y Buscar Misiones (Estándar H34 + H51)
+1. Utilice la barra homogénea de filtros (`BarraFiltrosSupervisor`, estándar H51) sincronizada con la URL:
+   - **Búsqueda libre:** busque por código de misión (`MIS-...`), código de incidente, nombre de evento, unidad asignada o descripción (con *debounce* automático).
+   - **Delegación Municipal:** filtre por delegación territorial (`delegacionId`).
+   - **Estado:** `Planificada`, `Despachada`, `En Curso`, `Completada`, `Cancelada` o `Rechazada`.
+   - **Rango de fechas (`Desde` / `Hasta`):** acote las misiones por fecha de creación en zona horaria de Chile (`America/Santiago`).
+   - **Evento ATP:** filtre por una contingencia de Alerta Temprana Preventiva activa.
    - **Tipo de Misión:** `Verificación en Terreno`, `Atención con Cuadrilla`, `Mitigación y Prevención`, `Recuperación y Despeje` o `Asistencia Social (FIBE)`.
-   - **Delegación Territorial:** filtre por delegación municipal.
-   - **Evento ATP:** filtre opcionalmente por una contingencia de Alerta Temprana Preventiva activa.
-2. Utilice los controles de paginación al pie de la tabla para navegar entre páginas o cambiar la cantidad de registros por página (`10`, `20`, `50`).
+2. Para restablecer todos los criterios con un clic, utilice el botón **Limpiar Filtros**. Puede copiar la URL del navegador para compartir la vista exactamente con los filtros aplicados.
+3. Utilice los controles de paginación al pie de la tabla para navegar entre páginas o cambiar la cantidad de registros por página (`10`, `20`, `50`).
 
 ### Paso 3: Inspeccionar el Detalle Completo en el Drawer Lateral
 1. Haga clic sobre cualquier fila de la tabla (o en el botón **Ver detalle**).

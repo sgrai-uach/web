@@ -208,6 +208,30 @@ describe('GestionModulosGrid — RBAC', () => {
     expect(screen.getByText('Mapa Integral Comunal')).toBeInTheDocument();
     expect(screen.queryByText('Centro de Mando Táctico')).not.toBeInTheDocument();
   });
+
+  it('habilita la tarjeta Dashboard Estratégico para SUPERVISOR con dashboard:estadisticas:leer (H45)', () => {
+    const authVal = createAuthContextValue({
+      id: 'usr-sup',
+      rut: '77.777.777-7',
+      nombre: 'Supervisor Estratégico',
+      email: 'supervisor@valdivia.cl',
+      rolId: 'rol-sup',
+      rolNombre: 'Supervisor Estratégico',
+      rolCodigo: 'SUPERVISOR',
+      delegacionId: null,
+      permisos: ['dashboard:estadisticas:leer'],
+    });
+
+    render(
+      <AuthContext.Provider value={authVal}>
+        <GestionModulosGrid />
+      </AuthContext.Provider>
+    );
+
+    expect(screen.getByText('Dashboard Estratégico')).toBeInTheDocument();
+    const linkDashboard = screen.getByRole('link', { name: /Abrir Dashboard/i });
+    expect(linkDashboard).toHaveAttribute('href', '/gestion/dashboard');
+  });
 });
 
 describe('GestionResumenEstados — Métricas condicionales', () => {
@@ -271,5 +295,35 @@ describe('GestionResumenEstados — Métricas condicionales', () => {
     // No debe ver los otros widgets sin permisos
     expect(screen.queryByText('Centro de Mando')).not.toBeInTheDocument();
     expect(screen.queryByText('Inventario Logístico')).not.toBeInTheDocument();
+  });
+
+  it('BUG-H51-WEB-01: habilita los 4 módulos del Supervisor en GestionModulosGrid cuando tiene los permisos estratégicos', () => {
+    const authVal = createAuthContextValue({
+      id: 'usr-sup-grid',
+      rut: '88.888.888-8',
+      nombre: 'Supervisor Estratégico',
+      email: 'supervisor@valdivia.cl',
+      rolId: 'rol-sup',
+      rolNombre: 'Supervisor Estratégico',
+      rolCodigo: 'SUPERVISOR',
+      delegacionId: null,
+      permisos: [
+        'dashboard:estadisticas:leer',
+        'incidentes:leer',
+        'misiones:leer',
+        'geolocalizacion:mapa:leer',
+      ],
+    });
+
+    render(
+      <AuthContext.Provider value={authVal}>
+        <GestionModulosGrid />
+      </AuthContext.Provider>
+    );
+
+    expect(screen.getByText('Dashboard Estratégico')).toBeInTheDocument();
+    expect(screen.getByText('Incidentes Comunales (Supervisión)')).toBeInTheDocument();
+    expect(screen.getByText('Supervisión de Misiones')).toBeInTheDocument();
+    expect(screen.getByText('Mapa Integral Comunal')).toBeInTheDocument();
   });
 });

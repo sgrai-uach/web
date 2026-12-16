@@ -41,6 +41,22 @@ interface RespuestaCapaShape<T> {
   meta?: MapaCapaMeta;
 }
 
+function limpiarQueryMapa<T extends Record<string, unknown>>(query: T): Partial<T> {
+  const resultado: Partial<T> = {};
+  for (const [clave, valor] of Object.entries(query)) {
+    if (valor === undefined || valor === null) continue;
+    if (typeof valor === 'string') {
+      const limpio = valor.trim();
+      if (limpio !== '') {
+        (resultado as Record<string, unknown>)[clave] = limpio;
+      }
+      continue;
+    }
+    (resultado as Record<string, unknown>)[clave] = valor;
+  }
+  return resultado;
+}
+
 function esCoordenadaValida(lat: unknown, lng: unknown): boolean {
   return (
     typeof lat === 'number' &&
@@ -166,10 +182,11 @@ export const mapaIntegralService = {
     query: ListarIncidentesMapaQuery = {},
     signal?: AbortSignal
   ): Promise<ResultadoCapaMapa<IncidenteMapaItem>> {
+    const queryLimpio = limpiarQueryMapa(query);
     return ejecutarConsultaCapaMapa<IncidenteMapaItem>(
       () =>
         apiClient.GET('/api/incidentes/mapa', {
-          params: { query },
+          params: { query: queryLimpio },
           signal,
         }),
       {
@@ -187,10 +204,11 @@ export const mapaIntegralService = {
     query: ListarPuntosCriticosMapaQuery = {},
     signal?: AbortSignal
   ): Promise<ResultadoCapaMapa<PuntoCriticoMapaItem>> {
+    const queryLimpio = limpiarQueryMapa(query);
     return ejecutarConsultaCapaMapa<PuntoCriticoMapaItem>(
       () =>
         apiClient.GET('/api/puntos-criticos/mapa', {
-          params: { query },
+          params: { query: queryLimpio },
           signal,
         }),
       {
@@ -208,10 +226,11 @@ export const mapaIntegralService = {
     query: ListarRecursosMapaQuery = {},
     signal?: AbortSignal
   ): Promise<ResultadoCapaMapa<RecursoMapaItem>> {
+    const queryLimpio = limpiarQueryMapa(query);
     return ejecutarConsultaCapaMapa<RecursoMapaItem>(
       () =>
         apiClient.GET('/api/recursos/mapa', {
-          params: { query },
+          params: { query: queryLimpio },
           signal,
         }),
       {
@@ -230,14 +249,15 @@ export const mapaIntegralService = {
     query: Omit<ObtenerPosicionesActivasQuery, 'incluirUltimaPersistida'> = {},
     signal?: AbortSignal
   ): Promise<ResultadoCapaMapa<PosicionUnidadActivaDTO>> {
+    const queryLimpio = limpiarQueryMapa({
+      ...query,
+      incluirUltimaPersistida: true,
+    });
     return ejecutarConsultaCapaMapa<PosicionUnidadActivaDTO>(
       () =>
         apiClient.GET('/api/geolocalizacion/posiciones', {
           params: {
-            query: {
-              ...query,
-              incluirUltimaPersistida: true,
-            },
+            query: queryLimpio,
           },
           signal,
         }),
@@ -257,10 +277,11 @@ export const mapaIntegralService = {
     query: ListarLimitesDelegacionesQuery = {},
     signal?: AbortSignal
   ): Promise<ResultadoCapaMapa<DelegacionLimiteItem>> {
+    const queryLimpio = limpiarQueryMapa(query);
     return ejecutarConsultaCapaMapa<DelegacionLimiteItem>(
       () =>
         apiClient.GET('/api/delegaciones/limites', {
-          params: { query },
+          params: { query: queryLimpio },
           signal,
         }),
       {

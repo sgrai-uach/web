@@ -5,10 +5,11 @@ import AppSidebar from '../AppSidebar';
 import { AuthContext, type AuthContextValue } from '@/context/AuthContext';
 
 let currentPathname = '/gestion/callcenter';
+const mockPush = vi.fn();
 
 vi.mock('next/navigation', () => ({
   usePathname: () => currentPathname,
-  useRouter: () => ({ push: vi.fn() }),
+  useRouter: () => ({ push: mockPush }),
 }));
 
 function renderSidebar(
@@ -250,5 +251,185 @@ describe('AppSidebar — Control de Acceso y Visibilidad RBAC en Portal de Gesti
     fireEvent.click(toggleBtn);
 
     expect(mockToggle).toHaveBeenCalledTimes(1);
+  });
+
+  it('debe preservar filtros transversales en URL al navegar entre vistas del módulo de supervisión (H51)', () => {
+    currentPathname = '/gestion/supervisor/incidentes';
+    window.history.replaceState(
+      {},
+      '',
+      '/gestion/supervisor/incidentes?delegacionId=30000000-0000-4000-8000-000000000001&estado=EN_ATENCION&fechaDesde=2026-10-01&busqueda=Picarte'
+    );
+
+    renderSidebar({
+      usuario: {
+        id: 'usr-sup',
+        rut: '55555555-5',
+        nombre: 'Supervisor',
+        email: 'supervisor@valdivia.cl',
+        rolId: 'rol-sup',
+        rolNombre: 'Supervisor',
+        rolCodigo: 'SUPERVISOR',
+        delegacionId: null,
+        permisos: ['misiones:leer'],
+      },
+    });
+
+    const enlaceMisiones = screen.getByRole('link', { name: /Supervisión de Misiones/i });
+    fireEvent.click(enlaceMisiones);
+
+    expect(mockPush).toHaveBeenCalledTimes(1);
+    const urlDestino = mockPush.mock.calls[0]?.[0] as string;
+    expect(urlDestino).toContain('/gestion/supervisor/misiones?');
+    expect(urlDestino).toContain('delegacionId=30000000-0000-4000-8000-000000000001');
+    expect(urlDestino).toContain('fechaDesde=2026-10-01');
+    expect(urlDestino).toContain('busqueda=Picarte');
+    expect(urlDestino).not.toContain('estado=');
+
+    window.history.replaceState({}, '', '/');
+  });
+
+  it('BUG-H51-WEB-05: hacer clic sobre la ruta activa actual no reescribe la URL ni elimina estado', () => {
+    currentPathname = '/gestion/supervisor/misiones';
+    window.history.replaceState(
+      {},
+      '',
+      '/gestion/supervisor/misiones?estado=EN_CURSO&delegacionId=30000000-0000-4000-8000-000000000001'
+    );
+
+    renderSidebar({
+      usuario: {
+        id: 'usr-sup',
+        rut: '55555555-5',
+        nombre: 'Supervisor',
+        email: 'supervisor@valdivia.cl',
+        rolId: 'rol-sup',
+        rolNombre: 'Supervisor',
+        rolCodigo: 'SUPERVISOR',
+        delegacionId: null,
+        permisos: ['misiones:leer'],
+      },
+    });
+
+    const enlaceMisiones = screen.getByRole('link', { name: /Supervisión de Misiones/i });
+    fireEvent.click(enlaceMisiones);
+
+    expect(mockPush).not.toHaveBeenCalled();
+    window.history.replaceState({}, '', '/');
+  });
+
+  it('BUG-H51-WEB-01: navega entre Supervisión de Misiones y Mapa Integral preservando filtros transversales y omitiendo estado', () => {
+    currentPathname = '/gestion/supervisor/misiones';
+    window.history.replaceState(
+      {},
+      '',
+      '/gestion/supervisor/misiones?delegacionId=30000000-0000-4000-8000-000000000001&estado=EN_CURSO&fechaDesde=2026-10-01&eventoAtpId=50000000-0000-4000-8000-000000000001&busqueda=Picarte'
+    );
+
+    renderSidebar({
+      usuario: {
+        id: 'usr-sup',
+        rut: '55555555-5',
+        nombre: 'Supervisor',
+        email: 'supervisor@valdivia.cl',
+        rolId: 'rol-sup',
+        rolNombre: 'Supervisor',
+        rolCodigo: 'SUPERVISOR',
+        delegacionId: null,
+        permisos: ['misiones:leer', 'geolocalizacion:mapa:leer'],
+      },
+    });
+
+    const enlaceMapa = screen.getByRole('link', { name: /Mapa Integral/i });
+    fireEvent.click(enlaceMapa);
+
+    expect(mockPush).toHaveBeenCalledTimes(1);
+    const urlDestino = mockPush.mock.calls[0]?.[0] as string;
+    expect(urlDestino).toContain('/gestion/supervisor/mapa?');
+    expect(urlDestino).toContain('delegacionId=30000000-0000-4000-8000-000000000001');
+    expect(urlDestino).toContain('fechaDesde=2026-10-01');
+    expect(urlDestino).toContain('eventoAtpId=50000000-0000-4000-8000-000000000001');
+    expect(urlDestino).toContain('busqueda=Picarte');
+    expect(urlDestino).not.toContain('estado=');
+
+    window.history.replaceState({}, '', '/');
+  });
+
+  it('habilita Dashboard y Reportes hacia /gestion/dashboard para SUPERVISOR y preserva filtros H51 (H45)', () => {
+    currentPathname = '/gestion/supervisor/misiones';
+    window.history.replaceState(
+      {},
+      '',
+      '/gestion/supervisor/misiones?delegacionId=30000000-0000-4000-8000-000000000001&fechaDesde=2026-10-01'
+    );
+
+    renderSidebar({
+      usuario: {
+        id: 'usr-sup-dash',
+        rut: '66666666-6',
+        nombre: 'Supervisor Dashboard',
+        email: 'supervisor.dash@valdivia.cl',
+        rolId: 'rol-sup',
+        rolNombre: 'Supervisor Estratégico',
+        rolCodigo: 'SUPERVISOR',
+        delegacionId: null,
+        permisos: ['misiones:leer', 'dashboard:estadisticas:leer'],
+      },
+    });
+
+    const enlaceDashboard = screen.getByRole('link', { name: /Dashboard y Reportes/i });
+    expect(enlaceDashboard.getAttribute('href')).toBe('/gestion/dashboard');
+
+    fireEvent.click(enlaceDashboard);
+
+    expect(mockPush).toHaveBeenCalledTimes(1);
+    const urlDestino = mockPush.mock.calls[0]?.[0] as string;
+    expect(urlDestino).toContain('/gestion/dashboard?');
+    expect(urlDestino).toContain('delegacionId=30000000-0000-4000-8000-000000000001');
+    expect(urlDestino).toContain('fechaDesde=2026-10-01');
+
+    window.history.replaceState({}, '', '/');
+  });
+
+  it('BUG-H51-WEB-01: navega hacia Incidentes Comunales (/gestion/supervisor/incidentes) preservando filtros transversales sin estado', () => {
+    currentPathname = '/gestion/dashboard';
+    window.history.replaceState(
+      {},
+      '',
+      '/gestion/dashboard?delegacionId=30000000-0000-4000-8000-000000000001&estado=EN_ATENCION&fechaDesde=2026-10-01&eventoAtpId=50000000-0000-4000-8000-000000000001&busqueda=Picarte'
+    );
+
+    renderSidebar({
+      usuario: {
+        id: 'usr-sup-all',
+        rut: '77777777-7',
+        nombre: 'Supervisor Full',
+        email: 'supervisor@valdivia.cl',
+        rolId: 'rol-sup',
+        rolNombre: 'Supervisor Estratégico',
+        rolCodigo: 'SUPERVISOR',
+        delegacionId: null,
+        permisos: [
+          'dashboard:estadisticas:leer',
+          'incidentes:leer',
+          'misiones:leer',
+          'geolocalizacion:mapa:leer',
+        ],
+      },
+    });
+
+    const enlaceIncidentes = screen.getByRole('link', { name: /Incidentes Comunales/i });
+    fireEvent.click(enlaceIncidentes);
+
+    expect(mockPush).toHaveBeenCalledTimes(1);
+    const urlDestino = mockPush.mock.calls[0]?.[0] as string;
+    expect(urlDestino).toContain('/gestion/supervisor/incidentes?');
+    expect(urlDestino).toContain('delegacionId=30000000-0000-4000-8000-000000000001');
+    expect(urlDestino).toContain('fechaDesde=2026-10-01');
+    expect(urlDestino).toContain('eventoAtpId=50000000-0000-4000-8000-000000000001');
+    expect(urlDestino).toContain('busqueda=Picarte');
+    expect(urlDestino).not.toContain('estado=');
+
+    window.history.replaceState({}, '', '/');
   });
 });

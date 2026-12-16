@@ -219,9 +219,8 @@ const MODULOS_SISTEMA: ModuloConfig[] = [
     href: '/gestion/dashboard',
     icon: BarChart3,
     requiredPermissions: ['dashboard:estadisticas:leer', 'reportes:senapred:exportar'],
-    disabled: true,
-    badge: 'Próximamente',
-    accionPrimaria: 'Módulo en Desarrollo',
+    badge: 'Solo lectura',
+    accionPrimaria: 'Abrir Dashboard',
   },
 ];
 

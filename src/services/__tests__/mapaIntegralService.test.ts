@@ -176,5 +176,39 @@ describe('mapaIntegralService (HU-49)', () => {
     expect(resAbort.exito).toBe(false);
     expect(resAbort.cancelado).toBe(true);
   });
+
+  it('BUG-H51-WEB-01: sanea parámetros vacíos y propaga los 6 filtros H51 en listarIncidentesMapa', async () => {
+    getMock.mockResolvedValueOnce({
+      data: {
+        message: 'Incidentes OK',
+        data: [],
+        meta: { total: 0, devueltos: 0, limite: 2000, truncado: false },
+      },
+      response: new Response(null, { status: 200 }),
+    } as never);
+
+    await mapaIntegralService.listarIncidentesMapa({
+      delegacionId: '  ',
+      estado: 'EN_ATENCION',
+      fechaDesde: '2026-10-01',
+      fechaHasta: '',
+      eventoAtpId: '50000000-0000-4000-8000-000000000001',
+      busqueda: '  Picarte  ',
+    });
+
+    expect(getMock).toHaveBeenCalledWith(
+      '/api/incidentes/mapa',
+      expect.objectContaining({
+        params: {
+          query: {
+            estado: 'EN_ATENCION',
+            fechaDesde: '2026-10-01',
+            eventoAtpId: '50000000-0000-4000-8000-000000000001',
+            busqueda: 'Picarte',
+          },
+        },
+      })
+    );
+  });
 });
 
