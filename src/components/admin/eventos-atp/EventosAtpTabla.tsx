@@ -78,7 +78,6 @@ export default function EventosAtpTabla({
               <tr
                 key={evento.id}
                 tabIndex={0}
-                role="button"
                 aria-label={`Ver resumen del Evento ATP ${evento.codigo}`}
                 onClick={() => onSeleccionar(evento)}
                 onKeyDown={(event) => {

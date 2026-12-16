@@ -3,6 +3,7 @@ import { renderHook, act, waitFor } from '@testing-library/react';
 import { useCuadrillas } from '../useCuadrillas';
 import { cuadrillasService } from '@/services/cuadrillasService';
 import { getSocket } from '@/lib/socket/client';
+import { suscribirSalasSocket } from '@/lib/socket/roomManager';
 import type { CuadrillaItem, FiltrosCuadrillasState } from '@/types/cuadrilla';
 
 vi.mock('@/services/cuadrillasService', () => ({
@@ -10,6 +11,14 @@ vi.mock('@/services/cuadrillasService', () => ({
     obtenerCuadrillas: vi.fn(),
   },
 }));
+
+vi.mock('@/lib/socket/roomManager', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/socket/roomManager')>();
+  return {
+    ...actual,
+    suscribirSalasSocket: vi.fn(actual.suscribirSalasSocket),
+  };
+});
 
 vi.mock('@/lib/socket/client', () => {
   const listeners: Record<string, ((data: unknown) => void)[]> = {};
@@ -206,6 +215,7 @@ describe('useCuadrillas hook (H80)', () => {
       expect(result.current.cargando).toBe(false);
     });
 
+    expect(suscribirSalasSocket).toHaveBeenCalledTimes(1);
     expect(socket.emit).toHaveBeenCalledWith('join', 'encargado');
     expect(socket.emit).toHaveBeenCalledWith('unirse', 'sala:encargados');
     expect(socket.emit).toHaveBeenCalledWith('join', 'mapa');
@@ -226,5 +236,58 @@ describe('useCuadrillas hook (H80)', () => {
     unmount();
     expect(socket.emit).toHaveBeenCalledWith('leave', 'mapa');
   });
-});
 
+  it('HU-40 / BUG-H40-WEB-05: actualiza misionActiva.estado de DESPACHADA a EN_CURSO al recibir cuadrilla:actualizada con EN_MISION sin recargar', async () => {
+    const cuadrillaEnDespacho: CuadrillaItem = {
+      ...mockCuadrilla2,
+      estado: 'EN_MISION',
+      misionActiva: {
+        id: 'mis-1',
+        codigo: 'MIS-2026-0005',
+        titulo: 'Atención de emergencia en terreno',
+        tipoMision: 'ATENCION_CUADRILLA',
+        estado: 'DESPACHADA',
+        fechaDespacho: '2026-12-04T10:00:00.000Z',
+        tiempoTranscurridoMinutos: 5,
+        incidente: {
+          id: 'inc-1',
+          codigo: 'INC-2026-0001',
+          tipo: 'Inundación',
+          direccion: 'Av. Picarte 1234',
+          latitud: -39.8142,
+          longitud: -73.2459,
+        },
+      },
+    };
+
+    vi.mocked(cuadrillasService.obtenerCuadrillas).mockResolvedValueOnce({
+      cuadrillas: [cuadrillaEnDespacho],
+      meta: { total: 1, pagina: 1, limite: 10, paginasTotales: 1 },
+    });
+
+    const socket = getSocket() as unknown as {
+      _trigger: (ev: string, data: unknown) => void;
+    };
+
+    const { result } = renderHook(() => useCuadrillas({ pagina: 1, limite: 10 }));
+
+    await waitFor(() => {
+      expect(result.current.cargando).toBe(false);
+    });
+
+    expect(suscribirSalasSocket).toHaveBeenCalledTimes(1);
+    expect(result.current.cuadrillas[0].misionActiva?.estado).toBe('DESPACHADA');
+
+    act(() => {
+      socket._trigger('cuadrilla:actualizada', {
+        id: 'cuadrilla-2',
+        nombre: 'Cuadrilla Costa',
+        estado: 'EN_MISION',
+      });
+    });
+
+    expect(result.current.cuadrillas[0].estado).toBe('EN_MISION');
+    expect(result.current.cuadrillas[0].misionActiva?.estado).toBe('EN_CURSO');
+    expect(cuadrillasService.obtenerCuadrillas).toHaveBeenCalledTimes(1);
+  });
+});

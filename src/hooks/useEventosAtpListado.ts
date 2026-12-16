@@ -18,7 +18,7 @@ export interface FiltrosEventosAtp {
 }
 
 export const FILTROS_EVENTOS_ATP_INICIALES: FiltrosEventosAtp = {
-  estado: 'ACTIVO',
+  estado: 'TODOS',
   tipoAmenaza: '',
   fechaDesde: '',
   fechaHasta: '',
@@ -50,6 +50,24 @@ const TIPOS_AMENAZA_VALIDOS = new Set<TipoAmenazaEventoAtp>([
   'SISMICA',
   'OTRO',
 ]);
+
+/**
+ * Convierte una fecha de `<input type="date">` a un límite ISO con la zona
+ * horaria local del navegador. Evita que el backend aplique un corte UTC y
+ * excluya eventos nocturnos de America/Santiago.
+ */
+function toIsoBoundary(fecha: string, finDeDia: boolean): string | undefined {
+  if (!fecha) return undefined;
+
+  const hora = finDeDia ? '23:59:59.999' : '00:00:00.000';
+  const valor = new Date(`${fecha}T${hora}`);
+
+  if (Number.isNaN(valor.getTime())) {
+    return undefined;
+  }
+
+  return valor.toISOString();
+}
 
 interface EstadoInicial {
   filtros: FiltrosEventosAtp;
@@ -135,7 +153,7 @@ export function useEventosAtpListado({
 
     setOrDelete('page', pagina, 1);
     setOrDelete('limit', limite, 10);
-    setOrDelete('estado', filtros.estado, 'ACTIVO');
+    setOrDelete('estado', filtros.estado, 'TODOS');
     setOrDelete('tipoAmenaza', filtros.tipoAmenaza);
     setOrDelete('fechaDesde', filtros.fechaDesde);
     setOrDelete('fechaHasta', filtros.fechaHasta);
@@ -166,8 +184,8 @@ export function useEventosAtpListado({
           limit: limite,
           estado: filtros.estado,
           tipoAmenaza: filtros.tipoAmenaza || undefined,
-          fechaDesde: filtros.fechaDesde || undefined,
-          fechaHasta: filtros.fechaHasta || undefined,
+          fechaDesde: toIsoBoundary(filtros.fechaDesde, false),
+          fechaHasta: toIsoBoundary(filtros.fechaHasta, true),
           busqueda: filtros.busqueda.trim() || undefined,
         });
       })
@@ -182,16 +200,24 @@ export function useEventosAtpListado({
           return;
         }
 
-        setEventos(respuesta.eventos);
-        setMeta(
+        const metaRecibida =
           respuesta.meta ?? {
             ...META_INICIAL,
             total: respuesta.eventos.length,
             page: pagina,
             limit: limite,
             totalPages: respuesta.eventos.length > 0 ? 1 : 0,
-          }
-        );
+          };
+
+        setEventos(respuesta.eventos);
+        setMeta(metaRecibida);
+
+        if (
+          metaRecibida.totalPages > 0 &&
+          pagina > metaRecibida.totalPages
+        ) {
+          setPagina(metaRecibida.totalPages);
+        }
       })
       .catch((err: unknown) => {
         if (!activo) return;

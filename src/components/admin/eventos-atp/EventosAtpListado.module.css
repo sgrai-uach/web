@@ -9,6 +9,19 @@
   gap: var(--space-6, 24px);
 }
 
+.errorAction {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3, 12px);
+  flex-wrap: wrap;
+}
+
+.loadingText {
+  color: var(--color-text-muted, #5f676e);
+  font-size: var(--font-size-base, 14px);
+}
+
 .filtersCard {
   background-color: var(--color-white, #ffffff);
   border: 1px solid var(--border-color-neutral, #dfe3e8);

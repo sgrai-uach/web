@@ -58,6 +58,11 @@ export default function PuntosCriticosMapaInner({
 
     return () => {
       clearTimeout(resizeTimer);
+      if (mapInstanceRef.current) {
+        mapInstanceRef.current.remove();
+        mapInstanceRef.current = null;
+      }
+      markersLayerRef.current = null;
     };
   }, []);
 
@@ -96,7 +101,7 @@ export default function PuntosCriticosMapaInner({
 
       const marker = L.marker([punto.latitud, punto.longitud], { icon: pinIcon });
 
-      // Construcción del popup con DOM nativo para vincular eventos de forma segura
+      // Construcción del popup con nodos DOM nativos y textContent para prevenir XSS almacenado
       const popupDiv = document.createElement('div');
       popupDiv.style.fontFamily = 'var(--font-noto-sans, sans-serif)';
       popupDiv.style.fontSize = '12px';
@@ -104,54 +109,112 @@ export default function PuntosCriticosMapaInner({
       popupDiv.style.minWidth = '230px';
       popupDiv.style.padding = '4px 2px';
 
-      popupDiv.innerHTML = `
-        <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px;">
-          <span style="font-family: monospace; font-size: 11px; font-weight: 700; color: #1B6F7D; background-color: #E0F2F1; padding: 2px 6px; border: 1px solid #B2DFDB;">
-            ${punto.codigo}
-          </span>
-          <span style="font-size: 10px; font-weight: 700; text-transform: uppercase; color: ${colorPin}; padding: 1px 6px; border: 1px solid ${colorPin};">
-            ${punto.prioridad}
-          </span>
-        </div>
-        <strong style="color: #14505A; display: block; font-size: 13px; line-height: 1.3; margin-bottom: 4px;">
-          ${punto.nombre}
-        </strong>
-        ${
-          punto.tipoRiesgo
-            ? `<div style="margin-bottom: 4px; color: #3B3F45; font-size: 11px;"><strong>Riesgo:</strong> ${punto.tipoRiesgo}</div>`
-            : ''
-        }
-        <div style="font-size: 11px; color: #5F676E; margin-bottom: 8px;">
-          Delegación: ${punto.delegacion?.nombre || 'Central Comunal'}
-        </div>
-        <div id="popup-actions-${punto.id}" style="display: flex; gap: 6px; margin-top: 8px; border-top: 1px solid #DFE3E8; padding-top: 8px;">
-          <button id="btn-ver-${punto.id}" type="button" style="flex: 1; background: #ECEFF3; border: 1px solid #DFE3E8; padding: 5px 8px; font-size: 11px; font-weight: 600; cursor: pointer; color: #14505A;">
-            Ver Ficha
-          </button>
-          <button id="btn-del-${punto.id}" type="button" style="flex: 1; background: #D32F2F; border: none; padding: 5px 8px; font-size: 11px; font-weight: 600; cursor: ${
-            puedeEliminar ? 'pointer' : 'not-allowed'
-          }; color: #FFFFFF; opacity: ${puedeEliminar ? '1' : '0.5'};">
-            Eliminar
-          </button>
-        </div>
-      `;
+      const headerRow = document.createElement('div');
+      headerRow.style.display = 'flex';
+      headerRow.style.alignItems = 'center';
+      headerRow.style.justifyContent = 'space-between';
+      headerRow.style.gap = '8px';
+      headerRow.style.marginBottom = '6px';
 
-      // Vincular eventos a los botones del popup
-      const btnVer = popupDiv.querySelector(`#btn-ver-${punto.id}`);
-      if (btnVer) {
-        btnVer.addEventListener('click', () => {
-          marker.closePopup();
-          onSeleccionarPunto?.(punto);
-        });
+      const codigoSpan = document.createElement('span');
+      codigoSpan.style.fontFamily = 'monospace';
+      codigoSpan.style.fontSize = '11px';
+      codigoSpan.style.fontWeight = '700';
+      codigoSpan.style.color = '#1B6F7D';
+      codigoSpan.style.backgroundColor = '#E0F2F1';
+      codigoSpan.style.padding = '2px 6px';
+      codigoSpan.style.border = '1px solid #B2DFDB';
+      codigoSpan.textContent = punto.codigo || '';
+
+      const prioridadSpan = document.createElement('span');
+      prioridadSpan.style.fontSize = '10px';
+      prioridadSpan.style.fontWeight = '700';
+      prioridadSpan.style.textTransform = 'uppercase';
+      prioridadSpan.style.color = colorPin;
+      prioridadSpan.style.padding = '1px 6px';
+      prioridadSpan.style.border = `1px solid ${colorPin}`;
+      prioridadSpan.textContent = punto.prioridad || '';
+
+      headerRow.appendChild(codigoSpan);
+      headerRow.appendChild(prioridadSpan);
+      popupDiv.appendChild(headerRow);
+
+      const nombreEl = document.createElement('strong');
+      nombreEl.style.color = '#14505A';
+      nombreEl.style.display = 'block';
+      nombreEl.style.fontSize = '13px';
+      nombreEl.style.lineHeight = '1.3';
+      nombreEl.style.marginBottom = '4px';
+      nombreEl.textContent = punto.nombre || '';
+      popupDiv.appendChild(nombreEl);
+
+      if (punto.tipoRiesgo) {
+        const riesgoDiv = document.createElement('div');
+        riesgoDiv.style.marginBottom = '4px';
+        riesgoDiv.style.color = '#3B3F45';
+        riesgoDiv.style.fontSize = '11px';
+        const riesgoLabel = document.createElement('strong');
+        riesgoLabel.textContent = 'Riesgo: ';
+        riesgoDiv.appendChild(riesgoLabel);
+        riesgoDiv.appendChild(document.createTextNode(punto.tipoRiesgo));
+        popupDiv.appendChild(riesgoDiv);
       }
 
-      const btnDel = popupDiv.querySelector(`#btn-del-${punto.id}`);
-      if (btnDel && puedeEliminar) {
+      const delegacionDiv = document.createElement('div');
+      delegacionDiv.style.fontSize = '11px';
+      delegacionDiv.style.color = '#5F676E';
+      delegacionDiv.style.marginBottom = '8px';
+      delegacionDiv.textContent = `Delegación: ${punto.delegacion?.nombre || 'Central Comunal'}`;
+      popupDiv.appendChild(delegacionDiv);
+
+      const actionsDiv = document.createElement('div');
+      actionsDiv.style.display = 'flex';
+      actionsDiv.style.gap = '6px';
+      actionsDiv.style.marginTop = '8px';
+      actionsDiv.style.borderTop = '1px solid #DFE3E8';
+      actionsDiv.style.paddingTop = '8px';
+
+      const btnVer = document.createElement('button');
+      btnVer.type = 'button';
+      btnVer.dataset.action = 'ver';
+      btnVer.style.flex = '1';
+      btnVer.style.background = '#ECEFF3';
+      btnVer.style.border = '1px solid #DFE3E8';
+      btnVer.style.padding = '5px 8px';
+      btnVer.style.fontSize = '11px';
+      btnVer.style.fontWeight = '600';
+      btnVer.style.cursor = 'pointer';
+      btnVer.style.color = '#14505A';
+      btnVer.textContent = 'Ver Ficha';
+      btnVer.addEventListener('click', () => {
+        marker.closePopup();
+        onSeleccionarPunto?.(punto);
+      });
+
+      const btnDel = document.createElement('button');
+      btnDel.type = 'button';
+      btnDel.dataset.action = 'eliminar';
+      btnDel.disabled = !puedeEliminar;
+      btnDel.style.flex = '1';
+      btnDel.style.background = '#D32F2F';
+      btnDel.style.border = 'none';
+      btnDel.style.padding = '5px 8px';
+      btnDel.style.fontSize = '11px';
+      btnDel.style.fontWeight = '600';
+      btnDel.style.cursor = puedeEliminar ? 'pointer' : 'not-allowed';
+      btnDel.style.color = '#FFFFFF';
+      btnDel.style.opacity = puedeEliminar ? '1' : '0.5';
+      btnDel.textContent = 'Eliminar';
+      if (puedeEliminar) {
         btnDel.addEventListener('click', () => {
           marker.closePopup();
           onEliminarPunto?.(punto);
         });
       }
+
+      actionsDiv.appendChild(btnVer);
+      actionsDiv.appendChild(btnDel);
+      popupDiv.appendChild(actionsDiv);
 
       marker.bindPopup(popupDiv);
       markersLayer.addLayer(marker);

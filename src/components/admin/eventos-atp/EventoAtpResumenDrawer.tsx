@@ -72,9 +72,9 @@ export default function EventoAtpResumenDrawer({
 }: EventoAtpResumenDrawerProps) {
   const [resumen, setResumen] = useState<ResumenEventoAtp | null>(null);
   const [cargando, setCargando] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [errorEventoId, setErrorEventoId] = useState<string | null>(null);
+  const [error, setError] = useState<{ eventoId: string; mensaje: string } | null>(null);
   const [reintento, setReintento] = useState(0);
+  const eventoId = evento?.id;
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
@@ -97,8 +97,9 @@ export default function EventoAtpResumenDrawer({
   }, [isOpen]);
 
   useEffect(() => {
-    if (!isOpen || !evento) return;
+    if (!isOpen || !eventoId) return;
 
+    const eventoIdActual = eventoId;
     let activo = true;
     Promise.resolve()
       .then(() => {
@@ -107,26 +108,25 @@ export default function EventoAtpResumenDrawer({
           setError(null);
           setResumen(null);
         }
-        return obtenerResumenEventoAtp(evento.id);
+        return obtenerResumenEventoAtp(eventoId);
       })
       .then((respuesta) => {
         if (!activo) return;
         if (respuesta.exito && respuesta.datos) {
           setResumen(respuesta.datos);
-          setErrorEventoId(null);
         } else {
-          setError(respuesta.mensaje);
-          setErrorEventoId(evento.id);
+          setError({ eventoId: eventoIdActual, mensaje: respuesta.mensaje });
         }
       })
       .catch((err: unknown) => {
         if (!activo) return;
-        setError(
-          err instanceof Error
-            ? err.message
-            : 'No fue posible obtener el resumen del Evento ATP.'
-        );
-        setErrorEventoId(evento.id);
+        setError({
+          eventoId: eventoIdActual,
+          mensaje:
+            err instanceof Error
+              ? err.message
+              : 'No fue posible obtener el resumen del Evento ATP.',
+        });
       })
       .finally(() => {
         if (activo) setCargando(false);
@@ -135,23 +135,22 @@ export default function EventoAtpResumenDrawer({
     return () => {
       activo = false;
     };
-  }, [isOpen, evento, reintento]);
+  }, [isOpen, eventoId, reintento]);
 
   if (!isOpen || !evento) {
     return null;
   }
 
-  // Evita mostrar durante un render los datos/contadores del evento anterior
-  // cuando el usuario cambia de fila con el drawer abierto.
   const resumenActual = resumen?.id === evento.id ? resumen : null;
+  const errorActual =
+    error?.eventoId === evento.id ? error.mensaje : null;
   const datos = resumenActual ?? evento;
+  const estaCargando = cargando || (!resumenActual && !errorActual);
   const delegaciones =
     datos.delegaciones.length > 0
       ? datos.delegaciones.map((delegacion) => delegacion.nombre).join(', ')
       : 'Comunal centralizado';
   const contadores = resumenActual?.contadores;
-  const errorActual = errorEventoId === evento.id ? error : null;
-  const cargandoActual = cargando || !resumenActual;
 
   return (
     <div
@@ -197,10 +196,10 @@ export default function EventoAtpResumenDrawer({
 
         <div className={styles.body}>
           <section className={styles.section}>
-            <h3 className={styles.sectionTitle}>
+            <Heading as="h3" variant="h4" color="teal" className={styles.sectionTitle} noMargin>
               <ShieldAlert size={18} aria-hidden="true" />
               Información del evento
-            </h3>
+            </Heading>
 
             <div className={styles.infoGrid}>
               <div className={styles.infoField}>
@@ -255,22 +254,16 @@ export default function EventoAtpResumenDrawer({
           </section>
 
           <section className={styles.section}>
-            <h3 className={styles.sectionTitle}>
+            <Heading as="h3" variant="h4" color="teal" className={styles.sectionTitle} noMargin>
               <ClipboardList size={18} aria-hidden="true" />
               Entidades asociadas
-            </h3>
+            </Heading>
 
-            {errorActual ? (
+            {estaCargando ? (
+              <p className={styles.loading}>Calculando contadores del evento...</p>
+            ) : errorActual ? (
               <InlineNotice variant="error">
-                <div
-                  style={{
-                    display: 'flex',
-                    gap: '12px',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    flexWrap: 'wrap',
-                  }}
-                >
+                <div className={styles.errorAction}>
                   <span>{errorActual}</span>
                   <Button
                     variant="secondary"
@@ -281,8 +274,6 @@ export default function EventoAtpResumenDrawer({
                   </Button>
                 </div>
               </InlineNotice>
-            ) : cargandoActual ? (
-              <p className={styles.loading}>Calculando contadores del evento...</p>
             ) : contadores ? (
               <>
                 <div className={styles.countersGrid}>

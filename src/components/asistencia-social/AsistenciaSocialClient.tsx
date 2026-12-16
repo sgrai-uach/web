@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useCallback, useContext } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { useSimulatedSession } from '@/context/SimulatedSessionContext';
 import { AuthContext } from '@/context/AuthContext';
 import { useEventosAsistenciaSocial } from '@/hooks/useEventosAsistenciaSocial';
@@ -20,44 +21,81 @@ interface AsistenciaSocialClientProps {
   basePath?: string;
 }
 
+const ESTADOS_VALIDOS: EstadoEventoSocial[] = [
+  'PENDIENTE',
+  'ASIGNADO',
+  'EN_EVALUACION_FIBE',
+  'FINALIZADO',
+  'DESCARTADO',
+];
+
 export default function AsistenciaSocialClient({
   basePath = '/gestion/asistente-social',
 }: AsistenciaSocialClientProps) {
+  const searchParams = useSearchParams();
   const { usuarioActivo, hasPermission } = useSimulatedSession();
   const auth = useContext(AuthContext);
 
-  const esEncargado =
-    usuarioActivo.rol === 'Encargado' ||
-    auth?.usuario?.rolNombre === 'Encargado' ||
-    auth?.usuario?.rolCodigo === 'ENCARGADO';
+  const tienePermisoCrear = auth
+    ? !auth.cargando &&
+      auth.estaAutenticado &&
+      auth.tienePermiso('asistencia_social:crear')
+    : hasPermission('asistencia_social:crear');
 
-  const esAdmin =
-    usuarioActivo.rol === 'Administrador' ||
-    Boolean(usuarioActivo.esAdmin) ||
-    auth?.usuario?.rolCodigo === 'ADMIN';
+  const puedeCrear = tienePermisoCrear;
+  const puedeAsignar = tienePermisoCrear;
+  const userIdActivo = auth?.usuario?.id ?? usuarioActivo.id;
+  const esAdmin = auth
+    ? !auth.cargando &&
+      auth.estaAutenticado &&
+      (auth.usuario?.rolCodigo === 'ADMIN' ||
+        auth.usuario?.rolCodigo === 'ADMINISTRADOR' ||
+        auth.usuario?.rolNombre === 'Administrador')
+    : usuarioActivo.rol === 'Administrador' || Boolean(usuarioActivo.esAdmin);
 
-  const tienePermisoCrear =
-    hasPermission('asistencia_social:crear') ||
-    Boolean(auth?.tienePermiso && auth.tienePermiso('asistencia_social:crear'));
+  const tienePermisoLectura = auth
+    ? !auth.cargando &&
+      auth.estaAutenticado &&
+      (tienePermisoCrear || auth.tienePermiso('asistencia_social:leer'))
+    : tienePermisoCrear ||
+      usuarioActivo.rol === 'Asistente Social' ||
+      hasPermission('asistencia_social:leer');
 
-  const puedeCrear = esEncargado || esAdmin || tienePermisoCrear;
+  const tienePermisoFibe =
+    hasPermission('asistencia_social:fibe:gestionar') ||
+    Boolean(auth?.tienePermiso && auth.tienePermiso('asistencia_social:fibe:gestionar'));
 
-  const tienePermisoLectura =
-    puedeCrear ||
-    usuarioActivo.rol === 'Asistente Social' ||
-    auth?.usuario?.rolNombre === 'Asistente Social' ||
-    hasPermission('asistencia_social:leer') ||
-    Boolean(auth?.tienePermiso && auth.tienePermiso('asistencia_social:leer'));
+  const puedeGestionarFibe = tienePermisoFibe;
 
-  const [filtros, setFiltros] = useState<FiltrosEventosAsistenciaSocialState>({
+  const estadoParam = searchParams.get('estado');
+  const estadoInicial: EstadoEventoSocial | undefined =
+    estadoParam === 'TODOS'
+      ? undefined
+      : estadoParam && ESTADOS_VALIDOS.includes(estadoParam as EstadoEventoSocial)
+        ? (estadoParam as EstadoEventoSocial)
+        : undefined;
+
+  const [filtros, setFiltros] = useState<FiltrosEventosAsistenciaSocialState>(() => ({
     pagina: 1,
     limite: 10,
     busqueda: '',
     delegacionId: undefined,
     prioridad: undefined,
-    estado: 'PENDIENTE',
-  });
+    estado: estadoInicial,
+  }));
 
+  const { eventos, meta, cargando, recargar, actualizarEventoLocalmente } =
+    useEventosAsistenciaSocial(filtros, userIdActivo);
+
+  /**
+   * Reacciona a la baja lógica de un Evento ATP (H63).
+   *
+   * - Si el evento eliminado era el filtro activo, se limpia el filtro y se
+   *   reinicia la paginación (una sola consulta, disparada por el efecto del
+   *   hook de listado).
+   * - En cualquier otro caso se recarga la bandeja una única vez, preservando
+   *   los datos ya cargados para evitar el parpadeo de estado vacío.
+   */
   useEventoAtpEliminadoSocket({
     enabled: tienePermisoLectura,
     onEliminado: (payload) => {
@@ -66,13 +104,9 @@ export default function AsistenciaSocialClient({
           ? { ...prev, eventoAtpId: undefined, pagina: 1 }
           : prev
       );
+      void recargarSilencioso();
     },
   });
-
-  const { eventos, meta, cargando, recargar } = useEventosAsistenciaSocial(
-    filtros,
-    usuarioActivo.id
-  );
 
   const handleCambiarBusqueda = useCallback((busqueda: string) => {
     setFiltros((prev) => ({ ...prev, busqueda, pagina: 1 }));
@@ -101,7 +135,7 @@ export default function AsistenciaSocialClient({
       busqueda: '',
       delegacionId: undefined,
       prioridad: undefined,
-      estado: 'PENDIENTE',
+      estado: undefined,
       eventoAtpId: undefined,
     });
   }, []);
@@ -128,7 +162,7 @@ export default function AsistenciaSocialClient({
     Boolean(filtros.delegacionId) ||
     Boolean(filtros.prioridad) ||
     Boolean(filtros.eventoAtpId) ||
-    (Boolean(filtros.estado) && filtros.estado !== 'PENDIENTE');
+    Boolean(filtros.estado);
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6, 24px)' }}>
@@ -164,7 +198,17 @@ export default function AsistenciaSocialClient({
           meta={meta}
           onCambiarPagina={handleCambiarPagina}
           cargando={cargando}
-          onEventoActualizado={() => void recargar()}
+          puedeAsignar={puedeAsignar}
+          puedeGestionarFibe={puedeGestionarFibe}
+          esAdmin={esAdmin}
+          usuarioId={userIdActivo}
+          onEventoActualizado={(actualizado) => {
+            if (actualizado) {
+              actualizarEventoLocalmente(actualizado);
+            } else {
+              void recargar();
+            }
+          }}
         />
       )}
     </div>

@@ -11,19 +11,37 @@ import {
   Compass,
   Truck,
   Users,
+  Pencil,
+  PackagePlus,
+  ExternalLink,
   Package,
 } from 'lucide-react';
 import Heading from '@/components/ui/Heading';
 import Button from '@/components/ui/Button';
+import { Chip } from '@/components/ui/Chip';
 import { VinculoEventoAtpPanel } from '@/components/eventos-atp/VinculoEventoAtpPanel';
 import type { EventoPrevencionListItemDTO } from '@/types/evento-prevencion';
 import { ESTADOS_PREVENCION } from '@/types/evento-prevencion';
+import {
+  formatearEstado,
+  formatearPrioridad,
+  formatearTipoMision,
+  formatearTipologia,
+} from '@/lib/utils/estadoUtils';
+import {
+  obtenerVarianteChipEstadoPrevencion,
+  obtenerVarianteChipPrioridad,
+} from '@/lib/utils/chipVariants';
 import styles from './EventoPrevencionDrawer.module.css';
 
 interface EventoPrevencionDrawerProps {
   evento: EventoPrevencionListItemDTO | null;
   isOpen: boolean;
   onClose: () => void;
+  puedeEditar?: boolean;
+  puedeAsignar?: boolean;
+  hayModalAbierto?: boolean;
+  onEditarEvento?: (evento: EventoPrevencionListItemDTO) => void;
   onEventoAtpCambiado?: (eventoAtpId: string | null) => void;
 }
 
@@ -47,6 +65,10 @@ export const EventoPrevencionDrawer: React.FC<EventoPrevencionDrawerProps> = ({
   evento,
   isOpen,
   onClose,
+  puedeEditar = false,
+  puedeAsignar = false,
+  hayModalAbierto = false,
+  onEditarEvento,
   onEventoAtpCambiado,
 }) => {
   const [eventoAtpOverride, setEventoAtpOverride] = useState<{
@@ -55,16 +77,16 @@ export const EventoPrevencionDrawer: React.FC<EventoPrevencionDrawerProps> = ({
     esperadoDesdeProp: string | null;
   } | null>(null);
 
-  // Manejo de tecla Escape para cerrar
+  // Manejo de tecla Escape para cerrar (aislado cuando hay un modal superior abierto)
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
-      if (e.key === 'Escape' && isOpen) {
+      if (e.key === 'Escape' && isOpen && !hayModalAbierto) {
         onClose();
       }
     }
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
+  }, [isOpen, hayModalAbierto, onClose]);
 
   // Bloqueo de scroll en body mientras esté abierto
   useEffect(() => {
@@ -152,26 +174,59 @@ export const EventoPrevencionDrawer: React.FC<EventoPrevencionDrawerProps> = ({
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
+              gap: '8px',
+              flexWrap: 'wrap',
               padding: '12px 16px',
               backgroundColor: estadoCfg.bg,
               border: `1px solid ${estadoCfg.color}`,
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <span style={{ fontSize: '12px', fontWeight: 700, color: estadoCfg.color, textTransform: 'uppercase' }}>
-                Estado: {estadoCfg.label}
-              </span>
-            </div>
-            <span
-              style={{
-                fontSize: '12px',
-                fontWeight: 700,
-                color: 'var(--color-charcoal, #3B3F45)',
-                textTransform: 'uppercase',
-              }}
-            >
-              Prioridad: {evento.prioridad}
-            </span>
+            <Chip variant={obtenerVarianteChipEstadoPrevencion(evento.estado)} size="md">
+              Estado: {estadoCfg.label}
+            </Chip>
+            <Chip variant={obtenerVarianteChipPrioridad(evento.prioridad)} size="md">
+              Prioridad: {formatearPrioridad(evento.prioridad)}
+            </Chip>
+          </div>
+
+          {/* Barra de Acciones Operativas (H77 / HU-33) */}
+          <div style={{ display: 'flex', justifyContent: 'flex-end', flexWrap: 'wrap', gap: '8px' }}>
+            {puedeAsignar && evento.estado !== 'COMPLETADA' && evento.estado !== 'CANCELADA' ? (
+              <Button
+                type="button"
+                variant="teal"
+                size="sm"
+                href={`/eventos-atp/prevencion/${evento.id}`}
+              >
+                <PackagePlus size={14} style={{ marginRight: '6px' }} aria-hidden="true" />
+                Asignar Patrulla y Recursos
+              </Button>
+            ) : (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                href={`/eventos-atp/prevencion/${evento.id}`}
+              >
+                <ExternalLink size={14} style={{ marginRight: '6px' }} aria-hidden="true" />
+                Ver Ficha Completa
+              </Button>
+            )}
+
+            {puedeEditar &&
+              onEditarEvento &&
+              evento.estado !== 'COMPLETADA' &&
+              evento.estado !== 'CANCELADA' && (
+                <Button
+                  type="button"
+                  variant="primary"
+                  size="sm"
+                  onClick={() => onEditarEvento(evento)}
+                >
+                  <Pencil size={14} style={{ marginRight: '6px' }} aria-hidden="true" />
+                  Editar Preventivo
+                </Button>
+              )}
           </div>
 
           {/* Sección 1: Información del Punto Crítico (o Fallback) */}
@@ -197,12 +252,18 @@ export const EventoPrevencionDrawer: React.FC<EventoPrevencionDrawerProps> = ({
 
                 <div className={styles.infoField}>
                   <span className={styles.label}>Tipo de Riesgo</span>
-                  <span className={styles.value}>{evento.puntoCritico.tipoRiesgo || 'No especificado'}</span>
+                  <span className={styles.value}>
+                    {evento.puntoCritico.tipoRiesgo
+                      ? formatearTipologia(evento.puntoCritico.tipoRiesgo)
+                      : 'No especificado'}
+                  </span>
                 </div>
 
                 <div className={styles.infoField}>
                   <span className={styles.label}>Nivel de Prioridad</span>
-                  <span className={styles.value}>{evento.puntoCritico.prioridad || 'Media'}</span>
+                  <span className={styles.value}>
+                    {formatearPrioridad(evento.puntoCritico.prioridad, 'Media')}
+                  </span>
                 </div>
 
                 {evento.puntoCritico.descripcion && (
@@ -297,12 +358,12 @@ export const EventoPrevencionDrawer: React.FC<EventoPrevencionDrawerProps> = ({
 
                 <div className={styles.infoField}>
                   <span className={styles.label}>Tipo de Misión</span>
-                  <span className={styles.value}>{evento.mision.tipoMision}</span>
+                  <span className={styles.value}>{formatearTipoMision(evento.mision.tipoMision)}</span>
                 </div>
 
                 <div className={styles.infoField}>
                   <span className={styles.label}>Estado de la Misión</span>
-                  <span className={styles.value}>{evento.mision.estado}</span>
+                  <span className={styles.value}>{formatearEstado(evento.mision.estado)}</span>
                 </div>
 
                 <div className={styles.infoField}>
@@ -330,7 +391,7 @@ export const EventoPrevencionDrawer: React.FC<EventoPrevencionDrawerProps> = ({
                   <div>
                     <span style={{ fontWeight: 600 }}>{evento.cuadrilla.nombre}</span>
                     <span style={{ fontSize: '12px', color: 'var(--color-text-muted, #5F676E)', marginLeft: '6px' }}>
-                      (Cuadrilla • {evento.cuadrilla.estado})
+                      (Cuadrilla • {formatearEstado(evento.cuadrilla.estado)})
                     </span>
                   </div>
                 </div>
@@ -340,7 +401,7 @@ export const EventoPrevencionDrawer: React.FC<EventoPrevencionDrawerProps> = ({
                   <div>
                     <span style={{ fontWeight: 600 }}>{evento.patrulla.nombre}</span>
                     <span style={{ fontSize: '12px', color: 'var(--color-text-muted, #5F676E)', marginLeft: '6px' }}>
-                      (Patrulla • {evento.patrulla.estado})
+                      (Patrulla • {formatearEstado(evento.patrulla.estado)})
                     </span>
                   </div>
                 </div>
@@ -422,6 +483,11 @@ export const EventoPrevencionDrawer: React.FC<EventoPrevencionDrawerProps> = ({
 
             <div className={styles.infoGrid} style={{ marginTop: '4px' }}>
               <div className={styles.infoField}>
+                <span className={styles.label}>Fecha Estimada de Fin</span>
+                <span className={styles.value}>{formatearFecha(evento.fechaEstimadaFin)}</span>
+              </div>
+
+              <div className={styles.infoField}>
                 <span className={styles.label}>Fecha de Creación</span>
                 <span className={styles.value}>{formatearFecha(evento.creadoEn)}</span>
               </div>
@@ -429,6 +495,13 @@ export const EventoPrevencionDrawer: React.FC<EventoPrevencionDrawerProps> = ({
               <div className={styles.infoField}>
                 <span className={styles.label}>Última Actualización</span>
                 <span className={styles.value}>{formatearFecha(evento.actualizadoEn)}</span>
+              </div>
+
+              <div className={styles.infoField}>
+                <span className={styles.label}>Última Edición Por</span>
+                <span className={styles.value} style={{ fontFamily: evento.actualizadoPorId ? 'monospace' : undefined, fontSize: evento.actualizadoPorId ? '12px' : undefined }}>
+                  {evento.actualizadoPorId || '—'}
+                </span>
               </div>
             </div>
           </section>

@@ -47,6 +47,29 @@ describe('usePuedeLeerTelemetria (HU-70)', () => {
     expect(result.current).toBe(true);
   });
 
+  it('autoriza al perfil con permiso geolocalizacion:mapa:leer (HU-49)', () => {
+    const wrapper = crearWrapperAuth({
+      estaAutenticado: true,
+      token: 'jwt',
+      usuario: {
+        id: 'u-mapa',
+        rut: '44.444.444-4',
+        nombre: 'Supervisor Mapa',
+        email: 'supervisor@valdivia.cl',
+        rolId: 'r-sup',
+        rolNombre: 'Supervisor Estratégico',
+        rolCodigo: 'SUPERVISOR',
+        delegacionId: null,
+        delegacionNombre: null,
+        permisos: ['geolocalizacion:mapa:leer'],
+      },
+      tienePermiso: (p) => p === 'geolocalizacion:mapa:leer',
+    });
+
+    const { result } = renderHook(() => usePuedeLeerTelemetria(), { wrapper });
+    expect(result.current).toBe(true);
+  });
+
   it('autoriza al perfil ADMIN independientemente de la lista explícita de permisos', () => {
     const wrapper = crearWrapperAuth({
       estaAutenticado: true,
