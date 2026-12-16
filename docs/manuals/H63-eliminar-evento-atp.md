@@ -20,7 +20,7 @@ La baja es **lógica**: el evento deja de estar disponible para consultas operat
 
 ### Permiso requerido
 
-H63 incorpora el permiso **`eventos_atp:eliminar`**. La migración `100_evento_atp_baja_logica.ts` lo crea y lo asigna al rol **Administrador**.
+H63 incorpora el permiso **`eventos_atp:eliminar`**. La migración `101_evento_atp_baja_logica.ts` lo crea y lo asigna al rol **Administrador**.
 
 El rol Administrador accede automáticamente. Los demás perfiles no ven la acción de eliminación salvo que se les asigne explícitamente el permiso desde **Roles y Permisos**.
 
