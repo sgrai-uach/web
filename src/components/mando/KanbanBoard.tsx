@@ -64,6 +64,9 @@ import { ModalCrearEventoRecuperacion } from './ModalCrearEventoRecuperacion';
 import { MapaOperativoMando, type PuntoEnfocadoMapa } from './MapaOperativoMando';
 import type { SolicitudCentrarCoordenada } from './MapaOperativoMandoInner';
 import type { CoordenadaHitoMapa } from '@/types/misiones';
+import type { IncidenteMapaFeature } from '@/types/mapa';
+import { geoJsonCoordsToLatLng } from '@/types/mapa';
+import { obtenerDetalleIncidente } from '@/services/incidentesService';
 import { KanbanViewSwitcher, type VistaCentroIncidentes } from './KanbanViewSwitcher';
 import EventosPrevencionView from './prevencion/EventosPrevencionView';
 import { OperativosRecuperacionView } from './recuperacion/OperativosRecuperacionView';
@@ -83,7 +86,7 @@ import {
   usePuedeVerKanban,
   usePuedeLeerRecuperacion,
   usePuedeLeerPrevencion,
-  usePuedeLeerTelemetria,
+  usePuedeVerMapaEncargado,
 } from '@/hooks/usePermisosMando';
 import { extraerEstadoInicialNotificacion } from '@/lib/socket/trazabilidadConfig';
 import { setTrazabilidadEstado } from '@/lib/socket/trazabilidadStore';
@@ -112,10 +115,10 @@ export const KanbanBoard: React.FC = () => {
     tabParam === 'prevencion' || vistaParam === 'prevencion'
       ? 'prevencion'
       : vistaParam === 'recuperacion' || tabParam === 'recuperacion'
-      ? 'recuperacion'
-      : vistaParam === 'mapa'
-      ? 'mapa'
-      : 'kanban';
+        ? 'recuperacion'
+        : tabParam === 'mapa' || vistaParam === 'mapa'
+          ? 'mapa'
+          : 'kanban';
   const [vistaActiva, setVistaActiva] = useState<VistaCentroIncidentes>(tabInicial);
   const [refreshKeyPrevencion, setRefreshKeyPrevencion] = useState<number>(0);
 
@@ -187,8 +190,7 @@ export const KanbanBoard: React.FC = () => {
   const puedeVerKanban = usePuedeVerKanban();
   const puedeLeerRecuperacion = usePuedeLeerRecuperacion();
   const puedeLeerPrevencion = usePuedeLeerPrevencion();
-  const puedeLeerTelemetria = usePuedeLeerTelemetria();
-  const puedeVerMapa = puedeVerKanban || puedeLeerTelemetria;
+  const puedeVerMapa = usePuedeVerMapaEncargado();
 
   useEffect(() => {
     const puedeVerVista = (vista: VistaCentroIncidentes): boolean => {
@@ -211,12 +213,12 @@ export const KanbanBoard: React.FC = () => {
     const vistaFallback: VistaCentroIncidentes | null = puedeVerKanban
       ? 'kanban'
       : puedeVerMapa
-      ? 'mapa'
-      : puedeLeerRecuperacion
-      ? 'recuperacion'
-      : puedeLeerPrevencion
-      ? 'prevencion'
-      : null;
+        ? 'mapa'
+        : puedeLeerRecuperacion
+          ? 'recuperacion'
+          : puedeLeerPrevencion
+            ? 'prevencion'
+            : null;
 
     if (vistaFallback) {
       queueMicrotask(() => cambiarVistaActiva(vistaFallback));
@@ -242,7 +244,7 @@ export const KanbanBoard: React.FC = () => {
   const cargarCuadrillas = useCallback(() => {
     const ahora = Date.now();
     if (ahora - ultimaCargaCuadrillasRef.current < 300) {
-      return () => {};
+      return () => { };
     }
     ultimaCargaCuadrillasRef.current = ahora;
 
@@ -254,7 +256,7 @@ export const KanbanBoard: React.FC = () => {
           setCuadrillasOperativas(res.cuadrillas);
         }
       })
-      .catch(() => {});
+      .catch(() => { });
     return () => {
       isMounted = false;
     };
@@ -263,7 +265,6 @@ export const KanbanBoard: React.FC = () => {
   useEffect(() => {
     return cargarCuadrillas();
   }, [cargarCuadrillas]);
-
   const mostrarToastCierreCuadrilla = React.useCallback(
     (params: {
       incidenteId: string;
@@ -286,13 +287,13 @@ export const KanbanBoard: React.FC = () => {
       const resumenMateriales =
         materiales.length > 0
           ? materiales
-              .slice(0, 2)
-              .map(
-                (m) =>
-                  `${m.nombre || 'Insumo'} (${formatearCantidadMaterial(m.cantidad, m.unidad)})`
-              )
-              .join(', ') +
-            (materiales.length > 2 ? ` y ${materiales.length - 2} más` : '')
+            .slice(0, 2)
+            .map(
+              (m) =>
+                `${m.nombre || 'Insumo'} (${formatearCantidadMaterial(m.cantidad, m.unidad)})`
+            )
+            .join(', ') +
+          (materiales.length > 2 ? ` y ${materiales.length - 2} más` : '')
           : 'Sin consumo de insumos';
 
       const estadoTerrenoNorm = (reporte?.estadoTerreno || '').trim().toUpperCase();
@@ -509,9 +510,8 @@ export const KanbanBoard: React.FC = () => {
         ? dictamenCierre === 'NO_ABORDABLE'
           ? `La patrulla cerró el incidente ${payload.datos.codigo || ''} declarándolo No Abordable.`
           : `La patrulla finalizó la verificación en ${payload.datos.codigo || ''}. Listo para despacho de cuadrilla.`
-        : `Se registró una ${
-            esRect ? 'rectificación' : 'evaluación inicial'
-          } para el incidente ${payload.datos.codigo || ''}.`;
+        : `Se registró una ${esRect ? 'rectificación' : 'evaluación inicial'
+        } para el incidente ${payload.datos.codigo || ''}.`;
 
       const toastOptions = {
         icon: 'reporte' as const,
@@ -695,7 +695,7 @@ export const KanbanBoard: React.FC = () => {
           setEventosPrevencion(res.data);
         }
       })
-      .catch(() => {});
+      .catch(() => { });
     return () => {
       isMounted = false;
     };
@@ -703,7 +703,7 @@ export const KanbanBoard: React.FC = () => {
   const cargarPatrullas = useCallback((usuarioId?: string) => {
     const ahora = Date.now();
     if (ahora - ultimaCargaPatrullasRef.current < 300) {
-      return () => {};
+      return () => { };
     }
     ultimaCargaPatrullasRef.current = ahora;
 
@@ -793,11 +793,11 @@ export const KanbanBoard: React.FC = () => {
           ],
           ...(payload.incidenteId
             ? {
-                action: {
-                  label: 'Ver incidente',
-                  onClick: () => setIncidenteSeleccionadoIdRef.current?.(payload.incidenteId!),
-                },
-              }
+              action: {
+                label: 'Ver incidente',
+                onClick: () => setIncidenteSeleccionadoIdRef.current?.(payload.incidenteId!),
+              },
+            }
             : {}),
         }
       );
@@ -1204,14 +1204,14 @@ export const KanbanBoard: React.FC = () => {
 
         const misionActualizada: EventoPrevencionListItemDTO['mision'] | undefined = rootMision
           ? {
-              id: rootMision.id,
-              codigo: rootMision.codigo,
-              titulo: rootMision.titulo,
-              estado: rootMision.estado,
-              tipoMision: rootMision.tipoMision,
-              fechaInicio: rootMision.fechaInicio ?? null,
-              fechaCierre: rootMision.fechaCierre ?? null,
-            }
+            id: rootMision.id,
+            codigo: rootMision.codigo,
+            titulo: rootMision.titulo,
+            estado: rootMision.estado,
+            tipoMision: rootMision.tipoMision,
+            fechaInicio: rootMision.fechaInicio ?? null,
+            fechaCierre: rootMision.fechaCierre ?? null,
+          }
           : undefined;
 
         setEventosPrevencion((prev) => {
@@ -1238,10 +1238,10 @@ export const KanbanBoard: React.FC = () => {
               delegacion: item.delegacion,
               puntoCritico: item.puntoCritico
                 ? {
-                    ...item.puntoCritico,
-                    latitud: item.puntoCritico.latitud ?? item.latitud,
-                    longitud: item.puntoCritico.longitud ?? item.longitud,
-                  }
+                  ...item.puntoCritico,
+                  latitud: item.puntoCritico.latitud ?? item.latitud,
+                  longitud: item.puntoCritico.longitud ?? item.longitud,
+                }
                 : null,
               patrulla: (rootPatrulla !== undefined ? rootPatrulla : item.patrulla) ?? null,
               cuadrilla: 'cuadrilla' in item ? (item.cuadrilla ?? null) : null,
@@ -1249,7 +1249,7 @@ export const KanbanBoard: React.FC = () => {
                 misionActualizada !== undefined
                   ? misionActualizada
                   : item.mision
-                  ? {
+                    ? {
                       id: item.mision.id,
                       codigo: item.mision.codigo,
                       titulo: item.mision.titulo,
@@ -1258,7 +1258,7 @@ export const KanbanBoard: React.FC = () => {
                       fechaInicio: 'fechaInicio' in item.mision ? item.mision.fechaInicio : null,
                       fechaCierre: 'fechaCierre' in item.mision ? item.mision.fechaCierre : null,
                     }
-                  : null,
+                    : null,
               recursos: Array.isArray(rootRecursos) ? rootRecursos : item.recursos,
               fechaEstimadaFin:
                 rawEv?.fechaEstimadaFin !== undefined
@@ -1485,10 +1485,10 @@ export const KanbanBoard: React.FC = () => {
       />
 
       {esForbidden &&
-      vistaActiva === 'kanban' &&
-      !puedeLeerRecuperacion &&
-      !puedeVerMapa &&
-      !puedeLeerPrevencion ? (
+        vistaActiva === 'kanban' &&
+        !puedeLeerRecuperacion &&
+        !puedeVerMapa &&
+        !puedeLeerPrevencion ? (
         <AccesoDenegado />
       ) : (
         <>
@@ -1647,18 +1647,65 @@ export const KanbanBoard: React.FC = () => {
                   cuadrillas={cuadrillasOperativas}
                   puntoEnfocado={puntoEnfocadoMapa}
                   patrullas={patrullasOperativas}
+                  delegaciones={delegaciones}
+                  delegacionId={delegacionId}
+                  onDelegacionChange={handleDelegacionChange}
+                  puedeAsignarPatrulla={puedeAsignar}
                   coordenadaCentrarSolicitud={hitoMapaCentrar}
                   onLimpiarCoordenadaCentrada={() => setHitoMapaCentrar(null)}
                   onSelectIncidente={
                     puedeVerKanban ? (incId) => setIncidenteSeleccionadoId(incId) : undefined
                   }
+                  onAsignarPatrullaIncidente={async (incId, feature?: IncidenteMapaFeature) => {
+                    const inc = todosLosIncidentes.find((i) => i.id === incId);
+                    if (inc) {
+                      setIncidenteParaAsignar(inc);
+                      return;
+                    }
+                    if (feature) {
+                      const latLng = geoJsonCoordsToLatLng(feature.geometry?.coordinates);
+                      const p = feature.properties;
+                      setIncidenteParaAsignar({
+                        id: p.id,
+                        codigo: p.codigo,
+                        codigoSeguimiento: p.codigo,
+                        tipoAfectacion: p.tipoAfectacion,
+                        descripcion: null,
+                        direccion: p.direccionTexto,
+                        latitud: latLng ? latLng[0] : 0,
+                        longitud: latLng ? latLng[1] : 0,
+                        prioridad: p.prioridad as IncidenteResumen['prioridad'],
+                        estado: p.estado as IncidenteResumen['estado'],
+                        creadoEn: p.creadoEn,
+                        actualizadoEn: p.creadoEn,
+                        delegacionNombre: p.delegacionNombre ?? null,
+                        informanteNombre: null,
+                        totalMisiones: p.misionActivaId ? 1 : 0,
+                        cuadrillaAceptada: false,
+                        requiereAsistenciaSocial: p.requiereAsistenciaSocial,
+                        fuenteOrigen: 'MANUAL',
+                        eventoAtpId: null,
+                        verificado: false,
+                        apoyoSolicitado: false,
+                        requiereCuadrillaAdicional: false,
+                      });
+                      return;
+                    }
+                    const detalle = await obtenerDetalleIncidente(incId, userId);
+                    if (detalle.exito && detalle.datos) {
+                      const d = detalle.datos;
+                      setIncidenteParaAsignar({
+                        ...d,
+                        delegacionNombre: d.delegacion?.nombre ?? null,
+                        informanteNombre: d.informante?.nombre ?? null,
+                        totalMisiones: d.misiones?.length ?? 0,
+                        cuadrillaAceptada: false,
+                      });
+                    } else {
+                      setIncidenteSeleccionadoId(incId);
+                    }
+                  }}
                   onSelectCuadrilla={(cuadrillaId) => setCuadrillaSeleccionadaId(cuadrillaId)}
-                  onCrearPrevencion={
-                    puedeVerKanban ? () => setModalPrevencionAbierto(true) : undefined
-                  }
-                  onCrearRecuperacion={
-                    puedeVerKanban ? () => setModalRecuperacionAbierto(true) : undefined
-                  }
                 />
               </main>
             ) : (
@@ -1826,8 +1873,6 @@ export const KanbanBoard: React.FC = () => {
                   ],
                 }
               );
-              recargar();
-              setIncidenteParaDerivarSocial(null);
             }}
           />
 

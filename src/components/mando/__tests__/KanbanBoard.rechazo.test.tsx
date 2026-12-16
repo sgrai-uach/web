@@ -118,12 +118,17 @@ vi.mock('@/hooks/usePuedeCrearEventoAtp', () => ({
   usePuedeCrearEventoAtp: () => false,
 }));
 
-vi.mock('@/hooks/usePermisosMando', () => ({
-  usePuedeVerKanban: () => true,
-  usePuedeLeerRecuperacion: () => true,
-  usePuedeLeerPrevencion: () => true,
-  usePuedeLeerTelemetria: () => true,
-}));
+vi.mock('@/hooks/usePermisosMando', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/hooks/usePermisosMando')>();
+  return {
+    ...actual,
+    usePuedeVerKanban: () => true,
+    usePuedeVerMapaEncargado: () => true,
+    usePuedeLeerRecuperacion: () => true,
+    usePuedeLeerPrevencion: () => true,
+    usePuedeLeerTelemetria: () => true,
+  };
+});
 
 vi.mock('@/services/cuadrillasService', () => ({
   cuadrillasService: {
