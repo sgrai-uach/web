@@ -2819,4 +2819,64 @@ describe('Componente MisionDetalleModal (HU-17)', () => {
     expect(screen.getByText(/Línea de Tiempo Operativa \(2\)/i)).toBeDefined();
   });
 
+  it('BUG-INT-39: recarga el detalle tras cierre de cuadrilla sin depender de updater síncrono y re-suscribe mision:{id} vía roomManager al reconectar', async () => {
+    const obtenerSpy = vi
+      .spyOn(misionesService, 'obtenerDetalleMision')
+      .mockResolvedValueOnce({
+        exito: true,
+        datos: mockMision,
+        mensaje: 'OK',
+      })
+      .mockResolvedValueOnce({
+        exito: true,
+        datos: {
+          ...mockMision,
+          estado: 'COMPLETADA',
+          fechaCierre: '2026-12-10T16:00:00.000Z',
+        },
+        mensaje: 'OK',
+      });
+
+    render(<MisionDetalleModal misionId={mockMision.id} onCerrar={vi.fn()} />);
+
+    await waitFor(() => {
+      expect(screen.getByText('MIS-2026-0001')).toBeDefined();
+    });
+
+    const misionRoom = `mision:${mockMision.id}`;
+    mockSocket.emit.mockClear();
+
+    // Simular reconexión Socket.io: roomManager debe re-unir la sala de la misión
+    act(() => {
+      (socketListeners['connect'] ?? []).forEach((fn) => fn());
+    });
+
+    expect(mockSocket.emit).toHaveBeenCalledWith('join', misionRoom);
+    expect(mockSocket.emit).toHaveBeenCalledWith('unirse', misionRoom);
+
+    // Simular evento incidente:actualizado con reporte de cierre de cuadrilla
+    await act(async () => {
+      (socketListeners['incidente:actualizado'] ?? []).forEach((fn) =>
+        fn({
+          datos: {
+            id: mockMision.incidente?.id,
+            nuevoEstado: 'RESUELTO',
+            reporteTerreno: {
+              id: 'rep-cierre-cuad-39',
+              misionId: mockMision.id,
+              tipoReporte: 'REPORTE_CUADRILLA',
+              resumenFaenas: 'Despeje integral completado.',
+              horasHombre: 3.5,
+              creadoEn: '2026-12-10T16:00:00.000Z',
+            },
+          },
+        })
+      );
+    });
+
+    await waitFor(() => {
+      expect(obtenerSpy).toHaveBeenCalledTimes(2);
+    });
+  });
+
 });

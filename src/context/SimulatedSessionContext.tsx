@@ -107,6 +107,7 @@ function obtenerPermisosFallback(rol: string, esAdmin: boolean): Set<string> {
       'personal:gestionar',
       'asistencia_social:crear',
       'asistencia_social:leer',
+      'asistencia_social:fibe:gestionar',
       'prevencion:eventos:leer',
       'recuperacion:leer',
       'recuperacion:crear',
@@ -136,6 +137,7 @@ function obtenerPermisosFallback(rol: string, esAdmin: boolean): Set<string> {
       'recursos:leer',
       'asistencia_social:crear',
       'asistencia_social:leer',
+      'asistencia_social:fibe:gestionar',
       'prevencion:eventos:leer',
       'recuperacion:leer',
       'recuperacion:crear',
@@ -146,7 +148,7 @@ function obtenerPermisosFallback(rol: string, esAdmin: boolean): Set<string> {
   }
 
   if (rol === 'Asistente Social') {
-    return new Set(['asistencia_social:leer']);
+    return new Set(['asistencia_social:leer', 'asistencia_social:fibe:gestionar']);
   }
 
   if (rol === 'Supervisor Estratégico' || rol === 'Supervisor') {

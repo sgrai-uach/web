@@ -10,6 +10,9 @@ import type {
   ListarEventosAsistenciaSocialResponse,
   FiltrosEventosAsistenciaSocialState,
   PrioridadEventoSocial,
+  NivelCompromisoViviendaSocial,
+  NivelDanoViviendaFibe,
+  RegistrarFichaFibeDTO,
   EstadoEventoSocial,
 } from '@/types/asistenciaSocial';
 
@@ -40,6 +43,8 @@ function normalizarEventoSocial(
     tipo_afectacion?: string;
     personas_afectadas?: number;
     familias_afectadas?: number;
+    fecha_cierre?: string | null;
+    observaciones_cierre?: string | null;
     direccion_texto?: string;
     contacto_nombre?: string | null;
     contacto_telefono?: string | null;
@@ -49,6 +54,16 @@ function normalizarEventoSocial(
     incidente_id?: string | null;
     asistente_social_id?: string | null;
     asistente_social_nombre?: string | null;
+    folioFibe?: string | null;
+    nivelDanoVivienda?: NivelDanoViviendaFibe | NivelCompromisoViviendaSocial | null;
+    observacionesFibe?: string | null;
+    fibeRegistradaEn?: string | null;
+    fibeRegistradaPorId?: string | null;
+    folio_fibe?: string | null;
+    nivel_dano_vivienda?: NivelDanoViviendaFibe | NivelCompromisoViviendaSocial | null;
+    observaciones_fibe?: string | null;
+    fibe_registrada_en?: string | null;
+    fibe_registrada_por_id?: string | null;
     creado_en?: string;
     actualizado_en?: string;
   }
@@ -62,6 +77,12 @@ function normalizarEventoSocial(
     personasAfectadas: item.personasAfectadas ?? item.personas_afectadas ?? 0,
     familiasAfectadas: item.familiasAfectadas ?? item.familias_afectadas ?? 0,
     direccionTexto: item.direccionTexto ?? item.direccion_texto ?? '',
+    fechaCierre:
+      item.fechaCierre !== undefined ? item.fechaCierre : (item.fecha_cierre ?? null),
+    observacionesCierre:
+      item.observacionesCierre !== undefined
+        ? item.observacionesCierre
+        : (item.observaciones_cierre ?? null),
     contactoNombre: item.contactoNombre !== undefined ? item.contactoNombre : (item.contacto_nombre ?? null),
     contactoTelefono:
       item.contactoTelefono !== undefined ? item.contactoTelefono : (item.contacto_telefono ?? null),
@@ -77,6 +98,23 @@ function normalizarEventoSocial(
       item.asistenteSocialNombre !== undefined
         ? item.asistenteSocialNombre
         : (item.asistente_social_nombre ?? null),
+    folioFibe: item.folioFibe !== undefined ? item.folioFibe : (item.folio_fibe ?? null),
+    nivelDanoVivienda:
+      item.nivelDanoVivienda !== undefined
+        ? item.nivelDanoVivienda
+        : (item.nivel_dano_vivienda ?? null),
+    observacionesFibe:
+      item.observacionesFibe !== undefined
+        ? item.observacionesFibe
+        : (item.observaciones_fibe ?? null),
+    fibeRegistradaEn:
+      item.fibeRegistradaEn !== undefined
+        ? item.fibeRegistradaEn
+        : (item.fibe_registrada_en ?? null),
+    fibeRegistradaPorId:
+      item.fibeRegistradaPorId !== undefined
+        ? item.fibeRegistradaPorId
+        : (item.fibe_registrada_por_id ?? null),
     creadoEn: item.creadoEn ?? item.creado_en ?? new Date().toISOString(),
     actualizadoEn: item.actualizadoEn ?? item.actualizado_en ?? new Date().toISOString(),
     detallesEvaluacion: detalles,
@@ -378,6 +416,92 @@ export async function crearEventoAsistenciaSocial(
 
       eventosSocialesMemoria = [nuevoMock, ...eventosSocialesMemoria];
       return nuevoMock;
+    }
+
+    throw new AsistenciaSocialServiceError(
+      'Error inesperado al conectar con el servicio de asistencia social.'
+    );
+  }
+}
+
+/**
+ * Cierra formalmente un caso de asistencia social en evaluación FIBE (HU-72).
+ */
+export async function finalizarCasoSocial(
+  id: string,
+  observacionesCierre?: string | null
+): Promise<EventoAsistenciaSocialItem> {
+  const body = {
+    estado: 'FINALIZADO' as const,
+    observacionesCierre: observacionesCierre?.trim() ? observacionesCierre.trim() : null,
+  };
+
+  try {
+    const { data, error, response } = await apiClient.PATCH(
+      '/api/eventos-atp/asistencia-social/{id}',
+      {
+        params: { path: { id } },
+        body,
+      }
+    );
+
+    if (response?.status === 200 && data?.data) {
+      const respData = normalizarEventoSocial(data.data);
+      eventosSocialesMemoria = eventosSocialesMemoria.map((evento) =>
+        evento.id === respData.id ? respData : evento
+      );
+      return respData;
+    }
+
+    const statusCode = response?.status || 500;
+    const errorBody = (error || {}) as {
+      message?: string;
+      codigo?: string;
+      errors?: Array<{ campo: string; mensaje: string }>;
+    };
+
+    if (statusCode === 403) {
+      throw new AsistenciaSocialServiceError(
+        errorBody.message ||
+          'No cuenta con los permisos requeridos para finalizar este caso de asistencia social.',
+        { statusCode: 403 }
+      );
+    }
+
+    if (statusCode === 404) {
+      throw new AsistenciaSocialServiceError(
+        errorBody.message || 'El caso de asistencia social no existe o fue archivado.',
+        { statusCode: 404 }
+      );
+    }
+
+    if (statusCode === 409) {
+      throw new AsistenciaSocialServiceError(
+        errorBody.message ||
+          'El caso no se encuentra en evaluación FIBE y no puede finalizarse.',
+        { statusCode: 409, apiDetails: { codigo: errorBody.codigo } }
+      );
+    }
+
+    if (statusCode === 400 && Array.isArray(errorBody.errors)) {
+      const fieldErrors: Record<string, string> = {};
+      errorBody.errors.forEach((err) => {
+        if (err.campo) fieldErrors[err.campo] = err.mensaje;
+      });
+      throw new AsistenciaSocialServiceError(
+        errorBody.message || 'Datos inválidos para finalizar el caso social.',
+        { statusCode: 400, errors: errorBody.errors, fieldErrors }
+      );
+    }
+
+    const apiErr = formatApiError(errorBody);
+    throw new AsistenciaSocialServiceError(
+      apiErr.message || `Error HTTP ${statusCode}: No fue posible finalizar el caso social`,
+      { statusCode }
+    );
+  } catch (err: unknown) {
+    if (err instanceof AsistenciaSocialServiceError) {
+      throw err;
     }
 
     throw new AsistenciaSocialServiceError(
@@ -785,6 +909,134 @@ export async function derivarIncidenteAAsistenciaSocial(
           creadoEn: ahora,
         },
       };
+    }
+
+    throw new AsistenciaSocialServiceError(
+      'Error inesperado al conectar con el servicio de asistencia social.'
+    );
+  }
+}
+
+/**
+ * Registra o actualiza los datos oficiales de la Ficha Básica de Emergencia (FIBE)
+ * para un caso de asistencia social en estado ASIGNADO o EN_EVALUACION_FIBE (HU-71).
+ */
+export async function registrarFichaFibe(
+  eventoId: string,
+  payload: RegistrarFichaFibeDTO,
+  userId?: string
+): Promise<EventoAsistenciaSocialItem> {
+  void userId;
+  const folioNormalizado = payload.folioFibe.trim().toUpperCase();
+  const body: {
+    folioFibe: string;
+    personasAfectadas?: number;
+    nivelDanoVivienda?: NivelDanoViviendaFibe;
+    observacionesSociales?: string | null;
+  } = {
+    folioFibe: folioNormalizado,
+  };
+
+  if (payload.personasAfectadas !== undefined && payload.personasAfectadas !== null) {
+    body.personasAfectadas = Number(payload.personasAfectadas);
+  }
+
+  if (payload.nivelDanoVivienda !== undefined) {
+    body.nivelDanoVivienda = payload.nivelDanoVivienda;
+  }
+
+  if (payload.observacionesSociales !== undefined) {
+    const obsTrim = payload.observacionesSociales?.trim() ?? '';
+    body.observacionesSociales = obsTrim.length > 0 ? obsTrim : null;
+  }
+
+  try {
+    const { data, error, response } = await apiClient.PATCH(
+      '/api/eventos-atp/asistencia-social/{id}/fibe',
+      {
+        params: {
+          path: { id: eventoId },
+        },
+        body,
+      }
+    );
+
+    if (response?.status === 200 && data) {
+      const respData = normalizarEventoSocial(data.data);
+      eventosSocialesMemoria = eventosSocialesMemoria.map((item) =>
+        item.id === respData.id ? respData : item
+      );
+      return respData;
+    }
+
+    const statusCode = response?.status || 500;
+    const errorBody = (error || {}) as {
+      message?: string;
+      errors?: Array<{ campo: string; mensaje: string }>;
+    };
+
+    if (statusCode === 403) {
+      throw new AsistenciaSocialServiceError(
+        errorBody.message ||
+          'No cuenta con el permiso requerido (asistencia_social:fibe:gestionar) para registrar la Ficha FIBE.',
+        { statusCode: 403 }
+      );
+    }
+
+    if (statusCode === 404) {
+      throw new AsistenciaSocialServiceError(
+        errorBody.message || 'El evento de asistencia social no existe o fue eliminado.',
+        { statusCode: 404 }
+      );
+    }
+
+    if (statusCode === 409) {
+      const msg =
+        errorBody.message ||
+        'Conflicto al registrar la Ficha FIBE: el folio ya existe o el caso no está en estado válido.';
+      const esFolioDuplicado = msg.toLowerCase().includes('folio');
+      throw new AsistenciaSocialServiceError(msg, {
+        statusCode: 409,
+        ...(esFolioDuplicado ? { fieldErrors: { folioFibe: msg } } : {}),
+      });
+    }
+
+    if (statusCode === 400 && Array.isArray(errorBody.errors)) {
+      const fieldErrors: Record<string, string> = {};
+      errorBody.errors.forEach((err: { campo: string; mensaje: string }) => {
+        if (err.campo) fieldErrors[err.campo] = err.mensaje;
+      });
+      throw new AsistenciaSocialServiceError(
+        errorBody.message || 'Error de validación en los datos de la Ficha FIBE.',
+        {
+          statusCode: 400,
+          errors: errorBody.errors,
+          fieldErrors,
+        }
+      );
+    }
+
+    const apiErr = formatApiError(errorBody);
+    throw new AsistenciaSocialServiceError(
+      apiErr.message || `Error HTTP ${statusCode}: No fue posible registrar la Ficha FIBE.`,
+      { statusCode }
+    );
+  } catch (err: unknown) {
+    if (err instanceof AsistenciaSocialServiceError) {
+      throw err;
+    }
+
+    const isNetworkError =
+      err instanceof TypeError &&
+      (err.message.includes('fetch') ||
+        err.message.includes('Failed to fetch') ||
+        err.message.includes('NetworkError'));
+
+    if (isNetworkError) {
+      throw new AsistenciaSocialServiceError(
+        'No fue posible conectar con el servidor para registrar la Ficha FIBE. Verifique su conexión e intente nuevamente.',
+        { statusCode: 0 }
+      );
     }
 
     throw new AsistenciaSocialServiceError(

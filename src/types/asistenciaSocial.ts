@@ -35,6 +35,41 @@ export const NIVELES_COMPROMISO_VIVIENDA: NivelCompromisoOption[] = [
   { value: 'GRAVE_INHABITABLE', label: 'Daño grave / Inhabitable' },
 ];
 
+export type NivelDanoViviendaFibe =
+  | 'LEVE'
+  | 'MODERADO'
+  | 'MAYOR_NO_HABITABLE'
+  | 'DESTRUCCION_TOTAL';
+
+export interface NivelDanoViviendaFibeOption {
+  value: NivelDanoViviendaFibe;
+  label: string;
+}
+
+export const NIVELES_DANO_VIVIENDA_FIBE: NivelDanoViviendaFibeOption[] = [
+  { value: 'LEVE', label: 'Leve' },
+  { value: 'MODERADO', label: 'Moderado' },
+  { value: 'MAYOR_NO_HABITABLE', label: 'Mayor no habitable' },
+  { value: 'DESTRUCCION_TOTAL', label: 'Destrucción total' },
+];
+
+/**
+ * Mapea un nivel de daño preliminar o histórico al catálogo oficial FIBE (CA-2).
+ */
+export function mapearNivelDanoPreliminarAFibe(
+  nivel?: string | null
+): NivelDanoViviendaFibe | '' {
+  if (!nivel) return '';
+  const norm = nivel.trim().toUpperCase();
+  if (norm === 'LEVE') return 'LEVE';
+  if (norm === 'MODERADO') return 'MODERADO';
+  if (norm === 'MAYOR_NO_HABITABLE' || norm === 'GRAVE_INHABITABLE') {
+    return 'MAYOR_NO_HABITABLE';
+  }
+  if (norm === 'DESTRUCCION_TOTAL') return 'DESTRUCCION_TOTAL';
+  return '';
+}
+
 export interface FamiliaAfectadaSocialDTO {
   id?: string;
   referencia?: string;
@@ -133,6 +168,8 @@ export interface EventoAsistenciaSocialItem {
   longitud: number;
   prioridad: PrioridadEventoSocial;
   estado: EstadoEventoSocial;
+  fechaCierre?: string | null;
+  observacionesCierre?: string | null;
   contactoNombre: string | null;
   contactoTelefono: string | null;
   contactoRut: string | null;
@@ -143,6 +180,11 @@ export interface EventoAsistenciaSocialItem {
   asistenteSocialId: string | null;
   asistenteSocialNombre: string | null;
   detallesEvaluacion?: DetallesEvaluacionSocialDTO | null;
+  folioFibe?: string | null;
+  nivelDanoVivienda?: NivelDanoViviendaFibe | NivelCompromisoViviendaSocial | null;
+  observacionesFibe?: string | null;
+  fibeRegistradaEn?: string | null;
+  fibeRegistradaPorId?: string | null;
   creadoPor: {
     id: string;
     nombre: string;
@@ -362,3 +404,44 @@ export const derivarAsistenciaSocialSchema = z.object({
 });
 
 export type DerivarAsistenciaSocialFormInput = z.infer<typeof derivarAsistenciaSocialSchema>;
+
+export interface RegistrarFichaFibeDTO {
+  folioFibe: string;
+  personasAfectadas?: number;
+  nivelDanoVivienda?: NivelDanoViviendaFibe;
+  observacionesSociales?: string | null;
+}
+
+export const FOLIO_FIBE_REGEX = /^(?=.*[A-Za-z0-9])[A-Za-z0-9-]+$/;
+
+export const registrarFichaFibeSchema = z.object({
+  folioFibe: z
+    .string({ message: 'El folio oficial de la Ficha FIBE es obligatorio.' })
+    .trim()
+    .min(1, 'El folio oficial de la Ficha FIBE es obligatorio.')
+    .max(50, 'El folio FIBE no puede superar los 50 caracteres.')
+    .regex(
+      FOLIO_FIBE_REGEX,
+      'El folio FIBE solo puede contener letras, números y guiones (al menos un carácter alfanumérico, sin espacios).'
+    )
+    .transform((val) => val.toUpperCase()),
+  personasAfectadas: z
+    .number({ message: 'Debe ingresar un número entero válido.' })
+    .int('Debe ser un número entero.')
+    .min(1, 'La cantidad de integrantes evaluados debe ser al menos 1.')
+    .max(5000, 'La cantidad de integrantes evaluados no puede superar 5000.')
+    .optional(),
+  nivelDanoVivienda: z
+    .enum(['LEVE', 'MODERADO', 'MAYOR_NO_HABITABLE', 'DESTRUCCION_TOTAL'], {
+      message: 'Debe seleccionar un nivel de daño en vivienda válido.',
+    })
+    .optional(),
+  observacionesSociales: z
+    .string()
+    .trim()
+    .max(2000, 'Las observaciones sociales no pueden superar los 2000 caracteres.')
+    .nullable()
+    .optional(),
+});
+
+export type RegistrarFichaFibeFormInput = z.infer<typeof registrarFichaFibeSchema>;
