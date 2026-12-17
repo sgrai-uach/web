@@ -14,7 +14,7 @@ Permitir que el **Centro de Mando** reciba, audite y procese en tiempo real el *
 
 - El resumen técnico de faenas ejecutadas, las **horas hombre invertidas**, el **estado final del terreno** y la **evidencia multimedia** adjunta (HU-43).
 - El desglose de **materiales e insumos consumidos** y su impacto en el inventario municipal (incluyendo alertas tempranas de **Bajo Stock**).
-- La transición de la misión a estado **`Completada`** y el retorno automático de la cuadrilla a estado **`Disponible`** para futuras asignaciones, manteniendo el incidente en **`En Atención`** hasta que el Encargado decrete su resolución final (**HU-86**).
+- La transición de la misión a estado **`Completada`** y el retorno automático de la cuadrilla a estado **`Disponible`** para futuras asignaciones, manteniendo el incidente en **`En Atención`** hasta que el Encargado decrete su resolución final mediante la acción **Resolver incidente** (ver manual [H86 — Resolución Formal de Incidentes como Resueltos](./H86-resolucion-formal-de-incidentes-resueltos.md)).
 
 ---
 
@@ -39,6 +39,7 @@ Al hacer clic sobre la tarjeta del incidente en el Tablero Kanban:
 
 1. **Banner de Cierre de Faenas:**
    - En la cabecera del cuerpo del drawer aparece el aviso **`Faenas de cuadrilla finalizadas — Cuadrilla liberada`**, confirmando que la cuadrilla volvió a estado `Disponible`, mostrando la fecha de cierre de faena, el chip de estado final del terreno, las horas hombre y recordando que el caso permanece **`En Atención`** para resolución final del Encargado (H86).
+   - Cuando todas las misiones tácticas están cerradas, se habilita la barra **Resolución formal del incidente** con el botón **Resolver incidente**, que abre el modal de confirmación H86.
 2. **Bloque "Último Reporte de Terreno":**
    - Prioriza el **`Informe Técnico Final de Cuadrilla (Cierre de Misión)`**, mostrando chips de estado final del terreno y horas hombre, el listado compacto de insumos consumidos y el resumen de faenas ejecutadas.
 3. **Tarjeta de la Misión (`Misiones y Equipos en Terreno`):**
@@ -69,7 +70,7 @@ Al abrir el **Modal de Detalle de Misión**:
 | **Cierre sin consumo de materiales (`materialesConsumidos = []`)** | La tarjeta del informe indica *"No se registró consumo de insumos materiales durante esta faena"* sin alterar el stock del inventario. | Validar horas hombre, resumen de faenas y estado final del terreno antes del cierre en H86. |
 | **Consumo provoca alerta `BAJO_STOCK` o `NO_DISPONIBLE`** | Se despliega Toast de advertencia **`Alerta de Bajo Stock`** y la tabla `/gestion/admin/recursos` se actualiza en tiempo real sin recargar. | Coordinar reposición logística desde Administración de Recursos. |
 | **Terreno cerrado como `CRITICO`, `INACCESIBLE` o `REQUIERE_SEGUIMIENTO`** | El borde de la tarjeta se pinta en rojo o ámbar, aparece un recuadro de alerta en el informe y un chip en la tarjeta Kanban. | Evaluar despacho de una nueva cuadrilla/apoyo adicional o gestionar cierre definitivo en H86. |
-| **Incidente sigue en columna `En Atención` tras cierre de cuadrilla** | Comportamiento esperado por regla de negocio: el cierre de la misión de cuadrilla no cierra automáticamente el incidente. | Revisar evidencia y ejecutar la resolución final del incidente en el módulo correspondiente (HU-86). |
+| **Incidente sigue en columna `En Atención` tras cierre de cuadrilla** | Comportamiento esperado por regla de negocio: el cierre de la misión de cuadrilla no cierra automáticamente el incidente. | Revisar evidencia y ejecutar **Resolver incidente** en la tarjeta o en el drawer, conforme al manual [H86](./H86-resolucion-formal-de-incidentes-resueltos.md). |
 | **Carga posterior de fotografías/videos/PDFs desde terreno** | Al emitirse `adjunto:creado`, las miniaturas aparecen automáticamente dentro de la galería del informe de cuadrilla abierto. | Hacer clic en cualquier miniatura para auditar en el visor Lightbox (HU-43). |
 
 ---

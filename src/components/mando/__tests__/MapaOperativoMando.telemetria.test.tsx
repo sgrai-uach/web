@@ -33,9 +33,14 @@ vi.mock('@/hooks/useMapaTelemetria', () => ({
   useMapaTelemetria: (opts: unknown) => mockUseMapaTelemetria(opts),
 }));
 
-vi.mock('@/hooks/usePermisosMando', () => ({
-  usePuedeLeerTelemetria: () => true,
-}));
+vi.mock('@/hooks/usePermisosMando', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/hooks/usePermisosMando')>();
+  return {
+    ...actual,
+    usePuedeLeerTelemetria: () => true,
+    usePuedeVerMapaEncargado: () => false,
+  };
+});
 
 describe('MapaOperativoMando — Controles de Telemetría GPS en Vivo (HU-70)', () => {
   const posicionesMock: PosicionUnidadActivaDTO[] = [
@@ -119,25 +124,32 @@ describe('MapaOperativoMando — Controles de Telemetría GPS en Vivo (HU-70)', 
     );
 
     expect(screen.getByTestId('telemetria-estado-chip')).toHaveTextContent('En vivo');
-    expect(screen.getByTestId('telemetria-contador-chip')).toHaveTextContent(
-      '2 unidades transmitiendo'
+    expect(screen.getByTestId('telemetria-patrullas-chip')).toHaveTextContent(
+      '1 patrulla transmitiendo'
+    );
+    expect(screen.getByTestId('telemetria-cuadrillas-chip')).toHaveTextContent(
+      '1 cuadrilla transmitiendo'
     );
     expect(screen.getByTestId('mapa-inner-mock')).toHaveAttribute('data-unidades-count', '2');
 
-    // Filtrar solo Patrullas
-    fireEvent.click(screen.getByRole('button', { name: /Patrullas \(1\)/i }));
+    // Filtrar usando las capas cartográficas (ocultar Cuadrillas -> solo Patrullas)
+    const chkPatrullas = screen.getByRole('checkbox', { name: /Patrullas \(1\)/i });
+    const chkCuadrillas = screen.getByRole('checkbox', { name: /Cuadrillas \(1\)/i });
+
+    fireEvent.click(chkCuadrillas);
     expect(screen.getByTestId('mapa-inner-mock')).toHaveAttribute('data-unidades-count', '1');
     expect(innerPropsCapture.current?.unidadesTelemetria?.[0].nombreUnidad).toBe('Patrulla Alfa');
 
-    // Filtrar solo Cuadrillas
-    fireEvent.click(screen.getByRole('button', { name: /Cuadrillas \(1\)/i }));
+    // Ocultar Patrullas y mostrar Cuadrillas
+    fireEvent.click(chkCuadrillas);
+    fireEvent.click(chkPatrullas);
     expect(screen.getByTestId('mapa-inner-mock')).toHaveAttribute('data-unidades-count', '1');
     expect(innerPropsCapture.current?.unidadesTelemetria?.[0].nombreUnidad).toBe(
       'Cuadrilla Despeje Sur'
     );
 
-    // Volver a Todas
-    fireEvent.click(screen.getByRole('button', { name: /Todas \(2\)/i }));
+    // Volver a mostrar Patrullas
+    fireEvent.click(chkPatrullas);
     expect(screen.getByTestId('mapa-inner-mock')).toHaveAttribute('data-unidades-count', '2');
   });
 
@@ -212,7 +224,6 @@ describe('MapaOperativoMando — Controles de Telemetría GPS en Vivo (HU-70)', 
     );
 
     // Simular clic directo en el marcador de la cuadrilla dentro del mapa
-    fireEvent.click(screen.getByRole('button', { name: /Todas \(2\)/i }));
     act(() => {
       innerPropsCapture.current?.onSelectUnidadTelemetria?.('CUADRILLA:cuad-1');
     });

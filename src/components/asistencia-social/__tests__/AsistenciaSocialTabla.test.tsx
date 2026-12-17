@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import AsistenciaSocialTabla from '../AsistenciaSocialTabla';
 import type { EventoAsistenciaSocialItem, EstadoEventoSocial } from '@/types/asistenciaSocial';
 
@@ -108,5 +108,78 @@ describe('AsistenciaSocialTabla — Acciones FIBE (HU-71)', () => {
     );
 
     expect(screen.getByRole('button', { name: /Registrar Ficha FIBE/i })).toBeDefined();
+  });
+});
+
+describe('HU-72 AsistenciaSocialTabla — cierre oficial de caso social', () => {
+  const meta = { total: 5, pagina: 1, limite: 10, totalPaginas: 1 };
+  const eventos: EventoAsistenciaSocialItem[] = [
+    crearEventoMock('1', 'AS-2026-0001', 'PENDIENTE'),
+    crearEventoMock('2', 'AS-2026-0002', 'ASIGNADO'),
+    crearEventoMock('3', 'AS-2026-0003', 'EN_EVALUACION_FIBE'),
+    crearEventoMock('4', 'AS-2026-0004', 'FINALIZADO'),
+    crearEventoMock('5', 'AS-2026-0005', 'DESCARTADO'),
+  ];
+
+  it('HU-72 muestra Finalizar solo en el caso EN_EVALUACION_FIBE y con permiso', () => {
+    render(
+      <AsistenciaSocialTabla
+        eventos={eventos}
+        meta={meta}
+        onCambiarPagina={vi.fn()}
+        puedeGestionarFibe={true}
+      />
+    );
+
+    expect(screen.getAllByRole('button', { name: /^Finalizar$/i })).toHaveLength(1);
+  });
+
+  it('HU-72 oculta Finalizar cuando puedeGestionarFibe es false', () => {
+    render(
+      <AsistenciaSocialTabla
+        eventos={eventos}
+        meta={meta}
+        onCambiarPagina={vi.fn()}
+        puedeGestionarFibe={false}
+      />
+    );
+
+    expect(screen.queryByRole('button', { name: /^Finalizar$/i })).toBeNull();
+  });
+
+  it('HU-72 abre el modal de confirmación con advertencia irreversible y límite de dictamen', () => {
+    render(
+      <AsistenciaSocialTabla
+        eventos={[crearEventoMock('3', 'AS-2026-0003', 'EN_EVALUACION_FIBE')]}
+        meta={{ total: 1, pagina: 1, limite: 10, totalPaginas: 1 }}
+        onCambiarPagina={vi.fn()}
+        puedeGestionarFibe={true}
+      />
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /^Finalizar$/i }));
+
+    expect(screen.getByText(/Confirmación irreversible/i)).toBeDefined();
+    expect(
+      screen.getByLabelText(/Resumen de dictamen final \(opcional\)/i)
+    ).toBeDefined();
+    expect(
+      (screen.getByLabelText(/Resumen de dictamen final \(opcional\)/i) as HTMLTextAreaElement)
+        .maxLength
+    ).toBe(2000);
+  });
+
+  it('HU-72 renderiza estados y prioridades como Chip en Sentence Case', () => {
+    render(
+      <AsistenciaSocialTabla
+        eventos={[crearEventoMock('4', 'AS-2026-0004', 'FINALIZADO')]}
+        meta={{ total: 1, pagina: 1, limite: 10, totalPaginas: 1 }}
+        onCambiarPagina={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText('Finalizado')).toBeDefined();
+    expect(screen.getByText('Alta')).toBeDefined();
+    expect(screen.queryByText('FINALIZADO')).toBeNull();
   });
 });

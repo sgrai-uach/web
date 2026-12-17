@@ -844,12 +844,14 @@ export function useEncargadoKanbanSocket({
       // - Patrulla VERIFICACION acepta misión (EN_CURSO) -> incidente pasa a VERIFICANDO.
       // - Cuadrilla ATENCION_CUADRILLA acepta asignación (EN_CURSO) -> incidente pasa a EN_ATENCION.
       const claveEnCurso = misionId || codigoMision || incidenteId;
-      if (
-        claveEnCurso &&
+      const esEnCursoCuadrilla =
+        tipoMision === 'ATENCION_CUADRILLA' &&
+        (estadoMisionNorm === 'EN_CURSO' || estadoMisionNorm === 'EN_PROCESO');
+      const esEnCursoPatrulla =
+        (!tipoMision || tipoMision === 'VERIFICACION') &&
         (estadoMisionNorm === 'EN_CURSO' || estadoMisionNorm === 'EN_PROCESO') &&
-        (!codigoHito || codigoHito === 'MISION_ACEPTADA') &&
-        (!tipoMision || tipoMision === 'VERIFICACION' || tipoMision === 'ATENCION_CUADRILLA')
-      ) {
+        (!codigoHito || codigoHito === 'MISION_ACEPTADA');
+      if (claveEnCurso && (esEnCursoCuadrilla || esEnCursoPatrulla)) {
         const esCuadrilla = tipoMision === 'ATENCION_CUADRILLA';
         if (esEventoDuplicado(`mision-ev:${incidenteId || claveEnCurso}:${estadoMisionNorm}:${misionId || codigoMision}`)) {
           return;

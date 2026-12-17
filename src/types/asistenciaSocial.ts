@@ -426,6 +426,8 @@ export interface EventoAsistenciaSocialItem {
   longitud: number;
   prioridad: PrioridadEventoSocial;
   estado: EstadoEventoSocial;
+  fechaCierre?: string | null;
+  observacionesCierre?: string | null;
   contactoNombre: string | null;
   contactoTelefono: string | null;
   contactoRut: string | null;
