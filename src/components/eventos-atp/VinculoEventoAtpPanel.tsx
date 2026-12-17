@@ -24,6 +24,7 @@ export interface VinculoEventoAtpPanelProps {
   entidadId: string;
   eventoAtpId: string | null;
   eventoAtpCodigo?: string | null;
+  readOnly?: boolean;
   onCambio?: (nuevoEventoAtpId: string | null) => void;
 }
 
@@ -45,6 +46,7 @@ export const VinculoEventoAtpPanel: React.FC<VinculoEventoAtpPanelProps> = ({
   entidadId,
   eventoAtpId,
   eventoAtpCodigo,
+  readOnly = false,
   onCambio,
 }) => {
   const puedeVincular = usePuedeVincularEventoAtp();
@@ -112,7 +114,7 @@ export const VinculoEventoAtpPanel: React.FC<VinculoEventoAtpPanelProps> = ({
   });
 
   const handleVincular = async () => {
-    if (!seleccionado) return;
+    if (readOnly || !seleccionado) return;
 
     setProcesando(true);
     setError(null);
@@ -139,7 +141,7 @@ export const VinculoEventoAtpPanel: React.FC<VinculoEventoAtpPanelProps> = ({
   };
 
   const handleDesvincular = async () => {
-    if (!eventoAtpId) return;
+    if (readOnly || !eventoAtpId) return;
 
     setProcesando(true);
     setError(null);
@@ -165,15 +167,24 @@ export const VinculoEventoAtpPanel: React.FC<VinculoEventoAtpPanelProps> = ({
     }
   };
 
-  if (!puedeVincular) {
+  if (readOnly || !puedeVincular) {
     return (
-      <section aria-label="Evento ATP vinculado">
+      <section
+        aria-label="Evento ATP vinculado"
+        data-readonly={readOnly ? 'true' : undefined}
+      >
+        {readOnly && (
+          <Heading as="h3" variant="h4" color="teal" noMargin>
+            Evento ATP
+          </Heading>
+        )}
         <p style={{ margin: 0, fontSize: '13px', color: '#5F676E' }}>
           {eventoAtpId
             ? codigoMostrar
               ? `Vinculado al Evento ATP ${codigoMostrar}.`
               : 'Vinculado a un Evento ATP. El código no está disponible para su perfil.'
             : 'Sin Evento ATP vinculado.'}
+          {readOnly ? ' Expediente archivado en modo solo lectura.' : ''}
         </p>
       </section>
     );

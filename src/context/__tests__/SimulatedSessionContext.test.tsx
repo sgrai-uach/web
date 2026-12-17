@@ -35,6 +35,15 @@ function ConsumerComponent() {
       <span data-testid="has-incidentes-kanban">
         {hasPermission('incidentes:kanban') ? 'SI' : 'NO'}
       </span>
+      <span data-testid="has-fibe-gestionar">
+        {hasPermission('asistencia_social:fibe:gestionar') ? 'SI' : 'NO'}
+      </span>
+      <button
+        data-testid="btn-cambiar-encargado"
+        onClick={() => cambiarUsuarioPorId('00000000-0000-4000-8000-000000000003')}
+      >
+        Cambiar a Encargado
+      </button>
       <button
         data-testid="btn-cambiar-supervisor"
         onClick={() => cambiarUsuarioPorId('00000000-0000-4000-8000-000000000010')}
@@ -145,6 +154,45 @@ describe('SimulatedSessionContext', () => {
     await waitFor(() => {
       expect(screen.getByTestId('has-roles-manage').textContent).toBe('SI');
       expect(screen.getByTestId('has-any-role').textContent).toBe('SI');
+    });
+  });
+
+  it('HU-72 otorga asistencia_social:fibe:gestionar en fallback al perfil Encargado', async () => {
+    vi.spyOn(seguridadService, 'obtenerUsuarioActivo').mockRejectedValue(
+      new Error('API temporalmente no disponible')
+    );
+
+    render(
+      <SimulatedSessionProvider>
+        <ConsumerComponent />
+      </SimulatedSessionProvider>
+    );
+
+    fireEvent.click(screen.getByTestId('btn-cambiar-encargado'));
+
+    await waitFor(() => {
+      expect(screen.getByTestId('user-role').textContent).toBe('Encargado');
+      expect(screen.getByTestId('has-fibe-gestionar').textContent).toBe('SI');
+    });
+  });
+
+  it('HU-72 respeta la revocación personalizada del permiso aunque el perfil sea Administrador', async () => {
+    localStorage.setItem(
+      'sgrai_simulated_perms_Administrador',
+      JSON.stringify(['asistencia_social:leer'])
+    );
+    vi.spyOn(seguridadService, 'obtenerUsuarioActivo').mockRejectedValue(
+      new Error('API temporalmente no disponible')
+    );
+
+    render(
+      <SimulatedSessionProvider>
+        <ConsumerComponent />
+      </SimulatedSessionProvider>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('has-fibe-gestionar').textContent).toBe('NO');
     });
   });
 

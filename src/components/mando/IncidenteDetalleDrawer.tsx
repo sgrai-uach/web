@@ -5,6 +5,7 @@ import {
   obtenerDetalleIncidente,
   type IncidenteDetalle,
   type ReporteEvaluacionTerreno,
+  type ResolucionIncidenteData,
 } from '@/services/incidentesService';
 import { IncidenteDetalleHeader } from './drawer/IncidenteDetalleHeader';
 import { IncidenteResumenSection } from './drawer/IncidenteResumenSection';
@@ -18,11 +19,13 @@ import { VinculoEventoAtpPanel } from '@/components/eventos-atp/VinculoEventoAtp
 import { IncidenteEvidenciasSection } from './drawer/IncidenteEvidenciasSection';
 import { MisionDetalleModal } from './mision/MisionDetalleModal';
 import { ModalAsignarCuadrilla } from './ModalAsignarCuadrilla';
+import { ModalResolverIncidente } from './ModalResolverIncidente';
 import { AsignarPatrullaModal } from './patrullas/AsignarPatrullaModal';
 import ModalDerivarAsistenciaSocial from './ModalDerivarAsistenciaSocial';
 import { useOptionalAuth } from '@/context/AuthContext';
 import { useOptionalToast } from '@/components/ui/Toast';
 import { usePuedeAsignarMision } from '@/hooks/usePuedeAsignarMision';
+import { usePuedeResolverIncidente } from '@/hooks/usePermisosMando';
 import { usePuedeDerivarAsistenciaSocial } from '@/hooks/usePuedeDerivarAsistenciaSocial';
 import { evaluarElegibilidadDerivacionSocial } from '@/lib/utils/asistenciaSocialIncidenteUtils';
 import {
@@ -107,12 +110,15 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
   const [reporteDestacadoId, setReporteDestacadoId] = useState<string | null>(null);
   const [modalCuadrillaAbierto, setModalCuadrillaAbierto] = useState<boolean>(false);
   const [modalAsignarPatrullaAbierto, setModalAsignarPatrullaAbierto] = useState<boolean>(false);
+  const [modalResolverAbierto, setModalResolverAbierto] = useState<boolean>(false);
   const [modalDerivarSocialAbierto, setModalDerivarSocialAbierto] = useState<boolean>(false);
   const puedeAsignar = usePuedeAsignarMision();
+  const puedeResolverPorPermiso = usePuedeResolverIncidente();
   const puedeDerivarSocial = usePuedeDerivarAsistenciaSocial();
   const detalleRef = useRef<IncidenteDetalle | null>(null);
   const solicitudDetalleSeqRef = useRef<number>(0);
   const incidenteIdActualRef = useRef<string | null>(incidenteId);
+  const ultimaRecargaPorMisionRef = useRef<number>(0);
 
   useEffect(() => {
     detalleRef.current = detalle;
@@ -131,6 +137,13 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
       auth.estaAutenticado &&
       auth.tienePermiso('asistencia_social:crear')
   );
+
+  // HU-86: el cierre formal exige 'incidentes:kanban' o rol ADMIN/ADMINISTRADOR
+  const tienePermisoResolver = auth?.usuario
+    ? auth.tienePermiso('incidentes:kanban') ||
+      auth.usuario.rolCodigo === 'ADMIN' ||
+      auth.usuario.rolCodigo === 'ADMINISTRADOR'
+    : puedeResolverPorPermiso;
 
   // Verificación estricta de permisos RBAC ('misiones:asignar')
   const tienePermisoAsignar = auth?.usuario
@@ -211,6 +224,7 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
         setError(null);
         setModalCuadrillaAbierto(false);
         setModalAsignarPatrullaAbierto(false);
+        setModalResolverAbierto(false);
         setModalDerivarSocialAbierto(false);
         return;
       }
@@ -229,14 +243,21 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
         e.key === 'Escape' &&
         !misionSeleccionadaId &&
         !modalCuadrillaAbierto &&
-        !modalAsignarPatrullaAbierto
+        !modalAsignarPatrullaAbierto &&
+        !modalResolverAbierto
       ) {
         onCerrar();
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [onCerrar, misionSeleccionadaId, modalCuadrillaAbierto, modalAsignarPatrullaAbierto]);
+  }, [
+    onCerrar,
+    misionSeleccionadaId,
+    modalCuadrillaAbierto,
+    modalAsignarPatrullaAbierto,
+    modalResolverAbierto,
+  ]);
 
   // Misión de verificación previa
   const misionVerificacion = useMemo(() => {
@@ -306,6 +327,53 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
         ['PLANIFICADA', 'DESPACHADA', 'EN_CURSO'].includes(m.estado)
     )
   );
+
+  // HU-86: misiones tácticas que impiden la resolución formal
+  const misionesAbiertasDetalle = useMemo(() => {
+    if (!detalle?.misiones) return [];
+    return detalle.misiones.filter((mision) => {
+      const estado = String(mision.estado).toUpperCase();
+      return estado !== 'COMPLETADA' && estado !== 'CANCELADA' && estado !== 'RECHAZADA';
+    });
+  }, [detalle]);
+
+  const sinMisionesTacticas = Boolean(
+    detalle &&
+    detalle.estado === 'EN_ATENCION' &&
+    tienePermisoResolver &&
+    detalle.misiones.length === 0
+  );
+
+  const mostrarAccionResolver = Boolean(
+    detalle &&
+    detalle.estado === 'EN_ATENCION' &&
+    tienePermisoResolver &&
+    detalle.misiones.length > 0
+  );
+
+  const puedeResolverIncidente = Boolean(
+    mostrarAccionResolver && misionesAbiertasDetalle.length === 0
+  );
+
+  const handleResolucionExitosa = (data: ResolucionIncidenteData) => {
+    setDetalle((prev) =>
+      prev && prev.id === data.id
+        ? {
+            ...prev,
+            estado: 'RESUELTO',
+            fechaCierre: data.fechaCierre,
+            actualizadoEn: data.actualizadoEn,
+          }
+        : prev
+    );
+    setModalResolverAbierto(false);
+    onIncidenteActualizado?.(data.id, 'RESUELTO');
+  };
+
+  const handleResolucionConflicto = () => {
+    void cargarDetalle(true);
+    onIncidenteActualizado?.();
+  };
 
   const handleDespachoExitoso = (resultado: DespacharCuadrillaResponse['data']) => {
     vincularMisionIncidente(resultado.mision.id, resultado.incidente.id);
@@ -614,6 +682,24 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
                 : new Date().toISOString(),
           };
         });
+
+        const estadoEntrante =
+          typeof rawDatos?.nuevoEstado === 'string'
+            ? rawDatos.nuevoEstado
+            : typeof rawDatos?.estado === 'string'
+              ? rawDatos.estado
+              : undefined;
+        const tieneReporteEntrante = Boolean(
+          rawDatos?.reporteTerreno && typeof rawDatos.reporteTerreno === 'object'
+        );
+        if (
+          estadoEntrante === 'EN_ATENCION' &&
+          !tieneReporteEntrante &&
+          Date.now() - ultimaRecargaPorMisionRef.current > 100
+        ) {
+          ultimaRecargaPorMisionRef.current = Date.now();
+          void cargarDetalle(true);
+        }
       }
     };
 
@@ -706,6 +792,7 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
           clearTimeout(refrescoTimer);
           refrescoTimer = null;
         }
+        ultimaRecargaPorMisionRef.current = Date.now();
         void cargarDetalle(true);
         return;
       }
@@ -716,6 +803,32 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
       refrescoTimer = setTimeout(() => {
         refrescoTimer = null;
         cargarDetalle(true);
+      }, 80);
+    };
+
+    const handleNuevaMisionIncidente = (raw: unknown) => {
+      const p = raw as Record<string, unknown> | null | undefined;
+      const datos = (p?.datos || p?.data || p) as Record<string, unknown> | null | undefined;
+      const incId =
+        typeof datos?.incidenteId === 'string'
+          ? datos.incidenteId
+          : typeof datos?.incidente_id === 'string'
+            ? datos.incidente_id
+            : undefined;
+      const misionId =
+        typeof datos?.misionId === 'string'
+          ? datos.misionId
+          : typeof datos?.id === 'string'
+            ? datos.id
+            : undefined;
+      const pertenece =
+        incId === incidenteId ||
+        Boolean(misionId && detalleRef.current?.misiones.some((m) => m.id === misionId));
+      if (!pertenece) return;
+      if (refrescoTimer) clearTimeout(refrescoTimer);
+      refrescoTimer = setTimeout(() => {
+        refrescoTimer = null;
+        void cargarDetalle(true);
       }, 80);
     };
 
@@ -913,6 +1026,8 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
     socket.on('incidente:actualizado', handleActualizadoSocket);
     socket.on('notificacion:trazabilidad_actualizada', handleTrazabilidad);
     socket.on('mision:actualizada', handleMisionActualizada);
+    socket.on('mision:creada', handleNuevaMisionIncidente);
+    socket.on('mision:asignada', handleNuevaMisionIncidente);
     socket.on('mision:hito_registrado', handleMisionHito);
     socket.on('mision:rechazada', handleMisionRechazada);
     socket.on('adjunto:creado', handleAdjuntoCreado);
@@ -928,6 +1043,8 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
       socket.off('incidente:actualizado', handleActualizadoSocket);
       socket.off('notificacion:trazabilidad_actualizada', handleTrazabilidad);
       socket.off('mision:actualizada', handleMisionActualizada);
+      socket.off('mision:creada', handleNuevaMisionIncidente);
+      socket.off('mision:asignada', handleNuevaMisionIncidente);
       socket.off('mision:hito_registrado', handleMisionHito);
       socket.off('mision:rechazada', handleMisionRechazada);
       socket.off('adjunto:creado', handleAdjuntoCreado);
@@ -1180,6 +1297,41 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
               return null;
             })()}
 
+          {/* Banner de resolución formal del incidente (HU-86) */}
+          {detalle && detalle.estado === 'RESUELTO' && detalle.fechaCierre && (
+            <div
+              data-testid="banner-incidente-resuelto"
+              role="status"
+              style={{
+                backgroundColor: 'var(--color-success-bg, #E8F5E9)',
+                padding: 'var(--space-3, 12px) var(--space-4, 16px)',
+                borderBottom: '2px solid #C8E6C9',
+                borderLeft: '4px solid var(--color-success, #2E7D32)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                flexWrap: 'wrap',
+                gap: '6px',
+              }}
+            >
+              <strong
+                style={{
+                  fontSize: '0.875rem',
+                  color: 'var(--color-primary-teal-dark, #14505A)',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                }}
+              >
+                <CheckCircle2 size={15} aria-hidden="true" />
+                <span>Incidente resuelto formalmente</span>
+              </strong>
+              <span style={{ fontSize: '0.75rem', color: 'var(--color-text-muted, #5F676E)' }}>
+                Cierre: {new Date(detalle.fechaCierre).toLocaleString('es-CL')}
+              </span>
+            </div>
+          )}
+
           {/* Banner informativo de cierre por No Abordabilidad en terreno (HU-39 / HU-86) */}
           {detalle && detalle.estado === 'NO_ABORDABLE' && (
             <div
@@ -1293,6 +1445,93 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
                   )}
                 </div>
               )}
+            </div>
+          )}
+
+          {/* Barra de resolución formal del incidente (HU-86) */}
+          {mostrarAccionResolver && detalle && (
+            <div
+              data-testid="barra-resolver-incidente"
+              style={{
+                backgroundColor: 'var(--color-bg-light, #ECEFF3)',
+                padding: 'var(--space-3, 12px) var(--space-4, 16px)',
+                borderBottom: '2px solid var(--border-color-neutral, #DFE3E8)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                flexWrap: 'wrap',
+                gap: '0.75rem',
+              }}
+            >
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                <strong
+                  style={{
+                    fontSize: '0.875rem',
+                    color: 'var(--color-primary-teal-dark, #14505A)',
+                  }}
+                >
+                  Resolución formal del incidente
+                </strong>
+                <span
+                  style={{
+                    fontSize: '0.75rem',
+                    color: 'var(--color-text-muted, #5F676E)',
+                  }}
+                >
+                  {misionesAbiertasDetalle.length > 0
+                    ? `Existen ${misionesAbiertasDetalle.length} misión(es) abierta(s). Ciérralas o cancélalas antes de resolver.`
+                    : 'Todas las misiones tácticas están cerradas. Puedes declarar el incidente como Resuelto.'}
+                </span>
+                {misionesAbiertasDetalle.length > 0 && (
+                  <span
+                    style={{
+                      fontSize: '0.72rem',
+                      color: 'var(--color-warning, #E65100)',
+                      fontWeight: 600,
+                    }}
+                  >
+                    {misionesAbiertasDetalle
+                      .map((mision) => `${mision.codigo} (${formatearEstado(mision.estado)})`)
+                      .join(' · ')}
+                  </span>
+                )}
+              </div>
+              <Button
+                type="button"
+                variant="primary"
+                size="sm"
+                icon={<CheckCircle2 size={15} />}
+                onClick={() => setModalResolverAbierto(true)}
+                disabled={!puedeResolverIncidente}
+                title={
+                  puedeResolverIncidente
+                    ? 'Declarar formalmente el incidente como Resuelto'
+                    : 'Todas las misiones tácticas deben estar Completadas o Canceladas'
+                }
+                aria-label="Resolver incidente"
+              >
+                <span>Resolver incidente</span>
+              </Button>
+            </div>
+          )}
+
+          {/* Aviso informativo: incidente sin misiones tácticas (HU-86) */}
+          {sinMisionesTacticas && detalle && (
+            <div
+              data-testid="aviso-sin-misiones-resolver"
+              style={{
+                padding: 'var(--space-3, 12px) var(--space-4, 16px)',
+                borderBottom: '2px solid var(--color-warning-border, #FFE0B2)',
+                backgroundColor: 'var(--color-warning-bg, #FFF3E0)',
+              }}
+            >
+              <InlineNotice
+                variant="warning"
+                title="Sin misiones tácticas registradas"
+              >
+                Este incidente no tiene misiones asignadas. No es posible declararlo
+                Resuelto hasta que se despache y cierre al menos una misión.
+              </InlineNotice>
             </div>
           )}
 
@@ -1619,6 +1858,30 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
         }
         userId={userId}
         onAsignacionExitosa={handleAsignacionExitosa}
+      />
+
+      {/* Modal de Resolución Formal del Incidente (HU-86) */}
+      <ModalResolverIncidente
+        key={modalResolverAbierto ? `resolver-${detalle?.id ?? 'none'}` : 'resolver-cerrado'}
+        isOpen={modalResolverAbierto}
+        onClose={() => setModalResolverAbierto(false)}
+        incidente={
+          detalle
+            ? {
+              id: detalle.id,
+              codigo: detalle.codigo,
+              direccion: detalle.direccion,
+              misiones: detalle.misiones.map((mision) => ({
+                id: mision.id,
+                codigo: mision.codigo,
+                estado: mision.estado,
+                tipoMision: mision.tipoMision,
+              })),
+            }
+            : null
+        }
+        onSuccess={handleResolucionExitosa}
+        onConflicto={handleResolucionConflicto}
       />
 
       {/* Modal de Derivación a Asistencia Social post-incidente (HU-25) */}

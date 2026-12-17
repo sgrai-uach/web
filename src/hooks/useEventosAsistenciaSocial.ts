@@ -51,8 +51,24 @@ function normalizarEventoDesdeSocket(
   };
 }
 
+function esVersionMasReciente(
+  entrante: EventoAsistenciaSocialItem,
+  existente?: EventoAsistenciaSocialItem | null
+): boolean {
+  if (!existente) return true;
+  const entranteMs = Date.parse(entrante.actualizadoEn);
+  const existenteMs = Date.parse(existente.actualizadoEn);
+  if (Number.isNaN(entranteMs) || Number.isNaN(existenteMs)) return true;
+  return entranteMs >= existenteMs;
+}
+
+function calcularTotalPaginas(total: number, limite: number): number {
+  return Math.max(1, Math.ceil(total / Math.max(1, limite)));
+}
+
 export interface UseEventosAsistenciaSocialReturn {
   eventos: EventoAsistenciaSocialItem[];
+  eventosConocidos: Record<string, EventoAsistenciaSocialItem>;
   meta: {
     total: number;
     pagina: number;
@@ -72,55 +88,115 @@ export function useEventosAsistenciaSocial(
   userId?: string
 ): UseEventosAsistenciaSocialReturn {
   const [data, setData] = useState<ListarEventosAsistenciaSocialResponse | null>(null);
+  const [eventosConocidos, setEventosConocidos] = useState<
+    Record<string, EventoAsistenciaSocialItem>
+  >({});
   const [cargando, setCargando] = useState<boolean>(true);
   const [error, setError] = useState<Error | null>(null);
   const [statusCode, setStatusCode] = useState<number | null>(null);
 
+  const dataRef = useRef<ListarEventosAsistenciaSocialResponse | null>(null);
+  const eventosConocidosRef = useRef<Record<string, EventoAsistenciaSocialItem>>({});
   const abortControllerRef = useRef<AbortController | null>(null);
-  const requestIdRef = useRef(0);
+  const recargaTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
   const { pagina, limite, busqueda, delegacionId, prioridad, estado, eventoAtpId } = filtros;
 
-  const fetchData = useCallback(async () => {
-    if (abortControllerRef.current) {
-      abortControllerRef.current.abort();
-    }
-    const controller = new AbortController();
-    abortControllerRef.current = controller;
-    const requestId = ++requestIdRef.current;
+  const commitData = useCallback(
+    (
+      updater: (
+        prev: ListarEventosAsistenciaSocialResponse | null
+      ) => ListarEventosAsistenciaSocialResponse | null
+    ) => {
+      const prev = dataRef.current;
+      const next = updater(prev);
+      if (next === prev) return;
+      dataRef.current = next;
+      setData(next);
+    },
+    []
+  );
 
-    setCargando(true);
-    setError(null);
-    setStatusCode(null);
+  const registrarConocidos = useCallback(
+    (eventos: EventoAsistenciaSocialItem[]) => {
+      const prev = eventosConocidosRef.current;
+      const next = { ...prev };
+      let cambio = false;
 
-    try {
-      const response = await obtenerEventosAsistenciaSocial(
-        { pagina, limite, busqueda, delegacionId, prioridad, estado, eventoAtpId },
-        userId
-      );
-      if (requestId !== requestIdRef.current) return;
-      setData(response);
-    } catch (err: unknown) {
-      if (requestId !== requestIdRef.current) return;
-      if (err instanceof AsistenciaSocialServiceError) {
-        setError(err);
-        setStatusCode(err.statusCode || 500);
-      } else if (err instanceof Error) {
-        setError(err);
-        setStatusCode(500);
+      for (const evento of eventos) {
+        if (esVersionMasReciente(evento, prev[evento.id])) {
+          next[evento.id] = evento;
+          cambio = true;
+        }
       }
-    } finally {
-      if (requestId === requestIdRef.current) {
-        setCargando(false);
+
+      if (cambio) {
+        eventosConocidosRef.current = next;
+        setEventosConocidos(next);
       }
-    }
-  }, [pagina, limite, busqueda, delegacionId, prioridad, estado, eventoAtpId, userId]);
+    },
+    []
+  );
+
+  const fetchData = useCallback(
+    async (silent = false) => {
+      if (abortControllerRef.current) {
+        abortControllerRef.current.abort();
+      }
+      const controller = new AbortController();
+      abortControllerRef.current = controller;
+
+      if (!silent) {
+        setCargando(true);
+      }
+      setError(null);
+      if (!silent) {
+        setStatusCode(null);
+      }
+
+      try {
+        const response = await obtenerEventosAsistenciaSocial(
+          { pagina, limite, busqueda, delegacionId, prioridad, estado, eventoAtpId },
+          userId
+        );
+        if (controller.signal.aborted) return;
+        dataRef.current = response;
+        setData(response);
+        registrarConocidos(response.data);
+      } catch (err: unknown) {
+        if (controller.signal.aborted) return;
+        if (err instanceof AsistenciaSocialServiceError) {
+          setError(err);
+          setStatusCode(err.statusCode || 500);
+        } else if (err instanceof Error) {
+          setError(err);
+          setStatusCode(500);
+        }
+      } finally {
+        if (abortControllerRef.current === controller) {
+          setCargando(false);
+        }
+      }
+    },
+    [pagina, limite, busqueda, delegacionId, prioridad, estado, eventoAtpId, userId, registrarConocidos]
+  );
+
+  const fetchDataRef = useRef(fetchData);
+
+  const programarRecarga = useCallback(() => {
+    if (recargaTimerRef.current !== null) return;
+    recargaTimerRef.current = setTimeout(() => {
+      recargaTimerRef.current = null;
+      void fetchDataRef.current(true);
+    }, 0);
+  }, []);
 
   useEffect(() => {
     let activo = true;
 
     const timer = setTimeout(() => {
       if (activo) {
-        fetchData();
+        void fetchDataRef.current();
       }
     }, 0);
 
@@ -130,127 +206,129 @@ export function useEventosAsistenciaSocial(
       if (abortControllerRef.current) {
         abortControllerRef.current.abort();
       }
+      if (recargaTimerRef.current !== null) {
+        clearTimeout(recargaTimerRef.current);
+        recargaTimerRef.current = null;
+      }
     };
   }, [fetchData]);
 
-  const fetchDataRef = useRef(fetchData);
-
-  const agregarEventoLocalmente = useCallback(
-    (nuevoEvento: EventoAsistenciaSocialItem) => {
-      const unwrapped = extraerPayloadEventoSocial(nuevoEvento) ?? (nuevoEvento as EventoSocialSocketPayload);
-      const eventoNormalizado = normalizarEventoDesdeSocket(unwrapped);
-
-      setData((prev) => {
-        if (!prev) {
-          if (estado && eventoNormalizado.estado !== estado) {
-            return prev;
-          }
-          return {
-            data: [eventoNormalizado],
-            total: 1,
-            pagina: 1,
-            limite: 10,
-            totalPaginas: 1,
-          };
-        }
-
-        const existe = prev.data.some(
-          (e) => e.id === eventoNormalizado.id || e.codigo === eventoNormalizado.codigo
-        );
-
-        // Si hay filtro de estado activo y el nuevo estado ya no coincide, remover si existía (upsert PENDIENTE -> ASIGNADO)
-        if (estado && eventoNormalizado.estado !== estado) {
-          if (!existe) return prev;
-          const filtrados = prev.data.filter(
-            (e) => e.id !== eventoNormalizado.id && e.codigo !== eventoNormalizado.codigo
-          );
-          return {
-            ...prev,
-            data: filtrados,
-            total: Math.max(0, prev.total - 1),
-          };
-        }
-
-        if (existe) {
-          return {
-            ...prev,
-            data: prev.data.map((e) =>
-              e.id === eventoNormalizado.id || e.codigo === eventoNormalizado.codigo
-                ? { ...e, ...eventoNormalizado }
-                : e
-            ),
-          };
-        }
-
-        return {
-          ...prev,
-          data: [eventoNormalizado, ...prev.data],
-          total: prev.total + 1,
-        };
-      });
-    },
-    [estado]
-  );
-
+  /**
+   * Sincroniza un evento creado/actualizado recibido por Socket.io o por una
+   * mutación local. Aplica la verdad local cuando es determinista y difiere al
+   * servidor cuando la paginación o filtros complejos pueden alterar el total.
+   */
   const actualizarEventoLocalmente = useCallback(
     (eventoActualizado: EventoAsistenciaSocialItem) => {
       const payloadSocket = eventoActualizado as EventoSocialSocketPayload;
       const traeDetallesEnPayload =
         payloadSocket.detallesEvaluacion !== undefined ||
         payloadSocket.detalles_evaluacion !== undefined;
-      const eventoNormalizado = normalizarEventoDesdeSocket(payloadSocket);
+      const normalizado = normalizarEventoDesdeSocket(payloadSocket);
 
-      let debeRecargarDesdeServidor = false;
+      const previoConocido =
+        eventosConocidosRef.current[normalizado.id] ??
+        dataRef.current?.data.find((e) => e.id === normalizado.id) ??
+        null;
 
-      setData((prev) => {
-        if (!prev) return prev;
-        const existe = prev.data.some(
-          (e) => e.id === eventoNormalizado.id || e.codigo === eventoNormalizado.codigo
-        );
-        if (!existe) {
-          const coincideEstado = !estado || eventoNormalizado.estado === estado;
-          if (!coincideEstado) {
-            return prev;
+      if (!esVersionMasReciente(normalizado, previoConocido)) {
+        return;
+      }
+
+      const fusionado: EventoAsistenciaSocialItem = {
+        ...(previoConocido ?? {}),
+        ...normalizado,
+        detallesEvaluacion: traeDetallesEnPayload
+          ? normalizado.detallesEvaluacion
+          : previoConocido?.detallesEvaluacion ?? null,
+      };
+
+      // El mapa de conocidos actualiza también el detalle abierto aunque la
+      // fila deje de pertenecer a la página/filtro actual.
+      registrarConocidos([fusionado]);
+
+      const prev = dataRef.current;
+      if (!prev) {
+        programarRecarga();
+        return;
+      }
+
+      const existeEnPagina = prev.data.some(
+        (e) => e.id === fusionado.id || e.codigo === fusionado.codigo
+      );
+      const coincideEstado = !estado || fusionado.estado === estado;
+      const filtrosComplejos =
+        Boolean(busqueda) ||
+        Boolean(delegacionId) ||
+        Boolean(prioridad) ||
+        Boolean(eventoAtpId);
+
+      if (existeEnPagina) {
+        if (!coincideEstado) {
+          const restantes = prev.data.filter(
+            (e) => e.id !== fusionado.id && e.codigo !== fusionado.codigo
+          );
+          const total = Math.max(0, prev.total - 1);
+          const limitePagina = prev.limite || limite || 10;
+          commitData(() => ({
+            ...prev,
+            data: restantes,
+            total,
+            totalPaginas: calcularTotalPaginas(total, limitePagina),
+          }));
+
+          if (pagina > 1 || filtrosComplejos) {
+            programarRecarga();
           }
-          const sinFiltrosComplejos =
-            pagina === 1 &&
-            !busqueda &&
-            !delegacionId &&
-            !prioridad &&
-            !eventoAtpId;
-          if (sinFiltrosComplejos) {
-            return {
-              ...prev,
-              data: [eventoNormalizado, ...prev.data].slice(0, limite || prev.limite || 10),
-              total: prev.total + 1,
-            };
-          }
-          debeRecargarDesdeServidor = true;
-          return prev;
+          return;
         }
 
-        return {
+        commitData(() => ({
           ...prev,
-          data: prev.data.map((e) => {
-            if (e.id !== eventoNormalizado.id && e.codigo !== eventoNormalizado.codigo) {
-              return e;
-            }
-            return {
-              ...e,
-              ...eventoNormalizado,
-              detallesEvaluacion: traeDetallesEnPayload
-                ? eventoNormalizado.detallesEvaluacion
-                : e.detallesEvaluacion ?? null,
-            };
-          }),
-        };
-      });
-
-      if (debeRecargarDesdeServidor) {
-        void fetchDataRef.current();
+          data: prev.data.map((e) =>
+            e.id === fusionado.id || e.codigo === fusionado.codigo ? fusionado : e
+          ),
+        }));
+        return;
       }
+
+      if (!coincideEstado) {
+        return;
+      }
+
+      if (pagina === 1 && !filtrosComplejos) {
+        const limitePagina = prev.limite || limite || 10;
+        const total = prev.total + 1;
+        commitData(() => ({
+          ...prev,
+          data: [fusionado, ...prev.data].slice(0, limitePagina),
+          total,
+          totalPaginas: calcularTotalPaginas(total, limitePagina),
+        }));
+        return;
+      }
+
+      programarRecarga();
     },
-    [estado, pagina, limite, busqueda, delegacionId, prioridad, eventoAtpId]
+    [
+      estado,
+      pagina,
+      limite,
+      busqueda,
+      delegacionId,
+      prioridad,
+      eventoAtpId,
+      commitData,
+      registrarConocidos,
+      programarRecarga,
+    ]
+  );
+
+  const agregarEventoLocalmente = useCallback(
+    (nuevoEvento: EventoAsistenciaSocialItem) => {
+      actualizarEventoLocalmente(nuevoEvento);
+    },
+    [actualizarEventoLocalmente]
   );
 
   const agregarEventoRef = useRef(agregarEventoLocalmente);
@@ -298,7 +376,7 @@ export function useEventosAsistenciaSocial(
       if (evento) {
         agregarEventoRef.current(evento);
       } else {
-        void fetchDataRef.current();
+        void fetchDataRef.current(true);
       }
     };
 
@@ -307,12 +385,12 @@ export function useEventosAsistenciaSocial(
       if (evento) {
         actualizarEventoRef.current(evento);
       } else {
-        void fetchDataRef.current();
+        void fetchDataRef.current(true);
       }
     };
 
     const handleEventoAtpVinculado = () => {
-      void fetchDataRef.current();
+      void fetchDataRef.current(true);
     };
 
     socketInstance.on('asistencia_social:creada', handleAsistenciaSocialCreada);
@@ -329,6 +407,7 @@ export function useEventosAsistenciaSocial(
 
   return {
     eventos: data?.data ?? [],
+    eventosConocidos,
     meta: {
       total: data?.total ?? 0,
       pagina: data?.pagina ?? filtros.pagina,
@@ -338,7 +417,7 @@ export function useEventosAsistenciaSocial(
     cargando,
     error,
     statusCode,
-    recargar: fetchData,
+    recargar: () => fetchData(false),
     agregarEventoLocalmente,
     actualizarEventoLocalmente,
   };

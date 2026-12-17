@@ -31,20 +31,28 @@ import {
   type RecursoMapaItem,
   type TruncamientoPorCapa,
 } from '@/types/mapaIntegral';
-import { usePuedeLeerTelemetria } from '@/hooks/usePermisosMando';
+import type { CatalogoItem } from '@/types/catalogos';
+import type { IncidenteMapaFeature, RecursoTerrenoMapaFeature } from '@/types/mapa';
+import { geoJsonCoordsToLatLng } from '@/types/mapa';
+import {
+  usePuedeLeerTelemetria,
+  usePuedeVerMapaEncargado,
+} from '@/hooks/usePermisosMando';
 import { useMapaTelemetria } from '@/hooks/useMapaTelemetria';
+import { useMapaEncargado } from '@/hooks/useMapaEncargado';
 import { enriquecerUnidadesTelemetria } from './mapaTelemetriaHelpers';
 import { esGeometriaPoligonoValida } from './mapaCapasHelpers';
 import type {
   SolicitudCentrarCoordenada,
+  SolicitudCentrarCoords,
   SolicitudCentrarUnidad,
 } from './MapaOperativoMandoInner';
+import { UnidadTerrenoDrawer } from './drawer/UnidadTerrenoDrawer';
 import Button from '@/components/ui/Button';
 import Chip from '@/components/ui/Chip';
 import InlineNotice from '@/components/ui/InlineNotice';
 import {
   ShieldAlert,
-  Truck,
   Layers,
   Radio,
   WifiOff,
@@ -61,6 +69,10 @@ import {
   Map as MapIcon,
   Shield,
   Eye,
+  HardHat,
+  UserCheck,
+  HeartHandshake,
+  PackageCheck,
 } from 'lucide-react';
 import styles from './MapaOperativoMando.module.css';
 import telemetryStyles from './MapaTelemetriaPanel.module.css';
@@ -107,6 +119,13 @@ export interface MapaOperativoMandoProps {
   delegacionesCatalogo?: DelegacionOpcion[];
   delegacionIdFiltro?: string;
   onCambiarDelegacionFiltro?: (delegacionId: string) => void;
+  /** Props H19 (Centro de Mando) */
+  delegaciones?: CatalogoItem[];
+  delegacionId?: string;
+  onDelegacionChange?: (delegacionId: string) => void;
+  mapaEncargadoHabilitado?: boolean;
+  puedeAsignarPatrulla?: boolean;
+  onAsignarPatrullaIncidente?: (incidenteId: string, feature?: IncidenteMapaFeature) => void;
   onRefrescar?: () => void;
   onSelectIncidente?: (id: string) => void;
   onSelectCuadrilla?: (cuadrillaId: string) => void;
@@ -151,17 +170,33 @@ export const MapaOperativoMando: React.FC<MapaOperativoMandoProps> = ({
   delegacionesCatalogo = [],
   delegacionIdFiltro = '',
   onCambiarDelegacionFiltro,
+  delegaciones = [],
+  delegacionId: delegacionIdProp,
+  onDelegacionChange,
+  mapaEncargadoHabilitado,
+  puedeAsignarPatrulla = true,
+  onAsignarPatrullaIncidente,
   onRefrescar,
   onSelectIncidente,
   onSelectCuadrilla,
-  onCrearRecuperacion,
-  onCrearPrevencion,
   height = '520px',
 }) => {
   // Capas en modo H19 (Centro de Mando)
   const [mostrarIncidentes, setMostrarIncidentes] = useState(true);
+  const [soloFibe, setSoloFibe] = useState(false);
+  const [mostrarPatrullas, setMostrarPatrullas] = useState(true);
+  const [mostrarCuadrillas, setMostrarCuadrillas] = useState(true);
+  const [mostrarAsistentesSociales, setMostrarAsistentesSociales] = useState(true);
   const [mostrarPrevenciones, setMostrarPrevenciones] = useState(true);
   const [mostrarRecuperaciones, setMostrarRecuperaciones] = useState(true);
+
+  const [delegacionLocal, setDelegacionLocal] = useState<string>(delegacionIdProp ?? '');
+  const delegacionActiva =
+    delegacionIdProp !== undefined ? delegacionIdProp : delegacionLocal;
+  const [centrarCoordsSolicitud, setCentrarCoordsSolicitud] =
+    useState<SolicitudCentrarCoords | null>(null);
+  const [unidadTerrenoSeleccionada, setUnidadTerrenoSeleccionada] =
+    useState<RecursoTerrenoMapaFeature | null>(null);
 
   // Capas conmutables en modo H49 (Vista Integral Supervisor)
   const [capasIntegrales, setCapasIntegrales] = useState<CapasVisiblesMapaIntegral>(
@@ -176,6 +211,21 @@ export const MapaOperativoMando: React.FC<MapaOperativoMandoProps> = ({
     useState<SolicitudCentrarUnidad | null>(null);
   const [centrarValdiviaSeq, setCentrarValdiviaSeq] = useState<number>(0);
   const [ahoraTickMs, setAhoraTickMs] = useState<number>(() => Date.now());
+
+  const puedeVerMapaCtx = usePuedeVerMapaEncargado();
+  const puedeVerMapaEncargado =
+    mapaEncargadoHabilitado !== undefined ? mapaEncargadoHabilitado : puedeVerMapaCtx;
+
+  const {
+    incidentes: incidentesGeoJson,
+    recursosTerreno: recursosTerrenoGeoJson,
+    cargando: cargandoMapaEncargado,
+    estadoConexion: estadoConexionMapaEncargado,
+    refrescar: refrescarMapaEncargado,
+  } = useMapaEncargado({
+    enabled: !modoIntegral && puedeVerMapaEncargado,
+    delegacionId: delegacionActiva || undefined,
+  });
 
   const usaTelemetriaExterna = unidadesTerrenoExternas !== undefined;
   const puedeLeerTelemetriaContexto = usePuedeLeerTelemetria();
@@ -211,10 +261,131 @@ export const MapaOperativoMando: React.FC<MapaOperativoMandoProps> = ({
     return () => clearInterval(interval);
   }, [posicionesActivas.length]);
 
-  const unidadesEnriquecidas = useMemo(
+  const unidadesEnriquecidasBase = useMemo(
     () => enriquecerUnidadesTelemetria(posicionesActivas, patrullas, cuadrillas),
     [posicionesActivas, patrullas, cuadrillas]
   );
+
+  // Filtrar unidades de telemetría por delegación activa cuando corresponde (BUG-H19-WEB-05)
+  const unidadesEnriquecidas = useMemo(() => {
+    if (!delegacionActiva || modoIntegral) return unidadesEnriquecidasBase;
+    const delegacionSel = delegaciones.find((d) => d.id === delegacionActiva);
+    return unidadesEnriquecidasBase.filter((u) => {
+      if (u.tipoUnidad === 'PATRULLA') {
+        const pat = patrullas.find((p) => p.id === u.unidadId);
+        if (pat?.delegacion?.id) return pat.delegacion.id === delegacionActiva;
+      } else if (u.tipoUnidad === 'CUADRILLA') {
+        const cuad = cuadrillas.find((c) => c.id === u.unidadId);
+        if (cuad?.delegacion?.id) return cuad.delegacion.id === delegacionActiva;
+      }
+      if (delegacionSel && u.delegacionNombre) {
+        return u.delegacionNombre === delegacionSel.nombre;
+      }
+      return true;
+    });
+  }, [unidadesEnriquecidasBase, delegacionActiva, modoIntegral, delegaciones, patrullas, cuadrillas]);
+
+  const eventosPrevencionFiltrados = useMemo(() => {
+    if (!delegacionActiva || modoIntegral) return eventosPrevencion;
+    return eventosPrevencion.filter(
+      (p) => !p.delegacion?.id || p.delegacion.id === delegacionActiva
+    );
+  }, [eventosPrevencion, delegacionActiva, modoIntegral]);
+
+  const eventosRecuperacionFiltrados = useMemo(() => {
+    if (!delegacionActiva || modoIntegral) return eventosRecuperacion;
+    return eventosRecuperacion.filter(
+      (r) => !r.delegacion?.id || r.delegacion.id === delegacionActiva
+    );
+  }, [eventosRecuperacion, delegacionActiva, modoIntegral]);
+
+  const eventosPrevencionGeorrefCount = useMemo(
+    () =>
+      eventosPrevencionFiltrados.filter(
+        (p) =>
+          typeof p.latitud === 'number' &&
+          typeof p.longitud === 'number' &&
+          p.latitud !== 0 &&
+          p.longitud !== 0
+      ).length,
+    [eventosPrevencionFiltrados]
+  );
+
+  const eventosRecuperacionGeorrefCount = useMemo(
+    () =>
+      eventosRecuperacionFiltrados.filter(
+        (r) =>
+          typeof r.latitud === 'number' &&
+          typeof r.longitud === 'number' &&
+          r.latitud !== 0 &&
+          r.longitud !== 0
+      ).length,
+    [eventosRecuperacionFiltrados]
+  );
+
+  const contadoresGeoJson = useMemo(() => {
+    const patrullasIds = new Set(
+      recursosTerrenoGeoJson
+        .filter((f) => f.properties.tipoUnidad === 'PATRULLA')
+        .map((f) => f.properties.id)
+    );
+    const cuadrillasIds = new Set(
+      recursosTerrenoGeoJson
+        .filter((f) => f.properties.tipoUnidad === 'CUADRILLA')
+        .map((f) => f.properties.id)
+    );
+    for (const u of unidadesEnriquecidas) {
+      if (u.tipoUnidad === 'PATRULLA') patrullasIds.add(u.unidadId);
+      if (u.tipoUnidad === 'CUADRILLA') cuadrillasIds.add(u.unidadId);
+    }
+
+    const asistentesCount = recursosTerrenoGeoJson.filter(
+      (f) => f.properties.tipoUnidad === 'ASISTENTE_SOCIAL'
+    ).length;
+    const fibeCount = incidentesGeoJson.filter(
+      (f) => f.properties.requiereAsistenciaSocial
+    ).length;
+
+    return {
+      incidentes: incidentesGeoJson.length,
+      fibe: fibeCount,
+      patrullas: patrullasIds.size,
+      cuadrillas: cuadrillasIds.size,
+      asistentes: asistentesCount,
+    };
+  }, [incidentesGeoJson, recursosTerrenoGeoJson, unidadesEnriquecidas]);
+
+  const usarIncidentesGeoJson =
+    !modoIntegral &&
+    puedeVerMapaEncargado &&
+    (incidentesGeoJson.length > 0 || !cargandoMapaEncargado);
+
+  const incidentesMostradosCount = usarIncidentesGeoJson
+    ? soloFibe
+      ? contadoresGeoJson.fibe
+      : contadoresGeoJson.incidentes
+    : incidentes.length;
+
+  const handleCambioDelegacionH19 = useCallback(
+    (valor: string) => {
+      if (onDelegacionChange) {
+        onDelegacionChange(valor);
+      } else {
+        setDelegacionLocal(valor);
+      }
+    },
+    [onDelegacionChange]
+  );
+
+  const handleCentrarUnidadTerreno = useCallback((unidad: RecursoTerrenoMapaFeature) => {
+    const coords = geoJsonCoordsToLatLng(unidad.geometry?.coordinates);
+    if (!coords) return;
+    setCentrarCoordsSolicitud((prev) => ({
+      lat: coords[0],
+      lng: coords[1],
+      seq: (prev?.seq ?? 0) + 1,
+    }));
+  }, []);
 
   const totalPatrullas = useMemo(
     () => unidadesEnriquecidas.filter((u) => u.tipoUnidad === 'PATRULLA').length,
@@ -227,9 +398,16 @@ export const MapaOperativoMando: React.FC<MapaOperativoMandoProps> = ({
   );
 
   const unidadesFiltradas = useMemo(() => {
-    if (filtroUnidad === 'TODAS') return unidadesEnriquecidas;
-    return unidadesEnriquecidas.filter((u) => u.tipoUnidad === filtroUnidad);
-  }, [unidadesEnriquecidas, filtroUnidad]);
+    if (modoIntegral) {
+      if (filtroUnidad === 'TODAS') return unidadesEnriquecidas;
+      return unidadesEnriquecidas.filter((u) => u.tipoUnidad === filtroUnidad);
+    }
+    return unidadesEnriquecidas.filter((u) => {
+      if (u.tipoUnidad === 'PATRULLA' && !mostrarPatrullas) return false;
+      if (u.tipoUnidad === 'CUADRILLA' && !mostrarCuadrillas) return false;
+      return true;
+    });
+  }, [unidadesEnriquecidas, filtroUnidad, modoIntegral, mostrarPatrullas, mostrarCuadrillas]);
 
   const unidadSeleccionadaActiva = useMemo(() => {
     if (!unidadSeleccionadaClave) return null;
@@ -306,25 +484,25 @@ export const MapaOperativoMando: React.FC<MapaOperativoMandoProps> = ({
 
   return (
     <div className={styles.wrapper} data-readonly={readOnly ? 'true' : 'false'}>
-      {/* Barra de herramientas de capas cartográficas */}
-      <div className={styles.toolbar}>
-        <div className={styles.layersRow}>
-          <div className={styles.layersTitle}>
-            <Layers size={16} aria-hidden="true" />
-            <span>Capas Cartográficas:</span>
-            {readOnly && (
-              <Chip
-                variant="info"
-                size="sm"
-                icon={<Eye size={11} />}
-                data-testid="badge-mapa-solo-lectura"
-              >
-                Solo lectura
-              </Chip>
-            )}
-          </div>
+      {/* Barra de herramientas de capas cartográficas (arriba solo en modoIntegral HU-49) */}
+      {modoIntegral && (
+        <div className={styles.toolbar}>
+          <div className={styles.layersRow}>
+            <div className={styles.layersTitle}>
+              <Layers size={16} aria-hidden="true" />
+              <span>Capas Cartográficas:</span>
+              {readOnly && (
+                <Chip
+                  variant="info"
+                  size="sm"
+                  icon={<Eye size={11} />}
+                  data-testid="badge-mapa-solo-lectura"
+                >
+                  Solo lectura
+                </Chip>
+              )}
+            </div>
 
-          {modoIntegral ? (
             <div
               role="group"
               aria-label="Selector de capas cartográficas integrales"
@@ -417,83 +595,32 @@ export const MapaOperativoMando: React.FC<MapaOperativoMandoProps> = ({
                 <span>Límites delegaciones ({delegacionesConGeometria.length}/{limitesDelegaciones.length})</span>
               </label>
             </div>
-          ) : (
-            <>
-              <label style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}>
-                <input
-                  type="checkbox"
-                  checked={mostrarIncidentes}
-                  onChange={(e) => setMostrarIncidentes(e.target.checked)}
-                />
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                  <span
-                    className={styles.layerSwatch}
-                    style={{ backgroundColor: '#1B6F7D' }}
-                  />
-                  Incidentes Activos ({incidentes.length})
-                </span>
-              </label>
+          </div>
 
-              <label style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}>
-                <input
-                  type="checkbox"
-                  checked={mostrarPrevenciones}
-                  onChange={(e) => setMostrarPrevenciones(e.target.checked)}
-                />
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                  <span
-                    className={styles.layerSwatch}
-                    style={{ backgroundColor: '#D97706' }}
-                  />
-                  Eventos de Prevención ({eventosPrevencion.length})
-                </span>
-              </label>
-
-              {eventosRecuperacion && (
-                <label style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}>
-                  <input
-                    type="checkbox"
-                    checked={mostrarRecuperaciones}
-                    onChange={(e) => setMostrarRecuperaciones(e.target.checked)}
-                  />
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                    <span
-                      className={styles.layerSwatch}
-                      style={{ backgroundColor: '#0D9488' }}
-                    />
-                    Eventos de Recuperación ({eventosRecuperacion.length})
-                  </span>
+          <div className={styles.actionsGroup}>
+            {onCambiarDelegacionFiltro && (
+              <div className={styles.delegacionFilterGroup}>
+                <label htmlFor="filtro-delegacion-mapa" className={styles.delegacionFilterLabel}>
+                  <Filter size={13} aria-hidden="true" />
+                  <span>Delegación:</span>
                 </label>
-              )}
-            </>
-          )}
-        </div>
+                <select
+                  id="filtro-delegacion-mapa"
+                  aria-label="Filtrar capas del mapa por Delegación Municipal"
+                  className={styles.delegacionSelect}
+                  value={delegacionIdFiltro}
+                  onChange={(e) => onCambiarDelegacionFiltro(e.target.value)}
+                >
+                  <option value="">Todas las delegaciones</option>
+                  {delegacionesCatalogo.map((del) => (
+                    <option key={del.id} value={del.id}>
+                      {del.nombre}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
 
-        <div className={styles.actionsGroup}>
-          {modoIntegral && onCambiarDelegacionFiltro && (
-            <div className={styles.delegacionFilterGroup}>
-              <label htmlFor="filtro-delegacion-mapa" className={styles.delegacionFilterLabel}>
-                <Filter size={13} aria-hidden="true" />
-                <span>Delegación:</span>
-              </label>
-              <select
-                id="filtro-delegacion-mapa"
-                aria-label="Filtrar capas del mapa por Delegación Municipal"
-                className={styles.delegacionSelect}
-                value={delegacionIdFiltro}
-                onChange={(e) => onCambiarDelegacionFiltro(e.target.value)}
-              >
-                <option value="">Todas las delegaciones</option>
-                {delegacionesCatalogo.map((del) => (
-                  <option key={del.id} value={del.id}>
-                    {del.nombre}
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
-
-          {modoIntegral && (
             <Button
               type="button"
               variant="outline"
@@ -506,51 +633,24 @@ export const MapaOperativoMando: React.FC<MapaOperativoMandoProps> = ({
             >
               Centrar en Valdivia
             </Button>
-          )}
 
-          {modoIntegral && onRefrescar && (
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              onClick={onRefrescar}
-              loading={recargandoCapas}
-              title="Actualizar manualmente las 5 capas cartográficas"
-              aria-label="Actualizar capas del mapa"
-              icon={<RefreshCw size={14} />}
-            >
-              Actualizar
-            </Button>
-          )}
-
-          {!readOnly && onCrearPrevencion && (
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              onClick={onCrearPrevencion}
-              title="Crear un nuevo evento de prevención territorial"
-              className={styles.btnPrevencion}
-            >
-              <ShieldAlert size={14} className={styles.btnIcon} />
-              <span>Crear Prevención</span>
-            </Button>
-          )}
-
-          {!readOnly && onCrearRecuperacion && (
-            <Button
-              type="button"
-              variant="primary"
-              size="sm"
-              onClick={onCrearRecuperacion}
-              title="Crear un nuevo evento de recuperación territorial"
-            >
-              <Truck size={14} className={styles.btnIcon} />
-              <span>Crear Recuperación</span>
-            </Button>
-          )}
+            {onRefrescar && (
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={onRefrescar}
+                loading={recargandoCapas}
+                title="Actualizar manualmente las 5 capas cartográficas"
+                aria-label="Actualizar capas del mapa"
+                icon={<RefreshCw size={14} />}
+              >
+                Actualizar
+              </Button>
+            )}
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Leyenda de simbología diferenciada (H49) */}
       {modoIntegral && (
@@ -585,6 +685,72 @@ export const MapaOperativoMando: React.FC<MapaOperativoMandoProps> = ({
               <span className={styles.legendPersistedRing} />
               Última posición persistida
             </span>
+          </div>
+        </div>
+      )}
+
+      {/* Barra de controles territoriales y estado en vivo (H19) */}
+      {!modoIntegral && (
+        <div className={styles.controlsBar} aria-label="Controles territoriales del mapa">
+          <div className={styles.controlsLeft}>
+            <label className={styles.filterField}>
+              <span>Delegación:</span>
+              <select
+                aria-label="Filtrar mapa por delegación territorial"
+                className={styles.selectInput}
+                value={delegacionActiva}
+                onChange={(e) => handleCambioDelegacionH19(e.target.value)}
+              >
+                <option value="">Todas las delegaciones</option>
+                {delegaciones.map((del) => (
+                  <option key={del.id} value={del.id}>
+                    {del.nombre}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={handleCentrarValdivia}
+              icon={<LocateFixed size={13} />}
+              aria-label="Enfocar mapa en comuna de Valdivia"
+              data-testid="btn-centrar-valdivia"
+              title="Centrar mapa en coordenadas base de la comuna de Valdivia (DGRD)"
+            >
+              Centrar en Valdivia
+            </Button>
+
+            {puedeVerMapaEncargado && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => void refrescarMapaEncargado()}
+                icon={<RefreshCw size={13} />}
+                disabled={cargandoMapaEncargado}
+              >
+                Actualizar
+              </Button>
+            )}
+          </div>
+
+          <div className={styles.controlsRight}>
+            {estadoConexionMapaEncargado === 'en_vivo' ? (
+              <Chip variant="success" size="sm" data-testid="mapa-socket-chip">
+                Sala mapa en vivo
+              </Chip>
+            ) : estadoConexionMapaEncargado === 'conectando' ? (
+              <Chip variant="info" size="sm" data-testid="mapa-socket-chip">
+                Conectando mapa...
+              </Chip>
+            ) : (
+              <Chip variant="warning" size="sm" data-testid="mapa-socket-chip">
+                Mapa sin conexión en vivo
+              </Chip>
+            )}
           </div>
         </div>
       )}
@@ -641,67 +807,78 @@ export const MapaOperativoMando: React.FC<MapaOperativoMandoProps> = ({
               </Chip>
             )}
 
-            <Chip variant="neutral" size="sm" data-testid="telemetria-contador-chip">
-              {unidadesEnriquecidas.length}{' '}
-              {modoIntegral
-                ? unidadesEnriquecidas.length === 1
+            {modoIntegral ? (
+              <Chip variant="neutral" size="sm" data-testid="telemetria-contador-chip">
+                {unidadesEnriquecidas.length}{' '}
+                {unidadesEnriquecidas.length === 1
                   ? 'unidad en terreno'
-                  : 'unidades en terreno'
-                : unidadesEnriquecidas.length === 1
-                  ? 'unidad transmitiendo'
-                  : 'unidades transmitiendo'}
-            </Chip>
+                  : 'unidades en terreno'}
+              </Chip>
+            ) : (
+              <>
+                <Chip variant="neutral" size="sm" data-testid="telemetria-patrullas-chip">
+                  {totalPatrullas}{' '}
+                  {totalPatrullas === 1 ? 'patrulla transmitiendo' : 'patrullas transmitiendo'}
+                </Chip>
+                <Chip variant="neutral" size="sm" data-testid="telemetria-cuadrillas-chip">
+                  {totalCuadrillas}{' '}
+                  {totalCuadrillas === 1 ? 'cuadrilla transmitiendo' : 'cuadrillas transmitiendo'}
+                </Chip>
+              </>
+            )}
 
-            <div
-              role="group"
-              aria-label="Filtrar unidades en terreno por tipo"
-              className={telemetryStyles.filterGroup}
-            >
-              <Button
-                type="button"
-                variant={filtroUnidad === 'TODAS' ? 'secondary' : 'ghost'}
-                size="sm"
-                aria-pressed={filtroUnidad === 'TODAS'}
-                onClick={() => setFiltroUnidad('TODAS')}
-                className={`${telemetryStyles.filterBtn} ${
-                  filtroUnidad === 'TODAS' ? telemetryStyles.filterBtnActive : ''
-                }`}
+            {modoIntegral && (
+              <div
+                role="group"
+                aria-label="Filtrar unidades en terreno por tipo"
+                className={telemetryStyles.filterGroup}
               >
-                <span>Todas ({unidadesEnriquecidas.length})</span>
-              </Button>
-              <Button
-                type="button"
-                variant={filtroUnidad === 'PATRULLA' ? 'secondary' : 'ghost'}
-                size="sm"
-                aria-pressed={filtroUnidad === 'PATRULLA'}
-                onClick={() => setFiltroUnidad('PATRULLA')}
-                className={`${telemetryStyles.filterBtn} ${
-                  filtroUnidad === 'PATRULLA' ? telemetryStyles.filterBtnActive : ''
-                }`}
-              >
-                <span
-                  className={`${telemetryStyles.unitDot} ${telemetryStyles.dotPatrulla}`}
-                  aria-hidden="true"
-                />
-                <span>Patrullas ({totalPatrullas})</span>
-              </Button>
-              <Button
-                type="button"
-                variant={filtroUnidad === 'CUADRILLA' ? 'secondary' : 'ghost'}
-                size="sm"
-                aria-pressed={filtroUnidad === 'CUADRILLA'}
-                onClick={() => setFiltroUnidad('CUADRILLA')}
-                className={`${telemetryStyles.filterBtn} ${
-                  filtroUnidad === 'CUADRILLA' ? telemetryStyles.filterBtnActive : ''
-                }`}
-              >
-                <span
-                  className={`${telemetryStyles.unitDot} ${telemetryStyles.dotCuadrilla}`}
-                  aria-hidden="true"
-                />
-                <span>Cuadrillas ({totalCuadrillas})</span>
-              </Button>
-            </div>
+                <Button
+                  type="button"
+                  variant={filtroUnidad === 'TODAS' ? 'secondary' : 'ghost'}
+                  size="sm"
+                  aria-pressed={filtroUnidad === 'TODAS'}
+                  onClick={() => setFiltroUnidad('TODAS')}
+                  className={`${telemetryStyles.filterBtn} ${
+                    filtroUnidad === 'TODAS' ? telemetryStyles.filterBtnActive : ''
+                  }`}
+                >
+                  <span>Todas ({unidadesEnriquecidas.length})</span>
+                </Button>
+                <Button
+                  type="button"
+                  variant={filtroUnidad === 'PATRULLA' ? 'secondary' : 'ghost'}
+                  size="sm"
+                  aria-pressed={filtroUnidad === 'PATRULLA'}
+                  onClick={() => setFiltroUnidad('PATRULLA')}
+                  className={`${telemetryStyles.filterBtn} ${
+                    filtroUnidad === 'PATRULLA' ? telemetryStyles.filterBtnActive : ''
+                  }`}
+                >
+                  <span
+                    className={`${telemetryStyles.unitDot} ${telemetryStyles.dotPatrulla}`}
+                    aria-hidden="true"
+                  />
+                  <span>Patrullas ({totalPatrullas})</span>
+                </Button>
+                <Button
+                  type="button"
+                  variant={filtroUnidad === 'CUADRILLA' ? 'secondary' : 'ghost'}
+                  size="sm"
+                  aria-pressed={filtroUnidad === 'CUADRILLA'}
+                  onClick={() => setFiltroUnidad('CUADRILLA')}
+                  className={`${telemetryStyles.filterBtn} ${
+                    filtroUnidad === 'CUADRILLA' ? telemetryStyles.filterBtnActive : ''
+                  }`}
+                >
+                  <span
+                    className={`${telemetryStyles.unitDot} ${telemetryStyles.dotCuadrilla}`}
+                    aria-hidden="true"
+                  />
+                  <span>Cuadrillas ({totalCuadrillas})</span>
+                </Button>
+              </div>
+            )}
           </div>
 
           <div className={telemetryStyles.rightGroup}>
@@ -739,6 +916,97 @@ export const MapaOperativoMando: React.FC<MapaOperativoMandoProps> = ({
                   <span>{modoIntegral ? 'Ubicar unidad' : 'Centrar'}</span>
                 </Button>
               </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Barra de Capas Cartográficas abajo (H19) */}
+      {!modoIntegral && (
+        <div className={styles.toolbar} aria-label="Control de capas cartográficas">
+          <div className={styles.layersRow}>
+            <div className={styles.layersTitle}>
+              <Layers size={16} aria-hidden="true" />
+              <span>Capas Cartográficas:</span>
+            </div>
+
+            <label className={styles.layerToggle}>
+              <input
+                type="checkbox"
+                checked={mostrarIncidentes}
+                onChange={(e) => setMostrarIncidentes(e.target.checked)}
+              />
+              <AlertTriangle size={14} color="#D32F2F" aria-hidden="true" />
+              <span>Incidentes activos ({incidentesMostradosCount})</span>
+            </label>
+
+            <label className={styles.layerToggle}>
+              <input
+                type="checkbox"
+                checked={mostrarPatrullas}
+                onChange={(e) => setMostrarPatrullas(e.target.checked)}
+              />
+              <Shield size={14} color="#14505A" aria-hidden="true" />
+              <span>Patrullas ({contadoresGeoJson.patrullas})</span>
+            </label>
+
+            <label className={styles.layerToggle}>
+              <input
+                type="checkbox"
+                checked={mostrarCuadrillas}
+                onChange={(e) => setMostrarCuadrillas(e.target.checked)}
+              />
+              <HardHat size={14} color="#3B3F45" aria-hidden="true" />
+              <span>Cuadrillas ({contadoresGeoJson.cuadrillas})</span>
+            </label>
+
+            <label className={styles.layerToggle}>
+              <input
+                type="checkbox"
+                checked={mostrarAsistentesSociales}
+                onChange={(e) => setMostrarAsistentesSociales(e.target.checked)}
+              />
+              <UserCheck size={14} color="#1B6F7D" aria-hidden="true" />
+              <span>Asistentes Sociales ({contadoresGeoJson.asistentes})</span>
+            </label>
+
+            <label className={styles.layerToggleFibe}>
+              <input
+                type="checkbox"
+                checked={soloFibe}
+                onChange={(e) => setSoloFibe(e.target.checked)}
+              />
+              <HeartHandshake size={14} aria-hidden="true" />
+              <span>Solo Ficha FIBE ({contadoresGeoJson.fibe})</span>
+            </label>
+
+            <label className={styles.layerToggle}>
+              <input
+                type="checkbox"
+                checked={mostrarPrevenciones}
+                onChange={(e) => setMostrarPrevenciones(e.target.checked)}
+              />
+              <ShieldAlert size={14} color="#D97706" aria-hidden="true" />
+              <span>Eventos de Prevención ({eventosPrevencionGeorrefCount})</span>
+            </label>
+
+            {eventosRecuperacion && (
+              <label
+                className={styles.layerToggle}
+                title={
+                  eventosRecuperacionGeorrefCount === 0
+                    ? 'El listado de recuperación actual no incluye coordenadas geográficas'
+                    : undefined
+                }
+              >
+                <input
+                  type="checkbox"
+                  checked={mostrarRecuperaciones}
+                  onChange={(e) => setMostrarRecuperaciones(e.target.checked)}
+                />
+                <PackageCheck size={14} color="#0D9488" aria-hidden="true" />
+                <span>Eventos de Recuperación ({eventosRecuperacionGeorrefCount})</span>
+              </label>
             )}
           </div>
         </div>
@@ -839,18 +1107,26 @@ export const MapaOperativoMando: React.FC<MapaOperativoMandoProps> = ({
         <DynamicMapaOperativoInner
           readOnly={readOnly}
           incidentes={incidentes}
+          incidentesMapa={usarIncidentesGeoJson ? incidentesGeoJson : undefined}
+          recursosTerrenoMapa={!modoIntegral ? recursosTerrenoGeoJson : undefined}
           puntosCriticos={modoIntegral ? puntosCriticos : []}
           recursos={modoIntegral ? recursos : []}
           limitesDelegaciones={modoIntegral ? limitesDelegaciones : []}
-          eventosPrevencion={modoIntegral ? [] : eventosPrevencion}
-          eventosRecuperacion={modoIntegral ? [] : eventosRecuperacion}
+          eventosPrevencion={modoIntegral ? [] : eventosPrevencionFiltrados}
+          eventosRecuperacion={modoIntegral ? [] : eventosRecuperacionFiltrados}
           cuadrillas={cuadrillas}
           puntoEnfocado={puntoEnfocado}
           unidadesTelemetria={mostrarControlesTelemetria ? unidadesFiltradas : []}
           onSelectIncidente={readOnly ? undefined : onSelectIncidente}
+          onAsignarPatrullaIncidente={readOnly ? undefined : onAsignarPatrullaIncidente}
           onSelectCuadrilla={readOnly ? undefined : onSelectCuadrilla}
           onSelectUnidadTelemetria={handleSelectUnidadDesdeMapa}
+          onSelectUnidadTerreno={readOnly ? undefined : (u) => setUnidadTerrenoSeleccionada(u)}
           mostrarIncidentes={modoIntegral ? capasIntegrales.incidentes : mostrarIncidentes}
+          soloFibe={!modoIntegral && soloFibe}
+          mostrarPatrullas={modoIntegral ? true : mostrarPatrullas}
+          mostrarCuadrillas={modoIntegral ? true : mostrarCuadrillas}
+          mostrarAsistentesSociales={modoIntegral ? true : mostrarAsistentesSociales}
           mostrarPuntosCriticos={modoIntegral ? capasIntegrales.puntosCriticos : false}
           mostrarRecursos={modoIntegral ? capasIntegrales.recursos : false}
           mostrarTelemetria={modoIntegral ? capasIntegrales.unidadesTerreno : true}
@@ -858,13 +1134,43 @@ export const MapaOperativoMando: React.FC<MapaOperativoMandoProps> = ({
           mostrarPrevenciones={modoIntegral ? false : mostrarPrevenciones}
           mostrarRecuperaciones={modoIntegral ? false : mostrarRecuperaciones}
           mostrarPrecisionTodas={mostrarPrecisionTodas}
+          puedeAsignarPatrulla={!readOnly && puedeAsignarPatrulla}
           unidadSeleccionadaClave={unidadSeleccionadaActiva}
+          unidadTerrenoSeleccionadaId={unidadTerrenoSeleccionada?.properties.id ?? null}
           unidadCentrarSolicitud={unidadCentrarSolicitud}
           coordenadaCentrarSolicitud={coordenadaCentrarSolicitud}
           centrarValdiviaSeq={centrarValdiviaSeq}
+          centrarCoordsSolicitud={centrarCoordsSolicitud}
           ahoraTickMs={ahoraTickMs}
         />
       </div>
+
+      {/* Leyenda accesible de prioridades y unidades (H19) */}
+      {!modoIntegral && (
+        <div className={styles.legendBar} aria-label="Leyenda de prioridades y señales del mapa">
+          <div className={styles.legendGroup}>
+            <strong>Prioridad (etiqueta en pin):</strong>
+            <span className={styles.legendItem}><strong>CRÍT</strong> (Crítica)</span>
+            <span className={styles.legendItem}><strong>ALTA</strong></span>
+            <span className={styles.legendItem}><strong>MED</strong> (Media)</span>
+            <span className={styles.legendItem}><strong>BAJA</strong></span>
+          </div>
+          <div className={styles.legendGroup}>
+            <span>Unidades atenuadas (borde punteado): señal &gt; 30 min</span>
+          </div>
+        </div>
+      )}
+
+      {/* Drawer lateral de detalle de unidad en terreno (H19) */}
+      {!readOnly && (
+        <UnidadTerrenoDrawer
+          key={unidadTerrenoSeleccionada?.properties.id ?? 'unidad-none'}
+          unidad={unidadTerrenoSeleccionada}
+          onCerrar={() => setUnidadTerrenoSeleccionada(null)}
+          onCentrarEnMapa={handleCentrarUnidadTerreno}
+          onSelectCuadrilla={onSelectCuadrilla}
+        />
+      )}
     </div>
   );
 };
