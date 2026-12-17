@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { getSocket } from '@/lib/socket/client';
 import { suscribirSalasSocket } from '@/lib/socket/roomManager';
 import { esPosicionUnidadValida } from '@/services/geolocalizacionService';
@@ -23,6 +23,7 @@ import type {
   DelegacionLimiteItem,
   ErroresPorCapa,
   IncidenteMapaItem,
+  ListarIncidentesMapaQuery,
   PuntoCriticoMapaItem,
   RecursoMapaItem,
   TruncamientoPorCapa,
@@ -59,6 +60,16 @@ export interface UseMapaIntegralSupervisorOptions {
   enabled?: boolean;
   /** Filtro opcional por UUID de Delegación Municipal aplicado a las 5 capas. */
   delegacionId?: string;
+  /** Filtro opcional de estado de incidentes activos (H51). */
+  estado?: string;
+  /** Inicio inclusivo del rango de fechas para incidentes en mapa (YYYY-MM-DD, H51). */
+  fechaDesde?: string;
+  /** Fin inclusivo del rango de fechas para incidentes en mapa (YYYY-MM-DD, H51). */
+  fechaHasta?: string;
+  /** Filtro opcional de Evento ATP para incidentes en mapa (UUID, H51). */
+  eventoAtpId?: string;
+  /** Búsqueda textual libre para incidentes en mapa (H51). */
+  busqueda?: string;
 }
 
 export interface UseMapaIntegralSupervisorResult {
@@ -87,6 +98,11 @@ export interface UseMapaIntegralSupervisorResult {
 export function useMapaIntegralSupervisor({
   enabled = true,
   delegacionId,
+  estado,
+  fechaDesde,
+  fechaHasta,
+  eventoAtpId,
+  busqueda,
 }: UseMapaIntegralSupervisorOptions = {}): UseMapaIntegralSupervisorResult {
   const [incidentes, setIncidentes] = useState<IncidenteMapaItem[]>([]);
   const [puntosCriticos, setPuntosCriticos] = useState<PuntoCriticoMapaItem[]>([]);
@@ -118,10 +134,74 @@ export function useMapaIntegralSupervisor({
   const cargaInicialCompletadaRef = useRef<boolean>(false);
 
   const delegacionQuery = delegacionId?.trim() ? delegacionId.trim() : undefined;
+  const estadoQuery = estado?.trim() ? estado.trim() : undefined;
+  const fechaDesdeQuery = fechaDesde?.trim() ? fechaDesde.trim() : undefined;
+  const fechaHastaQuery = fechaHasta?.trim() ? fechaHasta.trim() : undefined;
+  const eventoAtpQuery = eventoAtpId?.trim() ? eventoAtpId.trim() : undefined;
+  const busquedaQuery = busqueda?.trim() ? busqueda.trim() : undefined;
+
+  const filtroIncidentes = useMemo<ListarIncidentesMapaQuery>(() => {
+    const query: ListarIncidentesMapaQuery = {};
+    if (delegacionQuery) query.delegacionId = delegacionQuery;
+    if (estadoQuery) query.estado = estadoQuery as ListarIncidentesMapaQuery['estado'];
+    if (fechaDesdeQuery) query.fechaDesde = fechaDesdeQuery;
+    if (fechaHastaQuery) query.fechaHasta = fechaHastaQuery;
+    if (eventoAtpQuery) query.eventoAtpId = eventoAtpQuery;
+    if (busquedaQuery) query.busqueda = busquedaQuery;
+    return query;
+  }, [
+    delegacionQuery,
+    estadoQuery,
+    fechaDesdeQuery,
+    fechaHastaQuery,
+    eventoAtpQuery,
+    busquedaQuery,
+  ]);
+
+  const claveSoloIncidentes = useMemo(
+    () =>
+      JSON.stringify({
+        estado: estadoQuery ?? '',
+        fechaDesde: fechaDesdeQuery ?? '',
+        fechaHasta: fechaHastaQuery ?? '',
+        eventoAtpId: eventoAtpQuery ?? '',
+        busqueda: busquedaQuery ?? '',
+      }),
+    [estadoQuery, fechaDesdeQuery, fechaHastaQuery, eventoAtpQuery, busquedaQuery]
+  );
+
+  const claveFiltrosIncidentes = useMemo(
+    () =>
+      JSON.stringify({
+        delegacionId: delegacionQuery ?? '',
+        estado: estadoQuery ?? '',
+        fechaDesde: fechaDesdeQuery ?? '',
+        fechaHasta: fechaHastaQuery ?? '',
+        eventoAtpId: eventoAtpQuery ?? '',
+        busqueda: busquedaQuery ?? '',
+      }),
+    [
+      delegacionQuery,
+      estadoQuery,
+      fechaDesdeQuery,
+      fechaHastaQuery,
+      eventoAtpQuery,
+      busquedaQuery,
+    ]
+  );
+
   const delegacionActivaRef = useRef<string | undefined>(delegacionQuery);
+  const filtroIncidentesRef = useRef<ListarIncidentesMapaQuery>(filtroIncidentes);
+  const claveFiltrosIncidentesRef = useRef<string>(claveFiltrosIncidentes);
+  const claveSoloIncidentesRef = useRef<string>(claveSoloIncidentes);
+  const ultimoFiltroSoloIncidentesRef = useRef<string>(claveSoloIncidentes);
+
   useEffect(() => {
     delegacionActivaRef.current = delegacionQuery;
-  }, [delegacionQuery]);
+    filtroIncidentesRef.current = filtroIncidentes;
+    claveFiltrosIncidentesRef.current = claveFiltrosIncidentes;
+    claveSoloIncidentesRef.current = claveSoloIncidentes;
+  }, [delegacionQuery, filtroIncidentes, claveFiltrosIncidentes, claveSoloIncidentes]);
 
   const abortarConsultasCapas = useCallback(() => {
     for (const controller of abortCapaRef.current.values()) {
@@ -230,7 +310,10 @@ export function useMapaIntegralSupervisor({
   );
 
   const cargarCapaIndividual = useCallback(
-    async (capaId: CapaMapaIntegralId) => {
+    async (
+      capaId: CapaMapaIntegralId,
+      filtroIncidentesOverride?: ListarIncidentesMapaQuery
+    ) => {
       if (!enabled || sinPermisoSocketRef.current) return;
 
       const controllerPrevio = abortCapaRef.current.get(capaId);
@@ -242,17 +325,29 @@ export function useMapaIntegralSupervisor({
 
       const delegacionEnCurso = delegacionQuery;
       const filtroBase = delegacionEnCurso ? { delegacionId: delegacionEnCurso } : {};
+      const filtroIncEnCurso = filtroIncidentesOverride ?? filtroIncidentesRef.current;
+      const claveIncEnCurso = JSON.stringify({
+        delegacionId: filtroIncEnCurso.delegacionId ?? '',
+        estado: filtroIncEnCurso.estado ?? '',
+        fechaDesde: filtroIncEnCurso.fechaDesde ?? '',
+        fechaHasta: filtroIncEnCurso.fechaHasta ?? '',
+        eventoAtpId: filtroIncEnCurso.eventoAtpId ?? '',
+        busqueda: filtroIncEnCurso.busqueda ?? '',
+      });
       const inicioConsultaMs = Date.now();
 
       let res: ResultadoCapaMapa<unknown>;
       switch (capaId) {
         case 'incidentes': {
-          const r = await mapaIntegralService.listarIncidentesMapa(filtroBase, controller.signal);
+          const r = await mapaIntegralService.listarIncidentesMapa(
+            filtroIncEnCurso,
+            controller.signal
+          );
           res = r;
           if (
             !activoRef.current ||
             controller.signal.aborted ||
-            delegacionActivaRef.current !== delegacionEnCurso
+            claveFiltrosIncidentesRef.current !== claveIncEnCurso
           ) {
             return;
           }
@@ -341,7 +436,10 @@ export function useMapaIntegralSupervisor({
   );
 
   const cargarTodasLasCapas = useCallback(
-    async (esInicial = false) => {
+    async (
+      esInicial = false,
+      filtroIncidentesOverride?: ListarIncidentesMapaQuery
+    ) => {
       if (!enabled) {
         setCargandoInicial(false);
         setRecargando(false);
@@ -363,10 +461,19 @@ export function useMapaIntegralSupervisor({
 
       const delegacionEnCurso = delegacionQuery;
       const filtroBase = delegacionEnCurso ? { delegacionId: delegacionEnCurso } : {};
+      const filtroIncEnCurso = filtroIncidentesOverride ?? filtroIncidentesRef.current;
+      const claveIncEnCurso = JSON.stringify({
+        delegacionId: filtroIncEnCurso.delegacionId ?? '',
+        estado: filtroIncEnCurso.estado ?? '',
+        fechaDesde: filtroIncEnCurso.fechaDesde ?? '',
+        fechaHasta: filtroIncEnCurso.fechaHasta ?? '',
+        eventoAtpId: filtroIncEnCurso.eventoAtpId ?? '',
+        busqueda: filtroIncEnCurso.busqueda ?? '',
+      });
       const inicioConsultaMs = Date.now();
 
       const [resInc, resPc, resRec, resUni, resDel] = await Promise.all([
-        mapaIntegralService.listarIncidentesMapa(filtroBase, controller.signal),
+        mapaIntegralService.listarIncidentesMapa(filtroIncEnCurso, controller.signal),
         mapaIntegralService.listarPuntosCriticosMapa(filtroBase, controller.signal),
         mapaIntegralService.listarRecursosMapa(filtroBase, controller.signal),
         mapaIntegralService.listarUnidadesEnTerrenoMapa(filtroBase, controller.signal),
@@ -410,7 +517,9 @@ export function useMapaIntegralSupervisor({
 
       setEsForbidden(false);
 
-      aplicarResultadoCapa('incidentes', resInc, setIncidentes, inicioConsultaMs);
+      if (claveFiltrosIncidentesRef.current === claveIncEnCurso) {
+        aplicarResultadoCapa('incidentes', resInc, setIncidentes, inicioConsultaMs);
+      }
       aplicarResultadoCapa('puntosCriticos', resPc, setPuntosCriticos, inicioConsultaMs);
       aplicarResultadoCapa('recursos', resRec, setRecursos, inicioConsultaMs);
       aplicarResultadoCapa('unidadesTerreno', resUni, setUnidadesTerreno, inicioConsultaMs);
@@ -478,9 +587,11 @@ export function useMapaIntegralSupervisor({
       };
     }
 
+    ultimoFiltroSoloIncidentesRef.current = claveSoloIncidentesRef.current;
+
     queueMicrotask(() => {
       if (!activoRef.current) return;
-      void cargarTodasLasCapas(true);
+      void cargarTodasLasCapas(true, filtroIncidentesRef.current);
     });
 
     return () => {
@@ -493,6 +604,27 @@ export function useMapaIntegralSupervisor({
       limpiarTimersDebounce();
     };
   }, [enabled, cargarTodasLasCapas, abortarConsultasCapas, limpiarTimersDebounce]);
+
+  // Refresco selectivo solo de la capa de incidentes al cambiar criterios exclusivos H51
+  useEffect(() => {
+    if (!enabled || !cargaInicialCompletadaRef.current) {
+      return;
+    }
+    if (ultimoFiltroSoloIncidentesRef.current === claveSoloIncidentes) {
+      return;
+    }
+
+    ultimoFiltroSoloIncidentesRef.current = claveSoloIncidentes;
+    queueMicrotask(() => {
+      if (!activoRef.current || sinPermisoSocketRef.current) return;
+      setRecargando(true);
+      void cargarCapaIndividual('incidentes', filtroIncidentes).finally(() => {
+        if (!activoRef.current) return;
+        setUltimaActualizacion(new Date().toISOString());
+        setRecargando(false);
+      });
+    });
+  }, [enabled, claveSoloIncidentes, filtroIncidentes, cargarCapaIndividual]);
 
   // Suscripción en tiempo real a salas 'mapa' y 'supervisor'
   useEffect(() => {
