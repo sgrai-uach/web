@@ -343,6 +343,97 @@ describe('EventoAtpResumenDrawer (H62)', () => {
     expect(onClose).toHaveBeenCalled();
   });
 
+  it('muestra Editar Evento ATP solo para eventos ACTIVO con permiso de edición', async () => {
+    const { rerender } = render(
+      <EventoAtpResumenDrawer
+        evento={evento}
+        isOpen
+        onClose={vi.fn()}
+        basePath="/gestion/admin/eventos-atp"
+        puedeEditar
+      />
+    );
+
+    await screen.findByTestId('contador-total');
+
+    const enlaceEditar = screen.getByRole('link', {
+      name: /Editar Evento ATP/i,
+    });
+    expect(enlaceEditar).toHaveAttribute(
+      'href',
+      `/gestion/admin/eventos-atp/${evento.id}/editar`
+    );
+
+    rerender(
+      <EventoAtpResumenDrawer
+        evento={{ ...evento, estado: 'FINALIZADO' }}
+        isOpen
+        onClose={vi.fn()}
+        basePath="/gestion/admin/eventos-atp"
+        puedeEditar
+      />
+    );
+    expect(
+      screen.queryByRole('link', { name: /Editar Evento ATP/i })
+    ).not.toBeInTheDocument();
+
+    rerender(
+      <EventoAtpResumenDrawer
+        evento={evento}
+        isOpen
+        onClose={vi.fn()}
+        basePath="/gestion/admin/eventos-atp"
+        puedeEditar={false}
+      />
+    );
+    expect(
+      screen.queryByRole('link', { name: /Editar Evento ATP/i })
+    ).not.toBeInTheDocument();
+  });
+
+  it('propaga el evento actualizado por props sobre el resumen previo y conserva los contadores', async () => {
+    const { rerender } = render(
+      <EventoAtpResumenDrawer
+        evento={evento}
+        isOpen
+        onClose={vi.fn()}
+        basePath="/gestion/admin/eventos-atp"
+        puedeEditar
+      />
+    );
+
+    expect(await screen.findByTestId('contador-total')).toHaveTextContent('14');
+    expect(screen.getByText('Sistema Frontal Mayo 2026')).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: /Editar Evento ATP/i })
+    ).toBeInTheDocument();
+
+    rerender(
+      <EventoAtpResumenDrawer
+        evento={{
+          ...evento,
+          nombre: 'Sistema Frontal Actualizado',
+          nivelAlerta: 'ROJA',
+          estado: 'FINALIZADO',
+          actualizadoEn: '2026-05-05T19:00:00.000Z',
+        }}
+        isOpen
+        onClose={vi.fn()}
+        basePath="/gestion/admin/eventos-atp"
+        puedeEditar
+      />
+    );
+
+    expect(screen.getByText('Sistema Frontal Actualizado')).toBeInTheDocument();
+    expect(screen.queryByText('Sistema Frontal Mayo 2026')).not.toBeInTheDocument();
+    expect(screen.getByText('Finalizado')).toBeInTheDocument();
+    expect(screen.getByText('Alerta Roja')).toBeInTheDocument();
+    expect(screen.getByTestId('contador-total')).toHaveTextContent('14');
+    expect(
+      screen.queryByRole('link', { name: /Editar Evento ATP/i })
+    ).not.toBeInTheDocument();
+  });
+
   it('muestra el botón Generar Informe ALFA con href correcto solo cuando usePuedeExportarSenapred() es true (BUG-H46-WEB-09)', async () => {
     mockUsePuedeExportarSenapred.mockReturnValue(false);
     const { rerender } = render(

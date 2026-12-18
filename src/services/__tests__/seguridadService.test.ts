@@ -10,8 +10,10 @@ import {
   obtenerUsuarioActivo,
   solicitarRecuperacionContrasena,
   restablecerContrasena,
+  PERMISOS_DEFAULT_SISTEMA,
   SeguridadServiceError,
 } from '../seguridadService';
+import { PERMISOS_SISTEMA } from '@/types/seguridad';
 import apiClient from '@/lib/api/client';
 import type { PermisoAsignado, PermisoCatalogoItem } from '@/types/seguridad';
 
@@ -413,6 +415,19 @@ describe('Servicio de Seguridad (Roles y Permisos)', () => {
       await expect(solicitarRecuperacionContrasena('test@valdivia.cl')).rejects.toThrow(
         'Fallo de red'
       );
+    });
+  });
+
+  describe('catálogo H64 de permisos de Eventos ATP', () => {
+    it('registra eventos_atp:editar en PERMISOS_SISTEMA y PERMISOS_DEFAULT_SISTEMA', () => {
+      expect(PERMISOS_SISTEMA.EVENTOS_ATP_EDITAR).toBe('eventos_atp:editar');
+
+      const permisoEdicion = PERMISOS_DEFAULT_SISTEMA.find(
+        (permiso) => permiso.codigo === 'eventos_atp:editar'
+      );
+      expect(permisoEdicion).toBeDefined();
+      expect(permisoEdicion?.modulo).toBe('Eventos ATP');
+      expect(permisoEdicion?.descripcion).toMatch(/cierre oficial/i);
     });
   });
 

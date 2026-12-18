@@ -31,6 +31,7 @@ export interface UseEventosAtpActivosReturn {
 const SALAS_EVENTOS_ATP: SalaSuscripcionConfig[] = [
   { sala: 'admin', eventosJoin: ['join', 'unirse'], eventosLeave: ['leave', 'salir'] },
   { sala: 'encargado', eventosJoin: ['join', 'unirse'], eventosLeave: ['leave', 'salir'] },
+  { sala: 'supervisor', eventosJoin: ['join', 'unirse'], eventosLeave: ['leave', 'salir'] },
   { sala: 'sala:encargados', eventosJoin: ['unirse', 'join'], eventosLeave: ['salir', 'leave'] },
   { sala: 'mapa', eventosJoin: ['join', 'unirse'], eventosLeave: ['leave', 'salir'] },
 ];
@@ -118,10 +119,12 @@ export function useEventosAtpActivos({
     };
 
     socket.on('evento_atp:creado', recargar);
+    socket.on('evento_atp:actualizado', recargar);
     socket.on('evento_atp:eliminado', handleEventoAtpEliminado);
 
     return () => {
       socket.off('evento_atp:creado', recargar);
+      socket.off('evento_atp:actualizado', recargar);
       socket.off('evento_atp:eliminado', handleEventoAtpEliminado);
       desuscribirSalas();
     };

@@ -18,10 +18,13 @@ import styles from '@/components/admin/eventos-atp/EventosAtpListado.module.css'
 import { useEstadoSesionEventoAtp } from '@/hooks/usePermisoEventoAtp';
 import { usePuedeLeerEventoAtp } from '@/hooks/usePuedeLeerEventoAtp';
 import { usePuedeCrearEventoAtp } from '@/hooks/usePuedeCrearEventoAtp';
+import { usePuedeEditarEventoAtp } from '@/hooks/usePuedeEditarEventoAtp';
 import { usePuedeEliminarEventoAtp } from '@/hooks/usePuedeEliminarEventoAtp';
-import { useEventosAtpListado } from '@/hooks/useEventosAtpListado';
+import { useEventoAtpActualizadoSocket } from '@/hooks/useEventoAtpActualizadoSocket';
 import { useEventoAtpEliminadoSocket } from '@/hooks/useEventoAtpEliminadoSocket';
+import { useEventosAtpListado } from '@/hooks/useEventosAtpListado';
 import type {
+  EventoAtpActualizadoPayload,
   EventoAtpEliminadoPayload,
   EventoAtpResumen,
 } from '@/types/eventoAtp';
@@ -32,6 +35,7 @@ export default function EventosAtpPage() {
   const { cargandoSesion, rolUsuario, userId } = useEstadoSesionEventoAtp();
   const puedeLeer = usePuedeLeerEventoAtp();
   const puedeCrear = usePuedeCrearEventoAtp();
+  const puedeEditar = usePuedeEditarEventoAtp();
   const puedeEliminar = usePuedeEliminarEventoAtp();
   const toast = useOptionalToast();
 
@@ -60,6 +64,22 @@ export default function EventosAtpPage() {
     cambiarLimite,
     refrescar,
   } = useEventosAtpListado({ enabled: puedeVer });
+
+  const handleEventoActualizado = (
+    actualizado: EventoAtpActualizadoPayload
+  ) => {
+    setEventoSeleccionado((prev) =>
+      prev && prev.id === actualizado.id
+        ? ({ ...prev, ...actualizado } as EventoAtpResumen)
+        : prev
+    );
+    refrescar();
+  };
+
+  useEventoAtpActualizadoSocket({
+    enabled: puedeVer,
+    onActualizado: handleEventoActualizado,
+  });
 
   const eliminacionesProcesadasRef = useRef<Set<string>>(new Set());
 
@@ -217,6 +237,7 @@ export default function EventosAtpPage() {
           <EventosAtpTabla
             eventos={eventos}
             basePath={basePath}
+            puedeEditar={puedeEditar}
             onSeleccionar={setEventoSeleccionado}
             onEliminar={puedeEliminar ? setEventoAEliminar : undefined}
           />
@@ -240,6 +261,7 @@ export default function EventosAtpPage() {
         isOpen={eventoSeleccionado !== null}
         onClose={() => setEventoSeleccionado(null)}
         basePath={basePath}
+        puedeEditar={puedeEditar}
       />
 
       <EventoAtpEliminarModal

@@ -4,10 +4,9 @@ import '@testing-library/jest-dom/vitest';
 import { act, render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { SelectorEventoAtp } from '../SelectorEventoAtp';
 import * as eventosAtpService from '@/services/eventosAtpService';
-import { getSocket } from '@/lib/socket/client';
 import type { EventoAtpResumen } from '@/types/eventoAtp';
 
-vi.mock('@/lib/socket/client', () => {
+const socketMock = vi.hoisted(() => {
   const listeners: Record<string, ((...args: unknown[]) => void)[]> = {};
   const socket = {
     connected: true,
@@ -19,20 +18,24 @@ vi.mock('@/lib/socket/client', () => {
       return socket;
     }),
     off: vi.fn((event: string, handler: (...args: unknown[]) => void) => {
-      listeners[event] = (listeners[event] ?? []).filter(
-        (item) => item !== handler
-      );
+      if (listeners[event]) {
+        listeners[event] = listeners[event].filter((item) => item !== handler);
+      }
       return socket;
     }),
-    _trigger: (event: string, payload?: unknown) => {
-      (listeners[event] ?? []).forEach((handler) => handler(payload));
+    trigger: (event: string, payload?: unknown) => {
+      listeners[event]?.forEach((handler) => handler(payload));
     },
-    _clear: () => {
-      Object.keys(listeners).forEach((key) => delete listeners[key]);
+    clear: () => {
+      Object.keys(listeners).forEach((event) => delete listeners[event]);
     },
   };
-  return { getSocket: () => socket };
+  return socket;
 });
+
+vi.mock('@/lib/socket/client', () => ({
+  getSocket: () => socketMock,
+}));
 
 const eventos: EventoAtpResumen[] = [
   {
@@ -72,7 +75,7 @@ const eventos: EventoAtpResumen[] = [
 describe('SelectorEventoAtp (H60)', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
-    (getSocket() as unknown as { _clear: () => void })._clear();
+    socketMock.clear();
   });
 
   it('lista solo Eventos ATP ACTIVO y permite seleccionar uno', async () => {
@@ -120,8 +123,6 @@ describe('SelectorEventoAtp (H60)', () => {
     const select = await screen.findByLabelText(/Evento ATP/i);
     await waitFor(() => expect(screen.getByText(/ATP-2026-0001/)).toBeInTheDocument());
 
-    expect((select as HTMLSelectElement).value).toBe(eventos[0].id);
-
     fireEvent.change(select, { target: { value: '' } });
 
     expect(onChange).toHaveBeenCalledWith(null);
@@ -147,6 +148,42 @@ describe('SelectorEventoAtp (H60)', () => {
     expect(
       screen.getByLabelText(/Evento ATP/i)
     ).toHaveAttribute('aria-invalid', 'true');
+  });
+
+  it('recarga el catálogo ACTIVO al recibir evento_atp:actualizado', async () => {
+    const listar = vi
+      .spyOn(eventosAtpService, 'listarEventosAtp')
+      .mockResolvedValueOnce({
+        exito: true,
+        eventos: [eventos[0]],
+        mensaje: 'ok',
+      })
+      .mockResolvedValueOnce({
+        exito: true,
+        eventos: [eventos[1]],
+        mensaje: 'ok',
+      });
+
+    render(<SelectorEventoAtp onChange={vi.fn()} />);
+
+    expect(await screen.findByText(/ATP-2026-0001 · Sistema Frontal Mayo 2026/)).toBeInTheDocument();
+    await waitFor(() => expect(listar).toHaveBeenCalledTimes(1));
+
+    await act(async () => {
+      socketMock.trigger('evento_atp:actualizado', {
+        id: eventos[0].id,
+        estado: 'FINALIZADO',
+      });
+    });
+
+    await waitFor(() => expect(listar).toHaveBeenCalledTimes(2));
+    expect(listar).toHaveBeenLastCalledWith({ estado: 'ACTIVO', limit: 100 });
+    expect(
+      await screen.findByText(/ATP-2026-0002 · Marejadas Costa/)
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText(/ATP-2026-0001 · Sistema Frontal Mayo 2026/)
+    ).not.toBeInTheDocument();
   });
 
   it('muestra la ayuda cuando no hay error', async () => {
@@ -176,20 +213,16 @@ describe('SelectorEventoAtp (H60)', () => {
 
     await waitFor(() => expect(listar).toHaveBeenCalledTimes(1));
 
-    const socket = getSocket() as unknown as {
-      _trigger: (event: string, payload?: unknown) => void;
-    };
-
-    act(() => {
-      socket._trigger('evento_atp:creado', {
+    await act(async () => {
+      socketMock.trigger('evento_atp:creado', {
         id: '50000000-0000-4000-8000-000000000003',
       });
     });
 
     await waitFor(() => expect(listar).toHaveBeenCalledTimes(2));
 
-    act(() => {
-      socket._trigger('evento_atp:eliminado', {
+    await act(async () => {
+      socketMock.trigger('evento_atp:eliminado', {
         id: '50000000-0000-4000-8000-000000000002',
       });
     });

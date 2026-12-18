@@ -22,6 +22,7 @@ export const PERMISOS_SISTEMA = {
   RECURSOS_CREAR: 'recursos:crear',
   RECURSOS_EDITAR: 'recursos:editar',
   RECUPERACION_CERRAR: 'recuperacion:cerrar',
+  EVENTOS_ATP_EDITAR: 'eventos_atp:editar',
   MISIONES_TERRENO_EJECUTAR: 'misiones:terreno:ejecutar',
   REPORTES_SENAPRED_EXPORTAR: 'reportes:senapred:exportar',
 } as const;

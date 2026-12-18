@@ -1,21 +1,38 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, act } from '@testing-library/react';
+import { act, render, screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
+import { listarEventosAtp } from '@/services/eventosAtpService';
 
-const socketListenersAsistencia: Record<string, ((data: unknown) => void)[]> = {};
-
-vi.mock('@/lib/socket/client', () => ({
-  getSocket: () => ({
+const socketMock = vi.hoisted(() => {
+  const listeners: Record<string, ((...args: unknown[]) => void)[]> = {};
+  const socket = {
     connected: true,
     connect: vi.fn(),
     emit: vi.fn(),
-    on: vi.fn((event: string, handler: (data: unknown) => void) => {
-      if (!socketListenersAsistencia[event]) socketListenersAsistencia[event] = [];
-      socketListenersAsistencia[event].push(handler);
+    on: vi.fn((event: string, handler: (...args: unknown[]) => void) => {
+      listeners[event] = listeners[event] ?? [];
+      listeners[event].push(handler);
+      return socket;
     }),
-    off: vi.fn(),
-  }),
+    off: vi.fn((event: string, handler: (...args: unknown[]) => void) => {
+      if (listeners[event]) {
+        listeners[event] = listeners[event].filter((item) => item !== handler);
+      }
+      return socket;
+    }),
+    trigger: (event: string, payload?: unknown) => {
+      listeners[event]?.forEach((handler) => handler(payload));
+    },
+    clear: () => {
+      Object.keys(listeners).forEach((event) => delete listeners[event]);
+    },
+  };
+  return socket;
+});
+
+vi.mock('@/lib/socket/client', () => ({
+  getSocket: () => socketMock,
 }));
 
 vi.mock('@/services/eventosAtpService', () => ({
@@ -43,6 +60,8 @@ const propsBase = {
 describe('AsistenciaSocialFiltros (H60)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(listarEventosAtp).mockClear();
+    socketMock.clear();
   });
 
   it('renderiza el selector de Evento ATP y emite el cambio', async () => {
@@ -87,6 +106,39 @@ describe('AsistenciaSocialFiltros (H60)', () => {
     expect(propsBase.onCambiarEventoAtp).toHaveBeenCalledWith(undefined);
   });
 
+  it('H64: recarga los Eventos ATP ACTIVO al recibir evento_atp:actualizado', async () => {
+    render(<AsistenciaSocialFiltros {...propsBase} />);
+
+    const toggle = screen.getByTestId('btn-toggle-filtros');
+    if (toggle.getAttribute('aria-expanded') === 'false') fireEvent.click(toggle);
+    await screen.findByRole('combobox', { name: /Evento ATP/i });
+
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(listarEventosAtp).toHaveBeenCalledTimes(1);
+    expect(listarEventosAtp).toHaveBeenCalledWith({
+      estado: 'ACTIVO',
+      limit: 100,
+    });
+
+    await act(async () => {
+      socketMock.trigger('evento_atp:actualizado', {
+        id: '50000000-0000-4000-8000-000000000001',
+        estado: 'FINALIZADO',
+      });
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    expect(listarEventosAtp).toHaveBeenCalledTimes(2);
+    expect(listarEventosAtp).toHaveBeenLastCalledWith({
+      estado: 'ACTIVO',
+      limit: 100,
+    });
+  });
+
   it('BUG-H63-WEB-03: retira el Evento ATP eliminado en vivo y limpia el filtro de asistencia social', async () => {
     const onCambiarEventoAtp = vi.fn();
 
@@ -101,14 +153,25 @@ describe('AsistenciaSocialFiltros (H60)', () => {
       />
     );
 
+    const toggle = screen.getByTestId('btn-toggle-filtros');
+    if (toggle.getAttribute('aria-expanded') === 'false') fireEvent.click(toggle);
+    await screen.findByRole('combobox', { name: /Evento ATP/i });
+
     await act(async () => {
-      (socketListenersAsistencia['evento_atp:eliminado'] ?? []).forEach(
-        (handler) =>
-          handler({
-            id: '50000000-0000-4000-8000-000000000001',
-            codigo: 'ATP-2026-0001',
-          })
-      );
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    await act(async () => {
+      socketMock.trigger('evento_atp:eliminado', {
+        id: '50000000-0000-4000-8000-000000000001',
+        codigo: 'ATP-2026-0001',
+        nombre: 'Frontal',
+        activo: false,
+        eliminadoPorId: '00000000-0000-4000-8000-000000000001',
+        eliminadoEn: '2026-12-04T15:30:00.000Z',
+      });
+      await Promise.resolve();
       await Promise.resolve();
     });
 

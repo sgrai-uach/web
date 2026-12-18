@@ -1,7 +1,7 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import '@testing-library/jest-dom/vitest';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import EventosAtpPage from '../page';
 import { AuthContext, type AuthContextValue } from '@/context/AuthContext';
 import {
@@ -670,5 +670,111 @@ describe('Página de Eventos ATP (H62)', () => {
     );
     expect(mockToastSuccess).not.toHaveBeenCalled();
     expect(listar.mock.calls.length).toBe(llamadasIniciales + 1);
+  });
+
+  it('muestra la acción Editar en la tabla para un usuario con permiso eventos_atp:editar (H64)', async () => {
+    vi.spyOn(eventosAtpService, 'listarEventosAtp').mockResolvedValueOnce({
+      exito: true,
+      eventos: [evento],
+      meta: {
+        total: 1,
+        page: 1,
+        limit: 10,
+        totalPages: 1,
+        hasNext: false,
+        hasPrev: false,
+      },
+      mensaje: 'ok',
+    });
+
+    renderPagina(
+      crearSesion({
+        usuarioActivo: usuarioEncargado,
+        permisos: new Set<string>(['eventos_atp:leer', 'eventos_atp:editar']),
+        hasPermission: vi.fn((perm: string) =>
+          ['eventos_atp:leer', 'eventos_atp:editar'].includes(perm)
+        ),
+      })
+    );
+
+    expect(await screen.findByText('ATP-2026-0001')).toBeInTheDocument();
+    const enlaceEditar = screen.getByRole('link', {
+      name: /Editar el Evento ATP ATP-2026-0001/i,
+    });
+    expect(enlaceEditar).toHaveAttribute(
+      'href',
+      `/admin/eventos-atp/${evento.id}/editar`
+    );
+  });
+
+  it('actualiza el drawer y refresca el listado al recibir evento_atp:actualizado (H64)', async () => {
+    const listar = vi
+      .spyOn(eventosAtpService, 'listarEventosAtp')
+      .mockResolvedValue({
+        exito: true,
+        eventos: [evento],
+        meta: {
+          total: 1,
+          page: 1,
+          limit: 10,
+          totalPages: 1,
+          hasNext: false,
+          hasPrev: false,
+        },
+        mensaje: 'ok',
+      });
+    vi.spyOn(
+      eventosAtpService,
+      'obtenerResumenEventoAtp'
+    ).mockResolvedValueOnce({
+      exito: true,
+      mensaje: 'ok',
+      datos: {
+        ...evento,
+        contadores: {
+          incidentes: 8,
+          eventosPrevencion: 3,
+          recuperaciones: 2,
+          eventosAsistenciaSocial: 1,
+          total: 14,
+        },
+      },
+    });
+
+    renderPagina();
+
+    await screen.findByText('ATP-2026-0001');
+    fireEvent.click(
+      screen.getByRole('row', {
+        name: /Ver resumen del Evento ATP ATP-2026-0001/i,
+      })
+    );
+
+    expect(await screen.findByTestId('contador-total')).toHaveTextContent('14');
+    expect(
+      screen.getByRole('link', { name: /^Editar Evento ATP$/i })
+    ).toBeInTheDocument();
+    expect(listar).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      mockSocket._trigger('evento_atp:actualizado', {
+        ...evento,
+        nombre: 'Sistema Frontal Actualizado',
+        estado: 'FINALIZADO',
+        actualizadoEn: '2026-05-05T19:00:00.000Z',
+      });
+    });
+
+    await waitFor(() => expect(listar).toHaveBeenCalledTimes(2));
+    expect(
+      await screen.findByText('Sistema Frontal Actualizado')
+    ).toBeInTheDocument();
+    expect(
+      within(screen.getByRole('dialog')).getByText('Finalizado')
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('link', { name: /^Editar Evento ATP$/i })
+    ).not.toBeInTheDocument();
+    expect(screen.getByTestId('contador-total')).toHaveTextContent('14');
   });
 });

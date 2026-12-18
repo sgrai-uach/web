@@ -197,6 +197,14 @@ export const PERMISOS_DEFAULT_SISTEMA: PermisoCatalogoItem[] = [
     modulo: 'Eventos ATP',
   },
   {
+    id: 'perm-eventos-atp-editar',
+    codigo: 'eventos_atp:editar',
+    nombre: 'Edición y Cierre de Eventos ATP',
+    descripcion:
+      'Permite editar los datos, el nivel de alerta, las delegaciones y decretar el cierre oficial de un Evento ATP.',
+    modulo: 'Eventos ATP',
+  },
+  {
     id: 'perm-reportes-senapred-exportar',
     codigo: 'reportes:senapred:exportar',
     nombre: 'Exportar Reporte Oficial SENAPRED (Informe Alfa 37G)',

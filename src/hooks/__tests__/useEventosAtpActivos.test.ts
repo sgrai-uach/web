@@ -161,4 +161,33 @@ describe('useEventosAtpActivos (H63)', () => {
       ).toBeGreaterThan(llamadasIniciales);
     });
   });
+
+  it('H64: recarga el catálogo cuando se actualiza un Evento ATP', async () => {
+    const { result } = renderHook(() => useEventosAtpActivos());
+
+    await waitFor(() => {
+      expect(result.current.eventos).toHaveLength(1);
+    });
+
+    const llamadasIniciales = vi.mocked(eventosAtpService.listarEventosAtp).mock
+      .calls.length;
+
+    const socket = getSocket() as unknown as {
+      _trigger: (event: string, data: unknown) => void;
+    };
+
+    await act(async () => {
+      socket._trigger('evento_atp:actualizado', {
+        id: eventoAtp.id,
+        estado: 'FINALIZADO',
+      });
+      await Promise.resolve();
+    });
+
+    await waitFor(() => {
+      expect(
+        vi.mocked(eventosAtpService.listarEventosAtp).mock.calls.length
+      ).toBeGreaterThan(llamadasIniciales);
+    });
+  });
 });

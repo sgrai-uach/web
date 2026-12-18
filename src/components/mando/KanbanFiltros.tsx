@@ -62,8 +62,7 @@ export const KanbanFiltros: React.FC<KanbanFiltrosProps> = ({
   contadoresPorEstado,
 }) => {
   const { nombresDelegaciones } = useCatalogos();
-
-  // Catálogo de Eventos ATP vigentes: se actualiza en vivo ante bajas (H63).
+  // Catálogo de Eventos ATP vigentes sincronizado en vivo (H63 + H64).
   const { eventos: eventosAtp } = useEventosAtpActivos({
     onEliminado: (payload) => {
       if (filtros.eventoAtpId === payload.id) {
@@ -284,14 +283,7 @@ export const KanbanFiltros: React.FC<KanbanFiltrosProps> = ({
       </div>
 
       {/* Cuadrícula de Controles Estilo Imagen 2 con Nombres */}
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))',
-          gap: '12px',
-          alignItems: 'flex-end',
-        }}
-      >
+      <div className={filterStyles.filterGridKanban}>
         <FilterSearchInput
           id="filtro-incidente-busqueda"
           label="Buscar incidente:"
@@ -343,25 +335,10 @@ export const KanbanFiltros: React.FC<KanbanFiltrosProps> = ({
           }
         />
 
-        <div className={filterStyles.filterField} style={{ justifyContent: 'flex-end' }}>
+        <div className={`${filterStyles.filterField} ${filterStyles.filterFieldEnd}`}>
           <label
             htmlFor="filtro-incidente-solo-hoy"
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '8px',
-              fontSize: '13px',
-              fontWeight: 600,
-              cursor: 'pointer',
-              padding: '0 12px',
-              backgroundColor: filtros.soloHoy ? 'var(--color-bg-light, #ECEFF3)' : 'var(--color-white, #FFFFFF)',
-              color: 'var(--color-text-dark, #2B2B2B)',
-              border: '1px solid var(--border-color-neutral-dark, #CCD2D9)',
-              height: '38px',
-              boxSizing: 'border-box',
-              userSelect: 'none',
-              width: '100%',
-            }}
+            className={`${filterStyles.soloHoyLabel}${filtros.soloHoy ? ` ${filterStyles.soloHoyLabelActive}` : ''}`}
             title="Ver únicamente incidentes registrados en la jornada de hoy"
           >
             <input

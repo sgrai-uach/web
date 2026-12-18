@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Trash2 } from 'lucide-react';
+import { Pencil, Trash2 } from 'lucide-react';
 import Button from '@/components/ui/Button';
 import Chip, { type ChipVariant } from '@/components/ui/Chip';
 import type { EventoAtpResumen, EstadoEventoAtp } from '@/types/eventoAtp';
@@ -35,6 +35,7 @@ function formatearFecha(valor: string): string {
 export interface EventosAtpTablaProps {
   eventos: EventoAtpResumen[];
   basePath: string;
+  puedeEditar?: boolean;
   onSeleccionar: (evento: EventoAtpResumen) => void;
   onEliminar?: (evento: EventoAtpResumen) => void;
 }
@@ -45,6 +46,7 @@ export interface EventosAtpTablaProps {
 export default function EventosAtpTabla({
   eventos,
   basePath,
+  puedeEditar = false,
   onSeleccionar,
   onEliminar,
 }: EventosAtpTablaProps) {
@@ -174,6 +176,19 @@ export default function EventosAtpTabla({
                     >
                       Ver detalle
                     </Button>
+                    {puedeEditar && evento.estado === 'ACTIVO' ? (
+                      <Button
+                        href={`${basePath}/${evento.id}/editar`}
+                        variant="ghost"
+                        size="sm"
+                        className={styles.tableLink}
+                        icon={<Pencil size={14} />}
+                        aria-label={`Editar el Evento ATP ${evento.codigo}`}
+                        data-testid={`btn-editar-evento-atp-${evento.id}`}
+                      >
+                        Editar
+                      </Button>
+                    ) : null}
                     {onEliminar ? (
                       <Button
                         variant="ghost"

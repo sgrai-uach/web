@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, usePathname, useRouter } from 'next/navigation';
-import { Trash2 } from 'lucide-react';
+import { Pencil, Trash2 } from 'lucide-react';
 import { Breadcrumbs } from '@/components/common/Breadcrumbs';
 import CommonAccesoDenegadoState from '@/components/common/AccesoDenegadoState';
 import PageTitleCard from '@/components/common/PageTitleCard';
@@ -16,7 +16,9 @@ import EventoAtpEliminarModal from '@/components/admin/eventos-atp/EventoAtpElim
 import { useEstadoSesionEventoAtp } from '@/hooks/usePermisoEventoAtp';
 import { usePuedeVincularEventoAtp } from '@/hooks/usePuedeVincularEventoAtp';
 import { usePuedeLeerEventoAtp } from '@/hooks/usePuedeLeerEventoAtp';
+import { usePuedeEditarEventoAtp } from '@/hooks/usePuedeEditarEventoAtp';
 import { usePuedeEliminarEventoAtp } from '@/hooks/usePuedeEliminarEventoAtp';
+import { useEventoAtpActualizadoSocket } from '@/hooks/useEventoAtpActualizadoSocket';
 import { useEventoAtpEliminadoSocket } from '@/hooks/useEventoAtpEliminadoSocket';
 import detailStyles from '@/components/admin/eventos-atp/EventoAtpDetalle.module.css';
 import {
@@ -79,6 +81,7 @@ export default function DetalleEventoAtpPage() {
   const { cargandoSesion, userId, rolUsuario } = useEstadoSesionEventoAtp();
   const puedeVincular = usePuedeVincularEventoAtp();
   const puedeLeer = usePuedeLeerEventoAtp();
+  const puedeEditar = usePuedeEditarEventoAtp();
   const puedeEliminar = usePuedeEliminarEventoAtp();
   const toast = useToast();
   const basePath = pathname.startsWith('/gestion')
@@ -214,6 +217,23 @@ export default function DetalleEventoAtpPage() {
       // Ignorar si no hay socket disponible en pruebas unitarias aisladas
     }
   }, [puedeVer, eventoAtpId, cargar]);
+
+  useEventoAtpActualizadoSocket({
+    enabled: puedeVer && Boolean(eventoAtpId),
+    onActualizado: (payload) => {
+      if (payload.id !== eventoAtpId) return;
+
+      const estadoAnterior = detalle?.estado;
+      void cargar(true);
+
+      if (estadoAnterior && payload.estado !== estadoAnterior) {
+        toast.showWarning(
+          `El Evento ATP ${payload.codigo} cambió a estado ${payload.estado}.`,
+          'Evento ATP actualizado'
+        );
+      }
+    },
+  });
 
   const eliminacionProcesadaRef = useRef<string | null>(null);
 
@@ -355,7 +375,7 @@ export default function DetalleEventoAtpPage() {
         <CommonAccesoDenegadoState
           rolUsuario={rolUsuario}
           modulo="el Detalle de Evento ATP"
-          mensajePersonalizado="Se requiere el permiso 'eventos_atp:leer', el permiso 'eventos_atp:vincular' o el rol Administrador para consultar el detalle y las entidades de los Eventos ATP."
+          mensajePersonalizado="Se requiere el permiso 'eventos_atp:leer' o el rol Administrador para consultar el detalle y las entidades de los Eventos ATP."
           botonVolverHref={basePath}
           botonVolverTexto="Volver al Catálogo de Eventos ATP"
         />
@@ -384,17 +404,30 @@ export default function DetalleEventoAtpPage() {
           badge={ESTADO_EVENTO_ATP_LABEL[detalle.estado]}
           description={`${obtenerEtiquetaTipoAmenaza(detalle.tipoAmenaza)} · Alerta ${obtenerEtiquetaNivelAlerta(detalle.nivelAlerta)} · ${detalle.totalVinculados} entidades vinculadas`}
           actionSlot={
-            puedeEliminar ? (
-              <Button
-                variant="destructive"
-                size="md"
-                icon={<Trash2 size={16} />}
-                onClick={() => setMostrarEliminar(true)}
-                data-testid="btn-eliminar-evento-atp-detalle"
-              >
-                Eliminar Evento ATP
-              </Button>
-            ) : undefined
+            <>
+              {puedeEditar && detalle.estado === 'ACTIVO' ? (
+                <Button
+                  href={`${basePath}/${detalle.id}/editar`}
+                  variant="primary"
+                  size="md"
+                  icon={<Pencil size={16} />}
+                  data-testid="btn-editar-evento-atp-detalle"
+                >
+                  Editar Evento ATP
+                </Button>
+              ) : null}
+              {puedeEliminar ? (
+                <Button
+                  variant="destructive"
+                  size="md"
+                  icon={<Trash2 size={16} />}
+                  onClick={() => setMostrarEliminar(true)}
+                  data-testid="btn-eliminar-evento-atp-detalle"
+                >
+                  Eliminar Evento ATP
+                </Button>
+              ) : null}
+            </>
           }
         />
       )}

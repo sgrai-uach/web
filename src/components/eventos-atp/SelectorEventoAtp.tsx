@@ -82,7 +82,7 @@ export const SelectorEventoAtp: React.FC<SelectorEventoAtpProps> = ({
     };
   }, [refreshNonce]);
 
-  // Refresca el catálogo cuando otro usuario crea o elimina un Evento ATP.
+  // Refresca el catálogo cuando otro usuario crea, edita, finaliza o elimina un Evento ATP.
   useEffect(() => {
     if (typeof window === 'undefined') return;
 
@@ -106,6 +106,11 @@ export const SelectorEventoAtp: React.FC<SelectorEventoAtpProps> = ({
           eventosLeave: ['leave', 'salir'],
         },
         {
+          sala: 'supervisor',
+          eventosJoin: ['join', 'unirse'],
+          eventosLeave: ['leave', 'salir'],
+        },
+        {
           sala: 'mapa',
           eventosJoin: ['join', 'unirse'],
           eventosLeave: ['leave', 'salir'],
@@ -115,10 +120,12 @@ export const SelectorEventoAtp: React.FC<SelectorEventoAtpProps> = ({
       const refrescar = () => setRefreshNonce((prev) => prev + 1);
 
       socket.on('evento_atp:creado', refrescar);
+      socket.on('evento_atp:actualizado', refrescar);
       socket.on('evento_atp:eliminado', refrescar);
 
       return () => {
         socket.off('evento_atp:creado', refrescar);
+        socket.off('evento_atp:actualizado', refrescar);
         socket.off('evento_atp:eliminado', refrescar);
         desuscribirSalas();
       };

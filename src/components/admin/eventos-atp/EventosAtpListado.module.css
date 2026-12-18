@@ -9,6 +9,11 @@
   gap: var(--space-6, 24px);
 }
 
+.retryButton {
+  margin-top: var(--space-2, 8px);
+  align-self: flex-start;
+}
+
 .errorAction {
   display: flex;
   align-items: center;

@@ -1,8 +1,9 @@
-# Arquitectura y Contratos — Eventos ATP (H60–H63)
+# Arquitectura y Contratos — Eventos ATP (H60–H64)
 
 > **Módulo:** Eventos ATP  
-> **Historias relacionadas:** H60, H61, H62 y H63
-> **Repositorios:** `sgrai-api` y `sgrai-web`
+> **Historias relacionadas:** H60, H61, H62, H63 y H64  
+> **Repositorios:** `sgrai-api` y `sgrai-web`  
+> **Base:** `develop` con H62 y H63 integrados
 
 ## 1. Vista general
 
@@ -143,10 +144,56 @@ Las entidades ya cerradas (`RESUELTO`, `NO_ABORDABLE`, `COMPLETADA`, `CANCELADA`
 - `useEventoAtpEliminadoSocket` escucha el evento y mantiene las interfaces sincronizadas.
 - `useEventosAtpActivos` mantiene el catálogo de Eventos ATP vigentes de los filtros de Kanban, Misiones y Asistencia Social, retirando en vivo la opción del evento eliminado.
 
-## 9. Pruebas
+## 9. Edición y cierre de Eventos ATP (H64)
 
-- Backend: esquema, repositorio, servicio, rutas y contrato vacío.
-- Frontend: hook de listado, filtros, tabla, drawer, servicio y página.
+### Contrato
+
+`PATCH /api/eventos-atp/{id}`
+
+- Requiere `eventos_atp:editar` o rol Administrador.
+- Contrato parcial: al menos un campo editable.
+- Campos: nombre, descripción, tipo de amenaza, nivel de alerta, fechas y delegaciones.
+- `codigo` es inmutable.
+- Sincroniza `evento_atp_delegacion` por diferencia dentro de una transacción.
+- Registra `actualizado_en = CURRENT_TIMESTAMP` y `actualizado_por_id`.
+- Emite `evento_atp:actualizado` a `admin`, `encargado`, `supervisor` y `mapa`.
+
+### Máquina de estados
+
+```text
+ACTIVO ──── edición de datos ───────────────► ACTIVO
+ACTIVO ──── FINALIZADO + fecha real ────────► FINALIZADO
+FINALIZADO ─────────────────────────────────► solo lectura
+CANCELADO ──────────────────────────────────► solo lectura / legado
+```
+
+- Solo se permite `ACTIVO → FINALIZADO`.
+- Al finalizar se exige la fecha real de término y se valida `>= fecha_inicio`.
+- El cierre conserva todos los vínculos históricos.
+- No se bloquea por operaciones activas; la baja lógica con bloqueo corresponde a H63.
+
+### Frontend
+
+- Ruta `/gestion/admin/eventos-atp/{id}/editar` y espejo `/admin/...`.
+- `EventoAtpEditarForm` reutiliza `EventoAtpDatosSection` y `EventoAtpAlcanceSection`.
+- `EventoAtpCerrarModal` confirma el cierre y captura la fecha real.
+- `usePuedeEditarEventoAtp` aplica política fail-closed.
+- `useEventoAtpActualizadoSocket` refresca listado, detalle y edición.
+- `useEventosAtpActivos` (H63) se extiende para escuchar `evento_atp:actualizado` y sincronizar los selectores de filtros.
+- Acciones “Editar” visibles solo para eventos activos y usuarios autorizados.
+
+### Migración y RBAC
+
+- Migración `104_evento_atp_edicion.ts`.
+- Columna `actualizado_por_id`.
+- Permiso `eventos_atp:editar`, asignado al Administrador.
+
+## 10. Pruebas
+
+- Backend: migración, esquema, repositorio, servicio, ruta, socket y OpenAPI.
+- Frontend: formulario, modal de cierre, página, permisos, servicio y socket.
 - H63: pruebas de baja lógica, conflicto `409`, modal, permisos y evento WebSocket.
-- E2E: checklist manual documentada en `web/docs/qa/HU63_ELIMINAR_EVENTO_ATP_CASOS_DE_PRUEBA.md`.
+- H64: casos documentados en `web/docs/qa/HU64_EDITAR_EVENTO_ATP_CASOS_DE_PRUEBA.md`.
+- Regresión H60/H61/H62: listado, detalle, vinculación y selectores.
+- E2E: checklists manuales documentados en `web/docs/qa/HU63_ELIMINAR_EVENTO_ATP_CASOS_DE_PRUEBA.md` y `web/docs/qa/HU64_EDITAR_EVENTO_ATP_CASOS_DE_PRUEBA.md`.
 - No se incorpora Playwright como dependencia.
