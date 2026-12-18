@@ -8,7 +8,9 @@ import PageTitleCard from '@/components/common/PageTitleCard';
 import Button from '@/components/ui/Button';
 import InlineNotice from '@/components/ui/InlineNotice';
 import EventoAtpEditarForm from '@/components/admin/eventos-atp/EventoAtpEditarForm';
+import listadoStyles from '@/components/admin/eventos-atp/EventosAtpListado.module.css';
 import { useEstadoSesionEventoAtp } from '@/hooks/usePermisoEventoAtp';
+import { useEventoAtpActualizadoSocket } from '@/hooks/useEventoAtpActualizadoSocket';
 import { usePuedeEditarEventoAtp } from '@/hooks/usePuedeEditarEventoAtp';
 import { usePuedeLeerEventoAtp } from '@/hooks/usePuedeLeerEventoAtp';
 import { obtenerEventoAtp } from '@/services/eventosAtpService';
@@ -16,6 +18,7 @@ import {
   ESTADO_EVENTO_ATP_LABEL,
   obtenerEtiquetaNivelAlerta,
   obtenerEtiquetaTipoAmenaza,
+  type EventoAtpActualizadoPayload,
   type EventoAtpDetalle,
   type EventoAtpDetalleCompleto,
 } from '@/types/eventoAtp';
@@ -37,12 +40,16 @@ export default function EditarEventoAtpPage() {
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [codigoError, setCodigoError] = useState<number | undefined>();
+  const [avisoActualizacion, setAvisoActualizacion] = useState<string | null>(
+    null
+  );
 
   const cargar = useCallback(async () => {
     if (!eventoAtpId) return;
 
     setCargando(true);
     setError(null);
+    setAvisoActualizacion(null);
 
     const respuesta = await obtenerEventoAtp(eventoAtpId);
 
@@ -65,6 +72,31 @@ export default function EditarEventoAtpPage() {
     });
   }, [cargar, cargandoSesion, puedeEditar, puedeLeer]);
 
+  const handleEventoActualizado = useCallback(
+    (payload: EventoAtpActualizadoPayload) => {
+      if (!eventoAtpId || payload.id !== eventoAtpId) return;
+
+      setEvento((prev) =>
+        prev && prev.id === payload.id ? { ...prev, ...payload } : prev
+      );
+
+      const cerrado =
+        payload.estado === 'FINALIZADO' || payload.estado === 'CANCELADO';
+      setAvisoActualizacion(
+        cerrado
+          ? `El Evento ATP ${payload.codigo} fue finalizado por otro usuario durante tu edición. El formulario quedó en modo solo lectura.`
+          : `El Evento ATP ${payload.codigo} fue actualizado por otro usuario. Se muestran los datos vigentes.`
+      );
+    },
+    [eventoAtpId]
+  );
+
+  useEventoAtpActualizadoSocket({
+    enabled:
+      !cargandoSesion && puedeEditar && puedeLeer && Boolean(eventoAtpId),
+    onActualizado: handleEventoActualizado,
+  });
+
   const handleUpdated = useCallback(
     (actualizado: EventoAtpDetalle) => {
       router.push(`${basePath}/${actualizado.id}`);
@@ -78,13 +110,7 @@ export default function EditarEventoAtpPage() {
 
   if (!puedeEditar || !puedeLeer) {
     return (
-      <div
-        style={{
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 'var(--space-6, 24px)',
-        }}
-      >
+      <div className={listadoStyles.page}>
         <Breadcrumbs
           items={[
             { label: 'Inicio', href: '/' },
@@ -107,13 +133,7 @@ export default function EditarEventoAtpPage() {
   if (!eventoAtpId) return null;
 
   return (
-    <div
-      style={{
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 'var(--space-6, 24px)',
-      }}
-    >
+    <div className={listadoStyles.page}>
       <Breadcrumbs
         items={[
           { label: 'Inicio', href: '/' },
@@ -150,7 +170,7 @@ export default function EditarEventoAtpPage() {
               variant="secondary"
               size="sm"
               onClick={() => void cargar()}
-              style={{ marginTop: '8px' }}
+              className={listadoStyles.retryButton}
             >
               Reintentar
             </Button>
@@ -158,11 +178,20 @@ export default function EditarEventoAtpPage() {
         </InlineNotice>
       ) : null}
 
+      {avisoActualizacion ? (
+        <InlineNotice
+          variant="warning"
+          title="Evento ATP actualizado por otro usuario"
+        >
+          {avisoActualizacion}
+        </InlineNotice>
+      ) : null}
+
       {cargando ? (
         <p>Cargando Evento ATP...</p>
       ) : evento ? (
         <EventoAtpEditarForm
-          key={evento.id}
+          key={`${evento.id}-${evento.actualizadoEn}-${evento.estado}`}
           evento={evento}
           basePath={basePath}
           onUpdated={handleUpdated}

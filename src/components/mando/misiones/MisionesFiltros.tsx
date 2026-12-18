@@ -6,6 +6,7 @@ import Button from '@/components/ui/Button';
 import { useCatalogos } from '@/hooks/useCatalogos';
 import type { FiltrosMisiones, EstadoMision, TipoMision, PrioridadMision } from '@/types/misiones';
 import { listarEventosAtp } from '@/services/eventosAtpService';
+import { useEventoAtpActualizadoSocket } from '@/hooks/useEventoAtpActualizadoSocket';
 import type { EventoAtpResumen } from '@/types/eventoAtp';
 import {
   FilterBar,
@@ -15,6 +16,7 @@ import {
   ActiveFilterChips,
   type ActiveChipItem,
 } from '@/components/common/filters';
+import filterStyles from '@/components/common/filters/FilterComponents.module.css';
 
 interface MisionesFiltrosProps {
   filtros: FiltrosMisiones;
@@ -59,6 +61,7 @@ export const MisionesFiltros: React.FC<MisionesFiltrosProps> = ({
 }) => {
   const { nombresDelegaciones } = useCatalogos();
   const [eventosAtp, setEventosAtp] = useState<EventoAtpResumen[]>([]);
+  const [refreshEventosAtp, setRefreshEventosAtp] = useState(0);
 
   useEffect(() => {
     let activo = true;
@@ -68,7 +71,12 @@ export const MisionesFiltros: React.FC<MisionesFiltrosProps> = ({
     return () => {
       activo = false;
     };
-  }, []);
+  }, [refreshEventosAtp]);
+
+  useEventoAtpActualizadoSocket({
+    enabled: true,
+    onActualizado: () => setRefreshEventosAtp((prev) => prev + 1),
+  });
 
   const opcionesEventoAtp = [
     { valor: '', etiqueta: 'Todos los Eventos ATP' },
@@ -153,7 +161,7 @@ export const MisionesFiltros: React.FC<MisionesFiltrosProps> = ({
       storageKey="sgrai:filtros:misiones:colapsado"
       totalFiltrosActivos={chipsActivos.length}
     >
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem', flexWrap: 'wrap' }}>
+      <div className={filterStyles.filtersToolbarRow}>
         <SegmentedButtonGroup
           label="Estado Operativo de Misión:"
           options={OPCIONES_ESTADO}
@@ -176,14 +184,7 @@ export const MisionesFiltros: React.FC<MisionesFiltrosProps> = ({
         </Button>
       </div>
 
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-          gap: '12px',
-          alignItems: 'flex-end',
-        }}
-      >
+      <div className={filterStyles.filterGrid}>
         <FilterSearchInput
           id="filtro-mision-busqueda"
           label="Buscar por código, título o detalle:"

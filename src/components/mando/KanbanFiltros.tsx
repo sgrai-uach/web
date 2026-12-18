@@ -15,6 +15,7 @@ import {
 } from '@/components/common/filters';
 import filterStyles from '@/components/common/filters/FilterComponents.module.css';
 import { listarEventosAtp } from '@/services/eventosAtpService';
+import { useEventoAtpActualizadoSocket } from '@/hooks/useEventoAtpActualizadoSocket';
 import type { EventoAtpResumen } from '@/types/eventoAtp';
 
 interface KanbanFiltrosProps {
@@ -64,6 +65,7 @@ export const KanbanFiltros: React.FC<KanbanFiltrosProps> = ({
 }) => {
   const { nombresDelegaciones } = useCatalogos();
   const [eventosAtp, setEventosAtp] = useState<EventoAtpResumen[]>([]);
+  const [refreshEventosAtp, setRefreshEventosAtp] = useState(0);
 
   useEffect(() => {
     let activo = true;
@@ -78,7 +80,12 @@ export const KanbanFiltros: React.FC<KanbanFiltrosProps> = ({
     return () => {
       activo = false;
     };
-  }, []);
+  }, [refreshEventosAtp]);
+
+  useEventoAtpActualizadoSocket({
+    enabled: true,
+    onActualizado: () => setRefreshEventosAtp((prev) => prev + 1),
+  });
 
   const [tiposAfectacion, setTiposAfectacion] = React.useState<string[]>([]);
 
@@ -292,14 +299,7 @@ export const KanbanFiltros: React.FC<KanbanFiltrosProps> = ({
       </div>
 
       {/* Cuadrícula de Controles Estilo Imagen 2 con Nombres */}
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))',
-          gap: '12px',
-          alignItems: 'flex-end',
-        }}
-      >
+      <div className={filterStyles.filterGridKanban}>
         <FilterSearchInput
           id="filtro-incidente-busqueda"
           label="Buscar incidente:"
@@ -351,25 +351,10 @@ export const KanbanFiltros: React.FC<KanbanFiltrosProps> = ({
           }
         />
 
-        <div className={filterStyles.filterField} style={{ justifyContent: 'flex-end' }}>
+        <div className={`${filterStyles.filterField} ${filterStyles.filterFieldEnd}`}>
           <label
             htmlFor="filtro-incidente-solo-hoy"
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '8px',
-              fontSize: '13px',
-              fontWeight: 600,
-              cursor: 'pointer',
-              padding: '0 12px',
-              backgroundColor: filtros.soloHoy ? 'var(--color-bg-light, #ECEFF3)' : 'var(--color-white, #FFFFFF)',
-              color: 'var(--color-text-dark, #2B2B2B)',
-              border: '1px solid var(--border-color-neutral-dark, #CCD2D9)',
-              height: '38px',
-              boxSizing: 'border-box',
-              userSelect: 'none',
-              width: '100%',
-            }}
+            className={`${filterStyles.soloHoyLabel}${filtros.soloHoy ? ` ${filterStyles.soloHoyLabelActive}` : ''}`}
             title="Ver únicamente incidentes registrados en la jornada de hoy"
           >
             <input

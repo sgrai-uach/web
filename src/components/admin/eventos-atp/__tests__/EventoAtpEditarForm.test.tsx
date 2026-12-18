@@ -291,4 +291,276 @@ describe('EventoAtpEditarForm (H64)', () => {
     ).toBeInTheDocument();
     expect(mockShowError).toHaveBeenCalled();
   });
+
+  it('permite finalizar con fecha real válida aunque la fecha estimada previa sea inválida (BUG-H64-WEB-02)', async () => {
+    const spy = vi
+      .spyOn(eventosAtpService, 'actualizarEventoAtp')
+      .mockResolvedValueOnce({
+        ...eventoActualizado,
+        estado: 'FINALIZADO',
+        fechaTermino: new Date('2026-05-05T18:00').toISOString(),
+      });
+
+    render(
+      <EventoAtpEditarForm
+        evento={evento}
+        basePath="/admin/eventos-atp"
+        onUpdated={vi.fn()}
+      />
+    );
+
+    fireEvent.change(
+      screen.getByLabelText(/Fecha y hora estimada de término/i),
+      { target: { value: '2026-04-30T10:00' } }
+    );
+    fireEvent.change(screen.getByLabelText(/Estado del evento/i), {
+      target: { value: 'FINALIZADO' },
+    });
+
+    const dialog = screen.getByRole('dialog', {
+      name: /Finalizar Evento ATP/i,
+    });
+    fireEvent.change(
+      within(dialog).getByLabelText(/Fecha y hora real de término/i),
+      { target: { value: '2026-05-05T18:00' } }
+    );
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: /Confirmar cierre/i })
+    );
+
+    await waitFor(() => {
+      expect(spy).toHaveBeenCalledWith(
+        evento.id,
+        expect.objectContaining({
+          estado: 'FINALIZADO',
+          fechaTermino: new Date('2026-05-05T18:00').toISOString(),
+        })
+      );
+    });
+    expect(
+      screen.queryByRole('dialog', { name: /Finalizar Evento ATP/i })
+    ).not.toBeInTheDocument();
+  });
+
+  it('valida que la fecha real de término no sea anterior al inicio en el modal', async () => {
+    const spy = vi.spyOn(eventosAtpService, 'actualizarEventoAtp');
+
+    render(
+      <EventoAtpEditarForm
+        evento={evento}
+        basePath="/admin/eventos-atp"
+        onUpdated={vi.fn()}
+      />
+    );
+
+    fireEvent.change(screen.getByLabelText(/Estado del evento/i), {
+      target: { value: 'FINALIZADO' },
+    });
+    const dialog = screen.getByRole('dialog', {
+      name: /Finalizar Evento ATP/i,
+    });
+
+    fireEvent.change(
+      within(dialog).getByLabelText(/Fecha y hora real de término/i),
+      { target: { value: '2026-04-30T10:00' } }
+    );
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: /Confirmar cierre/i })
+    );
+
+    expect(
+      await within(dialog).findByText(
+        /La fecha y hora de término debe ser mayor o igual a la fecha y hora de inicio\./i
+      )
+    ).toBeInTheDocument();
+    expect(spy).not.toHaveBeenCalled();
+  });
+
+  it('marca campos tocados y bloquea el cierre si otro dato del formulario es inválido', async () => {
+    const spy = vi.spyOn(eventosAtpService, 'actualizarEventoAtp');
+
+    render(
+      <EventoAtpEditarForm
+        evento={evento}
+        basePath="/admin/eventos-atp"
+        onUpdated={vi.fn()}
+      />
+    );
+
+    fireEvent.change(screen.getByLabelText(/Nombre del evento/i), {
+      target: { value: 'ab' },
+    });
+    fireEvent.change(screen.getByLabelText(/Estado del evento/i), {
+      target: { value: 'FINALIZADO' },
+    });
+    const dialog = screen.getByRole('dialog', {
+      name: /Finalizar Evento ATP/i,
+    });
+
+    fireEvent.change(
+      within(dialog).getByLabelText(/Fecha y hora real de término/i),
+      { target: { value: '2026-05-05T18:00' } }
+    );
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: /Confirmar cierre/i })
+    );
+
+    expect(
+      await within(dialog).findByText(
+        /Corrija los datos del formulario antes de finalizar el evento\./i
+      )
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/al menos 3 caracteres/i)
+    ).toBeInTheDocument();
+    expect(spy).not.toHaveBeenCalled();
+  });
+
+  it('muestra el error 403 dentro del modal de cierre sin bloquear reintentos', async () => {
+    const spy = vi
+      .spyOn(eventosAtpService, 'actualizarEventoAtp')
+      .mockRejectedValueOnce(
+        new eventosAtpService.EventoAtpServiceError({
+          message:
+            'Acceso denegado. Se requiere el permiso eventos_atp:editar o el rol Administrador.',
+          statusCode: 403,
+        })
+      );
+
+    render(
+      <EventoAtpEditarForm
+        evento={evento}
+        basePath="/admin/eventos-atp"
+        onUpdated={vi.fn()}
+      />
+    );
+
+    fireEvent.change(screen.getByLabelText(/Estado del evento/i), {
+      target: { value: 'FINALIZADO' },
+    });
+    const dialog = screen.getByRole('dialog', {
+      name: /Finalizar Evento ATP/i,
+    });
+    fireEvent.change(
+      within(dialog).getByLabelText(/Fecha y hora real de término/i),
+      { target: { value: '2026-05-05T18:00' } }
+    );
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: /Confirmar cierre/i })
+    );
+
+    expect(
+      await within(dialog).findByText(
+        /Acceso denegado\. Se requiere el permiso eventos_atp:editar/i
+      )
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).getByTestId('btn-confirmar-cierre-evento-atp')
+    ).toBeEnabled();
+    expect(spy).toHaveBeenCalledTimes(1);
+  });
+
+  it('muestra los errores por campo traducidos ante un 400 del servidor', async () => {
+    const spy = vi
+      .spyOn(eventosAtpService, 'actualizarEventoAtp')
+      .mockRejectedValueOnce(
+        new eventosAtpService.EventoAtpServiceError({
+          message: 'Datos de edición del Evento ATP inválidos.',
+          statusCode: 400,
+          errors: [
+            {
+              campo: 'nombre',
+              mensaje: 'El nombre ya está registrado.',
+            },
+          ],
+        })
+      );
+
+    render(
+      <EventoAtpEditarForm
+        evento={evento}
+        basePath="/admin/eventos-atp"
+        onUpdated={vi.fn()}
+      />
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /Guardar cambios/i }));
+
+    expect(
+      await screen.findByText(
+        /No fue posible actualizar el Evento ATP/i
+      )
+    ).toBeInTheDocument();
+    expect(
+      (await screen.findAllByText(/El nombre ya está registrado\./i)).length
+    ).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText(/Nombre del evento:/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/Nombre del evento/i)).toHaveAttribute(
+      'aria-invalid',
+      'true'
+    );
+    expect(spy).toHaveBeenCalledTimes(1);
+  });
+
+  it('muestra el 409 dentro del modal, deshabilita Confirmar cierre y usa aviso coherente de solo lectura', async () => {
+    const spy = vi
+      .spyOn(eventosAtpService, 'actualizarEventoAtp')
+      .mockRejectedValueOnce(
+        new eventosAtpService.EventoAtpServiceError({
+          message:
+            'El Evento ATP no está ACTIVO y no admite nuevas ediciones.',
+          statusCode: 409,
+        })
+      );
+
+    render(
+      <EventoAtpEditarForm
+        evento={evento}
+        basePath="/admin/eventos-atp"
+        onUpdated={vi.fn()}
+      />
+    );
+
+    fireEvent.change(screen.getByLabelText(/Estado del evento/i), {
+      target: { value: 'FINALIZADO' },
+    });
+    const dialog = screen.getByRole('dialog', {
+      name: /Finalizar Evento ATP/i,
+    });
+    fireEvent.change(
+      within(dialog).getByLabelText(/Fecha y hora real de término/i),
+      { target: { value: '2026-05-05T18:00' } }
+    );
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: /Confirmar cierre/i })
+    );
+
+    expect(
+      await within(dialog).findByText(
+        /El Evento ATP no está ACTIVO y no admite nuevas ediciones\./i
+      )
+    ).toBeInTheDocument();
+    const btnConfirmar = within(dialog).getByTestId(
+      'btn-confirmar-cierre-evento-atp'
+    );
+    expect(btnConfirmar).toBeDisabled();
+    expect(
+      within(dialog).getByText(/El Evento ATP quedó en solo lectura/i)
+    ).toBeInTheDocument();
+
+    expect(
+      screen.getByText(
+        /Los eventos finalizados o cancelados no admiten nuevas ediciones\./i
+      )
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText(/se encuentra en estado/i)
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /Guardar cambios/i })
+    ).not.toBeInTheDocument();
+
+    fireEvent.click(btnConfirmar);
+    expect(spy).toHaveBeenCalledTimes(1);
+  });
 });

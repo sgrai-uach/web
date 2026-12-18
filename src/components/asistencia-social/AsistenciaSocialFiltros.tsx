@@ -9,12 +9,14 @@ import {
   ActiveFilterChips,
   type ActiveChipItem,
 } from '@/components/common/filters';
+import filterStyles from '@/components/common/filters/FilterComponents.module.css';
 import type {
   FiltrosEventosAsistenciaSocialState,
   PrioridadEventoSocial,
   EstadoEventoSocial,
 } from '@/types/asistenciaSocial';
 import { listarEventosAtp } from '@/services/eventosAtpService';
+import { useEventoAtpActualizadoSocket } from '@/hooks/useEventoAtpActualizadoSocket';
 import type { EventoAtpResumen } from '@/types/eventoAtp';
 
 interface AsistenciaSocialFiltrosProps {
@@ -53,6 +55,7 @@ export default function AsistenciaSocialFiltros({
   onLimpiarFiltros,
 }: AsistenciaSocialFiltrosProps) {
   const [eventosAtp, setEventosAtp] = useState<EventoAtpResumen[]>([]);
+  const [refreshEventosAtp, setRefreshEventosAtp] = useState(0);
 
   useEffect(() => {
     let activo = true;
@@ -67,7 +70,12 @@ export default function AsistenciaSocialFiltros({
     return () => {
       activo = false;
     };
-  }, []);
+  }, [refreshEventosAtp]);
+
+  useEventoAtpActualizadoSocket({
+    enabled: true,
+    onActualizado: () => setRefreshEventosAtp((prev) => prev + 1),
+  });
 
   const opcionesEventoAtp = useMemo(
     () => [
@@ -160,14 +168,7 @@ export default function AsistenciaSocialFiltros({
       storageKey="sgrai:filtros:asistencia-social:colapsado"
       totalFiltrosActivos={chipsActivos.length}
     >
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-          gap: '12px',
-          alignItems: 'flex-end',
-        }}
-      >
+      <div className={filterStyles.filterGrid}>
         <FilterSearchInput
           id="filtro-busqueda-asistencia-social"
           label="Búsqueda Rápida:"

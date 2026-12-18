@@ -1,10 +1,41 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import '@testing-library/jest-dom/vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { act, render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { SelectorEventoAtp } from '../SelectorEventoAtp';
 import * as eventosAtpService from '@/services/eventosAtpService';
 import type { EventoAtpResumen } from '@/types/eventoAtp';
+
+const socketMock = vi.hoisted(() => {
+  const listeners: Record<string, ((...args: unknown[]) => void)[]> = {};
+  const socket = {
+    connected: true,
+    connect: vi.fn(),
+    emit: vi.fn(),
+    on: vi.fn((event: string, handler: (...args: unknown[]) => void) => {
+      listeners[event] = listeners[event] ?? [];
+      listeners[event].push(handler);
+      return socket;
+    }),
+    off: vi.fn((event: string, handler: (...args: unknown[]) => void) => {
+      if (listeners[event]) {
+        listeners[event] = listeners[event].filter((item) => item !== handler);
+      }
+      return socket;
+    }),
+    trigger: (event: string, payload?: unknown) => {
+      listeners[event]?.forEach((handler) => handler(payload));
+    },
+    clear: () => {
+      Object.keys(listeners).forEach((event) => delete listeners[event]);
+    },
+  };
+  return socket;
+});
+
+vi.mock('@/lib/socket/client', () => ({
+  getSocket: () => socketMock,
+}));
 
 const eventos: EventoAtpResumen[] = [
   {
@@ -44,6 +75,7 @@ const eventos: EventoAtpResumen[] = [
 describe('SelectorEventoAtp (H60)', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
+    socketMock.clear();
   });
 
   it('lista solo Eventos ATP ACTIVO y permite seleccionar uno', async () => {
@@ -116,6 +148,42 @@ describe('SelectorEventoAtp (H60)', () => {
     expect(
       screen.getByLabelText(/Evento ATP/i)
     ).toHaveAttribute('aria-invalid', 'true');
+  });
+
+  it('recarga el catálogo ACTIVO al recibir evento_atp:actualizado', async () => {
+    const listar = vi
+      .spyOn(eventosAtpService, 'listarEventosAtp')
+      .mockResolvedValueOnce({
+        exito: true,
+        eventos: [eventos[0]],
+        mensaje: 'ok',
+      })
+      .mockResolvedValueOnce({
+        exito: true,
+        eventos: [eventos[1]],
+        mensaje: 'ok',
+      });
+
+    render(<SelectorEventoAtp onChange={vi.fn()} />);
+
+    expect(await screen.findByText(/ATP-2026-0001 · Sistema Frontal Mayo 2026/)).toBeInTheDocument();
+    await waitFor(() => expect(listar).toHaveBeenCalledTimes(1));
+
+    await act(async () => {
+      socketMock.trigger('evento_atp:actualizado', {
+        id: eventos[0].id,
+        estado: 'FINALIZADO',
+      });
+    });
+
+    await waitFor(() => expect(listar).toHaveBeenCalledTimes(2));
+    expect(listar).toHaveBeenLastCalledWith({ estado: 'ACTIVO', limit: 100 });
+    expect(
+      await screen.findByText(/ATP-2026-0002 · Marejadas Costa/)
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText(/ATP-2026-0001 · Sistema Frontal Mayo 2026/)
+    ).not.toBeInTheDocument();
   });
 
   it('muestra la ayuda cuando no hay error', async () => {

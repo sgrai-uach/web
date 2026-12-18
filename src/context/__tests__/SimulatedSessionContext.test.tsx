@@ -41,6 +41,9 @@ function ConsumerComponent() {
       <span data-testid="has-fibe-gestionar">
         {hasPermission('asistencia_social:fibe:gestionar') ? 'SI' : 'NO'}
       </span>
+      <span data-testid="has-eventos-atp-editar">
+        {hasPermission('eventos_atp:editar') ? 'SI' : 'NO'}
+      </span>
       <button
         data-testid="btn-cambiar-encargado"
         onClick={() => cambiarUsuarioPorId('00000000-0000-4000-8000-000000000003')}
@@ -93,6 +96,23 @@ describe('SimulatedSessionContext', () => {
     expect(screen.getByTestId('has-recursos-eliminar').textContent).toBe('SI');
     expect(screen.getByTestId('has-any-role').textContent).toBe('SI');
     expect(screen.getByTestId('has-dashboard-leer').textContent).toBe('SI');
+    expect(screen.getByTestId('has-eventos-atp-editar').textContent).toBe('SI');
+  });
+
+  it('BUG-H64-WEB-04: otorga eventos_atp:editar en el fallback offline del perfil Administrador', async () => {
+    vi.spyOn(seguridadService, 'obtenerUsuarioActivo').mockRejectedValue(
+      new Error('API temporalmente no disponible')
+    );
+
+    render(
+      <SimulatedSessionProvider>
+        <ConsumerComponent />
+      </SimulatedSessionProvider>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('has-eventos-atp-editar').textContent).toBe('SI');
+    });
   });
 
   it('debe cambiar de usuario y persistir en localStorage', async () => {

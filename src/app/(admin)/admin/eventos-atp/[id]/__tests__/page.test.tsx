@@ -19,6 +19,7 @@ const mockListarOperativosRecuperacion = vi.fn();
 const mockObtenerEventosAsistenciaSocial = vi.fn();
 const mockShowSuccess = vi.fn();
 const mockShowError = vi.fn();
+const mockShowWarning = vi.fn();
 
 vi.mock('next/navigation', () => ({
   useParams: () => ({ id: '50000000-0000-4000-8000-000000000001' }),
@@ -26,7 +27,11 @@ vi.mock('next/navigation', () => ({
 }));
 
 vi.mock('@/components/ui/Toast', () => ({
-  useToast: () => ({ showSuccess: mockShowSuccess, showError: mockShowError }),
+  useToast: () => ({
+    showSuccess: mockShowSuccess,
+    showError: mockShowError,
+    showWarning: mockShowWarning,
+  }),
 }));
 
 vi.mock('@/lib/socket/client', () => {
@@ -466,6 +471,135 @@ describe('DetalleEventoAtpPage (H60)', () => {
       screen.getByRole('heading', {
         name: /ATP-2026-0001 · Sistema Frontal Mayo 2026/i,
       })
+    ).toBeInTheDocument();
+  });
+
+  it('muestra el botón Editar Evento ATP solo con permiso y evento ACTIVO (H64)', async () => {
+    mockObtenerEventoAtp.mockResolvedValue({
+      exito: true,
+      datos: detalleMock('ACTIVO'),
+      mensaje: 'ok',
+    });
+
+    const { unmount } = renderPagina(
+      crearSesion({
+        permisos: new Set<string>(['eventos_atp:leer', 'eventos_atp:editar']),
+        hasPermission: vi.fn(
+          (perm: string) =>
+            perm === 'eventos_atp:leer' || perm === 'eventos_atp:editar'
+        ),
+      })
+    );
+
+    const enlaceEditar = await screen.findByRole('link', {
+      name: /Editar Evento ATP/i,
+    });
+    expect(enlaceEditar).toHaveAttribute(
+      'href',
+      '/admin/eventos-atp/50000000-0000-4000-8000-000000000001/editar'
+    );
+    unmount();
+
+    mockObtenerEventoAtp.mockResolvedValue({
+      exito: true,
+      datos: detalleMock('FINALIZADO'),
+      mensaje: 'ok',
+    });
+
+    const finalizado = renderPagina(
+      crearSesion({
+        permisos: new Set<string>(['eventos_atp:leer', 'eventos_atp:editar']),
+        hasPermission: vi.fn(
+          (perm: string) =>
+            perm === 'eventos_atp:leer' || perm === 'eventos_atp:editar'
+        ),
+      })
+    );
+
+    expect(
+      await screen.findByRole('heading', {
+        name: /ATP-2026-0001 · Sistema Frontal Mayo 2026/i,
+      })
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('link', { name: /Editar Evento ATP/i })
+    ).not.toBeInTheDocument();
+    finalizado.unmount();
+
+    mockObtenerEventoAtp.mockResolvedValue({
+      exito: true,
+      datos: detalleMock('ACTIVO'),
+      mensaje: 'ok',
+    });
+
+    renderPagina();
+
+    expect(
+      await screen.findByRole('heading', {
+        name: /ATP-2026-0001 · Sistema Frontal Mayo 2026/i,
+      })
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('link', { name: /Editar Evento ATP/i })
+    ).not.toBeInTheDocument();
+  });
+
+  it('recarga el detalle y avisa cambio de estado al recibir evento_atp:actualizado (H64)', async () => {
+    mockObtenerEventoAtp
+      .mockResolvedValueOnce({
+        exito: true,
+        datos: detalleMock('ACTIVO'),
+        mensaje: 'ok',
+      })
+      .mockResolvedValueOnce({
+        exito: true,
+        datos: detalleMock('FINALIZADO', true),
+        mensaje: 'ok',
+      });
+
+    renderPagina(
+      crearSesion({
+        permisos: new Set<string>(['eventos_atp:leer', 'eventos_atp:editar']),
+        hasPermission: vi.fn(
+          (perm: string) =>
+            perm === 'eventos_atp:leer' || perm === 'eventos_atp:editar'
+        ),
+      })
+    );
+
+    expect(
+      await screen.findByRole('heading', {
+        name: /ATP-2026-0001 · Sistema Frontal Mayo 2026/i,
+      })
+    ).toBeInTheDocument();
+    expect(mockObtenerEventoAtp).toHaveBeenCalledTimes(1);
+
+    const socket = getSocket() as unknown as {
+      _trigger: (event: string, payload?: unknown) => void;
+    };
+
+    await act(async () => {
+      socket._trigger('evento_atp:actualizado', {
+        id: '50000000-0000-4000-8000-000000000001',
+        codigo: 'ATP-2026-0001',
+        estado: 'FINALIZADO',
+      });
+    });
+
+    await waitFor(() => {
+      expect(mockObtenerEventoAtp).toHaveBeenCalledTimes(2);
+    });
+    expect(mockShowWarning).toHaveBeenCalledWith(
+      expect.stringContaining('FINALIZADO'),
+      'Evento ATP actualizado'
+    );
+    await waitFor(() => {
+      expect(
+        screen.queryByRole('link', { name: /Editar Evento ATP/i })
+      ).not.toBeInTheDocument();
+    });
+    expect(
+      screen.getByText(/no admite nuevas vinculaciones/i)
     ).toBeInTheDocument();
   });
 

@@ -144,7 +144,7 @@ CANCELADO ───────────────────────�
 
 ### Migración y RBAC
 
-- Migración `100_evento_atp_edicion.ts`.
+- Migración `103_evento_atp_edicion.ts`.
 - Columna `actualizado_por_id`.
 - Permiso `eventos_atp:editar`, asignado al Administrador.
 

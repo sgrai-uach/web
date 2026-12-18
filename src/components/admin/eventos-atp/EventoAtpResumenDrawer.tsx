@@ -149,7 +149,7 @@ export default function EventoAtpResumenDrawer({
   const resumenActual = resumen?.id === evento.id ? resumen : null;
   const errorActual =
     error?.eventoId === evento.id ? error.mensaje : null;
-  const datos = resumenActual ?? evento;
+  const datos = resumenActual ? { ...resumenActual, ...evento } : evento;
   const estaCargando = cargando || (!resumenActual && !errorActual);
   const delegaciones =
     datos.delegaciones.length > 0

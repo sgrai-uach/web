@@ -152,6 +152,8 @@ export function useEventoAtpEdicionForm({
   const abrirModalCierre = useCallback(() => {
     setFechaTerminoReal(formData.fechaTermino);
     setErrorFechaTerminoReal(undefined);
+    setServerError(null);
+    setServerFieldErrors([]);
     setModalCierreAbierto(true);
     setEstadoSeleccionado('FINALIZADO');
   }, [formData.fechaTermino]);
@@ -298,17 +300,29 @@ export function useEventoAtpEdicionForm({
       return;
     }
 
-    const errores = validarDatosEventoAtpEditable({
+    setTouched({
+      nombre: true,
+      descripcion: true,
+      tipoAmenaza: true,
+      nivelAlerta: true,
+      fechaInicio: true,
+      fechaTermino: true,
+    });
+
+    const erroresCierre = validarDatosEventoAtpEditable({
       ...formData,
       fechaTermino: fechaTerminoReal,
     });
 
-    if (errores.fechaTermino) {
-      setErrorFechaTerminoReal(errores.fechaTermino);
+    if (erroresCierre.fechaTermino) {
+      setErrorFechaTerminoReal(erroresCierre.fechaTermino);
       return;
     }
 
-    if (!isValid) {
+    const erroresRestantes = Object.keys(erroresCierre).filter(
+      (campo) => campo !== 'fechaTermino'
+    );
+    if (erroresRestantes.length > 0) {
       const mensaje =
         'Corrija los datos del formulario antes de finalizar el evento.';
       setErrorFechaTerminoReal(mensaje);
@@ -328,7 +342,6 @@ export function useEventoAtpEdicionForm({
     ejecutarActualizacion,
     fechaTerminoReal,
     formData,
-    isValid,
     showError,
   ]);
 

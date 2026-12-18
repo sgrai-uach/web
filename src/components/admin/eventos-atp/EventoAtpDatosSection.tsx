@@ -170,26 +170,12 @@ export default function EventoAtpDatosSection({
       </div>
 
       <fieldset
-        style={{ border: 0, margin: 0, padding: 0 }}
+        className={styles.fieldsetReset}
         aria-describedby={
           errorNivelAlerta ? 'evento-atp-nivel-alerta-error' : undefined
         }
       >
-        <legend
-          style={{
-            position: 'absolute',
-            width: '1px',
-            height: '1px',
-            padding: 0,
-            margin: '-1px',
-            overflow: 'hidden',
-            clip: 'rect(0, 0, 0, 0)',
-            whiteSpace: 'nowrap',
-            border: 0,
-          }}
-        >
-          Nivel de alerta comunal
-        </legend>
+        <legend className={styles.srOnly}>Nivel de alerta comunal</legend>
         <div className={styles.alertas}>
           {NIVELES_ALERTA_EVENTO_ATP.map((nivel) => {
             const seleccionado = nivelAlerta === nivel.value;

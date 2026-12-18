@@ -33,7 +33,7 @@ El código oficial `ATP-AAAA-####` es **inmutable**.
 | Editar un Evento ATP | `eventos_atp:editar` o Administrador |
 | Vincular o desvincular entidades | `eventos_atp:vincular` |
 
-La migración `100_evento_atp_edicion.ts` crea `eventos_atp:editar` y lo asigna al rol Administrador. Desde **Roles y Permisos** puede concederse a otros perfiles.
+La migración `103_evento_atp_edicion.ts` crea `eventos_atp:editar` y lo asigna al rol Administrador. Desde **Roles y Permisos** puede concederse a otros perfiles.
 
 Si el usuario no posee el permiso, la pantalla muestra **“Acceso Restringido”**. La API responde `401` sin sesión y `403` sin permiso.
 
@@ -104,7 +104,7 @@ El cierre es una transición explícita e irreversible desde este formulario.
    - campo obligatorio **Fecha y hora real de término**.
 3. Ingrese la fecha y hora real. Debe ser igual o posterior a la fecha de inicio.
 4. Pulse **Confirmar cierre**.
-5. El evento pasa a `FINALIZADO` y queda en modo solo lectura.
+5. El evento pasa a `FINALIZADO`, se muestra la notificación de éxito y el sistema redirige automáticamente al **detalle del evento** (`/gestion/admin/eventos-atp/{id}`), donde queda en modo solo lectura.
 
 ### Si cancela el modal
 
@@ -116,6 +116,15 @@ El estado vuelve a **Activo** y no se guarda ningún cambio.
 - Las entidades ya vinculadas mantienen su `evento_atp_id`.
 - El evento sigue visible en el listado y detalle con estado `FINALIZADO`.
 - No se permite reabrirlo desde este formulario.
+
+### Capturas de referencia
+
+Las capturas del flujo se almacenan en `./assets/H64-editar-evento-atp/`:
+
+- Acción **Editar** en el listado de Eventos ATP.
+- Formulario precargado con los datos vigentes.
+- Modal **Finalizar Evento ATP** con fecha real de término.
+- Detalle del evento en estado `FINALIZADO` tras la redirección.
 
 ---
 

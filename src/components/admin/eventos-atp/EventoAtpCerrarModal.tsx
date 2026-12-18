@@ -6,6 +6,9 @@ import Modal from '@/components/common/Modal';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
 import InlineNotice from '@/components/ui/InlineNotice';
+import { traducirCampoEventoAtp } from '@/lib/validations/eventoAtp';
+import type { ApiFieldError } from '@/types/common';
+import styles from './EventoAtpCerrarModal.module.css';
 
 export interface EventoAtpCerrarModalProps {
   isOpen: boolean;
@@ -13,6 +16,9 @@ export interface EventoAtpCerrarModalProps {
   nombre: string;
   fechaTerminoReal: string;
   errorFechaTermino?: string;
+  serverError?: string | null;
+  serverFieldErrors?: ApiFieldError[];
+  bloqueado?: boolean;
   isSubmitting?: boolean;
   onChangeFechaTermino: (valor: string) => void;
   onCancel: () => void;
@@ -32,11 +38,16 @@ export default function EventoAtpCerrarModal({
   nombre,
   fechaTerminoReal,
   errorFechaTermino,
+  serverError = null,
+  serverFieldErrors = [],
+  bloqueado = false,
   isSubmitting = false,
   onChangeFechaTermino,
   onCancel,
   onConfirm,
 }: EventoAtpCerrarModalProps) {
+  const confirmacionBloqueada = bloqueado || isSubmitting;
+
   return (
     <Modal
       isOpen={isOpen}
@@ -44,14 +55,7 @@ export default function EventoAtpCerrarModal({
       onClose={isSubmitting ? () => {} : onCancel}
       maxWidth="560px"
       actions={
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'flex-end',
-            gap: '12px',
-            width: '100%',
-          }}
-        >
+        <div className={styles.modalActions}>
           <Button
             type="button"
             variant="outline"
@@ -66,7 +70,7 @@ export default function EventoAtpCerrarModal({
             variant="destructive"
             size="md"
             onClick={onConfirm}
-            disabled={isSubmitting}
+            disabled={confirmacionBloqueada}
             data-testid="btn-confirmar-cierre-evento-atp"
           >
             {isSubmitting ? 'Finalizando...' : 'Confirmar cierre'}
@@ -74,7 +78,7 @@ export default function EventoAtpCerrarModal({
         </div>
       }
     >
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+      <div className={styles.modalBody}>
         <InlineNotice variant="warning" title="Cierre oficial del evento">
           <div>
             El Evento ATP <strong>{codigo}</strong> · <strong>{nombre}</strong>{' '}
@@ -84,15 +88,50 @@ export default function EventoAtpCerrarModal({
           </div>
         </InlineNotice>
 
-        <div
-          style={{
-            display: 'flex',
-            gap: '10px',
-            alignItems: 'flex-start',
-            color: 'var(--color-text-muted, #5F676E)',
-            fontSize: '13px',
-          }}
-        >
+        {bloqueado ? (
+          <InlineNotice
+            variant="warning"
+            title="El Evento ATP quedó en solo lectura"
+          >
+            <div>
+              El Evento ATP fue finalizado o modificado por otro usuario durante
+              el cierre. Cierre este diálogo para revisar el estado vigente.
+            </div>
+          </InlineNotice>
+        ) : null}
+
+        {serverError ? (
+          <InlineNotice
+            variant="error"
+            title="No fue posible finalizar el Evento ATP"
+          >
+            <div className={styles.modalServerErrorText}>{serverError}</div>
+            {serverFieldErrors.length > 0 ? (
+              <div className={styles.modalServerErrorDetails}>
+                <div className={styles.modalServerErrorTitle}>
+                  Se detectaron los siguientes campos con errores:
+                </div>
+                <ul className={styles.modalServerErrorList}>
+                  {serverFieldErrors.map((error, index) => (
+                    <li
+                      key={`${error.campo ?? 'campo'}-${index}`}
+                      className={styles.modalServerErrorItem}
+                    >
+                      {error.campo ? (
+                        <strong>
+                          {traducirCampoEventoAtp(error.campo)}:{' '}
+                        </strong>
+                      ) : null}
+                      {error.mensaje}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+          </InlineNotice>
+        ) : null}
+
+        <div className={styles.modalWarning}>
           <AlertTriangle size={18} aria-hidden="true" />
           <span>
             Esta acción es explícita e irreversible desde este formulario. Una
@@ -106,6 +145,7 @@ export default function EventoAtpCerrarModal({
           label="Fecha y hora real de término"
           value={fechaTerminoReal}
           onChange={(event) => onChangeFechaTermino(event.target.value)}
+          disabled={confirmacionBloqueada}
           requiredIndicator
           error={errorFechaTermino}
           helperText="Debe ser igual o posterior a la fecha y hora de inicio del evento."

@@ -97,6 +97,7 @@ function obtenerPermisosFallback(rol: string, esAdmin: boolean): Set<string> {
       'misiones:asignar',
       'eventos_atp:crear',
       'eventos_atp:leer',
+      'eventos_atp:editar',
       'eventos_atp:vincular',
       'puntos_criticos:leer',
       'puntos_criticos:crear',

@@ -114,9 +114,20 @@ export default function EventoAtpEditarForm({
       >
         {bloqueado ? (
           <InlineNotice variant="warning" title="Evento ATP en solo lectura">
-            El Evento ATP se encuentra en estado{' '}
-            <strong>{ESTADO_EVENTO_ATP_LABEL[evento.estado]}</strong>. Los
-            eventos finalizados o cancelados no admiten nuevas ediciones.
+            {evento.estado === 'FINALIZADO' ||
+            evento.estado === 'CANCELADO' ? (
+              <>
+                El Evento ATP se encuentra en estado{' '}
+                <strong>{ESTADO_EVENTO_ATP_LABEL[evento.estado]}</strong>. Los
+                eventos finalizados o cancelados no admiten nuevas ediciones.
+              </>
+            ) : (
+              <>
+                El Evento ATP fue finalizado o modificado por otro usuario y
+                quedó en <strong>solo lectura</strong>. Los eventos finalizados
+                o cancelados no admiten nuevas ediciones.
+              </>
+            )}
           </InlineNotice>
         ) : null}
 
@@ -125,29 +136,17 @@ export default function EventoAtpEditarForm({
             variant="error"
             title="No fue posible actualizar el Evento ATP"
           >
-            <div style={{ fontWeight: 600 }}>{serverError}</div>
+            <div className={styles.serverErrorText}>{serverError}</div>
             {serverFieldErrors.length > 0 ? (
-              <div style={{ marginTop: '8px' }}>
-                <div
-                  style={{
-                    fontSize: '13px',
-                    fontWeight: 600,
-                    color: 'var(--color-danger, #D32F2F)',
-                  }}
-                >
+              <div className={styles.serverErrorDetails}>
+                <div className={styles.serverErrorTitle}>
                   Se detectaron los siguientes campos con errores:
                 </div>
-                <ul
-                  style={{
-                    margin: '6px 0 0 0',
-                    paddingLeft: '20px',
-                    fontSize: '13px',
-                  }}
-                >
+                <ul className={styles.serverErrorList}>
                   {serverFieldErrors.map((error, index) => (
                     <li
                       key={`${error.campo ?? 'campo'}-${index}`}
-                      style={{ marginTop: '4px' }}
+                      className={styles.serverErrorItem}
                     >
                       {error.campo ? (
                         <strong>
@@ -164,8 +163,8 @@ export default function EventoAtpEditarForm({
         ) : null}
 
         <fieldset
+          className={styles.fieldsetReset}
           disabled={bloqueado || isSubmitting}
-          style={{ border: 0, margin: 0, padding: 0 }}
         >
           <EventoAtpDatosSection
             codigo={evento.codigo}
@@ -300,6 +299,9 @@ export default function EventoAtpEditarForm({
         nombre={formData.nombre}
         fechaTerminoReal={fechaTerminoReal}
         errorFechaTermino={errorFechaTerminoReal}
+        serverError={serverError}
+        serverFieldErrors={serverFieldErrors}
+        bloqueado={bloqueado}
         isSubmitting={isSubmitting}
         onChangeFechaTermino={handleFechaTerminoRealChange}
         onCancel={cancelarCierre}
