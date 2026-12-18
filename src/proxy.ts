@@ -1,16 +1,8 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { AUTH_COOKIE_NAME } from '@/lib/utils/cookieUtils';
+import { esReturnUrlSeguro, verificarTokenJwtEnProxy } from '@/lib/utils/jwtVerifyEdge';
 
-/**
- * Rutas públicas del sistema.
- * 
- * Regla Perimetral Estricta:
- * Ni la página principal de acceso (/) ni el portal de atención ciudadana (/ciudadania/*)
- * ni el formulario de autenticación (/login) requieren inicio de sesión bajo ninguna circunstancia.
- * 
- * Todo el resto del sistema (/gestion/* y herramientas operativas) requiere sesión obligatoria.
- */
 function esRutaPublica(pathname: string): boolean {
   if (
     pathname === '/' ||
@@ -24,7 +16,6 @@ function esRutaPublica(pathname: string): boolean {
   if (pathname.startsWith('/ciudadania/')) {
     return true;
   }
-  // Rutas de infraestructura pública de la PWA de terreno
   if (
     pathname === '/terreno/login' ||
     pathname.startsWith('/terreno/_next/') ||
@@ -64,13 +55,16 @@ export function decodificarPayloadJwt(
   }
 }
 
+/**
+ * Evalúa expiración en modo fail-closed: si falta payload o exp numérico, se considera expirado/inválido.
+ */
 export function esTokenExpirado(
   token?: string,
   nowSeconds = Math.floor(Date.now() / 1000)
 ): boolean {
   const payload = decodificarPayloadJwt(token);
-  if (!payload) return false;
-  return typeof payload.exp === 'number' && payload.exp <= nowSeconds;
+  if (!payload || typeof payload.exp !== 'number') return true;
+  return payload.exp <= nowSeconds;
 }
 
 export function obtenerRolDesdeToken(token?: string): string | null {
@@ -90,12 +84,19 @@ export function esRolDeTerreno(rolCodigo: string | null): boolean {
   );
 }
 
-export function proxy(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
   const token = request.cookies.get(AUTH_COOKIE_NAME)?.value;
-  const tokenExpirado = Boolean(token && esTokenExpirado(token));
 
-  // 1. Redirecciones de compatibilidad para rutas heredadas del informante hacia el portal ciudadano
+  const verificacion = await verificarTokenJwtEnProxy(token);
+  const sesionValida = verificacion.valido;
+  const tokenInvalidoOExpirado = Boolean(token && !sesionValida);
+  const rolCodigo =
+    sesionValida && typeof verificacion.payload?.rolCodigo === 'string'
+      ? verificacion.payload.rolCodigo.trim().toUpperCase() || null
+      : null;
+
+  // 1. Redirecciones de compatibilidad para rutas heredadas del informante
   if (pathname === '/reportar') {
     return NextResponse.redirect(new URL('/ciudadania/reportar', request.url));
   }
@@ -107,23 +108,18 @@ export function proxy(request: NextRequest) {
     return NextResponse.redirect(new URL(`/ciudadania/seguimiento/${codigo}${search}`, request.url));
   }
 
-  // 2. Si ingresa a /login con sesión:
-  // - Si el token JWT expiró, limpiar cookie y permitir renderizar /login sin rebote.
-  // - Si es rol de terreno, llevar a /terreno (o returnUrl de /terreno).
-  // - Si es rol de oficina, llevar siempre a /gestion (evitar rebote hacia /terreno).
+  // 2. Manejo de /login
   if (pathname === '/login' && token) {
-    if (tokenExpirado) {
+    if (tokenInvalidoOExpirado) {
       const res = NextResponse.next();
       res.cookies.delete(AUTH_COOKIE_NAME);
       return res;
     }
 
     const returnUrl = request.nextUrl.searchParams.get('returnUrl');
-    const rolCodigo = obtenerRolDesdeToken(token);
-
     if (esRolDeTerreno(rolCodigo)) {
-      if (returnUrl && returnUrl.startsWith('/terreno')) {
-        return NextResponse.redirect(new URL(returnUrl, request.url));
+      if (esReturnUrlSeguro(returnUrl, '/terreno')) {
+        return NextResponse.redirect(new URL(returnUrl!, request.url));
       }
       return NextResponse.redirect(new URL('/terreno', request.url));
     }
@@ -132,33 +128,28 @@ export function proxy(request: NextRequest) {
       return NextResponse.redirect(new URL('/gestion', request.url));
     }
 
-    if (returnUrl && returnUrl.startsWith('/terreno')) {
-      return NextResponse.redirect(new URL(returnUrl, request.url));
-    }
-    const defaultUrl = new URL('/gestion', request.url);
-    return NextResponse.redirect(defaultUrl);
+    return NextResponse.redirect(new URL('/gestion', request.url));
   }
 
-  // 3. Si es ruta pública, permitir el paso sin importar el estado de sesión
+  // 3. Rutas públicas
   if (esRutaPublica(pathname)) {
     return NextResponse.next();
   }
 
-  // 4. Todo el resto del sistema exige sesión vigente: si no hay token o expiró, redirigir a login
-  if (!token || tokenExpirado) {
+  // 4. Rutas protegidas: fail-closed si no hay token válido
+  if (!sesionValida) {
     const returnUrl = encodeURIComponent(pathname + search);
-    const motivoParam = tokenExpirado ? 'motivo=sesion_expirada&' : '';
+    const motivoParam = tokenInvalidoOExpirado ? 'motivo=sesion_expirada&' : '';
     const loginUrl = new URL(`/login?${motivoParam}returnUrl=${returnUrl}`, request.url);
     const res = NextResponse.redirect(loginUrl);
-    if (tokenExpirado) {
+    if (tokenInvalidoOExpirado) {
       res.cookies.delete(AUTH_COOKIE_NAME);
     }
     return res;
   }
 
-  // 4b. Si un usuario autenticado con rol de oficina intenta acceder a /terreno*, llevar a /terreno/login (Opción A)
+  // 4b. Rol oficina intentando entrar a /terreno*
   if (pathname === '/terreno' || pathname.startsWith('/terreno/')) {
-    const rolCodigo = obtenerRolDesdeToken(token);
     if (rolCodigo !== null && !esRolDeTerreno(rolCodigo)) {
       const returnUrl = encodeURIComponent(pathname + search);
       return NextResponse.redirect(
@@ -167,20 +158,19 @@ export function proxy(request: NextRequest) {
     }
   }
 
-  // 5. Si el usuario autenticado tiene un rol exclusivo de terreno e intenta ingresar a /gestion o /eventos-atp, redirigir a /terreno
+  // 5. Rol de terreno intentando entrar a /gestion o /eventos-atp
   if (
     pathname === '/gestion' ||
     pathname.startsWith('/gestion/') ||
     pathname === '/eventos-atp' ||
     pathname.startsWith('/eventos-atp/')
   ) {
-    const rolCodigo = obtenerRolDesdeToken(token);
     if (esRolDeTerreno(rolCodigo)) {
       return NextResponse.redirect(new URL('/terreno', request.url));
     }
   }
 
-  // 5. Si está autenticado pero accede a una ruta operativa heredada sin prefijo /gestion, redirigir al canónico
+  // 6. Redirección canónica heredada
   if (
     pathname.startsWith('/admin') ||
     pathname.startsWith('/centro-incidentes') ||
@@ -197,12 +187,6 @@ export function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    /*
-     * Interceptar todas las rutas excepto:
-     * - API routes (/api/*)
-     * - Archivos internos de Next.js (_next/static, _next/image)
-     * - Archivos estáticos con extensión (favicon.ico, imágenes, etc.)
-     */
     '/((?!api|_next/static|_next/image|terreno/_next/static|terreno/_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
   ],
 };

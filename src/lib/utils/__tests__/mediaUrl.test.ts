@@ -17,10 +17,10 @@ describe('mediaUrl y validación de payload adjunto:creado (BUG-H43-WEB-02/05)',
     );
   });
 
-  it('antepone NEXT_PUBLIC_API_URL sin barra final duplicada cuando está configurado', () => {
+  it('conserva rutas relativas /uploads/... en mismo origen incluso cuando NEXT_PUBLIC_API_URL está configurado', () => {
     vi.stubEnv('NEXT_PUBLIC_API_URL', 'https://api.sgrai.local/');
     expect(resolverUrlEvidencia('/uploads/evidencia/foto.jpg')).toBe(
-      'https://api.sgrai.local/uploads/evidencia/foto.jpg'
+      '/uploads/evidencia/foto.jpg'
     );
   });
 

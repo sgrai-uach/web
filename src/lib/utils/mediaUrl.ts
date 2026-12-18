@@ -27,6 +27,13 @@ export function resolverUrlEvidencia(url?: string | null): string {
   }
 
   const rutaNormalizada = limpia.startsWith('/') ? limpia : `/${limpia}`;
+
+  // Las rutas de evidencia protegidas deben resolverse contra el mismo origen
+  // para que Next.js reenvíe la cookie HttpOnly al backend sin exponer URLs internas.
+  if (rutaNormalizada.startsWith('/uploads/')) {
+    return rutaNormalizada;
+  }
+
   const apiBase = (process.env.NEXT_PUBLIC_API_URL || '').trim().replace(/\/+$/, '');
 
   return apiBase ? `${apiBase}${rutaNormalizada}` : rutaNormalizada;

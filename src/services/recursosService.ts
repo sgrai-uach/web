@@ -1,4 +1,4 @@
-import apiClient, { DEFAULT_ADMIN_USER_ID } from '@/lib/api/client';
+import apiClient from '@/lib/api/client';
 import { formatApiError } from '@/lib/utils/errorUtils';
 import type {
   CrearRecursoDTO,
@@ -27,7 +27,7 @@ export class RecursoServiceError extends Error {
  */
 export async function crearRecurso(
   payload: CrearRecursoDTO,
-  userId: string = DEFAULT_ADMIN_USER_ID
+  userId: string = ''
 ): Promise<RecursoCreado> {
   // El API ahora autentica con Authorization Bearer (JWT): el identificador de usuario
   // se conserva por compatibilidad de firma y ya no se envía como cabecera x-user-id.
@@ -68,7 +68,7 @@ export async function crearRecurso(
  */
 export async function getRecursos(
   filtros: FiltrosRecursosState,
-  userId: string = DEFAULT_ADMIN_USER_ID,
+  userId: string = '',
   signal?: AbortSignal
 ): Promise<ListarRecursosResponse> {
   try {
@@ -82,9 +82,7 @@ export async function getRecursos(
           esIndividual: filtros.esIndividual,
           busqueda: filtros.busqueda && filtros.busqueda.trim() !== '' ? filtros.busqueda.trim() : undefined,
         },
-        header: {
-          'x-user-id': userId,
-        },
+        header: {},
       },
       signal,
     });
@@ -119,7 +117,7 @@ export async function getRecursos(
  */
 export async function getRecursoById(
   id: string,
-  userId: string = DEFAULT_ADMIN_USER_ID,
+  userId: string = '',
   signal?: AbortSignal
 ): Promise<RecursoItem> {
   try {
@@ -127,9 +125,7 @@ export async function getRecursoById(
       params: {
         path: { id },
       },
-      headers: {
-        'x-user-id': userId,
-      },
+      headers: {},
       signal,
     });
 
@@ -164,16 +160,14 @@ export async function getRecursoById(
 export async function actualizarRecurso(
   id: string,
   payload: EditarRecursoDTO,
-  userId: string = DEFAULT_ADMIN_USER_ID
+  userId: string = ''
 ): Promise<RecursoItem> {
   try {
     const { data, error, response } = await apiClient.PUT('/api/recursos/{id}', {
       params: {
         path: { id },
       },
-      headers: {
-        'x-user-id': userId,
-      },
+      headers: {},
       body: payload,
     });
 
@@ -208,16 +202,14 @@ export async function actualizarRecurso(
  */
 export async function eliminarRecurso(
   id: string,
-  userId: string = DEFAULT_ADMIN_USER_ID
+  userId: string = ''
 ): Promise<EliminarRecursoResponse> {
   try {
     const { data, error, response } = await apiClient.DELETE('/api/recursos/{id}', {
       params: {
         path: { id },
       },
-      headers: {
-        'x-user-id': userId,
-      },
+      headers: {},
     });
 
     if (response.status === 200 && data) {

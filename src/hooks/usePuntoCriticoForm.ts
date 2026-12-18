@@ -7,7 +7,6 @@ import { DELEGACIONES_MUNICIPALES } from '@/hooks/usePuntosCriticos';
 import { crearPuntoCritico, PuntoCriticoServiceError } from '@/services/puntosCriticosService';
 import { useToast } from '@/components/ui/Toast';
 import { useSimulatedSession } from '@/context/SimulatedSessionContext';
-import { DEFAULT_ADMIN_USER_ID } from '@/lib/api/client';
 import type {
   PrioridadPuntoCritico,
   PuntoCriticoDetalle,
@@ -55,7 +54,7 @@ export function usePuntoCriticoForm() {
   const router = useRouter();
   const { showSuccess, showError } = useToast();
 
-  let usuarioActivoId = DEFAULT_ADMIN_USER_ID;
+  let usuarioActivoId = '';
   try {
     const session = useSimulatedSession();
     if (session?.usuarioActivo?.id) {

@@ -95,7 +95,6 @@ describe('misionesService - despacho de cuadrillas y liberación atómica (HU-21
       expect.objectContaining({
         params: {
           header: {
-            'x-user-id': 'user-encargado',
             authorization: 'Bearer mock-token',
           },
         },
@@ -278,11 +277,6 @@ describe('Servicio API Misiones (HU-20: Despacho de Patrulla Verificadora)', () 
           titulo: 'Verificación de anegamiento',
           prioridad: 'ALTA',
         }),
-        params: expect.objectContaining({
-          header: expect.objectContaining({
-            'x-user-id': DEFAULT_ENCARGADO_ID,
-          }),
-        }),
       })
     );
     expect(res.exito).toBe(true);
@@ -347,9 +341,7 @@ describe('Servicio API Misiones - listar y obtenerDetalle (Contrato OpenAPI + JW
     window.localStorage.clear();
   });
 
-  it('debe consultar GET /api/misiones mediante apiClient enviando Bearer JWT y filtros activos', async () => {
-    window.localStorage.setItem('sgrai_auth_token', 'jwt-token-misiones');
-
+  it('debe consultar GET /api/misiones mediante apiClient con cookie HttpOnly (sin leer localStorage)', async () => {
     vi.mocked(apiClient.GET).mockResolvedValueOnce({
       data: {
         message: 'Listado de misiones obtenido exitosamente',
@@ -402,9 +394,7 @@ describe('Servicio API Misiones - listar y obtenerDetalle (Contrato OpenAPI + JW
             prioridad: 'ALTA',
           },
         },
-        headers: {
-          Authorization: 'Bearer jwt-token-misiones',
-        },
+        headers: {},
       })
     );
     expect(res.exito).toBe(true);
@@ -593,9 +583,7 @@ describe('Servicio API Misiones - listar y obtenerDetalle (Contrato OpenAPI + JW
     );
   });
 
-  it('BUG-H48-WEB-04: obtenerDetalle envía Bearer JWT desde localStorage cuando no hay cookie', async () => {
-    window.localStorage.setItem('sgrai_auth_token', 'jwt-fallback-detalle');
-
+  it('BUG-H48-WEB-04: obtenerDetalle no lee JWT de localStorage (usa cookie HttpOnly)', async () => {
     vi.mocked(apiClient.GET).mockResolvedValueOnce({
       data: {
         message: 'OK',
@@ -632,9 +620,7 @@ describe('Servicio API Misiones - listar y obtenerDetalle (Contrato OpenAPI + JW
       '/api/misiones/{id}',
       expect.objectContaining({
         params: { path: { id: 'mis-det-2' } },
-        headers: {
-          Authorization: 'Bearer jwt-fallback-detalle',
-        },
+        headers: {},
       })
     );
     expect(res.exito).toBe(true);

@@ -62,8 +62,10 @@ export function useAvisoDetalleModal({
           return opciones[0]?.id || '';
         });
       })
-      .catch((err) => {
-        console.error('Error al cargar tipos de incidentes desde la API:', err);
+      .catch(() => {
+        if (process.env.NODE_ENV !== 'production') {
+          console.error('Error al cargar tipos de incidentes desde la API');
+        }
         if (activo) {
           setTiposCatalogo(CATALOGO_TIPOS_INCIDENTE_DEFAULT);
           setTipoIncidenteId((idActual) => idActual || CATALOGO_TIPOS_INCIDENTE_DEFAULT[0].id);

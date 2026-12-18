@@ -25,7 +25,7 @@ vi.mock('@/lib/api/client', () => ({
 }));
 
 vi.mock('@/lib/utils/cookieUtils', () => ({
-  getAuthCookie: vi.fn(() => 'mock-jwt-token'),
+  getAuthCookie: vi.fn(() => null),
 }));
 
 describe('prevencionService (HU-30)', () => {
@@ -111,10 +111,7 @@ describe('prevencionService (HU-30)', () => {
 
     expect(apiClient.POST).toHaveBeenCalledWith('/api/eventos-atp/prevencion', {
       body: { ...mockPayload, eventoAtpId: null },
-      headers: {
-        'x-user-id': DEFAULT_ENCARGADO_ID,
-        Authorization: 'Bearer mock-jwt-token',
-      },
+      headers: {},
     });
     expect(resultado).toEqual(mockResponseDTO);
     expect(resultado.codigo).toBe('PREV-2026-0001');
@@ -331,9 +328,7 @@ describe('listarEventosPrevencion (HU-76)', () => {
           busqueda: 'Angachilla',
         },
       },
-      headers: {
-        Authorization: 'Bearer mock-jwt-token',
-      },
+      headers: {},
     });
 
     expect(res.data).toHaveLength(1);
@@ -465,9 +460,6 @@ describe('prevencionService - editarEventoPrevencion (HU-77)', () => {
         descripcion: 'Despeje prioritario de rejillas antes del frente de lluvia.',
         prioridad: 'CRITICA',
         fechaEstimadaFin: '2026-11-26T20:00:00.000Z',
-      },
-      headers: {
-        Authorization: 'Bearer mock-jwt-token',
       },
     });
     expect(resultado.prioridad).toBe('CRITICA');
@@ -606,7 +598,6 @@ describe('prevencionService - obtenerEventoPrevencion y asignarRecursosPrevencio
 
     expect(apiClient.GET).toHaveBeenCalledWith('/api/eventos-atp/prevencion/{id}', {
       params: { path: { id: eventoId } },
-      headers: { Authorization: 'Bearer mock-jwt-token' },
     });
     expect(res.codigo).toBe('PREV-2026-0001');
     expect(res.misiones).toHaveLength(1);
@@ -690,7 +681,6 @@ describe('prevencionService - obtenerEventoPrevencion y asignarRecursosPrevencio
     expect(apiClient.POST).toHaveBeenCalledWith('/api/eventos-atp/prevencion/{id}/recursos', {
       params: { path: { id: eventoId } },
       body: payload,
-      headers: { Authorization: 'Bearer mock-jwt-token' },
     });
     expect(res.data.mision.tipoMision).toBe('PREVENCION');
     expect(res.data.patrulla.estado).toBe('EN_PREVENCION');
@@ -847,10 +837,7 @@ describe('prevencionService - Cierre de Evento de Prevención (H78)', () => {
       {
         params: { path: { id: eventoId } },
         body: payload,
-        headers: {
-          'x-user-id': DEFAULT_ENCARGADO_ID,
-          Authorization: 'Bearer mock-jwt-token',
-        },
+        headers: {},
       }
     );
     expect(res.data.evento.estado).toBe('COMPLETADA');

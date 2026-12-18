@@ -180,7 +180,6 @@ describe('Servicio de Seguridad (Roles y Permisos)', () => {
         expect.objectContaining({
           params: expect.objectContaining({
             path: { id: 'rol-1' },
-            header: { 'x-user-id': userId },
           }),
           body: {
             permisoIds: ['p-1', 'p-2'],

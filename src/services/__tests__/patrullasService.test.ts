@@ -312,7 +312,8 @@ describe('Servicio de Patrullas Verificadoras (HU-16: Visualizar Patrullas)', ()
       expect(urlLlamada).toBe(`/api/patrullas/${patrullaId}`);
       expect(opciones.method).toBe('PUT');
       expect(opciones.headers['Content-Type']).toBe('application/json');
-      expect(opciones.headers['x-user-id']).toBe(DEFAULT_ENCARGADO_ID);
+      expect(opciones.headers['x-user-id']).toBeUndefined();
+      expect(opciones.credentials).toBe('include');
       expect(JSON.parse(opciones.body)).toEqual(mockEditPayload);
     });
 
@@ -438,7 +439,8 @@ describe('Servicio de Patrullas Verificadoras (HU-16: Visualizar Patrullas)', ()
       const [url, options] = mockFetch.mock.calls[0];
       expect(url).toBe(`/api/patrullas/${patrullaId}`);
       expect(options.method).toBe('DELETE');
-      expect(options.headers['x-user-id']).toBe(DEFAULT_ENCARGADO_ID);
+      expect(options.credentials).toBe('include');
+      expect(options.headers).toBeUndefined();
     });
 
     it('BUG-H85-WEB-02: si no se provee userId, no adjunta cabecera x-user-id por defecto ni usa DEFAULT_ENCARGADO_ID', async () => {
@@ -455,7 +457,8 @@ describe('Servicio de Patrullas Verificadoras (HU-16: Visualizar Patrullas)', ()
       await patrullasService.desactivar(patrullaId);
 
       const [, options] = mockFetch.mock.calls[0];
-      expect(options.headers['x-user-id']).toBeUndefined();
+      expect(options.headers).toBeUndefined();
+      expect(options.credentials).toBe('include');
     });
 
     it('BUG-H85-WEB-02: debe manejar 401 Unauthorized y extraer el mensaje del backend si existe', async () => {

@@ -432,7 +432,6 @@ export const incidentesService = {
         params: {
           query: queryParams,
         },
-        headers: { 'x-user-id': userId },
       });
 
       if (response?.status === 403) {

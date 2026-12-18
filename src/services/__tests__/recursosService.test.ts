@@ -5,8 +5,10 @@ import {
   eliminarRecurso,
   RecursoServiceError,
 } from '../recursosService';
-import apiClient, { DEFAULT_ADMIN_USER_ID } from '@/lib/api/client';
+import apiClient from '@/lib/api/client';
 import type { EditarRecursoDTO, RecursoItem } from '@/types/recurso';
+
+const DEFAULT_ADMIN_USER_ID = '00000000-0000-4000-8000-000000000001';
 
 vi.mock('@/lib/api/client', () => ({
   default: {
@@ -15,7 +17,6 @@ vi.mock('@/lib/api/client', () => ({
     PUT: vi.fn(),
     DELETE: vi.fn(),
   },
-  DEFAULT_ADMIN_USER_ID: '00000000-0000-4000-8000-000000000001',
 }));
 
 describe('recursosService (HU-8 y HU-9)', () => {
@@ -49,7 +50,7 @@ describe('recursosService (HU-8 y HU-9)', () => {
   };
 
   describe('getRecursoById (HU-8)', () => {
-    it('debe enviar la cabecera x-user-id y retornar el recurso en 200 OK', async () => {
+    it('debe retornar el recurso en 200 OK sin cabecera x-user-id', async () => {
       vi.mocked(apiClient.GET).mockResolvedValueOnce({
         data: mockRecurso as unknown as never,
         error: undefined,
@@ -62,7 +63,7 @@ describe('recursosService (HU-8 y HU-9)', () => {
         params: {
           path: { id: '11111111-1111-4000-8000-111111111111' },
         },
-        headers: { 'x-user-id': DEFAULT_ADMIN_USER_ID },
+        headers: {},
         signal: undefined,
       });
       expect(resultado).toEqual(mockRecurso);
@@ -134,7 +135,7 @@ describe('recursosService (HU-8 y HU-9)', () => {
         params: {
           path: { id: mockRecurso.id },
         },
-        headers: { 'x-user-id': DEFAULT_ADMIN_USER_ID },
+        headers: {},
         body: payloadEdicion,
       });
       expect(resultado).toEqual(recursoActualizado);
@@ -183,7 +184,7 @@ describe('recursosService (HU-8 y HU-9)', () => {
         params: {
           path: { id: mockRecursoId },
         },
-        headers: { 'x-user-id': mockAdminId },
+        headers: {},
       });
       expect(resultado).toBeDefined();
       expect(resultado.id).toBe(mockRecursoId);

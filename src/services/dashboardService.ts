@@ -48,19 +48,9 @@ export const dashboardService = {
     }
 
     try {
-      const token =
-        getAuthCookie() ||
-        (typeof window !== 'undefined'
-          ? localStorage.getItem('sgrai_auth_token') || localStorage.getItem('token')
-          : null);
-
       const { data, error, response } = await apiClient.GET('/api/dashboard/estadisticas', {
         params: {
           query,
-        },
-        headers: {
-          ...(userId ? { 'x-user-id': userId } : {}),
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
       });
 

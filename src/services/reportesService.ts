@@ -21,12 +21,7 @@ type Alfa37gQuery =
   paths['/api/reportes/senapred/alfa37g']['get']['parameters']['query'];
 
 function obtenerTokenLocal(): string | null {
-  return (
-    getAuthCookie() ||
-    (typeof window !== 'undefined'
-      ? localStorage.getItem('sgrai_auth_token') || localStorage.getItem('token')
-      : null)
-  );
+  return null;
 }
 
 export function extraerNombreArchivoContentDisposition(

@@ -156,9 +156,7 @@ export async function listarAvisos(
 
   const { data, error, response } = await apiClient.GET('/api/incidentes/avisos', {
     params: {
-      header: {
-        authorization: typeof window !== 'undefined' ? localStorage.getItem('token') || '' : '',
-      },
+      header: undefined as unknown as { authorization: string },
       query: queryObj as unknown as {
         page?: number;
         limit?: number;
@@ -220,10 +218,8 @@ export async function verificarAviso(
     '/api/incidentes/avisos/{id}/verificar',
     {
       params: {
+        header: undefined as unknown as { authorization: string },
         path: { id },
-        header: {
-          authorization: typeof window !== 'undefined' ? localStorage.getItem('token') || '' : '',
-        },
       },
       body,
     }
@@ -275,10 +271,8 @@ export async function descartarAviso(
     '/api/incidentes/avisos/{id}/descartar',
     {
       params: {
+        header: undefined as unknown as { authorization: string },
         path: { id },
-        header: {
-          authorization: typeof window !== 'undefined' ? localStorage.getItem('token') || '' : '',
-        },
       },
       body,
     }

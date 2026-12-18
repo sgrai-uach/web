@@ -8,7 +8,6 @@ import type {
   PuntoCriticoItem,
 } from '@/types/puntoCritico';
 import { usePuntosCriticos } from '@/hooks/usePuntosCriticos';
-import { DEFAULT_ADMIN_USER_ID } from '@/lib/api/client';
 import { useToast } from '@/components/ui/Toast';
 import { useSimulatedSession } from '@/context/SimulatedSessionContext';
 import {
@@ -29,7 +28,7 @@ import { toUserFriendlyErrorMessage } from '@/lib/utils/errorUtils';
 
 export default function PuntosCriticosPage() {
   const { showSuccess, showError } = useToast();
-  const { usuarioActivo, cambiarUsuarioPorId, hasPermission } = useSimulatedSession();
+  const { usuarioActivo, hasPermission } = useSimulatedSession();
 
   // Estados de interfaz y vista
   const [vista, setVista] = useState<'tabla' | 'mapa'>('tabla');
@@ -64,7 +63,6 @@ export default function PuntosCriticosPage() {
   const tienePermisoLectura =
     usuarioActivo.rol === 'Administrador' ||
     Boolean(usuarioActivo.esAdmin) ||
-    usuarioActivo.id === DEFAULT_ADMIN_USER_ID ||
     hasPermission('puntos_criticos:leer') ||
     hasPermission('puntos_criticos:crear') ||
     hasPermission('puntos_criticos:eliminar');
@@ -72,14 +70,12 @@ export default function PuntosCriticosPage() {
   const puedeCrear =
     usuarioActivo.rol === 'Administrador' ||
     Boolean(usuarioActivo.esAdmin) ||
-    usuarioActivo.id === DEFAULT_ADMIN_USER_ID ||
     hasPermission('puntos_criticos:crear') ||
     hasPermission('puntos_criticos:gestionar');
 
   const puedeEliminar =
     usuarioActivo.rol === 'Administrador' ||
     Boolean(usuarioActivo.esAdmin) ||
-    usuarioActivo.id === DEFAULT_ADMIN_USER_ID ||
     hasPermission('puntos_criticos:eliminar');
 
   useEffect(() => {
@@ -196,7 +192,6 @@ export default function PuntosCriticosPage() {
         />
         <AccesoDenegadoState
           rolUsuario={usuarioActivo.rol}
-          onCambiarAAdmin={() => cambiarUsuarioPorId(DEFAULT_ADMIN_USER_ID)}
         />
       </div>
     );

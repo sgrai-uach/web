@@ -3,7 +3,6 @@
 import { useState, useCallback, useEffect } from 'react';
 import type { FiltrosRecursosState, EstadoRecurso, RecursoItem } from '@/types/recurso';
 import { useRecursos } from '@/hooks/useRecursos';
-import { DEFAULT_ADMIN_USER_ID } from '@/lib/api/client';
 import { useToast } from '@/components/ui/Toast';
 import { useSimulatedSession } from '@/context/SimulatedSessionContext';
 import RecursosHeader from '@/components/admin/recursos/RecursosHeader';
@@ -45,7 +44,7 @@ export default function RecursosPage() {
   const puedeEliminar = Boolean(
     isMounted &&
       (usuarioActivo.rol === 'Administrador' ||
-        usuarioActivo.id === DEFAULT_ADMIN_USER_ID ||
+        Boolean(usuarioActivo.esAdmin) ||
         (hasPermission ? hasPermission('recursos:eliminar') : false))
   );
 
@@ -136,7 +135,6 @@ export default function RecursosPage() {
         />
         <AccesoDenegadoState
           rolUsuario={usuarioActivo.rol}
-          onCambiarAAdmin={() => cambiarUsuarioPorId(DEFAULT_ADMIN_USER_ID)}
         />
       </div>
     );

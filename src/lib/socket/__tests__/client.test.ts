@@ -36,20 +36,20 @@ describe('Socket.io client — autenticación JWT en handshake (HU-70)', () => {
     mockSocket.active = false;
   });
 
-  it('envía dinámicamente el token JWT desde getAuthCookie en el callback auth del handshake', () => {
-    vi.spyOn(cookieUtils, 'getAuthCookie').mockReturnValue('jwt-token-mapa');
-
+  it('configura withCredentials: true y no lee el JWT HttpOnly desde cookieUtils en el handshake', () => {
     getSocket();
 
     expect(ioMock).toHaveBeenCalledTimes(1);
     const options = ioMock.mock.calls[0][1] as {
+      withCredentials?: boolean;
       auth: (cb: (data: Record<string, unknown>) => void) => void;
     };
+    expect(options.withCredentials).toBe(true);
     expect(typeof options.auth).toBe('function');
 
     const cb = vi.fn();
     options.auth(cb);
-    expect(cb).toHaveBeenCalledWith({ token: 'jwt-token-mapa' });
+    expect(cb).toHaveBeenCalledWith({});
   });
 
   it('envía objeto vacío en auth cuando no hay sesión iniciada', () => {
@@ -78,12 +78,7 @@ describe('Socket.io client — autenticación JWT en handshake (HU-70)', () => {
   });
 
   it('desconecta sin reconectar cuando refreshSocketAuth recibe null en logout', () => {
-    vi.spyOn(cookieUtils, 'getAuthCookie').mockReturnValue('jwt-inicial');
     getSocket();
-    const options = ioMock.mock.calls[0][1] as {
-      auth: (cb: (data: Record<string, unknown>) => void) => void;
-    };
-    options.auth(vi.fn());
     mockSocket.connected = true;
     mockSocket.active = true;
 

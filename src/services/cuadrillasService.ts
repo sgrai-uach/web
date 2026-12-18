@@ -53,14 +53,7 @@ export class CuadrillaServiceError extends Error {
 }
 
 function getAuthorizationHeader(explicitToken?: string): string {
-  const token =
-    explicitToken ||
-    getAuthCookie() ||
-    (typeof window !== 'undefined'
-      ? localStorage.getItem('sgrai_auth_token') || localStorage.getItem('token')
-      : null);
-
-  return token ? `Bearer ${token}` : '';
+  return explicitToken ? `Bearer ${explicitToken}` : '';
 }
 
 /**

@@ -105,7 +105,9 @@ describe('AuthContext', () => {
       </AuthProvider>
     );
 
-    expect(screen.getByTestId('auth-status').textContent).toBe('ANONIMO');
+    await waitFor(() => {
+      expect(screen.getByTestId('auth-status').textContent).toBe('ANONIMO');
+    });
     expect(screen.getByTestId('token-val').textContent).toBe('SIN_TOKEN');
     expect(screen.getByTestId('user-name').textContent).toBe('NO_USER');
   });
@@ -170,7 +172,7 @@ describe('AuthContext', () => {
       </AuthProvider>
     );
 
-    fireEvent.click(screen.getByTestId('btn-login'));
+    fireEvent.click(await screen.findByTestId('btn-login'));
 
     await waitFor(
       () => {
@@ -179,11 +181,11 @@ describe('AuthContext', () => {
       { timeout: 5000 }
     );
 
-    expect(screen.getByTestId('token-val').textContent).toBe('jwt-123');
+    expect(screen.getByTestId('token-val').textContent).toBe('cookie-session');
     expect(screen.getByTestId('user-name').textContent).toBe('Administrador General');
     expect(screen.getByTestId('permiso-admin').textContent).toBe('SI');
     expect(screen.getByTestId('algun-permiso').textContent).toBe('SI');
-    expect(setCookieSpy).toHaveBeenCalledWith('jwt-123', '2026-10-01T04:00:00Z');
+    expect(setCookieSpy).not.toHaveBeenCalled();
   });
 
   it('debe limpiar cookie y estado al invocar logout', async () => {
@@ -235,7 +237,7 @@ describe('AuthContext', () => {
       </AuthProvider>
     );
 
-    fireEvent.click(screen.getByTestId('btn-login'));
+    fireEvent.click(await screen.findByTestId('btn-login'));
 
     await waitFor(
       () => {
@@ -246,7 +248,9 @@ describe('AuthContext', () => {
 
     fireEvent.click(screen.getByTestId('btn-logout'));
 
-    expect(screen.getByTestId('auth-status').textContent).toBe('ANONIMO');
+    await waitFor(() => {
+      expect(screen.getByTestId('auth-status').textContent).toBe('ANONIMO');
+    });
     expect(removeCookieSpy).toHaveBeenCalled();
     expect(mockPush).toHaveBeenCalledWith('/login');
   });
@@ -301,7 +305,7 @@ describe('AuthContext', () => {
       </AuthProvider>
     );
 
-    fireEvent.click(screen.getByTestId('btn-login'));
+    fireEvent.click(await screen.findByTestId('btn-login'));
 
     await waitFor(
       () => {

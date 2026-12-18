@@ -98,10 +98,6 @@ describe('dashboardService (H45)', () => {
           busqueda: 'inundacion',
         },
       },
-      headers: {
-        'x-user-id': 'usr-sup',
-        Authorization: 'Bearer jwt-token-test',
-      },
     });
   });
 

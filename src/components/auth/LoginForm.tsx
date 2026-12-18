@@ -48,7 +48,7 @@ export function obtenerRutaPorRol(rolCodigo?: string | null, returnUrl?: string 
     codigo === 'DELEGADO_CUADRILLA' ||
     codigo === 'CUADRILLA'
   ) {
-    if (returnUrl && returnUrl.startsWith('/terreno')) {
+    if (returnUrl && returnUrl.startsWith('/terreno') && !returnUrl.startsWith('//') && !returnUrl.includes('\\')) {
       return returnUrl;
     }
     return RUTA_INICIO_TERRENO;

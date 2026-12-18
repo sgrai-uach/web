@@ -1,5 +1,4 @@
 import { io, Socket } from 'socket.io-client';
-import { getAuthCookie } from '@/lib/utils/cookieUtils';
 
 /**
  * Resuelve la URL del servidor Socket.io respetando despliegues mismo origen detrás de Caddy.
@@ -50,8 +49,7 @@ export function releaseSocketRooms(targetSocket: Socket, rooms: readonly string[
 }
 
 function readCurrentToken(): string | null {
-  if (typeof window === 'undefined') return null;
-  return getAuthCookie();
+  return null;
 }
 
 export function getSocket(): Socket {
@@ -94,7 +92,7 @@ export function refreshSocketAuth(explicitToken?: string | null): void {
   if (!socket) return;
 
   const nextToken = explicitToken !== undefined ? explicitToken : readCurrentToken();
-  if (nextToken === lastHandshakeToken && socket.connected) {
+  if (nextToken && nextToken === lastHandshakeToken && socket.connected) {
     return;
   }
 
