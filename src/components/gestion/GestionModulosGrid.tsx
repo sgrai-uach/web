@@ -18,6 +18,8 @@ import {
   ShieldAlert,
   AlertTriangle,
   Siren,
+  Compass,
+  FileDown,
   FileSearch,
   Map,
 } from 'lucide-react';
@@ -50,7 +52,7 @@ const MODULOS_SISTEMA: ModuloConfig[] = [
       'Monitoreo táctico georreferenciado, ciclo ICS de incidentes y asignación en tiempo real de cuadrillas y patrullas de terreno.',
     href: '/gestion/centro-incidentes',
     icon: MapPin,
-    requiredPermissions: ['incidentes:kanban', 'misiones:asignar', 'recuperacion:leer'],
+    requiredPermissions: ['incidentes:kanban', 'misiones:asignar', 'recuperacion:leer', 'misiones:leer'],
     accionPrimaria: 'Abrir Tablero Kanban',
   },
   {
@@ -179,6 +181,17 @@ const MODULOS_SISTEMA: ModuloConfig[] = [
     },
   },
   {
+    id: 'supervisor-misiones',
+    titulo: 'Supervisión de Misiones',
+    descripcion:
+      'Listado consolidado en modo solo lectura de misiones tácticas desplegadas en terreno, con inspección de bitácora de hitos e informes técnicos.',
+    href: '/gestion/supervisor/misiones',
+    icon: Compass,
+    requiredPermissions: ['misiones:leer'],
+    badge: 'Solo lectura',
+    accionPrimaria: 'Ver Listado de Misiones',
+  },
+  {
     id: 'supervisor-incidentes',
     titulo: 'Incidentes Comunales (Supervisión)',
     descripcion:
@@ -203,22 +216,39 @@ const MODULOS_SISTEMA: ModuloConfig[] = [
     id: 'dashboard',
     titulo: 'Dashboard Estratégico',
     descripcion:
-      'Métricas consolidadas de respuesta, estadísticas temporales de incidentes y generación de reportes normativos para SENAPRED.',
+      'Métricas consolidadas de respuesta, estadísticas temporales de incidentes y consumo de inventario municipal.',
     href: '/gestion/dashboard',
     icon: BarChart3,
-    requiredPermissions: ['dashboard:estadisticas:leer', 'reportes:senapred:exportar'],
-    disabled: true,
-    badge: 'Próximamente',
-    accionPrimaria: 'Módulo en Desarrollo',
+    requiredPermissions: ['dashboard:estadisticas:leer'],
+    badge: 'Solo lectura',
+    accionPrimaria: 'Abrir Dashboard',
+    accionSecundaria: {
+      label: 'Exportar Informe ALFA',
+      href: '/gestion/reportes',
+      permiso: 'reportes:senapred:exportar',
+    },
+  },
+  {
+    id: 'reportes-senapred',
+    titulo: 'Reportes SENAPRED (Informe ALFA)',
+    descripcion:
+      'Generación y descarga oficial del Informe ALFA vinculado a un Evento ATP en PDF o CSV con registro de auditoría.',
+    href: '/gestion/reportes',
+    icon: FileDown,
+    requiredPermissions: ['reportes:senapred:exportar'],
+    badge: 'Oficial',
+    accionPrimaria: 'Generar Informe ALFA',
   },
 ];
 
 export default function GestionModulosGrid() {
-  const { tieneAlgunPermiso, tienePermiso } = useAuth();
+  const { usuario, tieneAlgunPermiso, tienePermiso } = useAuth();
+  const esAdmin =
+    usuario?.rolCodigo === 'ADMIN' || usuario?.rolCodigo === 'ADMINISTRADOR';
 
-  // Filtrar módulos según los permisos del usuario activo
-  const modulosAutorizados = MODULOS_SISTEMA.filter((mod) =>
-    tieneAlgunPermiso(mod.requiredPermissions)
+  // Filtrar módulos según los permisos del usuario activo (Administrador tiene acceso total)
+  const modulosAutorizados = MODULOS_SISTEMA.filter(
+    (mod) => esAdmin || tieneAlgunPermiso(mod.requiredPermissions)
   );
 
   return (
@@ -271,7 +301,9 @@ export default function GestionModulosGrid() {
             const Icon = modulo.icon;
             const tienePermisoAccionSecundaria =
               modulo.accionSecundaria &&
-              (!modulo.accionSecundaria.permiso || tienePermiso(modulo.accionSecundaria.permiso));
+              (esAdmin ||
+                !modulo.accionSecundaria.permiso ||
+                tienePermiso(modulo.accionSecundaria.permiso));
 
             return (
               <div

@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { misionesService } from '@/services/misionesService';
 import { getSocket } from '@/lib/socket/client';
-import { suscribirSalasSocket } from '@/lib/socket/roomManager';
+import { suscribirSalasSocket, type SalaSuscripcionConfig } from '@/lib/socket/roomManager';
 import type { FiltrosMisiones, MisionItem } from '@/types/misiones';
 import { DEFAULT_ENCARGADO_ID } from '@/services/incidentesService';
 
@@ -17,52 +17,158 @@ export const FILTROS_MISIONES_DEFECTO: FiltrosMisiones = {
   limit: 10,
 };
 
+export type SalaMisionesSocket = 'encargado' | 'sala:encargados' | 'supervisor';
+
+const MAPA_SALAS_MISIONES: Record<SalaMisionesSocket, SalaSuscripcionConfig> = {
+  encargado: { sala: 'encargado', eventosJoin: ['join'], eventosLeave: ['leave'] },
+  'sala:encargados': { sala: 'sala:encargados', eventosJoin: ['unirse'], eventosLeave: ['salir'] },
+  supervisor: {
+    sala: 'supervisor',
+    eventosJoin: ['join', 'unirse'],
+    eventosLeave: ['leave', 'salir'],
+  },
+};
+
+export interface UseMisionesOptions {
+  initialLimit?: number;
+  rooms?: SalaMisionesSocket[];
+  /** Filtros controlados externamente que prevalecen sobre los filtros internos. */
+  filtrosExternos?: Partial<FiltrosMisiones>;
+  /** Filtros iniciales (solo estado inicial; el usuario puede modificarlos o limpiarlos). */
+  filtrosIniciales?: Partial<FiltrosMisiones>;
+}
+
 export function useMisiones(
   userId: string = DEFAULT_ENCARGADO_ID,
   enabled: boolean = true,
-  filtrosIniciales?: Partial<FiltrosMisiones>
+  opciones?: UseMisionesOptions
 ) {
+  const limiteInicial = opciones?.initialLimit ?? FILTROS_MISIONES_DEFECTO.limit;
+  const filtrosInicialesOpcion = opciones?.filtrosIniciales;
   const filtrosBase = useMemo<FiltrosMisiones>(
-    () => ({ ...FILTROS_MISIONES_DEFECTO, ...(filtrosIniciales ?? {}) }),
-    [filtrosIniciales]
+    () => ({
+      ...FILTROS_MISIONES_DEFECTO,
+      limit: limiteInicial,
+      ...(filtrosInicialesOpcion ?? {}),
+    }),
+    [limiteInicial, filtrosInicialesOpcion]
   );
+
   const [filtros, setFiltrosState] = useState<FiltrosMisiones>(filtrosBase);
+  const filtrosExternos = opciones?.filtrosExternos;
+  const claveFiltrosExternosSinPagina = useMemo(() => {
+    if (!filtrosExternos) return '';
+    return JSON.stringify({
+      busqueda: filtrosExternos.busqueda ?? '',
+      estado: filtrosExternos.estado ?? '',
+      tipoMision: filtrosExternos.tipoMision ?? '',
+      prioridad: filtrosExternos.prioridad ?? '',
+      delegacion: filtrosExternos.delegacion ?? '',
+      delegacionId: filtrosExternos.delegacionId ?? '',
+      fechaDesde: filtrosExternos.fechaDesde ?? '',
+      fechaHasta: filtrosExternos.fechaHasta ?? '',
+      eventoAtpId: filtrosExternos.eventoAtpId ?? '',
+    });
+  }, [filtrosExternos]);
+
+  const [claveAnteriorSinPagina, setClaveAnteriorSinPagina] = useState(
+    claveFiltrosExternosSinPagina
+  );
+  if (
+    filtrosExternos &&
+    filtrosExternos.page === undefined &&
+    claveAnteriorSinPagina !== claveFiltrosExternosSinPagina
+  ) {
+    setClaveAnteriorSinPagina(claveFiltrosExternosSinPagina);
+    if (filtros.page !== 1) {
+      setFiltrosState((prev) => ({ ...prev, page: 1 }));
+    }
+  }
+
+  const filtrosEfectivos = useMemo<FiltrosMisiones>(
+    () =>
+      filtrosExternos
+        ? {
+            ...filtros,
+            ...filtrosExternos,
+          }
+        : filtros,
+    [filtros, filtrosExternos]
+  );
+
   const [misiones, setMisiones] = useState<MisionItem[]>([]);
   const [meta, setMeta] = useState({
     total: 0,
     page: 1,
-    limit: 10,
+    limit: limiteInicial,
     totalPages: 1,
     hasNext: false,
     hasPrev: false,
   });
   const [cargando, setCargando] = useState<boolean>(enabled);
+  const [haConsultado, setHaConsultado] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
-  const [esForbidden, setEsForbidden] = useState<boolean>(false);
+  const [codigoError, setCodigoError] = useState<number | null>(null);
+  const [erroresCampos, setErroresCampos] = useState<
+    Array<{ campo: string; mensaje: string }>
+  >([]);
+  const solicitudRef = useRef(0);
 
-  const filtrosRef = useRef(filtros);
+  const roomsKey = (
+    opciones?.rooms && opciones.rooms.length > 0 ? opciones.rooms : ['encargado']
+  ).join(',');
+
+  const filtrosRef = useRef(filtrosEfectivos);
   useEffect(() => {
-    filtrosRef.current = filtros;
-  }, [filtros]);
+    filtrosRef.current = filtrosEfectivos;
+  }, [filtrosEfectivos]);
 
   const consultar = useCallback(
     async (filtrosActuales: FiltrosMisiones) => {
+      const solicitudId = ++solicitudRef.current;
       setCargando(true);
       setError(null);
-      setEsForbidden(false);
+      setCodigoError(null);
+      setErroresCampos([]);
       try {
         const res = await misionesService.listar(filtrosActuales, userId);
+        if (solicitudId !== solicitudRef.current) return;
         if (res.exito) {
           setMisiones(res.data);
           setMeta(res.meta);
         } else {
+          setMisiones([]);
+          setMeta({
+            total: 0,
+            page: filtrosActuales.page,
+            limit: filtrosActuales.limit,
+            totalPages: 1,
+            hasNext: false,
+            hasPrev: false,
+          });
           setError(res.mensaje);
-          setEsForbidden(res.codigoError === 403);
+          setCodigoError(res.codigoError ?? null);
+          setErroresCampos(res.errores ?? []);
         }
       } catch {
+        if (solicitudId !== solicitudRef.current) return;
+        setMisiones([]);
+        setMeta({
+          total: 0,
+          page: filtrosActuales.page,
+          limit: filtrosActuales.limit,
+          totalPages: 1,
+          hasNext: false,
+          hasPrev: false,
+        });
         setError('Error al consultar misiones.');
+        setCodigoError(500);
+        setErroresCampos([]);
       } finally {
-        setCargando(false);
+        if (solicitudId === solicitudRef.current) {
+          setHaConsultado(true);
+          setCargando(false);
+        }
       }
     },
     [userId]
@@ -79,7 +185,7 @@ export function useMisiones(
 
     const timer = setTimeout(() => {
       if (activo) {
-        void consultar(filtros);
+        void consultar(filtrosEfectivos);
       }
     }, 0);
 
@@ -87,7 +193,7 @@ export function useMisiones(
       activo = false;
       clearTimeout(timer);
     };
-  }, [enabled, consultar, filtros]);
+  }, [enabled, consultar, filtrosEfectivos]);
 
   // Suscripción en tiempo real a mision:actualizada (H68)
   useEffect(() => {
@@ -100,10 +206,23 @@ export function useMisiones(
         socket.connect();
       }
 
-      const desuscribirSalas = suscribirSalasSocket(socket, [
-        { sala: 'encargado', eventosJoin: ['join'], eventosLeave: ['leave'] },
-        { sala: 'sala:encargados', eventosJoin: ['unirse'], eventosLeave: ['salir'] },
-      ]);
+      const salasConfig = roomsKey
+        .split(',')
+        .filter((s): s is SalaMisionesSocket => s in MAPA_SALAS_MISIONES)
+        .map((s) => MAPA_SALAS_MISIONES[s]);
+
+      const desuscribirSalas = suscribirSalasSocket(socket, salasConfig);
+
+      let recargaSocketTimer: ReturnType<typeof setTimeout> | null = null;
+      const programarRecargaSocket = () => {
+        if (recargaSocketTimer) {
+          clearTimeout(recargaSocketTimer);
+        }
+        recargaSocketTimer = setTimeout(() => {
+          recargaSocketTimer = null;
+          void consultarRef.current(filtrosRef.current);
+        }, 150);
+      };
 
       const handleMisionActualizada = (rawPayload: unknown) => {
         const p = rawPayload as Record<string, unknown> | null | undefined;
@@ -119,6 +238,13 @@ export function useMisiones(
         const estado = typeof raw.estado === 'string' ? raw.estado : '';
         if (!misionId || !estado) return;
 
+        const fechaInicio =
+          typeof raw.fechaInicio === 'string'
+            ? raw.fechaInicio
+            : typeof raw.fecha_inicio === 'string'
+              ? raw.fecha_inicio
+              : undefined;
+
         const fechaCierre =
           typeof raw.fechaCierre === 'string'
             ? raw.fechaCierre
@@ -132,6 +258,7 @@ export function useMisiones(
               ? {
                   ...m,
                   estado: estado as MisionItem['estado'],
+                  fechaInicio: fechaInicio !== undefined ? fechaInicio : m.fechaInicio,
                   fechaCierre: fechaCierre !== undefined ? fechaCierre : m.fechaCierre,
                 }
               : m
@@ -139,26 +266,54 @@ export function useMisiones(
         );
 
         if (filtrosRef.current.estado !== 'TODOS') {
-          void consultarRef.current(filtrosRef.current);
+          programarRecargaSocket();
         }
       };
 
       const handleEventoAtpVinculado = () => {
+        programarRecargaSocket();
+      };
+
+      const handleRecargarListado = () => {
+        programarRecargaSocket();
+      };
+
+      const handleEventoAtpEliminado = (payload: { id?: string } | null) => {
+        if (
+          payload?.id &&
+          filtrosRef.current.eventoAtpId === payload.id
+        ) {
+          setFiltrosState((prev) => ({
+            ...prev,
+            eventoAtpId: undefined,
+            page: 1,
+          }));
+          return;
+        }
         void consultarRef.current(filtrosRef.current);
       };
 
       socket.on('mision:actualizada', handleMisionActualizada);
       socket.on('evento_atp:vinculado', handleEventoAtpVinculado);
+      socket.on('evento_atp:eliminado', handleEventoAtpEliminado);
+      socket.on('mision:asignada', handleRecargarListado);
+      socket.on('mision:rechazada', handleRecargarListado);
 
       return () => {
+        if (recargaSocketTimer) {
+          clearTimeout(recargaSocketTimer);
+        }
         socket.off('mision:actualizada', handleMisionActualizada);
         socket.off('evento_atp:vinculado', handleEventoAtpVinculado);
+        socket.off('evento_atp:eliminado', handleEventoAtpEliminado);
+        socket.off('mision:asignada', handleRecargarListado);
+        socket.off('mision:rechazada', handleRecargarListado);
         desuscribirSalas();
       };
     } catch {
       // Ignorar fallo de socket en entornos de prueba aislados
     }
-  }, [enabled]);
+  }, [enabled, roomsKey]);
 
   // Actualizar filtros reseteando siempre a página 1 (coherencia en paginación)
   const setFiltros = useCallback((actualizador: Partial<FiltrosMisiones> | ((prev: FiltrosMisiones) => FiltrosMisiones)) => {
@@ -171,6 +326,9 @@ export function useMisiones(
         nuevos.tipoMision !== prev.tipoMision ||
         nuevos.prioridad !== prev.prioridad ||
         nuevos.delegacion !== prev.delegacion ||
+        nuevos.delegacionId !== prev.delegacionId ||
+        nuevos.fechaDesde !== prev.fechaDesde ||
+        nuevos.fechaHasta !== prev.fechaHasta ||
         nuevos.eventoAtpId !== prev.eventoAtpId ||
         nuevos.fechaDesde !== prev.fechaDesde ||
         nuevos.fechaHasta !== prev.fechaHasta ||
@@ -185,11 +343,17 @@ export function useMisiones(
   }, []);
 
   const cambiarPagina = useCallback((nuevaPagina: number) => {
-    setFiltrosState((prev) => ({ ...prev, page: nuevaPagina }));
+    setFiltrosState((prev) =>
+      prev.page === nuevaPagina ? prev : { ...prev, page: nuevaPagina }
+    );
   }, []);
 
   const cambiarLimite = useCallback((nuevoLimite: number) => {
-    setFiltrosState((prev) => ({ ...prev, limit: nuevoLimite, page: 1 }));
+    setFiltrosState((prev) =>
+      prev.limit === nuevoLimite && prev.page === 1
+        ? prev
+        : { ...prev, limit: nuevoLimite, page: 1 }
+    );
   }, []);
 
   const limpiarFiltros = useCallback(() => {
@@ -197,29 +361,35 @@ export function useMisiones(
   }, [filtrosBase]);
 
   const recargar = useCallback(async () => {
-    await consultar(filtros);
-  }, [consultar, filtros]);
+    await consultar(filtrosEfectivos);
+  }, [consultar, filtrosEfectivos]);
 
   const hayFiltrosActivos = useMemo(() => {
     return (
-      Boolean(filtros.busqueda.trim()) ||
-      filtros.estado !== 'TODOS' ||
-      filtros.tipoMision !== 'TODOS' ||
-      Boolean(filtros.prioridad) ||
-      filtros.delegacion !== 'TODAS' ||
-      Boolean(filtros.eventoAtpId) ||
-      Boolean(filtros.fechaDesde) ||
-      Boolean(filtros.fechaHasta)
+      Boolean(filtrosEfectivos.busqueda.trim()) ||
+      (filtrosEfectivos.estado !== 'TODOS' &&
+        !(filtrosInicialesOpcion?.estado === 'COMPLETADA' && filtrosEfectivos.estado === 'COMPLETADA')) ||
+      filtrosEfectivos.tipoMision !== 'TODOS' ||
+      Boolean(filtrosEfectivos.prioridad) ||
+      filtrosEfectivos.delegacion !== 'TODAS' ||
+      Boolean(filtrosEfectivos.delegacionId) ||
+      Boolean(filtrosEfectivos.fechaDesde) ||
+      Boolean(filtrosEfectivos.fechaHasta) ||
+      Boolean(filtrosEfectivos.eventoAtpId)
     );
-  }, [filtros]);
+  }, [filtrosEfectivos, filtrosInicialesOpcion?.estado]);
+
+  const cargandoEfectivo = cargando || (enabled && !haConsultado && !error);
 
   return {
     misiones,
     meta,
-    cargando,
+    cargando: cargandoEfectivo,
     error,
-    esForbidden,
-    filtros,
+    codigoError,
+    esForbidden: codigoError === 403,
+    erroresCampos,
+    filtros: filtrosEfectivos,
     setFiltros,
     cambiarPagina,
     cambiarLimite,

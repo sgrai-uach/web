@@ -6,6 +6,15 @@ import * as useHistorialMisionesHook from '@/hooks/useHistorialMisiones';
 import { FILTROS_HISTORIAL_MISIONES_DEFECTO } from '@/hooks/useHistorialMisiones';
 import type { MisionItem } from '@/types/misiones';
 
+vi.mock('@/hooks/useCatalogos', () => ({
+  useCatalogos: () => ({
+    delegaciones: [
+      { id: '30000000-0000-4000-8000-000000000001', codigo: 'NORTE', nombre: 'Delegación Norte' },
+      { id: '30000000-0000-4000-8000-000000000002', codigo: 'SUR', nombre: 'Delegación Sur' },
+    ],
+  }),
+}));
+
 vi.mock('@/hooks/useHistorialMisiones', async () => {
   const actual = await vi.importActual<typeof import('@/hooks/useHistorialMisiones')>(
     '@/hooks/useHistorialMisiones'
@@ -107,12 +116,12 @@ describe('HistorialMisionesView (H24)', () => {
     fireEvent.change(screen.getByLabelText(/Fecha de cierre desde/i), {
       target: { value: '2026-11-01' },
     });
-    expect(setFiltros).toHaveBeenCalledWith({ fechaDesde: '2026-11-01' });
+    expect(setFiltros).toHaveBeenCalledWith({ fechaDesde: '2026-11-01', fechaHasta: '' });
 
     fireEvent.change(screen.getByLabelText(/Fecha de cierre hasta/i), {
       target: { value: '2026-11-30' },
     });
-    expect(setFiltros).toHaveBeenCalledWith({ fechaHasta: '2026-11-30' });
+    expect(setFiltros).toHaveBeenCalledWith({ fechaDesde: '2026-11-01', fechaHasta: '2026-11-30' });
   });
 
   it('debe mostrar el estado vacío cuando no hay misiones finalizadas', () => {
@@ -133,5 +142,53 @@ describe('HistorialMisionesView (H24)', () => {
 
     expect(screen.getByText('Acceso Restringido')).toBeInTheDocument();
     expect(screen.getByText(/misiones:leer/i)).toBeInTheDocument();
+  });
+
+  it('valida rango invertido en cliente, no consulta y oculta resultados previos', () => {
+    const setFiltros = vi.fn();
+    mockHook({ setFiltros, misiones: [misionFinalizada] });
+
+    render(<HistorialMisionesView onSelectMision={vi.fn()} />);
+
+    fireEvent.change(screen.getByLabelText(/Fecha de cierre desde/i), {
+      target: { value: '2026-12-10' },
+    });
+    setFiltros.mockClear();
+    fireEvent.change(screen.getByLabelText(/Fecha de cierre hasta/i), {
+      target: { value: '2026-12-01' },
+    });
+
+    expect(setFiltros).not.toHaveBeenCalled();
+    expect(screen.getByRole('alert')).toHaveTextContent(/posterior/i);
+    expect(screen.queryByText('MIS-2026-0024')).not.toBeInTheDocument();
+  });
+
+  it('muestra el mensaje detallado del backend y oculta tabla/paginación ante error', () => {
+    mockHook({
+      error: 'fechaDesde no puede ser posterior a fechaHasta.',
+      misiones: [misionFinalizada],
+    });
+
+    render(<HistorialMisionesView onSelectMision={vi.fn()} />);
+
+    expect(screen.getByText('fechaDesde no puede ser posterior a fechaHasta.')).toBeInTheDocument();
+    expect(screen.queryByText('MIS-2026-0024')).not.toBeInTheDocument();
+    expect(screen.queryByRole('navigation')).not.toBeInTheDocument();
+  });
+
+  it('envía el filtro de delegación por UUID y muestra un único botón Actualizar', () => {
+    const setFiltros = vi.fn();
+    mockHook({ setFiltros });
+
+    render(<HistorialMisionesView onSelectMision={vi.fn()} />);
+
+    fireEvent.change(screen.getByLabelText(/Delegación:/i), {
+      target: { value: '30000000-0000-4000-8000-000000000002' },
+    });
+    expect(setFiltros).toHaveBeenCalledWith({
+      delegacion: 'TODAS',
+      delegacionId: '30000000-0000-4000-8000-000000000002',
+    });
+    expect(screen.getAllByRole('button', { name: /Actualizar/i })).toHaveLength(1);
   });
 });

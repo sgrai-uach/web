@@ -3,21 +3,39 @@ import { render, screen, fireEvent, act, within } from '@testing-library/react';
 import { MisionesModal } from '../MisionesModal';
 import { MisionesFiltros } from '../MisionesFiltros';
 import { MisionesTabla } from '../MisionesTabla';
+import { getSocket } from '@/lib/socket/client';
 import {
   clearTrazabilidadCache,
   setTrazabilidadEstado,
 } from '@/lib/socket/trazabilidadStore';
 import type { MisionItem } from '@/types/misiones';
 
-vi.mock('@/lib/socket/client', () => ({
-  getSocket: () => ({
+vi.mock('@/lib/socket/client', () => {
+  const listeners: Record<string, ((...args: unknown[]) => void)[]> = {};
+  const mockSocket = {
     connected: true,
     connect: vi.fn(),
     emit: vi.fn(),
-    on: vi.fn(),
-    off: vi.fn(),
-  }),
-}));
+    on: vi.fn((event: string, handler: (...args: unknown[]) => void) => {
+      if (!listeners[event]) listeners[event] = [];
+      listeners[event].push(handler);
+      return mockSocket;
+    }),
+    off: vi.fn((event: string, handler: (...args: unknown[]) => void) => {
+      if (listeners[event]) {
+        listeners[event] = listeners[event].filter((h) => h !== handler);
+      }
+      return mockSocket;
+    }),
+    __trigger: (event: string, payload?: unknown) => {
+      listeners[event]?.forEach((handler) => handler(payload));
+    },
+    __clear: () => {
+      Object.keys(listeners).forEach((event) => delete listeners[event]);
+    },
+  };
+  return { getSocket: () => mockSocket };
+});
 
 vi.mock('@/hooks/useCatalogos', () => ({
   useCatalogos: () => ({
@@ -61,6 +79,9 @@ describe('MisionesModal y MisionesFiltros', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     clearTrazabilidadCache();
+    (
+      getSocket() as unknown as { __clear: () => void }
+    ).__clear();
   });
 
   afterEach(() => {
@@ -342,5 +363,135 @@ describe('MisionesModal y MisionesFiltros', () => {
       within(screen.getByTestId('active-filter-chips')).getByText(/ATP-2026-0001/i)
     ).toBeDefined();
     spyListarAtp.mockRestore();
+  });
+
+  it('H64: recarga los Eventos ATP ACTIVO en MisionesFiltros al recibir evento_atp:actualizado', async () => {
+    const eventosAtpService = await import('@/services/eventosAtpService');
+    const spyListarAtp = vi
+      .spyOn(eventosAtpService, 'listarEventosAtp')
+      .mockResolvedValue({
+        exito: true,
+        eventos: [],
+        mensaje: 'ok',
+      });
+
+    render(
+      <MisionesFiltros
+        filtros={{
+          busqueda: '',
+          estado: 'TODOS',
+          tipoMision: 'TODOS',
+          prioridad: '',
+          delegacion: 'TODAS',
+          page: 1,
+          limit: 10,
+        }}
+        onFiltrosChange={vi.fn()}
+        onLimpiarFiltros={vi.fn()}
+        onRefrescar={vi.fn()}
+        cargando={false}
+      />
+    );
+
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(spyListarAtp).toHaveBeenCalledTimes(1);
+    expect(spyListarAtp).toHaveBeenCalledWith({
+      estado: 'ACTIVO',
+      limit: 100,
+    });
+
+    const socket = getSocket() as unknown as {
+      __trigger: (event: string, payload?: unknown) => void;
+    };
+
+    await act(async () => {
+      socket.__trigger('evento_atp:actualizado', {
+        id: '50000000-0000-4000-8000-000000000001',
+        estado: 'FINALIZADO',
+      });
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    expect(spyListarAtp).toHaveBeenCalledTimes(2);
+    expect(spyListarAtp).toHaveBeenLastCalledWith({
+      estado: 'ACTIVO',
+      limit: 100,
+    });
+    spyListarAtp.mockRestore();
+  });
+
+  it('BUG-H63-WEB-03: retira el Evento ATP eliminado en vivo y limpia el filtro de Misiones', async () => {
+    const onFiltrosChange = vi.fn();
+
+    const eventosAtpService = await import('@/services/eventosAtpService');
+    vi.spyOn(eventosAtpService, 'listarEventosAtp').mockResolvedValue({
+      exito: true,
+      eventos: [
+        {
+          id: '50000000-0000-4000-8000-000000000001',
+          codigo: 'ATP-2026-0001',
+          nombre: 'Sistema Frontal Mayo 2026',
+          descripcion: 'Sistema frontal.',
+          tipoAmenaza: 'METEOROLOGICA',
+          nivelAlerta: 'AMARILLA',
+          fechaInicio: '2026-05-01T10:00:00.000Z',
+          fechaTermino: '2026-05-03T18:00:00.000Z',
+          estado: 'ACTIVO',
+          delegaciones: [],
+          creadoPorId: '00000000-0000-4000-8000-000000000003',
+          creadoEn: '2026-05-01T09:55:00.000Z',
+          actualizadoEn: '2026-05-01T09:55:00.000Z',
+          totalVinculados: 0,
+        },
+      ],
+      mensaje: 'ok',
+    });
+
+    render(
+      <MisionesFiltros
+        filtros={
+          {
+            busqueda: '',
+            estado: 'TODOS',
+            tipoMision: 'TODOS',
+            prioridad: '',
+            delegacion: 'TODAS',
+            page: 1,
+            limit: 10,
+            eventoAtpId: '50000000-0000-4000-8000-000000000001',
+          } as never
+        }
+        onFiltrosChange={onFiltrosChange}
+        onLimpiarFiltros={vi.fn()}
+        onRefrescar={vi.fn()}
+        cargando={false}
+      />
+    );
+
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    const socket = getSocket() as unknown as {
+      __trigger: (event: string, payload?: unknown) => void;
+    };
+
+    await act(async () => {
+      socket.__trigger('evento_atp:eliminado', {
+        id: '50000000-0000-4000-8000-000000000001',
+        codigo: 'ATP-2026-0001',
+      });
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    expect(onFiltrosChange).toHaveBeenCalledWith(
+      expect.objectContaining({ eventoAtpId: undefined })
+    );
   });
 });

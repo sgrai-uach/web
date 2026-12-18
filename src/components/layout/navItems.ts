@@ -13,6 +13,8 @@ import {
   AlertTriangle,
   HardHat,
   Siren,
+  Compass,
+  FileDown,
   FileSearch,
   Map,
 } from 'lucide-react';
@@ -86,6 +88,13 @@ export const NAV_GROUPS: NavGroup[] = [
     title: 'Estratégico',
     items: [
       {
+        id: 'supervisor-misiones',
+        label: 'Supervisión de Misiones',
+        href: '/gestion/supervisor/misiones',
+        icon: Compass,
+        requiredPermissions: ['misiones:leer'],
+      },
+      {
         id: 'supervisor-incidentes',
         label: 'Incidentes Comunales',
         href: RUTA_SUPERVISOR_INCIDENTES,
@@ -101,12 +110,17 @@ export const NAV_GROUPS: NavGroup[] = [
       },
       {
         id: 'dashboard',
-        label: 'Dashboard y Reportes',
+        label: 'Dashboard Estadístico',
         href: '/gestion/dashboard',
         icon: BarChart3,
-        disabled: true,
-        badge: 'Próx.',
-        requiredPermissions: ['dashboard:estadisticas:leer', 'reportes:senapred:exportar'],
+        requiredPermissions: ['dashboard:estadisticas:leer'],
+      },
+      {
+        id: 'reportes-senapred',
+        label: 'Reportes SENAPRED',
+        href: '/gestion/reportes',
+        icon: FileDown,
+        requiredPermissions: ['reportes:senapred:exportar'],
       },
     ],
   },

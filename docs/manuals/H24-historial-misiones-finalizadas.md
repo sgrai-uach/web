@@ -19,7 +19,9 @@ Permitir al Encargado consultar el historial de misiones finalizadas (`COMPLETAD
 1. Ingrese a **Operaciones → Centro de Mando** (`/gestion/centro-incidentes`).
 2. En el selector de vistas superior, presione **Historial / Misiones Finalizadas**.
 3. La vista consulta exclusivamente misiones en estado `COMPLETADA`.
-4. Si su perfil no posee el permiso `misiones:leer`, la pestaña no se muestra y, si accede por URL directa (`?vista=historial`), verá la pantalla **Acceso Restringido**.
+4. Si su perfil no posee el permiso `misiones:leer`, la pestaña no se muestra y, si accede por URL directa (`?vista=historial`), verá la pantalla **Acceso Restringido** sin redirección automática a otra vista.
+
+![Pantalla de Acceso Restringido al intentar abrir el historial sin misiones:leer](./assets/h24-historial-misiones-finalizadas/05-acceso-restringido.png)
 
 ---
 
@@ -35,20 +37,25 @@ La tabla muestra una fila por misión finalizada con las siguientes columnas:
 | **Unidad ejecutora** | Patrulla verificadora o cuadrilla operativa que ejecutó la misión. |
 | **Fecha de inicio** | Inicio de operaciones en terreno, en hora local Chile (`America/Santiago`). |
 | **Fecha de cierre** | Cierre formal de la misión, en hora local Chile. |
-| **Funcionario evaluador** | Funcionario que emitió el último informe técnico de terreno. |
+| **Funcionario evaluador** | Funcionario que emitió el último informe técnico de terreno (mayor versión del reporte). |
 | **Acciones** | Botón **Ver informe** para abrir el detalle completo. |
 
-Los registros se ordenan por fecha de cierre descendente y se paginan de 10, 20 o 50 elementos por página.
+Los registros se ordenan por fecha de cierre descendente, con desempate determinista, y se paginan de 10, 20 o 50 elementos por página.
+
+![Tabla del historial de misiones finalizadas con filtros y columna de evaluador](./assets/h24-historial-misiones-finalizadas/01-historial-tabla.png)
 
 ---
 
 ## 4. Filtros disponibles
 
-1. **Búsqueda textual:** código, título o detalle de la misión.
+1. **Búsqueda textual:** código, título o descripción de la misión, incidente, evento de prevención, punto crítico, recuperación, Evento ATP y unidad ejecutora (patrulla o cuadrilla).
 2. **Tipo de misión:** filtra por tipo táctico.
-3. **Fecha de cierre desde / hasta:** rango inclusivo en hora local Chile. El rango máximo permitido es de 366 días.
-4. **Actualizar:** vuelve a consultar el historial.
-5. **Limpiar filtros:** restablece búsqueda y fechas, manteniendo siempre el filtro `COMPLETADA`.
+3. **Delegación:** selector por delegación territorial efectiva de la misión.
+4. **Fecha de cierre desde / hasta:** rango inclusivo en hora local Chile. El rango máximo permitido es de 366 días. La interfaz valida el rango antes de consultar: si la fecha “Desde” es posterior a “Hasta”, se muestra el error, no se envía la petición y se ocultan la tabla y la paginación de la consulta anterior.
+5. **Actualizar:** único botón de recarga del historial, ubicado en la barra de filtros.
+6. **Limpiar filtros:** restablece búsqueda, tipo, delegación y fechas, manteniendo siempre el filtro `COMPLETADA`.
+
+![Validación local de un rango de fechas inválido con la tabla oculta](./assets/h24-historial-misiones-finalizadas/02-validacion-rango-fechas.png)
 
 ---
 
@@ -57,8 +64,8 @@ Los registros se ordenan por fecha de cierre descendente y se paginan de 10, 20 
 Al presionar **Ver informe**, se abre el detalle de la misión. El bloque **Informes Técnicos y Reportes de Terreno** despliega el informe final con:
 
 - **Resumen técnico** del siniestro o de las faenas ejecutadas.
-- **Acciones realizadas** en terreno.
-- **Personas afectadas / damnificadas**.
+- **Acciones realizadas** en terreno (si no existen, se muestra *"Sin acciones registradas."*).
+- **Personas afectadas / damnificadas** (visible también en cierres de cuadrilla, incluso con valor `0`).
 - **Daños estimados**.
 - **Observaciones generales**.
 - **Estado final del terreno** (`Controlado`, `Estable`, `Finalizado`, `Requiere seguimiento`, `Crítico` o `Inaccesible`).
@@ -67,6 +74,8 @@ Al presionar **Ver informe**, se abre el detalle de la misión. El bloque **Info
 - **Materiales e insumos consumidos**, si corresponde a un cierre de cuadrilla (H68).
 
 El detalle conserva la línea de tiempo de hitos (H23), la unidad ejecutora y los recursos asignados.
+
+![Detalle del informe técnico final de cuadrilla con personas afectadas y acciones realizadas](./assets/h24-historial-misiones-finalizadas/04-detalle-informe-cuadrilla.png)
 
 ---
 
@@ -92,7 +101,9 @@ Cuando el informe final de una misión `COMPLETADA` cumple alguna de estas condi
 
 se muestra un **banner destacado de seguimiento social** en la parte superior del detalle.
 
-El banner indica los motivos constatados y ofrece el botón **Ver incidente y derivar (H25)**, que cierra el detalle de la misión y abre el drawer del incidente asociado, donde puede ejecutar la derivación a Asistencia Social (DGRD) según el manual [H25 — Derivar Asistencia Social](./H25-derivar-asistencia-social-post-incidente.md).
+El banner indica los motivos constatados. El botón **Ver incidente y derivar (H25)** solo se muestra cuando el usuario cuenta simultáneamente con permiso para consultar el incidente (`incidentes:kanban` o `incidentes:leer`) y para derivar a Asistencia Social (`asistencia_social:crear`). Al usarlo, se cierra el detalle de la misión y se abre el drawer del incidente asociado, donde puede ejecutar la derivación según el manual [H25 — Derivar Asistencia Social](./H25-derivar-asistencia-social-post-incidente.md). Si el usuario puede ver el incidente pero no derivar, el banner informativo permanece visible sin ofrecer el CTA de derivación.
+
+![Alerta de seguimiento social H25 en el detalle de una misión finalizada](./assets/h24-historial-misiones-finalizadas/03-alerta-social-h25.png)
 
 > **Nota institucional:** la derivación formal se realiza exclusivamente mediante Ficha FIBE / DGRD. El sistema no contempla módulos de albergues ni derivaciones a DIDECO.
 
@@ -103,19 +114,19 @@ El banner indica los motivos constatados y ofrece el botón **Ver incidente y de
 | Situación | Comportamiento en pantalla | Acción recomendada |
 |---|---|---|
 | **Sin misiones finalizadas** | Estado vacío: *"No se encontraron misiones finalizadas"*. | Verificar que existan misiones cerradas o limpiar filtros. |
-| **Filtros sin coincidencias** | Estado vacío con botón **Limpiar filtros**. | Ajustar búsqueda, tipo o rango de fechas. |
-| **Rango de fechas inválido** | La API responde `400` y se muestra el mensaje de error. | Corregir el rango (desde ≤ hasta, máximo 366 días). |
+| **Filtros sin coincidencias** | Estado vacío con botón **Limpiar filtros**. | Ajustar búsqueda, tipo, delegación o rango de fechas. |
+| **Rango de fechas inválido** | Mensaje de validación en español, sin nueva consulta y con tabla/paginación ocultas. Si se omitiera la UI, la API también rechaza el rango con `400`. | Corregir el rango (desde ≤ hasta, máximo 366 días). |
 | **Sin permiso `misiones:leer` (`403`)** | Pantalla **Acceso Restringido**. | Solicitar al Administrador la asignación del permiso. |
 | **Misión sin informe de terreno** | El detalle muestra *"Sin reportes aún"*. | Revisar la bitácora de la misión o la evidencia directa del incidente. |
 | **Informe sin adjuntos** | Galería con mensaje *"Sin evidencias multimedia adjuntas"*. | Revisar si la unidad cargó evidencia durante la misión (HU-43). |
-| **Error de red o servidor (`500`)** | Aviso de error con opción **Actualizar**. | Reintentar la consulta. |
+| **Error de red o servidor (`400`/`500`)** | Aviso con el mensaje informado por el servidor; la tabla y paginación anteriores se ocultan. | Corregir los filtros o reintentar mediante **Actualizar**. |
 
 ---
 
 ## 9. Relación con otros módulos y repositorios
 
-- **`sgrai-api`:** `GET /api/misiones?estado=COMPLETADA` con filtros `fechaDesde`/`fechaHasta` sobre `mision.fecha_cierre`, orden `fechaCierre` y proyección del evaluador del último `reporte_terreno`. `GET /api/misiones/{id}` entrega el informe completo y sus `adjuntos[]`. Requiere `misiones:leer`.
-- **`sgrai-pwa`:** La sincronización de misiones de patrulla/cuadrilla se mantiene mediante consultas filtradas por unidad y permisos `misiones:terreno:verificar` / `misiones:terreno:ejecutar`.
+- **`sgrai-api`:** `GET /api/misiones?estado=COMPLETADA` filtra `fechaDesde`/`fechaHasta` sobre `mision.fecha_cierre` en `America/Santiago` y ordena por `fechaCierre`; en listados activos o generales las mismas fechas filtran sobre `mision.creado_en`. La búsqueda sanitiza comodines SQL y el evaluador corresponde al informe de mayor `version_reporte`. `GET /api/misiones/{id}` entrega el informe completo y sus `adjuntos[]`. El listado general e historial requieren `misiones:leer`; la compatibilidad PWA solo permite misiones activas de la propia unidad y excluye `COMPLETADA`.
+- **`sgrai-pwa`:** La sincronización de misiones de patrulla/cuadrilla se mantiene mediante consultas filtradas por su propia unidad y permisos `misiones:terreno:verificar` / `misiones:terreno:ejecutar`, sin acceso al historial.
 - **Manuales relacionados:**
   - [H17 — Detalle de Misión](./H17-detalle-mision.md)
   - [H23 — Timeline de Hitos de Misión](./H23-timeline-mision-hitos.md)

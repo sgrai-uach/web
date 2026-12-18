@@ -50,7 +50,7 @@ export const KanbanViewSwitcher: React.FC<KanbanViewSwitcherProps> = ({
             aria-pressed={vistaActiva === 'kanban'}
             className={`${styles.tabButton} ${vistaActiva === 'kanban' ? styles.tabButtonActive : ''}`.trim()}
           >
-            Tablero Kanban
+            Tablero Incidentes
           </Button>
         )}
 

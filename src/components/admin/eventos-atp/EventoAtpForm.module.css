@@ -185,6 +185,57 @@
   color: var(--color-danger, #d32f2f);
 }
 
+.serverErrorText {
+  font-weight: 600;
+}
+
+.serverErrorDetails {
+  margin-top: 8px;
+}
+
+.serverErrorTitle {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-danger, #d32f2f);
+}
+
+.serverErrorList {
+  margin: 6px 0 0 0;
+  padding-left: 20px;
+  font-size: 13px;
+}
+
+.serverErrorItem {
+  margin-top: 4px;
+}
+
+.fieldsetReset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.alcanceContador {
+  font-size: 13px;
+  color: var(--color-text-muted, #5f676e);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.successCode {
+  color: var(--color-primary-teal, #1b6f7d);
+}
+
 .actions {
   background-color: var(--color-white, #ffffff);
   border: 1px solid var(--border-color-neutral, #dfe3e8);

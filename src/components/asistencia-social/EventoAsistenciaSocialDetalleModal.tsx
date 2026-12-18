@@ -16,14 +16,22 @@ import {
   Building2,
   Calendar,
   ShieldAlert,
+  CheckCircle2,
   UserCheck,
 } from 'lucide-react';
 import Modal from '@/components/common/Modal';
 import Button from '@/components/ui/Button';
+import Chip from '@/components/ui/Chip';
 import Heading from '@/components/ui/Heading';
+import {
+  obtenerVarianteChipEstadoAsistenciaSocial,
+  obtenerVarianteChipPrioridad,
+} from '@/lib/utils/chipVariants';
 import {
   TIPOS_AFECTACION_SOCIAL,
   NIVELES_COMPROMISO_VIVIENDA,
+  NIVELES_DANO_VIVIENDA_FIBE,
+  resumirIntegrantesSocial,
 } from '@/types/asistenciaSocial';
 import { normalizarDetallesEvaluacionSocial } from '@/lib/utils/asistenciaSocialIncidenteUtils';
 import { VinculoEventoAtpPanel } from '@/components/eventos-atp/VinculoEventoAtpPanel';
@@ -57,8 +65,14 @@ export interface DatosFichaAsistenciaSocial {
   creadoEn?: string | null;
   actualizadoEn?: string | null;
   estado?: string;
+  fechaCierre?: string | null;
+  observacionesCierre?: string | null;
   asistenteSocialNombre?: string | null;
   detallesEvaluacion?: DetallesEvaluacionSocialDTO | null;
+  folioFibe?: string | null;
+  nivelDanoVivienda?: string | null;
+  observacionesFibe?: string | null;
+  fibeRegistradaEn?: string | null;
 }
 
 interface EventoAsistenciaSocialDetalleModalProps {
@@ -69,34 +83,9 @@ interface EventoAsistenciaSocialDetalleModalProps {
   onConfirmarGuardado?: () => void;
   guardando?: boolean;
   onEventoAtpCambiado?: (eventoAtpId: string | null) => void;
+  puedeFinalizar?: boolean;
+  onSolicitarFinalizar?: () => void;
 }
-
-const PRIORIDAD_STYLES: Record<string, { bg: string; color: string; border: string; label: string }> = {
-  CRITICA: {
-    bg: 'var(--color-danger-bg, #FFEBEE)',
-    color: 'var(--color-danger, #D32F2F)',
-    border: '1px solid var(--color-danger, #D32F2F)',
-    label: 'Crítica — Inminente',
-  },
-  ALTA: {
-    bg: 'var(--color-warning-bg, #FFF3E0)',
-    color: 'var(--color-warning, #E65100)',
-    border: '1px solid #FFB74D',
-    label: 'Alta — Daño severo',
-  },
-  MEDIA: {
-    bg: 'var(--color-info-bg, #E0F2F1)',
-    color: 'var(--color-primary-teal, #1B6F7D)',
-    border: '1px solid var(--color-accent-mint, #4FAE9B)',
-    label: 'Media — Moderada',
-  },
-  BAJA: {
-    bg: 'var(--color-bg-light, #ECEFF3)',
-    color: 'var(--color-charcoal, #3B3F45)',
-    border: '1px solid var(--border-color-neutral, #DFE3E8)',
-    label: 'Baja — Preventiva',
-  },
-};
 
 const COMPROMISO_VIVIENDA_STYLES: Record<
   string,
@@ -128,39 +117,35 @@ const COMPROMISO_VIVIENDA_STYLES: Record<
   },
 };
 
-function getEstadoBadgeStyle(estado?: string) {
-  switch (estado) {
-    case 'ASIGNADO':
-      return {
-        backgroundColor: 'var(--color-info-bg, #E0F2F1)',
-        color: 'var(--color-primary-teal, #1B6F7D)',
-        border: '1px solid #80CBC4',
-      };
-    case 'EN_EVALUACION_FIBE':
-      return {
-        backgroundColor: '#E8EAF6',
-        color: '#283593',
-        border: '1px solid #9FA8DA',
-      };
-    case 'FINALIZADO':
-      return {
-        backgroundColor: 'var(--color-success-bg, #E8F5E9)',
-        color: 'var(--color-success, #2E7D32)',
-        border: '1px solid #A5D6A7',
-      };
-    case 'DESCARTADO':
-      return {
-        backgroundColor: 'var(--color-bg-light, #ECEFF3)',
-        color: 'var(--color-text-muted, #5F676E)',
-        border: '1px solid var(--border-color-neutral, #DFE3E8)',
-      };
-    case 'PENDIENTE':
+function getPrioridadLabel(prioridad?: string | null): string {
+  switch (prioridad) {
+    case 'CRITICA':
+      return 'Crítica';
+    case 'ALTA':
+      return 'Alta';
+    case 'MEDIA':
+      return 'Media';
+    case 'BAJA':
+      return 'Baja';
     default:
-      return {
-        backgroundColor: '#FFF8E1',
-        color: '#F57F17',
-        border: '1px solid #FFE082',
-      };
+      return prioridad || 'Sin seleccionar';
+  }
+}
+
+function getEstadoAsistenciaLabel(estado?: string | null): string {
+  switch (estado) {
+    case 'PENDIENTE':
+      return 'Pendiente';
+    case 'ASIGNADO':
+      return 'Asignado';
+    case 'EN_EVALUACION_FIBE':
+      return 'En evaluación FIBE';
+    case 'FINALIZADO':
+      return 'Finalizado';
+    case 'DESCARTADO':
+      return 'Descartado';
+    default:
+      return estado ? estado.replace(/_/g, ' ') : 'Pendiente';
   }
 }
 
@@ -172,6 +157,8 @@ export default function EventoAsistenciaSocialDetalleModal({
   onConfirmarGuardado,
   guardando = false,
   onEventoAtpCambiado,
+  puedeFinalizar = false,
+  onSolicitarFinalizar,
 }: EventoAsistenciaSocialDetalleModalProps) {
   const [copiado, setCopiado] = useState(false);
   const [eventoAtpIdActual, setEventoAtpIdActual] = useState<string | null>(
@@ -188,13 +175,6 @@ export default function EventoAsistenciaSocialDetalleModal({
 
   const tipoInfo = TIPOS_AFECTACION_SOCIAL.find((t) => t.value === datos.tipoAfectacion);
   const tipoLabel = tipoInfo?.label || (datos.tipoAfectacion ? datos.tipoAfectacion.replace(/_/g, ' ') : 'Sin especificar');
-  const prioridadInfo = PRIORIDAD_STYLES[datos.prioridad] || {
-    bg: 'var(--color-bg-light, #ECEFF3)',
-    color: 'var(--color-text-muted, #5F676E)',
-    border: '1px solid var(--border-color-neutral, #DFE3E8)',
-    label: datos.prioridad || 'Sin seleccionar',
-  };
-
   const tieneCoordenadas =
     datos.latitud !== null &&
     datos.latitud !== undefined &&
@@ -220,12 +200,22 @@ export default function EventoAsistenciaSocialDetalleModal({
   const detallesNorm = normalizarDetallesEvaluacionSocial(datos.detallesEvaluacion);
   const familiasLista = detallesNorm?.familias ?? [];
   const tieneDesgloseFamilias = familiasLista.length > 0;
-  const totalPersonasMostrado = tieneDesgloseFamilias
-    ? detallesNorm?.nucleoFamiliarTotal ??
-      familiasLista.reduce((acc, f) => acc + (Number(f.nucleoFamiliarTotal) || 0), 0)
-    : datos.personasAfectadas !== undefined && datos.personasAfectadas !== ''
+  const tieneFichaFibe = Boolean(
+    datos.folioFibe ||
+      datos.nivelDanoVivienda ||
+      datos.observacionesFibe ||
+      datos.estado === 'EN_EVALUACION_FIBE' ||
+      datos.estado === 'FINALIZADO'
+  );
+  const totalPersonasMostrado =
+    tieneFichaFibe && datos.personasAfectadas !== undefined && datos.personasAfectadas !== ''
       ? datos.personasAfectadas
-      : '0';
+      : tieneDesgloseFamilias
+        ? detallesNorm?.nucleoFamiliarTotal ??
+          familiasLista.reduce((acc, f) => acc + (Number(f.nucleoFamiliarTotal) || 0), 0)
+        : datos.personasAfectadas !== undefined && datos.personasAfectadas !== ''
+          ? datos.personasAfectadas
+          : '0';
   const totalFamiliasMostrado = tieneDesgloseFamilias
     ? familiasLista.length
     : datos.familiasAfectadas !== undefined && datos.familiasAfectadas !== ''
@@ -286,6 +276,19 @@ export default function EventoAsistenciaSocialDetalleModal({
           }}
         >
           {guardando ? 'Guardando Evento...' : 'Confirmar y Guardar Evento'}
+        </Button>
+      )}
+
+      {!esVistaPrevia && puedeFinalizar && onSolicitarFinalizar && (
+        <Button
+          type="button"
+          variant="primary"
+          size="md"
+          onClick={onSolicitarFinalizar}
+          disabled={guardando}
+          icon={<CheckCircle2 size={16} />}
+        >
+          Finalizar Caso Social
         </Button>
       )}
     </div>
@@ -350,38 +353,20 @@ export default function EventoAsistenciaSocialDetalleModal({
           </div>
 
           <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
-            {/* Badge de Prioridad */}
-            <span
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '4px',
-                padding: '4px 10px',
-                fontSize: '12px',
-                fontWeight: 700,
-                backgroundColor: prioridadInfo.bg,
-                color: prioridadInfo.color,
-                border: prioridadInfo.border,
-                textTransform: 'uppercase',
-              }}
+            <Chip
+              variant={obtenerVarianteChipPrioridad(datos.prioridad)}
+              size="md"
+              icon={<ShieldAlert size={14} />}
             >
-              <ShieldAlert size={14} />
-              {prioridadInfo.label}
-            </span>
+              {getPrioridadLabel(datos.prioridad)}
+            </Chip>
 
-            {/* Badge de Estado */}
-            <span
-              style={{
-                display: 'inline-block',
-                padding: '4px 10px',
-                fontSize: '12px',
-                fontWeight: 700,
-                textTransform: 'uppercase',
-                ...getEstadoBadgeStyle(datos.estado),
-              }}
+            <Chip
+              variant={obtenerVarianteChipEstadoAsistenciaSocial(datos.estado)}
+              size="md"
             >
-              {datos.estado ? datos.estado.replace(/_/g, ' ') : 'PENDIENTE'}
-            </span>
+              {getEstadoAsistenciaLabel(datos.estado)}
+            </Chip>
           </div>
         </div>
 
@@ -397,6 +382,7 @@ export default function EventoAsistenciaSocialDetalleModal({
               tipoEntidad="EVENTO_ASISTENCIA_SOCIAL"
               entidadId={datos.id}
               eventoAtpId={eventoAtpIdActual}
+              readOnly={datos.estado === 'FINALIZADO' || datos.estado === 'DESCARTADO'}
               onCambio={(nuevoEventoAtpId) => {
                 setEventoAtpIdActual(nuevoEventoAtpId);
                 onEventoAtpCambiado?.(nuevoEventoAtpId);
@@ -742,6 +728,15 @@ export default function EventoAsistenciaSocialDetalleModal({
                         <span>
                           <strong>Integrantes:</strong> {fam.nucleoFamiliarTotal}
                         </span>
+                        {Array.isArray(fam.integrantes) && fam.integrantes.length > 0 && (
+                          <span>
+                            <strong>Sexo/Edad:</strong>{' '}
+                            {(() => {
+                              const r = resumirIntegrantesSocial(fam.integrantes);
+                              return `Adultas ${r.adultasH}H/${r.adultasM}M · NNA ${r.nnaH}H/${r.nnaM}M`;
+                            })()}
+                          </span>
+                        )}
                         <span>
                           <strong>Niños/Adolescentes:</strong> {fam.cantidadNinos ?? 0}
                         </span>
@@ -1032,7 +1027,143 @@ export default function EventoAsistenciaSocialDetalleModal({
           )}
         </div>
 
-        {/* 4. Trazabilidad Institucional */}
+        {/* 4. Cierre del Caso Social (HU-72) */}
+        {datos.estado === 'FINALIZADO' && (
+          <div
+            style={{
+              padding: 'var(--space-4, 16px)',
+              backgroundColor: 'var(--color-success-bg, #E8F5E9)',
+              border: '1px solid #A5D6A7',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '10px' }}>
+              <CheckCircle2 size={18} color="var(--color-success, #2E7D32)" />
+              <Heading as="h4" variant="h4" color="teal" noMargin>
+                4. Cierre del Caso Social
+              </Heading>
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px' }}>
+              <div>
+                <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--color-text-muted, #5F676E)', textTransform: 'uppercase' }}>
+                  Fecha de Cierre
+                </span>
+                <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--color-text-dark, #2B2B2B)', marginTop: '2px' }}>
+                  {datos.fechaCierre
+                    ? new Date(datos.fechaCierre).toLocaleString('es-CL')
+                    : 'Sin fecha registrada'}
+                </div>
+              </div>
+
+              <div style={{ gridColumn: '1 / -1' }}>
+                <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--color-text-muted, #5F676E)', textTransform: 'uppercase' }}>
+                  Resumen de Dictamen Final
+                </span>
+                <p
+                  style={{
+                    marginTop: '4px',
+                    marginBottom: 0,
+                    fontSize: '13px',
+                    lineHeight: 1.5,
+                    color: 'var(--color-text-dark, #2B2B2B)',
+                    whiteSpace: 'pre-wrap',
+                  }}
+                >
+                  {datos.observacionesCierre || 'Sin observaciones de cierre registradas.'}
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Ficha Básica de Emergencia (FIBE) — DGRD (HU-71) */}
+        {(datos.folioFibe || datos.nivelDanoVivienda || datos.observacionesFibe) && (
+          <div
+            data-testid="ficha-fibe-oficial-detalle"
+            style={{
+              padding: '14px 16px',
+              backgroundColor: 'var(--color-info-bg, #E0F2F1)',
+              border: '1px solid var(--color-primary-teal, #1B6F7D)',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '10px',
+            }}
+          >
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                flexWrap: 'wrap',
+                gap: '8px',
+              }}
+            >
+              <span
+                style={{
+                  fontSize: '12px',
+                  fontWeight: 800,
+                  textTransform: 'uppercase',
+                  color: 'var(--color-primary-teal-dark, #14505A)',
+                  letterSpacing: '0.4px',
+                }}
+              >
+                Ficha Básica de Emergencia (FIBE) — DGRD
+              </span>
+              {datos.fibeRegistradaEn && (
+                <span style={{ fontSize: '11px', color: 'var(--color-primary-teal-dark, #14505A)' }}>
+                  Registrada el {new Date(datos.fibeRegistradaEn).toLocaleString('es-CL')}
+                </span>
+              )}
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '12px' }}>
+              <div>
+                <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--color-primary-teal-dark, #14505A)', textTransform: 'uppercase' }}>
+                  Folio Oficial FIBE
+                </div>
+                <div style={{ fontSize: '14px', fontWeight: 800, fontFamily: 'monospace', color: 'var(--color-text-dark, #2B2B2B)', marginTop: '2px' }}>
+                  {datos.folioFibe || 'Sin folio'}
+                </div>
+              </div>
+
+              <div>
+                <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--color-primary-teal-dark, #14505A)', textTransform: 'uppercase' }}>
+                  Integrantes Evaluados (FIBE)
+                </div>
+                <div style={{ fontSize: '14px', fontWeight: 800, color: 'var(--color-text-dark, #2B2B2B)', marginTop: '2px' }}>
+                  {datos.personasAfectadas !== undefined && datos.personasAfectadas !== ''
+                    ? datos.personasAfectadas
+                    : '0'}
+                </div>
+              </div>
+
+              <div>
+                <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--color-primary-teal-dark, #14505A)', textTransform: 'uppercase' }}>
+                  Nivel de Daño en Vivienda
+                </div>
+                <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--color-text-dark, #2B2B2B)', marginTop: '2px' }}>
+                  {NIVELES_DANO_VIVIENDA_FIBE.find((n) => n.value === datos.nivelDanoVivienda)?.label ||
+                    NIVELES_COMPROMISO_VIVIENDA.find((n) => n.value === datos.nivelDanoVivienda)?.label ||
+                    datos.nivelDanoVivienda ||
+                    'No especificado'}
+                </div>
+              </div>
+            </div>
+
+            {datos.observacionesFibe && (
+              <div>
+                <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--color-primary-teal-dark, #14505A)', textTransform: 'uppercase' }}>
+                  Observaciones Sociales de Terreno
+                </div>
+                <div style={{ fontSize: '13px', color: 'var(--color-text-dark, #2B2B2B)', marginTop: '2px', lineHeight: 1.45 }}>
+                  {datos.observacionesFibe}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* 5. Trazabilidad Institucional */}
         <div
           style={{
             padding: '12px 16px',

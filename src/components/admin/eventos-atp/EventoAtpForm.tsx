@@ -101,7 +101,7 @@ export default function EventoAtpForm() {
         <p className={styles.successText}>
           El evento <strong>{createdEvento.nombre}</strong> fue persistido con el
           código oficial{' '}
-          <strong style={{ color: 'var(--color-primary-teal, #1B6F7D)' }}>
+          <strong className={styles.successCode}>
             {createdEvento.codigo}
           </strong>{' '}
           y ya se encuentra activo para la coordinación operativa y la
@@ -193,28 +193,19 @@ export default function EventoAtpForm() {
           variant="error"
           title="No fue posible registrar el Evento ATP"
         >
-          <div style={{ fontWeight: 600 }}>{serverError}</div>
+          <div className={styles.serverErrorText}>{serverError}</div>
           {serverFieldErrors.length > 0 && (
-            <div style={{ marginTop: '8px' }}>
-              <div
-                style={{
-                  fontSize: '13px',
-                  fontWeight: 600,
-                  color: 'var(--color-danger, #D32F2F)',
-                }}
-              >
+            <div className={styles.serverErrorDetails}>
+              <div className={styles.serverErrorTitle}>
                 Se detectaron los siguientes campos con errores o información
                 inválida:
               </div>
-              <ul
-                style={{
-                  margin: '6px 0 0 0',
-                  paddingLeft: '20px',
-                  fontSize: '13px',
-                }}
-              >
+              <ul className={styles.serverErrorList}>
                 {serverFieldErrors.map((err, index) => (
-                  <li key={`${err.campo ?? 'campo'}-${index}`} style={{ marginTop: '4px' }}>
+                  <li
+                    key={`${err.campo ?? 'campo'}-${index}`}
+                    className={styles.serverErrorItem}
+                  >
                     {err.campo ? (
                       <strong>{traducirCampoEventoAtp(err.campo)}: </strong>
                     ) : null}

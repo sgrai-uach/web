@@ -26,5 +26,8 @@ export function useHistorialMisiones(
   userId: string = DEFAULT_ENCARGADO_ID,
   enabled: boolean = true
 ) {
-  return useMisiones(userId, enabled, FILTROS_HISTORIAL_MISIONES_DEFECTO);
+  return useMisiones(userId, enabled, {
+    initialLimit: FILTROS_HISTORIAL_MISIONES_DEFECTO.limit,
+    filtrosIniciales: FILTROS_HISTORIAL_MISIONES_DEFECTO,
+  });
 }

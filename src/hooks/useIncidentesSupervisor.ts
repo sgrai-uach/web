@@ -15,6 +15,7 @@ export interface FiltrosIncidentesSupervisor {
   estado: EstadoIncidente | '';
   prioridad: PrioridadIncidente | '';
   tipoAfectacion: string;
+  eventoAtpId: string;
   busqueda: string;
   fechaDesde: string;
   fechaHasta: string;
@@ -25,6 +26,7 @@ export const FILTROS_SUPERVISOR_INICIALES: FiltrosIncidentesSupervisor = {
   estado: '',
   prioridad: '',
   tipoAfectacion: '',
+  eventoAtpId: '',
   busqueda: '',
   fechaDesde: '',
   fechaHasta: '',
@@ -77,6 +79,7 @@ function leerEstadoInicialDesdeUrl(): {
   const delegacionRaw = (sp.get('delegacionId') || '').trim();
   const estadoRaw = sp.get('estado') as EstadoIncidente | null;
   const prioridadRaw = sp.get('prioridad') as PrioridadIncidente | null;
+  const eventoAtpRaw = (sp.get('eventoAtpId') || '').trim();
   const fechaDesdeRaw = sp.get('fechaDesde') || '';
   const fechaHastaRaw = sp.get('fechaHasta') || '';
   const pageRaw = Number(sp.get('page'));
@@ -88,6 +91,7 @@ function leerEstadoInicialDesdeUrl(): {
       estado: estadoRaw && ESTADOS_VALIDOS.has(estadoRaw) ? estadoRaw : '',
       prioridad: prioridadRaw && PRIORIDADES_VALIDAS.has(prioridadRaw) ? prioridadRaw : '',
       tipoAfectacion: sp.get('tipoAfectacion') || '',
+      eventoAtpId: UUID_REGEX.test(eventoAtpRaw) ? eventoAtpRaw : '',
       busqueda: sp.get('busqueda') || '',
       fechaDesde: FECHA_CORTA_REGEX.test(fechaDesdeRaw) ? fechaDesdeRaw : '',
       fechaHasta: FECHA_CORTA_REGEX.test(fechaHastaRaw) ? fechaHastaRaw : '',
@@ -99,42 +103,76 @@ function leerEstadoInicialDesdeUrl(): {
   };
 }
 
+export interface FiltrosExternosIncidentesSupervisor extends FiltrosIncidentesSupervisor {
+  page?: number;
+  limit?: number;
+}
+
 export interface UseIncidentesSupervisorOptions {
   enabled?: boolean;
+  filtrosExternos?: FiltrosExternosIncidentesSupervisor;
+  errorRangoFechasExterno?: string | null;
 }
 
 /**
  * Hook de gestión de estado, filtros sincronizados con URL y paginación H34
- * para el listado comunal de incidentes en modo solo lectura (H47).
+ * para el listado comunal de incidentes en modo solo lectura (H47 + H51).
  * Envía siempre vista='supervision' al backend sin filtrar localmente.
  */
 export function useIncidentesSupervisor({
   enabled = true,
+  filtrosExternos,
+  errorRangoFechasExterno,
 }: UseIncidentesSupervisorOptions = {}) {
+  const esControlado = Boolean(filtrosExternos);
   const [inicial] = useState(leerEstadoInicialDesdeUrl);
   const [incidentes, setIncidentes] = useState<IncidenteResumen[]>([]);
   const [meta, setMeta] = useState<PaginacionMetaH34Incidentes>({
     ...META_INICIAL,
-    page: inicial.page,
-    limit: inicial.limit,
+    page: filtrosExternos?.page ?? inicial.page,
+    limit: filtrosExternos?.limit ?? inicial.limit,
   });
-  const [filtros, setFiltrosState] = useState<FiltrosIncidentesSupervisor>(inicial.filtros);
-  const [page, setPageState] = useState<number>(inicial.page);
-  const [limit, setLimitState] = useState<number>(inicial.limit);
+  const [filtrosInternos, setFiltrosState] = useState<FiltrosIncidentesSupervisor>(inicial.filtros);
+  const [pageInterno, setPageState] = useState<number>(inicial.page);
+  const [limitInterno, setLimitState] = useState<number>(inicial.limit);
   const [cargando, setCargando] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [esForbidden, setEsForbidden] = useState<boolean>(false);
   const [refreshTrigger, setRefreshTrigger] = useState<number>(0);
   const requestSeqRef = useRef<number>(0);
 
-  const errorRangoFechas = useMemo(
+  const filtros = useMemo<FiltrosIncidentesSupervisor>(
+    () =>
+      filtrosExternos
+        ? {
+            delegacionId: filtrosExternos.delegacionId,
+            estado: filtrosExternos.estado,
+            prioridad: filtrosExternos.prioridad,
+            tipoAfectacion: filtrosExternos.tipoAfectacion,
+            eventoAtpId: filtrosExternos.eventoAtpId,
+            busqueda: filtrosExternos.busqueda,
+            fechaDesde: filtrosExternos.fechaDesde,
+            fechaHasta: filtrosExternos.fechaHasta,
+          }
+        : filtrosInternos,
+    [filtrosExternos, filtrosInternos]
+  );
+
+  const page = filtrosExternos?.page ?? pageInterno;
+  const limit = filtrosExternos?.limit ?? limitInterno;
+
+  const errorRangoFechasCalculado = useMemo(
     () => validarRangoFechasSupervision(filtros.fechaDesde, filtros.fechaHasta),
     [filtros.fechaDesde, filtros.fechaHasta]
   );
+  const errorRangoFechas =
+    errorRangoFechasExterno !== undefined
+      ? errorRangoFechasExterno
+      : errorRangoFechasCalculado;
 
-  // Sincronización con query params de la URL (estándar H34)
+  // Sincronización con query params de la URL cuando no es controlado por useFiltrosSupervisor
   useEffect(() => {
-    if (!enabled || typeof window === 'undefined') return;
+    if (esControlado || !enabled || typeof window === 'undefined') return;
 
     const sp = new URLSearchParams(window.location.search);
     const setOrDelete = (
@@ -155,6 +193,7 @@ export function useIncidentesSupervisor({
     setOrDelete('estado', filtros.estado);
     setOrDelete('prioridad', filtros.prioridad);
     setOrDelete('tipoAfectacion', filtros.tipoAfectacion);
+    setOrDelete('eventoAtpId', filtros.eventoAtpId);
     setOrDelete('busqueda', filtros.busqueda.trim());
     setOrDelete('fechaDesde', filtros.fechaDesde);
     setOrDelete('fechaHasta', filtros.fechaHasta);
@@ -164,11 +203,11 @@ export function useIncidentesSupervisor({
       ? `${window.location.pathname}?${queryStr}`
       : window.location.pathname;
     window.history.replaceState(null, '', nuevaUrl);
-  }, [enabled, page, limit, filtros]);
+  }, [esControlado, enabled, page, limit, filtros]);
 
-  // Sincronización ante navegación del historial del navegador (Atrás / Adelante)
+  // Sincronización ante navegación del historial del navegador (Atrás / Adelante) en modo autónomo
   useEffect(() => {
-    if (!enabled || typeof window === 'undefined') return;
+    if (esControlado || !enabled || typeof window === 'undefined') return;
 
     const handlePopState = () => {
       const estadoUrl = leerEstadoInicialDesdeUrl();
@@ -181,7 +220,7 @@ export function useIncidentesSupervisor({
     return () => {
       window.removeEventListener('popstate', handlePopState);
     };
-  }, [enabled]);
+  }, [esControlado, enabled]);
 
   // Consulta tipada a GET /api/incidentes?vista=supervision
   useEffect(() => {
@@ -207,6 +246,7 @@ export function useIncidentesSupervisor({
           estado: filtros.estado || undefined,
           prioridad: filtros.prioridad || undefined,
           tipoAfectacion: filtros.tipoAfectacion || undefined,
+          eventoAtpId: filtros.eventoAtpId || undefined,
           busqueda: filtros.busqueda.trim() || undefined,
           fechaDesde: filtros.fechaDesde || undefined,
           fechaHasta: filtros.fechaHasta || undefined,
@@ -282,6 +322,7 @@ export function useIncidentesSupervisor({
     filtros.estado,
     filtros.prioridad,
     filtros.tipoAfectacion,
+    filtros.eventoAtpId,
     filtros.busqueda,
     filtros.fechaDesde,
     filtros.fechaHasta,
@@ -324,6 +365,7 @@ export function useIncidentesSupervisor({
       filtros.estado ||
       filtros.prioridad ||
       filtros.tipoAfectacion ||
+      filtros.eventoAtpId ||
       filtros.busqueda.trim() ||
       filtros.fechaDesde ||
       filtros.fechaHasta

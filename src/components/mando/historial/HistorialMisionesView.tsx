@@ -1,13 +1,14 @@
 'use client';
 
-import React from 'react';
-import { History, RefreshCw, RotateCcw } from 'lucide-react';
+import React, { useState } from 'react';
+import { History, RotateCcw } from 'lucide-react';
 import Heading from '@/components/ui/Heading';
 import Button from '@/components/ui/Button';
 import InlineNotice from '@/components/ui/InlineNotice';
 import Pagination from '@/components/common/Pagination';
 import AccesoDenegadoState from '@/components/common/AccesoDenegadoState';
 import { useHistorialMisiones } from '@/hooks/useHistorialMisiones';
+import { validarRangoFechasSupervision } from '@/lib/utils/timeUtils';
 import { HistorialMisionesFiltros } from './HistorialMisionesFiltros';
 import { HistorialMisionesTabla } from './HistorialMisionesTabla';
 import styles from './HistorialMisiones.module.css';
@@ -35,9 +36,39 @@ export const HistorialMisionesView: React.FC<HistorialMisionesViewProps> = ({
     recargar,
   } = useHistorialMisiones(userId, true);
 
+  const [fechasDraft, setFechasDraft] = useState({
+    fechaDesde: filtros.fechaDesde ?? '',
+    fechaHasta: filtros.fechaHasta ?? '',
+  });
+
+  const errorRango = validarRangoFechasSupervision(
+    fechasDraft.fechaDesde,
+    fechasDraft.fechaHasta
+  );
+
+  const handleFechaChange = (campo: 'fechaDesde' | 'fechaHasta', valor: string) => {
+    const siguiente = { ...fechasDraft, [campo]: valor };
+    setFechasDraft(siguiente);
+    if (validarRangoFechasSupervision(siguiente.fechaDesde, siguiente.fechaHasta)) {
+      // No aplicar ni consultar un rango inválido; la tabla se oculta mientras el borrador sea inválido.
+      return;
+    }
+    setFiltros({
+      fechaDesde: siguiente.fechaDesde,
+      fechaHasta: siguiente.fechaHasta,
+    });
+  };
+
+  const handleLimpiarFiltros = () => {
+    setFechasDraft({ fechaDesde: '', fechaHasta: '' });
+    limpiarFiltros();
+  };
+
   const hayFiltrosActivos = Boolean(
     filtros.busqueda.trim() ||
       (filtros.tipoMision && filtros.tipoMision !== 'TODOS') ||
+      filtros.delegacionId ||
+      (filtros.delegacion && filtros.delegacion !== 'TODAS') ||
       filtros.fechaDesde ||
       filtros.fechaHasta
   );
@@ -53,6 +84,9 @@ export const HistorialMisionesView: React.FC<HistorialMisionesViewProps> = ({
     );
   }
 
+  const errorFatal = Boolean(error) && !cargando;
+  const mostrarResultados = !errorRango && !errorFatal;
+
   return (
     <section className={styles.container} aria-label="Historial de misiones finalizadas">
       <div className={styles.toolbarRow}>
@@ -67,35 +101,21 @@ export const HistorialMisionesView: React.FC<HistorialMisionesViewProps> = ({
               misiones cerradas.
             </p>
           </div>
-          <span className={styles.totalBadge}>
-            {meta.total} {meta.total === 1 ? 'misión' : 'misiones'}
-          </span>
+          {!errorRango && !(error && !cargando) && (
+            <span className={styles.totalBadge}>
+              {meta.total} {meta.total === 1 ? 'misión' : 'misiones'}
+            </span>
+          )}
         </div>
 
         <div className={styles.toolbarActions}>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            icon={
-              <RefreshCw
-                size={14}
-                className={cargando ? styles.spinIcon : undefined}
-                aria-hidden="true"
-              />
-            }
-            onClick={recargar}
-            disabled={cargando}
-          >
-            Actualizar
-          </Button>
           {hayFiltrosActivos && (
             <Button
               type="button"
               variant="ghost"
               size="sm"
               icon={<RotateCcw size={14} />}
-              onClick={limpiarFiltros}
+              onClick={handleLimpiarFiltros}
             >
               Limpiar filtros
             </Button>
@@ -105,11 +125,20 @@ export const HistorialMisionesView: React.FC<HistorialMisionesViewProps> = ({
 
       <HistorialMisionesFiltros
         filtros={filtros}
+        fechasDraft={fechasDraft}
+        errorRango={errorRango}
+        onFechaChange={handleFechaChange}
         onFiltrosChange={setFiltros}
-        onLimpiarFiltros={limpiarFiltros}
+        onLimpiarFiltros={handleLimpiarFiltros}
         onRefrescar={recargar}
         cargando={cargando}
       />
+
+      {errorRango && (
+        <InlineNotice variant="warning" title="Rango de fechas inválido">
+          {errorRango}
+        </InlineNotice>
+      )}
 
       {error && !cargando && (
         <InlineNotice variant="error" title="No fue posible cargar el historial">
@@ -117,24 +146,28 @@ export const HistorialMisionesView: React.FC<HistorialMisionesViewProps> = ({
         </InlineNotice>
       )}
 
-      <HistorialMisionesTabla
-        misiones={misiones}
-        cargando={cargando}
-        hayFiltrosActivos={hayFiltrosActivos}
-        onLimpiarFiltros={limpiarFiltros}
-        onSelectMision={onSelectMision}
-      />
+      {mostrarResultados && (
+        <HistorialMisionesTabla
+          misiones={misiones}
+          cargando={cargando}
+          hayFiltrosActivos={hayFiltrosActivos}
+          onLimpiarFiltros={handleLimpiarFiltros}
+          onSelectMision={onSelectMision}
+        />
+      )}
 
-      <Pagination
-        paginaActual={meta.page}
-        totalPaginas={meta.totalPages}
-        totalItems={meta.total}
-        limite={meta.limit}
-        opcionesLimite={[10, 20, 50]}
-        nombreEntidad="misiones finalizadas"
-        onCambiarPagina={cambiarPagina}
-        onCambiarLimite={cambiarLimite}
-      />
+      {mostrarResultados && (
+        <Pagination
+          paginaActual={meta.page}
+          totalPaginas={meta.totalPages}
+          totalItems={meta.total}
+          limite={meta.limit}
+          opcionesLimite={[10, 20, 50]}
+          nombreEntidad="misiones finalizadas"
+          onCambiarPagina={cambiarPagina}
+          onCambiarLimite={cambiarLimite}
+        />
+      )}
     </section>
   );
 };

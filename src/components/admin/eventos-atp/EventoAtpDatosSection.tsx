@@ -16,6 +16,7 @@ import styles from './EventoAtpForm.module.css';
 
 export interface EventoAtpDatosSectionProps {
   codigo: string;
+  codigoEditable?: boolean;
   nombre: string;
   descripcion: string;
   tipoAmenaza: TipoAmenazaEventoAtp;
@@ -46,6 +47,7 @@ const opcionesTipoAmenaza = TIPOS_AMENAZA_EVENTO_ATP.map((tipo) => ({
 
 export default function EventoAtpDatosSection({
   codigo,
+  codigoEditable = true,
   nombre,
   descripcion,
   tipoAmenaza,
@@ -98,8 +100,13 @@ export default function EventoAtpDatosSection({
           onBlur={() => onBlur('codigo')}
           placeholder="ATP-2026-0001"
           maxLength={30}
+          disabled={!codigoEditable}
           error={errorCodigo}
-          helperText="Opcional. Si se deja vacío, el sistema generará el correlativo ATP-AAAA-####."
+          helperText={
+            codigoEditable
+              ? 'Opcional. Si se deja vacío, el sistema generará el correlativo ATP-AAAA-####.'
+              : 'El código oficial del Evento ATP es inmutable.'
+          }
         />
 
         <Input
@@ -163,26 +170,12 @@ export default function EventoAtpDatosSection({
       </div>
 
       <fieldset
-        style={{ border: 0, margin: 0, padding: 0 }}
+        className={styles.fieldsetReset}
         aria-describedby={
           errorNivelAlerta ? 'evento-atp-nivel-alerta-error' : undefined
         }
       >
-        <legend
-          style={{
-            position: 'absolute',
-            width: '1px',
-            height: '1px',
-            padding: 0,
-            margin: '-1px',
-            overflow: 'hidden',
-            clip: 'rect(0, 0, 0, 0)',
-            whiteSpace: 'nowrap',
-            border: 0,
-          }}
-        >
-          Nivel de alerta comunal
-        </legend>
+        <legend className={styles.srOnly}>Nivel de alerta comunal</legend>
         <div className={styles.alertas}>
           {NIVELES_ALERTA_EVENTO_ATP.map((nivel) => {
             const seleccionado = nivelAlerta === nivel.value;

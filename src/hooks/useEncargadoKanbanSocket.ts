@@ -844,12 +844,14 @@ export function useEncargadoKanbanSocket({
       // - Patrulla VERIFICACION acepta misión (EN_CURSO) -> incidente pasa a VERIFICANDO.
       // - Cuadrilla ATENCION_CUADRILLA acepta asignación (EN_CURSO) -> incidente pasa a EN_ATENCION.
       const claveEnCurso = misionId || codigoMision || incidenteId;
-      if (
-        claveEnCurso &&
+      const esEnCursoCuadrilla =
+        tipoMision === 'ATENCION_CUADRILLA' &&
+        (estadoMisionNorm === 'EN_CURSO' || estadoMisionNorm === 'EN_PROCESO');
+      const esEnCursoPatrulla =
+        (!tipoMision || tipoMision === 'VERIFICACION') &&
         (estadoMisionNorm === 'EN_CURSO' || estadoMisionNorm === 'EN_PROCESO') &&
-        (!codigoHito || codigoHito === 'MISION_ACEPTADA') &&
-        (!tipoMision || tipoMision === 'VERIFICACION' || tipoMision === 'ATENCION_CUADRILLA')
-      ) {
+        (!codigoHito || codigoHito === 'MISION_ACEPTADA');
+      if (claveEnCurso && (esEnCursoCuadrilla || esEnCursoPatrulla)) {
         const esCuadrilla = tipoMision === 'ATENCION_CUADRILLA';
         if (esEventoDuplicado(`mision-ev:${incidenteId || claveEnCurso}:${estadoMisionNorm}:${misionId || codigoMision}`)) {
           return;
@@ -1487,6 +1489,11 @@ export function useEncargadoKanbanSocket({
       eventoAtpRef.current?.(payload);
     };
 
+    const handleEventoAtpEliminado = (payload: unknown) => {
+      setUltimoEvento('Evento ATP eliminado');
+      eventoAtpRef.current?.(payload);
+    };
+
     socket.on('connect', onConnect);
     socket.on('disconnect', onDisconnect);
     socket.on('incidente:creado', handleCreado);
@@ -1502,6 +1509,7 @@ export function useEncargadoKanbanSocket({
     socket.on('asistencia_social:creada', handleAsistenciaSocialCreada);
     socket.on('asistencia_social:actualizada', handleAsistenciaSocialActualizada);
     socket.on('evento_atp:vinculado', handleEventoAtpVinculado);
+    socket.on('evento_atp:eliminado', handleEventoAtpEliminado);
 
     return () => {
       socket.off('connect', onConnect);
@@ -1519,6 +1527,7 @@ export function useEncargadoKanbanSocket({
       socket.off('asistencia_social:creada', handleAsistenciaSocialCreada);
       socket.off('asistencia_social:actualizada', handleAsistenciaSocialActualizada);
       socket.off('evento_atp:vinculado', handleEventoAtpVinculado);
+      socket.off('evento_atp:eliminado', handleEventoAtpEliminado);
       desuscribirSalas();
     };
   }, [enabled]);

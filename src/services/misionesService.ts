@@ -25,6 +25,15 @@ import type {
 
 export const DEFAULT_ENCARGADO_ID = '00000000-0000-4000-8000-000000000003';
 
+function obtenerTokenSesion(): string | null {
+  return (
+    getAuthCookie() ||
+    (typeof window !== 'undefined'
+      ? localStorage.getItem('sgrai_auth_token') || localStorage.getItem('token')
+      : null)
+  );
+}
+
 export interface ResultadoListarMisiones {
   exito: boolean;
   data: MisionItem[];
@@ -38,6 +47,7 @@ export interface ResultadoListarMisiones {
   };
   mensaje: string;
   codigoError?: number;
+  errores?: Array<{ campo: string; mensaje: string }>;
 }
 
 export interface ResultadoDetalleMision {
@@ -61,6 +71,37 @@ export interface ResultadoDespacharCuadrilla {
   codigoError?: number;
   codigo?: string;
   detalles?: Record<string, unknown>;
+}
+
+async function extraerDetalleErrorApiMisiones(error: unknown): Promise<{
+  message?: string;
+  errors?: Array<{ campo?: string; mensaje?: string; message?: string }>;
+}> {
+  if (!error) return {};
+  if (typeof error === 'string') {
+    try {
+      const parsed = JSON.parse(error) as unknown;
+      if (parsed && typeof parsed === 'object') {
+        return parsed as { message?: string; errors?: Array<{ campo?: string; mensaje?: string; message?: string }> };
+      }
+    } catch {
+      return { message: error };
+    }
+  }
+  if (typeof Blob !== 'undefined' && error instanceof Blob) {
+    try {
+      const parsed = JSON.parse(await error.text()) as unknown;
+      if (parsed && typeof parsed === 'object') {
+        return parsed as { message?: string; errors?: Array<{ campo?: string; mensaje?: string; message?: string }> };
+      }
+    } catch {
+      return {};
+    }
+  }
+  if (typeof error === 'object') {
+    return error as { message?: string; errors?: Array<{ campo?: string; mensaje?: string; message?: string }> };
+  }
+  return {};
 }
 
 export const misionesService = {
@@ -101,12 +142,12 @@ export const misionesService = {
       query.eventoAtpId = filtros.eventoAtpId;
     }
 
-    if (filtros.fechaDesde) {
-      query.fechaDesde = filtros.fechaDesde;
+    if (filtros.fechaDesde?.trim()) {
+      query.fechaDesde = filtros.fechaDesde.trim();
     }
 
-    if (filtros.fechaHasta) {
-      query.fechaHasta = filtros.fechaHasta;
+    if (filtros.fechaHasta?.trim()) {
+      query.fechaHasta = filtros.fechaHasta.trim();
     }
 
     if (filtros.ordenarPor) {
@@ -117,8 +158,10 @@ export const misionesService = {
       query.orden = filtros.orden;
     }
 
-    // Traducción transparente del nombre legible de delegación a UUID
-    if (filtros.delegacion && filtros.delegacion !== 'TODAS') {
+    // Priorizar UUID canónico de delegación (H51) y preservar traducción por nombre para Encargado
+    if (filtros.delegacionId?.trim()) {
+      query.delegacionId = filtros.delegacionId.trim();
+    } else if (filtros.delegacion && filtros.delegacion !== 'TODAS') {
       const delegacionId = catalogosService.resolverDelegacionId(filtros.delegacion);
       if (delegacionId) {
         query.delegacionId = delegacionId;
@@ -126,30 +169,37 @@ export const misionesService = {
     }
 
     try {
-      const token =
-        getAuthCookie() ||
-        (typeof window !== 'undefined'
-          ? localStorage.getItem('sgrai_auth_token') || localStorage.getItem('token')
-          : null);
+      const token = obtenerTokenSesion();
 
+      void userId;
       const { data, error, response } = await apiClient.GET('/api/misiones', {
         params: {
           query,
         },
         headers: {
-          'x-user-id': userId,
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
       });
 
       if (error || !response?.ok) {
         const status = response?.status || 500;
+        const detalle = await extraerDetalleErrorApiMisiones(error);
+        const errores = (detalle.errors ?? [])
+          .map((item) => ({
+            campo: item.campo ?? '',
+            mensaje: item.mensaje ?? item.message ?? '',
+          }))
+          .filter((item) => item.mensaje.trim().length > 0);
+        const mensajeDetalle =
+          status === 400 && errores.length > 0
+            ? errores.map((item) => item.mensaje).join(' ')
+            : detalle.message?.trim();
         const msg =
           status === 401
             ? 'Sesión no válida o expirada al consultar misiones.'
             : status === 403
               ? 'No tienes permisos suficientes para listar misiones operativas.'
-              : `Error ${status} al consultar misiones.`;
+              : mensajeDetalle || `Error ${status} al consultar misiones.`;
         return {
           exito: false,
           data: [],
@@ -163,6 +213,7 @@ export const misionesService = {
           },
           mensaje: msg,
           codigoError: status,
+          ...(errores.length > 0 ? { errores } : {}),
         };
       }
 
@@ -202,6 +253,7 @@ export const misionesService = {
           hasPrev: false,
         },
         mensaje: 'Error de conexión con el servidor municipal.',
+        codigoError: 500,
       };
     }
   },
@@ -227,12 +279,15 @@ export const misionesService = {
     }
 
     try {
+      void userId;
+      const token = obtenerTokenSesion();
       const { data, error, response } = await apiClient.GET('/api/misiones/{id}', {
         params: {
           path: { id: idLimpio },
-          header: { 'x-user-id': userId },
         },
-        headers: { 'x-user-id': userId },
+        headers: {
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
       });
 
       if (response?.status === 403) {
@@ -240,7 +295,7 @@ export const misionesService = {
           exito: false,
           codigoError: 403,
           mensaje:
-            'No tienes permisos de Encargado o Administrador para visualizar el detalle de esta misión.',
+            'No tienes permisos suficientes (misiones:leer) para visualizar el detalle de esta misión.',
         };
       }
 

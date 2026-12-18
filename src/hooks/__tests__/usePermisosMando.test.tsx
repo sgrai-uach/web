@@ -2,7 +2,16 @@ import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import { AuthContext, type AuthContextValue } from '@/context/AuthContext';
-import { usePuedeLeerMisiones, usePuedeLeerTelemetria } from '../usePermisosMando';
+import {
+  SimulatedSessionContext,
+  type SimulatedSessionContextValue,
+} from '@/context/SimulatedSessionContext';
+import {
+  usePuedeLeerMisiones,
+  usePuedeLeerTelemetria,
+  usePuedeResolverIncidente,
+} from '../usePermisosMando';
+import type { UsuarioSimulado } from '@/config/usuariosSimulados';
 
 function crearWrapperAuth(overrides: Partial<AuthContextValue>) {
   const value: AuthContextValue = {
@@ -117,8 +126,186 @@ describe('usePuedeLeerTelemetria (HU-70)', () => {
   });
 });
 
+const usuarioAdminSimulado: UsuarioSimulado = {
+  id: 'sim-admin',
+  nombre: 'Administrador General',
+  email: 'admin@valdivia.cl',
+  rut: '11.111.111-1',
+  rol: 'Administrador',
+  esAdmin: true,
+};
+
+function crearSesionSimulada(
+  overrides: Partial<SimulatedSessionContextValue> = {}
+): SimulatedSessionContextValue {
+  return {
+    usuarioActivo: usuarioAdminSimulado,
+    setUsuarioActivo: () => undefined,
+    cambiarUsuarioPorId: () => undefined,
+    usuariosDisponibles: [],
+    permisos: new Set<string>(),
+    cargandoPermisos: false,
+    refrescarPermisos: async () => undefined,
+    hasPermission: () => false,
+    hasAnyPermission: () => false,
+    usuarioDetalleServidor: null,
+    isMounted: true,
+    ...overrides,
+  } as SimulatedSessionContextValue;
+}
+
+function crearWrapperCompleto(
+  authOverrides: Partial<AuthContextValue>,
+  simulated: SimulatedSessionContextValue | null
+) {
+  const authValue: AuthContextValue = {
+    usuario: null,
+    token: null,
+    estaAutenticado: false,
+    cargando: false,
+    login: vi.fn(),
+    logout: vi.fn(),
+    tienePermiso: () => false,
+    tieneAlgunPermiso: () => false,
+    refrescarPerfil: vi.fn(),
+    ...authOverrides,
+  };
+
+  return function Wrapper({ children }: { children: React.ReactNode }) {
+    const contenido = simulated ? (
+      <SimulatedSessionContext.Provider value={simulated}>
+        {children}
+      </SimulatedSessionContext.Provider>
+    ) : (
+      children
+    );
+    return <AuthContext.Provider value={authValue}>{contenido}</AuthContext.Provider>;
+  };
+}
+
+describe('usePuedeResolverIncidente (HU-86) RBAC Fail-Closed', () => {
+  it('autoriza a ADMIN autenticado sin permiso explícito', () => {
+    const wrapper = crearWrapperCompleto(
+      {
+        estaAutenticado: true,
+        token: 'jwt',
+        usuario: {
+          id: 'u-admin',
+          rut: '22.222.222-2',
+          nombre: 'Administradora',
+          email: 'admin@valdivia.cl',
+          rolId: 'r-admin',
+          rolNombre: 'Administrador',
+          rolCodigo: 'ADMIN',
+          delegacionId: null,
+          delegacionNombre: null,
+          permisos: [],
+        },
+        tienePermiso: () => false,
+      },
+      null
+    );
+
+    const { result } = renderHook(() => usePuedeResolverIncidente(), { wrapper });
+    expect(result.current).toBe(true);
+  });
+
+  it('autoriza a ADMINISTRADOR autenticado sin permiso explícito', () => {
+    const wrapper = crearWrapperCompleto(
+      {
+        estaAutenticado: true,
+        token: 'jwt',
+        usuario: {
+          id: 'u-admin2',
+          rut: '22.222.222-3',
+          nombre: 'Administrador',
+          email: 'admin2@valdivia.cl',
+          rolId: 'r-admin',
+          rolNombre: 'Administrador',
+          rolCodigo: 'ADMINISTRADOR',
+          delegacionId: null,
+          delegacionNombre: null,
+          permisos: [],
+        },
+        tienePermiso: () => false,
+      },
+      null
+    );
+
+    const { result } = renderHook(() => usePuedeResolverIncidente(), { wrapper });
+    expect(result.current).toBe(true);
+  });
+
+  it('autoriza a ENCARGADO con permiso incidentes:kanban', () => {
+    const wrapper = crearWrapperCompleto(
+      {
+        estaAutenticado: true,
+        token: 'jwt',
+        usuario: {
+          id: 'u-enc',
+          rut: '33.333.333-3',
+          nombre: 'Encargado',
+          email: 'encargado@valdivia.cl',
+          rolId: 'r-enc',
+          rolNombre: 'Encargado',
+          rolCodigo: 'ENCARGADO',
+          delegacionId: null,
+          delegacionNombre: null,
+          permisos: ['incidentes:kanban'],
+        },
+        tienePermiso: (p) => p === 'incidentes:kanban',
+      },
+      null
+    );
+
+    const { result } = renderHook(() => usePuedeResolverIncidente(), { wrapper });
+    expect(result.current).toBe(true);
+  });
+
+  it('deniega sin sesión autenticada y sin sesión simulada', () => {
+    const wrapper = crearWrapperCompleto(
+      { estaAutenticado: false, cargando: false },
+      null
+    );
+
+    const { result } = renderHook(() => usePuedeResolverIncidente(), { wrapper });
+    expect(result.current).toBe(false);
+  });
+
+  it('deniega durante la hidratación de la sesión simulada (isMounted: false)', () => {
+    const wrapper = crearWrapperCompleto(
+      { estaAutenticado: false, cargando: false },
+      crearSesionSimulada({ isMounted: false })
+    );
+
+    const { result } = renderHook(() => usePuedeResolverIncidente(), { wrapper });
+    expect(result.current).toBe(false);
+  });
+
+  it('deniega mientras cargan permisos simulados', () => {
+    const wrapper = crearWrapperCompleto(
+      { estaAutenticado: false, cargando: false },
+      crearSesionSimulada({ cargandoPermisos: true })
+    );
+
+    const { result } = renderHook(() => usePuedeResolverIncidente(), { wrapper });
+    expect(result.current).toBe(false);
+  });
+
+  it('deniega mientras AuthContext está cargando', () => {
+    const wrapper = crearWrapperCompleto(
+      { estaAutenticado: false, cargando: true },
+      null
+    );
+
+    const { result } = renderHook(() => usePuedeResolverIncidente(), { wrapper });
+    expect(result.current).toBe(false);
+  });
+});
+
+
 describe('usePuedeLeerMisiones (H24)', () => {
-  it('autoriza al Encargado con permiso misiones:leer', () => {
+  it('autoriza con misiones:leer y con rol Administrador', () => {
     const wrapper = crearWrapperAuth({
       estaAutenticado: true,
       token: 'jwt',
@@ -136,13 +323,9 @@ describe('usePuedeLeerMisiones (H24)', () => {
       },
       tienePermiso: (p) => p === 'misiones:leer',
     });
+    expect(renderHook(() => usePuedeLeerMisiones(), { wrapper }).result.current).toBe(true);
 
-    const { result } = renderHook(() => usePuedeLeerMisiones(), { wrapper });
-    expect(result.current).toBe(true);
-  });
-
-  it('autoriza al Administrador aunque no tenga el permiso explícito', () => {
-    const wrapper = crearWrapperAuth({
+    const wrapperAdmin = crearWrapperAuth({
       estaAutenticado: true,
       token: 'jwt',
       usuario: {
@@ -159,19 +342,17 @@ describe('usePuedeLeerMisiones (H24)', () => {
       },
       tienePermiso: () => false,
     });
-
-    const { result } = renderHook(() => usePuedeLeerMisiones(), { wrapper });
-    expect(result.current).toBe(true);
+    expect(renderHook(() => usePuedeLeerMisiones(), { wrapper: wrapperAdmin }).result.current).toBe(true);
   });
 
-  it('deniega el acceso a un perfil sin misiones:leer', () => {
+  it('deniega a un perfil sin misiones:leer', () => {
     const wrapper = crearWrapperAuth({
       estaAutenticado: true,
       token: 'jwt',
       usuario: {
         id: 'u-cc',
         rut: '33.333.333-3',
-        nombre: 'Operador Call Center',
+        nombre: 'Call Center',
         email: 'cc@valdivia.cl',
         rolId: 'r-cc',
         rolNombre: 'Call Center',
@@ -182,9 +363,6 @@ describe('usePuedeLeerMisiones (H24)', () => {
       },
       tienePermiso: (p) => p === 'incidentes:avisos:leer',
     });
-
-    const { result } = renderHook(() => usePuedeLeerMisiones(), { wrapper });
-    expect(result.current).toBe(false);
+    expect(renderHook(() => usePuedeLeerMisiones(), { wrapper }).result.current).toBe(false);
   });
 });
-

@@ -28,10 +28,14 @@ vi.mock('@/components/ui/Toast', () => ({
   useToast: () => ({
     showInfo: showInfoMock,
     showWarning: showWarningMock,
+    showSuccess: vi.fn(),
+    showError: vi.fn(),
   }),
   useOptionalToast: () => ({
     showInfo: showInfoMock,
     showWarning: showWarningMock,
+    showSuccess: vi.fn(),
+    showError: vi.fn(),
   }),
 }));
 
@@ -118,13 +122,19 @@ vi.mock('@/hooks/usePuedeCrearEventoAtp', () => ({
   usePuedeCrearEventoAtp: () => false,
 }));
 
-vi.mock('@/hooks/usePermisosMando', () => ({
-  usePuedeVerKanban: () => true,
-  usePuedeLeerRecuperacion: () => true,
-  usePuedeLeerPrevencion: () => true,
-  usePuedeLeerTelemetria: () => true,
-  usePuedeLeerMisiones: () => true,
-}));
+vi.mock('@/hooks/usePermisosMando', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/hooks/usePermisosMando')>();
+  return {
+    ...actual,
+    usePuedeVerKanban: () => true,
+    usePuedeVerMapaEncargado: () => true,
+    usePuedeLeerRecuperacion: () => true,
+    usePuedeLeerPrevencion: () => true,
+    usePuedeLeerMisiones: () => true,
+    usePuedeLeerIncidentesSupervisor: () => true,
+    usePuedeResolverIncidente: () => true,
+  };
+});
 
 vi.mock('@/services/cuadrillasService', () => ({
   cuadrillasService: {

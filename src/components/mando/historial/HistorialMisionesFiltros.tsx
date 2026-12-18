@@ -4,6 +4,7 @@ import React, { useMemo } from 'react';
 import { RotateCw } from 'lucide-react';
 import Button from '@/components/ui/Button';
 import type { FiltrosMisiones } from '@/types/misiones';
+import { useCatalogos } from '@/hooks/useCatalogos';
 import {
   ActiveFilterChips,
   FilterBar,
@@ -15,6 +16,9 @@ import styles from './HistorialMisiones.module.css';
 
 interface HistorialMisionesFiltrosProps {
   filtros: FiltrosMisiones;
+  fechasDraft: { fechaDesde: string; fechaHasta: string };
+  errorRango: string | null;
+  onFechaChange: (campo: 'fechaDesde' | 'fechaHasta', valor: string) => void;
   onFiltrosChange: (actualizador: Partial<FiltrosMisiones>) => void;
   onLimpiarFiltros: () => void;
   onRefrescar: () => void;
@@ -32,11 +36,27 @@ const OPCIONES_TIPO = [
 
 export const HistorialMisionesFiltros: React.FC<HistorialMisionesFiltrosProps> = ({
   filtros,
+  fechasDraft,
+  errorRango,
+  onFechaChange,
   onFiltrosChange,
   onLimpiarFiltros,
   onRefrescar,
   cargando,
 }) => {
+  const { delegaciones } = useCatalogos();
+
+  const opcionesDelegacion = useMemo(
+    () => [
+      { valor: '', etiqueta: 'Todas las delegaciones' },
+      ...delegaciones.map((delegacion) => ({
+        valor: delegacion.id,
+        etiqueta: delegacion.nombre,
+      })),
+    ],
+    [delegaciones]
+  );
+
   const chipsActivos = useMemo<ActiveChipItem[]>(() => {
     const chips: ActiveChipItem[] = [];
 
@@ -61,12 +81,24 @@ export const HistorialMisionesFiltros: React.FC<HistorialMisionesFiltrosProps> =
       });
     }
 
+    if (filtros.delegacionId) {
+      const nombre =
+        delegaciones.find((delegacion) => delegacion.id === filtros.delegacionId)?.nombre ||
+        filtros.delegacionId;
+      chips.push({
+        id: 'delegacionId',
+        etiqueta: 'Delegación',
+        valorVisible: nombre,
+        onRemove: () => onFiltrosChange({ delegacion: 'TODAS', delegacionId: undefined }),
+      });
+    }
+
     if (filtros.fechaDesde) {
       chips.push({
         id: 'fechaDesde',
         etiqueta: 'Cierre desde',
         valorVisible: filtros.fechaDesde,
-        onRemove: () => onFiltrosChange({ fechaDesde: '' }),
+        onRemove: () => onFechaChange('fechaDesde', ''),
       });
     }
 
@@ -75,12 +107,12 @@ export const HistorialMisionesFiltros: React.FC<HistorialMisionesFiltrosProps> =
         id: 'fechaHasta',
         etiqueta: 'Cierre hasta',
         valorVisible: filtros.fechaHasta,
-        onRemove: () => onFiltrosChange({ fechaHasta: '' }),
+        onRemove: () => onFechaChange('fechaHasta', ''),
       });
     }
 
     return chips;
-  }, [filtros, onFiltrosChange]);
+  }, [filtros, delegaciones, onFiltrosChange, onFechaChange]);
 
   return (
     <FilterBar
@@ -93,7 +125,7 @@ export const HistorialMisionesFiltros: React.FC<HistorialMisionesFiltrosProps> =
           variant="outline"
           size="sm"
           onClick={onRefrescar}
-          disabled={cargando}
+          disabled={cargando || Boolean(errorRango)}
           title="Actualizar historial"
           aria-label="Actualizar historial de misiones finalizadas"
         >
@@ -109,10 +141,10 @@ export const HistorialMisionesFiltros: React.FC<HistorialMisionesFiltrosProps> =
       <div className={styles.filtersGrid}>
         <FilterSearchInput
           id="historial-misiones-busqueda"
-          label="Buscar por código, título o detalle:"
+          label="Buscar por código, título, incidente o unidad:"
           value={filtros.busqueda}
           onChange={(valor) => onFiltrosChange({ busqueda: valor })}
-          placeholder="Ej: MIS-2026, inundación, cuadrilla..."
+          placeholder="Ej: MIS-2026, inundación, INC-2026, cuadrilla..."
           debounceMs={300}
         />
 
@@ -124,6 +156,19 @@ export const HistorialMisionesFiltros: React.FC<HistorialMisionesFiltrosProps> =
           onChange={(valor) => onFiltrosChange({ tipoMision: valor })}
         />
 
+        <FilterSelect
+          id="historial-misiones-delegacion"
+          label="Delegación:"
+          value={filtros.delegacionId || ''}
+          options={opcionesDelegacion}
+          onChange={(valor) =>
+            onFiltrosChange({
+              delegacion: 'TODAS',
+              delegacionId: valor || undefined,
+            })
+          }
+        />
+
         <div className={styles.dateFieldGroup}>
           <label htmlFor="historial-misiones-fecha-desde" className={styles.dateLabel}>
             Fecha de cierre desde:
@@ -132,9 +177,11 @@ export const HistorialMisionesFiltros: React.FC<HistorialMisionesFiltrosProps> =
             id="historial-misiones-fecha-desde"
             type="date"
             className={styles.dateInput}
-            value={filtros.fechaDesde || ''}
-            max={filtros.fechaHasta || undefined}
-            onChange={(event) => onFiltrosChange({ fechaDesde: event.target.value })}
+            value={fechasDraft.fechaDesde}
+            max={fechasDraft.fechaHasta || undefined}
+            aria-invalid={Boolean(errorRango)}
+            aria-describedby={errorRango ? 'historial-misiones-error-rango' : undefined}
+            onChange={(event) => onFechaChange('fechaDesde', event.target.value)}
           />
         </div>
 
@@ -146,12 +193,20 @@ export const HistorialMisionesFiltros: React.FC<HistorialMisionesFiltrosProps> =
             id="historial-misiones-fecha-hasta"
             type="date"
             className={styles.dateInput}
-            value={filtros.fechaHasta || ''}
-            min={filtros.fechaDesde || undefined}
-            onChange={(event) => onFiltrosChange({ fechaHasta: event.target.value })}
+            value={fechasDraft.fechaHasta}
+            min={fechasDraft.fechaDesde || undefined}
+            aria-invalid={Boolean(errorRango)}
+            aria-describedby={errorRango ? 'historial-misiones-error-rango' : undefined}
+            onChange={(event) => onFechaChange('fechaHasta', event.target.value)}
           />
         </div>
       </div>
+
+      {errorRango && (
+        <p id="historial-misiones-error-rango" role="alert" className={styles.rangoError}>
+          {errorRango}
+        </p>
+      )}
 
       <ActiveFilterChips
         chips={chipsActivos}

@@ -65,7 +65,6 @@ vi.mock('@/services/empleadosService', () => ({
 function createAuthContextValue(usuario: AuthContextValue['usuario']): AuthContextValue {
   const tieneAlgunPermiso = (codigos: string[]): boolean => {
     if (!usuario) return false;
-    if (usuario.rolCodigo === 'ADMIN') return true;
     return codigos.some((c) => usuario.permisos.includes(c));
   };
 
@@ -76,7 +75,7 @@ function createAuthContextValue(usuario: AuthContextValue['usuario']): AuthConte
     cargando: false,
     login: vi.fn(),
     logout: vi.fn(),
-    tienePermiso: (cod) => (usuario?.rolCodigo === 'ADMIN' ? true : Boolean(usuario?.permisos.includes(cod))),
+    tienePermiso: (cod) => Boolean(usuario?.permisos.includes(cod)),
     tieneAlgunPermiso,
     refrescarPerfil: vi.fn(),
   };
@@ -136,6 +135,32 @@ describe('GestionModulosGrid — RBAC', () => {
     expect(screen.queryByText('Centro de Mando Táctico')).not.toBeInTheDocument();
     expect(screen.queryByText('Inventario Logístico')).not.toBeInTheDocument();
     expect(screen.queryByText('Roles y Seguridad (RBAC)')).not.toBeInTheDocument();
+  });
+
+  it('muestra la tarjeta Reportes SENAPRED (Informe ALFA) para Supervisor con permiso reportes:senapred:exportar', () => {
+    const authVal = createAuthContextValue({
+      id: 'usr-sup-h46',
+      rut: '77777777-7',
+      nombre: 'Supervisor SENAPRED',
+      email: 'supervisor@valdivia.cl',
+      rolId: 'rol-sup',
+      rolNombre: 'Supervisor Estratégico',
+      rolCodigo: 'SUPERVISOR',
+      delegacionId: null,
+      permisos: ['reportes:senapred:exportar'],
+    });
+
+    render(
+      <AuthContext.Provider value={authVal}>
+        <GestionModulosGrid />
+      </AuthContext.Provider>
+    );
+
+    expect(screen.getByText('Reportes SENAPRED (Informe ALFA)')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Generar Informe ALFA/i })).toHaveAttribute(
+      'href',
+      '/gestion/reportes'
+    );
   });
 
   it('muestra estado vacío si el usuario no tiene permisos asignados', () => {
@@ -208,6 +233,52 @@ describe('GestionModulosGrid — RBAC', () => {
     expect(screen.getByText('Mapa Integral Comunal')).toBeInTheDocument();
     expect(screen.queryByText('Centro de Mando Táctico')).not.toBeInTheDocument();
   });
+
+  it('habilita la tarjeta Dashboard Estratégico para SUPERVISOR con dashboard:estadisticas:leer (H45)', () => {
+    const authVal = createAuthContextValue({
+      id: 'usr-sup',
+      rut: '77.777.777-7',
+      nombre: 'Supervisor Estratégico',
+      email: 'supervisor@valdivia.cl',
+      rolId: 'rol-sup',
+      rolNombre: 'Supervisor Estratégico',
+      rolCodigo: 'SUPERVISOR',
+      delegacionId: null,
+      permisos: ['dashboard:estadisticas:leer'],
+    });
+
+    render(
+      <AuthContext.Provider value={authVal}>
+        <GestionModulosGrid />
+      </AuthContext.Provider>
+    );
+
+    expect(screen.getByText('Dashboard Estratégico')).toBeInTheDocument();
+    const linkDashboard = screen.getByRole('link', { name: /Abrir Dashboard/i });
+    expect(linkDashboard).toHaveAttribute('href', '/gestion/dashboard');
+  });
+
+  it('BUG-H45-WEB-04: oculta Dashboard Estratégico si solo posee reportes:senapred:exportar', () => {
+    const authVal = createAuthContextValue({
+      id: 'usr-senapred',
+      rut: '88888888-8',
+      nombre: 'Exportador SENAPRED',
+      email: 'senapred@valdivia.cl',
+      rolId: 'rol-sup',
+      rolNombre: 'Supervisor Estratégico',
+      rolCodigo: 'SUPERVISOR',
+      delegacionId: null,
+      permisos: ['reportes:senapred:exportar'],
+    });
+
+    render(
+      <AuthContext.Provider value={authVal}>
+        <GestionModulosGrid />
+      </AuthContext.Provider>
+    );
+
+    expect(screen.queryByText('Dashboard Estratégico')).not.toBeInTheDocument();
+  });
 });
 
 describe('GestionResumenEstados — Métricas condicionales', () => {
@@ -271,5 +342,57 @@ describe('GestionResumenEstados — Métricas condicionales', () => {
     // No debe ver los otros widgets sin permisos
     expect(screen.queryByText('Centro de Mando')).not.toBeInTheDocument();
     expect(screen.queryByText('Inventario Logístico')).not.toBeInTheDocument();
+  });
+
+  it('BUG-H51-WEB-01: habilita los 4 módulos del Supervisor en GestionModulosGrid cuando tiene los permisos estratégicos', () => {
+    const authVal = createAuthContextValue({
+      id: 'usr-sup-grid',
+      rut: '88.888.888-8',
+      nombre: 'Supervisor Estratégico',
+      email: 'supervisor@valdivia.cl',
+      rolId: 'rol-sup',
+      rolNombre: 'Supervisor Estratégico',
+      rolCodigo: 'SUPERVISOR',
+      delegacionId: null,
+      permisos: [
+        'dashboard:estadisticas:leer',
+        'incidentes:leer',
+        'misiones:leer',
+        'geolocalizacion:mapa:leer',
+      ],
+    });
+
+    render(
+      <AuthContext.Provider value={authVal}>
+        <GestionModulosGrid />
+      </AuthContext.Provider>
+    );
+
+    expect(screen.getByText('Dashboard Estratégico')).toBeInTheDocument();
+    expect(screen.getByText('Incidentes Comunales (Supervisión)')).toBeInTheDocument();
+    expect(screen.getByText('Supervisión de Misiones')).toBeInTheDocument();
+    expect(screen.getByText('Mapa Integral Comunal')).toBeInTheDocument();
+  });
+
+  it('H24: habilita Centro de Mando para un usuario con misiones:leer únicamente', () => {
+    const authVal = createAuthContextValue({
+      id: 'usr-h24',
+      rut: '88888888-8',
+      nombre: 'Encargado Historial',
+      email: 'historial@valdivia.cl',
+      rolId: 'rol-hist',
+      rolNombre: 'Encargado',
+      rolCodigo: 'ENCARGADO',
+      delegacionId: null,
+      permisos: ['misiones:leer'],
+    });
+
+    render(
+      <AuthContext.Provider value={authVal}>
+        <GestionModulosGrid />
+      </AuthContext.Provider>
+    );
+
+    expect(screen.getByText('Centro de Mando Táctico')).toBeInTheDocument();
   });
 });

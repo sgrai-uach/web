@@ -97,6 +97,7 @@ function obtenerPermisosFallback(rol: string, esAdmin: boolean): Set<string> {
       'misiones:asignar',
       'eventos_atp:crear',
       'eventos_atp:leer',
+      'eventos_atp:editar',
       'eventos_atp:vincular',
       'puntos_criticos:leer',
       'puntos_criticos:crear',
@@ -107,12 +108,15 @@ function obtenerPermisosFallback(rol: string, esAdmin: boolean): Set<string> {
       'personal:gestionar',
       'asistencia_social:crear',
       'asistencia_social:leer',
+      'asistencia_social:fibe:gestionar',
       'prevencion:eventos:leer',
       'recuperacion:leer',
       'recuperacion:crear',
       'recuperacion:editar',
       'recuperacion:cerrar',
       'geolocalizacion:mapa:leer',
+      'dashboard:estadisticas:leer',
+      'reportes:senapred:exportar',
     ]);
   }
 
@@ -135,17 +139,20 @@ function obtenerPermisosFallback(rol: string, esAdmin: boolean): Set<string> {
       'recursos:leer',
       'asistencia_social:crear',
       'asistencia_social:leer',
+      'asistencia_social:fibe:gestionar',
       'prevencion:eventos:leer',
       'recuperacion:leer',
       'recuperacion:crear',
       'recuperacion:editar',
       'recuperacion:cerrar',
       'geolocalizacion:mapa:leer',
+      'dashboard:estadisticas:leer',
+      'reportes:senapred:exportar',
     ]);
   }
 
   if (rol === 'Asistente Social') {
-    return new Set(['asistencia_social:leer']);
+    return new Set(['asistencia_social:leer', 'asistencia_social:fibe:gestionar']);
   }
 
   if (rol === 'Supervisor Estratégico' || rol === 'Supervisor') {
@@ -156,6 +163,9 @@ function obtenerPermisosFallback(rol: string, esAdmin: boolean): Set<string> {
       'misiones:leer',
       'prevencion:eventos:leer',
       'geolocalizacion:mapa:leer',
+      'eventos_atp:leer',
+      'dashboard:estadisticas:leer',
+      'reportes:senapred:exportar',
     ]);
   }
 

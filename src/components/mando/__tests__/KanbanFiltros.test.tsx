@@ -1,6 +1,38 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
 import { KanbanFiltros } from '../KanbanFiltros';
+import { listarEventosAtp } from '@/services/eventosAtpService';
+
+const socketMock = vi.hoisted(() => {
+  const listeners: Record<string, ((...args: unknown[]) => void)[]> = {};
+  const socket = {
+    connected: true,
+    connect: vi.fn(),
+    emit: vi.fn(),
+    on: vi.fn((event: string, handler: (...args: unknown[]) => void) => {
+      listeners[event] = listeners[event] ?? [];
+      listeners[event].push(handler);
+      return socket;
+    }),
+    off: vi.fn((event: string, handler: (...args: unknown[]) => void) => {
+      if (listeners[event]) {
+        listeners[event] = listeners[event].filter((item) => item !== handler);
+      }
+      return socket;
+    }),
+    trigger: (event: string, payload?: unknown) => {
+      listeners[event]?.forEach((handler) => handler(payload));
+    },
+    clear: () => {
+      Object.keys(listeners).forEach((event) => delete listeners[event]);
+    },
+  };
+  return socket;
+});
+
+vi.mock('@/lib/socket/client', () => ({
+  getSocket: () => socketMock,
+}));
 
 vi.mock('@/hooks/useCatalogos', () => ({
   useCatalogos: () => ({
@@ -46,6 +78,8 @@ describe('KanbanFiltros', () => {
 
   beforeEach(() => {
     vi.useFakeTimers();
+    vi.mocked(listarEventosAtp).mockClear();
+    socketMock.clear();
   });
 
   afterEach(() => {
@@ -364,5 +398,113 @@ describe('KanbanFiltros', () => {
         eventoAtpId: '50000000-0000-4000-8000-000000000001',
       })
     );
+  });
+
+  it('H64: recarga los Eventos ATP ACTIVO al recibir evento_atp:actualizado', async () => {
+    await renderFiltros(
+      <KanbanFiltros
+        filtros={{
+          busqueda: '',
+          delegacion: 'TODAS',
+          estado: 'TODOS',
+          prioridad: '',
+          tipoAfectacion: '',
+          fuenteOrigen: '',
+        }}
+        onFiltrosChange={vi.fn()}
+      />
+    );
+
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(listarEventosAtp).toHaveBeenCalledTimes(1);
+    expect(listarEventosAtp).toHaveBeenCalledWith({
+      estado: 'ACTIVO',
+      limit: 100,
+    });
+
+    await act(async () => {
+      socketMock.trigger('evento_atp:actualizado', {
+        id: '50000000-0000-4000-8000-000000000001',
+        estado: 'FINALIZADO',
+      });
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    expect(listarEventosAtp).toHaveBeenCalledTimes(2);
+    expect(listarEventosAtp).toHaveBeenLastCalledWith({
+      estado: 'ACTIVO',
+      limit: 100,
+    });
+  });
+
+  it('BUG-H63-WEB-03: retira el Evento ATP eliminado en vivo y limpia el filtro seleccionado', async () => {
+    const onFiltrosChange = vi.fn();
+
+    await renderFiltros(
+      <KanbanFiltros
+        filtros={
+          {
+            busqueda: '',
+            delegacion: 'TODAS',
+            estado: 'TODOS',
+            prioridad: '',
+            tipoAfectacion: '',
+            fuenteOrigen: '',
+            eventoAtpId: '50000000-0000-4000-8000-000000000001',
+          } as never
+        }
+        onFiltrosChange={onFiltrosChange}
+      />
+    );
+
+    const select = document.getElementById(
+      'filtro-incidente-evento-atp'
+    ) as HTMLSelectElement;
+    expect(select.value).toBe('50000000-0000-4000-8000-000000000001');
+
+    vi.mocked(listarEventosAtp).mockResolvedValue({
+      exito: true,
+      eventos: [],
+      meta: {
+        total: 0,
+        page: 1,
+        limit: 100,
+        totalPages: 0,
+        hasNext: false,
+        hasPrev: false,
+      },
+      mensaje: 'ok',
+    });
+
+    await act(async () => {
+      socketMock.trigger('evento_atp:eliminado', {
+        id: '50000000-0000-4000-8000-000000000001',
+        codigo: 'ATP-2026-0001',
+      });
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    expect(onFiltrosChange).toHaveBeenCalledWith(
+      expect.objectContaining({ eventoAtpId: undefined })
+    );
+
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    const selectActualizado = document.getElementById(
+      'filtro-incidente-evento-atp'
+    ) as HTMLSelectElement;
+    expect(
+      Array.from(selectActualizado.options).some(
+        (option) => option.value === '50000000-0000-4000-8000-000000000001'
+      )
+    ).toBe(false);
   });
 });

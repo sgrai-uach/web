@@ -150,11 +150,34 @@ export default function MiComponente() {
 
 ---
 
-## 5. Mapa Cartográfico Compartido (`<MapaOperativoMando />` / `<MapaCentroMando />`)
+## 5. `<BarraFiltrosSupervisor />` (H51)
+
+Componente modular de cabecera para las vistas del módulo de Supervisión (`src/components/supervisor/BarraFiltrosSupervisor.tsx`), construido sobre `FilterBar`, `FilterSearchInput`, `FilterSelect`, `ActiveFilterChips`, `<Button />`, CSS Modules (`BarraFiltrosSupervisor.module.css`) y tokens institucionales (`--radius-none: 0px`, `--color-primary-teal`, `--color-danger`).
+
+### 5.1 Props Principales
+| Prop | Tipo | Descripción |
+|---|---|---|
+| `vista` | `'dashboard' \| 'incidentes' \| 'misiones' \| 'mapa'` | Identifica la vista actual para persistencia de colapso e IDs accesibles. |
+| `filtros` | `FiltrosSupervisorState` | Estado actual de los 6 criterios homogéneos. |
+| `onCambioFiltro` | `(campo, valor) => void` | Callback invocado al modificar cualquier criterio. |
+| `onLimpiarFiltros` | `() => void` | Restablece todos los filtros y parámetros de la URL en un clic. |
+| `opcionesEstado` | `readonly OpcionEstadoSupervisor[]` | Opciones de estado según la entidad de la vista (opcional). |
+| `errorRangoFechas` | `string \| null` | Muestra alerta accesible (`role="alert"`) y marca los inputs de fecha con `aria-invalid`. |
+| `filtrosAdicionales` | `React.ReactNode` | Slot opcional para controles propios de la vista (ej. `tipoMision`, `prioridad`). |
+| `chipsAdicionales` | `ActiveChipItem[]` | Chips activos para filtros adicionales de la vista. |
+
+### 5.2 Reglas de UI y Accesibilidad
+- **Cero emojis:** Utiliza exclusivamente íconos vectoriales de `lucide-react` (`Calendar`, `FilterX`, `RotateCw`, `AlertCircle`).
+- **Botón visible "Limpiar Filtros":** Ubicado en la cabecera de la barra; se habilita cuando existe al menos un filtro estándar o adicional activo.
+- **Estado vacío consistente:** Cuando la combinación de filtros no arroja resultados, las vistas deben desplegar `<EmptyState />` con acción directa hacia `onLimpiarFiltros`.
+
+---
+
+## 6. Mapa Cartográfico Compartido (`<MapaOperativoMando />` / `<MapaCentroMando />`)
 
 Ubicado en `src/components/mando/MapaOperativoMando.tsx` (junto con `MapaOperativoMandoInner.tsx`, `mapaCapasHelpers.ts`, `mapaTelemetriaHelpers.ts` y `MapaOperativoMando.module.css`), encapsula la integración con Leaflet + OpenStreetMap respetando los tokens municipales (esquinas rectas `0px`, `lucide-react` exclusivo, popups con CSS Modules y sanitización XSS `escapeHtml`).
 
-### 5.1 Props principales
+### 6.1 Props principales
 
 | Prop | Tipo | Por defecto | Descripción |
 |---|---|---|---|
@@ -168,7 +191,7 @@ Ubicado en `src/components/mando/MapaOperativoMando.tsx` (junto con `MapaOperati
 | `truncadoPorCapa` | `TruncamientoPorCapa` | `undefined` | Despliega aviso no intrusivo cuando una capa supera el tope de `2000` elementos (`meta.truncado`). |
 | `cargandoCapas` | `boolean` | `false` | Muestra overlay de carga cartográfica sin destruir el estado del mapa. |
 
-### 5.2 Ejemplo de Uso en Solo Lectura (HU-49)
+### 6.2 Ejemplo de Uso en Solo Lectura (HU-49)
 
 ```tsx
 import MapaOperativoMando from '@/components/mando/MapaOperativoMando';

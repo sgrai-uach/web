@@ -26,6 +26,17 @@ import {
   type RecursoMapaItem,
 } from '@/types/mapaIntegral';
 import {
+  geoJsonCoordsToLatLng,
+  type IncidenteMapaFeature,
+  type RecursoTerrenoMapaFeature,
+} from '@/types/mapa';
+import {
+  createIncidenteMapaIconHtml,
+  createIncidenteMapaPopupHtml,
+  createRecursoTerrenoPopupHtml,
+  createUnidadTerrenoIconHtml,
+} from './mapaIconHelpers';
+import {
   escapeHtml,
   createUnidadTelemetriaIconHtml,
   createUnidadTelemetriaPopupHtml,
@@ -58,10 +69,18 @@ export interface SolicitudCentrarCoordenada extends CoordenadaHitoMapa {
   seq: number;
 }
 
+export interface SolicitudCentrarCoords {
+  lat: number;
+  lng: number;
+  seq: number;
+}
+
 export interface MapaOperativoMandoInnerProps {
   /** Cuando es true, bloquea en UI cualquier botón de acción táctica, edición o despacho. */
   readOnly?: boolean;
   incidentes?: (IncidenteResumen | IncidenteMapaItem)[];
+  incidentesMapa?: IncidenteMapaFeature[];
+  recursosTerrenoMapa?: RecursoTerrenoMapaFeature[];
   puntosCriticos?: PuntoCriticoMapaItem[];
   recursos?: RecursoMapaItem[];
   limitesDelegaciones?: DelegacionLimiteItem[];
@@ -76,9 +95,15 @@ export interface MapaOperativoMandoInnerProps {
   unidadesTelemetria?: UnidadTelemetriaEnriquecida[];
 
   onSelectIncidente?: (id: string) => void;
+  onAsignarPatrullaIncidente?: (id: string, feature?: IncidenteMapaFeature) => void;
   onSelectCuadrilla?: (cuadrillaId: string) => void;
   onSelectUnidadTelemetria?: (clave: string | null) => void;
+  onSelectUnidadTerreno?: (unidad: RecursoTerrenoMapaFeature) => void;
   mostrarIncidentes?: boolean;
+  soloFibe?: boolean;
+  mostrarPatrullas?: boolean;
+  mostrarCuadrillas?: boolean;
+  mostrarAsistentesSociales?: boolean;
   mostrarPuntosCriticos?: boolean;
   mostrarRecursos?: boolean;
   mostrarTelemetria?: boolean;
@@ -86,16 +111,38 @@ export interface MapaOperativoMandoInnerProps {
   mostrarPrevenciones?: boolean;
   mostrarRecuperaciones?: boolean;
   mostrarPrecisionTodas?: boolean;
+  puedeAsignarPatrulla?: boolean;
   unidadSeleccionadaClave?: string | null;
+  unidadTerrenoSeleccionadaId?: string | null;
   unidadCentrarSolicitud?: SolicitudCentrarUnidad | null;
   coordenadaCentrarSolicitud?: SolicitudCentrarCoordenada | null;
   centrarValdiviaSeq?: number;
+  centrarCoordsSolicitud?: SolicitudCentrarCoords | null;
   ahoraTickMs?: number;
+}
+
+function aplicarDesplazamientoSuperposicion(
+  coords: [number, number],
+  vistos: Map<string, number>
+): [number, number] {
+  const key = `${coords[0].toFixed(4)},${coords[1].toFixed(4)}`;
+  const count = vistos.get(key) ?? 0;
+  vistos.set(key, count + 1);
+  if (count === 0) return coords;
+
+  const angle = count * 2.399963;
+  const radius = 0.00028 * (1 + Math.floor((count - 1) / 6) * 0.65);
+  return [
+    coords[0] + Math.sin(angle) * radius,
+    coords[1] + Math.cos(angle) * radius,
+  ];
 }
 
 export default function MapaOperativoMandoInner({
   readOnly = false,
   incidentes = [],
+  incidentesMapa,
+  recursosTerrenoMapa,
   puntosCriticos = [],
   recursos = [],
   limitesDelegaciones = [],
@@ -105,9 +152,15 @@ export default function MapaOperativoMandoInner({
   puntoEnfocado = null,
   unidadesTelemetria = [],
   onSelectIncidente,
+  onAsignarPatrullaIncidente,
   onSelectCuadrilla,
   onSelectUnidadTelemetria,
+  onSelectUnidadTerreno,
   mostrarIncidentes = true,
+  soloFibe = false,
+  mostrarPatrullas = true,
+  mostrarCuadrillas = true,
+  mostrarAsistentesSociales = true,
   mostrarPuntosCriticos = true,
   mostrarRecursos = true,
   mostrarTelemetria = true,
@@ -115,16 +168,20 @@ export default function MapaOperativoMandoInner({
   mostrarPrevenciones = true,
   mostrarRecuperaciones = true,
   mostrarPrecisionTodas = false,
+  puedeAsignarPatrulla = true,
   unidadSeleccionadaClave = null,
+  unidadTerrenoSeleccionadaId = null,
   unidadCentrarSolicitud = null,
   coordenadaCentrarSolicitud = null,
   centrarValdiviaSeq = 0,
+  centrarCoordsSolicitud = null,
   ahoraTickMs,
 }: MapaOperativoMandoInnerProps) {
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<L.Map | null>(null);
   const delegacionesLayerRef = useRef<L.LayerGroup | null>(null);
   const markersLayerRef = useRef<L.LayerGroup | null>(null);
+  const recursosTerrenoLayerRef = useRef<L.LayerGroup | null>(null);
   const focusLayerRef = useRef<L.LayerGroup | null>(null);
   const precisionLayerRef = useRef<L.LayerGroup | null>(null);
   const telemetriaLayerRef = useRef<L.LayerGroup | null>(null);
@@ -184,6 +241,9 @@ export default function MapaOperativoMandoInner({
     const markersLayer = L.layerGroup().addTo(map);
     markersLayerRef.current = markersLayer;
 
+    const recursosTerrenoLayer = L.layerGroup().addTo(map);
+    recursosTerrenoLayerRef.current = recursosTerrenoLayer;
+
     const focusLayer = L.layerGroup().addTo(map);
     focusLayerRef.current = focusLayer;
 
@@ -214,6 +274,7 @@ export default function MapaOperativoMandoInner({
       mapInstanceRef.current = null;
       delegacionesLayerRef.current = null;
       markersLayerRef.current = null;
+      recursosTerrenoLayerRef.current = null;
       focusLayerRef.current = null;
       precisionLayerRef.current = null;
       telemetriaLayerRef.current = null;
@@ -283,9 +344,55 @@ export default function MapaOperativoMandoInner({
 
     layer.clearLayers();
 
-    // 1. Incidentes activos
+    // 1. Incidentes activos (priorizando GeoJSON H19 cuando está provisto)
     if (mostrarIncidentes) {
-      incidentes.forEach((inc) => {
+      if (incidentesMapa !== undefined) {
+        const coordsVistasInc = new Map<string, number>();
+        incidentesMapa
+          .filter((f) => !soloFibe || f.properties.requiereAsistenciaSocial)
+          .forEach((feature) => {
+            const rawCoords = geoJsonCoordsToLatLng(feature.geometry?.coordinates);
+            if (!rawCoords) return;
+            const coords = aplicarDesplazamientoSuperposicion(rawCoords, coordsVistasInc);
+            const props = feature.properties;
+
+            const iconHtml = createIncidenteMapaIconHtml({
+              prioridad: props.prioridad,
+              requiereAsistenciaSocial: props.requiereAsistenciaSocial,
+              fibeDestacado: soloFibe,
+            });
+            const icon = L.divIcon({
+              html: iconHtml,
+              className: 'marcador-incidente',
+              iconSize: [36, 44],
+              iconAnchor: [18, 22],
+              popupAnchor: [0, -22],
+            });
+
+            const popupHtml = createIncidenteMapaPopupHtml(
+              props,
+              puedeAsignarPatrulla && !readOnly
+            );
+            const marker = L.marker(coords, { icon, draggable: false }).addTo(layer);
+            marker.bindPopup(popupHtml);
+
+            marker.on('popupopen', (e) => {
+              const popupEl = e.popup?.getElement?.();
+              if (!popupEl) return;
+              const btnDetalle = popupEl.querySelector<HTMLButtonElement>('[data-action="ver-detalle"]');
+              if (btnDetalle) {
+                btnDetalle.onclick = () => onSelectIncidenteRef.current?.(props.id);
+              }
+              const btnAsignar = popupEl.querySelector<HTMLButtonElement>('[data-action="asignar-patrulla"]');
+              if (btnAsignar) {
+                btnAsignar.onclick = () => {
+                  onAsignarPatrullaIncidente?.(props.id, feature);
+                };
+              }
+            });
+          });
+      } else {
+        incidentes.forEach((inc) => {
         if (
           typeof inc.latitud !== 'number' ||
           !Number.isFinite(inc.latitud) ||
@@ -343,6 +450,7 @@ export default function MapaOperativoMandoInner({
           });
         }
       });
+      }
     }
 
     // 2a. Puntos Críticos comunales catastrados (H49)
@@ -451,16 +559,74 @@ export default function MapaOperativoMandoInner({
   }, [
     readOnly,
     incidentes,
+    incidentesMapa,
     puntosCriticos,
     recursos,
     eventosPrevencion,
     eventosRecuperacion,
     cuadrillas,
     mostrarIncidentes,
+    soloFibe,
+    puedeAsignarPatrulla,
     mostrarPuntosCriticos,
     mostrarRecursos,
     mostrarPrevenciones,
     mostrarRecuperaciones,
+    onAsignarPatrullaIncidente,
+  ]);
+
+  // Capa H19: Unidades en terreno desde personal.ultima_ubicacion + telemetría
+  useEffect(() => {
+    const layer = recursosTerrenoLayerRef.current;
+    if (!layer) return;
+
+    layer.clearLayers();
+    if (!recursosTerrenoMapa || recursosTerrenoMapa.length === 0) return;
+
+    const coordsVistas = new Map<string, number>();
+    recursosTerrenoMapa.forEach((feature) => {
+      const props = feature.properties;
+      if (props.tipoUnidad === 'PATRULLA' && !mostrarPatrullas) return;
+      if (props.tipoUnidad === 'CUADRILLA' && !mostrarCuadrillas) return;
+      if (props.tipoUnidad === 'ASISTENTE_SOCIAL' && !mostrarAsistentesSociales) return;
+
+      const rawCoords = geoJsonCoordsToLatLng(feature.geometry?.coordinates);
+      if (!rawCoords) return;
+      const coords = aplicarDesplazamientoSuperposicion(rawCoords, coordsVistas);
+
+      const seleccionada = unidadTerrenoSeleccionadaId === props.id;
+      const icon = L.divIcon({
+        html: createUnidadTerrenoIconHtml(props, seleccionada),
+        className: `marcador-unidad-terreno marcador-unidad-${props.tipoUnidad.toLowerCase()}`,
+        iconSize: [32, 32],
+        iconAnchor: [16, 16],
+        popupAnchor: [0, -18],
+      });
+
+      const marker = L.marker(coords, { icon, draggable: false }).addTo(layer);
+      marker.bindPopup(createRecursoTerrenoPopupHtml(props, ahoraTickMs));
+
+      marker.on('click', () => {
+        onSelectUnidadTerreno?.(feature);
+      });
+
+      marker.on('popupopen', (e) => {
+        const popupEl = e.popup?.getElement?.();
+        if (!popupEl) return;
+        const btnUnidad = popupEl.querySelector<HTMLButtonElement>('[data-action="ver-unidad"]');
+        if (btnUnidad) {
+          btnUnidad.onclick = () => onSelectUnidadTerreno?.(feature);
+        }
+      });
+    });
+  }, [
+    recursosTerrenoMapa,
+    mostrarPatrullas,
+    mostrarCuadrillas,
+    mostrarAsistentesSociales,
+    unidadTerrenoSeleccionadaId,
+    ahoraTickMs,
+    onSelectUnidadTerreno,
   ]);
 
   // Centrado y marcador contextual cuando se enfoca una coordenada desde bitácora (HU-42)
@@ -511,7 +677,14 @@ export default function MapaOperativoMandoInner({
 
     const markersMap = telemetriaMarkersRef.current;
     const circlesMap = precisionCirclesRef.current;
-    const unidadesVisibles = mostrarTelemetria ? unidadesTelemetria : [];
+    const clavesPresentesEnGeoJson = new Set(
+      (recursosTerrenoMapa ?? []).map(
+        (f) => `${f.properties.tipoUnidad}:${f.properties.id}`
+      )
+    );
+    const unidadesVisibles = mostrarTelemetria
+      ? unidadesTelemetria.filter((u) => !clavesPresentesEnGeoJson.has(u.clave))
+      : [];
     const clavesActivas = new Set<string>();
     const nuevoMapaUnidades = new Map<string, UnidadTelemetriaEnriquecida>();
 
@@ -672,6 +845,7 @@ export default function MapaOperativoMandoInner({
   }, [
     readOnly,
     unidadesTelemetria,
+    recursosTerrenoMapa,
     mostrarTelemetria,
     mostrarPrecisionTodas,
     unidadSeleccionadaClave,
@@ -782,6 +956,24 @@ export default function MapaOperativoMandoInner({
       map.setView(VALDIVIA_CENTER, VALDIVIA_DEFAULT_ZOOM);
     }
   }, [centrarValdiviaSeq]);
+
+  // Centrar mapa en coordenadas específicas (desde UnidadTerrenoDrawer)
+  useEffect(() => {
+    if (!centrarCoordsSolicitud) return;
+    const map = mapInstanceRef.current;
+    if (!map) return;
+    const zoomDestino = Math.max(
+      typeof map.getZoom === 'function' ? map.getZoom() : 15,
+      15
+    );
+    if (typeof map.flyTo === 'function') {
+      map.flyTo([centrarCoordsSolicitud.lat, centrarCoordsSolicitud.lng], zoomDestino, {
+        duration: 0.6,
+      });
+    } else if (typeof map.setView === 'function') {
+      map.setView([centrarCoordsSolicitud.lat, centrarCoordsSolicitud.lng], zoomDestino);
+    }
+  }, [centrarCoordsSolicitud]);
 
   return (
     <div

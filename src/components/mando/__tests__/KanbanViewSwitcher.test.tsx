@@ -8,7 +8,7 @@ describe('KanbanViewSwitcher', () => {
     const onCambiarVista = vi.fn();
     render(<KanbanViewSwitcher vistaActiva="kanban" onCambiarVista={onCambiarVista} />);
 
-    const btnKanban = screen.getByRole('button', { name: /Tablero Kanban/i });
+    const btnKanban = screen.getByRole('button', { name: /Tablero Incidentes/i });
     const btnMapa = screen.getByRole('button', { name: /Mapa Operativo/i });
     const btnPrevencion = screen.getByRole('button', { name: /Eventos Preventivos/i });
 
@@ -40,11 +40,11 @@ describe('KanbanViewSwitcher', () => {
     expect(onCambiarVista).toHaveBeenCalledWith('prevencion');
   });
 
-  it('debe llamar a onCambiarVista con "kanban" al hacer clic en Tablero Kanban', () => {
+  it('debe llamar a onCambiarVista con "kanban" al hacer clic en Tablero Incidentes', () => {
     const onCambiarVista = vi.fn();
     render(<KanbanViewSwitcher vistaActiva="prevencion" onCambiarVista={onCambiarVista} />);
 
-    const btnKanban = screen.getByRole('button', { name: /Tablero Kanban/i });
+    const btnKanban = screen.getByRole('button', { name: /Tablero Incidentes/i });
     fireEvent.click(btnKanban);
 
     expect(onCambiarVista).toHaveBeenCalledWith('kanban');
@@ -90,7 +90,7 @@ describe('KanbanViewSwitcher', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('BUG-H70-WEB-03: oculta Tablero Kanban cuando mostrarKanban es false para perfil Supervisor', () => {
+  it('BUG-H70-WEB-03: oculta Tablero Incidentes cuando mostrarKanban es false para perfil Supervisor', () => {
     const onCambiarVista = vi.fn();
     render(
       <KanbanViewSwitcher
@@ -102,7 +102,7 @@ describe('KanbanViewSwitcher', () => {
       />
     );
 
-    expect(screen.queryByRole('button', { name: /Tablero Kanban/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Tablero Incidentes/i })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Mapa Operativo/i })).toHaveAttribute(
       'aria-pressed',
       'true'

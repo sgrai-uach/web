@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { Pencil, Trash2 } from 'lucide-react';
 import Button from '@/components/ui/Button';
 import Chip, { type ChipVariant } from '@/components/ui/Chip';
 import type { EventoAtpResumen, EstadoEventoAtp } from '@/types/eventoAtp';
@@ -34,7 +35,9 @@ function formatearFecha(valor: string): string {
 export interface EventosAtpTablaProps {
   eventos: EventoAtpResumen[];
   basePath: string;
+  puedeEditar?: boolean;
   onSeleccionar: (evento: EventoAtpResumen) => void;
+  onEliminar?: (evento: EventoAtpResumen) => void;
 }
 
 /**
@@ -43,7 +46,9 @@ export interface EventosAtpTablaProps {
 export default function EventosAtpTabla({
   eventos,
   basePath,
+  puedeEditar = false,
   onSeleccionar,
+  onEliminar,
 }: EventosAtpTablaProps) {
   return (
     <div className={styles.tableWrapper}>
@@ -157,7 +162,11 @@ export default function EventosAtpTabla({
                   data-col="acciones"
                   className={styles.acciones}
                 >
-                  <span onClick={(event) => event.stopPropagation()}>
+                  <span
+                    className={styles.accionesWrapper}
+                    onClick={(event) => event.stopPropagation()}
+                    onKeyDown={(event) => event.stopPropagation()}
+                  >
                     <Button
                       href={`${basePath}/${evento.id}`}
                       variant="ghost"
@@ -167,6 +176,32 @@ export default function EventosAtpTabla({
                     >
                       Ver detalle
                     </Button>
+                    {puedeEditar && evento.estado === 'ACTIVO' ? (
+                      <Button
+                        href={`${basePath}/${evento.id}/editar`}
+                        variant="ghost"
+                        size="sm"
+                        className={styles.tableLink}
+                        icon={<Pencil size={14} />}
+                        aria-label={`Editar el Evento ATP ${evento.codigo}`}
+                        data-testid={`btn-editar-evento-atp-${evento.id}`}
+                      >
+                        Editar
+                      </Button>
+                    ) : null}
+                    {onEliminar ? (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className={styles.tableLinkDanger}
+                        onClick={() => onEliminar(evento)}
+                        icon={<Trash2 size={14} />}
+                        aria-label={`Eliminar el Evento ATP ${evento.codigo}`}
+                        data-testid={`btn-eliminar-evento-atp-${evento.id}`}
+                      >
+                        Eliminar
+                      </Button>
+                    ) : null}
                   </span>
                 </td>
               </tr>

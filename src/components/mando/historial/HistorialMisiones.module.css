@@ -230,3 +230,10 @@
     min-width: 920px;
   }
 }
+
+.rangoError {
+  margin: 0;
+  font-size: var(--font-size-sm, 0.8125rem);
+  font-weight: 600;
+  color: var(--color-danger, #D32F2F);
+}

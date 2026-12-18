@@ -13,20 +13,29 @@ import { getSocket } from '@/lib/socket/client';
 const mockObtenerEventoAtp = vi.fn();
 const mockVincularEntidadesEventoAtp = vi.fn();
 const mockDesvincularEntidadesEventoAtp = vi.fn();
+const mockEliminarEventoAtp = vi.fn();
+const mockRouterPush = vi.fn();
 const mockListarIncidentes = vi.fn();
 const mockListarEventosPrevencion = vi.fn();
 const mockListarOperativosRecuperacion = vi.fn();
 const mockObtenerEventosAsistenciaSocial = vi.fn();
 const mockShowSuccess = vi.fn();
 const mockShowError = vi.fn();
+const mockShowWarning = vi.fn();
 
 vi.mock('next/navigation', () => ({
   useParams: () => ({ id: '50000000-0000-4000-8000-000000000001' }),
   usePathname: () => '/admin/eventos-atp/50000000-0000-4000-8000-000000000001',
+  useRouter: () => ({ push: mockRouterPush }),
 }));
 
 vi.mock('@/components/ui/Toast', () => ({
-  useToast: () => ({ showSuccess: mockShowSuccess, showError: mockShowError }),
+  useToast: () => ({
+    showSuccess: mockShowSuccess,
+    showError: mockShowError,
+    showWarning: mockShowWarning,
+    showInfo: vi.fn(),
+  }),
 }));
 
 vi.mock('@/lib/socket/client', () => {
@@ -60,13 +69,19 @@ vi.mock('@/lib/socket/client', () => {
   return { getSocket: () => mockSocket };
 });
 
-vi.mock('@/services/eventosAtpService', () => ({
-  obtenerEventoAtp: (...args: unknown[]) => mockObtenerEventoAtp(...args),
-  vincularEntidadesEventoAtp: (...args: unknown[]) =>
-    mockVincularEntidadesEventoAtp(...args),
-  desvincularEntidadesEventoAtp: (...args: unknown[]) =>
-    mockDesvincularEntidadesEventoAtp(...args),
-}));
+vi.mock('@/services/eventosAtpService', async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import('@/services/eventosAtpService')>();
+  return {
+    ...actual,
+    obtenerEventoAtp: (...args: unknown[]) => mockObtenerEventoAtp(...args),
+    vincularEntidadesEventoAtp: (...args: unknown[]) =>
+      mockVincularEntidadesEventoAtp(...args),
+    desvincularEntidadesEventoAtp: (...args: unknown[]) =>
+      mockDesvincularEntidadesEventoAtp(...args),
+    eliminarEventoAtp: (...args: unknown[]) => mockEliminarEventoAtp(...args),
+  };
+});
 
 vi.mock('@/services/incidentesService', () => ({
   listarIncidentes: (...args: unknown[]) => mockListarIncidentes(...args),
@@ -86,6 +101,15 @@ vi.mock('@/services/asistenciaSocialService', () => ({
 }));
 
 import DetalleEventoAtpPage from '../page';
+
+const usuarioAdministrador: UsuarioSimulado = {
+  id: '00000000-0000-4000-8000-000000000001',
+  nombre: 'Administrador General',
+  email: 'admin@valdivia.cl',
+  rut: '11.111.111-1',
+  rol: 'Administrador',
+  esAdmin: true,
+};
 
 const usuarioEncargado: UsuarioSimulado = {
   id: '00000000-0000-4000-8000-000000000003',
@@ -183,6 +207,7 @@ function detalleMock(
 describe('DetalleEventoAtpPage (H60)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockRouterPush.mockClear();
     const socket = getSocket() as unknown as {
       connected: boolean;
       _clear: () => void;
@@ -500,5 +525,329 @@ describe('DetalleEventoAtpPage (H60)', () => {
     await waitFor(() => {
       expect(mockObtenerEventoAtp).toHaveBeenCalledTimes(2);
     });
+  });
+
+  it('muestra la acción de baja solo al Administrador', async () => {
+    mockObtenerEventoAtp.mockResolvedValue({
+      exito: true,
+      datos: detalleMock('ACTIVO'),
+      mensaje: 'ok',
+    });
+
+    renderPagina(
+      crearSesion({ usuarioActivo: usuarioAdministrador })
+    );
+
+    expect(
+      await screen.findByRole('button', { name: /Eliminar Evento ATP/i })
+    ).toBeInTheDocument();
+  });
+
+  it('oculta la acción de baja al Encargado sin permiso', async () => {
+    mockObtenerEventoAtp.mockResolvedValue({
+      exito: true,
+      datos: detalleMock('ACTIVO'),
+      mensaje: 'ok',
+    });
+
+    renderPagina();
+
+    await screen.findByRole('heading', {
+      name: /ATP-2026-0001 · Sistema Frontal Mayo 2026/i,
+    });
+
+    expect(
+      screen.queryByRole('button', { name: /Eliminar Evento ATP/i })
+    ).not.toBeInTheDocument();
+  });
+
+  it('abre el modal de baja y redirige al listado tras una eliminación exitosa', async () => {
+    mockObtenerEventoAtp.mockResolvedValue({
+      exito: true,
+      datos: detalleMock('ACTIVO'),
+      mensaje: 'ok',
+    });
+    mockEliminarEventoAtp.mockResolvedValue({
+      id: '50000000-0000-4000-8000-000000000001',
+      codigo: 'ATP-2026-0001',
+      nombre: 'Sistema Frontal Mayo 2026',
+      activo: false,
+      eliminadoPorId: '00000000-0000-4000-8000-000000000001',
+      eliminadoEn: '2026-12-04T15:30:00.000Z',
+    });
+
+    renderPagina(
+      crearSesion({ usuarioActivo: usuarioAdministrador })
+    );
+
+    fireEvent.click(
+      await screen.findByRole('button', { name: /Eliminar Evento ATP/i })
+    );
+
+    expect(
+      screen.getByTestId('evento-atp-eliminar-modal')
+    ).toBeInTheDocument();
+
+    fireEvent.click(
+      screen.getByRole('button', { name: /Sí, dar de baja/i })
+    );
+
+    await waitFor(() => {
+      expect(mockEliminarEventoAtp).toHaveBeenCalledWith(
+        '50000000-0000-4000-8000-000000000001'
+      );
+      expect(mockRouterPush).toHaveBeenCalledWith('/admin/eventos-atp');
+    });
+  });
+
+  it('redirige al listado si otro usuario elimina el Evento ATP abierto', async () => {
+    mockObtenerEventoAtp.mockResolvedValue({
+      exito: true,
+      datos: detalleMock('ACTIVO'),
+      mensaje: 'ok',
+    });
+
+    renderPagina();
+
+    await screen.findByRole('heading', {
+      name: /ATP-2026-0001 · Sistema Frontal Mayo 2026/i,
+    });
+
+    const socket = getSocket() as unknown as {
+      _trigger: (event: string, payload?: unknown) => void;
+    };
+
+    await act(async () => {
+      socket._trigger('evento_atp:eliminado', {
+        id: '50000000-0000-4000-8000-000000000001',
+        codigo: 'ATP-2026-0001',
+        nombre: 'Sistema Frontal Mayo 2026',
+        activo: false,
+        eliminadoPorId: '00000000-0000-4000-8000-000000000001',
+        eliminadoEn: '2026-12-04T15:30:00.000Z',
+      });
+    });
+
+    await waitFor(() => {
+      expect(mockRouterPush).toHaveBeenCalledWith('/admin/eventos-atp');
+    });
+  });
+
+  it('BUG-H63-WEB-02: la baja local genera un único aviso de éxito y una única redirección', async () => {
+    mockObtenerEventoAtp.mockResolvedValue({
+      exito: true,
+      datos: detalleMock('ACTIVO'),
+      mensaje: 'ok',
+    });
+    mockEliminarEventoAtp.mockResolvedValue({
+      id: '50000000-0000-4000-8000-000000000001',
+      codigo: 'ATP-2026-0001',
+      nombre: 'Sistema Frontal Mayo 2026',
+      activo: false,
+      eliminadoPorId: '00000000-0000-4000-8000-000000000001',
+      eliminadoEn: '2026-12-04T15:30:00.000Z',
+    });
+
+    renderPagina(crearSesion({ usuarioActivo: usuarioAdministrador }));
+
+    fireEvent.click(
+      await screen.findByRole('button', { name: /Eliminar Evento ATP/i })
+    );
+    fireEvent.click(
+      screen.getByRole('button', { name: /Sí, dar de baja/i })
+    );
+
+    await waitFor(() => {
+      expect(mockShowSuccess).toHaveBeenCalledTimes(1);
+      expect(mockRouterPush).toHaveBeenCalledTimes(1);
+    });
+
+    // El eco del socket de la propia baja no debe duplicar avisos ni redirecciones.
+    const socket = getSocket() as unknown as {
+      _trigger: (event: string, payload?: unknown) => void;
+    };
+
+    await act(async () => {
+      socket._trigger('evento_atp:eliminado', {
+        id: '50000000-0000-4000-8000-000000000001',
+        codigo: 'ATP-2026-0001',
+        nombre: 'Sistema Frontal Mayo 2026',
+        activo: false,
+        eliminadoPorId: '00000000-0000-4000-8000-000000000001',
+        eliminadoEn: '2026-12-04T15:30:00.000Z',
+      });
+    });
+
+    expect(mockShowSuccess).toHaveBeenCalledTimes(1);
+    expect(mockShowWarning).not.toHaveBeenCalled();
+    expect(mockRouterPush).toHaveBeenCalledTimes(1);
+  });
+
+  it('BUG-H63-WEB-02: la baja remota avisa que otro usuario realizó la baja', async () => {
+    mockObtenerEventoAtp.mockResolvedValue({
+      exito: true,
+      datos: detalleMock('ACTIVO'),
+      mensaje: 'ok',
+    });
+
+    renderPagina(crearSesion({ usuarioActivo: usuarioAdministrador }));
+
+    await screen.findByRole('heading', {
+      name: /ATP-2026-0001 · Sistema Frontal Mayo 2026/i,
+    });
+
+    const socket = getSocket() as unknown as {
+      _trigger: (event: string, payload?: unknown) => void;
+    };
+
+    await act(async () => {
+      socket._trigger('evento_atp:eliminado', {
+        id: '50000000-0000-4000-8000-000000000001',
+        codigo: 'ATP-2026-0001',
+        nombre: 'Sistema Frontal Mayo 2026',
+        activo: false,
+        eliminadoPorId: '00000000-0000-4000-8000-000000000099',
+        eliminadoEn: '2026-12-04T15:30:00.000Z',
+      });
+    });
+
+    await waitFor(() => {
+      expect(mockShowWarning).toHaveBeenCalledTimes(1);
+    });
+    expect(mockShowWarning).toHaveBeenCalledWith(
+      expect.stringContaining('otro usuario'),
+      expect.any(String)
+    );
+    expect(mockShowSuccess).not.toHaveBeenCalled();
+    expect(mockRouterPush).toHaveBeenCalledTimes(1);
+  });
+
+  it('muestra el botón Editar Evento ATP solo con permiso y evento ACTIVO (H64)', async () => {
+    mockObtenerEventoAtp.mockResolvedValue({
+      exito: true,
+      datos: detalleMock('ACTIVO'),
+      mensaje: 'ok',
+    });
+
+    const { unmount } = renderPagina(
+      crearSesion({
+        permisos: new Set<string>(['eventos_atp:leer', 'eventos_atp:editar']),
+        hasPermission: vi.fn(
+          (perm: string) =>
+            perm === 'eventos_atp:leer' || perm === 'eventos_atp:editar'
+        ),
+      })
+    );
+
+    const enlaceEditar = await screen.findByRole('link', {
+      name: /Editar Evento ATP/i,
+    });
+    expect(enlaceEditar).toHaveAttribute(
+      'href',
+      '/admin/eventos-atp/50000000-0000-4000-8000-000000000001/editar'
+    );
+    unmount();
+
+    mockObtenerEventoAtp.mockResolvedValue({
+      exito: true,
+      datos: detalleMock('FINALIZADO'),
+      mensaje: 'ok',
+    });
+
+    const finalizado = renderPagina(
+      crearSesion({
+        permisos: new Set<string>(['eventos_atp:leer', 'eventos_atp:editar']),
+        hasPermission: vi.fn(
+          (perm: string) =>
+            perm === 'eventos_atp:leer' || perm === 'eventos_atp:editar'
+        ),
+      })
+    );
+
+    expect(
+      await screen.findByRole('heading', {
+        name: /ATP-2026-0001 · Sistema Frontal Mayo 2026/i,
+      })
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('link', { name: /Editar Evento ATP/i })
+    ).not.toBeInTheDocument();
+    finalizado.unmount();
+
+    mockObtenerEventoAtp.mockResolvedValue({
+      exito: true,
+      datos: detalleMock('ACTIVO'),
+      mensaje: 'ok',
+    });
+
+    renderPagina();
+
+    expect(
+      await screen.findByRole('heading', {
+        name: /ATP-2026-0001 · Sistema Frontal Mayo 2026/i,
+      })
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('link', { name: /Editar Evento ATP/i })
+    ).not.toBeInTheDocument();
+  });
+
+  it('recarga el detalle y avisa cambio de estado al recibir evento_atp:actualizado (H64)', async () => {
+    mockObtenerEventoAtp
+      .mockResolvedValueOnce({
+        exito: true,
+        datos: detalleMock('ACTIVO'),
+        mensaje: 'ok',
+      })
+      .mockResolvedValueOnce({
+        exito: true,
+        datos: detalleMock('FINALIZADO', true),
+        mensaje: 'ok',
+      });
+
+    renderPagina(
+      crearSesion({
+        permisos: new Set<string>(['eventos_atp:leer', 'eventos_atp:editar']),
+        hasPermission: vi.fn(
+          (perm: string) =>
+            perm === 'eventos_atp:leer' || perm === 'eventos_atp:editar'
+        ),
+      })
+    );
+
+    expect(
+      await screen.findByRole('heading', {
+        name: /ATP-2026-0001 · Sistema Frontal Mayo 2026/i,
+      })
+    ).toBeInTheDocument();
+    expect(mockObtenerEventoAtp).toHaveBeenCalledTimes(1);
+
+    const socket = getSocket() as unknown as {
+      _trigger: (event: string, payload?: unknown) => void;
+    };
+
+    await act(async () => {
+      socket._trigger('evento_atp:actualizado', {
+        id: '50000000-0000-4000-8000-000000000001',
+        codigo: 'ATP-2026-0001',
+        estado: 'FINALIZADO',
+      });
+    });
+
+    await waitFor(() => {
+      expect(mockObtenerEventoAtp).toHaveBeenCalledTimes(2);
+    });
+    expect(mockShowWarning).toHaveBeenCalledWith(
+      expect.stringContaining('FINALIZADO'),
+      'Evento ATP actualizado'
+    );
+    await waitFor(() => {
+      expect(
+        screen.queryByRole('link', { name: /Editar Evento ATP/i })
+      ).not.toBeInTheDocument();
+    });
+    expect(
+      screen.getByText(/no admite nuevas vinculaciones/i)
+    ).toBeInTheDocument();
   });
 });
