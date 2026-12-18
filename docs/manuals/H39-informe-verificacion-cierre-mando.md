@@ -1,13 +1,15 @@
-# Manual de Usuario: H39 - Informe Técnico de Verificación y Cierre en el Centro de Mando (Fusión H39/H86)
+# Manual de Usuario: H39 - Informe Técnico de Verificación y Cierre en el Centro de Mando
 
 Este manual documenta cómo el **Centro de Mando (`/gestion/centro-incidentes`)** de la plataforma web (`sgrai-web`) de la Municipalidad de Valdivia recibe en tiempo real el informe técnico consolidado de cierre enviado por la **Patrulla Verificadora**, procesa el dictamen operativo (`REQUIERE_CUADRILLA` o `NO_ABORDABLE`), muestra la trazabilidad de personas damnificadas respecto al reporte previo de prioridad, centraliza el indicador de **Ficha FIBE** y deja habilitada la sección de evidencias fotográficas para **HU-43**.
+
+> **Relación con H86:** cuando el dictamen es `REQUIERE_CUADRILLA`, el incidente avanza a `EN_ATENCION` y su cierre definitivo se realiza mediante la acción **Resolver incidente** descrita en el manual [H86 — Resolución Formal de Incidentes como Resueltos](./H86-resolucion-formal-de-incidentes-resueltos.md).
 
 ---
 
 ## 1. Información General
 
 - **Roles a los que está dirigido:**
-  - **Encargado de Operaciones / Jefe de Centro de Mando (`sgrai-web`):** Supervisa el cierre de la misión de verificación inicial en el Tablero Kanban, revisa el diagnóstico técnico consolidado y despacha cuadrillas operativas (HU-21) o audita el cierre fundado de casos declarados no abordables (HU-86).
+  - **Encargado de Operaciones / Jefe de Centro de Mando (`sgrai-web`):** Supervisa el cierre de la misión de verificación inicial en el Tablero Kanban, revisa el diagnóstico técnico consolidado, despacha cuadrillas operativas (HU-21), audita el cierre fundado de casos declarados no abordables (H39) y declara formalmente la resolución del incidente cuando corresponde (H86).
   - **Patrulla Verificadora (`sgrai-pwa`):** Consolida el diagnóstico técnico en terreno, define el dictamen de atención (`REQUIERE_CUADRILLA` o `NO_ABORDABLE`), confirma o ajusta la cantidad de personas afectadas rescatada de la evaluación de prioridad (H38), indica si requiere levantamiento de Ficha FIBE y cierra la misión inicial.
 - **Objetivo de la funcionalidad:** Proveer al Centro de Mando un diagnóstico técnico consolidado y trazable para fundamentar el despacho oportuno de cuadrillas o certificar el cierre inmediato en terreno de siniestros no abordables, liberando la patrulla verificadora para nuevas asignaciones.
 - **Ruta de acceso en la plataforma web:** `/gestion/centro-incidentes` (Centro de Mando).

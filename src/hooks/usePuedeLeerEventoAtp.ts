@@ -1,16 +1,17 @@
 'use client';
 
-import { usePermisoEventoAtp } from './usePermisoEventoAtp';
+import { useAlgunPermisoEventoAtp } from './usePermisoEventoAtp';
 
 /**
- * Hook para evaluar si el usuario activo cuenta con el permiso institucional
- * `eventos_atp:leer` (H62).
+ * Hook para evaluar si el usuario activo puede consultar Eventos ATP (H62).
  *
- * Aplica política Fail-Closed: mientras la sesión o los permisos no estén
- * resueltos, o cuando no existe contexto de sesión, el acceso se deniega.
- * El rol Administrador pasa automáticamente según la política de
- * `usePermisoEventoAtp`.
+ * Acepta `eventos_atp:leer` o `eventos_atp:vincular`, este último por
+ * compatibilidad con los selectores y paneles del contrato H60. El rol
+ * Administrador pasa automáticamente. Aplica política Fail-Closed.
  */
 export function usePuedeLeerEventoAtp(): boolean {
-  return usePermisoEventoAtp('eventos_atp:leer');
+  return useAlgunPermisoEventoAtp([
+    'eventos_atp:leer',
+    'eventos_atp:vincular',
+  ]);
 }

@@ -80,7 +80,7 @@ export default function EventoAtpAlcanceSection({
             Limpiar selección
           </Button>
         </div>
-        <span style={{ fontSize: '13px', color: 'var(--color-text-muted, #5F676E)' }}>
+        <span className={styles.alcanceContador}>
           {delegacionIds.length} de {delegaciones.length} delegaciones
           seleccionadas
         </span>

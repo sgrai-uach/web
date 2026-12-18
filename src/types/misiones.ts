@@ -152,6 +152,49 @@ export type ReporteTerrenoDetalle = Omit<
   materialesConsumidos?: MaterialConsumidoDetalle[] | null;
 };
 
+export type MisionBitacoraHito = MisionDetalleDataOpenApi['bitacoraTiempos'][number] & {
+  id?: string;
+  codigoHito?: string;
+  latitud?: number | null;
+  longitud?: number | null;
+  registradoPorId?: string | null;
+  registradoPorNombre?: string | null;
+  registradoPor?: {
+    id: string;
+    nombre: string;
+    email?: string;
+  } | null;
+  metadatos?: Record<string, unknown> | null;
+};
+
+/**
+ * Contratos de Línea de Tiempo de Hitos de Misión (HU-23) generados desde OpenAPI.
+ * Se corrige la nulabilidad de `registradoPor` derivada de `allOf + nullable` en OpenAPI 3.0.
+ */
+export type RegistradoPorHito = components['schemas']['RegistradoPorHito'];
+type MisionHitoTimelineItemOpenApi = components['schemas']['MisionHitoTimelineItem'];
+
+export type MisionHitoTimelineItem = Omit<MisionHitoTimelineItemOpenApi, 'registradoPor'> & {
+  registradoPor: RegistradoPorHito | null;
+};
+
+export type ListarHitosMisionResponse = Omit<
+  components['schemas']['ListarHitosMisionResponse'],
+  'data'
+> & {
+  data: MisionHitoTimelineItem[];
+};
+
+export interface CoordenadaHitoMapa {
+  hitoId: string;
+  misionId: string;
+  etiqueta: string;
+  descripcion?: string;
+  fechaHoraChile?: string;
+  latitud: number;
+  longitud: number;
+}
+
 export interface MisionHitoRegistradoPayload {
   misionId: string;
   codigoMision?: string;
@@ -216,21 +259,16 @@ export interface MisionActualizadaPayload {
   actualizadoEn?: string;
 }
 
-export type MisionBitacoraHito = MisionDetalleDataOpenApi['bitacoraTiempos'][number] & {
-  codigoHito?: string;
-  registradoPorId?: string | null;
-  registradoPorNombre?: string | null;
-  latitud?: number | null;
-  longitud?: number | null;
-  metadatos?: Record<string, unknown> | null;
-};
-
 export type IncidenteMisionResumen = NonNullable<MisionDetalleDataOpenApi['incidente']> & {
   prioridadSugerida?: string | null;
   justificacionPrioridad?: string | null;
 };
 
 export type PrevencionMisionResumen = NonNullable<MisionDetalleDataOpenApi['prevencion']>;
+export type EventoPrevencionMisionResumen = NonNullable<
+  MisionDetalleDataOpenApi['eventoPrevencion']
+>;
+export type EventoAtpMisionResumen = NonNullable<MisionDetalleDataOpenApi['eventoAtp']>;
 type CuadrillaMisionDetalleOpenApi = NonNullable<MisionDetalleDataOpenApi['cuadrilla']>;
 export type RecursoAsignadoMision = CuadrillaMisionDetalleOpenApi['recursos'][number] & {
   esIndividual?: boolean;
@@ -264,6 +302,9 @@ export interface FiltrosMisiones {
   tipoMision: string; // 'TODOS' o TipoMision
   prioridad: string; // '' o PrioridadMision
   delegacion: string; // 'TODAS', 'Norte', 'Sur', 'Costa', 'Calle Calle' (nombre legible en UI)
+  delegacionId?: string; // UUID canónico de delegación (H51)
+  fechaDesde?: string; // YYYY-MM-DD (H51)
+  fechaHasta?: string; // YYYY-MM-DD (H51)
   eventoAtpId?: string;
   page: number;
   limit: number;

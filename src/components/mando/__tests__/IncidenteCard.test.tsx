@@ -517,6 +517,40 @@ describe('IncidenteCard', () => {
     expect(screen.getByText(direccionLarga)).toBeDefined();
   });
 
+  it('HU-42: muestra el chip "En terreno" (badge-llegada-terreno) cuando cuadrillaEnTerreno es true en EN_ATENCION', () => {
+    render(
+      <IncidenteCard
+        incidente={{
+          ...mockIncidente,
+          estado: 'EN_ATENCION',
+          cuadrillaEnTerreno: true,
+        }}
+        onClick={vi.fn()}
+      />
+    );
+
+    const badge = screen.getByTestId('badge-llegada-terreno');
+    expect(badge.textContent).toContain('En terreno');
+    expect(screen.queryByTestId('badge-sin-llegada-terreno')).toBeNull();
+  });
+
+  it('HU-42: muestra el chip "Sin llegada a terreno" (badge-sin-llegada-terreno) cuando cuadrillaEnTerreno es false en EN_ATENCION', () => {
+    render(
+      <IncidenteCard
+        incidente={{
+          ...mockIncidente,
+          estado: 'EN_ATENCION',
+          cuadrillaEnTerreno: false,
+        }}
+        onClick={vi.fn()}
+      />
+    );
+
+    const badge = screen.getByTestId('badge-sin-llegada-terreno');
+    expect(badge.textContent).toContain('Sin llegada a terreno');
+    expect(screen.queryByTestId('badge-llegada-terreno')).toBeNull();
+  });
+
   it('HU-68: muestra chip "Faenas finalizadas", chip de terreno en alerta y omite "Rectificado" cuando está EN_ATENCION', () => {
     const incidenteCuadrillaCerrada: IncidenteResumen = {
       ...mockIncidente,
@@ -537,6 +571,85 @@ describe('IncidenteCard', () => {
     const badgeReportes = screen.getByTestId('badge-total-reportes-terreno');
     expect(badgeReportes.textContent).toBe('3 reportes');
     expect(badgeReportes.textContent).not.toContain('Rectificado');
+  });
+
+  describe('HU-86: acción de resolución formal', () => {
+    const incidenteEnAtencion: IncidenteResumen = {
+      ...mockIncidente,
+      estado: 'EN_ATENCION',
+      totalMisiones: 1,
+      tieneMisionDespachada: false,
+      tieneMisionEnCurso: false,
+      faenasCuadrillaCompletadas: true,
+    };
+
+    it('muestra "Resolver incidente" y llama onResolver sin propagar el clic a la tarjeta', () => {
+      const handleClick = vi.fn();
+      const handleResolver = vi.fn();
+
+      render(
+        <IncidenteCard
+          incidente={incidenteEnAtencion}
+          onClick={handleClick}
+          onResolver={handleResolver}
+          puedeResolver
+        />
+      );
+
+      const btnResolver = screen.getByRole('button', {
+        name: /Resolver incidente INC-58291045/i,
+      });
+      fireEvent.click(btnResolver);
+
+      expect(handleResolver).toHaveBeenCalledTimes(1);
+      expect(handleResolver).toHaveBeenCalledWith(incidenteEnAtencion);
+      expect(handleClick).not.toHaveBeenCalled();
+    });
+
+    it('no muestra la acción si el usuario no tiene permiso', () => {
+      render(
+        <IncidenteCard
+          incidente={incidenteEnAtencion}
+          onClick={vi.fn()}
+          onResolver={vi.fn()}
+          puedeResolver={false}
+        />
+      );
+
+      expect(
+        screen.queryByRole('button', { name: /Resolver incidente INC-58291045/i })
+      ).toBeNull();
+    });
+
+    it('no muestra la acción si existe una misión en curso', () => {
+      render(
+        <IncidenteCard
+          incidente={{ ...incidenteEnAtencion, tieneMisionEnCurso: true }}
+          onClick={vi.fn()}
+          onResolver={vi.fn()}
+          puedeResolver
+        />
+      );
+
+      expect(
+        screen.queryByRole('button', { name: /Resolver incidente INC-58291045/i })
+      ).toBeNull();
+    });
+
+    it('no muestra la acción si el incidente no tiene misiones tácticas', () => {
+      render(
+        <IncidenteCard
+          incidente={{ ...incidenteEnAtencion, totalMisiones: 0 }}
+          onClick={vi.fn()}
+          onResolver={vi.fn()}
+          puedeResolver
+        />
+      );
+
+      expect(
+        screen.queryByRole('button', { name: /Resolver incidente INC-58291045/i })
+      ).toBeNull();
+    });
   });
 
   it('HU-44: muestra badge "Apoyo Solicitado", extracto y tooltip cuando apoyoSolicitado es true y los oculta cuando es false', () => {

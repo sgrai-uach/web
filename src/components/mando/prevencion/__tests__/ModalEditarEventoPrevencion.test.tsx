@@ -66,7 +66,9 @@ describe('ModalEditarEventoPrevencion (H77)', () => {
           nombre: 'Sacos de Arena 25kg',
           tipo: 'INSUMO',
           estado: 'DISPONIBLE',
-          cantidadTotal: 50,
+          esIndividual: false,
+          cantidadInventario: 50,
+          cantidadEnUso: 10,
           cantidadDisponible: 40,
         },
         {
@@ -75,15 +77,39 @@ describe('ModalEditarEventoPrevencion (H77)', () => {
           nombre: 'Motobomba Portátil',
           tipo: 'MAQUINARIA',
           estado: 'DISPONIBLE',
-          cantidadTotal: 4,
-          cantidadDisponible: 4,
+          esIndividual: true,
+          cantidadInventario: 1,
+          cantidadEnUso: 0,
+          cantidadDisponible: 1,
+        },
+        {
+          id: 'rec-3',
+          codigo: 'REC-003',
+          nombre: 'Camioneta en Mantención',
+          tipo: 'VEHICULO',
+          estado: 'EN_MANTENCION',
+          esIndividual: true,
+          cantidadInventario: 1,
+          cantidadEnUso: 0,
+          cantidadDisponible: 0,
+        },
+        {
+          id: 'rec-4',
+          codigo: 'REC-004',
+          nombre: 'Generador No Disponible',
+          tipo: 'EQUIPO',
+          estado: 'NO_DISPONIBLE',
+          esIndividual: true,
+          cantidadInventario: 1,
+          cantidadEnUso: 0,
+          cantidadDisponible: 0,
         },
       ] as unknown as Awaited<ReturnType<typeof recursosService.getRecursos>>['data'],
-      meta: { total: 2, pagina: 1, limite: 100, totalPaginas: 1 },
+      meta: { total: 4, pagina: 1, limite: 100, totalPaginas: 1 },
     });
   });
 
-  it('debe precargar los valores actuales del evento al abrir el modal', async () => {
+  it('debe precargar valores, filtrar indisponibles y mostrar estado legible', async () => {
     render(
       <ModalEditarEventoPrevencion
         isOpen={true}
@@ -96,7 +122,15 @@ describe('ModalEditarEventoPrevencion (H77)', () => {
     expect(
       screen.getByDisplayValue('Inspección y limpieza de sumideros previos al frente de lluvia.')
     ).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /Agregar Recurso/i })).not.toBeInTheDocument();
+    expect(screen.getByDisplayValue('10')).toBeInTheDocument();
+    expect(screen.getByText(/Estado actual: En ejecución/i)).toBeInTheDocument();
+
+    await waitFor(() => {
+      expect(recursosService.getRecursos).toHaveBeenCalled();
+    });
+
+    expect(screen.queryByText(/Camioneta en Mantención/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Generador No Disponible/i)).not.toBeInTheDocument();
   });
 
   it('debe mostrar error en cliente si se intenta guardar sin modificar ningún campo', async () => {
@@ -107,6 +141,10 @@ describe('ModalEditarEventoPrevencion (H77)', () => {
         onClose={vi.fn()}
       />
     );
+
+    await waitFor(() => {
+      expect(recursosService.getRecursos).toHaveBeenCalled();
+    });
 
     fireEvent.click(screen.getByRole('button', { name: /Guardar Cambios/i }));
 
@@ -125,6 +163,10 @@ describe('ModalEditarEventoPrevencion (H77)', () => {
       />
     );
 
+    await waitFor(() => {
+      expect(recursosService.getRecursos).toHaveBeenCalled();
+    });
+
     const textarea = screen.getByLabelText(/Descripción de Tareas Planificadas/i);
     fireEvent.change(textarea, { target: { value: 'abc' } });
 
@@ -136,54 +178,148 @@ describe('ModalEditarEventoPrevencion (H77)', () => {
     expect(prevencionService.editarEventoPrevencion).not.toHaveBeenCalled();
   });
 
-  it('debe enviar solo los campos modificados y cerrar el modal en 200 OK', async () => {
+  it('debe permitir editar/limpiar fechaEstimadaFin y enviarla como null', async () => {
     const onClose = vi.fn();
-    const onSuccess = vi.fn();
-    const mockActualizado = {
+    vi.mocked(prevencionService.editarEventoPrevencion).mockResolvedValueOnce({
       ...mockEvento,
-      prioridad: 'CRITICA',
-      descripcion: 'Despeje urgente de rejillas por alerta meteorológica.',
-    } as unknown as EventoPrevencionDTO;
-
-    vi.mocked(prevencionService.editarEventoPrevencion).mockResolvedValueOnce(mockActualizado);
+      fechaEstimadaFin: null,
+    } as unknown as EventoPrevencionDTO);
 
     render(
       <ModalEditarEventoPrevencion
         isOpen={true}
         evento={mockEvento}
         onClose={onClose}
-        onSuccess={onSuccess}
-        userId="encargado-99"
       />
     );
 
-    fireEvent.change(screen.getByLabelText(/Prioridad Operativa/i), {
-      target: { value: 'CRITICA' },
-    });
-    fireEvent.change(screen.getByLabelText(/Descripción de Tareas Planificadas/i), {
-      target: { value: 'Despeje urgente de rejillas por alerta meteorológica.' },
+    await waitFor(() => {
+      expect(recursosService.getRecursos).toHaveBeenCalled();
     });
 
+    fireEvent.click(
+      screen.getByRole('button', { name: /Limpiar fecha estimada de finalización/i })
+    );
     fireEvent.click(screen.getByRole('button', { name: /Guardar Cambios/i }));
 
     await waitFor(() => {
-      expect(prevencionService.editarEventoPrevencion).toHaveBeenCalledWith(
-        'ev-123',
-        {
-          prioridad: 'CRITICA',
-          descripcion: 'Despeje urgente de rejillas por alerta meteorológica.',
-        },
-        'encargado-99'
-      );
+      expect(prevencionService.editarEventoPrevencion).toHaveBeenCalledWith('ev-123', {
+        fechaEstimadaFin: null,
+      });
     });
-
-    expect(mockShowToast).toHaveBeenCalled();
-    expect(onSuccess).toHaveBeenCalledWith(mockActualizado);
     expect(onClose).toHaveBeenCalled();
   });
 
-  it('debe mostrar el mensaje 409 Conflict dentro del modal sin cerrarlo', async () => {
+  it('debe permitir alta/baja/edición libre de cantidad, bloquear esIndividual en 1 y detectar duplicados', async () => {
+    render(
+      <ModalEditarEventoPrevencion
+        isOpen={true}
+        evento={mockEvento}
+        onClose={vi.fn()}
+      />
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText(/Motobomba Portátil/i)).toBeInTheDocument();
+    });
+
+    const inputCant0 = screen.getAllByLabelText(/Cantidad de recurso/i)[0];
+    fireEvent.change(inputCant0, { target: { value: '' } });
+    expect(inputCant0).toHaveValue('');
+    fireEvent.change(inputCant0, { target: { value: '2.5' } });
+    fireEvent.click(screen.getByRole('button', { name: /Guardar Cambios/i }));
+    expect(
+      await screen.findByText(/Ingrese una cantidad entera mayor o igual a 1/i)
+    ).toBeInTheDocument();
+
+    fireEvent.change(inputCant0, { target: { value: '15' } });
+
+    // Agregar segunda fila y seleccionar recurso duplicado (rec-1)
+    fireEvent.click(screen.getByRole('button', { name: /Agregar Recurso/i }));
+    const selects = screen.getAllByLabelText(/Recurso material/i);
+    fireEvent.change(selects[1], { target: { value: 'rec-1' } });
+    fireEvent.click(screen.getByRole('button', { name: /Guardar Cambios/i }));
+    expect(
+      await screen.findByText(/No puede asignar el mismo recurso material más de una vez/i)
+    ).toBeInTheDocument();
+
+    // Seleccionar activo individual (rec-2) -> bloquea cantidad en 1
+    fireEvent.change(selects[1], { target: { value: 'rec-2' } });
+    const inputsCant = screen.getAllByLabelText(/Cantidad de recurso/i);
+    expect(inputsCant[1]).toHaveValue('1');
+    expect(inputsCant[1]).toBeDisabled();
+  });
+
+  it('debe mostrar errores 400 anidados por fila (recursos.0.cantidad)', async () => {
+    vi.mocked(prevencionService.editarEventoPrevencion).mockRejectedValueOnce(
+      new prevencionService.PrevencionServiceError('Error de validación en recursos.', {
+        statusCode: 400,
+        fieldErrors: {
+          'recursos.0.cantidad': 'La cantidad solicitada supera el límite operativo.',
+        },
+      })
+    );
+
+    render(
+      <ModalEditarEventoPrevencion
+        isOpen={true}
+        evento={mockEvento}
+        onClose={vi.fn()}
+      />
+    );
+
+    await waitFor(() => {
+      expect(recursosService.getRecursos).toHaveBeenCalled();
+    });
+
+    const inputCant0 = screen.getAllByLabelText(/Cantidad de recurso/i)[0];
+    fireEvent.change(inputCant0, { target: { value: '25' } });
+    fireEvent.click(screen.getByRole('button', { name: /Guardar Cambios/i }));
+
+    expect(
+      await screen.findByText('La cantidad solicitada supera el límite operativo.')
+    ).toBeInTheDocument();
+  });
+
+  it('debe bloquear controles tras 409 ESTADO_BLOQUEADO y prevenir doble envío', async () => {
     const onClose = vi.fn();
+    let resolverPromesa: ((v: EventoPrevencionDTO) => void) | undefined;
+    vi.mocked(prevencionService.editarEventoPrevencion).mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolverPromesa = resolve;
+        })
+    );
+
+    const { rerender } = render(
+      <ModalEditarEventoPrevencion
+        isOpen={true}
+        evento={mockEvento}
+        onClose={onClose}
+      />
+    );
+
+    await waitFor(() => {
+      expect(recursosService.getRecursos).toHaveBeenCalled();
+    });
+
+    fireEvent.change(screen.getByLabelText(/Descripción de Tareas Planificadas/i), {
+      target: { value: 'Actualización de tareas urgentes.' },
+    });
+
+    const form = document.getElementById('form-editar-evento-prevencion') as HTMLFormElement;
+    fireEvent.submit(form);
+    fireEvent.submit(form);
+
+    expect(prevencionService.editarEventoPrevencion).toHaveBeenCalledTimes(1);
+
+    resolverPromesa?.(mockEvento as unknown as EventoPrevencionDTO);
+
+    await waitFor(() => {
+      expect(onClose).toHaveBeenCalled();
+    });
+
+    // Probar bloqueo post-409 ESTADO_BLOQUEADO
     vi.mocked(prevencionService.editarEventoPrevencion).mockRejectedValueOnce(
       new prevencionService.PrevencionServiceError(
         'No se puede editar un evento de prevención en estado COMPLETADA.',
@@ -194,23 +330,24 @@ describe('ModalEditarEventoPrevencion (H77)', () => {
       )
     );
 
-    render(
+    rerender(
       <ModalEditarEventoPrevencion
+        key="reopen-409"
         isOpen={true}
         evento={mockEvento}
-        onClose={onClose}
+        onClose={vi.fn()}
       />
     );
 
     fireEvent.change(screen.getByLabelText(/Descripción de Tareas Planificadas/i), {
-      target: { value: 'Actualización de tareas urgentes.' },
+      target: { value: 'Otro intento de edición en evento cerrado.' },
     });
-
     fireEvent.click(screen.getByRole('button', { name: /Guardar Cambios/i }));
 
     expect(
       await screen.findByText('No se puede editar un evento de prevención en estado COMPLETADA.')
     ).toBeInTheDocument();
-    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: /Guardar Cambios/i })).toBeDisabled();
+    expect(screen.getByLabelText(/Descripción de Tareas Planificadas/i)).toBeDisabled();
   });
 });

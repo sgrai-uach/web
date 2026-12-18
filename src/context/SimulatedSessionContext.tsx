@@ -88,6 +88,7 @@ function obtenerPermisosFallback(rol: string, esAdmin: boolean): Set<string> {
       'recursos:eliminar',
       'cuadrillas:eliminar',
       'incidentes:kanban',
+      'incidentes:leer',
       'incidentes:avisos:leer',
       'incidentes:avisos:verificar',
       'incidentes:avisos:descartar',
@@ -96,6 +97,7 @@ function obtenerPermisosFallback(rol: string, esAdmin: boolean): Set<string> {
       'misiones:asignar',
       'eventos_atp:crear',
       'eventos_atp:leer',
+      'eventos_atp:editar',
       'eventos_atp:vincular',
       'puntos_criticos:leer',
       'puntos_criticos:crear',
@@ -106,6 +108,7 @@ function obtenerPermisosFallback(rol: string, esAdmin: boolean): Set<string> {
       'personal:gestionar',
       'asistencia_social:crear',
       'asistencia_social:leer',
+      'asistencia_social:fibe:gestionar',
       'prevencion:eventos:leer',
       'prevencion:eventos:cerrar',
       'recuperacion:leer',
@@ -113,6 +116,8 @@ function obtenerPermisosFallback(rol: string, esAdmin: boolean): Set<string> {
       'recuperacion:editar',
       'recuperacion:cerrar',
       'geolocalizacion:mapa:leer',
+      'dashboard:estadisticas:leer',
+      'reportes:senapred:exportar',
     ]);
   }
 
@@ -135,6 +140,7 @@ function obtenerPermisosFallback(rol: string, esAdmin: boolean): Set<string> {
       'recursos:leer',
       'asistencia_social:crear',
       'asistencia_social:leer',
+      'asistencia_social:fibe:gestionar',
       'prevencion:eventos:leer',
       'prevencion:eventos:cerrar',
       'recuperacion:leer',
@@ -142,20 +148,26 @@ function obtenerPermisosFallback(rol: string, esAdmin: boolean): Set<string> {
       'recuperacion:editar',
       'recuperacion:cerrar',
       'geolocalizacion:mapa:leer',
+      'dashboard:estadisticas:leer',
+      'reportes:senapred:exportar',
     ]);
   }
 
   if (rol === 'Asistente Social') {
-    return new Set(['asistencia_social:leer']);
+    return new Set(['asistencia_social:leer', 'asistencia_social:fibe:gestionar']);
   }
 
   if (rol === 'Supervisor Estratégico' || rol === 'Supervisor') {
     return new Set([
+      'incidentes:leer',
       'recursos:leer',
       'recuperacion:leer',
       'misiones:leer',
       'prevencion:eventos:leer',
       'geolocalizacion:mapa:leer',
+      'eventos_atp:leer',
+      'dashboard:estadisticas:leer',
+      'reportes:senapred:exportar',
     ]);
   }
 

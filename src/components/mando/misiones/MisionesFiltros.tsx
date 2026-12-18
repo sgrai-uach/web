@@ -1,12 +1,11 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { RotateCw } from 'lucide-react';
 import Button from '@/components/ui/Button';
 import { useCatalogos } from '@/hooks/useCatalogos';
 import type { FiltrosMisiones, EstadoMision, TipoMision, PrioridadMision } from '@/types/misiones';
-import { listarEventosAtp } from '@/services/eventosAtpService';
-import type { EventoAtpResumen } from '@/types/eventoAtp';
+import { useEventosAtpActivos } from '@/hooks/useEventosAtpActivos';
 import {
   FilterBar,
   FilterSearchInput,
@@ -15,6 +14,7 @@ import {
   ActiveFilterChips,
   type ActiveChipItem,
 } from '@/components/common/filters';
+import filterStyles from '@/components/common/filters/FilterComponents.module.css';
 
 interface MisionesFiltrosProps {
   filtros: FiltrosMisiones;
@@ -58,17 +58,14 @@ export const MisionesFiltros: React.FC<MisionesFiltrosProps> = ({
   cargando,
 }) => {
   const { nombresDelegaciones } = useCatalogos();
-  const [eventosAtp, setEventosAtp] = useState<EventoAtpResumen[]>([]);
-
-  useEffect(() => {
-    let activo = true;
-    listarEventosAtp({ estado: 'ACTIVO', limit: 100 }).then((res) => {
-      if (activo) setEventosAtp(res.exito ? res.eventos : []);
-    });
-    return () => {
-      activo = false;
-    };
-  }, []);
+  // Catálogo de Eventos ATP vigentes sincronizado en vivo (H63 + H64).
+  const { eventos: eventosAtp } = useEventosAtpActivos({
+    onEliminado: (payload) => {
+      if (filtros.eventoAtpId === payload.id) {
+        onFiltrosChange({ eventoAtpId: undefined });
+      }
+    },
+  });
 
   const opcionesEventoAtp = [
     { valor: '', etiqueta: 'Todos los Eventos ATP' },
@@ -153,7 +150,7 @@ export const MisionesFiltros: React.FC<MisionesFiltrosProps> = ({
       storageKey="sgrai:filtros:misiones:colapsado"
       totalFiltrosActivos={chipsActivos.length}
     >
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem', flexWrap: 'wrap' }}>
+      <div className={filterStyles.filtersToolbarRow}>
         <SegmentedButtonGroup
           label="Estado Operativo de Misión:"
           options={OPCIONES_ESTADO}
@@ -176,14 +173,7 @@ export const MisionesFiltros: React.FC<MisionesFiltrosProps> = ({
         </Button>
       </div>
 
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-          gap: '12px',
-          alignItems: 'flex-end',
-        }}
-      >
+      <div className={filterStyles.filterGrid}>
         <FilterSearchInput
           id="filtro-mision-busqueda"
           label="Buscar por código, título o detalle:"

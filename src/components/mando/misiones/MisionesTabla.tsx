@@ -8,12 +8,13 @@ import {
   subscribeTrazabilidad,
 } from '@/lib/socket/trazabilidadStore';
 import {
+  esEstadoMisionTerminal,
   getSnapshotEstadosMisiones,
   subscribeMisionesRealtime,
 } from '@/lib/socket/misionesStore';
 import { obtenerBadgeEstadoMision } from '@/lib/utils/misionHitos';
 import { TrazabilidadLecturaBox } from '../TrazabilidadLecturaBox';
-import { AlertTriangle, Users, ShieldAlert } from 'lucide-react';
+import { AlertTriangle, Users, ShieldAlert, Eye } from 'lucide-react';
 import Button from '@/components/ui/Button';
 
 interface MisionesTablaProps {
@@ -21,6 +22,7 @@ interface MisionesTablaProps {
   cargando: boolean;
   hayFiltrosActivos: boolean;
   onLimpiarFiltros: () => void;
+  onSelectMision?: (misionId: string) => void;
 }
 
 const BADGE_PRIORIDAD: Record<string, { color: string; label: string }> = {
@@ -35,6 +37,7 @@ export const MisionesTabla: React.FC<MisionesTablaProps> = ({
   cargando,
   hayFiltrosActivos,
   onLimpiarFiltros,
+  onSelectMision,
 }) => {
   const [trazabilidadMisiones, setTrazabilidadMisiones] = useState<
     Record<string, EstadoTrazabilidadNotificacion>
@@ -122,11 +125,18 @@ export const MisionesTabla: React.FC<MisionesTablaProps> = ({
             <th style={{ padding: '10px 12px', fontWeight: 700 }}>Delegación</th>
             <th style={{ padding: '10px 12px', fontWeight: 700 }}>Equipo Asignado</th>
             <th style={{ padding: '10px 12px', fontWeight: 700 }}>Estado</th>
+            {onSelectMision && (
+              <th style={{ padding: '10px 12px', fontWeight: 700, textAlign: 'right' }}>
+                Acciones
+              </th>
+            )}
           </tr>
         </thead>
         <tbody>
           {misiones.map((mision) => {
-            const estadoActual = estadosTiempoReal[mision.id] ?? mision.estado;
+            const estadoActual = esEstadoMisionTerminal(mision.estado)
+              ? mision.estado
+              : (estadosTiempoReal[mision.id] ?? mision.estado);
             const badge = obtenerBadgeEstadoMision(estadoActual);
             const prioridadInfo = BADGE_PRIORIDAD[mision.prioridad] || {
               color: 'var(--color-text-muted, #5F676E)',
@@ -246,7 +256,7 @@ export const MisionesTabla: React.FC<MisionesTablaProps> = ({
                     </div>
                   )}
 
-                  {mision.estado === 'RECHAZADA' && mision.justificacionRechazo && (
+                  {estadoActual === 'RECHAZADA' && mision.justificacionRechazo && (
                     <div
                       style={{
                         marginTop: '4px',
@@ -265,6 +275,21 @@ export const MisionesTabla: React.FC<MisionesTablaProps> = ({
                     </div>
                   )}
                 </td>
+
+                {onSelectMision && (
+                  <td style={{ padding: '10px 12px', textAlign: 'right', whiteSpace: 'nowrap' }}>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      icon={<Eye size={13} />}
+                      onClick={() => onSelectMision(mision.id)}
+                      aria-label={`Ver detalles de la misión ${mision.codigo}`}
+                    >
+                      Ver Detalles
+                    </Button>
+                  </td>
+                )}
               </tr>
             );
           })}

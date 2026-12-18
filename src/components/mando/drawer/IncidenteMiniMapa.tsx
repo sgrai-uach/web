@@ -64,8 +64,19 @@ export default function IncidenteMiniMapa({
       popupAnchor: [0, -34],
     });
 
-    const marker = L.marker([latitud, longitud], { icon }).addTo(map);
-    marker.bindPopup(`<strong>${codigo}</strong><br/>${direccion}`);
+    const marker = L.marker([latitud, longitud], { icon, draggable: false }).addTo(map);
+
+    const popupContent = document.createElement('div');
+    const titleEl = document.createElement('strong');
+    titleEl.textContent = codigo;
+    popupContent.appendChild(titleEl);
+    if (direccion) {
+      popupContent.appendChild(document.createElement('br'));
+      const addressEl = document.createElement('span');
+      addressEl.textContent = direccion;
+      popupContent.appendChild(addressEl);
+    }
+    marker.bindPopup(popupContent);
 
     mapRef.current = map;
 

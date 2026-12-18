@@ -51,13 +51,6 @@ export type IncidenteResumen = Omit<
   cambioPrioridadMotivo?: string | null;
   tieneMisionDespachada?: boolean;
   tieneMisionEnCurso?: boolean;
-  cuadrillaAceptada?: boolean;
-  cuadrillaEnTerreno?: boolean;
-  trazabilidadMisionId?: string | null;
-  trazabilidadTipoUnidad?: 'PATRULLA' | 'CUADRILLA' | null;
-  apoyoSolicitado?: boolean;
-  requiereCuadrillaAdicional?: boolean;
-  detalleApoyoRequerido?: string | null;
   personasAfectadas?: number | null;
   asistenciaSocial?: ResumenAsistenciaSocialIncidente | null;
   eventoAsistenciaSocial?: ResumenAsistenciaSocialIncidente | null;
@@ -108,18 +101,21 @@ export type IncidenteDetalle = Omit<
   adjuntos?: AdjuntoEvidencia[];
 };
 export type PaginacionMeta = ListarIncidentesResponse['paginacion'];
+export interface PaginacionMetaH34Incidentes {
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+  hasNext: boolean;
+  hasPrev: boolean;
+}
 export type EstadoIncidente = IncidenteResumen['estado'];
 export type PrioridadIncidente = IncidenteResumen['prioridad'];
 export type RecursoAsociado = IncidenteDetalleResponse['data']['recursosAsociados'][number];
 
 export type ListarIncidentesQuery = NonNullable<
   paths['/api/incidentes']['get']['parameters']['query']
-> & {
-  soloHoy?: boolean;
-  fecha?: string;
-  delegacionId?: string;
-  fuenteOrigen?: 'CHATBOT' | 'LLAMADA_TELEFONICA' | 'FUNCIONARIO_TERRENO' | 'WEB';
-};
+>;
 
 export interface ObtenerKpisQuery {
   fecha?: string;
@@ -137,6 +133,7 @@ export interface ResultadoListadoIncidentes {
   exito: boolean;
   incidentes: IncidenteResumen[];
   paginacion?: PaginacionMeta;
+  meta?: PaginacionMetaH34Incidentes;
   mensaje: string;
   codigoError?: number;
 }
@@ -146,6 +143,29 @@ export interface ResultadoDetalleIncidente {
   datos?: IncidenteDetalle;
   mensaje: string;
   codigoError?: number;
+}
+
+export interface MisionAbiertaResolucion {
+  id: string;
+  codigo: string;
+  estado: string;
+  tipoMision: string;
+}
+
+export interface ResolucionIncidenteData {
+  id: string;
+  codigo: string;
+  estado: 'RESUELTO';
+  fechaCierre: string;
+  actualizadoEn: string;
+}
+
+export interface ResultadoResolucionIncidente {
+  exito: boolean;
+  datos?: ResolucionIncidenteData;
+  mensaje: string;
+  codigoError?: number;
+  misionesAbiertas?: MisionAbiertaResolucion[];
 }
 
 export function normalizarSocialIncidente<
@@ -173,21 +193,70 @@ export const incidentesService = {
     // El API ahora autentica con Authorization Bearer (JWT): el identificador de usuario
     // se conserva por compatibilidad de firma y ya no se envía como cabecera x-user-id.
     void userId;
+    const queryLimpio: ListarIncidentesQuery = {};
+
+    if (query.page !== undefined) queryLimpio.page = query.page;
+    if (query.limit !== undefined) queryLimpio.limit = query.limit;
+    if (query.soloHoy !== undefined && query.soloHoy !== null) {
+      queryLimpio.soloHoy = query.soloHoy;
+    }
+
+    const clavesTexto = [
+      'vista',
+      'estado',
+      'prioridad',
+      'tipoAfectacion',
+      'busqueda',
+      'delegacionId',
+      'fuenteOrigen',
+      'fecha',
+      'fechaDesde',
+      'fechaHasta',
+      'eventoAtpId',
+    ] as const;
+
+    for (const clave of clavesTexto) {
+      const valor = query[clave];
+      if (typeof valor === 'string') {
+        const limpio = valor.trim();
+        if (limpio !== '') {
+          (queryLimpio as Record<string, unknown>)[clave] = limpio;
+        }
+      }
+    }
+
     try {
       const { data, error, response } = await apiClient.GET('/api/incidentes', {
         params: {
-          query: query as unknown as NonNullable<
-            paths['/api/incidentes']['get']['parameters']['query']
-          >,
+          query: queryLimpio,
         },
       });
+
+      if (response?.status === 400) {
+        const detalleError = error as
+          | { errors?: Array<{ mensaje?: string }>; message?: string }
+          | undefined;
+        const mensajeDetalle =
+          detalleError?.errors?.[0]?.mensaje ||
+          detalleError?.message ||
+          'Parámetros de búsqueda inválidos al consultar incidentes.';
+        return {
+          exito: false,
+          incidentes: [],
+          codigoError: 400,
+          mensaje: mensajeDetalle,
+        };
+      }
 
       if (response?.status === 403) {
         return {
           exito: false,
           incidentes: [],
           codigoError: 403,
-          mensaje: 'No posees permisos de Encargado para visualizar el tablero de incidentes.',
+          mensaje:
+            query.vista === 'supervision'
+              ? 'No posees permisos suficientes para consultar el listado comunal de incidentes.'
+              : 'No cuentas con permisos suficientes para visualizar el listado de incidentes.',
         };
       }
 
@@ -201,16 +270,25 @@ export const incidentesService = {
       }
 
       if (error || !response?.ok) {
+        const errorMensaje =
+          typeof error === 'object' &&
+          error !== null &&
+          'message' in error &&
+          typeof (error as { message?: unknown }).message === 'string'
+            ? (error as { message: string }).message
+            : 'No fue posible cargar el listado de incidentes.';
         return {
           exito: false,
           incidentes: [],
           codigoError: response?.status || 500,
-          mensaje: 'No fue posible cargar el listado de incidentes.',
+          mensaje: errorMensaje,
         };
       }
 
       if (data?.data) {
-        const metaRaw = (data as unknown as { meta?: { total: number; page: number; limit: number; totalPages: number; hasNext: boolean; hasPrev: boolean } }).meta;
+        const metaRaw = (
+          data as unknown as { meta?: PaginacionMetaH34Incidentes }
+        ).meta;
         const paginacionEstandar = metaRaw
           ? {
             total: metaRaw.total,
@@ -222,10 +300,24 @@ export const incidentesService = {
           }
           : data.paginacion;
 
+        const metaEstandar: PaginacionMetaH34Incidentes | undefined = metaRaw
+          ? metaRaw
+          : data.paginacion
+            ? {
+              total: data.paginacion.total,
+              page: data.paginacion.pagina,
+              limit: data.paginacion.limite,
+              totalPages: data.paginacion.totalPaginas,
+              hasNext: data.paginacion.tieneSiguiente,
+              hasPrev: data.paginacion.tieneAnterior,
+            }
+            : undefined;
+
         return {
           exito: true,
           incidentes: data.data.map(normalizarSocialIncidente),
           paginacion: paginacionEstandar,
+          meta: metaEstandar,
           mensaje: data.message || 'Listado obtenido exitosamente.',
         };
       }
@@ -390,6 +482,136 @@ export const incidentesService = {
   },
 
   /**
+   * HU-86 - Declara formalmente un incidente como RESUELTO.
+   *
+   * El backend valida que el incidente esté en EN_ATENCION y que todas las
+   * misiones tácticas estén COMPLETADA o CANCELADA. Si existen misiones
+   * abiertas, retorna 409 con el detalle de las mismas.
+   */
+  async resolverIncidente(
+    id: string,
+    userId: string = DEFAULT_ENCARGADO_ID
+  ): Promise<ResultadoResolucionIncidente> {
+    // El API autentica con Authorization Bearer (JWT); se conserva userId por compatibilidad.
+    void userId;
+
+    if (!id || !id.trim()) {
+      return {
+        exito: false,
+        codigoError: 400,
+        mensaje: 'Identificador de incidente no válido.',
+      };
+    }
+
+    try {
+      const { data, error, response } = await apiClient.PATCH('/api/incidentes/{id}', {
+        params: {
+          path: { id: id.trim() },
+        },
+        body: {
+          estado: 'RESUELTO',
+        },
+      });
+
+      const status = response?.status ?? 500;
+      const errorData = (error || {}) as {
+        message?: string;
+        codigo?: string;
+        details?: {
+          misionesAbiertas?: MisionAbiertaResolucion[];
+        };
+      };
+
+      if (status === 409) {
+        const misionesAbiertas = (errorData.details?.misionesAbiertas ?? []).map(
+          (mision) => ({
+            ...mision,
+            estado: String(mision.estado || '').toUpperCase(),
+          })
+        );
+
+        return {
+          exito: false,
+          codigoError: 409,
+          mensaje:
+            errorData.message ||
+            'No es posible declarar el incidente como Resuelto: existen misiones tácticas abiertas.',
+          misionesAbiertas,
+        };
+      }
+
+      if (status === 403) {
+        return {
+          exito: false,
+          codigoError: 403,
+          mensaje:
+            errorData.message ||
+            'No posees el permiso incidentes:kanban para resolver incidentes.',
+        };
+      }
+
+      if (status === 401) {
+        return {
+          exito: false,
+          codigoError: 401,
+          mensaje: 'Sesión no válida o no autenticada.',
+        };
+      }
+
+      if (status === 404) {
+        return {
+          exito: false,
+          codigoError: 404,
+          mensaje:
+            errorData.message ||
+            'El incidente solicitado no existe o fue dado de baja.',
+        };
+      }
+
+      if (status === 400) {
+        return {
+          exito: false,
+          codigoError: 400,
+          mensaje:
+            errorData.message ||
+            'Datos inválidos para declarar el incidente como Resuelto.',
+        };
+      }
+
+      if (error || !response?.ok) {
+        return {
+          exito: false,
+          codigoError: status || 500,
+          mensaje:
+            errorData.message ||
+            'No fue posible declarar el incidente como Resuelto.',
+        };
+      }
+
+      if (data?.data) {
+        return {
+          exito: true,
+          datos: data.data,
+          mensaje:
+            data.message || 'Incidente declarado RESUELTO exitosamente.',
+        };
+      }
+
+      return {
+        exito: false,
+        codigoError: 500,
+        mensaje: 'Respuesta inesperada del servidor municipal.',
+      };
+    } catch {
+      return {
+        exito: false,
+        codigoError: 500,
+        mensaje: 'Error de conexión con el servidor al resolver el incidente.',
+      };
+    }
+  },
+
+  /**
    * Obtiene la lista de delegaciones desde el catálogo municipal con fallback.
    */
   async obtenerDelegaciones(): Promise<DelegacionOpcion[]> {
@@ -407,10 +629,29 @@ export const incidentesService = {
     }
     return DELEGACIONES_VALDIVIA_DEFAULT;
   },
+
+  /**
+   * Obtiene el catálogo de tipologías de afectación desde GET /api/incidentes/tipos.
+   */
+  async obtenerTiposAfectacion(): Promise<string[]> {
+    try {
+      const { data, response } = await apiClient.GET('/api/incidentes/tipos');
+      if (response?.ok && data && 'data' in data && Array.isArray(data.data)) {
+        return data.data
+          .map((item) => (typeof item === 'string' ? item : item?.nombre))
+          .filter((v): v is string => typeof v === 'string' && v.trim().length > 0);
+      }
+    } catch {
+      // Fallback vacío si no responde el catálogo
+    }
+    return [];
+  },
 };
 
 // Aliases para compatibilidad directa
 export const listarIncidentes = incidentesService.listar;
 export const obtenerDetalleIncidente = incidentesService.obtenerDetalle;
 export const obtenerKpisIncidentes = incidentesService.obtenerKpis;
+export const resolverIncidente = incidentesService.resolverIncidente;
 export const obtenerDelegaciones = incidentesService.obtenerDelegaciones;
+export const obtenerTiposAfectacion = incidentesService.obtenerTiposAfectacion;

@@ -6,8 +6,9 @@ import EventoAtpResumenDrawer from '../EventoAtpResumenDrawer';
 import * as eventosAtpService from '@/services/eventosAtpService';
 import type { EventoAtpResumen } from '@/types/eventoAtp';
 
-vi.mock('@/services/eventosAtpService', () => ({
-  obtenerResumenEventoAtp: vi.fn(),
+const mockUsePuedeExportarSenapred = vi.fn(() => false);
+vi.mock('@/hooks/usePuedeExportarSenapred', () => ({
+  usePuedeExportarSenapred: () => mockUsePuedeExportarSenapred(),
 }));
 
 const evento: EventoAtpResumen = {
@@ -30,6 +31,7 @@ const evento: EventoAtpResumen = {
 describe('EventoAtpResumenDrawer (H62)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockUsePuedeExportarSenapred.mockReturnValue(false);
     vi.spyOn(
       eventosAtpService,
       'obtenerResumenEventoAtp'
@@ -82,6 +84,79 @@ describe('EventoAtpResumenDrawer (H62)', () => {
     expect(eventosAtpService.obtenerResumenEventoAtp).toHaveBeenCalledWith(
       evento.id
     );
+  });
+
+  it('no muestra datos ni contadores del evento anterior al cambiar de fila', async () => {
+    const eventoB: EventoAtpResumen = {
+      ...evento,
+      id: '50000000-0000-4000-8000-000000000002',
+      codigo: 'ATP-2026-0002',
+      nombre: 'Marejadas Costa',
+    };
+
+    let resolverB: ((value: Awaited<ReturnType<typeof eventosAtpService.obtenerResumenEventoAtp>>) => void) | undefined;
+
+    vi.mocked(eventosAtpService.obtenerResumenEventoAtp)
+      .mockResolvedValueOnce({
+        exito: true,
+        mensaje: 'ok',
+        datos: {
+          ...evento,
+          contadores: {
+            incidentes: 8,
+            eventosPrevencion: 3,
+            recuperaciones: 2,
+            eventosAsistenciaSocial: 1,
+            total: 14,
+          },
+        },
+      })
+      .mockReturnValueOnce(
+        new Promise((resolve) => {
+          resolverB = resolve;
+        })
+      );
+
+    const { rerender } = render(
+      <EventoAtpResumenDrawer
+        evento={evento}
+        isOpen
+        onClose={vi.fn()}
+        basePath="/admin/eventos-atp"
+      />
+    );
+
+    expect(await screen.findByTestId('contador-total')).toHaveTextContent('14');
+
+    rerender(
+      <EventoAtpResumenDrawer
+        evento={eventoB}
+        isOpen
+        onClose={vi.fn()}
+        basePath="/admin/eventos-atp"
+      />
+    );
+
+    // Mientras carga B no deben quedar visibles los contadores de A.
+    expect(screen.queryByTestId('contador-total')).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'ATP-2026-0002' })).toBeInTheDocument();
+
+    resolverB?.({
+      exito: true,
+      mensaje: 'ok',
+      datos: {
+        ...eventoB,
+        contadores: {
+          incidentes: 1,
+          eventosPrevencion: 0,
+          recuperaciones: 0,
+          eventosAsistenciaSocial: 0,
+          total: 1,
+        },
+      },
+    });
+
+    expect(await screen.findByTestId('contador-total')).toHaveTextContent('1');
   });
 
   it('conserva el enlace al detalle completo del Evento ATP', async () => {
@@ -266,5 +341,125 @@ describe('EventoAtpResumenDrawer (H62)', () => {
     });
 
     expect(onClose).toHaveBeenCalled();
+  });
+
+  it('muestra Editar Evento ATP solo para eventos ACTIVO con permiso de edición', async () => {
+    const { rerender } = render(
+      <EventoAtpResumenDrawer
+        evento={evento}
+        isOpen
+        onClose={vi.fn()}
+        basePath="/gestion/admin/eventos-atp"
+        puedeEditar
+      />
+    );
+
+    await screen.findByTestId('contador-total');
+
+    const enlaceEditar = screen.getByRole('link', {
+      name: /Editar Evento ATP/i,
+    });
+    expect(enlaceEditar).toHaveAttribute(
+      'href',
+      `/gestion/admin/eventos-atp/${evento.id}/editar`
+    );
+
+    rerender(
+      <EventoAtpResumenDrawer
+        evento={{ ...evento, estado: 'FINALIZADO' }}
+        isOpen
+        onClose={vi.fn()}
+        basePath="/gestion/admin/eventos-atp"
+        puedeEditar
+      />
+    );
+    expect(
+      screen.queryByRole('link', { name: /Editar Evento ATP/i })
+    ).not.toBeInTheDocument();
+
+    rerender(
+      <EventoAtpResumenDrawer
+        evento={evento}
+        isOpen
+        onClose={vi.fn()}
+        basePath="/gestion/admin/eventos-atp"
+        puedeEditar={false}
+      />
+    );
+    expect(
+      screen.queryByRole('link', { name: /Editar Evento ATP/i })
+    ).not.toBeInTheDocument();
+  });
+
+  it('propaga el evento actualizado por props sobre el resumen previo y conserva los contadores', async () => {
+    const { rerender } = render(
+      <EventoAtpResumenDrawer
+        evento={evento}
+        isOpen
+        onClose={vi.fn()}
+        basePath="/gestion/admin/eventos-atp"
+        puedeEditar
+      />
+    );
+
+    expect(await screen.findByTestId('contador-total')).toHaveTextContent('14');
+    expect(screen.getByText('Sistema Frontal Mayo 2026')).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: /Editar Evento ATP/i })
+    ).toBeInTheDocument();
+
+    rerender(
+      <EventoAtpResumenDrawer
+        evento={{
+          ...evento,
+          nombre: 'Sistema Frontal Actualizado',
+          nivelAlerta: 'ROJA',
+          estado: 'FINALIZADO',
+          actualizadoEn: '2026-05-05T19:00:00.000Z',
+        }}
+        isOpen
+        onClose={vi.fn()}
+        basePath="/gestion/admin/eventos-atp"
+        puedeEditar
+      />
+    );
+
+    expect(screen.getByText('Sistema Frontal Actualizado')).toBeInTheDocument();
+    expect(screen.queryByText('Sistema Frontal Mayo 2026')).not.toBeInTheDocument();
+    expect(screen.getByText('Finalizado')).toBeInTheDocument();
+    expect(screen.getByText('Alerta Roja')).toBeInTheDocument();
+    expect(screen.getByTestId('contador-total')).toHaveTextContent('14');
+    expect(
+      screen.queryByRole('link', { name: /Editar Evento ATP/i })
+    ).not.toBeInTheDocument();
+  });
+
+  it('muestra el botón Generar Informe ALFA con href correcto solo cuando usePuedeExportarSenapred() es true (BUG-H46-WEB-09)', async () => {
+    mockUsePuedeExportarSenapred.mockReturnValue(false);
+    const { rerender } = render(
+      <EventoAtpResumenDrawer
+        evento={evento}
+        isOpen
+        onClose={vi.fn()}
+        basePath="/gestion/admin/eventos-atp"
+      />
+    );
+    await screen.findByTestId('contador-total');
+    expect(screen.queryByRole('link', { name: /Generar Informe ALFA/i })).toBeNull();
+
+    mockUsePuedeExportarSenapred.mockReturnValue(true);
+    rerender(
+      <EventoAtpResumenDrawer
+        evento={evento}
+        isOpen
+        onClose={vi.fn()}
+        basePath="/gestion/admin/eventos-atp"
+      />
+    );
+    const enlaceAlfa = screen.getByRole('link', { name: /Generar Informe ALFA/i });
+    expect(enlaceAlfa).toHaveAttribute(
+      'href',
+      `/gestion/reportes?eventoAtpId=${evento.id}`
+    );
   });
 });

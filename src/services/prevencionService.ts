@@ -395,7 +395,6 @@ export async function listarEventosPrevencion(
 export async function editarEventoPrevencion(
   id: string,
   payload: EditarEventoPrevencionPayload,
-  userId: string = DEFAULT_ENCARGADO_ID,
   explicitToken?: string
 ): Promise<EventoPrevencionDTO> {
   try {
@@ -414,10 +413,13 @@ export async function editarEventoPrevencion(
         path: { id },
       },
       body,
-      headers: {
-        'x-user-id': userId,
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
+      ...(token
+        ? {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          }
+        : {}),
     });
 
     if (response?.status === 200 && data && 'data' in data) {
@@ -474,7 +476,9 @@ export async function editarEventoPrevencion(
 
     if (status === 403) {
       throw new PrevencionServiceError(
-        'Acceso denegado. Se requiere el permiso "prevencion:eventos:crear".',
+        errorData.message ||
+          errorData.error ||
+          'Acceso denegado. Se requiere el permiso "prevencion:eventos:crear".',
         {
           statusCode: 403,
           apiDetails: errorData,

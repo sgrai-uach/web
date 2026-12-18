@@ -14,6 +14,10 @@ export type SocketRoomCapable = Pick<Socket, 'connected' | 'emit' | 'on' | 'off'
 
 const suscripcionesPorSocket = new WeakMap<object, Map<string, number>>();
 
+export function resetearSalasSocket(socket: SocketRoomCapable): void {
+  suscripcionesPorSocket.delete(socket);
+}
+
 function obtenerMapaSalas(socket: SocketRoomCapable): Map<string, number> {
   const existente = suscripcionesPorSocket.get(socket);
   if (existente) {

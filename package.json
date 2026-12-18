@@ -9,6 +9,7 @@
     "start": "next start",
     "preview": "next start",
     "lint": "eslint",
+    "typecheck": "next typegen --webpack && tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
     "generate-api-types": "openapi-typescript ${API_SPEC_URL:-http://localhost:3001/openapi.json} -o src/types/api-generated.d.ts"

@@ -47,6 +47,7 @@ interface EventoPrevencionDrawerProps {
   puedeEditar?: boolean;
   puedeAsignar?: boolean;
   puedeCerrar?: boolean;
+  hayModalAbierto?: boolean;
   onEditarEvento?: (evento: EventoPrevencionListItemDTO) => void;
   onEventoAtpCambiado?: (eventoAtpId: string | null) => void;
   onCierreExitoso?: (resultado: CerrarEventoPrevencionData) => void;
@@ -76,6 +77,7 @@ export const EventoPrevencionDrawer: React.FC<EventoPrevencionDrawerProps> = ({
   puedeEditar = false,
   puedeAsignar = false,
   puedeCerrar = false,
+  hayModalAbierto = false,
   onEditarEvento,
   onEventoAtpCambiado,
   onCierreExitoso,
@@ -95,16 +97,16 @@ export const EventoPrevencionDrawer: React.FC<EventoPrevencionDrawerProps> = ({
     cerradoPorId: string | null;
   } | null>(null);
 
-  // Manejo de tecla Escape para cerrar (no cerrar el drawer si el modal de cierre está abierto)
+  // Manejo de tecla Escape para cerrar (aislado cuando hay un modal superior abierto)
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
-      if (e.key === 'Escape' && isOpen && !modalCierreAbierto) {
+      if (e.key === 'Escape' && isOpen && !hayModalAbierto && !modalCierreAbierto) {
         onClose();
       }
     }
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose, modalCierreAbierto]);
+  }, [isOpen, hayModalAbierto, modalCierreAbierto, onClose]);
 
   // Bloqueo de scroll en body mientras esté abierto
   useEffect(() => {
@@ -587,6 +589,13 @@ export const EventoPrevencionDrawer: React.FC<EventoPrevencionDrawerProps> = ({
               <div className={styles.infoField}>
                 <span className={styles.label}>Última Actualización</span>
                 <span className={styles.value}>{formatearFecha(evento.actualizadoEn)}</span>
+              </div>
+
+              <div className={styles.infoField}>
+                <span className={styles.label}>Última Edición Por</span>
+                <span className={styles.value} style={{ fontFamily: evento.actualizadoPorId ? 'monospace' : undefined, fontSize: evento.actualizadoPorId ? '12px' : undefined }}>
+                  {evento.actualizadoPorId || '—'}
+                </span>
               </div>
             </div>
           </section>

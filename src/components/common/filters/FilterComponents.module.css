@@ -7,6 +7,10 @@
   gap: 12px;
 }
 
+.filterPinned {
+  width: 100%;
+}
+
 .filterHeaderBar {
   display: flex;
   justify-content: space-between;
@@ -132,10 +136,50 @@
   align-items: flex-end;
 }
 
+.filterGridKanban {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 12px;
+  align-items: flex-end;
+}
+
 .filterField {
   display: flex;
   flex-direction: column;
   gap: 4px;
+}
+
+.filterFieldEnd {
+  justify-content: flex-end;
+}
+
+.filtersToolbarRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.soloHoyLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 0 12px;
+  background-color: var(--color-white, #FFFFFF);
+  color: var(--color-text-dark, #2B2B2B);
+  border: 1px solid var(--border-color-neutral-dark, #CCD2D9);
+  height: 38px;
+  box-sizing: border-box;
+  user-select: none;
+  width: 100%;
+}
+
+.soloHoyLabelActive {
+  background-color: var(--color-bg-light, #ECEFF3);
 }
 
 .filterLabel {

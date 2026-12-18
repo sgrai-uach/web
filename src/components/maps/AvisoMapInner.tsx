@@ -65,21 +65,32 @@ export default function AvisoMapInner({
       popupAnchor: [0, -42],
     });
 
-    const popupContent = `
-      <div style="font-family: inherit; font-size: 13px; color: #2B2B2B; padding: 2px;">
-        <strong style="color: #1B6F7D; display: block; margin-bottom: 4px;">${
-          titulo || 'Ubicación del Aviso'
-        }</strong>
-        ${
-          direccion
-            ? `<div style="margin-bottom: 4px; font-weight: 500;">${direccion}</div>`
-            : ''
-        }
-        <div style="font-size: 11px; color: #555;">Coordenadas: ${lat.toFixed(
-          5
-        )}, ${lng.toFixed(5)}</div>
-      </div>
-    `;
+    const popupContent = document.createElement('div');
+    popupContent.style.fontFamily = 'inherit';
+    popupContent.style.fontSize = '13px';
+    popupContent.style.color = '#2B2B2B';
+    popupContent.style.padding = '2px';
+
+    const tituloEl = document.createElement('strong');
+    tituloEl.style.color = '#1B6F7D';
+    tituloEl.style.display = 'block';
+    tituloEl.style.marginBottom = '4px';
+    tituloEl.textContent = titulo || 'Ubicación del Aviso';
+    popupContent.appendChild(tituloEl);
+
+    if (direccion) {
+      const direccionEl = document.createElement('div');
+      direccionEl.style.marginBottom = '4px';
+      direccionEl.style.fontWeight = '500';
+      direccionEl.textContent = direccion;
+      popupContent.appendChild(direccionEl);
+    }
+
+    const coordsEl = document.createElement('div');
+    coordsEl.style.fontSize = '11px';
+    coordsEl.style.color = '#555';
+    coordsEl.textContent = `Coordenadas: ${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+    popupContent.appendChild(coordsEl);
 
     const marker = L.marker([lat, lng], { icon: pinIcon }).addTo(map);
     marker.bindPopup(popupContent).openPopup();
@@ -120,7 +131,7 @@ export default function AvisoMapInner({
         }}
       >
         <a
-          href={`https://www.openstreetmap.org/?mlat=${latitud}&mlon=${longitud}#map=16/${latitud}/${longitud}`}
+          href={`https://www.openstreetmap.org/?mlat=${encodeURIComponent(String(Number(latitud)))}&mlon=${encodeURIComponent(String(Number(longitud)))}#map=16/${encodeURIComponent(String(Number(latitud)))}/${encodeURIComponent(String(Number(longitud)))}`}
           target="_blank"
           rel="noopener noreferrer"
           style={{

@@ -3,6 +3,7 @@ import {
   listarIncidentes,
   obtenerDetalleIncidente,
   obtenerKpisIncidentes,
+  resolverIncidente,
   DEFAULT_ENCARGADO_ID,
 } from '../incidentesService';
 import apiClient from '@/lib/api/client';
@@ -10,6 +11,7 @@ import apiClient from '@/lib/api/client';
 vi.mock('@/lib/api/client', () => ({
   default: {
     GET: vi.fn(),
+    PATCH: vi.fn(),
   },
 }));
 
@@ -75,10 +77,55 @@ describe('Servicio API Incidentes (Encargado)', () => {
       expect(res.paginacion?.total).toBe(1);
     });
 
+    it('debe propagar delegacionId, fechaDesde, fechaHasta, eventoAtpId y busqueda en listarIncidentes (H51)', async () => {
+      vi.mocked(apiClient.GET).mockResolvedValueOnce({
+        data: {
+          message: 'OK',
+          data: [],
+          paginacion: {
+            total: 0,
+            pagina: 1,
+            limite: 20,
+            totalPaginas: 0,
+            tieneSiguiente: false,
+            tieneAnterior: false,
+          },
+        },
+        error: undefined,
+        response: { ok: true, status: 200 } as Response,
+      });
+
+      const res = await listarIncidentes({
+        delegacionId: '30000000-0000-4000-8000-000000000001',
+        estado: 'EN_ATENCION',
+        fechaDesde: '2026-10-01',
+        fechaHasta: '2026-10-31',
+        eventoAtpId: '50000000-0000-4000-8000-000000000001',
+        busqueda: 'Picarte',
+      });
+
+      expect(res.exito).toBe(true);
+      expect(apiClient.GET).toHaveBeenCalledWith(
+        '/api/incidentes',
+        expect.objectContaining({
+          params: {
+            query: {
+              delegacionId: '30000000-0000-4000-8000-000000000001',
+              estado: 'EN_ATENCION',
+              fechaDesde: '2026-10-01',
+              fechaHasta: '2026-10-31',
+              eventoAtpId: '50000000-0000-4000-8000-000000000001',
+              busqueda: 'Picarte',
+            },
+          },
+        })
+      );
+    });
+
     it('debe identificar error 403 Forbidden cuando el usuario no tiene permisos', async () => {
       vi.mocked(apiClient.GET).mockResolvedValueOnce({
         data: undefined,
-        error: { message: 'Permiso denegado' } as unknown as never,
+        error: { message: 'Permiso denegado' },
         response: { ok: false, status: 403 } as Response,
       });
 
@@ -86,7 +133,35 @@ describe('Servicio API Incidentes (Encargado)', () => {
 
       expect(res.exito).toBe(false);
       expect(res.codigoError).toBe(403);
-      expect(res.mensaje).toContain('No posees permisos de Encargado');
+      expect(res.mensaje).toContain('No cuentas con permisos suficientes');
+    });
+
+    it('BUG-H51-WEB-04: omite query params vacíos/espacios y propaga errores 400 con detalle', async () => {
+      vi.mocked(apiClient.GET).mockResolvedValueOnce({
+        data: undefined,
+        error: {
+          message: 'Parámetros inválidos',
+          errors: [{ campo: 'fechaDesde', mensaje: 'fechaDesde no puede ser posterior a fechaHasta.' }],
+        } as unknown as never,
+        response: { ok: false, status: 400 } as Response,
+      });
+
+      const res = await listarIncidentes({
+        delegacionId: '',
+        fechaDesde: '  ',
+        fechaHasta: '',
+        eventoAtpId: '',
+        busqueda: '   Picarte   ',
+      });
+
+      expect(apiClient.GET).toHaveBeenCalledWith('/api/incidentes', {
+        params: {
+          query: { busqueda: 'Picarte' },
+        },
+      });
+      expect(res.exito).toBe(false);
+      expect(res.codigoError).toBe(400);
+      expect(res.mensaje).toBe('fechaDesde no puede ser posterior a fechaHasta.');
     });
 
     it('debe manejar error de conexión capturado en el bloque catch', async () => {
@@ -200,7 +275,7 @@ describe('Servicio API Incidentes (Encargado)', () => {
     it('debe manejar error 404 cuando el incidente no existe', async () => {
       vi.mocked(apiClient.GET).mockResolvedValueOnce({
         data: undefined,
-        error: { message: 'No encontrado' } as unknown as never,
+        error: { message: 'No encontrado' },
         response: { ok: false, status: 404 } as Response,
       });
 
@@ -263,7 +338,7 @@ describe('Servicio API Incidentes (Encargado)', () => {
     it('debe retornar código 401 cuando el servidor rechaza la sesión por falta de token JWT', async () => {
       vi.mocked(apiClient.GET).mockResolvedValueOnce({
         data: undefined,
-        error: { message: 'Unauthorized' } as unknown as never,
+        error: { message: 'Unauthorized' },
         response: { ok: false, status: 401 } as Response,
       });
 
@@ -277,7 +352,7 @@ describe('Servicio API Incidentes (Encargado)', () => {
     it('debe retornar código 403 cuando el usuario no cuenta con permiso de Encargado', async () => {
       vi.mocked(apiClient.GET).mockResolvedValueOnce({
         data: undefined,
-        error: { message: 'Forbidden' } as unknown as never,
+        error: { message: 'Forbidden' },
         response: { ok: false, status: 403 } as Response,
       });
 
@@ -300,6 +375,154 @@ describe('Servicio API Incidentes (Encargado)', () => {
       expect(res.exito).toBe(false);
       expect(res.codigoError).toBe(403);
       expect(res.mensaje).toContain('No posees permisos de Encargado');
+    });
+  });
+
+  describe('resolverIncidente (HU-86)', () => {
+    const incidenteId = 'a1e10000-0000-4000-8000-000000000004';
+
+    it('debe retornar 400 si el ID es vacío', async () => {
+      const res = await resolverIncidente('   ');
+
+      expect(res.exito).toBe(false);
+      expect(res.codigoError).toBe(400);
+      expect(apiClient.PATCH).not.toHaveBeenCalled();
+    });
+
+    it('debe enviar PATCH /api/incidentes/{id} con estado RESUELTO y retornar la fecha de cierre', async () => {
+      vi.mocked(apiClient.PATCH).mockResolvedValueOnce({
+        data: {
+          message: 'Incidente declarado RESUELTO exitosamente.',
+          data: {
+            id: incidenteId,
+            codigo: 'INC-EST-0004',
+            estado: 'RESUELTO',
+            fechaCierre: '2026-12-01T17:25:00.000Z',
+            actualizadoEn: '2026-12-01T17:25:00.000Z',
+          },
+        },
+        error: undefined,
+        response: { ok: true, status: 200 } as Response,
+      });
+
+      const res = await resolverIncidente(incidenteId);
+
+      expect(apiClient.PATCH).toHaveBeenCalledWith(
+        '/api/incidentes/{id}',
+        expect.objectContaining({
+          params: { path: { id: incidenteId } },
+          body: { estado: 'RESUELTO' },
+        })
+      );
+      expect(res.exito).toBe(true);
+      expect(res.datos?.estado).toBe('RESUELTO');
+      expect(res.datos?.fechaCierre).toBe('2026-12-01T17:25:00.000Z');
+    });
+
+    it('debe retornar 409 con el detalle de misiones abiertas', async () => {
+      vi.mocked(apiClient.PATCH).mockResolvedValueOnce({
+        data: undefined,
+        error: {
+          message:
+            'No es posible declarar el incidente como RESUELTO: existen misiones tácticas abiertas.',
+          codigo: 'MISIONES_ABIERTAS',
+          details: {
+            misionesAbiertas: [
+              {
+                id: 'd1e10000-0000-4000-8000-000000000002',
+                codigo: 'MIS-EST-0002',
+                estado: 'en_curso',
+                tipoMision: 'ATENCION_CUADRILLA',
+              },
+            ],
+          },
+        },
+        response: { ok: false, status: 409 } as Response,
+      });
+
+      const res = await resolverIncidente(incidenteId);
+
+      expect(res.exito).toBe(false);
+      expect(res.codigoError).toBe(409);
+      expect(res.mensaje).toContain('misiones tácticas abiertas');
+      expect(res.misionesAbiertas).toEqual([
+        {
+          id: 'd1e10000-0000-4000-8000-000000000002',
+          codigo: 'MIS-EST-0002',
+          estado: 'EN_CURSO',
+          tipoMision: 'ATENCION_CUADRILLA',
+        },
+      ]);
+    });
+
+    it('debe retornar 403 cuando no posee el permiso incidentes:kanban', async () => {
+      vi.mocked(apiClient.PATCH).mockResolvedValueOnce({
+        data: undefined,
+        error: { message: 'No cuenta con el permiso requerido: incidentes:kanban' },
+        response: { ok: false, status: 403 } as Response,
+      });
+
+      const res = await resolverIncidente(incidenteId);
+
+      expect(res.exito).toBe(false);
+      expect(res.codigoError).toBe(403);
+      expect(res.mensaje).toContain('incidentes:kanban');
+    });
+
+    it('debe manejar error de conexión capturado en el bloque catch', async () => {
+      vi.mocked(apiClient.PATCH).mockRejectedValueOnce(new Error('Network error'));
+
+      const res = await resolverIncidente(incidenteId);
+
+      expect(res.exito).toBe(false);
+      expect(res.codigoError).toBe(500);
+      expect(res.mensaje).toContain('Error de conexión');
+    });
+
+    it('debe retornar 401 cuando la sesión no es válida', async () => {
+      vi.mocked(apiClient.PATCH).mockResolvedValueOnce({
+        data: undefined,
+        error: { message: 'Token inválido' },
+        response: { ok: false, status: 401 } as Response,
+      });
+
+      const res = await resolverIncidente(incidenteId);
+
+      expect(res.exito).toBe(false);
+      expect(res.codigoError).toBe(401);
+      expect(res.mensaje).toContain('Sesión no válida');
+    });
+
+    it('debe retornar 404 cuando el incidente no existe', async () => {
+      vi.mocked(apiClient.PATCH).mockResolvedValueOnce({
+        data: undefined,
+        error: { message: 'No se encontró ningún incidente' },
+        response: { ok: false, status: 404 } as Response,
+      });
+
+      const res = await resolverIncidente(incidenteId);
+
+      expect(res.exito).toBe(false);
+      expect(res.codigoError).toBe(404);
+      expect(res.mensaje).toContain('No se encontró ningún incidente');
+    });
+
+    it('debe retornar 409 INCIDENTE_SIN_MISIONES sin misiones abiertas', async () => {
+      vi.mocked(apiClient.PATCH).mockResolvedValueOnce({
+        data: undefined,
+        error: {
+          message: 'No es posible declarar el incidente como RESUELTO: no tiene misiones tácticas asignadas.',
+          codigo: 'INCIDENTE_SIN_MISIONES',
+        },
+        response: { ok: false, status: 409 } as Response,
+      });
+
+      const res = await resolverIncidente(incidenteId);
+
+      expect(res.exito).toBe(false);
+      expect(res.codigoError).toBe(409);
+      expect(res.mensaje).toContain('no tiene misiones tácticas asignadas');
+      expect(res.misionesAbiertas).toEqual([]);
     });
   });
 });

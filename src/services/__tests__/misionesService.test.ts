@@ -4,6 +4,7 @@ import {
   despacharCuadrilla,
   despacharPatrullaVerificadora,
   obtenerDetalleMision,
+  obtenerHitosMision,
   DEFAULT_ENCARGADO_ID,
 } from '../misionesService';
 import apiClient from '@/lib/api/client';
@@ -486,11 +487,243 @@ describe('Servicio API Misiones - listar y obtenerDetalle (Contrato OpenAPI + JW
       expect.objectContaining({
         params: {
           path: { id: 'mis-det-1' },
-          header: { 'x-user-id': DEFAULT_ENCARGADO_ID },
         },
+        headers: expect.objectContaining({
+          'x-user-id': DEFAULT_ENCARGADO_ID,
+        }),
       })
     );
     expect(res.exito).toBe(true);
     expect(res.datos?.codigo).toBe('MIS-2026-0100');
+  });
+
+  it('debe enviar delegacionId UUID, fechaDesde, fechaHasta, eventoAtpId y busqueda en misionesService.listar (H51)', async () => {
+    vi.mocked(apiClient.GET).mockResolvedValueOnce({
+      data: {
+        message: 'OK',
+        data: [],
+        meta: {
+          total: 0,
+          page: 1,
+          limit: 20,
+          totalPages: 0,
+          hasNext: false,
+          hasPrev: false,
+        },
+      },
+      error: undefined,
+      response: { ok: true, status: 200 } as Response,
+    });
+
+    await misionesService.listar({
+      busqueda: 'Picarte',
+      estado: 'EN_CURSO',
+      tipoMision: 'TODOS',
+      prioridad: '',
+      delegacion: 'TODAS',
+      delegacionId: '30000000-0000-4000-8000-000000000001',
+      fechaDesde: '2026-10-01',
+      fechaHasta: '2026-10-31',
+      eventoAtpId: '50000000-0000-4000-8000-000000000001',
+      page: 1,
+      limit: 20,
+    });
+
+    expect(apiClient.GET).toHaveBeenCalledWith(
+      '/api/misiones',
+      expect.objectContaining({
+        params: expect.objectContaining({
+          query: expect.objectContaining({
+            delegacionId: '30000000-0000-4000-8000-000000000001',
+            estado: 'EN_CURSO',
+            fechaDesde: '2026-10-01',
+            fechaHasta: '2026-10-31',
+            eventoAtpId: '50000000-0000-4000-8000-000000000001',
+            busqueda: 'Picarte',
+          }),
+        }),
+      })
+    );
+  });
+
+  it('BUG-H48-WEB-04: obtenerDetalle envía Bearer JWT desde localStorage cuando no hay cookie', async () => {
+    window.localStorage.setItem('sgrai_auth_token', 'jwt-fallback-detalle');
+
+    vi.mocked(apiClient.GET).mockResolvedValueOnce({
+      data: {
+        message: 'OK',
+        data: {
+          id: 'mis-det-2',
+          codigo: 'MIS-2026-0101',
+          titulo: 'Inspección',
+          descripcion: null,
+          tipoMision: 'PREVENCION',
+          estado: 'EN_CURSO',
+          prioridad: 'MEDIA',
+          justificacionRechazo: null,
+          fechaInicio: '2026-11-16T12:00:00.000Z',
+          fechaCierre: null,
+          creadoEn: '2026-11-16T11:50:00.000Z',
+          actualizadoEn: '2026-11-16T12:00:00.000Z',
+          creadoPor: null,
+          encargado: null,
+          incidente: null,
+          prevencion: null,
+          cuadrilla: null,
+          patrulla: null,
+          bitacoraTiempos: [],
+          reportesTerreno: [],
+        },
+      },
+      error: undefined,
+      response: { ok: true, status: 200 } as Response,
+    });
+
+    const res = await obtenerDetalleMision('mis-det-2', 'sup-1');
+
+    expect(apiClient.GET).toHaveBeenCalledWith(
+      '/api/misiones/{id}',
+      expect.objectContaining({
+        params: { path: { id: 'mis-det-2' } },
+        headers: {
+          'x-user-id': 'sup-1',
+          Authorization: 'Bearer jwt-fallback-detalle',
+        },
+      })
+    );
+    expect(res.exito).toBe(true);
+  });
+
+  describe('obtenerHitosMision (HU-23)', () => {
+    it('consulta GET /api/misiones/{id}/hitos y ordena/deduplica cronológicamente', async () => {
+      vi.mocked(apiClient.GET).mockResolvedValueOnce({
+        data: {
+          message: 'Hitos obtenidos.',
+          data: [
+            {
+              id: 'h-2',
+              misionId: 'mis-h23',
+              hito: 'MISION_ACEPTADA',
+              etiqueta: 'Misión Aceptada',
+              descripcion: 'Patrulla acepta la misión',
+              registradoPorId: 'u-2',
+              registradoPor: {
+                id: 'u-2',
+                nombre: 'Patrullero Sur',
+                email: 'patrulla@valdivia.cl',
+                rolNombre: 'Patrulla',
+              },
+              latitud: -39.8195,
+              longitud: -73.2452,
+              tieneCoordenadas: true,
+              metadatos: null,
+              creadoEn: '2026-11-30T23:50:00.000Z',
+              fechaLocal: '30-11-2026',
+              horaLocal: '20:50:00',
+              fechaHoraChile: '30-11-2026 20:50:00',
+              zonaHoraria: 'America/Santiago',
+            },
+            {
+              id: 'h-1',
+              misionId: 'mis-h23',
+              hito: 'DESPACHADA',
+              etiqueta: 'Despacho',
+              descripcion: 'Despacho inicial desde Centro de Mando',
+              registradoPorId: null,
+              registradoPor: null,
+              latitud: null,
+              longitud: null,
+              tieneCoordenadas: false,
+              metadatos: null,
+              creadoEn: '2026-11-30T23:45:00.000Z',
+              fechaLocal: '30-11-2026',
+              horaLocal: '20:45:00',
+              fechaHoraChile: '30-11-2026 20:45:00',
+              zonaHoraria: 'America/Santiago',
+            },
+            {
+              id: 'h-2',
+              misionId: 'mis-h23',
+              hito: 'MISION_ACEPTADA',
+              etiqueta: 'Misión Aceptada',
+              descripcion: 'Patrulla acepta la misión',
+              registradoPorId: 'u-2',
+              registradoPor: {
+                id: 'u-2',
+                nombre: 'Patrullero Sur',
+                email: 'patrulla@valdivia.cl',
+                rolNombre: 'Patrulla',
+              },
+              latitud: -39.8195,
+              longitud: -73.2452,
+              tieneCoordenadas: true,
+              metadatos: null,
+              creadoEn: '2026-11-30T23:50:00.000Z',
+              fechaLocal: '30-11-2026',
+              horaLocal: '20:50:00',
+              fechaHoraChile: '30-11-2026 20:50:00',
+              zonaHoraria: 'America/Santiago',
+            },
+          ],
+        },
+        error: undefined,
+        response: { ok: true, status: 200 } as Response,
+      });
+
+      const res = await obtenerHitosMision('mis-h23');
+
+      expect(apiClient.GET).toHaveBeenCalledWith(
+        '/api/misiones/{id}/hitos',
+        expect.objectContaining({
+          params: { path: { id: 'mis-h23' } },
+        })
+      );
+      expect(res.exito).toBe(true);
+      expect(res.data).toHaveLength(2);
+      expect(res.data[0].id).toBe('h-1');
+      expect(res.data[1].id).toBe('h-2');
+    });
+
+    it('retorna arreglo vacío cuando la misión aún no tiene hitos', async () => {
+      vi.mocked(apiClient.GET).mockResolvedValueOnce({
+        data: { message: 'Sin hitos', data: [] },
+        error: undefined,
+        response: { ok: true, status: 200 } as Response,
+      });
+
+      const res = await obtenerHitosMision('mis-vacia');
+      expect(res.exito).toBe(true);
+      expect(res.data).toEqual([]);
+    });
+
+    it('maneja errores 403, 404, 400 y error de red en español', async () => {
+      vi.mocked(apiClient.GET).mockResolvedValueOnce({
+        data: undefined,
+        error: { message: 'Forbidden' },
+        response: { ok: false, status: 403 } as Response,
+      });
+      const r403 = await obtenerHitosMision('mis-1');
+      expect(r403.exito).toBe(false);
+      expect(r403.codigoError).toBe(403);
+      expect(r403.mensaje).toContain('misiones:leer');
+
+      vi.mocked(apiClient.GET).mockResolvedValueOnce({
+        data: undefined,
+        error: { message: 'Not found' },
+        response: { ok: false, status: 404 } as Response,
+      });
+      const r404 = await obtenerHitosMision('mis-404');
+      expect(r404.exito).toBe(false);
+      expect(r404.codigoError).toBe(404);
+
+      vi.mocked(apiClient.GET).mockRejectedValueOnce(new Error('Network down'));
+      const rNet = await obtenerHitosMision('mis-net');
+      expect(rNet.exito).toBe(false);
+      expect(rNet.codigoError).toBe(500);
+
+      const rEmptyId = await obtenerHitosMision('   ');
+      expect(rEmptyId.exito).toBe(false);
+      expect(rEmptyId.codigoError).toBe(400);
+    });
   });
 });

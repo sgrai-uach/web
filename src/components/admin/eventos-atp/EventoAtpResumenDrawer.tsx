@@ -5,6 +5,7 @@ import {
   AlertTriangle,
   Calendar,
   ClipboardList,
+  FileText,
   HandHeart,
   PackageCheck,
   ShieldAlert,
@@ -27,6 +28,7 @@ import {
   ESTADO_EVENTO_ATP_LABEL,
   obtenerEtiquetaTipoAmenaza,
 } from '@/types/eventoAtp';
+import { usePuedeExportarSenapred } from '@/hooks/usePuedeExportarSenapred';
 import EventoAtpNivelBadge from './EventoAtpNivelBadge';
 import styles from './EventoAtpResumenDrawer.module.css';
 
@@ -56,6 +58,7 @@ export interface EventoAtpResumenDrawerProps {
   isOpen: boolean;
   onClose: () => void;
   basePath: string;
+  puedeEditar?: boolean;
 }
 
 /**
@@ -69,7 +72,9 @@ export default function EventoAtpResumenDrawer({
   isOpen,
   onClose,
   basePath,
+  puedeEditar = false,
 }: EventoAtpResumenDrawerProps) {
+  const puedeExportarSenapred = usePuedeExportarSenapred();
   const [resumen, setResumen] = useState<ResumenEventoAtp | null>(null);
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState<{ eventoId: string; mensaje: string } | null>(null);
@@ -144,7 +149,7 @@ export default function EventoAtpResumenDrawer({
   const resumenActual = resumen?.id === evento.id ? resumen : null;
   const errorActual =
     error?.eventoId === evento.id ? error.mensaje : null;
-  const datos = resumenActual ?? evento;
+  const datos = resumenActual ? { ...resumenActual, ...evento } : evento;
   const estaCargando = cargando || (!resumenActual && !errorActual);
   const delegaciones =
     datos.delegaciones.length > 0
@@ -367,9 +372,29 @@ export default function EventoAtpResumenDrawer({
           <Button variant="secondary" onClick={onClose}>
             Cerrar
           </Button>
-          <Button href={`${basePath}/${datos.id}`} variant="primary">
-            Ver detalle completo
-          </Button>
+          <div className={styles.footerActions}>
+            {puedeEditar && datos.estado === 'ACTIVO' ? (
+              <Button
+                href={`${basePath}/${datos.id}/editar`}
+                variant="outline"
+                data-testid="btn-editar-evento-atp-drawer"
+              >
+                Editar Evento ATP
+              </Button>
+            ) : null}
+            {puedeExportarSenapred && (
+              <Button
+                href={`/gestion/reportes?eventoAtpId=${datos.id}`}
+                variant="outline"
+                icon={<FileText size={15} />}
+              >
+                Generar Informe ALFA
+              </Button>
+            )}
+            <Button href={`${basePath}/${datos.id}`} variant="primary">
+              Ver detalle completo
+            </Button>
+          </div>
         </footer>
       </aside>
     </div>

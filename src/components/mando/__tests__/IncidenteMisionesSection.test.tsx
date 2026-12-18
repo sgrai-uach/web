@@ -46,7 +46,7 @@ describe('Componente IncidenteMisionesSection', () => {
 
     expect(screen.getByText('MIS-2026-0001')).toBeDefined();
     expect(screen.getByText('Despeje de cables')).toBeDefined();
-    expect(screen.getByText('En curso')).toBeDefined();
+    expect(screen.getByText('En Trabajos de Terreno')).toBeDefined();
     expect(screen.getByText(/Atención de cuadrilla/i)).toBeDefined();
     expect(screen.getByText(/\(En misión\)/i)).toBeDefined();
 

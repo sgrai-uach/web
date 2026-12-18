@@ -5,7 +5,9 @@ import { usePathname, useSearchParams } from 'next/navigation';
 import { ShieldPlus, RefreshCw } from 'lucide-react';
 import Heading from '@/components/ui/Heading';
 import Button from '@/components/ui/Button';
-import { useSimulatedSession } from '@/context/SimulatedSessionContext';
+import InlineNotice from '@/components/ui/InlineNotice';
+import { useEstadoSesionEventoAtp } from '@/hooks/usePermisoEventoAtp';
+import { usePuedeLeerPrevencion, usePuedeEditarPrevencion } from '@/hooks/usePuedeEditarPrevencion';
 import { getCatalogos, DELEGACIONES_FALLBACK } from '@/services/catalogosService';
 import type { CatalogoItem } from '@/types/catalogos';
 import type {
@@ -38,27 +40,15 @@ export const EventosPrevencionView: React.FC<EventosPrevencionViewProps> = ({
 }) => {
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const { usuarioActivo, hasPermission, isMounted } = useSimulatedSession();
+  const { cargandoSesion, rolUsuario } = useEstadoSesionEventoAtp();
 
-  const esAdmin = Boolean(
-    usuarioActivo?.rol === 'Administrador' ||
-      usuarioActivo?.esAdmin
-  );
-
-  const puedeLeer = Boolean(
-    isMounted &&
-      (hasPermission('prevencion:eventos:leer') || esAdmin)
-  );
-
-  const puedeEditar = Boolean(
-    isMounted &&
-      (hasPermission('prevencion:eventos:crear') || esAdmin)
-  );
+  const puedeLeer = usePuedeLeerPrevencion();
+  const puedeEditar = usePuedeEditarPrevencion();
 
   const puedeAsignarHook = usePuedeAsignarMision();
-  const puedeAsignar = Boolean(isMounted && puedeAsignarHook);
+  const puedeAsignar = Boolean(!cargandoSesion && puedeAsignarHook);
   const puedeCerrarHook = usePuedeCerrarPrevencion();
-  const puedeCerrar = Boolean(isMounted && puedeCerrarHook);
+  const puedeCerrar = Boolean(!cargandoSesion && puedeCerrarHook);
 
   const [eventoAEditar, setEventoAEditar] = useState<EventoPrevencionListItemDTO | null>(null);
 
@@ -66,7 +56,7 @@ export const EventosPrevencionView: React.FC<EventosPrevencionViewProps> = ({
   const [delegaciones, setDelegaciones] = useState<CatalogoItem[]>(DELEGACIONES_FALLBACK);
 
   useEffect(() => {
-    if (!isMounted || !puedeLeer) return;
+    if (cargandoSesion || !puedeLeer) return;
 
     let activo = true;
     async function cargarDelegaciones() {
@@ -83,7 +73,7 @@ export const EventosPrevencionView: React.FC<EventosPrevencionViewProps> = ({
     return () => {
       activo = false;
     };
-  }, [isMounted, puedeLeer]);
+  }, [cargandoSesion, puedeLeer]);
 
   // Extraer filtros iniciales desde URL con validación estricta
   const initialFiltros = React.useMemo<Partial<FiltrosEventosPrevencionState>>(() => {
@@ -127,7 +117,7 @@ export const EventosPrevencionView: React.FC<EventosPrevencionViewProps> = ({
     hayFiltrosActivos,
   } = useEventosPrevencion({
     initialFiltros,
-    autoLoad: Boolean(isMounted && puedeLeer),
+    autoLoad: Boolean(!cargandoSesion && puedeLeer),
   });
 
   // Reaccionar a refreshKey del padre si se gatilla una actualización
@@ -142,7 +132,7 @@ export const EventosPrevencionView: React.FC<EventosPrevencionViewProps> = ({
   // Sincronizar URL de forma suave (replaceState) conforme al estándar H34
   const ultimaUrlRef = useRef<string>('');
   useEffect(() => {
-    if (typeof window === 'undefined' || !isMounted || !puedeLeer) return;
+    if (typeof window === 'undefined' || cargandoSesion || !puedeLeer) return;
 
     const params = new URLSearchParams(searchParams?.toString() || '');
     params.set('tab', 'prevencion');
@@ -190,10 +180,10 @@ export const EventosPrevencionView: React.FC<EventosPrevencionViewProps> = ({
       ultimaUrlRef.current = nuevaUrl;
       window.history.replaceState(null, '', nuevaUrl);
     }
-  }, [pathname, searchParams, filtros, isMounted, puedeLeer]);
+  }, [pathname, searchParams, filtros, cargandoSesion, puedeLeer]);
 
-  // Renderizar estado neutro mientras el contexto de sesión no esté montado
-  if (!isMounted) {
+  // Renderizar estado neutro Fail-Closed mientras el contexto de sesión/permisos está cargando
+  if (cargandoSesion) {
     return null;
   }
 
@@ -204,7 +194,7 @@ export const EventosPrevencionView: React.FC<EventosPrevencionViewProps> = ({
         <AccesoDenegadoState
           modulo="Eventos Preventivos de Mitigación"
           permisoRequerido="prevencion:eventos:leer"
-          rolUsuario={usuarioActivo?.rol}
+          rolUsuario={rolUsuario}
           mensajePersonalizado="No posee permisos suficientes para supervisar los eventos preventivos en puntos críticos comunales."
         />
       </div>
@@ -271,25 +261,14 @@ export const EventosPrevencionView: React.FC<EventosPrevencionViewProps> = ({
 
       {/* Mensaje de error con reintento si ocurre */}
       {error && !esForbidden && (
-        <div
-          style={{
-            padding: '12px 16px',
-            backgroundColor: 'var(--color-danger-bg, #FFEBEE)',
-            color: 'var(--color-danger, #D32F2F)',
-            borderLeft: '4px solid var(--color-danger, #D32F2F)',
-            fontSize: '13px',
-            fontWeight: 600,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: '12px',
-          }}
-        >
-          <span>{error}</span>
-          <Button variant="destructive" size="sm" onClick={recargar}>
-            Reintentar
-          </Button>
-        </div>
+        <InlineNotice variant="error">
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', width: '100%' }}>
+            <span>{error}</span>
+            <Button variant="destructive" size="sm" onClick={recargar}>
+              Reintentar
+            </Button>
+          </div>
+        </InlineNotice>
       )}
 
       {/* Tabla Operativa (no renderizar estado vacío debajo de un error de carga) */}
@@ -331,6 +310,7 @@ export const EventosPrevencionView: React.FC<EventosPrevencionViewProps> = ({
         puedeEditar={puedeEditar}
         puedeAsignar={puedeAsignar}
         puedeCerrar={puedeCerrar}
+        hayModalAbierto={Boolean(eventoAEditar)}
         onEditarEvento={(ev) => setEventoAEditar(ev)}
         onEventoAtpCambiado={(nuevoEventoAtpId) => {
           setEventoSeleccionado((prev) =>
@@ -364,10 +344,24 @@ export const EventosPrevencionView: React.FC<EventosPrevencionViewProps> = ({
           isOpen={Boolean(eventoAEditar)}
           evento={eventoAEditar}
           onClose={() => setEventoAEditar(null)}
-          onSuccess={() => {
+          onSuccess={(actualizado) => {
+            setEventoSeleccionado((prev) =>
+              prev && prev.id === actualizado.id
+                ? {
+                    ...prev,
+                    nombre: actualizado.nombre,
+                    descripcion: actualizado.descripcion,
+                    prioridad: actualizado.prioridad,
+                    estado: actualizado.estado,
+                    fechaEstimadaFin: actualizado.fechaEstimadaFin ?? null,
+                    recursos: actualizado.recursos ?? prev.recursos,
+                    actualizadoEn: actualizado.actualizadoEn,
+                    actualizadoPorId: actualizado.actualizadoPorId ?? null,
+                  }
+                : prev
+            );
             void recargar();
           }}
-          userId={usuarioActivo?.id}
         />
       )}
     </section>

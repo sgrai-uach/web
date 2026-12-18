@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { getSocket } from '@/lib/socket/client';
+import { resetearSalasSocket, suscribirSalasSocket } from '@/lib/socket/roomManager';
 import {
   geolocalizacionService,
   esPosicionUnidadValida,
@@ -10,7 +11,6 @@ import {
   construirClaveUnidadTelemetria,
   TELEMETRIA_TTL_MS,
   type EstadoConexionTelemetria,
-  type JoinMapaAck,
   type PosicionUnidadActivaDTO,
   type TelemetriaInactivaDTO,
   type TipoUnidadTelemetria,
@@ -18,14 +18,12 @@ import {
 
 const INTERVALO_LIMPIEZA_TTL_DEFECTO_MS = 15_000;
 
-/**
- * Contador de instancias activas de useMapaTelemetria para coordinar 'leave' en la sala 'mapa'
- * (soporta React StrictMode y múltiples consumidores sin cerrar el socket global).
- */
-let telemetriaMapaRefCount = 0;
-
 export function __resetTelemetriaRefCountForTests(): void {
-  telemetriaMapaRefCount = 0;
+  try {
+    resetearSalasSocket(getSocket());
+  } catch {
+    // Ignorar si no existe socket mockeado en el test
+  }
 }
 
 export function esPosicionVigente(
@@ -118,21 +116,15 @@ export function useMapaTelemetria({
   const estuvoHabilitadoRef = useRef<boolean>(enabled);
   const huboDesconexionRef = useRef<boolean>(false);
   const unidoSalaMapaRef = useRef<boolean>(false);
+  const liberarSalaMapaRef = useRef<(() => void) | null>(null);
   /** Registra claves retiradas por telemetria:inactiva para impedir resurrección con snapshots REST obsoletos */
   const inactivasRecientesRef = useRef<Map<string, number>>(new Map());
 
   const abandonarSalaMapaSiCorresponde = useCallback(() => {
     if (!unidoSalaMapaRef.current) return;
     unidoSalaMapaRef.current = false;
-    telemetriaMapaRefCount = Math.max(0, telemetriaMapaRefCount - 1);
-    if (telemetriaMapaRefCount === 0) {
-      try {
-        const socket = getSocket();
-        socket.emit('leave', 'mapa');
-      } catch {
-        // Ignorar errores de transporte al liberar sala
-      }
-    }
+    liberarSalaMapaRef.current?.();
+    liberarSalaMapaRef.current = null;
   }, []);
 
   const hidratarPosiciones = useCallback(
@@ -274,11 +266,6 @@ export function useMapaTelemetria({
     huboDesconexionRef.current = false;
     inactivasRecientesRef.current.clear();
 
-    if (!unidoSalaMapaRef.current) {
-      unidoSalaMapaRef.current = true;
-      telemetriaMapaRefCount += 1;
-    }
-
     queueMicrotask(() => {
       if (!activoRef.current || sinPermisoRef.current) return;
       setSinPermiso(false);
@@ -287,35 +274,41 @@ export function useMapaTelemetria({
 
     const socket = getSocket();
 
-    const emitirJoinMapa = () => {
-      if (sinPermisoRef.current) return;
-      socket.emit('join', 'mapa', (ack?: JoinMapaAck) => {
-        if (!activoRef.current) return;
-        if (ack && ack.ok === false) {
-          if (esErrorAutenticacionMensaje(ack.error)) {
-            sinPermisoRef.current = true;
-            setSinPermiso(true);
-            setEstadoConexion('sin_permiso');
-            setPosicionesPorClave({});
-            setErrorNoBloqueante(null);
-            abandonarSalaMapaSiCorresponde();
-          } else {
-            setEstadoConexion('reconectando');
-            setErrorNoBloqueante(ack.error || 'No fue posible suscribirse a telemetría en vivo.');
-          }
-          return;
-        }
-
-        if (!sinPermisoRef.current) {
-          setEstadoConexion('en_vivo');
+    const manejarJoinAck = (ack?: { ok?: boolean; error?: string }) => {
+      if (!activoRef.current) return;
+      if (ack && ack.ok === false) {
+        if (esErrorAutenticacionMensaje(ack.error)) {
+          sinPermisoRef.current = true;
+          setSinPermiso(true);
+          setEstadoConexion('sin_permiso');
+          setPosicionesPorClave({});
           setErrorNoBloqueante(null);
+          abandonarSalaMapaSiCorresponde();
+        } else {
+          setEstadoConexion('reconectando');
+          setErrorNoBloqueante(ack.error || 'No fue posible suscribirse a telemetría en vivo.');
         }
-      });
+        return;
+      }
+
+      if (!sinPermisoRef.current) {
+        setEstadoConexion('en_vivo');
+        setErrorNoBloqueante(null);
+      }
     };
+
+    unidoSalaMapaRef.current = true;
+    liberarSalaMapaRef.current = suscribirSalasSocket(socket, [
+      {
+        sala: 'mapa',
+        eventosJoin: ['join'],
+        eventosLeave: ['leave'],
+        onJoinAck: manejarJoinAck,
+      },
+    ]);
 
     const handleConnect = () => {
       if (!activoRef.current || sinPermisoRef.current) return;
-      emitirJoinMapa();
 
       if (huboDesconexionRef.current) {
         huboDesconexionRef.current = false;
@@ -425,9 +418,7 @@ export function useMapaTelemetria({
     socket.on('telemetria:posicion', handlePosicionRecibida);
     socket.on('telemetria:inactiva', handleTelemetriaInactiva);
 
-    if (socket.connected) {
-      emitirJoinMapa();
-    } else {
+    if (!socket.connected) {
       socket.connect();
     }
 

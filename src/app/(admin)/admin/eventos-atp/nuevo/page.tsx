@@ -8,6 +8,7 @@ import { AuthContext } from '@/context/AuthContext';
 import { SimulatedSessionContext } from '@/context/SimulatedSessionContext';
 import { RUTA_INICIO_GESTION } from '@/lib/constants/routes';
 import EventoAtpForm from '@/components/admin/eventos-atp/EventoAtpForm';
+import listadoStyles from '@/components/admin/eventos-atp/EventosAtpListado.module.css';
 
 export default function NuevoEventoAtpPage() {
   const auth = useContext(AuthContext);
@@ -36,13 +37,7 @@ export default function NuevoEventoAtpPage() {
 
   if (!tienePermiso) {
     return (
-      <div
-        style={{
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 'var(--space-6, 24px)',
-        }}
-      >
+      <div className={listadoStyles.page}>
         <Breadcrumbs
           items={[
             { label: 'Inicio', href: '/' },
@@ -63,13 +58,7 @@ export default function NuevoEventoAtpPage() {
   }
 
   return (
-    <div
-      style={{
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 'var(--space-6, 24px)',
-      }}
-    >
+    <div className={listadoStyles.page}>
       <Breadcrumbs
         items={[
           { label: 'Inicio', href: '/' },
