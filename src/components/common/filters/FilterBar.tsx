@@ -1,11 +1,13 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { SlidersHorizontal, ChevronDown, ChevronUp } from 'lucide-react';
 import styles from './FilterComponents.module.css';
 
 export interface FilterBarProps {
   children: React.ReactNode;
+  pinnedContent?: React.ReactNode;
+  expandirSenal?: number;
   titulo?: string;
   collapsible?: boolean;
   defaultCollapsed?: boolean;
@@ -19,6 +21,8 @@ export interface FilterBarProps {
 
 export function FilterBar({
   children,
+  pinnedContent,
+  expandirSenal = 0,
   titulo = 'Filtros y Búsqueda',
   collapsible = true,
   defaultCollapsed = false,
@@ -44,16 +48,24 @@ export function FilterBar({
     return defaultCollapsed;
   });
 
+  const [ultimaSenalExpansion, setUltimaSenalExpansion] = useState<number>(expandirSenal);
+  if (expandirSenal !== ultimaSenalExpansion) {
+    setUltimaSenalExpansion(expandirSenal);
+    if (expandirSenal > 0 && colapsado) {
+      setColapsado(false);
+    }
+  }
+
+  useEffect(() => {
+    if (storageKey && typeof window !== 'undefined') {
+      try {
+        localStorage.setItem(storageKey, String(colapsado));
+      } catch {}
+    }
+  }, [colapsado, storageKey]);
+
   const alternarColapso = () => {
-    setColapsado((prev) => {
-      const nuevo = !prev;
-      if (storageKey && typeof window !== 'undefined') {
-        try {
-          localStorage.setItem(storageKey, String(nuevo));
-        } catch {}
-      }
-      return nuevo;
-    });
+    setColapsado((prev) => !prev);
   };
 
   return (
@@ -108,6 +120,10 @@ export function FilterBar({
           </div>
         )}
       </div>
+
+      {pinnedContent && (
+        <div className={styles.filterPinned}>{pinnedContent}</div>
+      )}
 
       {/* Cuerpo de controles desplegable */}
       {!colapsado && <div className={styles.filterBody}>{children}</div>}

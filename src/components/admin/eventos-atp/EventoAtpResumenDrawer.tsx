@@ -5,6 +5,7 @@ import {
   AlertTriangle,
   Calendar,
   ClipboardList,
+  FileText,
   HandHeart,
   PackageCheck,
   ShieldAlert,
@@ -27,6 +28,7 @@ import {
   ESTADO_EVENTO_ATP_LABEL,
   obtenerEtiquetaTipoAmenaza,
 } from '@/types/eventoAtp';
+import { usePuedeExportarSenapred } from '@/hooks/usePuedeExportarSenapred';
 import EventoAtpNivelBadge from './EventoAtpNivelBadge';
 import styles from './EventoAtpResumenDrawer.module.css';
 
@@ -72,6 +74,7 @@ export default function EventoAtpResumenDrawer({
   basePath,
   puedeEditar = false,
 }: EventoAtpResumenDrawerProps) {
+  const puedeExportarSenapred = usePuedeExportarSenapred();
   const [resumen, setResumen] = useState<ResumenEventoAtp | null>(null);
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState<{ eventoId: string; mensaje: string } | null>(null);
@@ -369,7 +372,7 @@ export default function EventoAtpResumenDrawer({
           <Button variant="secondary" onClick={onClose}>
             Cerrar
           </Button>
-          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+          <div className={styles.footerActions}>
             {puedeEditar && datos.estado === 'ACTIVO' ? (
               <Button
                 href={`${basePath}/${datos.id}/editar`}
@@ -379,6 +382,15 @@ export default function EventoAtpResumenDrawer({
                 Editar Evento ATP
               </Button>
             ) : null}
+            {puedeExportarSenapred && (
+              <Button
+                href={`/gestion/reportes?eventoAtpId=${datos.id}`}
+                variant="outline"
+                icon={<FileText size={15} />}
+              >
+                Generar Informe ALFA
+              </Button>
+            )}
             <Button href={`${basePath}/${datos.id}`} variant="primary">
               Ver detalle completo
             </Button>

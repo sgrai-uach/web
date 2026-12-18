@@ -20,7 +20,10 @@ const DICCIONARIO_PERMISOS_LEGIBLES: Record<string, string> = {
   'personal:crear': 'Registro y Aprovisionamiento de Funcionarios',
   'personal:gestionar': 'Administración de Cuentas y Personal',
   'prevencion:eventos:leer': 'Visualización y seguimiento de eventos y misiones preventivas en puntos críticos',
+  'misiones:leer': 'Supervisión y Consulta de Misiones Tácticas',
   'geolocalizacion:mapa:leer': 'Visualización del Mapa Cartográfico Integral',
+  'dashboard:estadisticas:leer': 'Visualización del Dashboard Estadístico de Gestión',
+  'reportes:senapred:exportar': 'Exportación de Reportes Oficiales SENAPRED (Informe Alfa 37G)',
 };
 
 export interface AccesoDenegadoStateProps {

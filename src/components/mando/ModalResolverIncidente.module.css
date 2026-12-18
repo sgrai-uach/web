@@ -1,0 +1,55 @@
+.contenedor {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  font-family: var(--font-noto-sans, inherit);
+}
+
+.encabezado {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.codigoIncidente {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--color-primary-teal-dark, #14505a);
+}
+
+.direccion {
+  margin: 0.25rem 0 0;
+  font-size: 0.8125rem;
+  color: var(--color-text-muted, #5f676e);
+}
+
+.descripcion {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+.seccionMisiones {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.tituloSeccion {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--color-text-muted, #5f676e);
+  letter-spacing: 0.02em;
+}
+
+.listaChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.listaMisiones {
+  margin: 0.25rem 0 0;
+  padding-left: 1.1rem;
+}

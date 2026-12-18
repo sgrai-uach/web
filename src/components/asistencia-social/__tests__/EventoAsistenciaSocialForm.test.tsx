@@ -925,4 +925,45 @@ describe('EventoAsistenciaSocialForm', () => {
     expect(totalInput.value).toBe('5');
     expect(screen.getByTestId('familia-coherencia-error-0')).toBeDefined();
   });
+
+  it('muestra de inmediato el selector de sexo al añadir familia y al incrementar Total Integrantes', async () => {
+    render(<EventoAsistenciaSocialForm basePath="/gestion/asistente-social" />);
+    await screen.findByRole('option', { name: /Camila Valenzuela Castro/i });
+
+    fireEvent.click(screen.getByRole('button', { name: /Añadir Familia \/ Hogar/i }));
+
+    expect(
+      screen.getByLabelText(/Sexo integrante #1 Familia #1/i)
+    ).toBeInTheDocument();
+
+    const totalInput = document.getElementById('fam-total-0') as HTMLInputElement;
+    fireEvent.change(totalInput, { target: { value: '3' } });
+
+    expect(screen.getByLabelText(/Sexo integrante #1 Familia #1/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/Sexo integrante #2 Familia #1/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/Sexo integrante #3 Familia #1/i)).toBeInTheDocument();
+  });
+
+  it('preserva integrantes al borrar Total Integrantes con Backspace y deshabilita Quitar cuando hay 1 integrante (BUG-H46-WEB-07)', async () => {
+    render(<EventoAsistenciaSocialForm basePath="/gestion/asistente-social" />);
+    await screen.findByRole('option', { name: /Camila Valenzuela Castro/i });
+
+    fireEvent.click(screen.getByRole('button', { name: /Añadir Familia \/ Hogar/i }));
+    const btnQuitarUnico = screen.getByLabelText(/Quitar integrante #1 Familia #1/i);
+    expect(btnQuitarUnico).toBeDisabled();
+
+    const totalInput = document.getElementById('fam-total-0') as HTMLInputElement;
+    fireEvent.change(totalInput, { target: { value: '3' } });
+
+    const edad2 = screen.getByLabelText(/Edad integrante #2 Familia #1/i) as HTMLInputElement;
+    fireEvent.change(edad2, { target: { value: '47' } });
+
+    // Vaciar el campo Total Integrantes no debe destruir los integrantes #2 y #3
+    fireEvent.change(totalInput, { target: { value: '' } });
+    expect(screen.getByLabelText(/Sexo integrante #2 Familia #1/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/Sexo integrante #3 Familia #1/i)).toBeInTheDocument();
+
+    fireEvent.change(totalInput, { target: { value: '2' } });
+    expect((screen.getByLabelText(/Edad integrante #2 Familia #1/i) as HTMLInputElement).value).toBe('47');
+  });
 });

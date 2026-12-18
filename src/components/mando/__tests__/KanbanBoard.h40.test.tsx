@@ -12,11 +12,21 @@ vi.mock('next/navigation', () => ({
   usePathname: () => '/gestion/centro-incidentes',
 }));
 
-vi.mock('@/hooks/usePermisosMando', () => ({
-  usePuedeVerKanban: () => true,
-  usePuedeLeerRecuperacion: () => true,
-  usePuedeLeerPrevencion: () => true,
-  usePuedeLeerTelemetria: () => true,
+vi.mock('@/hooks/usePermisosMando', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/hooks/usePermisosMando')>();
+  return {
+    ...actual,
+    usePuedeVerKanban: () => true,
+    usePuedeVerMapaEncargado: () => true,
+    usePuedeLeerRecuperacion: () => true,
+    usePuedeLeerPrevencion: () => true,
+    usePuedeLeerTelemetria: () => true,
+    usePuedeResolverIncidente: () => true,
+  };
+});
+
+vi.mock('@/hooks/usePuedeAsignarMision', () => ({
+  usePuedeAsignarMision: () => true,
 }));
 
 vi.mock('@/lib/socket/client', () => {
@@ -389,5 +399,109 @@ describe('KanbanBoard - HU-40 Aceptación de Misión por Cuadrilla', () => {
     });
     expect(within(colAtencion!).getByText('INC-2026-0001')).toBeDefined();
     expect(within(colAtencion!).getByText('Faenas finalizadas')).toBeDefined();
+  });
+
+  it('HU-86: resuelve formalmente un incidente desde la tarjeta Kanban y lo mueve a RESUELTO con toast único', async () => {
+    const incidenteEnAtencion: incidentesService.IncidenteResumen = {
+      ...incidenteInicial,
+      estado: 'EN_ATENCION',
+      totalMisiones: 1,
+      tieneMisionDespachada: false,
+      tieneMisionEnCurso: false,
+      faenasCuadrillaCompletadas: true,
+      verificado: true,
+    };
+
+    let resuelto = false;
+    vi.mocked(incidentesService.listarIncidentes).mockImplementation(async (query) => {
+      if (query.estado === 'EN_ATENCION') {
+        return {
+          exito: true,
+          incidentes: resuelto ? [] : [incidenteEnAtencion],
+          paginacion: {
+            total: resuelto ? 0 : 1,
+            pagina: 1,
+            limite: 20,
+            totalPaginas: resuelto ? 0 : 1,
+            tieneSiguiente: false,
+            tieneAnterior: false,
+          },
+          mensaje: 'OK',
+        };
+      }
+      if (query.estado === 'RESUELTO' && resuelto) {
+        return {
+          exito: true,
+          incidentes: [{ ...incidenteEnAtencion, estado: 'RESUELTO' as const }],
+          paginacion: {
+            total: 1,
+            pagina: 1,
+            limite: 20,
+            totalPaginas: 1,
+            tieneSiguiente: false,
+            tieneAnterior: false,
+          },
+          mensaje: 'OK',
+        };
+      }
+      return {
+        exito: true,
+        incidentes: [],
+        paginacion: { total: 0, pagina: 1, limite: 20, totalPaginas: 0, tieneSiguiente: false, tieneAnterior: false },
+        mensaje: 'OK',
+      };
+    });
+
+    const spyResolver = vi
+      .spyOn(incidentesService, 'resolverIncidente')
+      .mockImplementation(async () => {
+        resuelto = true;
+        return {
+          exito: true,
+          datos: {
+            id: incidenteEnAtencion.id,
+            codigo: incidenteEnAtencion.codigo,
+            estado: 'RESUELTO',
+            fechaCierre: '2026-12-01T17:25:00.000Z',
+            actualizadoEn: '2026-12-01T17:25:00.000Z',
+          },
+          mensaje: 'Incidente declarado RESUELTO exitosamente.',
+        };
+      });
+
+    render(
+      <ToastProvider>
+        <KanbanBoard />
+      </ToastProvider>
+    );
+
+    const colAtencion = document.getElementById('kanban-col-EN_ATENCION');
+    await waitFor(() => {
+      expect(within(colAtencion!).getByText('INC-2026-0001')).toBeDefined();
+    });
+
+    fireEvent.click(
+      within(colAtencion!).getByRole('button', { name: /Resolver incidente INC-2026-0001/i })
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('Declarar incidente como Resuelto')).toBeDefined();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /Confirmar y Resolver/i }));
+
+    await waitFor(() => {
+      expect(spyResolver).toHaveBeenCalledWith(incidenteEnAtencion.id);
+      expect(screen.getByText('Incidente Resuelto')).toBeDefined();
+    });
+
+    const colResuelto = document.getElementById('kanban-col-RESUELTO');
+    await waitFor(() => {
+      expect(within(colResuelto!).getByText('INC-2026-0001')).toBeDefined();
+    });
+    expect(within(colAtencion!).queryByText('INC-2026-0001')).toBeNull();
+    expect(screen.getAllByText('Incidente Resuelto')).toHaveLength(1);
+
+    spyResolver.mockRestore();
   });
 });

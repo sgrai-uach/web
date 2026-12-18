@@ -4,13 +4,15 @@ import {
   obtenerEventosAsistenciaSocial,
   asignarAsistenteSocial,
   derivarIncidenteAAsistenciaSocial,
+  registrarFichaFibe,
+  finalizarCasoSocial,
   AsistenciaSocialServiceError,
   filtrarEventosMock,
 } from '../asistenciaSocialService';
 import apiClient from '@/lib/api/client';
 import type { CrearEventoAsistenciaSocialDTO } from '@/types/asistenciaSocial';
 
-describe('asistenciaSocialService', () => {
+describe('HU-72 asistenciaSocialService', () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
@@ -549,5 +551,259 @@ describe('asistenciaSocialService', () => {
         asistenteSocialId: 'asoc-1',
       })
     ).rejects.toMatchObject({ statusCode: 422 });
+  });
+
+  it('debe registrar la Ficha FIBE (HU-71) con PATCH y manejar errores 403, 404 y 409', async () => {
+    const mockEventoActualizado = {
+      id: '70000000-0000-4000-8000-000000000050',
+      codigo: 'AS-2026-0050',
+      descripcion: 'Vivienda con anegamiento severo',
+      tipoAfectacion: 'VIVIENDA_ANEGADA',
+      personasAfectadas: 4,
+      familiasAfectadas: 1,
+      direccionTexto: 'Calle Los Alerces 1420',
+      latitud: -39.8234,
+      longitud: -73.2189,
+      prioridad: 'ALTA',
+      estado: 'EN_EVALUACION_FIBE',
+      contactoNombre: 'María González',
+      contactoTelefono: '+56912345678',
+      contactoRut: null,
+      delegacionId: null,
+      delegacionNombre: null,
+      incidenteId: null,
+      asistenteSocialId: 'asoc-1',
+      asistenteSocialNombre: 'Camila Valenzuela',
+      folioFibe: 'FIBE-2026-0001',
+      nivelDanoVivienda: 'MODERADO',
+      observacionesFibe: 'Requiere reposición de enseres.',
+      fibeRegistradaEn: '2026-10-05T14:30:00.000Z',
+      fibeRegistradaPorId: 'asoc-1',
+      creadoPor: { id: 'user-1', nombre: 'Encargado' },
+      creadoEn: '2026-10-05T12:00:00.000Z',
+      actualizadoEn: '2026-10-05T14:30:00.000Z',
+    };
+
+    const patchSpy = vi.spyOn(apiClient, 'PATCH').mockResolvedValueOnce({
+      data: {
+        message: 'Ficha FIBE registrada exitosamente.',
+        data: mockEventoActualizado,
+      },
+      error: undefined,
+      response: new Response(null, { status: 200 }),
+    } as never);
+
+    const resultado = await registrarFichaFibe(
+      '70000000-0000-4000-8000-000000000050',
+      {
+        folioFibe: ' fibe-2026-0001 ',
+        personasAfectadas: 4,
+        nivelDanoVivienda: 'MODERADO',
+        observacionesSociales: 'Requiere reposición de enseres.',
+      },
+      'asoc-1'
+    );
+
+    expect(patchSpy).toHaveBeenCalledWith(
+      '/api/eventos-atp/asistencia-social/{id}/fibe',
+      expect.objectContaining({
+        params: expect.objectContaining({
+          path: { id: '70000000-0000-4000-8000-000000000050' },
+        }),
+        body: {
+          folioFibe: 'FIBE-2026-0001',
+          personasAfectadas: 4,
+          nivelDanoVivienda: 'MODERADO',
+          observacionesSociales: 'Requiere reposición de enseres.',
+        },
+      })
+    );
+    expect(resultado.estado).toBe('EN_EVALUACION_FIBE');
+    expect(resultado.folioFibe).toBe('FIBE-2026-0001');
+    expect(resultado.nivelDanoVivienda).toBe('MODERADO');
+
+    // Error 409 folio duplicado -> incluye fieldErrors.folioFibe
+    vi.spyOn(apiClient, 'PATCH').mockResolvedValueOnce({
+      data: undefined,
+      error: { message: 'El folio FIBE-2026-0001 ya está registrado en otro expediente.' },
+      response: new Response(null, { status: 409 }),
+    } as never);
+
+    try {
+      await registrarFichaFibe('70000000-0000-4000-8000-000000000050', {
+        folioFibe: 'FIBE-2026-0001',
+      });
+      expect.fail('Debió lanzar AsistenciaSocialServiceError');
+    } catch (err) {
+      expect(err).toBeInstanceOf(AsistenciaSocialServiceError);
+      const serviceErr = err as AsistenciaSocialServiceError;
+      expect(serviceErr.statusCode).toBe(409);
+      expect(serviceErr.fieldErrors?.folioFibe).toContain('folio');
+    }
+
+    // Error 403 sin permiso asistencia_social:fibe:gestionar
+    vi.spyOn(apiClient, 'PATCH').mockResolvedValueOnce({
+      data: undefined,
+      error: { message: 'Permiso asistencia_social:fibe:gestionar requerido' },
+      response: new Response(null, { status: 403 }),
+    } as never);
+
+    await expect(
+      registrarFichaFibe('70000000-0000-4000-8000-000000000050', {
+        folioFibe: 'FIBE-2026-0002',
+      })
+    ).rejects.toMatchObject({ statusCode: 403 });
+
+    // Error 404 caso inexistente
+    vi.spyOn(apiClient, 'PATCH').mockResolvedValueOnce({
+      data: undefined,
+      error: { message: 'Evento no encontrado' },
+      response: new Response(null, { status: 404 }),
+    } as never);
+
+    await expect(
+      registrarFichaFibe('70000000-0000-4000-8000-000000000999', {
+        folioFibe: 'FIBE-2026-0003',
+      })
+    ).rejects.toMatchObject({ statusCode: 404 });
+  });
+
+  it('debe lanzar AsistenciaSocialServiceError con statusCode 0 ante error de red en registrarFichaFibe (BUG-H71-WEB-06)', async () => {
+    vi.spyOn(apiClient, 'PATCH').mockRejectedValueOnce(new TypeError('Failed to fetch'));
+
+    await expect(
+      registrarFichaFibe('70000000-0000-4000-8000-000000000050', {
+        folioFibe: 'FIBE-2026-0099',
+        personasAfectadas: 3,
+      })
+    ).rejects.toMatchObject({
+      name: 'AsistenciaSocialServiceError',
+      statusCode: 0,
+    });
+  });
+
+  describe('HU-72 finalizarCasoSocial', () => {
+    const casoId = '70000000-0000-4000-8000-000000000072';
+
+    it('HU-72 envía el PATCH tipado sin x-user-id, recorta el dictamen y normaliza fecha_cierre/observaciones_cierre', async () => {
+      const spyPatch = vi.spyOn(apiClient, 'PATCH').mockResolvedValueOnce({
+        data: {
+          message: 'Caso de asistencia social finalizado exitosamente.',
+          data: {
+            id: casoId,
+            codigo: 'AS-2026-0072',
+            descripcion: 'Caso social',
+            tipoAfectacion: 'VIVIENDA_ANEGADA',
+            personasAfectadas: 2,
+            familiasAfectadas: 1,
+            direccionTexto: 'Calle Los Alerces 1420',
+            latitud: -39.82,
+            longitud: -73.22,
+            prioridad: 'ALTA',
+            estado: 'FINALIZADO',
+            fecha_cierre: '2026-12-14T00:15:00.000Z',
+            observaciones_cierre: 'Evaluación FIBE completada.',
+            contactoNombre: null,
+            contactoTelefono: null,
+            contactoRut: null,
+            delegacionId: null,
+            delegacionNombre: null,
+            incidenteId: null,
+            creadoPor: { id: 'u-1', nombre: 'Encargado' },
+            creadoEn: '2026-12-01T10:00:00.000Z',
+            actualizadoEn: '2026-12-14T00:15:00.000Z',
+          },
+        },
+        error: null,
+        response: new Response(null, { status: 200 }),
+      } as never);
+
+      const resultado = await finalizarCasoSocial(casoId, '  Evaluación FIBE completada.  ');
+
+      expect(spyPatch).toHaveBeenCalledWith(
+        '/api/eventos-atp/asistencia-social/{id}',
+        {
+          params: { path: { id: casoId } },
+          body: {
+            estado: 'FINALIZADO',
+            observacionesCierre: 'Evaluación FIBE completada.',
+          },
+        }
+      );
+      const opciones = spyPatch.mock.calls[0]?.[1] as {
+        params?: { header?: unknown };
+        headers?: unknown;
+      };
+      expect(opciones.params?.header).toBeUndefined();
+      expect(opciones.headers).toBeUndefined();
+      expect(resultado.estado).toBe('FINALIZADO');
+      expect(resultado.fechaCierre).toBe('2026-12-14T00:15:00.000Z');
+      expect(resultado.observacionesCierre).toBe('Evaluación FIBE completada.');
+    });
+
+    it('HU-72 envía observacionesCierre null cuando el dictamen está vacío', async () => {
+      const spyPatch = vi.spyOn(apiClient, 'PATCH').mockResolvedValueOnce({
+        data: {
+          data: {
+            id: casoId,
+            codigo: 'AS-2026-0072',
+            descripcion: 'Caso social',
+            tipoAfectacion: 'VIVIENDA_ANEGADA',
+            personasAfectadas: 2,
+            familiasAfectadas: 1,
+            direccionTexto: 'Calle Los Alerces 1420',
+            latitud: -39.82,
+            longitud: -73.22,
+            prioridad: 'ALTA',
+            estado: 'FINALIZADO',
+            contactoNombre: null,
+            contactoTelefono: null,
+            contactoRut: null,
+            delegacionId: null,
+            delegacionNombre: null,
+            incidenteId: null,
+            creadoPor: { id: 'u-1', nombre: 'Encargado' },
+            creadoEn: '2026-12-01T10:00:00.000Z',
+            actualizadoEn: '2026-12-14T00:15:00.000Z',
+          },
+        },
+        error: null,
+        response: new Response(null, { status: 200 }),
+      } as never);
+
+      await finalizarCasoSocial(casoId, '   ');
+
+      expect(spyPatch.mock.calls[0]?.[1]).toMatchObject({
+        body: { estado: 'FINALIZADO', observacionesCierre: null },
+      });
+    });
+
+    it('HU-72 preserva el mensaje del servidor en 403 (incluido alcance de asignación) y 404', async () => {
+      vi.spyOn(apiClient, 'PATCH').mockResolvedValueOnce({
+        data: undefined,
+        error: {
+          message:
+            'No está autorizado para finalizar un caso asignado a otro profesional.',
+        },
+        response: new Response(null, { status: 403 }),
+      } as never);
+
+      await expect(finalizarCasoSocial(casoId)).rejects.toMatchObject({
+        statusCode: 403,
+        message:
+          'No está autorizado para finalizar un caso asignado a otro profesional.',
+      });
+
+      vi.spyOn(apiClient, 'PATCH').mockResolvedValueOnce({
+        data: undefined,
+        error: { message: 'Caso social no encontrado en el archivo DGRD.' },
+        response: new Response(null, { status: 404 }),
+      } as never);
+
+      await expect(finalizarCasoSocial(casoId)).rejects.toMatchObject({
+        statusCode: 404,
+        message: 'Caso social no encontrado en el archivo DGRD.',
+      });
+    });
   });
 });
