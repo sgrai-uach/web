@@ -719,7 +719,12 @@ export const KanbanBoard: React.FC = () => {
     listarEventosPrevencion({ page: 1, limit: 100 })
       .then((res) => {
         if (isMounted && res.data) {
-          setEventosPrevencion(res.data);
+          // El mapa operativo solo muestra eventos preventivos activos (H78).
+          setEventosPrevencion(
+            res.data.filter(
+              (ev) => ev.estado !== 'COMPLETADA' && ev.estado !== 'CANCELADA'
+            )
+          );
         }
       })
       .catch(() => { });
@@ -1194,7 +1199,34 @@ export const KanbanBoard: React.FC = () => {
     refrescarKpisRef.current = refrescarKpis;
   }, [refrescarKpis]);
 
-  // Hook de tiempo real para eventos de prevención (HU-30 / HU-77 / HU-33)
+  const toastsCierrePrevencionRef = useRef<Map<string, number>>(new Map());
+  const notificarCierrePrevencion = (
+    eventoId: string | null,
+    codigo: string | null,
+    cancelado = false
+  ) => {
+    const clave = eventoId || codigo || 'evento-prevencion';
+    const ahora = Date.now();
+    const ultimo = toastsCierrePrevencionRef.current.get(clave);
+    if (ultimo && ahora - ultimo < 4000) {
+      return;
+    }
+    toastsCierrePrevencionRef.current.set(clave, ahora);
+    const detalleCodigo = codigo ? ` (${codigo})` : '';
+    if (cancelado) {
+      showInfo(
+        `El evento preventivo${detalleCodigo} fue cancelado y retirado del mapa operativo.`,
+        'Evento Preventivo Cancelado'
+      );
+    } else {
+      showSuccess(
+        `Mitigación concluida${detalleCodigo}. El evento fue retirado del mapa operativo y las unidades liberadas quedaron disponibles.`,
+        'Mitigación Concluida'
+      );
+    }
+  };
+
+  // Hook de tiempo real para eventos de prevención (HU-30 / HU-77 / HU-33 / H78)
   usePrevencionSocket({
     onPrevencionCreada: (nuevoEvento) => {
       setEventosPrevencion((prev) => {
@@ -1223,6 +1255,26 @@ export const KanbanBoard: React.FC = () => {
           : null;
       const rawEv = (eventoObj || obj) as Partial<EventoPrevencionListItemDTO> | null;
       const evId = rawEv?.id || (obj?.id ? String(obj.id) : null);
+      const accion = typeof obj?.accion === 'string' ? obj.accion : undefined;
+      const estadoEvento = rawEv?.estado;
+      const esCierre =
+        accion === 'CERRADA' ||
+        estadoEvento === 'COMPLETADA' ||
+        estadoEvento === 'CANCELADA';
+
+      if (evId && esCierre) {
+        setEventosPrevencion((prev) => prev.filter((item) => item.id !== evId));
+        notificarCierrePrevencion(
+          evId,
+          rawEv?.codigo ?? null,
+          estadoEvento === 'CANCELADA'
+        );
+        ultimaCargaPatrullasRef.current = 0;
+        ultimaCargaCuadrillasRef.current = 0;
+        void cargarPatrullas(userId);
+        void cargarCuadrillas();
+        return;
+      }
 
       if (evId) {
         const rootMision = (obj?.mision ?? rawEv?.mision) as EventoPrevencionListItemDTO['mision'] | undefined;
@@ -1300,6 +1352,52 @@ export const KanbanBoard: React.FC = () => {
           });
         });
       }
+    },
+    onPuntoCriticoActualizado: (payload) => {
+      const obj =
+        payload && typeof payload === 'object'
+          ? (payload as Record<string, unknown>)
+          : null;
+      if (!obj) return;
+
+      const accion = typeof obj.accion === 'string' ? obj.accion : undefined;
+      const estadoEvento =
+        typeof obj.estadoEvento === 'string' ? obj.estadoEvento : undefined;
+      const esCierre =
+        accion === 'EVENTO_PREVENCION_CERRADO' ||
+        estadoEvento === 'COMPLETADA' ||
+        estadoEvento === 'CANCELADA';
+      if (!esCierre) return;
+
+      const eventoPrevencionId =
+        typeof obj.eventoPrevencionId === 'string' ? obj.eventoPrevencionId : null;
+      const codigo =
+        typeof obj.eventoPrevencionCodigo === 'string'
+          ? obj.eventoPrevencionCodigo
+          : null;
+      if (eventoPrevencionId || codigo) {
+        setEventosPrevencion((prev) =>
+          prev.filter(
+            (item) =>
+              !(
+                (eventoPrevencionId && item.id === eventoPrevencionId) ||
+                (codigo && item.codigo === codigo)
+              )
+          )
+        );
+        notificarCierrePrevencion(
+          eventoPrevencionId,
+          codigo,
+          estadoEvento === 'CANCELADA'
+        );
+      }
+      ultimaCargaPatrullasRef.current = 0;
+      ultimaCargaCuadrillasRef.current = 0;
+      void cargarPatrullas(userId);
+      void cargarCuadrillas();
+    },
+    onPatrullaActualizada: () => {
+      void cargarPatrullas(userId);
     },
   });
 

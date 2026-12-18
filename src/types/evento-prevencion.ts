@@ -51,6 +51,35 @@ export type AsignarRecursosPrevencionInputDTO =
 export type AsignarRecursosPrevencionResponseDTO =
   paths['/api/eventos-atp/prevencion/{id}/recursos']['post']['responses'][200]['content']['application/json'];
 
+/**
+ * Contratos OpenAPI derivados para el cierre de un evento de prevención (H78).
+ */
+export type CerrarEventoPrevencionInputDTO =
+  NonNullable<
+    paths['/api/eventos-atp/prevencion/{id}/cerrar']['post']['requestBody']
+  >['content']['application/json'];
+
+export type CerrarEventoPrevencionResponseDTO =
+  paths['/api/eventos-atp/prevencion/{id}/cerrar']['post']['responses'][200]['content']['application/json'];
+
+export type CerrarEventoPrevencionData = CerrarEventoPrevencionResponseDTO['data'];
+
+export interface EventoPrevencionCierreResumen {
+  id: string;
+  codigo: string;
+  nombre: string;
+  sector?: string | null;
+  estado: EstadoEventoPrevencion;
+  patrulla?: { id: string; nombre: string; estado: string } | null;
+  cuadrilla?: { id: string; nombre: string; estado: string } | null;
+  recursos?: Array<{
+    recursoId: string;
+    nombre: string;
+    esIndividual?: boolean;
+    cantidadAsignada: number;
+  }>;
+}
+
 export interface RecursoAsignadoPrevencionDetalle {
   id?: string;
   recursoId: string;
@@ -104,6 +133,9 @@ export interface DetalleEventoPrevencionResponse {
   recursosAsignados: RecursoAsignadoPrevencionDetalle[];
   recursos: RecursoAsignadoPrevencionDetalle[];
   fechaEstimadaFin?: string | null;
+  fechaCierre?: string | null;
+  observacionesCierre?: string | null;
+  cerradoPorId?: string | null;
   creadoPorId?: string;
   actualizadoPorId?: string | null;
   creadoEn: string;
@@ -194,6 +226,9 @@ export interface EventoPrevencionListItemDTO {
   mision: MisionPrevencionDetalleDTO | null;
   recursos?: RecursoAsignadoPrevencionDTO[];
   fechaEstimadaFin?: string | null;
+  fechaCierre?: string | null;
+  observacionesCierre?: string | null;
+  cerradoPorId?: string | null;
   creadoPorId?: string;
   actualizadoPorId?: string | null;
   creadoEn: string;

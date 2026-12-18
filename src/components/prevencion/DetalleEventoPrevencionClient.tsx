@@ -12,9 +12,11 @@ import { useToast } from '@/components/ui/Toast';
 import LocationPickerMap from '@/components/maps/LocationPickerMap';
 import { BuscadorRecursosSelect } from '@/components/common/BuscadorRecursosSelect';
 import { usePuedeAsignarMision } from '@/hooks/usePuedeAsignarMision';
+import { usePuedeCerrarPrevencion } from '@/hooks/usePuedeCerrarPrevencion';
 import { usePrevencionSocket } from '@/hooks/usePrevencionSocket';
 import { AuthContext } from '@/context/AuthContext';
 import { SimulatedSessionContext } from '@/context/SimulatedSessionContext';
+import ModalCerrarEventoPrevencion from '@/components/mando/prevencion/ModalCerrarEventoPrevencion';
 import {
   obtenerEventoPrevencion,
   asignarRecursosPrevencion,
@@ -23,6 +25,7 @@ import {
 import { patrullasService, DEFAULT_ENCARGADO_ID } from '@/services/patrullasService';
 import { getRecursos } from '@/services/recursosService';
 import { formatearEstado, formatearPrioridad, formatearTipoMision } from '@/lib/utils/estadoUtils';
+import { consolidarRecursosPorId } from '@/lib/utils/prevencionUtils';
 import {
   obtenerVarianteChipEstadoPrevencion,
   obtenerVarianteChipPrioridad,
@@ -47,6 +50,8 @@ import {
   AlertTriangle,
   Send,
   Loader2,
+  CheckCircle2,
+  FileCheck2,
 } from 'lucide-react';
 import styles from './DetalleEventoPrevencion.module.css';
 
@@ -87,6 +92,8 @@ export const DetalleEventoPrevencionClient: React.FC<DetalleEventoPrevencionClie
   const session = useContext(SimulatedSessionContext);
   const userId = propUserId || auth?.usuario?.id || session?.usuarioActivo?.id || DEFAULT_ENCARGADO_ID;
   const puedeAsignar = usePuedeAsignarMision();
+  const puedeCerrar = usePuedeCerrarPrevencion();
+  const [modalCierreAbierto, setModalCierreAbierto] = useState<boolean>(false);
 
   // Estados del evento principal
   const [evento, setEvento] = useState<DetalleEventoPrevencionResponse | null>(null);
@@ -208,15 +215,44 @@ export const DetalleEventoPrevencionClient: React.FC<DetalleEventoPrevencionClie
     void cargarCatalogosOperativos();
   }, [eventoIdCargado, puedeAsignar, eventoEstaCerrado, cargarCatalogosOperativos]);
 
-  // Sincronización en tiempo real vía WebSockets (HU-33)
+  // Sincronización en tiempo real vía WebSockets (HU-33 / H78)
   usePrevencionSocket({
     eventoId: id,
-    onPrevencionActualizada: () => {
+    onPrevencionActualizada: (payload) => {
+      const obj =
+        payload && typeof payload === 'object'
+          ? (payload as Record<string, unknown>)
+          : null;
+      const eventoObj =
+        obj && 'evento' in obj && typeof obj.evento === 'object' && obj.evento !== null
+          ? (obj.evento as Record<string, unknown>)
+          : null;
+      const dataObj =
+        obj && 'data' in obj && typeof obj.data === 'object' && obj.data !== null
+          ? (obj.data as Record<string, unknown>)
+          : null;
+      const eventoRef = eventoObj || dataObj || obj;
+      const estado =
+        eventoRef && typeof eventoRef.estado === 'string' ? eventoRef.estado : undefined;
+      const accion = obj && typeof obj.accion === 'string' ? obj.accion : undefined;
+      const esCierre =
+        accion === 'CERRADA' || estado === 'COMPLETADA' || estado === 'CANCELADA';
+
       void cargarDetalleEvento();
-      if (puedeAsignar && !eventoEstaCerrado) {
+      if (puedeAsignar && !eventoEstaCerrado && !esCierre) {
         void cargarCatalogosOperativos();
       }
-      if (Date.now() - ultimoEnvioPropioRef.current > 2000) {
+
+      const esEnvioReciente = Date.now() - ultimoEnvioPropioRef.current <= 2000;
+      if (esCierre) {
+        if (!esEnvioReciente) {
+          showInfo(
+            estado === 'CANCELADA'
+              ? 'El evento de prevención fue cancelado en tiempo real.'
+              : 'El evento de prevención fue finalizado en tiempo real.'
+          );
+        }
+      } else if (!esEnvioReciente) {
         showInfo('El evento de prevención fue actualizado en vivo con una nueva asignación.');
       }
     },
@@ -487,6 +523,7 @@ export const DetalleEventoPrevencionClient: React.FC<DetalleEventoPrevencionClie
   const estadoCfg = ESTADOS_PREVENCION.find((e) => e.valor === evento.estado);
   const labelEstado = estadoCfg?.label || formatearEstado(evento.estado);
   const todosRecursos = evento.recursosAsignados || evento.recursos || [];
+  const recursosConsolidados = consolidarRecursosPorId(todosRecursos);
   const recursosSinMision = todosRecursos.filter((rec) => !rec.misionId);
 
   return (
@@ -511,8 +548,56 @@ export const DetalleEventoPrevencionClient: React.FC<DetalleEventoPrevencionClie
               {evento.nombre}
             </Heading>
           </div>
+
+          {puedeCerrar && evento.estado === 'EN_EJECUCION' && (
+            <Button
+              type="button"
+              variant="primary"
+              size="md"
+              onClick={() => setModalCierreAbierto(true)}
+            >
+              <CheckCircle2 size={16} style={{ marginRight: '6px' }} aria-hidden="true" />
+              Finalizar Mitigación
+            </Button>
+          )}
         </div>
       </div>
+
+      {/* Bloque de Conclusión Formal de la Mitigación (H78) */}
+      {evento.estado === 'COMPLETADA' &&
+        (evento.observacionesCierre || evento.fechaCierre) && (
+          <div className={styles.card} style={{ borderLeft: '3px solid var(--color-success, #2E7D32)' }}>
+            <div className={styles.cardHeader}>
+              <div className={styles.cardHeaderTitle}>
+                <FileCheck2 size={20} color="var(--color-success, #2E7D32)" />
+                <Heading as="h2" variant="h4" color="teal">
+                  Conclusión Formal de la Mitigación
+                </Heading>
+              </div>
+              <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--color-text-muted, #5F676E)' }}>
+                Cerrado: {formatearFecha(evento.fechaCierre)}
+              </span>
+            </div>
+
+            {evento.observacionesCierre && (
+              <div className={styles.descripcionBox}>
+                <strong>Resumen de obras concluidas:</strong>
+                <p style={{ margin: '4px 0 0 0' }}>{evento.observacionesCierre}</p>
+              </div>
+            )}
+
+            <div className={styles.infoGrid}>
+              <div className={styles.infoItem}>
+                <span className={styles.infoLabel}>Fecha de Cierre</span>
+                <span className={styles.infoValue}>{formatearFecha(evento.fechaCierre)}</span>
+              </div>
+              <div className={styles.infoItem}>
+                <span className={styles.infoLabel}>Estado Operativo</span>
+                <span className={styles.infoValue}>Completada</span>
+              </div>
+            </div>
+          </div>
+        )}
 
       {/* Grid Principal: Ficha a la izquierda, Asignación a la derecha */}
       <div className={styles.mainGrid}>
@@ -928,6 +1013,64 @@ export const DetalleEventoPrevencionClient: React.FC<DetalleEventoPrevencionClie
           )}
         </div>
       </div>
+
+      {puedeCerrar && evento.estado === 'EN_EJECUCION' && (
+        <ModalCerrarEventoPrevencion
+          isOpen={modalCierreAbierto}
+          evento={{
+            id: evento.id,
+            codigo: evento.codigo,
+            nombre: evento.nombre,
+            sector: evento.sector,
+            estado: evento.estado,
+            patrulla: evento.patrulla ?? null,
+            cuadrilla: evento.cuadrilla ?? null,
+            recursos: recursosConsolidados,
+          }}
+          onClose={() => setModalCierreAbierto(false)}
+          onSuccess={(resultado) => {
+            ultimoEnvioPropioRef.current = Date.now();
+            const misionEvento = resultado.evento.mision as
+              | (NonNullable<typeof resultado.evento.mision> & {
+                  fechaInicio?: string | null;
+                  fechaCierre?: string | null;
+                })
+              | null;
+            setEvento((prev) =>
+              prev
+                ? {
+                    ...prev,
+                    estado: resultado.evento.estado,
+                    fechaCierre: resultado.evento.fechaCierre ?? null,
+                    observacionesCierre: resultado.evento.observacionesCierre ?? null,
+                    cerradoPorId: resultado.evento.cerradoPorId ?? null,
+                    patrulla: resultado.evento.patrulla ?? prev.patrulla ?? null,
+                    mision: misionEvento
+                      ? {
+                          ...misionEvento,
+                          fechaInicio:
+                            misionEvento.fechaInicio ?? prev.mision?.fechaInicio ?? null,
+                          fechaCierre:
+                            misionEvento.fechaCierre ?? prev.mision?.fechaCierre ?? null,
+                        }
+                      : prev.mision ?? null,
+                  }
+                : prev
+            );
+            setModalCierreAbierto(false);
+            void cargarDetalleEvento();
+          }}
+          onConflictoEstado={() => {
+            setModalCierreAbierto(false);
+            void cargarDetalleEvento();
+          }}
+          onNotFound={() => {
+            setModalCierreAbierto(false);
+            void cargarDetalleEvento();
+          }}
+          userId={userId}
+        />
+      )}
     </div>
   );
 };

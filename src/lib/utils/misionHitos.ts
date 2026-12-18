@@ -123,6 +123,14 @@ const HITO_ETIQUETAS: Record<string, Omit<ConfigHitoMision, 'codigo'>> = {
     esAceptacion: false,
     categoriaIcono: 'cierre',
   },
+  MITIGACION_CONCLUIDA: {
+    etiqueta: 'Mitigación Concluida',
+    esLlegadaTerreno: false,
+    esRechazo: false,
+    esReporteTerreno: false,
+    esAceptacion: false,
+    categoriaIcono: 'cierre',
+  },
   APOYO_SOLICITADO: {
     etiqueta: 'Apoyo Adicional Solicitado',
     esLlegadaTerreno: false,

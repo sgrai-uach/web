@@ -16,6 +16,7 @@ export interface UsePrevencionSocketOptions {
   onPrevencionActualizada?: (payload: PrevencionActualizadaPayload) => void;
   onRecursoActualizado?: (payload: unknown) => void;
   onPatrullaActualizada?: (payload: unknown) => void;
+  onPuntoCriticoActualizado?: (payload: unknown) => void;
   onEventoAtpVinculado?: (payload: unknown) => void;
   onEventoAtpEliminado?: (payload: unknown) => void;
   eventoId?: string;
@@ -34,6 +35,7 @@ export function usePrevencionSocket({
   onPrevencionActualizada,
   onRecursoActualizado,
   onPatrullaActualizada,
+  onPuntoCriticoActualizado,
   onEventoAtpVinculado,
   onEventoAtpEliminado,
   eventoId,
@@ -49,6 +51,7 @@ export function usePrevencionSocket({
   const callbackActualizadaRef = useRef(handlerActualizada);
   const callbackRecursoRef = useRef(onRecursoActualizado);
   const callbackPatrullaRef = useRef(onPatrullaActualizada);
+  const callbackPuntoCriticoRef = useRef(onPuntoCriticoActualizado);
   const eventoAtpCallbackRef = useRef(onEventoAtpVinculado);
   const eventoAtpEliminadoCallbackRef = useRef(onEventoAtpEliminado);
 
@@ -75,6 +78,10 @@ export function usePrevencionSocket({
   useEffect(() => {
     callbackPatrullaRef.current = onPatrullaActualizada;
   }, [onPatrullaActualizada]);
+
+  useEffect(() => {
+    callbackPuntoCriticoRef.current = onPuntoCriticoActualizado;
+  }, [onPuntoCriticoActualizado]);
 
   useEffect(() => {
     if (!enabled) return;
@@ -179,6 +186,12 @@ export function usePrevencionSocket({
       }
     };
 
+    const handlePuntoCriticoActualizado = (payload: unknown) => {
+      if (callbackPuntoCriticoRef.current) {
+        callbackPuntoCriticoRef.current(payload);
+      }
+    };
+
     socket.on('connect', onConnect);
     socket.on('disconnect', onDisconnect);
     const handleEventoAtpVinculado = (payload: unknown) => {
@@ -190,6 +203,7 @@ export function usePrevencionSocket({
     socket.on('prevencion:actualizada', handlePrevencionActualizada);
     socket.on('recurso:actualizado', handleRecursoActualizado);
     socket.on('patrulla:actualizada', handlePatrullaActualizada);
+    socket.on('punto_critico:actualizado', handlePuntoCriticoActualizado);
     const handleEventoAtpEliminado = (payload: unknown) => {
       setUltimoEvento('Evento ATP eliminado');
       eventoAtpEliminadoCallbackRef.current?.(payload);
@@ -206,6 +220,7 @@ export function usePrevencionSocket({
       socket.off('prevencion:actualizada', handlePrevencionActualizada);
       socket.off('recurso:actualizado', handleRecursoActualizado);
       socket.off('patrulla:actualizada', handlePatrullaActualizada);
+      socket.off('punto_critico:actualizado', handlePuntoCriticoActualizado);
       socket.off('evento_atp:vinculado', handleEventoAtpVinculado);
       socket.off('evento_atp:eliminado', handleEventoAtpEliminado);
       desuscribirSalas();

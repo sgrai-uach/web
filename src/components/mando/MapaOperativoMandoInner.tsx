@@ -479,6 +479,9 @@ export default function MapaOperativoMandoInner({
     // 2b. Eventos de prevención (H30 en Centro de Mando)
     if (mostrarPrevenciones && eventosPrevencion.length > 0) {
       eventosPrevencion.forEach((prev) => {
+        if (prev.estado === 'COMPLETADA' || prev.estado === 'CANCELADA') {
+          return;
+        }
         if (
           typeof prev.latitud !== 'number' ||
           !Number.isFinite(prev.latitud) ||
