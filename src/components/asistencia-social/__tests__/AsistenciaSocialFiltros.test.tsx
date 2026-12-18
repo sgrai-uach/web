@@ -1,7 +1,22 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, act } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
+
+const socketListenersAsistencia: Record<string, ((data: unknown) => void)[]> = {};
+
+vi.mock('@/lib/socket/client', () => ({
+  getSocket: () => ({
+    connected: true,
+    connect: vi.fn(),
+    emit: vi.fn(),
+    on: vi.fn((event: string, handler: (data: unknown) => void) => {
+      if (!socketListenersAsistencia[event]) socketListenersAsistencia[event] = [];
+      socketListenersAsistencia[event].push(handler);
+    }),
+    off: vi.fn(),
+  }),
+}));
 
 vi.mock('@/services/eventosAtpService', () => ({
   listarEventosAtp: vi.fn().mockResolvedValue({
@@ -70,5 +85,33 @@ describe('AsistenciaSocialFiltros (H60)', () => {
     fireEvent.click(opcionVacia);
 
     expect(propsBase.onCambiarEventoAtp).toHaveBeenCalledWith(undefined);
+  });
+
+  it('BUG-H63-WEB-03: retira el Evento ATP eliminado en vivo y limpia el filtro de asistencia social', async () => {
+    const onCambiarEventoAtp = vi.fn();
+
+    render(
+      <AsistenciaSocialFiltros
+        {...propsBase}
+        onCambiarEventoAtp={onCambiarEventoAtp}
+        filtros={{
+          ...propsBase.filtros,
+          eventoAtpId: '50000000-0000-4000-8000-000000000001',
+        }}
+      />
+    );
+
+    await act(async () => {
+      (socketListenersAsistencia['evento_atp:eliminado'] ?? []).forEach(
+        (handler) =>
+          handler({
+            id: '50000000-0000-4000-8000-000000000001',
+            codigo: 'ATP-2026-0001',
+          })
+      );
+      await Promise.resolve();
+    });
+
+    expect(onCambiarEventoAtp).toHaveBeenCalledWith(undefined);
   });
 });

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
 import { DELEGACIONES_MUNICIPALES } from '@/hooks/usePuntosCriticos';
 import {
   FilterBar,
@@ -14,8 +14,7 @@ import type {
   PrioridadEventoSocial,
   EstadoEventoSocial,
 } from '@/types/asistenciaSocial';
-import { listarEventosAtp } from '@/services/eventosAtpService';
-import type { EventoAtpResumen } from '@/types/eventoAtp';
+import { useEventosAtpActivos } from '@/hooks/useEventosAtpActivos';
 
 interface AsistenciaSocialFiltrosProps {
   filtros: FiltrosEventosAsistenciaSocialState;
@@ -52,22 +51,14 @@ export default function AsistenciaSocialFiltros({
   onCambiarEventoAtp,
   onLimpiarFiltros,
 }: AsistenciaSocialFiltrosProps) {
-  const [eventosAtp, setEventosAtp] = useState<EventoAtpResumen[]>([]);
-
-  useEffect(() => {
-    let activo = true;
-
-    queueMicrotask(() => {
-      if (!activo) return;
-      listarEventosAtp({ estado: 'ACTIVO', limit: 100 }).then((res) => {
-        if (activo) setEventosAtp(res.exito ? res.eventos : []);
-      });
-    });
-
-    return () => {
-      activo = false;
-    };
-  }, []);
+  // Catálogo de Eventos ATP vigentes: se actualiza en vivo ante bajas (H63).
+  const { eventos: eventosAtp } = useEventosAtpActivos({
+    onEliminado: (payload) => {
+      if (filtros.eventoAtpId === payload.id) {
+        onCambiarEventoAtp(undefined);
+      }
+    },
+  });
 
   const opcionesEventoAtp = useMemo(
     () => [

@@ -1,7 +1,7 @@
-# Arquitectura y Contratos — Listado de Eventos ATP (H62)
+# Arquitectura y Contratos — Eventos ATP (H60–H63)
 
 > **Módulo:** Eventos ATP  
-> **Historias relacionadas:** H60, H61 y H62  
+> **Historias relacionadas:** H60, H61, H62 y H63
 > **Repositorios:** `sgrai-api` y `sgrai-web`
 
 ## 1. Vista general
@@ -72,12 +72,15 @@ Los contadores reflejan únicamente registros vigentes y no eliminados lógicame
 
 ## 5. RBAC
 
-- Lectura: `eventos_atp:leer` o Administrador.
+- Lectura: `eventos_atp:leer`, `eventos_atp:vincular` o Administrador.
 - Creación: `eventos_atp:crear`.
 - Vinculación: `eventos_atp:vincular`.
 - Migración: `089_evento_atp_lectura.ts`.
+- Baja lógica: `eventos_atp:eliminar` o Administrador (migración `103_evento_atp_baja_logica.ts`).
 - Roles con lectura inicial: Administrador, Encargado del Centro de Mando y Supervisor.
-- Política frontend: fail-closed mediante `usePuedeLeerEventoAtp`.
+- Política frontend: fail-closed mediante `usePuedeLeerEventoAtp`,
+  `usePuedeVincularEventoAtp`, `usePuedeCrearEventoAtp` y
+  `usePuedeEliminarEventoAtp`.
 
 ## 6. Persistencia de filtros
 
@@ -104,9 +107,46 @@ Al recargar la página se reconstruye el estado desde la URL.
 | `EventosAtpEmptyState` | Estado vacío institucional |
 | `Pagination` | Paginación H34 reutilizable |
 
-## 8. Pruebas
+## 8. Baja lógica de Eventos ATP (H63)
+
+### Contrato
+
+`DELETE /api/eventos-atp/{id}`
+
+- Requiere `eventos_atp:eliminar` o rol Administrador.
+- `200`: aplica `activo=false`, `eliminado_en` y `eliminado_por_id`, solo cuando no quedan operaciones activas, y emite `evento_atp:eliminado` a `admin`, `administrador`, `encargado`, `sala:encargados` y `mapa`.
+- `404`: evento inexistente, inactivo o ya dado de baja.
+- `409`: existen operaciones activas. Devuelve `detalles` con listas de `incidentes`, `eventosPrevencion`, `recuperaciones`, `eventosAsistenciaSocial`, `misiones` y `totales`.
+
+### Criterios de bloqueo
+
+| Tipo | Condición |
+|---|---|
+| Incidente | Estado distinto de `RESUELTO` y `NO_ABORDABLE` (se normaliza con `UPPER` y reemplazo de espacios). |
+| Prevención | `activo = true`, no eliminada y estado `PLANIFICADA` o `EN_EJECUCION`. |
+| Recuperación | No eliminada y estado `PLANIFICADA` o `EN_EJECUCION`. |
+| Asistencia social | No eliminada y estado `PENDIENTE`, `ASIGNADO` o `EN_EVALUACION_FIBE`. |
+| Misión | `PLANIFICADA`, `DESPACHADA` o `EN_CURSO`, vinculada por incidente, prevención o recuperación vigentes. |
+
+Las entidades ya cerradas (`RESUELTO`, `NO_ABORDABLE`, `COMPLETADA`, `CANCELADA`, `FINALIZADO`, `DESCARTADO`) **no impiden la baja** y conservan su `evento_atp_id` para trazabilidad y reportería SENAPRED (CA-5).
+
+### Frontend
+
+- `usePuedeEliminarEventoAtp` con política fail-closed.
+- `EventoAtpEliminarModal` reutilizado por listado y detalle:
+  - advertencia de baja lógica con preservación del historial;
+  - bloqueo de botones durante la petición y guarda síncrona anti doble envío;
+  - render agrupado del `409` con `Heading` y `Chip` planos y estados en Sentence Case;
+  - el detalle de operaciones activas se conserva aunque se cierre el aviso;
+  - toast de éxito.
+- El listado refresca y cierra el drawer si corresponde; el detalle redirige al catálogo. Ambas pantallas deduplican el eco del socket para no mostrar avisos duplicados ni refrescar dos veces.
+- `useEventoAtpEliminadoSocket` escucha el evento y mantiene las interfaces sincronizadas.
+- `useEventosAtpActivos` mantiene el catálogo de Eventos ATP vigentes de los filtros de Kanban, Misiones y Asistencia Social, retirando en vivo la opción del evento eliminado.
+
+## 9. Pruebas
 
 - Backend: esquema, repositorio, servicio, rutas y contrato vacío.
 - Frontend: hook de listado, filtros, tabla, drawer, servicio y página.
-- E2E: checklist manual documentada en `web/docs/qa/HU62_LISTADO_EVENTOS_ATP_CASOS_DE_PRUEBA.md`.
+- H63: pruebas de baja lógica, conflicto `409`, modal, permisos y evento WebSocket.
+- E2E: checklist manual documentada en `web/docs/qa/HU63_ELIMINAR_EVENTO_ATP_CASOS_DE_PRUEBA.md`.
 - No se incorpora Playwright como dependencia.

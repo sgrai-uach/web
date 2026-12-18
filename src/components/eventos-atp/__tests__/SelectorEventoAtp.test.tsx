@@ -1,10 +1,38 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import '@testing-library/jest-dom/vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { act, render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { SelectorEventoAtp } from '../SelectorEventoAtp';
 import * as eventosAtpService from '@/services/eventosAtpService';
+import { getSocket } from '@/lib/socket/client';
 import type { EventoAtpResumen } from '@/types/eventoAtp';
+
+vi.mock('@/lib/socket/client', () => {
+  const listeners: Record<string, ((...args: unknown[]) => void)[]> = {};
+  const socket = {
+    connected: true,
+    connect: vi.fn(),
+    emit: vi.fn(),
+    on: vi.fn((event: string, handler: (...args: unknown[]) => void) => {
+      listeners[event] = listeners[event] ?? [];
+      listeners[event].push(handler);
+      return socket;
+    }),
+    off: vi.fn((event: string, handler: (...args: unknown[]) => void) => {
+      listeners[event] = (listeners[event] ?? []).filter(
+        (item) => item !== handler
+      );
+      return socket;
+    }),
+    _trigger: (event: string, payload?: unknown) => {
+      (listeners[event] ?? []).forEach((handler) => handler(payload));
+    },
+    _clear: () => {
+      Object.keys(listeners).forEach((key) => delete listeners[key]);
+    },
+  };
+  return { getSocket: () => socket };
+});
 
 const eventos: EventoAtpResumen[] = [
   {
@@ -44,6 +72,7 @@ const eventos: EventoAtpResumen[] = [
 describe('SelectorEventoAtp (H60)', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
+    (getSocket() as unknown as { _clear: () => void })._clear();
   });
 
   it('lista solo Eventos ATP ACTIVO y permite seleccionar uno', async () => {
@@ -91,6 +120,8 @@ describe('SelectorEventoAtp (H60)', () => {
     const select = await screen.findByLabelText(/Evento ATP/i);
     await waitFor(() => expect(screen.getByText(/ATP-2026-0001/)).toBeInTheDocument());
 
+    expect((select as HTMLSelectElement).value).toBe(eventos[0].id);
+
     fireEvent.change(select, { target: { value: '' } });
 
     expect(onChange).toHaveBeenCalledWith(null);
@@ -130,5 +161,101 @@ describe('SelectorEventoAtp (H60)', () => {
     expect(
       await screen.findByText(/Solo se muestran Eventos ATP en estado ACTIVO/i)
     ).toBeInTheDocument();
+  });
+
+  it('recarga el catálogo cuando otro usuario crea o elimina un Evento ATP', async () => {
+    const listar = vi
+      .spyOn(eventosAtpService, 'listarEventosAtp')
+      .mockResolvedValue({
+        exito: true,
+        eventos,
+        mensaje: 'ok',
+      });
+
+    render(<SelectorEventoAtp onChange={() => {}} />);
+
+    await waitFor(() => expect(listar).toHaveBeenCalledTimes(1));
+
+    const socket = getSocket() as unknown as {
+      _trigger: (event: string, payload?: unknown) => void;
+    };
+
+    act(() => {
+      socket._trigger('evento_atp:creado', {
+        id: '50000000-0000-4000-8000-000000000003',
+      });
+    });
+
+    await waitFor(() => expect(listar).toHaveBeenCalledTimes(2));
+
+    act(() => {
+      socket._trigger('evento_atp:eliminado', {
+        id: '50000000-0000-4000-8000-000000000002',
+      });
+    });
+
+    await waitFor(() => expect(listar).toHaveBeenCalledTimes(3));
+  });
+
+  it('muestra como opción el evento actual aunque no esté en el catálogo', async () => {
+    vi.spyOn(eventosAtpService, 'listarEventosAtp').mockResolvedValueOnce({
+      exito: true,
+      eventos: [],
+      mensaje: 'ok',
+    });
+
+    const eventoActual = {
+      id: '50000000-0000-4000-8000-000000000099',
+      label: 'ATP-2026-0099 · Evento histórico',
+    };
+
+    render(
+      <SelectorEventoAtp
+        onChange={() => {}}
+        value={eventoActual.id}
+        eventoActual={eventoActual}
+        permitirVacio={false}
+      />
+    );
+
+    const select = (await screen.findByLabelText(
+      /Evento ATP/i
+    )) as HTMLSelectElement;
+
+    await waitFor(() =>
+      expect(screen.getByText(/ATP-2026-0099 · Evento histórico/)).toBeInTheDocument()
+    );
+    expect(select.value).toBe(eventoActual.id);
+  });
+
+  it('no duplica la opción actual cuando ya viene en el catálogo', async () => {
+    vi.spyOn(eventosAtpService, 'listarEventosAtp').mockResolvedValueOnce({
+      exito: true,
+      eventos,
+      mensaje: 'ok',
+    });
+
+    render(
+      <SelectorEventoAtp
+        onChange={() => {}}
+        value={eventos[0].id}
+        eventoActual={{
+          id: eventos[0].id,
+          label: 'Etiqueta alternativa que no debe duplicarse',
+        }}
+        permitirVacio={false}
+      />
+    );
+
+    await waitFor(() =>
+      expect(screen.getByText(/ATP-2026-0001 · Sistema Frontal Mayo 2026/)).toBeInTheDocument()
+    );
+
+    expect(
+      screen.getAllByRole('option', { name: /ATP-2026-0001 · Sistema Frontal Mayo 2026/ })
+    ).toHaveLength(1);
+    expect(
+      screen.queryByText(/Etiqueta alternativa que no debe duplicarse/)
+    ).not.toBeInTheDocument();
   });
 });

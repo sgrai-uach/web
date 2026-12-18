@@ -77,10 +77,14 @@ El resultado informa cuántas entidades fueron reasignadas, no encontradas o no 
 
 En el detalle de un incidente aparece el panel **Evento ATP** con:
 
-- Selector de Eventos ATP **activos**.
-- Botón **Vincular Evento ATP** o **Reasignar Evento ATP** si ya tiene uno.
+- Selector de Eventos ATP **activos** para vincular o reasignar.
+- El Evento ATP actualmente vinculado aparece **preseleccionado** en el selector con el formato `ATP-AAAA-#### · Nombre`.
+- La opción vacía **“Sin Evento ATP vinculado”** se oculta mientras exista un vínculo; para quitarlo se usa **Desvincular**.
+- Botón **Vincular Evento ATP** o **Reasignar Evento ATP** si ya tiene uno. La reasignación se habilita solo al elegir un Evento ATP distinto y activo.
 - Botón **Desvincular** cuando existe una vinculación.
 - Código ATP resuelto (`ATP-AAAA-####`) y avisos de éxito o error.
+
+Si el Evento ATP actual ya no está `ACTIVO` o no aparece en el catálogo cargado, se muestra igualmente como opción actual con su estado (`FINALIZADO` o `CANCELADO`). Nunca se muestra el UUID como etiqueta.
 
 Al cambiar el vínculo se refrescan el detalle del incidente, el tablero Kanban y sus indicadores cuando existe un filtro por Evento ATP activo.
 
@@ -105,8 +109,8 @@ Los formularios de **nuevo evento de prevención** y **nuevo operativo de recupe
 ## 5. Reglas de Negocio
 
 1. Solo pueden vincularse entidades a un Evento ATP en estado **ACTIVO**. Si el evento está `FINALIZADO` o `CANCELADO`, la API responde `409` y la interfaz deshabilita la acción de vinculación.
-2. El selector solo lista Eventos ATP `ACTIVO`.
-3. La **reasignación** entre eventos está permitida y se informa en la respuesta (`reasignadas`).
+2. El selector solo ofrece Eventos ATP `ACTIVO` como nuevos destinos. El evento actualmente vinculado se muestra aunque esté fuera del catálogo o no esté `ACTIVO`, para preservar la trazabilidad.
+3. La **reasignación** entre eventos está permitida y se informa en la respuesta (`reasignadas`). Mientras el evento actual siga seleccionado, el botón **Reasignar** permanece deshabilitado.
 4. **Desvincular** significa establecer `evento_atp_id = NULL`; nunca elimina el registro.
 5. Solo se desvinculan entidades que pertenecen al Evento ATP indicado; el resto se reporta en `noDesvinculadas`.
 6. Los identificadores inexistentes se reportan en `noEncontradas` sin abortar la operación.

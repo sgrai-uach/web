@@ -3,8 +3,10 @@ import { formatApiError } from '@/lib/utils/errorUtils';
 import type { ApiErrorResponse } from '@/types/common';
 import type {
   CrearEventoAtpInput,
+  DependenciasActivasEventoAtp,
   EventoAtpDetalle,
   EventoAtpDetalleCompleto,
+  EventoAtpEliminadoPayload,
   EventoAtpResumen,
   ListarEventosAtpQuery,
   ListarEventosAtpResponse,
@@ -20,11 +22,13 @@ import type {
 export class EventoAtpServiceError extends Error {
   public apiError: ApiErrorResponse;
   public statusCode?: number;
+  public dependenciasActivas?: DependenciasActivasEventoAtp;
 
   constructor(
     apiError: Partial<ApiErrorResponse> & {
       message: string;
       statusCode?: number;
+      dependenciasActivas?: DependenciasActivasEventoAtp;
     }
   ) {
     super(apiError.message);
@@ -37,6 +41,7 @@ export class EventoAtpServiceError extends Error {
       detalles: apiError.detalles,
     };
     this.statusCode = apiError.statusCode;
+    this.dependenciasActivas = apiError.dependenciasActivas;
   }
 }
 
@@ -51,6 +56,12 @@ const MENSAJE_SESION_EXPIRADA =
  */
 const MENSAJE_ACCESO_DENEGADO =
   'Acceso denegado. Se requiere perfil de Administrador o el permiso eventos_atp:crear.';
+
+/**
+ * Mensaje institucional para la denegación de la baja lógica (403).
+ */
+const MENSAJE_ACCESO_DENEGADO_ELIMINAR =
+  'Acceso denegado. Se requiere el permiso eventos_atp:eliminar o el rol Administrador.';
 
 /**
  * Extrae el mensaje del cuerpo de error de la API cuando existe.
@@ -425,6 +436,90 @@ export async function desvincularEntidadesEventoAtp(
       statusCode,
       errors: apiError.errors,
       detalles: apiError.detalles,
+    });
+  } catch (err: unknown) {
+    if (err instanceof EventoAtpServiceError) throw err;
+    const formatted = formatApiError(err);
+    throw new EventoAtpServiceError(formatted);
+  }
+}
+
+/**
+ * Aplica la baja lógica de un Evento ATP (H63).
+ *
+ * Conserva el detalle estructurado de dependencias activas devuelto por la API
+ * para que el modal pueda listar los incidentes, prevenciones, recuperaciones
+ * y misiones que bloquean la eliminación.
+ */
+export async function eliminarEventoAtp(
+  eventoAtpId: string
+): Promise<EventoAtpEliminadoPayload> {
+  try {
+    const { data, error, response } = await apiClient.DELETE(
+      '/api/eventos-atp/{id}',
+      {
+        params: { path: { id: eventoAtpId } },
+      }
+    );
+
+    if (response?.status === 200 && data) {
+      return data.data;
+    }
+
+    const statusCode = response?.status ?? 500;
+    const rawError =
+      typeof error === 'object' && error !== null
+        ? (error as {
+            message?: unknown;
+            detalles?: unknown;
+          })
+        : undefined;
+
+    const detallesRaw = rawError?.detalles;
+    const dependenciasActivas =
+      detallesRaw &&
+      typeof detallesRaw === 'object' &&
+      !Array.isArray(detallesRaw)
+        ? (detallesRaw as DependenciasActivasEventoAtp)
+        : undefined;
+
+    const apiError = formatApiError({
+      ...(rawError ?? {}),
+      status: statusCode,
+    });
+
+    let mensaje: string;
+
+    if (statusCode === 401) {
+      mensaje = MENSAJE_SESION_EXPIRADA;
+    } else if (statusCode === 403) {
+      // Se cita siempre el permiso requerido y se conserva el motivo
+      // específico devuelto por el servidor cuando existe.
+      const motivo = (apiError.message ?? '').trim();
+      mensaje =
+        motivo && !/^acceso denegado\.?$/i.test(motivo)
+          ? `${MENSAJE_ACCESO_DENEGADO_ELIMINAR} Motivo del servidor: ${motivo}`
+          : MENSAJE_ACCESO_DENEGADO_ELIMINAR;
+    } else if (statusCode === 404) {
+      mensaje =
+        apiError.message ||
+        'El Evento ATP indicado no existe o ya fue dado de baja.';
+    } else if (statusCode === 409) {
+      mensaje =
+        apiError.message ||
+        'El Evento ATP mantiene entidades vinculadas que impiden su baja.';
+    } else {
+      mensaje =
+        apiError.message ||
+        `Error HTTP ${statusCode}: No fue posible dar de baja el Evento ATP.`;
+    }
+
+    throw new EventoAtpServiceError({
+      message: mensaje,
+      statusCode,
+      errors: apiError.errors,
+      detalles: apiError.detalles,
+      dependenciasActivas,
     });
   } catch (err: unknown) {
     if (err instanceof EventoAtpServiceError) throw err;

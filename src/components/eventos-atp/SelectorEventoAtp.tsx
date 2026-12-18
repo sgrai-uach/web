@@ -3,7 +3,14 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import Select from '@/components/ui/Select';
 import { listarEventosAtp } from '@/services/eventosAtpService';
+import { getSocket } from '@/lib/socket/client';
+import { suscribirSalasSocket } from '@/lib/socket/roomManager';
 import type { EventoAtpResumen } from '@/types/eventoAtp';
+
+export interface EventoAtpActualOpcion {
+  id: string;
+  label: string;
+}
 
 export interface SelectorEventoAtpProps {
   id?: string;
@@ -11,6 +18,12 @@ export interface SelectorEventoAtpProps {
   value?: string | null;
   onChange: (eventoAtpId: string | null) => void;
   onEventosCargados?: (eventos: EventoAtpResumen[]) => void;
+  /**
+   * Permite mostrar como opción el Evento ATP ya vinculado aunque no venga en
+   * el catálogo de ACTIVOS (por ejemplo, si quedó fuera de la primera página
+   * o pasó a FINALIZADO/CANCELADO).
+   */
+  eventoActual?: EventoAtpActualOpcion | null;
   disabled?: boolean;
   error?: string;
   helperText?: string;
@@ -30,6 +43,7 @@ export const SelectorEventoAtp: React.FC<SelectorEventoAtpProps> = ({
   value,
   onChange,
   onEventosCargados,
+  eventoActual,
   disabled = false,
   error,
   helperText,
@@ -38,6 +52,7 @@ export const SelectorEventoAtp: React.FC<SelectorEventoAtpProps> = ({
 }) => {
   const [eventos, setEventos] = useState<EventoAtpResumen[]>([]);
   const [cargando, setCargando] = useState(false);
+  const [refreshNonce, setRefreshNonce] = useState(0);
   const onEventosCargadosRef = useRef(onEventosCargados);
 
   useEffect(() => {
@@ -65,6 +80,51 @@ export const SelectorEventoAtp: React.FC<SelectorEventoAtpProps> = ({
     return () => {
       activo = false;
     };
+  }, [refreshNonce]);
+
+  // Refresca el catálogo cuando otro usuario crea o elimina un Evento ATP.
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+
+    try {
+      const socket = getSocket();
+      if (!socket || typeof socket.on !== 'function') return;
+
+      if (!socket.connected && typeof socket.connect === 'function') {
+        socket.connect();
+      }
+
+      const desuscribirSalas = suscribirSalasSocket(socket, [
+        {
+          sala: 'admin',
+          eventosJoin: ['join', 'unirse'],
+          eventosLeave: ['leave', 'salir'],
+        },
+        {
+          sala: 'encargado',
+          eventosJoin: ['join', 'unirse'],
+          eventosLeave: ['leave', 'salir'],
+        },
+        {
+          sala: 'mapa',
+          eventosJoin: ['join', 'unirse'],
+          eventosLeave: ['leave', 'salir'],
+        },
+      ]);
+
+      const refrescar = () => setRefreshNonce((prev) => prev + 1);
+
+      socket.on('evento_atp:creado', refrescar);
+      socket.on('evento_atp:eliminado', refrescar);
+
+      return () => {
+        socket.off('evento_atp:creado', refrescar);
+        socket.off('evento_atp:eliminado', refrescar);
+        desuscribirSalas();
+      };
+    } catch {
+      return;
+    }
   }, []);
 
   const opciones = useMemo(() => {
@@ -73,12 +133,21 @@ export const SelectorEventoAtp: React.FC<SelectorEventoAtpProps> = ({
       label: `${evento.codigo} · ${evento.nombre}`,
     }));
 
+    const actual =
+      eventoActual && !lista.some((opcion) => opcion.value === eventoActual.id)
+        ? [{ value: eventoActual.id, label: eventoActual.label }]
+        : [];
+
     if (permitirVacio) {
-      return [{ value: '', label: cargando ? 'Cargando Eventos ATP...' : placeholder }, ...lista];
+      return [
+        { value: '', label: cargando ? 'Cargando Eventos ATP...' : placeholder },
+        ...actual,
+        ...lista,
+      ];
     }
 
-    return lista;
-  }, [eventos, cargando, permitirVacio, placeholder]);
+    return [...actual, ...lista];
+  }, [eventos, cargando, permitirVacio, placeholder, eventoActual]);
 
   return (
     <Select

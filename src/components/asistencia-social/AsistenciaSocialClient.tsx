@@ -6,6 +6,7 @@ import { useSimulatedSession } from '@/context/SimulatedSessionContext';
 import { AuthContext } from '@/context/AuthContext';
 import { usePermisosAsistenciaSocial } from '@/hooks/usePermisosAsistenciaSocial';
 import { useEventosAsistenciaSocial } from '@/hooks/useEventosAsistenciaSocial';
+import { useEventoAtpEliminadoSocket } from '@/hooks/useEventoAtpEliminadoSocket';
 import AsistenciaSocialHeader from './AsistenciaSocialHeader';
 import AsistenciaSocialFiltros from './AsistenciaSocialFiltros';
 import AsistenciaSocialTabla from './AsistenciaSocialTabla';
@@ -74,6 +75,33 @@ export default function AsistenciaSocialClient({
     recargar,
     actualizarEventoLocalmente,
   } = useEventosAsistenciaSocial(filtros, userIdActivo ?? undefined);
+
+  /**
+   * Reacciona a la baja lógica de un Evento ATP (H63).
+   *
+   * - Si el evento eliminado era el filtro activo, se limpia el filtro y se
+   *   reinicia la paginación (una sola consulta, disparada por el efecto del
+   *   hook de listado).
+   * - En cualquier otro caso se recarga la bandeja una única vez, preservando
+   *   los datos ya cargados para evitar el parpadeo de estado vacío.
+   */
+  useEventoAtpEliminadoSocket({
+    enabled: tienePermisoLectura,
+    onEliminado: (payload) => {
+      const filtroActivo = filtros.eventoAtpId === payload.id;
+
+      if (filtroActivo) {
+        setFiltros((prev) => ({
+          ...prev,
+          eventoAtpId: undefined,
+          pagina: 1,
+        }));
+        return;
+      }
+
+      void recargar();
+    },
+  });
 
   const handleCambiarBusqueda = useCallback((busqueda: string) => {
     setFiltros((prev) => ({ ...prev, busqueda, pagina: 1 }));

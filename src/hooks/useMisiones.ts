@@ -258,8 +258,24 @@ export function useMisiones(
         programarRecargaSocket();
       };
 
+      const handleEventoAtpEliminado = (payload: { id?: string } | null) => {
+        if (
+          payload?.id &&
+          filtrosRef.current.eventoAtpId === payload.id
+        ) {
+          setFiltrosState((prev) => ({
+            ...prev,
+            eventoAtpId: undefined,
+            page: 1,
+          }));
+          return;
+        }
+        void consultarRef.current(filtrosRef.current);
+      };
+
       socket.on('mision:actualizada', handleMisionActualizada);
       socket.on('evento_atp:vinculado', handleEventoAtpVinculado);
+      socket.on('evento_atp:eliminado', handleEventoAtpEliminado);
       socket.on('mision:asignada', handleRecargarListado);
       socket.on('mision:rechazada', handleRecargarListado);
 
@@ -269,6 +285,7 @@ export function useMisiones(
         }
         socket.off('mision:actualizada', handleMisionActualizada);
         socket.off('evento_atp:vinculado', handleEventoAtpVinculado);
+        socket.off('evento_atp:eliminado', handleEventoAtpEliminado);
         socket.off('mision:asignada', handleRecargarListado);
         socket.off('mision:rechazada', handleRecargarListado);
         desuscribirSalas();

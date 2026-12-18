@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
 import { KanbanFiltros } from '../KanbanFiltros';
+import { listarEventosAtp } from '@/services/eventosAtpService';
 
 vi.mock('@/hooks/useCatalogos', () => ({
   useCatalogos: () => ({
@@ -31,6 +32,25 @@ vi.mock('@/services/eventosAtpService', () => ({
       },
     ],
     mensaje: 'ok',
+  }),
+}));
+
+
+const socketListeners: Record<string, ((data: unknown) => void)[]> = {};
+
+vi.mock('@/lib/socket/client', () => ({
+  getSocket: () => ({
+    connected: true,
+    connect: vi.fn(),
+    emit: vi.fn(),
+    on: vi.fn((event: string, handler: (data: unknown) => void) => {
+      if (!socketListeners[event]) socketListeners[event] = [];
+      socketListeners[event].push(handler);
+    }),
+    off: vi.fn(),
+    _trigger: (event: string, payload: unknown) => {
+      (socketListeners[event] ?? []).forEach((handler) => handler(payload));
+    },
   }),
 }));
 
@@ -364,5 +384,76 @@ describe('KanbanFiltros', () => {
         eventoAtpId: '50000000-0000-4000-8000-000000000001',
       })
     );
+  });
+
+  it('BUG-H63-WEB-03: retira el Evento ATP eliminado en vivo y limpia el filtro seleccionado', async () => {
+    const onFiltrosChange = vi.fn();
+
+    await renderFiltros(
+      <KanbanFiltros
+        filtros={
+          {
+            busqueda: '',
+            estado: 'TODOS',
+            prioridad: '',
+            tipoAfectacion: '',
+            canal: '',
+            delegacion: 'TODAS',
+            origen: '',
+            eventoAtpId: '50000000-0000-4000-8000-000000000001',
+          } as never
+        }
+        onFiltrosChange={onFiltrosChange}
+        onLimpiarFiltros={vi.fn()}
+        contadoresPorEstado={{}}
+      />
+    );
+
+    const select = document.getElementById(
+      'filtro-incidente-evento-atp'
+    ) as HTMLSelectElement;
+    expect(select.value).toBe('50000000-0000-4000-8000-000000000001');
+
+    // La API ya no devuelve el Evento ATP dado de baja.
+    vi.mocked(listarEventosAtp).mockResolvedValue({
+      exito: true,
+      eventos: [],
+      meta: {
+        total: 0,
+        page: 1,
+        limit: 100,
+        totalPages: 0,
+        hasNext: false,
+        hasPrev: false,
+      },
+      mensaje: 'ok',
+    });
+
+    await act(async () => {
+      (socketListeners['evento_atp:eliminado'] ?? []).forEach((handler) =>
+        handler({
+          id: '50000000-0000-4000-8000-000000000001',
+          codigo: 'ATP-2026-0001',
+        })
+      );
+      await Promise.resolve();
+    });
+
+    expect(onFiltrosChange).toHaveBeenCalledWith(
+      expect.objectContaining({ eventoAtpId: undefined })
+    );
+
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    const selectActualizado = document.getElementById(
+      'filtro-incidente-evento-atp'
+    ) as HTMLSelectElement;
+    expect(
+      Array.from(selectActualizado.options).some(
+        (option) => option.value === '50000000-0000-4000-8000-000000000001'
+      )
+    ).toBe(false);
   });
 });
