@@ -76,7 +76,7 @@ Los contadores reflejan únicamente registros vigentes y no eliminados lógicame
 - Creación: `eventos_atp:crear`.
 - Vinculación: `eventos_atp:vincular`.
 - Migración: `089_evento_atp_lectura.ts`.
-- Baja lógica: `eventos_atp:eliminar` o Administrador (migración `101_evento_atp_baja_logica.ts`).
+- Baja lógica: `eventos_atp:eliminar` o Administrador (migración `103_evento_atp_baja_logica.ts`).
 - Roles con lectura inicial: Administrador, Encargado del Centro de Mando y Supervisor.
 - Política frontend: fail-closed mediante `usePuedeLeerEventoAtp`,
   `usePuedeVincularEventoAtp`, `usePuedeCrearEventoAtp` y
