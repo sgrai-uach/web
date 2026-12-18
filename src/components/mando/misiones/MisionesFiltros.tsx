@@ -1,13 +1,11 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { RotateCw } from 'lucide-react';
 import Button from '@/components/ui/Button';
 import { useCatalogos } from '@/hooks/useCatalogos';
 import type { FiltrosMisiones, EstadoMision, TipoMision, PrioridadMision } from '@/types/misiones';
-import { listarEventosAtp } from '@/services/eventosAtpService';
-import { useEventoAtpActualizadoSocket } from '@/hooks/useEventoAtpActualizadoSocket';
-import type { EventoAtpResumen } from '@/types/eventoAtp';
+import { useEventosAtpActivos } from '@/hooks/useEventosAtpActivos';
 import {
   FilterBar,
   FilterSearchInput,
@@ -60,22 +58,13 @@ export const MisionesFiltros: React.FC<MisionesFiltrosProps> = ({
   cargando,
 }) => {
   const { nombresDelegaciones } = useCatalogos();
-  const [eventosAtp, setEventosAtp] = useState<EventoAtpResumen[]>([]);
-  const [refreshEventosAtp, setRefreshEventosAtp] = useState(0);
-
-  useEffect(() => {
-    let activo = true;
-    listarEventosAtp({ estado: 'ACTIVO', limit: 100 }).then((res) => {
-      if (activo) setEventosAtp(res.exito ? res.eventos : []);
-    });
-    return () => {
-      activo = false;
-    };
-  }, [refreshEventosAtp]);
-
-  useEventoAtpActualizadoSocket({
-    enabled: true,
-    onActualizado: () => setRefreshEventosAtp((prev) => prev + 1),
+  // Catálogo de Eventos ATP vigentes sincronizado en vivo (H63 + H64).
+  const { eventos: eventosAtp } = useEventosAtpActivos({
+    onEliminado: (payload) => {
+      if (filtros.eventoAtpId === payload.id) {
+        onFiltrosChange({ eventoAtpId: undefined });
+      }
+    },
   });
 
   const opcionesEventoAtp = [

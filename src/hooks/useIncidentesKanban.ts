@@ -23,6 +23,7 @@ import {
   type NotificacionTrazabilidadPayload,
   type AsistenciaSocialSocketPayload,
 } from './useEncargadoKanbanSocket';
+import { useEventoAtpEliminadoSocket } from './useEventoAtpEliminadoSocket';
 import type { ResumenAsistenciaSocialIncidente } from '@/types/asistenciaSocial';
 import {
   getIncidentePorMision,
@@ -1546,6 +1547,14 @@ export function useIncidentesKanban(options?: UseIncidentesKanbanOptions | strin
     [userId]
   );
 
+  useEventoAtpEliminadoSocket({
+    enabled: !esForbidden,
+    onEliminado: (payload) => {
+      if (filtros.eventoAtpId === payload.id) {
+        setFiltros((prev) => ({ ...prev, eventoAtpId: undefined }));
+      }
+    },
+  });
   const handleMisionHitoRegistrado = useCallback(
     (payload: MisionHitoRegistradoPayload) => {
       const config = obtenerConfigHito(payload.hito);

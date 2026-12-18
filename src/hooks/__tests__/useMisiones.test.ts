@@ -125,6 +125,44 @@ describe('useMisiones hook (H68)', () => {
     });
   });
 
+  it('H63: limpia el filtro eventoAtpId cuando el Evento ATP filtrado es eliminado', async () => {
+    vi.mocked(misionesService.listar).mockResolvedValue({
+      exito: true,
+      data: [],
+      meta: { total: 0, page: 1, limit: 10, totalPages: 0, hasNext: false, hasPrev: false },
+      mensaje: 'OK',
+    });
+
+    const { result } = renderHook(() => useMisiones());
+
+    await waitFor(() => expect(result.current.cargando).toBe(false));
+
+    const eventoAtpId = '50000000-0000-4000-8000-000000000001';
+    act(() => {
+      result.current.setFiltros({ eventoAtpId });
+    });
+
+    await waitFor(() => {
+      expect(result.current.filtros.eventoAtpId).toBe(eventoAtpId);
+    });
+
+    const socket = getSocket() as unknown as {
+      _trigger: (ev: string, data: unknown) => void;
+    };
+
+    act(() => {
+      socket._trigger('evento_atp:eliminado', { id: eventoAtpId });
+    });
+
+    await waitFor(() => {
+      expect(result.current.filtros.eventoAtpId).toBeUndefined();
+      expect(misionesService.listar).toHaveBeenLastCalledWith(
+        expect.not.objectContaining({ eventoAtpId }),
+        expect.any(String)
+      );
+    });
+  });
+
   it('BUG-H48-WEB-01: mantiene cargando=true en transición enabled: false -> true y limpia misiones ante error', async () => {
     let resolverFetch!: (v: Awaited<ReturnType<typeof misionesService.listar>>) => void;
     vi.mocked(misionesService.listar).mockImplementationOnce(

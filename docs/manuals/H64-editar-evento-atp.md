@@ -33,7 +33,7 @@ El código oficial `ATP-AAAA-####` es **inmutable**.
 | Editar un Evento ATP | `eventos_atp:editar` o Administrador |
 | Vincular o desvincular entidades | `eventos_atp:vincular` |
 
-La migración `103_evento_atp_edicion.ts` crea `eventos_atp:editar` y lo asigna al rol Administrador. Desde **Roles y Permisos** puede concederse a otros perfiles.
+La migración `104_evento_atp_edicion.ts` crea `eventos_atp:editar` y lo asigna al rol Administrador. Desde **Roles y Permisos** puede concederse a otros perfiles. La acción **Eliminar Evento ATP** (baja lógica H63, permiso `eventos_atp:eliminar`) convive en el listado y el detalle con **Editar Evento ATP** y solo está disponible para usuarios con ese permiso.
 
 Si el usuario no posee el permiso, la pantalla muestra **“Acceso Restringido”**. La API responde `401` sin sesión y `403` sin permiso.
 

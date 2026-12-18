@@ -138,4 +138,43 @@ describe('AsistenciaSocialFiltros (H60)', () => {
       limit: 100,
     });
   });
+
+  it('BUG-H63-WEB-03: retira el Evento ATP eliminado en vivo y limpia el filtro de asistencia social', async () => {
+    const onCambiarEventoAtp = vi.fn();
+
+    render(
+      <AsistenciaSocialFiltros
+        {...propsBase}
+        onCambiarEventoAtp={onCambiarEventoAtp}
+        filtros={{
+          ...propsBase.filtros,
+          eventoAtpId: '50000000-0000-4000-8000-000000000001',
+        }}
+      />
+    );
+
+    const toggle = screen.getByTestId('btn-toggle-filtros');
+    if (toggle.getAttribute('aria-expanded') === 'false') fireEvent.click(toggle);
+    await screen.findByRole('combobox', { name: /Evento ATP/i });
+
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    await act(async () => {
+      socketMock.trigger('evento_atp:eliminado', {
+        id: '50000000-0000-4000-8000-000000000001',
+        codigo: 'ATP-2026-0001',
+        nombre: 'Frontal',
+        activo: false,
+        eliminadoPorId: '00000000-0000-4000-8000-000000000001',
+        eliminadoEn: '2026-12-04T15:30:00.000Z',
+      });
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    expect(onCambiarEventoAtp).toHaveBeenCalledWith(undefined);
+  });
 });

@@ -20,6 +20,7 @@
 > **Fecha de Re-Test:** 18 de Diciembre de 2026 00:00  
 > **Dictamen Actual (Re-Test):** **APROBADO EN RE-TEST PARA INTEGRACIÓN EN `develop` — 5/5 DEFECTOS CORREGIDOS** *(con validación HTTP en vivo `CP-H64-WEB-21` pendiente de entorno integrado con `sgrai-api` activo y capturas `.png` pendientes en `docs/manuals/assets/H64-editar-evento-atp/`)*
 
+> **Nota de Integración (18/12/2026):** Tras la integración de H63 en `origin/develop`, la migración de edición de H64 fue renumerada de `103_evento_atp_edicion.ts` a `104_evento_atp_edicion.ts` para evitar colisión con `103_evento_atp_baja_logica.ts`. Las referencias históricas a `103_evento_atp_edicion.ts` en este informe corresponden a la evidencia QA previa a dicha renumeración.
 ---
 
 ## 1. Resumen Ejecutivo de Auditoría Técnica y Re-Test

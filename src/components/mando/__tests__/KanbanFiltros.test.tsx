@@ -440,4 +440,71 @@ describe('KanbanFiltros', () => {
       limit: 100,
     });
   });
+
+  it('BUG-H63-WEB-03: retira el Evento ATP eliminado en vivo y limpia el filtro seleccionado', async () => {
+    const onFiltrosChange = vi.fn();
+
+    await renderFiltros(
+      <KanbanFiltros
+        filtros={
+          {
+            busqueda: '',
+            delegacion: 'TODAS',
+            estado: 'TODOS',
+            prioridad: '',
+            tipoAfectacion: '',
+            fuenteOrigen: '',
+            eventoAtpId: '50000000-0000-4000-8000-000000000001',
+          } as never
+        }
+        onFiltrosChange={onFiltrosChange}
+      />
+    );
+
+    const select = document.getElementById(
+      'filtro-incidente-evento-atp'
+    ) as HTMLSelectElement;
+    expect(select.value).toBe('50000000-0000-4000-8000-000000000001');
+
+    vi.mocked(listarEventosAtp).mockResolvedValue({
+      exito: true,
+      eventos: [],
+      meta: {
+        total: 0,
+        page: 1,
+        limit: 100,
+        totalPages: 0,
+        hasNext: false,
+        hasPrev: false,
+      },
+      mensaje: 'ok',
+    });
+
+    await act(async () => {
+      socketMock.trigger('evento_atp:eliminado', {
+        id: '50000000-0000-4000-8000-000000000001',
+        codigo: 'ATP-2026-0001',
+      });
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    expect(onFiltrosChange).toHaveBeenCalledWith(
+      expect.objectContaining({ eventoAtpId: undefined })
+    );
+
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    const selectActualizado = document.getElementById(
+      'filtro-incidente-evento-atp'
+    ) as HTMLSelectElement;
+    expect(
+      Array.from(selectActualizado.options).some(
+        (option) => option.value === '50000000-0000-4000-8000-000000000001'
+      )
+    ).toBe(false);
+  });
 });

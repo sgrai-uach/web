@@ -17,6 +17,7 @@ export interface UsePrevencionSocketOptions {
   onRecursoActualizado?: (payload: unknown) => void;
   onPatrullaActualizada?: (payload: unknown) => void;
   onEventoAtpVinculado?: (payload: unknown) => void;
+  onEventoAtpEliminado?: (payload: unknown) => void;
   eventoId?: string;
   enabled?: boolean;
 }
@@ -34,6 +35,7 @@ export function usePrevencionSocket({
   onRecursoActualizado,
   onPatrullaActualizada,
   onEventoAtpVinculado,
+  onEventoAtpEliminado,
   eventoId,
   enabled = true,
 }: UsePrevencionSocketOptions = {}) {
@@ -48,10 +50,15 @@ export function usePrevencionSocket({
   const callbackRecursoRef = useRef(onRecursoActualizado);
   const callbackPatrullaRef = useRef(onPatrullaActualizada);
   const eventoAtpCallbackRef = useRef(onEventoAtpVinculado);
+  const eventoAtpEliminadoCallbackRef = useRef(onEventoAtpEliminado);
 
   useEffect(() => {
     eventoAtpCallbackRef.current = onEventoAtpVinculado;
   }, [onEventoAtpVinculado]);
+
+  useEffect(() => {
+    eventoAtpEliminadoCallbackRef.current = onEventoAtpEliminado;
+  }, [onEventoAtpEliminado]);
 
   useEffect(() => {
     callbackCreadaRef.current = handlerCreada;
@@ -183,7 +190,13 @@ export function usePrevencionSocket({
     socket.on('prevencion:actualizada', handlePrevencionActualizada);
     socket.on('recurso:actualizado', handleRecursoActualizado);
     socket.on('patrulla:actualizada', handlePatrullaActualizada);
+    const handleEventoAtpEliminado = (payload: unknown) => {
+      setUltimoEvento('Evento ATP eliminado');
+      eventoAtpEliminadoCallbackRef.current?.(payload);
+    };
+
     socket.on('evento_atp:vinculado', handleEventoAtpVinculado);
+    socket.on('evento_atp:eliminado', handleEventoAtpEliminado);
 
     return () => {
       activo = false;
@@ -194,6 +207,7 @@ export function usePrevencionSocket({
       socket.off('recurso:actualizado', handleRecursoActualizado);
       socket.off('patrulla:actualizada', handlePatrullaActualizada);
       socket.off('evento_atp:vinculado', handleEventoAtpVinculado);
+      socket.off('evento_atp:eliminado', handleEventoAtpEliminado);
       desuscribirSalas();
     };
   }, [enabled, eventoId]);

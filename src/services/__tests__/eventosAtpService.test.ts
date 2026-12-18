@@ -4,6 +4,7 @@ import {
   actualizarEventoAtp,
   crearEventoAtp,
   desvincularEntidadesEventoAtp,
+  eliminarEventoAtp,
   EventoAtpServiceError,
   listarEventosAtp,
   obtenerEventoAtp,
@@ -497,5 +498,130 @@ describe('eventosAtpService - Edición de Eventos ATP (H64)', () => {
         errors: [expect.objectContaining({ campo: 'fechaTermino' })],
       },
     });
+  });
+});
+
+describe('eventosAtpService (H63) - baja lógica', () => {
+  const eventoAtpId = '50000000-0000-4000-8000-000000000001';
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('ejecuta DELETE /api/eventos-atp/{id} y retorna el payload de baja', async () => {
+    vi.spyOn(apiClient, 'DELETE').mockResolvedValueOnce({
+      data: {
+        message: 'Evento ATP dado de baja lógicamente exitosamente.',
+        data: {
+          id: eventoAtpId,
+          codigo: 'ATP-2026-0001',
+          nombre: 'Sistema Frontal Mayo 2026',
+          activo: false,
+          eliminadoPorId: '00000000-0000-4000-8000-000000000001',
+          eliminadoEn: '2026-12-04T15:30:00.000Z',
+        },
+      },
+      response: { status: 200 } as Response,
+    } as never);
+
+    const resultado = await eliminarEventoAtp(eventoAtpId);
+
+    expect(apiClient.DELETE).toHaveBeenCalledWith('/api/eventos-atp/{id}', {
+      params: { path: { id: eventoAtpId } },
+    });
+    expect(resultado.activo).toBe(false);
+  });
+
+  it('conserva el detalle de dependencias activas en un 409', async () => {
+    const dependencias = {
+      incidentes: [
+        {
+          id: 'a0000000-0000-4000-8000-000000000001',
+          codigo: 'INC-2026-0001',
+          nombre: 'Inundación',
+          estado: 'EN_ATENCION',
+        },
+      ],
+      eventosPrevencion: [],
+      recuperaciones: [],
+      eventosAsistenciaSocial: [],
+      misiones: [],
+      totales: {
+        incidentes: 1,
+        eventosPrevencion: 0,
+        recuperaciones: 0,
+        eventosAsistenciaSocial: 0,
+        misiones: 0,
+        total: 1,
+      },
+    };
+
+    vi.spyOn(apiClient, 'DELETE').mockResolvedValueOnce({
+      error: {
+        statusCode: 409,
+        error: 'Conflict',
+        codigo: 'EVENTO_ATP_CON_OPERACIONES_ACTIVAS',
+        message:
+          "No es posible dar de baja el Evento ATP 'ATP-2026-0001' porque mantiene operaciones activas vinculadas.",
+        detalles: dependencias,
+      },
+      response: { status: 409 } as Response,
+    } as never);
+
+    await expect(eliminarEventoAtp(eventoAtpId)).rejects.toMatchObject({
+      name: 'EventoAtpServiceError',
+      statusCode: 409,
+      dependenciasActivas: dependencias,
+      message: expect.stringContaining('mantiene operaciones activas vinculadas'),
+    });
+  });
+
+  it('conserva el motivo específico devuelto por el servidor en un 403', async () => {
+    vi.spyOn(apiClient, 'DELETE').mockResolvedValueOnce({
+      error: {
+        message:
+          'Acceso denegado. Se requiere el perfil de Administrador o el permiso eventos_atp:eliminar.',
+      },
+      response: { status: 403 } as Response,
+    } as never);
+
+    await expect(eliminarEventoAtp(eventoAtpId)).rejects.toMatchObject({
+      statusCode: 403,
+      message: expect.stringContaining('eventos_atp:eliminar'),
+    });
+  });
+
+  it('usa el mensaje institucional de permiso cuando el servidor no entrega motivo', async () => {
+    vi.spyOn(apiClient, 'DELETE').mockResolvedValueOnce({
+      error: {},
+      response: { status: 403 } as Response,
+    } as never);
+
+    await expect(eliminarEventoAtp(eventoAtpId)).rejects.toMatchObject({
+      statusCode: 403,
+      message: expect.stringContaining('eventos_atp:eliminar'),
+    });
+  });
+
+  it('traduce el 404 a un mensaje de evento inexistente o ya eliminado', async () => {
+    vi.spyOn(apiClient, 'DELETE').mockResolvedValueOnce({
+      error: { message: 'El Evento ATP no existe o ya fue dado de baja.' },
+      response: { status: 404 } as Response,
+    } as never);
+
+    await expect(eliminarEventoAtp(eventoAtpId)).rejects.toMatchObject({
+      statusCode: 404,
+      message: expect.stringContaining('no existe o ya fue dado de baja'),
+    });
+  });
+
+  it('encapsula fallos de red en EventoAtpServiceError', async () => {
+    vi.spyOn(apiClient, 'DELETE').mockRejectedValueOnce(
+      new TypeError('Failed to fetch')
+    );
+
+    await expect(eliminarEventoAtp(eventoAtpId)).rejects.toBeInstanceOf(
+      EventoAtpServiceError
+    );
   });
 });

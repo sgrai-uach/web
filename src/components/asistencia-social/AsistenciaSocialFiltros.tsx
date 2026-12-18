@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
 import { DELEGACIONES_MUNICIPALES } from '@/hooks/usePuntosCriticos';
 import {
   FilterBar,
@@ -15,9 +15,7 @@ import type {
   PrioridadEventoSocial,
   EstadoEventoSocial,
 } from '@/types/asistenciaSocial';
-import { listarEventosAtp } from '@/services/eventosAtpService';
-import { useEventoAtpActualizadoSocket } from '@/hooks/useEventoAtpActualizadoSocket';
-import type { EventoAtpResumen } from '@/types/eventoAtp';
+import { useEventosAtpActivos } from '@/hooks/useEventosAtpActivos';
 
 interface AsistenciaSocialFiltrosProps {
   filtros: FiltrosEventosAsistenciaSocialState;
@@ -54,27 +52,13 @@ export default function AsistenciaSocialFiltros({
   onCambiarEventoAtp,
   onLimpiarFiltros,
 }: AsistenciaSocialFiltrosProps) {
-  const [eventosAtp, setEventosAtp] = useState<EventoAtpResumen[]>([]);
-  const [refreshEventosAtp, setRefreshEventosAtp] = useState(0);
-
-  useEffect(() => {
-    let activo = true;
-
-    queueMicrotask(() => {
-      if (!activo) return;
-      listarEventosAtp({ estado: 'ACTIVO', limit: 100 }).then((res) => {
-        if (activo) setEventosAtp(res.exito ? res.eventos : []);
-      });
-    });
-
-    return () => {
-      activo = false;
-    };
-  }, [refreshEventosAtp]);
-
-  useEventoAtpActualizadoSocket({
-    enabled: true,
-    onActualizado: () => setRefreshEventosAtp((prev) => prev + 1),
+  // Catálogo de Eventos ATP vigentes sincronizado en vivo (H63 + H64).
+  const { eventos: eventosAtp } = useEventosAtpActivos({
+    onEliminado: (payload) => {
+      if (filtros.eventoAtpId === payload.id) {
+        onCambiarEventoAtp(undefined);
+      }
+    },
   });
 
   const opcionesEventoAtp = useMemo(

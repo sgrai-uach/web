@@ -7,12 +7,23 @@ import { getSocket } from '@/lib/socket/client';
 import { suscribirSalasSocket } from '@/lib/socket/roomManager';
 import type { EventoAtpResumen } from '@/types/eventoAtp';
 
+export interface EventoAtpActualOpcion {
+  id: string;
+  label: string;
+}
+
 export interface SelectorEventoAtpProps {
   id?: string;
   label?: string;
   value?: string | null;
   onChange: (eventoAtpId: string | null) => void;
   onEventosCargados?: (eventos: EventoAtpResumen[]) => void;
+  /**
+   * Permite mostrar como opción el Evento ATP ya vinculado aunque no venga en
+   * el catálogo de ACTIVOS (por ejemplo, si quedó fuera de la primera página
+   * o pasó a FINALIZADO/CANCELADO).
+   */
+  eventoActual?: EventoAtpActualOpcion | null;
   disabled?: boolean;
   error?: string;
   helperText?: string;
@@ -32,6 +43,7 @@ export const SelectorEventoAtp: React.FC<SelectorEventoAtpProps> = ({
   value,
   onChange,
   onEventosCargados,
+  eventoActual,
   disabled = false,
   error,
   helperText,
@@ -70,7 +82,7 @@ export const SelectorEventoAtp: React.FC<SelectorEventoAtpProps> = ({
     };
   }, [refreshNonce]);
 
-  // Refresca el catálogo cuando otro usuario edita o finaliza un Evento ATP.
+  // Refresca el catálogo cuando otro usuario crea, edita, finaliza o elimina un Evento ATP.
   useEffect(() => {
     if (typeof window === 'undefined') return;
 
@@ -107,10 +119,14 @@ export const SelectorEventoAtp: React.FC<SelectorEventoAtpProps> = ({
 
       const refrescar = () => setRefreshNonce((prev) => prev + 1);
 
+      socket.on('evento_atp:creado', refrescar);
       socket.on('evento_atp:actualizado', refrescar);
+      socket.on('evento_atp:eliminado', refrescar);
 
       return () => {
+        socket.off('evento_atp:creado', refrescar);
         socket.off('evento_atp:actualizado', refrescar);
+        socket.off('evento_atp:eliminado', refrescar);
         desuscribirSalas();
       };
     } catch {
@@ -124,12 +140,21 @@ export const SelectorEventoAtp: React.FC<SelectorEventoAtpProps> = ({
       label: `${evento.codigo} · ${evento.nombre}`,
     }));
 
+    const actual =
+      eventoActual && !lista.some((opcion) => opcion.value === eventoActual.id)
+        ? [{ value: eventoActual.id, label: eventoActual.label }]
+        : [];
+
     if (permitirVacio) {
-      return [{ value: '', label: cargando ? 'Cargando Eventos ATP...' : placeholder }, ...lista];
+      return [
+        { value: '', label: cargando ? 'Cargando Eventos ATP...' : placeholder },
+        ...actual,
+        ...lista,
+      ];
     }
 
-    return lista;
-  }, [eventos, cargando, permitirVacio, placeholder]);
+    return [...actual, ...lista];
+  }, [eventos, cargando, permitirVacio, placeholder, eventoActual]);
 
   return (
     <Select
