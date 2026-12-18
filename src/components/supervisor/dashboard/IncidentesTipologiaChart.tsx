@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Inbox, Layers } from 'lucide-react';
 import Heading from '@/components/ui/Heading';
 import EmptyState from '@/components/common/EmptyState';
@@ -14,13 +14,44 @@ export interface IncidentesTipologiaChartProps {
   onLimpiarFiltros?: () => void;
 }
 
+interface TipologiaVisualItem extends IncidenteTipologiaItem {
+  clave: string;
+  cantidadAgrupadas?: number;
+}
+
 export const IncidentesTipologiaChart: React.FC<IncidentesTipologiaChartProps> = ({
   tipologias,
   onLimpiarFiltros,
 }) => {
-  const [activa, setActiva] = useState<IncidenteTipologiaItem | null>(null);
+  const [activa, setActiva] = useState<TipologiaVisualItem | null>(null);
 
-  if (tipologias.length === 0) {
+  const consolidadas = useMemo<TipologiaVisualItem[]>(() => {
+    const mapa = new Map<string, TipologiaVisualItem>();
+    for (const item of tipologias) {
+      const nombre = item.tipologia.trim() || 'Sin tipología';
+      const clave = nombre.toLocaleLowerCase('es');
+      const prev = mapa.get(clave);
+      if (prev) {
+        prev.total += item.total;
+        prev.porcentaje = Math.round((prev.porcentaje + item.porcentaje) * 10) / 10;
+        if (!prev.tipoIncidenteId && item.tipoIncidenteId) {
+          prev.tipoIncidenteId = item.tipoIncidenteId;
+          prev.tipologia = nombre;
+        }
+      } else {
+        mapa.set(clave, {
+          ...item,
+          clave,
+          tipologia: nombre,
+        });
+      }
+    }
+    return Array.from(mapa.values()).sort(
+      (a, b) => b.total - a.total || a.tipologia.localeCompare(b.tipologia, 'es')
+    );
+  }, [tipologias]);
+
+  if (consolidadas.length === 0) {
     return (
       <article className={styles.panelCard}>
         <div className={styles.panelHeader}>
@@ -52,13 +83,29 @@ export const IncidentesTipologiaChart: React.FC<IncidentesTipologiaChartProps> =
     );
   }
 
-  const visibles = tipologias.slice(0, 8);
+  const visibles: TipologiaVisualItem[] =
+    consolidadas.length > 8
+      ? [
+          ...consolidadas.slice(0, 8),
+          {
+            clave: '__otras__',
+            tipoIncidenteId: null,
+            tipologia: 'Otras',
+            total: consolidadas.slice(8).reduce((acc, item) => acc + item.total, 0),
+            porcentaje:
+              Math.round(
+                consolidadas.slice(8).reduce((acc, item) => acc + item.porcentaje, 0) * 10
+              ) / 10,
+            cantidadAgrupadas: consolidadas.length - 8,
+          },
+        ]
+      : consolidadas;
   const maxTotal = Math.max(...visibles.map((t) => t.total), 1);
-  const predominante = tipologias[0];
+  const predominante = consolidadas[0];
   const coberturaTop3 = Math.min(
     100,
     Math.round(
-      tipologias.slice(0, 3).reduce((acc, item) => acc + item.porcentaje, 0) * 10
+      consolidadas.slice(0, 3).reduce((acc, item) => acc + item.porcentaje, 0) * 10
     ) / 10
   );
 
@@ -74,7 +121,7 @@ export const IncidentesTipologiaChart: React.FC<IncidentesTipologiaChartProps> =
           </div>
           <p className={styles.panelSubtitle}>
             Distribución acumulada por categoría de afectación (
-            {pluralizar(tipologias.length, 'tipología', 'tipologías')})
+            {pluralizar(consolidadas.length, 'tipología', 'tipologías')})
           </p>
         </div>
       </div>
@@ -86,7 +133,11 @@ export const IncidentesTipologiaChart: React.FC<IncidentesTipologiaChartProps> =
       >
         {activa && (
           <div className={styles.chartTooltip} role="status">
-            <div className={styles.chartTooltipTitle}>{activa.tipologia}</div>
+            <div className={styles.chartTooltipTitle}>
+              {activa.cantidadAgrupadas
+                ? `${activa.tipologia} (${pluralizar(activa.cantidadAgrupadas, 'tipología', 'tipologías')})`
+                : activa.tipologia}
+            </div>
             <div>
               {pluralizar(activa.total, 'incidente', 'incidentes')} ({activa.porcentaje}% del
               total)
@@ -100,7 +151,7 @@ export const IncidentesTipologiaChart: React.FC<IncidentesTipologiaChartProps> =
             const color = PALETA_INSTITUCIONAL_SERIES[idx % PALETA_INSTITUCIONAL_SERIES.length];
             return (
               <div
-                key={`${item.tipoIncidenteId ?? 'none'}-${item.tipologia}`}
+                key={item.clave}
                 className={styles.tipologiaItem}
                 tabIndex={0}
                 onMouseEnter={() => setActiva(item)}

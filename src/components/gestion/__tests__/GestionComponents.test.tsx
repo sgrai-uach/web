@@ -257,6 +257,28 @@ describe('GestionModulosGrid — RBAC', () => {
     const linkDashboard = screen.getByRole('link', { name: /Abrir Dashboard/i });
     expect(linkDashboard).toHaveAttribute('href', '/gestion/dashboard');
   });
+
+  it('BUG-H45-WEB-04: oculta Dashboard Estratégico si solo posee reportes:senapred:exportar', () => {
+    const authVal = createAuthContextValue({
+      id: 'usr-senapred',
+      rut: '88888888-8',
+      nombre: 'Exportador SENAPRED',
+      email: 'senapred@valdivia.cl',
+      rolId: 'rol-sup',
+      rolNombre: 'Supervisor Estratégico',
+      rolCodigo: 'SUPERVISOR',
+      delegacionId: null,
+      permisos: ['reportes:senapred:exportar'],
+    });
+
+    render(
+      <AuthContext.Provider value={authVal}>
+        <GestionModulosGrid />
+      </AuthContext.Provider>
+    );
+
+    expect(screen.queryByText('Dashboard Estratégico')).not.toBeInTheDocument();
+  });
 });
 
 describe('GestionResumenEstados — Métricas condicionales', () => {

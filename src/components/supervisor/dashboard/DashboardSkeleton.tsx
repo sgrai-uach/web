@@ -9,7 +9,7 @@ export const DashboardSkeleton: React.FC = () => {
       data-testid="dashboard-skeleton"
       role="status"
       aria-label="Cargando estadísticas del dashboard"
-      style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}
+      className={styles.skeletonContainer}
     >
       <div className={styles.kpiGrid}>
         {[1, 2, 3, 4, 5].map((idx) => (

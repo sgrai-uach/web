@@ -28,6 +28,18 @@ interface TooltipMensual {
   detalle: string;
 }
 
+interface SerieTipologiaMensual {
+  clave: string;
+  tipologia: string;
+  color: string;
+}
+
+const CLAVE_OTRAS_TIPOLOGIAS = '__OTRAS__';
+
+function normalizarClaveTipologia(valor: string): string {
+  return valor.trim().toLocaleLowerCase('es');
+}
+
 export const IncidentesMensualesChart: React.FC<IncidentesMensualesChartProps> = ({
   meses,
   estadoSeleccionado = '',
@@ -44,21 +56,89 @@ export const IncidentesMensualesChart: React.FC<IncidentesMensualesChartProps> =
     [meses]
   );
 
-  // Top tipologías del período para modo Por tipología (máx. 5 series + "Otras")
-  const topTipologias = useMemo(() => {
-    const conteo = new Map<string, number>();
+  // Consolidar tipologías duplicadas por mes y calcular Top 5 + "Otras"
+  const {
+    tipologiasPorMesConsolidado,
+    seriesTipologia,
+  } = useMemo(() => {
+    const mapaMeses = new Map<
+      string,
+      Array<{ clave: string; tipologia: string; cantidad: number }>
+    >();
+    const conteoGlobal = new Map<string, { tipologia: string; total: number }>();
+
     for (const mes of meses) {
-      for (const t of mes.porTipologia) {
-        conteo.set(t.tipologia, (conteo.get(t.tipologia) ?? 0) + t.cantidad);
+      const mapaMes = new Map<string, { clave: string; tipologia: string; cantidad: number }>();
+      for (const item of mes.porTipologia) {
+        const nombre = item.tipologia.trim() || 'Sin tipología';
+        const clave = normalizarClaveTipologia(nombre);
+        const prevMes = mapaMes.get(clave);
+        if (prevMes) {
+          prevMes.cantidad += item.cantidad;
+        } else {
+          mapaMes.set(clave, { clave, tipologia: nombre, cantidad: item.cantidad });
+        }
+
+        const prevGlobal = conteoGlobal.get(clave);
+        if (prevGlobal) {
+          prevGlobal.total += item.cantidad;
+        } else {
+          conteoGlobal.set(clave, { tipologia: nombre, total: item.cantidad });
+        }
+      }
+      const listaMes = Array.from(mapaMes.values()).sort(
+        (a, b) => b.cantidad - a.cantidad || a.tipologia.localeCompare(b.tipologia, 'es')
+      );
+      mapaMeses.set(mes.mes, listaMes);
+    }
+
+    const top5: SerieTipologiaMensual[] = Array.from(conteoGlobal.entries())
+      .sort(
+        (a, b) =>
+          b[1].total - a[1].total || a[1].tipologia.localeCompare(b[1].tipologia, 'es')
+      )
+      .slice(0, 5)
+      .map(([clave, info], idx) => ({
+        clave,
+        tipologia: info.tipologia,
+        color: PALETA_INSTITUCIONAL_SERIES[idx % 5],
+      }));
+
+    const clavesTop5 = new Set(top5.map((t) => t.clave));
+    let requiereOtras = false;
+    for (const mes of meses) {
+      const itemsMes = mapaMeses.get(mes.mes) ?? [];
+      let sumaTop5Mes = 0;
+      let sumaFueraTop5Mes = 0;
+      for (const item of itemsMes) {
+        if (clavesTop5.has(item.clave)) {
+          sumaTop5Mes += item.cantidad;
+        } else {
+          sumaFueraTop5Mes += item.cantidad;
+        }
+      }
+      const remanente = Math.max(sumaFueraTop5Mes, Math.max(0, mes.total - sumaTop5Mes));
+      if (remanente > 0) {
+        requiereOtras = true;
+        break;
       }
     }
-    return Array.from(conteo.entries())
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 5)
-      .map(([tipologia], idx) => ({
-        tipologia,
-        color: PALETA_INSTITUCIONAL_SERIES[idx % PALETA_INSTITUCIONAL_SERIES.length],
-      }));
+
+    const series: SerieTipologiaMensual[] = requiereOtras
+      ? [
+          ...top5,
+          {
+            clave: CLAVE_OTRAS_TIPOLOGIAS,
+            tipologia: 'Otras',
+            color: PALETA_INSTITUCIONAL_SERIES[5],
+          },
+        ]
+      : top5;
+
+    return {
+      tipologiasPorMesConsolidado: mapaMeses,
+      seriesTipologia: series,
+    };
   }, [meses]);
 
   if (meses.length === 0 || totalPeriodo === 0) {
@@ -113,6 +193,44 @@ export const IncidentesMensualesChart: React.FC<IncidentesMensualesChartProps> =
   const manejarToggleEstado = (estadoKey: string) => {
     if (!onSeleccionarEstado) return;
     onSeleccionarEstado(estadoSeleccionado === estadoKey ? '' : estadoKey);
+  };
+
+  const esModoEstadoInteractivo =
+    modo === ModoGraficoMensualEnum.ESTADO && Boolean(onSeleccionarEstado);
+  const yRatios = maxTotal < 2 ? [0, 1] : [0, 0.5, 1];
+  const ariaLabelGrafico =
+    modo === ModoGraficoMensualEnum.ESTADO
+      ? 'Gráfico de barras apiladas de incidentes mensuales por estado'
+      : 'Gráfico de barras apiladas de incidentes mensuales por tipología';
+
+  const construirSegmentosTipologiaMes = (mesItem: IncidenteMensualItem) => {
+    const itemsMes = tipologiasPorMesConsolidado.get(mesItem.mes) ?? [];
+    const mapaCantidad = new Map(itemsMes.map((i) => [i.clave, i.cantidad]));
+    const top5Series = seriesTipologia.filter((s) => s.clave !== CLAVE_OTRAS_TIPOLOGIAS);
+    const otrasSerie = seriesTipologia.find((s) => s.clave === CLAVE_OTRAS_TIPOLOGIAS);
+
+    const segmentos = top5Series.map((s) => ({
+      id: s.clave,
+      label: s.tipologia,
+      color: s.color,
+      valor: mapaCantidad.get(s.clave) ?? 0,
+    }));
+
+    if (otrasSerie) {
+      const sumaTop5 = segmentos.reduce((acc, s) => acc + s.valor, 0);
+      const sumaFueraTop5 = itemsMes
+        .filter((i) => !top5Series.some((s) => s.clave === i.clave))
+        .reduce((acc, i) => acc + i.cantidad, 0);
+      const valorOtras = Math.max(sumaFueraTop5, Math.max(0, mesItem.total - sumaTop5));
+      segmentos.push({
+        id: CLAVE_OTRAS_TIPOLOGIAS,
+        label: 'Otras',
+        color: otrasSerie.color,
+        valor: valorOtras,
+      });
+    }
+
+    return segmentos;
   };
 
   return (
@@ -198,8 +316,8 @@ export const IncidentesMensualesChart: React.FC<IncidentesMensualesChartProps> =
         </ul>
       ) : (
         <ul className={styles.legendList} aria-label="Leyenda de tipologías">
-          {topTipologias.map((t) => (
-            <li key={t.tipologia} className={styles.legendItem}>
+          {seriesTipologia.map((t) => (
+            <li key={t.clave} className={styles.legendItem}>
               <span
                 className={styles.legendSwatch}
                 style={{ backgroundColor: t.color }}
@@ -224,9 +342,9 @@ export const IncidentesMensualesChart: React.FC<IncidentesMensualesChartProps> =
               viewBox={`0 0 ${svgWidth} ${svgHeight}`}
               className={styles.chartSvg}
               role="img"
-              aria-label="Gráfico de barras apiladas de incidentes mensuales por estado"
+              aria-label={ariaLabelGrafico}
             >
-              {[0, 0.5, 1].map((ratio) => {
+              {yRatios.map((ratio) => {
                 const y = marginTop + plotHeight * (1 - ratio);
                 return (
                   <g key={ratio}>
@@ -261,14 +379,7 @@ export const IncidentesMensualesChart: React.FC<IncidentesMensualesChartProps> =
                         color: CONFIG_ESTADOS_INCIDENTE[estadoKey].color,
                         valor: mesUnico.porEstado[estadoKey] ?? 0,
                       }))
-                    : topTipologias.map((t) => ({
-                        id: t.tipologia,
-                        label: t.tipologia,
-                        color: t.color,
-                        valor:
-                          mesUnico.porTipologia.find((pt) => pt.tipologia === t.tipologia)
-                            ?.cantidad ?? 0,
-                      }));
+                    : construirSegmentosTipologiaMes(mesUnico);
 
                 const rects = segmentos.reduce<
                   Array<{
@@ -300,7 +411,20 @@ export const IncidentesMensualesChart: React.FC<IncidentesMensualesChartProps> =
                         height={r.height}
                         fill={r.color}
                         tabIndex={0}
-                        style={{ cursor: onSeleccionarEstado ? 'pointer' : 'default' }}
+                        className={
+                          esModoEstadoInteractivo
+                            ? styles.svgControlInteractivo
+                            : styles.svgControlEstatico
+                        }
+                        role={esModoEstadoInteractivo ? 'button' : undefined}
+                        aria-pressed={
+                          esModoEstadoInteractivo ? estadoSeleccionado === r.id : undefined
+                        }
+                        aria-label={
+                          esModoEstadoInteractivo
+                            ? `${mesUnico.etiqueta}, ${r.label}: ${pluralizar(r.valor, 'incidente', 'incidentes')}. Activar para filtrar por estado`
+                            : `${mesUnico.etiqueta}, ${r.label}: ${pluralizar(r.valor, 'incidente', 'incidentes')}`
+                        }
                         onMouseEnter={() =>
                           setTooltip({
                             titulo: `${mesUnico.etiqueta} · ${r.label}`,
@@ -316,7 +440,16 @@ export const IncidentesMensualesChart: React.FC<IncidentesMensualesChartProps> =
                         }
                         onBlur={() => setTooltip(null)}
                         onClick={() => {
-                          if (modo === ModoGraficoMensualEnum.ESTADO) {
+                          if (esModoEstadoInteractivo) {
+                            manejarToggleEstado(r.id);
+                          }
+                        }}
+                        onKeyDown={(e) => {
+                          if (
+                            esModoEstadoInteractivo &&
+                            (e.key === 'Enter' || e.key === ' ')
+                          ) {
+                            e.preventDefault();
                             manejarToggleEstado(r.id);
                           }
                         }}
@@ -371,19 +504,18 @@ export const IncidentesMensualesChart: React.FC<IncidentesMensualesChartProps> =
                     </button>
                   );
                 })
-              : mesUnico.porTipologia.slice(0, 5).map((item, idx) => (
-                  <div
-                    key={item.tipologia}
-                    className={styles.singleMonthRow}
-                    style={{
-                      borderLeftColor:
-                        PALETA_INSTITUCIONAL_SERIES[idx % PALETA_INSTITUCIONAL_SERIES.length],
-                    }}
-                  >
-                    <span className={styles.singleMonthLabel}>{item.tipologia}</span>
-                    <span className={styles.singleMonthValue}>{item.cantidad}</span>
-                  </div>
-                ))}
+              : construirSegmentosTipologiaMes(mesUnico)
+                  .filter((seg) => seg.valor > 0)
+                  .map((item) => (
+                    <div
+                      key={item.id}
+                      className={styles.singleMonthRow}
+                      style={{ borderLeftColor: item.color }}
+                    >
+                      <span className={styles.singleMonthLabel}>{item.label}</span>
+                      <span className={styles.singleMonthValue}>{item.valor}</span>
+                    </div>
+                  ))}
 
             {onCambiarATrimestre && (
               <div className={styles.singleMonthCta}>
@@ -408,9 +540,9 @@ export const IncidentesMensualesChart: React.FC<IncidentesMensualesChartProps> =
               viewBox={`0 0 ${svgWidth} ${svgHeight}`}
               className={styles.chartSvg}
               role="img"
-              aria-label="Gráfico de barras apiladas de incidentes mensuales por estado"
+              aria-label={ariaLabelGrafico}
             >
-              {[0, 0.5, 1].map((ratio) => {
+              {yRatios.map((ratio) => {
                 const y = marginTop + plotHeight * (1 - ratio);
                 return (
                   <g key={ratio}>
@@ -445,14 +577,7 @@ export const IncidentesMensualesChart: React.FC<IncidentesMensualesChartProps> =
                         color: CONFIG_ESTADOS_INCIDENTE[estadoKey].color,
                         valor: mesItem.porEstado[estadoKey] ?? 0,
                       }))
-                    : topTipologias.map((t) => ({
-                        id: t.tipologia,
-                        label: t.tipologia,
-                        color: t.color,
-                        valor:
-                          mesItem.porTipologia.find((pt) => pt.tipologia === t.tipologia)
-                            ?.cantidad ?? 0,
-                      }));
+                    : construirSegmentosTipologiaMes(mesItem);
 
                 const rects = seriesMes.reduce<
                   Array<{
@@ -484,7 +609,20 @@ export const IncidentesMensualesChart: React.FC<IncidentesMensualesChartProps> =
                         height={r.height}
                         fill={r.color}
                         tabIndex={0}
-                        style={{ cursor: onSeleccionarEstado ? 'pointer' : 'default' }}
+                        className={
+                          esModoEstadoInteractivo
+                            ? styles.svgControlInteractivo
+                            : styles.svgControlEstatico
+                        }
+                        role={esModoEstadoInteractivo ? 'button' : undefined}
+                        aria-pressed={
+                          esModoEstadoInteractivo ? estadoSeleccionado === r.id : undefined
+                        }
+                        aria-label={
+                          esModoEstadoInteractivo
+                            ? `${mesItem.etiqueta}, ${r.label}: ${pluralizar(r.valor, 'incidente', 'incidentes')}. Activar para filtrar por estado`
+                            : `${mesItem.etiqueta}, ${r.label}: ${pluralizar(r.valor, 'incidente', 'incidentes')}`
+                        }
                         onMouseEnter={() =>
                           setTooltip({
                             titulo: `${mesItem.etiqueta} · ${r.label}`,
@@ -500,7 +638,16 @@ export const IncidentesMensualesChart: React.FC<IncidentesMensualesChartProps> =
                         }
                         onBlur={() => setTooltip(null)}
                         onClick={() => {
-                          if (modo === ModoGraficoMensualEnum.ESTADO) {
+                          if (esModoEstadoInteractivo) {
+                            manejarToggleEstado(r.id);
+                          }
+                        }}
+                        onKeyDown={(e) => {
+                          if (
+                            esModoEstadoInteractivo &&
+                            (e.key === 'Enter' || e.key === ' ')
+                          ) {
+                            e.preventDefault();
                             manejarToggleEstado(r.id);
                           }
                         }}

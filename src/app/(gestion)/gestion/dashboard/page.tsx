@@ -1,6 +1,6 @@
 'use client';
 
-import React, { Suspense, useCallback, useMemo } from 'react';
+import React, { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   CalendarRange,
@@ -34,6 +34,8 @@ import {
   calcularRangoPresetDashboard,
   detectarPresetDesdeFechas,
   formatearFechaCortaChile,
+  obtenerFechaHoyChile,
+  validarRangoFechasDashboard,
   type FiltrosDashboardConsulta,
 } from '@/types/dashboard';
 import styles from '@/components/supervisor/dashboard/DashboardEstadistico.module.css';
@@ -51,7 +53,6 @@ function DashboardEstadisticoContenido() {
   const {
     filtros: filtrosSupervisor,
     filtrosAplicados,
-    errorRangoFechas,
     actualizarFiltro,
     actualizarFiltros,
     limpiarFiltros,
@@ -60,6 +61,18 @@ function DashboardEstadisticoContenido() {
     vista: 'dashboard',
     estadosPermitidos: ESTADOS_INCIDENTE_PERMITIDOS,
   });
+
+  const [expandirFiltrosSenal, setExpandirFiltrosSenal] = useState(0);
+  const [modoPersonalizadoForzado, setModoPersonalizadoForzado] = useState(false);
+
+  const errorRangoDashboard = useMemo(
+    () =>
+      validarRangoFechasDashboard(
+        filtrosAplicados.fechaDesde,
+        filtrosAplicados.fechaHasta
+      ),
+    [filtrosAplicados.fechaDesde, filtrosAplicados.fechaHasta]
+  );
 
   const presetActivo = useMemo(
     () =>
@@ -90,30 +103,51 @@ function DashboardEstadisticoContenido() {
   const { estadisticas, cargando, error, codigoError, recargar } =
     useDashboardEstadisticas(
       usuario?.id,
-      puedeLeerDashboard && !errorRangoFechas,
+      puedeLeerDashboard && !errorRangoDashboard,
       filtrosConsulta
     );
+
+  useEffect(() => {
+    if (expandirFiltrosSenal === 0 || typeof document === 'undefined') {
+      return;
+    }
+    const inputDesde = document.getElementById('supervisor-dashboard-fecha-desde');
+    inputDesde?.focus();
+  }, [expandirFiltrosSenal]);
 
   const manejarCambioPreset = useCallback(
     (nuevoPreset: PeriodoDashboardEnum) => {
       if (nuevoPreset === PeriodoDashboardEnum.PERSONALIZADO) {
-        if (typeof document !== 'undefined') {
-          const inputDesde = document.getElementById(
-            'supervisor-dashboard-fecha-desde'
-          );
-          inputDesde?.focus();
+        setModoPersonalizadoForzado(true);
+        setExpandirFiltrosSenal((prev) => prev + 1);
+        if (filtrosAplicados.fechaDesde && !filtrosAplicados.fechaHasta) {
+          const hoy = obtenerFechaHoyChile();
+          if (filtrosAplicados.fechaDesde <= hoy) {
+            actualizarFiltro('fechaHasta', hoy);
+          }
         }
         return;
       }
 
+      setModoPersonalizadoForzado(false);
       const rango = calcularRangoPresetDashboard(nuevoPreset);
       actualizarFiltros({
         fechaDesde: rango.fechaDesde,
         fechaHasta: rango.fechaHasta,
       });
     },
-    [actualizarFiltros]
+    [
+      actualizarFiltro,
+      actualizarFiltros,
+      filtrosAplicados.fechaDesde,
+      filtrosAplicados.fechaHasta,
+    ]
   );
+
+  const manejarLimpiarFiltros = useCallback(() => {
+    setModoPersonalizadoForzado(false);
+    limpiarFiltros();
+  }, [limpiarFiltros]);
 
   if (cargandoAuth) {
     return (
@@ -191,18 +225,23 @@ function DashboardEstadisticoContenido() {
         titulo="Filtros del Dashboard Estadístico"
         filtros={filtrosSupervisor}
         onCambioFiltro={actualizarFiltro}
-        onLimpiarFiltros={limpiarFiltros}
+        onLimpiarFiltros={manejarLimpiarFiltros}
         opcionesEstado={OPCIONES_ESTADO_INCIDENTES_SUPERVISOR}
-        errorRangoFechas={errorRangoFechas}
+        errorRangoFechas={errorRangoDashboard}
         placeholderBusqueda="Buscar por código, tipología, dirección o recurso..."
         cargando={cargando}
         onRefrescar={() => void recargar()}
+        expandirSenal={expandirFiltrosSenal}
         filtrosSuperiores={
           <SegmentedButtonGroup
             id="supervisor-dashboard-periodo"
             label="Período rápido:"
             options={OPCIONES_PERIODO_DASHBOARD}
-            value={presetActivo}
+            value={
+              modoPersonalizadoForzado
+                ? PeriodoDashboardEnum.PERSONALIZADO
+                : presetActivo
+            }
             onChange={manejarCambioPreset}
             ariaLabel="Selector rápido de período temporal"
           />
@@ -252,7 +291,7 @@ function DashboardEstadisticoContenido() {
           title="Sin datos disponibles para el rango seleccionado"
           description="No se encontraron incidentes ni recursos coincidentes con los filtros aplicados. Ajuste el rango temporal o limpie los filtros para restablecer la vista."
           action={
-            <Button variant="primary" size="md" onClick={limpiarFiltros}>
+            <Button variant="primary" size="md" onClick={manejarLimpiarFiltros}>
               Limpiar Filtros
             </Button>
           }
@@ -277,12 +316,12 @@ function DashboardEstadisticoContenido() {
               onCambiarATrimestre={() =>
                 manejarCambioPreset(PeriodoDashboardEnum.TRIMESTRE)
               }
-              onLimpiarFiltros={limpiarFiltros}
+              onLimpiarFiltros={manejarLimpiarFiltros}
             />
 
             <IncidentesTipologiaChart
               tipologias={estadisticas.incidentesPorTipologia}
-              onLimpiarFiltros={limpiarFiltros}
+              onLimpiarFiltros={manejarLimpiarFiltros}
             />
 
             <TiemposDelegacionChart
@@ -291,12 +330,12 @@ function DashboardEstadisticoContenido() {
               onSeleccionarDelegacion={(nuevaDelegacionId) =>
                 actualizarFiltro('delegacionId', nuevaDelegacionId)
               }
-              onLimpiarFiltros={limpiarFiltros}
+              onLimpiarFiltros={manejarLimpiarFiltros}
             />
 
             <InventarioConsumoPanel
               inventario={estadisticas.inventario}
-              onLimpiarFiltros={limpiarFiltros}
+              onLimpiarFiltros={manejarLimpiarFiltros}
             />
           </section>
         </>

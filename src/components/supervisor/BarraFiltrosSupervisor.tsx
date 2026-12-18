@@ -41,6 +41,7 @@ export interface BarraFiltrosSupervisorProps {
   chipsAdicionales?: ActiveChipItem[];
   hayFiltrosAdicionalesActivos?: boolean;
   debounceBusquedaMs?: number;
+  expandirSenal?: number;
 }
 
 export const BarraFiltrosSupervisor: React.FC<BarraFiltrosSupervisorProps> = ({
@@ -60,6 +61,7 @@ export const BarraFiltrosSupervisor: React.FC<BarraFiltrosSupervisorProps> = ({
   chipsAdicionales = [],
   hayFiltrosAdicionalesActivos = false,
   debounceBusquedaMs = 0,
+  expandirSenal = 0,
 }) => {
   const { delegaciones, resolverNombre } = useCatalogos();
   const [eventosAtp, setEventosAtp] = useState<EventoAtpResumen[]>([]);
@@ -198,6 +200,12 @@ export const BarraFiltrosSupervisor: React.FC<BarraFiltrosSupervisorProps> = ({
       titulo={titulo}
       storageKey={`sgrai_filtros_supervisor_${vista}`}
       totalFiltrosActivos={totalActivos}
+      expandirSenal={expandirSenal}
+      pinnedContent={
+        filtrosSuperiores ? (
+          <div className={styles.franjaSuperior}>{filtrosSuperiores}</div>
+        ) : undefined
+      }
       headerActions={
         <div className={styles.accionesCabecera}>
           <Button
@@ -228,10 +236,6 @@ export const BarraFiltrosSupervisor: React.FC<BarraFiltrosSupervisorProps> = ({
         </div>
       }
     >
-      {filtrosSuperiores && (
-        <div className={styles.franjaSuperior}>{filtrosSuperiores}</div>
-      )}
-
       <div className={styles.gridFiltros}>
         <div className={styles.campoBusqueda}>
           <FilterSearchInput

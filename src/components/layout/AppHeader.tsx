@@ -19,7 +19,7 @@ export default function AppHeader() {
     if (pathname.startsWith('/callcenter')) return 'Bandeja de Avisos';
     if (pathname.includes('/centro-incidentes')) return 'Centro de Mando';
     if (pathname.includes('/supervisor/mapa')) return 'Mapa Integral Comunal';
-    if (pathname.startsWith('/dashboard')) return 'Dashboard y Reportes';
+    if (pathname.includes('/gestion/dashboard') || pathname.startsWith('/dashboard')) return 'Dashboard y Reportes';
     if (pathname === '/gestion' || pathname.startsWith('/gestion/')) return 'Portal de Gestión';
     if (pathname.startsWith('/login')) return 'Autenticación Institucional';
     return 'Plataforma Operativa SGRAI';

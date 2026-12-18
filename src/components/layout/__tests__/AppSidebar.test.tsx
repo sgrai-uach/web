@@ -440,4 +440,22 @@ describe('AppSidebar — Control de Acceso y Visibilidad RBAC en Portal de Gesti
 
     window.history.replaceState({}, '', '/');
   });
+
+  it('BUG-H45-WEB-04: oculta Dashboard y Reportes si el usuario solo tiene reportes:senapred:exportar sin dashboard:estadisticas:leer', () => {
+    renderSidebar({
+      usuario: {
+        id: 'usr-senapred',
+        rut: '88888888-8',
+        nombre: 'Exportador SENAPRED',
+        email: 'senapred@valdivia.cl',
+        rolId: 'rol-sup',
+        rolNombre: 'Supervisor Estratégico',
+        rolCodigo: 'SUPERVISOR',
+        delegacionId: null,
+        permisos: ['reportes:senapred:exportar'],
+      },
+    });
+
+    expect(screen.queryByText('Dashboard y Reportes')).toBeNull();
+  });
 });
