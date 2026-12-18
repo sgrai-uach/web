@@ -933,6 +933,8 @@ export async function registrarFichaFibe(
     personasAfectadas?: number;
     nivelDanoVivienda?: NivelDanoViviendaFibe;
     observacionesSociales?: string | null;
+    integrantes?: RegistrarFichaFibeDTO['integrantes'];
+    familias?: RegistrarFichaFibeDTO['familias'];
   } = {
     folioFibe: folioNormalizado,
   };
@@ -943,6 +945,12 @@ export async function registrarFichaFibe(
 
   if (payload.nivelDanoVivienda !== undefined) {
     body.nivelDanoVivienda = payload.nivelDanoVivienda;
+  }
+
+  if (payload.familias !== undefined) {
+    body.familias = payload.familias;
+  } else if (payload.integrantes !== undefined) {
+    body.integrantes = payload.integrantes;
   }
 
   if (payload.observacionesSociales !== undefined) {

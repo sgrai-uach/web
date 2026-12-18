@@ -6,8 +6,9 @@ import EventoAtpResumenDrawer from '../EventoAtpResumenDrawer';
 import * as eventosAtpService from '@/services/eventosAtpService';
 import type { EventoAtpResumen } from '@/types/eventoAtp';
 
-vi.mock('@/services/eventosAtpService', () => ({
-  obtenerResumenEventoAtp: vi.fn(),
+const mockUsePuedeExportarSenapred = vi.fn(() => false);
+vi.mock('@/hooks/usePuedeExportarSenapred', () => ({
+  usePuedeExportarSenapred: () => mockUsePuedeExportarSenapred(),
 }));
 
 const evento: EventoAtpResumen = {
@@ -30,6 +31,7 @@ const evento: EventoAtpResumen = {
 describe('EventoAtpResumenDrawer (H62)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockUsePuedeExportarSenapred.mockReturnValue(false);
     vi.spyOn(
       eventosAtpService,
       'obtenerResumenEventoAtp'
@@ -339,5 +341,34 @@ describe('EventoAtpResumenDrawer (H62)', () => {
     });
 
     expect(onClose).toHaveBeenCalled();
+  });
+
+  it('muestra el botón Generar Informe ALFA con href correcto solo cuando usePuedeExportarSenapred() es true (BUG-H46-WEB-09)', async () => {
+    mockUsePuedeExportarSenapred.mockReturnValue(false);
+    const { rerender } = render(
+      <EventoAtpResumenDrawer
+        evento={evento}
+        isOpen
+        onClose={vi.fn()}
+        basePath="/gestion/admin/eventos-atp"
+      />
+    );
+    await screen.findByTestId('contador-total');
+    expect(screen.queryByRole('link', { name: /Generar Informe ALFA/i })).toBeNull();
+
+    mockUsePuedeExportarSenapred.mockReturnValue(true);
+    rerender(
+      <EventoAtpResumenDrawer
+        evento={evento}
+        isOpen
+        onClose={vi.fn()}
+        basePath="/gestion/admin/eventos-atp"
+      />
+    );
+    const enlaceAlfa = screen.getByRole('link', { name: /Generar Informe ALFA/i });
+    expect(enlaceAlfa).toHaveAttribute(
+      'href',
+      `/gestion/reportes?eventoAtpId=${evento.id}`
+    );
   });
 });

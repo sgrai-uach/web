@@ -70,6 +70,263 @@ export function mapearNivelDanoPreliminarAFibe(
   return '';
 }
 
+export type SexoPersonaSocial = 'H' | 'M';
+
+export type ClasificacionAfectacionPersonaSenapred =
+  | 'AFECTADAS'
+  | 'AISLADAS'
+  | 'ALBERGADAS'
+  | 'DAMNIFICADAS'
+  | 'DAMNIFICADAS_LABORALES'
+  | 'DESAPARECIDAS'
+  | 'EVACUADAS'
+  | 'EXTRAVIADAS'
+  | 'FALLECIDAS'
+  | 'LESIONADAS';
+
+export const OPCIONES_CLASIFICACION_SENAPRED: ReadonlyArray<{
+  value: ClasificacionAfectacionPersonaSenapred;
+  label: string;
+}> = [
+  { value: 'AFECTADAS', label: 'Afectadas' },
+  { value: 'DAMNIFICADAS', label: 'Damnificadas' },
+  { value: 'ALBERGADAS', label: 'Albergadas' },
+  { value: 'EVACUADAS', label: 'Evacuadas' },
+  { value: 'AISLADAS', label: 'Aisladas' },
+  { value: 'DAMNIFICADAS_LABORALES', label: 'Damnificadas laborales' },
+  { value: 'LESIONADAS', label: 'Lesionadas' },
+  { value: 'DESAPARECIDAS', label: 'Desaparecidas' },
+  { value: 'EXTRAVIADAS', label: 'Extraviadas' },
+  { value: 'FALLECIDAS', label: 'Fallecidas' },
+];
+
+export interface IntegranteFamiliaSocialDTO {
+  id?: string;
+  sexo: SexoPersonaSocial;
+  edad: number;
+  clasificacionSenapred?: ClasificacionAfectacionPersonaSenapred;
+}
+
+export const integranteFamiliaSocialSchema = z.object({
+  id: z.string().trim().max(100).optional(),
+  sexo: z.enum(['H', 'M']),
+  edad: z.number().int().min(0, 'Mínimo 0').max(120, 'Máximo 120'),
+  clasificacionSenapred: z
+    .enum([
+      'AFECTADAS',
+      'AISLADAS',
+      'ALBERGADAS',
+      'DAMNIFICADAS',
+      'DAMNIFICADAS_LABORALES',
+      'DESAPARECIDAS',
+      'EVACUADAS',
+      'EXTRAVIADAS',
+      'FALLECIDAS',
+      'LESIONADAS',
+    ])
+    .optional(),
+});
+
+export function resumirIntegrantesSocial(integrantes?: IntegranteFamiliaSocialDTO[] | null) {
+  const lista = Array.isArray(integrantes) ? integrantes : [];
+  let ninos = 0;
+  let adultosMayores = 0;
+  let adultasH = 0;
+  let adultasM = 0;
+  let nnaH = 0;
+  let nnaM = 0;
+
+  for (const item of lista) {
+    if (item.edad < 18) {
+      ninos += 1;
+      if (item.sexo === 'H') nnaH += 1;
+      else nnaM += 1;
+    } else {
+      if (item.edad >= 65) adultosMayores += 1;
+      if (item.sexo === 'H') adultasH += 1;
+      else adultasM += 1;
+    }
+  }
+
+  return {
+    total: lista.length,
+    ninos,
+    adultosMayores,
+    adultasH,
+    adultasM,
+    nnaH,
+    nnaM,
+  };
+}
+
+export const MAX_INTEGRANTES_SOCIAL_SINCRONIZADOS = 500;
+
+export function crearIntegranteSocialPorDefecto(
+  edad = 30,
+  prefijo = 'int'
+): IntegranteFamiliaSocialDTO {
+  return {
+    id: `${prefijo}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    sexo: 'H',
+    edad,
+  };
+}
+
+function materializarIntegrantesSociales(
+  total: number,
+  cantidadNinos: number,
+  cantidadAdultosMayores: number
+): IntegranteFamiliaSocialDTO[] {
+  const limite = Math.max(
+    0,
+    Math.min(MAX_INTEGRANTES_SOCIAL_SINCRONIZADOS, Math.trunc(total))
+  );
+  const ninos = Math.max(0, Math.min(limite, Math.trunc(cantidadNinos)));
+  const mayores = Math.max(
+    0,
+    Math.min(limite - ninos, Math.trunc(cantidadAdultosMayores))
+  );
+  const adultos = Math.max(0, limite - ninos - mayores);
+
+  const lista: IntegranteFamiliaSocialDTO[] = [];
+  for (let i = 0; i < adultos; i++) lista.push(crearIntegranteSocialPorDefecto(30));
+  for (let i = 0; i < ninos; i++) lista.push(crearIntegranteSocialPorDefecto(10));
+  for (let i = 0; i < mayores; i++) lista.push(crearIntegranteSocialPorDefecto(70));
+  return lista;
+}
+
+export function ajustarListaIntegrantesSocialPorCantidad(
+  integrantesActuales: IntegranteFamiliaSocialDTO[] | undefined | null,
+  nuevaCantidad: number,
+  prefijo = 'int'
+): IntegranteFamiliaSocialDTO[] {
+  const objetivo = Math.max(
+    0,
+    Math.min(MAX_INTEGRANTES_SOCIAL_SINCRONIZADOS, Math.trunc(nuevaCantidad))
+  );
+  const base = Array.isArray(integrantesActuales)
+    ? integrantesActuales.map((item) => ({ ...item }))
+    : [];
+
+  while (base.length < objetivo) {
+    base.push(crearIntegranteSocialPorDefecto(30, prefijo));
+  }
+
+  while (base.length > objetivo) {
+    let idxEliminar = -1;
+    for (let i = base.length - 1; i >= 0; i--) {
+      const edad = base[i]?.edad ?? 30;
+      if (edad >= 18 && edad < 65) {
+        idxEliminar = i;
+        break;
+      }
+    }
+    if (idxEliminar === -1) {
+      idxEliminar = base.length - 1;
+    }
+    base.splice(idxEliminar, 1);
+  }
+
+  return base;
+}
+
+export function sincronizarIntegrantesSocialPorTotal(
+  fam: Pick<
+    FamiliaAfectadaSocialDTO,
+    'integrantes' | 'nucleoFamiliarTotal' | 'cantidadNinos' | 'cantidadAdultosMayores'
+  >,
+  nuevoTotal: number
+): Pick<
+  FamiliaAfectadaSocialDTO,
+  'integrantes' | 'nucleoFamiliarTotal' | 'cantidadNinos' | 'cantidadAdultosMayores'
+> {
+  const totalEntero = Math.max(0, Math.trunc(nuevoTotal));
+  const objetivo = Math.min(MAX_INTEGRANTES_SOCIAL_SINCRONIZADOS, totalEntero);
+
+  if (objetivo === 0) {
+    return {
+      integrantes: [],
+      nucleoFamiliarTotal: 0,
+      cantidadNinos: 0,
+      cantidadAdultosMayores: 0,
+    };
+  }
+
+  const semilla =
+    Array.isArray(fam.integrantes) && fam.integrantes.length > 0
+      ? fam.integrantes
+      : materializarIntegrantesSociales(
+          Math.min(Math.max(0, fam.nucleoFamiliarTotal), objetivo),
+          fam.cantidadNinos ?? 0,
+          fam.cantidadAdultosMayores ?? 0
+        );
+
+  const ajustados = ajustarListaIntegrantesSocialPorCantidad(semilla, objetivo);
+  const resumen = resumirIntegrantesSocial(ajustados);
+
+  return {
+    integrantes: ajustados,
+    nucleoFamiliarTotal: totalEntero,
+    cantidadNinos: resumen.ninos,
+    cantidadAdultosMayores: resumen.adultosMayores,
+  };
+}
+
+export function sincronizarIntegrantesSocialPorEtario(
+  fam: Pick<
+    FamiliaAfectadaSocialDTO,
+    'integrantes' | 'nucleoFamiliarTotal' | 'cantidadNinos' | 'cantidadAdultosMayores'
+  >,
+  campo: 'cantidadNinos' | 'cantidadAdultosMayores',
+  nuevoValor: number
+): Partial<FamiliaAfectadaSocialDTO> {
+  const valorEntero = Math.max(0, Math.trunc(nuevoValor));
+  if (fam.nucleoFamiliarTotal <= 0) {
+    return { [campo]: valorEntero };
+  }
+
+  const base =
+    Array.isArray(fam.integrantes) && fam.integrantes.length > 0
+      ? fam.integrantes.map((item) => ({ ...item }))
+      : materializarIntegrantesSociales(
+          fam.nucleoFamiliarTotal,
+          fam.cantidadNinos ?? 0,
+          fam.cantidadAdultosMayores ?? 0
+        );
+
+  const esNinos = campo === 'cantidadNinos';
+  const actualesEnGrupo = base.filter((item) =>
+    esNinos ? item.edad < 18 : item.edad >= 65
+  ).length;
+  const diff = valorEntero - actualesEnGrupo;
+
+  if (diff > 0) {
+    let pendientes = diff;
+    for (let i = base.length - 1; i >= 0 && pendientes > 0; i--) {
+      const edad = base[i]?.edad ?? 30;
+      if (edad >= 18 && edad < 65) {
+        base[i] = { ...base[i]!, edad: esNinos ? 10 : 70 };
+        pendientes -= 1;
+      }
+    }
+  } else if (diff < 0) {
+    let pendientes = Math.abs(diff);
+    for (let i = base.length - 1; i >= 0 && pendientes > 0; i--) {
+      const edad = base[i]?.edad ?? 30;
+      const pertenece = esNinos ? edad < 18 : edad >= 65;
+      if (pertenece) {
+        base[i] = { ...base[i]!, edad: 30 };
+        pendientes -= 1;
+      }
+    }
+  }
+
+  return {
+    integrantes: base,
+    [campo]: valorEntero,
+  };
+}
+
 export interface FamiliaAfectadaSocialDTO {
   id?: string;
   referencia?: string;
@@ -83,6 +340,7 @@ export interface FamiliaAfectadaSocialDTO {
   contactoNombre?: string | null;
   contactoTelefono?: string | null;
   contactoRut?: string | null;
+  integrantes?: IntegranteFamiliaSocialDTO[];
 }
 
 export interface DetallesEvaluacionSocialDTO {
@@ -252,6 +510,7 @@ export const familiaAfectadaSocialSchema = z
     contactoNombre: z.string().trim().max(150, 'Máximo 150 caracteres.').nullable().optional(),
     contactoTelefono: z.string().trim().max(50, 'Máximo 50 caracteres.').nullable().optional(),
     contactoRut: z.string().trim().max(20, 'Máximo 20 caracteres.').nullable().optional(),
+    integrantes: z.array(integranteFamiliaSocialSchema).max(500).optional(),
   })
   .superRefine((f, ctx) => {
     const total = f.nucleoFamiliarTotal;
@@ -405,43 +664,97 @@ export const derivarAsistenciaSocialSchema = z.object({
 
 export type DerivarAsistenciaSocialFormInput = z.infer<typeof derivarAsistenciaSocialSchema>;
 
+export interface FamiliaFibeIntegrantesDTO {
+  id?: string;
+  referencia?: string;
+  integrantes: IntegranteFamiliaSocialDTO[];
+}
+
+export const familiaFibeIntegrantesSchema = z.object({
+  id: z.string().trim().max(100).optional(),
+  referencia: z.string().trim().max(120).optional(),
+  integrantes: z.array(integranteFamiliaSocialSchema).max(500),
+});
+
 export interface RegistrarFichaFibeDTO {
   folioFibe: string;
   personasAfectadas?: number;
   nivelDanoVivienda?: NivelDanoViviendaFibe;
   observacionesSociales?: string | null;
+  integrantes?: IntegranteFamiliaSocialDTO[];
+  familias?: FamiliaFibeIntegrantesDTO[];
 }
 
 export const FOLIO_FIBE_REGEX = /^(?=.*[A-Za-z0-9])[A-Za-z0-9-]+$/;
 
-export const registrarFichaFibeSchema = z.object({
-  folioFibe: z
-    .string({ message: 'El folio oficial de la Ficha FIBE es obligatorio.' })
-    .trim()
-    .min(1, 'El folio oficial de la Ficha FIBE es obligatorio.')
-    .max(50, 'El folio FIBE no puede superar los 50 caracteres.')
-    .regex(
-      FOLIO_FIBE_REGEX,
-      'El folio FIBE solo puede contener letras, números y guiones (al menos un carácter alfanumérico, sin espacios).'
-    )
-    .transform((val) => val.toUpperCase()),
-  personasAfectadas: z
-    .number({ message: 'Debe ingresar un número entero válido.' })
-    .int('Debe ser un número entero.')
-    .min(1, 'La cantidad de integrantes evaluados debe ser al menos 1.')
-    .max(5000, 'La cantidad de integrantes evaluados no puede superar 5000.')
-    .optional(),
-  nivelDanoVivienda: z
-    .enum(['LEVE', 'MODERADO', 'MAYOR_NO_HABITABLE', 'DESTRUCCION_TOTAL'], {
-      message: 'Debe seleccionar un nivel de daño en vivienda válido.',
-    })
-    .optional(),
-  observacionesSociales: z
-    .string()
-    .trim()
-    .max(2000, 'Las observaciones sociales no pueden superar los 2000 caracteres.')
-    .nullable()
-    .optional(),
-});
+export const registrarFichaFibeSchema = z
+  .object({
+    folioFibe: z
+      .string({ message: 'El folio oficial de la Ficha FIBE es obligatorio.' })
+      .trim()
+      .min(1, 'El folio oficial de la Ficha FIBE es obligatorio.')
+      .max(50, 'El folio FIBE no puede superar los 50 caracteres.')
+      .regex(
+        FOLIO_FIBE_REGEX,
+        'El folio FIBE solo puede contener letras, números y guiones (al menos un carácter alfanumérico, sin espacios).'
+      )
+      .transform((val) => val.toUpperCase()),
+    personasAfectadas: z
+      .number({ message: 'Debe ingresar un número entero válido.' })
+      .int('Debe ser un número entero.')
+      .min(1, 'La cantidad de integrantes evaluados debe ser al menos 1.')
+      .max(5000, 'La cantidad de integrantes evaluados no puede superar 5000.')
+      .optional(),
+    nivelDanoVivienda: z
+      .enum(['LEVE', 'MODERADO', 'MAYOR_NO_HABITABLE', 'DESTRUCCION_TOTAL'], {
+        message: 'Debe seleccionar un nivel de daño en vivienda válido.',
+      })
+      .optional(),
+    observacionesSociales: z
+      .string()
+      .trim()
+      .max(2000, 'Las observaciones sociales no pueden superar los 2000 caracteres.')
+      .nullable()
+      .optional(),
+    integrantes: z.array(integranteFamiliaSocialSchema).max(500).optional(),
+    familias: z.array(familiaFibeIntegrantesSchema).max(50).optional(),
+  })
+  .superRefine((datos, ctx) => {
+    if (datos.familias !== undefined) {
+      const total = datos.familias.reduce((acc, fam) => acc + fam.integrantes.length, 0);
+      if (total > 500) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['familias'],
+          message: 'El total acumulado de integrantes entre familias no puede superar 500.',
+        });
+      }
+      if (
+        datos.personasAfectadas !== undefined &&
+        total > 0 &&
+        datos.personasAfectadas !== total
+      ) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['personasAfectadas'],
+          message:
+            'La cantidad de integrantes evaluados debe coincidir con la suma de integrantes de las familias.',
+        });
+      }
+    }
+    if (
+      datos.integrantes !== undefined &&
+      datos.integrantes.length > 0 &&
+      datos.personasAfectadas !== undefined &&
+      datos.personasAfectadas < datos.integrantes.length
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['personasAfectadas'],
+        message:
+          'La cantidad de integrantes evaluados no puede ser menor al desglose de integrantes.',
+      });
+    }
+  });
 
 export type RegistrarFichaFibeFormInput = z.infer<typeof registrarFichaFibeSchema>;

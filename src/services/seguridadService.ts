@@ -196,6 +196,14 @@ export const PERMISOS_DEFAULT_SISTEMA: PermisoCatalogoItem[] = [
       'Permite decretar la conclusión formal de un operativo de recuperación en ejecución, reintegrar remanentes y liberar patrullas',
     modulo: 'Eventos ATP',
   },
+  {
+    id: 'perm-reportes-senapred-exportar',
+    codigo: 'reportes:senapred:exportar',
+    nombre: 'Exportar Reporte Oficial SENAPRED (Informe Alfa 37G)',
+    descripcion:
+      'Permite generar y descargar el Informe Alfa 37G consolidado para SENAPRED con registro de auditoría',
+    modulo: 'Reportería y Analítica',
+  },
 ];
 
 /**

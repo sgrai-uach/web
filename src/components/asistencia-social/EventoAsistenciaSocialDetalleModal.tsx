@@ -31,6 +31,7 @@ import {
   TIPOS_AFECTACION_SOCIAL,
   NIVELES_COMPROMISO_VIVIENDA,
   NIVELES_DANO_VIVIENDA_FIBE,
+  resumirIntegrantesSocial,
 } from '@/types/asistenciaSocial';
 import { normalizarDetallesEvaluacionSocial } from '@/lib/utils/asistenciaSocialIncidenteUtils';
 import { VinculoEventoAtpPanel } from '@/components/eventos-atp/VinculoEventoAtpPanel';
@@ -727,6 +728,15 @@ export default function EventoAsistenciaSocialDetalleModal({
                         <span>
                           <strong>Integrantes:</strong> {fam.nucleoFamiliarTotal}
                         </span>
+                        {Array.isArray(fam.integrantes) && fam.integrantes.length > 0 && (
+                          <span>
+                            <strong>Sexo/Edad:</strong>{' '}
+                            {(() => {
+                              const r = resumirIntegrantesSocial(fam.integrantes);
+                              return `Adultas ${r.adultasH}H/${r.adultasM}M · NNA ${r.nnaH}H/${r.nnaM}M`;
+                            })()}
+                          </span>
+                        )}
                         <span>
                           <strong>Niños/Adolescentes:</strong> {fam.cantidadNinos ?? 0}
                         </span>

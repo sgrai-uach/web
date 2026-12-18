@@ -23,6 +23,7 @@ const DICCIONARIO_PERMISOS_LEGIBLES: Record<string, string> = {
   'misiones:leer': 'Supervisión y Consulta de Misiones Tácticas',
   'geolocalizacion:mapa:leer': 'Visualización del Mapa Cartográfico Integral',
   'dashboard:estadisticas:leer': 'Visualización del Dashboard Estadístico de Gestión',
+  'reportes:senapred:exportar': 'Exportación de Reportes Oficiales SENAPRED (Informe Alfa 37G)',
 };
 
 export interface AccesoDenegadoStateProps {
