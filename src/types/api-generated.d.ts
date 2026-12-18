@@ -7434,6 +7434,7 @@ export interface paths {
                                         contactoNombre?: string | null;
                                         contactoTelefono?: string | null;
                                         contactoRut?: string | null;
+                                        integrantes?: components["schemas"]["IntegranteFamilia"][];
                                     }[];
                                     nucleoFamiliarTotal?: number | null;
                                     familiasAfectadas?: number | null;
@@ -7671,6 +7672,7 @@ export interface paths {
                                 contactoNombre?: string | null;
                                 contactoTelefono?: string | null;
                                 contactoRut?: string | null;
+                                integrantes?: components["schemas"]["IntegranteFamilia"][];
                             }[];
                             nucleoFamiliarTotal?: number | null;
                             familiasAfectadas?: number | null;
@@ -7794,6 +7796,7 @@ export interface paths {
                                         contactoNombre?: string | null;
                                         contactoTelefono?: string | null;
                                         contactoRut?: string | null;
+                                        integrantes?: components["schemas"]["IntegranteFamilia"][];
                                     }[];
                                     nucleoFamiliarTotal?: number | null;
                                     familiasAfectadas?: number | null;
@@ -8080,6 +8083,7 @@ export interface paths {
                                         contactoNombre?: string | null;
                                         contactoTelefono?: string | null;
                                         contactoRut?: string | null;
+                                        integrantes?: components["schemas"]["IntegranteFamilia"][];
                                     }[];
                                     nucleoFamiliarTotal?: number | null;
                                     familiasAfectadas?: number | null;
@@ -8258,6 +8262,7 @@ export interface paths {
                                         contactoNombre?: string | null;
                                         contactoTelefono?: string | null;
                                         contactoRut?: string | null;
+                                        integrantes?: components["schemas"]["IntegranteFamilia"][];
                                     }[];
                                     nucleoFamiliarTotal?: number | null;
                                     familiasAfectadas?: number | null;
@@ -15543,6 +15548,248 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/reportes/senapred/alfa37g/borrador": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Obtener borrador prellenado del Informe ALFA oficial vinculado a Evento ATP (H46)
+         * @description Consolida los datos de un Evento ATP (incidentes, reportes de terreno, fichas FIBE H71, desglose sexo/edad, cuadrillas y recursos) y retorna el borrador editable de las 10 secciones del Informe ALFA oficial SENAPRED. Requiere permiso 'reportes:senapred:exportar'.
+         */
+        get: {
+            parameters: {
+                query: {
+                    /** @description UUID del Evento ATP al cual se vincula el Informe ALFA (obligatorio) */
+                    eventoAtpId: string;
+                    /** @description Fecha de inicio opcional de corte parcial en zona America/Santiago (YYYY-MM-DD) */
+                    fechaDesde?: string;
+                    /** @description Fecha de término opcional de corte parcial en zona America/Santiago (YYYY-MM-DD) */
+                    fechaHasta?: string;
+                    /** @description UUID opcional de delegación municipal */
+                    delegacionId?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Borrador del Informe ALFA consolidado exitosamente */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BorradorInformeAlfaResponse"];
+                    };
+                };
+                /** @description Parámetros inválidos (falta eventoAtpId o rango de fechas inválido) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No autenticado / token Bearer ausente o inválido */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Acceso denegado. Se requiere el permiso 'reportes:senapred:exportar'. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Evento ATP o delegación municipal no encontrada */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Error interno del servidor al consolidar el borrador del Informe ALFA */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reportes/senapred/alfa37g": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Exportar Informe ALFA oficial SENAPRED vinculado a Evento ATP (H46)
+         * @description Genera y descarga el Informe ALFA oficial (PDF 1 página horizontal o CSV UTF-8) consolidando automáticamente el Evento ATP especificado. Registra auditoría persistente con correlativo anual. Requiere permiso 'reportes:senapred:exportar'.
+         */
+        get: {
+            parameters: {
+                query: {
+                    /** @description UUID del Evento ATP al cual se vincula el Informe ALFA (obligatorio) */
+                    eventoAtpId: string;
+                    /** @description Fecha de inicio opcional de corte parcial en zona America/Santiago (YYYY-MM-DD) */
+                    fechaDesde?: string;
+                    /** @description Fecha de término opcional de corte parcial en zona America/Santiago (YYYY-MM-DD) */
+                    fechaHasta?: string;
+                    /** @description UUID opcional de delegación municipal */
+                    delegacionId?: string;
+                    /** @description Formato de archivo descargable del Informe ALFA (por defecto 'pdf') */
+                    formato?: components["schemas"]["FormatoSenapred"] & unknown;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Informe ALFA oficial generado y descargado exitosamente */
+                200: {
+                    headers: {
+                        "Content-Disposition": string;
+                        /** @description UUID del registro persistente en auditoria_exportacion_reporte */
+                        "X-Reporte-Auditoria-Id": string;
+                        /** @description Número oficial correlativo emitido (ej. 36 A/2026) */
+                        "X-Reporte-Numero-Informe": string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/pdf": string;
+                        "text/csv": string;
+                    };
+                };
+                /** @description Parámetros inválidos (eventoAtpId ausente, fechas inválidas o formato inválido) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No autenticado / token Bearer ausente o inválido */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Acceso denegado. Se requiere el permiso 'reportes:senapred:exportar'. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Evento ATP o delegación municipal no encontrada */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Error interno del servidor al generar el Informe ALFA oficial */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Emitir y descargar Informe ALFA oficial SENAPRED con datos revisados (H46)
+         * @description Emite y descarga el Informe ALFA oficial (PDF 1 página Landscape con logo SENAPRED o CSV UTF-8) utilizando las 10 secciones revisadas/completadas por el Supervisor, registrando auditoría persistente y correlativo anual. Requiere permiso 'reportes:senapred:exportar'.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["EmitirInformeAlfaBody"];
+                };
+            };
+            responses: {
+                /** @description Informe ALFA oficial emitido y descargado exitosamente */
+                200: {
+                    headers: {
+                        "Content-Disposition": string;
+                        /** @description UUID del registro persistente en auditoria_exportacion_reporte */
+                        "X-Reporte-Auditoria-Id": string;
+                        /** @description Número oficial correlativo emitido (ej. 36 A/2026) */
+                        "X-Reporte-Numero-Informe": string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/pdf": string;
+                        "text/csv": string;
+                    };
+                };
+                /** @description Datos del Informe ALFA inválidos */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No autenticado / token Bearer ausente o inválido */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Acceso denegado. Se requiere el permiso 'reportes:senapred:exportar'. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Evento ATP o delegación municipal no encontrada */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Error interno del servidor al emitir el Informe ALFA oficial */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -18729,7 +18976,28 @@ export interface components {
             contacto_telefono?: string | null;
             contactoRut?: string | null;
             contacto_rut?: string | null;
+            integrantes?: components["schemas"]["IntegranteFamilia"][];
         };
+        IntegranteFamilia: {
+            id?: string;
+            sexo: components["schemas"]["SexoPersona"];
+            /**
+             * @description Edad de la persona en años cumplidos (0 a 120; menores de 18 cuentan como NNA*).
+             * @example 32
+             */
+            edad: number;
+            clasificacionSenapred?: components["schemas"]["ClasificacionAfectacionPersonaSenapred"];
+        };
+        /**
+         * @description Sexo de la persona según desagregación SENAPRED (H: Hombre, M: Mujer)
+         * @enum {string}
+         */
+        SexoPersona: "H" | "M";
+        /**
+         * @description Clasificación excluyente de afectación a personas según Informe ALFA SENAPRED
+         * @enum {string}
+         */
+        ClasificacionAfectacionPersonaSenapred: "AFECTADAS" | "AISLADAS" | "ALBERGADAS" | "DAMNIFICADAS" | "DAMNIFICADAS_LABORALES" | "DESAPARECIDAS" | "EVACUADAS" | "EXTRAVIADAS" | "FALLECIDAS" | "LESIONADAS";
         RiesgosActivosEvaluacion: {
             riesgoElectrico?: boolean;
             riesgo_electrico?: boolean;
@@ -18870,6 +19138,7 @@ export interface components {
                         /** @enum {string} */
                         nivelCompromisoVivienda: "SIN_DANO" | "LEVE" | "MODERADO" | "GRAVE_INHABITABLE";
                         requiereAsistenciaSocial?: boolean;
+                        integrantes?: components["schemas"]["IntegranteFamilia"][];
                     }[];
                     nucleoFamiliarTotal: number;
                     familiasAfectadas: number;
@@ -20130,6 +20399,7 @@ export interface components {
             contactoNombre?: string | null;
             contactoTelefono?: string | null;
             contactoRut?: string | null;
+            integrantes?: components["schemas"]["IntegranteFamilia"][];
         };
         DetallesEvaluacionSocial: {
             familias?: {
@@ -20151,6 +20421,7 @@ export interface components {
                 contactoNombre?: string | null;
                 contactoTelefono?: string | null;
                 contactoRut?: string | null;
+                integrantes?: components["schemas"]["IntegranteFamilia"][];
             }[];
             nucleoFamiliarTotal?: number | null;
             familiasAfectadas?: number | null;
@@ -20268,6 +20539,7 @@ export interface components {
                     contactoNombre?: string | null;
                     contactoTelefono?: string | null;
                     contactoRut?: string | null;
+                    integrantes?: components["schemas"]["IntegranteFamilia"][];
                 }[];
                 nucleoFamiliarTotal?: number | null;
                 familiasAfectadas?: number | null;
@@ -20380,6 +20652,7 @@ export interface components {
                     contactoNombre?: string | null;
                     contactoTelefono?: string | null;
                     contactoRut?: string | null;
+                    integrantes?: components["schemas"]["IntegranteFamilia"][];
                 }[];
                 nucleoFamiliarTotal?: number | null;
                 familiasAfectadas?: number | null;
@@ -20556,6 +20829,7 @@ export interface components {
                         contactoNombre?: string | null;
                         contactoTelefono?: string | null;
                         contactoRut?: string | null;
+                        integrantes?: components["schemas"]["IntegranteFamilia"][];
                     }[];
                     nucleoFamiliarTotal?: number | null;
                     familiasAfectadas?: number | null;
@@ -20751,6 +21025,7 @@ export interface components {
                         contactoNombre?: string | null;
                         contactoTelefono?: string | null;
                         contactoRut?: string | null;
+                        integrantes?: components["schemas"]["IntegranteFamilia"][];
                     }[];
                     nucleoFamiliarTotal?: number | null;
                     familiasAfectadas?: number | null;
@@ -20988,6 +21263,7 @@ export interface components {
                         contactoNombre?: string | null;
                         contactoTelefono?: string | null;
                         contactoRut?: string | null;
+                        integrantes?: components["schemas"]["IntegranteFamilia"][];
                     }[];
                     nucleoFamiliarTotal?: number | null;
                     familiasAfectadas?: number | null;
@@ -25311,6 +25587,7 @@ export interface components {
                         contactoNombre?: string | null;
                         contactoTelefono?: string | null;
                         contactoRut?: string | null;
+                        integrantes?: components["schemas"]["IntegranteFamilia"][];
                     }[];
                     nucleoFamiliarTotal?: number | null;
                     familiasAfectadas?: number | null;
@@ -27815,6 +28092,199 @@ export interface components {
             message: string;
             data: components["schemas"]["DashboardEstadisticasData"];
         };
+        /**
+         * @description Formato de archivo descargable del Informe ALFA (por defecto 'pdf')
+         * @example pdf
+         * @enum {string}
+         */
+        FormatoSenapred: "pdf" | "csv";
+        /**
+         * @description Clasificación oficial del evento en la Sección 3 del Informe ALFA SENAPRED
+         * @example METEOROLOGICO
+         * @enum {string}
+         */
+        TipoEventoSenapred: "ACCIDENTE_MINERO" | "ACCIDENTE_MEDIO_DE_TRANSPORTE" | "ACCIDENTE_CON_MATERIALES_PELIGROSOS" | "ACCIDENTE_RECREACIONAL" | "ACCIDENTE_DE_INFRAESTRUCTURA_POR_COLAPSO" | "ACTIVIDAD_VOLCANICA" | "BIOLOGICO" | "DEFICIT_HIDRICO" | "INCENDIO_ESTRUCTURAL" | "INCENDIO_FORESTAL" | "INACCESIBILIDAD_AL_AGUA_POTABLE" | "INTERRUPCION_DE_SERVICIO_DE_AGUA_POTABLE" | "INTERRUPCION_DE_SERVICIO_BASICO" | "INTERRUPCION_DE_CONECTIVIDAD" | "METEOROLOGICO" | "REMOCION_EN_MASA" | "SISMO" | "TSUNAMI" | "VACIAMIENTO_DE_LAGO" | "OTRO";
+        FilaAfectacionPersonasInput: {
+            /** @default 0 */
+            adultasH: number | null;
+            /** @default 0 */
+            adultasM: number | null;
+            /** @default 0 */
+            nnaH: number | null;
+            /** @default 0 */
+            nnaM: number | null;
+        };
+        FilaAfectacionPersonas: components["schemas"]["FilaAfectacionPersonasInput"] & {
+            /** @default 0 */
+            total: number | null;
+        };
+        MatrizAfectacionPersonasInput: {
+            AFECTADAS?: components["schemas"]["FilaAfectacionPersonasInput"];
+            AISLADAS?: components["schemas"]["FilaAfectacionPersonasInput"];
+            ALBERGADAS?: components["schemas"]["FilaAfectacionPersonasInput"];
+            DAMNIFICADAS?: components["schemas"]["FilaAfectacionPersonasInput"];
+            DAMNIFICADAS_LABORALES?: components["schemas"]["FilaAfectacionPersonasInput"];
+            DESAPARECIDAS?: components["schemas"]["FilaAfectacionPersonasInput"];
+            EVACUADAS?: components["schemas"]["FilaAfectacionPersonasInput"];
+            EXTRAVIADAS?: components["schemas"]["FilaAfectacionPersonasInput"];
+            FALLECIDAS?: components["schemas"]["FilaAfectacionPersonasInput"];
+            LESIONADAS?: components["schemas"]["FilaAfectacionPersonasInput"];
+        };
+        MatrizAfectacionPersonas: {
+            AFECTADAS: components["schemas"]["FilaAfectacionPersonas"];
+            AISLADAS: components["schemas"]["FilaAfectacionPersonas"];
+            ALBERGADAS: components["schemas"]["FilaAfectacionPersonas"];
+            DAMNIFICADAS: components["schemas"]["FilaAfectacionPersonas"];
+            DAMNIFICADAS_LABORALES: components["schemas"]["FilaAfectacionPersonas"];
+            DESAPARECIDAS: components["schemas"]["FilaAfectacionPersonas"];
+            EVACUADAS: components["schemas"]["FilaAfectacionPersonas"];
+            EXTRAVIADAS: components["schemas"]["FilaAfectacionPersonas"];
+            FALLECIDAS: components["schemas"]["FilaAfectacionPersonas"];
+            LESIONADAS: components["schemas"]["FilaAfectacionPersonas"];
+        };
+        DanoViviendasSenapred: {
+            /** @default 0 */
+            danoMenor: number | null;
+            /** @default 0 */
+            danoMayor: number | null;
+            /** @default 0 */
+            destruida: number | null;
+        };
+        ReferenciaSgraiBorrador: {
+            totalIncidentes: number;
+            casosAsistenciaSocial: number;
+            casosFibeRegistrados: number;
+            casosFibePendientes: number;
+            personasTotalSgrai: number;
+            personasDesagregadasAuto: number;
+            personasSinDesgloseSexoEdad: number;
+            ninosTotalSgrai: number;
+            personasEnViviendaDanoMenor: number;
+            personasEnViviendaDanoMayorODestruida: number;
+            cuadrillasMovilizadas: number;
+            patrullasMovilizadas: number;
+            asistentesSocialesMovilizados: number;
+            operativosPrevencion: number;
+            operativosRecuperacion: number;
+        };
+        BorradorInformeAlfaQuery: {
+            /**
+             * Format: uuid
+             * @description UUID del Evento ATP al cual se vincula el Informe ALFA (obligatorio)
+             * @example 50000000-0000-4000-8000-000000000001
+             */
+            eventoAtpId: string;
+            /**
+             * @description Fecha de inicio opcional de corte parcial en zona America/Santiago (YYYY-MM-DD)
+             * @example 2026-07-07
+             */
+            fechaDesde?: string;
+            /**
+             * @description Fecha de término opcional de corte parcial en zona America/Santiago (YYYY-MM-DD)
+             * @example 2026-07-09
+             */
+            fechaHasta?: string;
+            /**
+             * Format: uuid
+             * @description UUID opcional de delegación municipal
+             * @example 30000000-0000-4000-8000-000000000001
+             */
+            delegacionId?: string;
+        };
+        BorradorInformeAlfaData: {
+            eventoAtp: {
+                /** Format: uuid */
+                id: string;
+                codigo: string;
+                nombre: string;
+                descripcion: string;
+                tipoAmenaza: string;
+                nivelAlerta: string;
+                estado: string;
+                fechaInicio: string;
+                fechaTermino: string;
+            };
+            filtros: {
+                /** Format: uuid */
+                delegacionId: string | null;
+                delegacionNombre: string;
+                fechaDesde: string | null;
+                fechaHasta: string | null;
+            };
+            numeroInformeSugerido: string;
+            correlativoSugerido: number;
+            anioInforme: number;
+            identificacion: {
+                region: string;
+                provincia: string;
+                comuna: string;
+                fuente: string;
+                contacto: string;
+            };
+            ocurrencia: {
+                fecha: string;
+                hora: string;
+            };
+            tipoEvento: components["schemas"]["TipoEventoSenapred"];
+            tipoEventoOtro: string | null;
+            afectacionPersonas: components["schemas"]["MatrizAfectacionPersonas"];
+            danoViviendas: components["schemas"]["DanoViviendasSenapred"];
+            decisiones: string;
+            recursosInvolucrados: string;
+            evaluacionNecesidades: string;
+            observaciones: string;
+            responsable: {
+                identificacion: string;
+                fecha: string;
+                hora: string;
+            };
+            referenciaSgrai: components["schemas"]["ReferenciaSgraiBorrador"];
+        };
+        BorradorInformeAlfaResponse: {
+            message: string;
+            data: components["schemas"]["BorradorInformeAlfaData"];
+        };
+        EmitirInformeAlfaBody: {
+            /** Format: uuid */
+            eventoAtpId: string;
+            formato?: components["schemas"]["FormatoSenapred"] & unknown;
+            /**
+             * @description Fecha calendario en formato ISO corto YYYY-MM-DD
+             * @example 2026-10-01
+             */
+            fechaDesde?: string;
+            /**
+             * @description Fecha calendario en formato ISO corto YYYY-MM-DD
+             * @example 2026-10-01
+             */
+            fechaHasta?: string;
+            /** Format: uuid */
+            delegacionId?: string;
+            /** @example 36 A/2026 */
+            numeroInforme: string;
+            /** @default  */
+            contacto: string;
+            /** @example 7/7/2026 */
+            fechaOcurrencia: string;
+            /** @example 5:00 AM */
+            horaOcurrencia: string;
+            tipoEvento: components["schemas"]["TipoEventoSenapred"];
+            tipoEventoOtro?: string | null;
+            afectacionPersonas: components["schemas"]["MatrizAfectacionPersonasInput"];
+            danoViviendas: components["schemas"]["DanoViviendasSenapred"];
+            /** @default  */
+            decisiones: string;
+            /** @default  */
+            recursosInvolucrados: string;
+            /** @default  */
+            evaluacionNecesidades: string;
+            /** @default  */
+            observaciones: string;
+            responsableNombre: string;
+        };
+        ExportarSenapredAlfa37gQuery: components["schemas"]["BorradorInformeAlfaQuery"] & {
+            formato?: components["schemas"]["FormatoSenapred"] & unknown;
+        };
         MensajeGenericoResponse: {
             /**
              * @description Mensaje descriptivo del resultado de la operación
@@ -28003,6 +28473,7 @@ export interface components {
                         contactoNombre?: string | null;
                         contactoTelefono?: string | null;
                         contactoRut?: string | null;
+                        integrantes?: components["schemas"]["IntegranteFamilia"][];
                     }[];
                     nucleoFamiliarTotal?: number | null;
                     familiasAfectadas?: number | null;
@@ -28102,6 +28573,15 @@ export interface components {
              * @example Vivienda con filtración severa en techumbre; se coordina entrega de kit básico.
              */
             observacionesSociales?: string | null;
+            /** @description Desglose de integrantes del hogar con sexo (H/M), edad y clasificación SENAPRED opcional para alimentar el Informe ALFA */
+            integrantes?: components["schemas"]["IntegranteFamilia"][];
+            /** @description Desglose por familia/hogar cuando el expediente FIBE abarca múltiples familias */
+            familias?: components["schemas"]["FamiliaFibeIntegrantesInput"][];
+        };
+        FamiliaFibeIntegrantesInput: {
+            id?: string;
+            referencia?: string;
+            integrantes: components["schemas"]["IntegranteFamilia"][];
         };
         AdjuntoCreadoResponse: {
             /**

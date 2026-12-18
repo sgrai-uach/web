@@ -471,4 +471,73 @@ describe('SupervisorDashboardPage (/gestion/dashboard — H45)', () => {
       'delegacionId=30000000-0000-4000-8000-000000000001'
     );
   });
+
+  it('muestra botón Exportar Informe ALFA preservando filtros para SUPERVISOR con permiso y ADMIN sin permiso en array (BUG-H46-WEB-02, BUG-H46-WEB-05, BUG-H46-WEB-08)', async () => {
+    currentSearchParams = new URLSearchParams(
+      'fechaDesde=2026-10-01&fechaHasta=2026-10-31&delegacionId=30000000-0000-4000-8000-000000000001'
+    );
+    mockObtenerEstadisticas.mockResolvedValue({
+      exito: true,
+      datos: DATOS_BASE,
+      mensaje: 'OK',
+    });
+
+    // 1. SUPERVISOR sin reportes:senapred:exportar -> no ve el botón
+    const { unmount } = renderDashboard(['dashboard:estadisticas:leer']);
+    await waitFor(() => {
+      expect(screen.getByText('Dashboard Estadístico de Gestión')).toBeInTheDocument();
+    });
+    expect(screen.queryByRole('link', { name: /Exportar Informe ALFA/i })).toBeNull();
+    unmount();
+
+    // 2. SUPERVISOR con reportes:senapred:exportar -> ve el botón con filtros
+    const { unmount: unmountSup } = renderDashboard([
+      'dashboard:estadisticas:leer',
+      'reportes:senapred:exportar',
+    ]);
+    await waitFor(() => {
+      expect(screen.getByRole('link', { name: /Exportar Informe ALFA/i })).toBeInTheDocument();
+    });
+    const hrefSup = screen
+      .getByRole('link', { name: /Exportar Informe ALFA/i })
+      .getAttribute('href');
+    expect(hrefSup).toContain('/gestion/reportes');
+    expect(hrefSup).toContain('fechaDesde=2026-10-01');
+    expect(hrefSup).toContain('delegacionId=30000000-0000-4000-8000-000000000001');
+    unmountSup();
+
+    // 3. ADMIN sin reportes:senapred:exportar en array -> también ve el botón
+    render(
+      <AuthContext.Provider
+        value={{
+          usuario: {
+            id: 'usr-admin-1',
+            rut: '11.111.111-1',
+            nombre: 'Admin Test',
+            email: 'admin@valdivia.cl',
+            rolId: '20000000-0000-4000-8000-000000000001',
+            rolNombre: 'Administrador',
+            rolCodigo: 'ADMIN',
+            delegacionId: null,
+            permisos: ['dashboard:estadisticas:leer'],
+          },
+          token: 'jwt-admin',
+          estaAutenticado: true,
+          cargando: false,
+          login: vi.fn(),
+          logout: vi.fn(),
+          tienePermiso: (p) => ['dashboard:estadisticas:leer'].includes(p),
+          tieneAlgunPermiso: (ps) =>
+            ps.some((p) => ['dashboard:estadisticas:leer'].includes(p)),
+          refrescarPerfil: vi.fn(),
+        }}
+      >
+        <SupervisorDashboardPage />
+      </AuthContext.Provider>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByRole('link', { name: /Exportar Informe ALFA/i })).toBeInTheDocument();
+    });
+  });
 });

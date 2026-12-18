@@ -138,8 +138,9 @@ export default function IncidentesPage() {
 
 ## 5. Estándar de Filtros Homogéneos de Supervisión (H51)
 
-Las **4 vistas del módulo de Supervisión (`CA-1`, `100%`)** comparten una infraestructura unificada de filtrado basada en `URLSearchParams`:
-- **Vistas integradas (`4/4`):** `/gestion/dashboard` (`H45`), `/gestion/supervisor/incidentes` (`H47`), `/gestion/supervisor/misiones` (`H48`) y `/gestion/supervisor/mapa` (`H49`), con navegación bidireccional desde `AppSidebar` preservando filtros transversales y respaldo backend en `GET /api/dashboard/estadisticas`, `GET /api/incidentes`, `GET /api/misiones`, `GET /api/incidentes/mapa` y `GET /api/geolocalizacion/posiciones`.
+Todas las vistas del módulo de Supervisión (`/gestion/dashboard`, `/gestion/reportes`, `/gestion/supervisor/incidentes`, `/gestion/supervisor/misiones` y `/gestion/supervisor/mapa`) comparten una infraestructura unificada de filtrado basada en `URLSearchParams`, con respaldo backend en `GET /api/dashboard/estadisticas`, `GET /api/reportes/senapred/alfa37g`, `GET /api/incidentes`, `GET /api/misiones`, `GET /api/incidentes/mapa` y `GET /api/geolocalizacion/posiciones`:
+
+- **Reportes Oficiales SENAPRED — Informe Alfa 37G (H46):** Vista `/gestion/reportes` (`src/components/supervisor/reportes/FormularioInformeAlfa.tsx`) conectada a `GET /api/reportes/senapred/alfa37g` mediante `src/services/reportesService.ts` para descarga tipada de archivos PDF y CSV con trazabilidad de auditoría.
 
 - **Contratos y utilitarios puros (`src/types/supervisorFiltros.ts`):**
   - `FiltrosSupervisorState`: `{ delegacionId, estado, fechaDesde, fechaHasta, eventoAtpId, busqueda }`.

@@ -23,6 +23,7 @@ export const PERMISOS_SISTEMA = {
   RECURSOS_EDITAR: 'recursos:editar',
   RECUPERACION_CERRAR: 'recuperacion:cerrar',
   MISIONES_TERRENO_EJECUTAR: 'misiones:terreno:ejecutar',
+  REPORTES_SENAPRED_EXPORTAR: 'reportes:senapred:exportar',
 } as const;
 
 export type PermisoCodigoSistema = (typeof PERMISOS_SISTEMA)[keyof typeof PERMISOS_SISTEMA];

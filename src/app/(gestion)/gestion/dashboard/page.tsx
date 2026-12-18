@@ -5,10 +5,12 @@ import {
   AlertTriangle,
   CalendarRange,
   Compass,
+  FileDown,
   Inbox,
   RotateCw,
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
+import { usePuedeExportarSenapred } from '@/hooks/usePuedeExportarSenapred';
 import { useFiltrosSupervisor } from '@/hooks/useFiltrosSupervisor';
 import { useDashboardEstadisticas } from '@/hooks/useDashboardEstadisticas';
 import { Breadcrumbs } from '@/components/common/Breadcrumbs';
@@ -46,6 +48,7 @@ function DashboardEstadisticoContenido() {
   const { usuario, cargando: cargandoAuth, tienePermiso } = useAuth();
   const puedeLeerDashboard =
     !cargandoAuth && tienePermiso('dashboard:estadisticas:leer');
+  const puedeExportarSenapred = usePuedeExportarSenapred();
 
   const {
     filtros: filtrosSupervisor,
@@ -194,14 +197,26 @@ function DashboardEstadisticoContenido() {
         }
         description="Monitoreo analítico de consumo de inventario municipal, evolución mensual de incidentes por tipología/estado y tiempos promedio de respuesta por delegación."
         actionSlot={
-          <Button
-            variant="outline"
-            size="sm"
-            href={construirHrefConFiltros('/gestion/supervisor/misiones')}
-            icon={<Compass size={14} />}
-          >
-            Ver misiones del período
-          </Button>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+            <Button
+              variant="outline"
+              size="sm"
+              href={construirHrefConFiltros('/gestion/supervisor/misiones')}
+              icon={<Compass size={14} />}
+            >
+              Ver misiones del período
+            </Button>
+            {puedeExportarSenapred && (
+              <Button
+                variant="secondary"
+                size="sm"
+                href={construirHrefConFiltros('/gestion/reportes')}
+                icon={<FileDown size={14} />}
+              >
+                Exportar Informe ALFA
+              </Button>
+            )}
+          </div>
         }
       />
 
