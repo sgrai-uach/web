@@ -6,7 +6,11 @@ import {
   SimulatedSessionContext,
   type SimulatedSessionContextValue,
 } from '@/context/SimulatedSessionContext';
-import { usePuedeLeerTelemetria, usePuedeResolverIncidente } from '../usePermisosMando';
+import {
+  usePuedeLeerMisiones,
+  usePuedeLeerTelemetria,
+  usePuedeResolverIncidente,
+} from '../usePermisosMando';
 import type { UsuarioSimulado } from '@/config/usuariosSimulados';
 
 function crearWrapperAuth(overrides: Partial<AuthContextValue>) {
@@ -299,3 +303,66 @@ describe('usePuedeResolverIncidente (HU-86) RBAC Fail-Closed', () => {
   });
 });
 
+
+describe('usePuedeLeerMisiones (H24)', () => {
+  it('autoriza con misiones:leer y con rol Administrador', () => {
+    const wrapper = crearWrapperAuth({
+      estaAutenticado: true,
+      token: 'jwt',
+      usuario: {
+        id: 'u-enc',
+        rut: '11.111.111-1',
+        nombre: 'Encargado',
+        email: 'encargado@valdivia.cl',
+        rolId: 'r-enc',
+        rolNombre: 'Encargado',
+        rolCodigo: 'ENCARGADO',
+        delegacionId: null,
+        delegacionNombre: null,
+        permisos: ['misiones:leer'],
+      },
+      tienePermiso: (p) => p === 'misiones:leer',
+    });
+    expect(renderHook(() => usePuedeLeerMisiones(), { wrapper }).result.current).toBe(true);
+
+    const wrapperAdmin = crearWrapperAuth({
+      estaAutenticado: true,
+      token: 'jwt',
+      usuario: {
+        id: 'u-admin',
+        rut: '22.222.222-2',
+        nombre: 'Administrador',
+        email: 'admin@valdivia.cl',
+        rolId: 'r-admin',
+        rolNombre: 'Administrador',
+        rolCodigo: 'ADMIN',
+        delegacionId: null,
+        delegacionNombre: null,
+        permisos: [],
+      },
+      tienePermiso: () => false,
+    });
+    expect(renderHook(() => usePuedeLeerMisiones(), { wrapper: wrapperAdmin }).result.current).toBe(true);
+  });
+
+  it('deniega a un perfil sin misiones:leer', () => {
+    const wrapper = crearWrapperAuth({
+      estaAutenticado: true,
+      token: 'jwt',
+      usuario: {
+        id: 'u-cc',
+        rut: '33.333.333-3',
+        nombre: 'Call Center',
+        email: 'cc@valdivia.cl',
+        rolId: 'r-cc',
+        rolNombre: 'Call Center',
+        rolCodigo: 'CALL_CENTER',
+        delegacionId: null,
+        delegacionNombre: null,
+        permisos: ['incidentes:avisos:leer'],
+      },
+      tienePermiso: (p) => p === 'incidentes:avisos:leer',
+    });
+    expect(renderHook(() => usePuedeLeerMisiones(), { wrapper }).result.current).toBe(false);
+  });
+});

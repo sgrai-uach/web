@@ -32,7 +32,10 @@ const MAPA_SALAS_MISIONES: Record<SalaMisionesSocket, SalaSuscripcionConfig> = {
 export interface UseMisionesOptions {
   initialLimit?: number;
   rooms?: SalaMisionesSocket[];
+  /** Filtros controlados externamente que prevalecen sobre los filtros internos. */
   filtrosExternos?: Partial<FiltrosMisiones>;
+  /** Filtros iniciales (solo estado inicial; el usuario puede modificarlos o limpiarlos). */
+  filtrosIniciales?: Partial<FiltrosMisiones>;
 }
 
 export function useMisiones(
@@ -41,12 +44,17 @@ export function useMisiones(
   opciones?: UseMisionesOptions
 ) {
   const limiteInicial = opciones?.initialLimit ?? FILTROS_MISIONES_DEFECTO.limit;
-  const filtrosIniciales = useMemo<FiltrosMisiones>(
-    () => ({ ...FILTROS_MISIONES_DEFECTO, limit: limiteInicial }),
-    [limiteInicial]
+  const filtrosInicialesOpcion = opciones?.filtrosIniciales;
+  const filtrosBase = useMemo<FiltrosMisiones>(
+    () => ({
+      ...FILTROS_MISIONES_DEFECTO,
+      limit: limiteInicial,
+      ...(filtrosInicialesOpcion ?? {}),
+    }),
+    [limiteInicial, filtrosInicialesOpcion]
   );
 
-  const [filtros, setFiltrosState] = useState<FiltrosMisiones>(filtrosIniciales);
+  const [filtros, setFiltrosState] = useState<FiltrosMisiones>(filtrosBase);
   const filtrosExternos = opciones?.filtrosExternos;
   const claveFiltrosExternosSinPagina = useMemo(() => {
     if (!filtrosExternos) return '';
@@ -101,6 +109,10 @@ export function useMisiones(
   const [haConsultado, setHaConsultado] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [codigoError, setCodigoError] = useState<number | null>(null);
+  const [erroresCampos, setErroresCampos] = useState<
+    Array<{ campo: string; mensaje: string }>
+  >([]);
+  const solicitudRef = useRef(0);
 
   const roomsKey = (
     opciones?.rooms && opciones.rooms.length > 0 ? opciones.rooms : ['encargado']
@@ -113,11 +125,14 @@ export function useMisiones(
 
   const consultar = useCallback(
     async (filtrosActuales: FiltrosMisiones) => {
+      const solicitudId = ++solicitudRef.current;
       setCargando(true);
       setError(null);
       setCodigoError(null);
+      setErroresCampos([]);
       try {
         const res = await misionesService.listar(filtrosActuales, userId);
+        if (solicitudId !== solicitudRef.current) return;
         if (res.exito) {
           setMisiones(res.data);
           setMeta(res.meta);
@@ -133,8 +148,10 @@ export function useMisiones(
           });
           setError(res.mensaje);
           setCodigoError(res.codigoError ?? null);
+          setErroresCampos(res.errores ?? []);
         }
       } catch {
+        if (solicitudId !== solicitudRef.current) return;
         setMisiones([]);
         setMeta({
           total: 0,
@@ -146,9 +163,12 @@ export function useMisiones(
         });
         setError('Error al consultar misiones.');
         setCodigoError(500);
+        setErroresCampos([]);
       } finally {
-        setHaConsultado(true);
-        setCargando(false);
+        if (solicitudId === solicitudRef.current) {
+          setHaConsultado(true);
+          setCargando(false);
+        }
       }
     },
     [userId]
@@ -310,6 +330,10 @@ export function useMisiones(
         nuevos.fechaDesde !== prev.fechaDesde ||
         nuevos.fechaHasta !== prev.fechaHasta ||
         nuevos.eventoAtpId !== prev.eventoAtpId ||
+        nuevos.fechaDesde !== prev.fechaDesde ||
+        nuevos.fechaHasta !== prev.fechaHasta ||
+        nuevos.ordenarPor !== prev.ordenarPor ||
+        nuevos.orden !== prev.orden ||
         nuevos.limit !== prev.limit
       ) {
         return { ...nuevos, page: 1 };
@@ -333,8 +357,8 @@ export function useMisiones(
   }, []);
 
   const limpiarFiltros = useCallback(() => {
-    setFiltrosState(filtrosIniciales);
-  }, [filtrosIniciales]);
+    setFiltrosState(filtrosBase);
+  }, [filtrosBase]);
 
   const recargar = useCallback(async () => {
     await consultar(filtrosEfectivos);
@@ -343,7 +367,8 @@ export function useMisiones(
   const hayFiltrosActivos = useMemo(() => {
     return (
       Boolean(filtrosEfectivos.busqueda.trim()) ||
-      filtrosEfectivos.estado !== 'TODOS' ||
+      (filtrosEfectivos.estado !== 'TODOS' &&
+        !(filtrosInicialesOpcion?.estado === 'COMPLETADA' && filtrosEfectivos.estado === 'COMPLETADA')) ||
       filtrosEfectivos.tipoMision !== 'TODOS' ||
       Boolean(filtrosEfectivos.prioridad) ||
       filtrosEfectivos.delegacion !== 'TODAS' ||
@@ -352,7 +377,7 @@ export function useMisiones(
       Boolean(filtrosEfectivos.fechaHasta) ||
       Boolean(filtrosEfectivos.eventoAtpId)
     );
-  }, [filtrosEfectivos]);
+  }, [filtrosEfectivos, filtrosInicialesOpcion?.estado]);
 
   const cargandoEfectivo = cargando || (enabled && !haConsultado && !error);
 
@@ -362,6 +387,8 @@ export function useMisiones(
     cargando: cargandoEfectivo,
     error,
     codigoError,
+    esForbidden: codigoError === 403,
+    erroresCampos,
     filtros: filtrosEfectivos,
     setFiltros,
     cambiarPagina,

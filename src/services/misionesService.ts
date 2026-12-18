@@ -47,6 +47,7 @@ export interface ResultadoListarMisiones {
   };
   mensaje: string;
   codigoError?: number;
+  errores?: Array<{ campo: string; mensaje: string }>;
 }
 
 export interface ResultadoDetalleMision {
@@ -70,6 +71,37 @@ export interface ResultadoDespacharCuadrilla {
   codigoError?: number;
   codigo?: string;
   detalles?: Record<string, unknown>;
+}
+
+async function extraerDetalleErrorApiMisiones(error: unknown): Promise<{
+  message?: string;
+  errors?: Array<{ campo?: string; mensaje?: string; message?: string }>;
+}> {
+  if (!error) return {};
+  if (typeof error === 'string') {
+    try {
+      const parsed = JSON.parse(error) as unknown;
+      if (parsed && typeof parsed === 'object') {
+        return parsed as { message?: string; errors?: Array<{ campo?: string; mensaje?: string; message?: string }> };
+      }
+    } catch {
+      return { message: error };
+    }
+  }
+  if (typeof Blob !== 'undefined' && error instanceof Blob) {
+    try {
+      const parsed = JSON.parse(await error.text()) as unknown;
+      if (parsed && typeof parsed === 'object') {
+        return parsed as { message?: string; errors?: Array<{ campo?: string; mensaje?: string; message?: string }> };
+      }
+    } catch {
+      return {};
+    }
+  }
+  if (typeof error === 'object') {
+    return error as { message?: string; errors?: Array<{ campo?: string; mensaje?: string; message?: string }> };
+  }
+  return {};
 }
 
 export const misionesService = {
@@ -118,6 +150,14 @@ export const misionesService = {
       query.fechaHasta = filtros.fechaHasta.trim();
     }
 
+    if (filtros.ordenarPor) {
+      query.ordenarPor = filtros.ordenarPor;
+    }
+
+    if (filtros.orden) {
+      query.orden = filtros.orden;
+    }
+
     // Priorizar UUID canónico de delegación (H51) y preservar traducción por nombre para Encargado
     if (filtros.delegacionId?.trim()) {
       query.delegacionId = filtros.delegacionId.trim();
@@ -131,24 +171,35 @@ export const misionesService = {
     try {
       const token = obtenerTokenSesion();
 
+      void userId;
       const { data, error, response } = await apiClient.GET('/api/misiones', {
         params: {
           query,
         },
         headers: {
-          'x-user-id': userId,
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
       });
 
       if (error || !response?.ok) {
         const status = response?.status || 500;
+        const detalle = await extraerDetalleErrorApiMisiones(error);
+        const errores = (detalle.errors ?? [])
+          .map((item) => ({
+            campo: item.campo ?? '',
+            mensaje: item.mensaje ?? item.message ?? '',
+          }))
+          .filter((item) => item.mensaje.trim().length > 0);
+        const mensajeDetalle =
+          status === 400 && errores.length > 0
+            ? errores.map((item) => item.mensaje).join(' ')
+            : detalle.message?.trim();
         const msg =
           status === 401
             ? 'Sesión no válida o expirada al consultar misiones.'
             : status === 403
               ? 'No tienes permisos suficientes para listar misiones operativas.'
-              : `Error ${status} al consultar misiones.`;
+              : mensajeDetalle || `Error ${status} al consultar misiones.`;
         return {
           exito: false,
           data: [],
@@ -162,6 +213,7 @@ export const misionesService = {
           },
           mensaje: msg,
           codigoError: status,
+          ...(errores.length > 0 ? { errores } : {}),
         };
       }
 
@@ -227,13 +279,13 @@ export const misionesService = {
     }
 
     try {
+      void userId;
       const token = obtenerTokenSesion();
       const { data, error, response } = await apiClient.GET('/api/misiones/{id}', {
         params: {
           path: { id: idLimpio },
         },
         headers: {
-          'x-user-id': userId,
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
       });

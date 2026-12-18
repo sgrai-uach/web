@@ -130,7 +130,8 @@ vi.mock('@/hooks/usePermisosMando', async (importOriginal) => {
     usePuedeVerMapaEncargado: () => true,
     usePuedeLeerRecuperacion: () => true,
     usePuedeLeerPrevencion: () => true,
-    usePuedeLeerTelemetria: () => true,
+    usePuedeLeerMisiones: () => true,
+    usePuedeLeerIncidentesSupervisor: () => true,
     usePuedeResolverIncidente: () => true,
   };
 });

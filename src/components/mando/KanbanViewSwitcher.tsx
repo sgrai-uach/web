@@ -2,10 +2,15 @@
 
 import React from 'react';
 import Button from '@/components/ui/Button';
-import { Kanban, MapPin, ShieldAlert, PackageCheck } from 'lucide-react';
+import { Kanban, MapPin, ShieldAlert, PackageCheck, History } from 'lucide-react';
 import styles from './KanbanViewSwitcher.module.css';
 
-export type VistaCentroIncidentes = 'kanban' | 'mapa' | 'prevencion' | 'recuperacion';
+export type VistaCentroIncidentes =
+  | 'kanban'
+  | 'mapa'
+  | 'prevencion'
+  | 'recuperacion'
+  | 'historial';
 
 interface KanbanViewSwitcherProps {
   vistaActiva: VistaCentroIncidentes;
@@ -14,6 +19,7 @@ interface KanbanViewSwitcherProps {
   mostrarMapa?: boolean;
   mostrarPrevencion?: boolean;
   mostrarRecuperacion?: boolean;
+  mostrarHistorial?: boolean;
   className?: string;
 }
 
@@ -24,6 +30,7 @@ export const KanbanViewSwitcher: React.FC<KanbanViewSwitcherProps> = ({
   mostrarMapa = true,
   mostrarPrevencion = true,
   mostrarRecuperacion = true,
+  mostrarHistorial = true,
   className = '',
 }) => {
   return (
@@ -86,6 +93,20 @@ export const KanbanViewSwitcher: React.FC<KanbanViewSwitcherProps> = ({
             className={`${styles.tabButton} ${vistaActiva === 'recuperacion' ? styles.tabButtonActive : ''}`.trim()}
           >
             Recuperación
+          </Button>
+        )}
+
+        {mostrarHistorial && (
+          <Button
+            type="button"
+            variant={vistaActiva === 'historial' ? 'secondary' : 'ghost'}
+            size="sm"
+            icon={<History size={14} />}
+            onClick={() => onCambiarVista('historial')}
+            aria-pressed={vistaActiva === 'historial'}
+            className={`${styles.tabButton} ${vistaActiva === 'historial' ? styles.tabButtonActive : ''}`.trim()}
+          >
+            Historial / Misiones Finalizadas
           </Button>
         )}
       </div>

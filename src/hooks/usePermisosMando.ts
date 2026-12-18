@@ -53,6 +53,14 @@ export function usePuedeVerKanban(): boolean {
 }
 
 /**
+ * Evalúa si el usuario activo cuenta con permiso para consultar el historial
+ * de misiones finalizadas y sus informes técnicos (H24).
+ */
+export function usePuedeLeerMisiones(): boolean {
+  return useTieneAlgunPermiso(['misiones:leer'], true);
+}
+
+/**
  * Evalúa si el usuario activo puede declarar formalmente un incidente como RESUELTO (HU-86).
  * Requiere el permiso específico `incidentes:kanban`; no basta con `misiones:asignar`.
  */
