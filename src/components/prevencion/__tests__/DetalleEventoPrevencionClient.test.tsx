@@ -5,6 +5,7 @@ import { DetalleEventoPrevencionClient } from '../DetalleEventoPrevencionClient'
 import {
   obtenerEventoPrevencion,
   asignarRecursosPrevencion,
+  cerrarEventoPrevencion,
   PrevencionServiceError,
 } from '@/services/prevencionService';
 import { patrullasService } from '@/services/patrullasService';
@@ -23,10 +24,14 @@ vi.mock('@/components/maps/LocationPickerMap', () => ({
   ),
 }));
 
-// Mock del hook de permisos RBAC (misiones:asignar)
+// Mock del hook de permisos RBAC (misiones:asignar y prevencion:eventos:cerrar)
 let mockPuedeAsignar = true;
+let mockPuedeCerrar = true;
 vi.mock('@/hooks/usePuedeAsignarMision', () => ({
   usePuedeAsignarMision: () => mockPuedeAsignar,
+}));
+vi.mock('@/hooks/usePuedeCerrarPrevencion', () => ({
+  usePuedeCerrarPrevencion: () => mockPuedeCerrar,
 }));
 
 // Mock del hook de WebSockets
@@ -51,6 +56,7 @@ vi.mock('@/services/prevencionService', () => {
   return {
     obtenerEventoPrevencion: vi.fn(),
     asignarRecursosPrevencion: vi.fn(),
+    cerrarEventoPrevencion: vi.fn(),
     PrevencionServiceError: MockPrevencionServiceError,
   };
 });
@@ -75,6 +81,7 @@ const mockToast = {
 
 vi.mock('@/components/ui/Toast', () => ({
   useToast: () => mockToast,
+  useOptionalToast: () => mockToast,
 }));
 
 describe('DetalleEventoPrevencionClient (HU-33)', () => {
@@ -198,6 +205,7 @@ describe('DetalleEventoPrevencionClient (HU-33)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockPuedeAsignar = true;
+    mockPuedeCerrar = true;
 
     vi.mocked(obtenerEventoPrevencion).mockResolvedValue(mockDetalleEvento);
     vi.mocked(patrullasService.listar).mockResolvedValue({
@@ -642,5 +650,273 @@ describe('DetalleEventoPrevencionClient (HU-33)', () => {
     const btnEliminar = screen.getByRole('button', { name: /Eliminar insumo/i });
     expect(btnEliminar.className).toMatch(/button/);
     expect(btnEliminar.className).toMatch(/ghost/);
+  });
+
+  describe('H78 - Finalizar Mitigación de evento preventivo', () => {
+    const eventoEnEjecucion: DetalleEventoPrevencionResponse = {
+      ...mockDetalleEvento,
+      estado: 'EN_EJECUCION',
+      patrulla: {
+        id: 'pat-1',
+        nombre: 'Patrulla Sur',
+        estado: 'EN_PREVENCION',
+      },
+      mision: {
+        id: 'mis-10',
+        codigo: 'MIS-2026-0045',
+        titulo: 'Inspección preliminar de alcantarillas',
+        estado: 'EN_EJECUCION',
+        tipoMision: 'PREVENCION',
+        fechaInicio: '2026-11-18T10:00:00.000Z',
+        fechaCierre: null,
+      },
+      recursosAsignados: [
+        {
+          id: 'epr-1',
+          recursoId: '00000000-0000-4000-8000-000000000001',
+          nombre: 'Sacos de Arena',
+          esIndividual: false,
+          cantidadAsignada: 10,
+          misionId: 'mis-10',
+          creadoEn: '2026-12-01T07:00:00.000Z',
+        },
+        {
+          id: 'epr-2',
+          recursoId: '00000000-0000-4000-8000-000000000009',
+          nombre: 'Camioneta Municipal',
+          esIndividual: true,
+          cantidadAsignada: 1,
+          misionId: 'mis-10',
+          creadoEn: '2026-12-01T07:00:00.000Z',
+        },
+        {
+          id: 'epr-3',
+          recursoId: '00000000-0000-4000-8000-000000000001',
+          nombre: 'Sacos de Arena',
+          esIndividual: false,
+          cantidadAsignada: 5,
+          misionId: 'mis-10',
+          creadoEn: '2026-12-01T07:00:00.000Z',
+        },
+      ],
+      recursos: [],
+    };
+
+    const eventoCerrado: DetalleEventoPrevencionResponse = {
+      ...eventoEnEjecucion,
+      estado: 'COMPLETADA',
+      fechaCierre: '2026-12-18T01:00:00.000Z',
+      observacionesCierre: 'Se completó la limpieza y el dragado del canal.',
+      cerradoPorId: '00000000-0000-4000-8000-000000000003',
+      patrulla: {
+        id: 'pat-1',
+        nombre: 'Patrulla Sur',
+        estado: 'DISPONIBLE',
+      },
+      mision: {
+        ...eventoEnEjecucion.mision!,
+        estado: 'COMPLETADA',
+        fechaCierre: '2026-12-18T01:00:00.000Z',
+      },
+    };
+
+    it('muestra el botón Finalizar Mitigación solo con permiso y estado EN_EJECUCION', async () => {
+      vi.mocked(obtenerEventoPrevencion).mockResolvedValue(eventoEnEjecucion);
+
+      const { rerender } = render(<DetalleEventoPrevencionClient id="prev-1234" />);
+      await waitFor(() => {
+        expect(screen.getByText('PREV-2026-0001')).toBeInTheDocument();
+      });
+      expect(
+        screen.getByRole('button', { name: /Finalizar Mitigación/i })
+      ).toBeInTheDocument();
+
+      mockPuedeCerrar = false;
+      rerender(<DetalleEventoPrevencionClient id="prev-1234" />);
+      expect(
+        screen.queryByRole('button', { name: /Finalizar Mitigación/i })
+      ).not.toBeInTheDocument();
+    });
+
+    it('oculta el botón cuando el evento está COMPLETADA o CANCELADA', async () => {
+      vi.mocked(obtenerEventoPrevencion).mockResolvedValue(eventoCerrado);
+      render(<DetalleEventoPrevencionClient id="prev-1234" />);
+      await waitFor(() => {
+        expect(screen.getAllByText('Completada').length).toBeGreaterThan(0);
+      });
+      expect(
+        screen.queryByRole('button', { name: /Finalizar Mitigación/i })
+      ).not.toBeInTheDocument();
+
+      vi.mocked(obtenerEventoPrevencion).mockResolvedValue({
+        ...eventoEnEjecucion,
+        estado: 'CANCELADA',
+      });
+      render(<DetalleEventoPrevencionClient id="prev-1234" />);
+      await waitFor(() => {
+        expect(screen.getAllByText('Cancelada').length).toBeGreaterThan(0);
+      });
+      expect(
+        screen.queryByRole('button', { name: /Finalizar Mitigación/i })
+      ).not.toBeInTheDocument();
+    });
+
+    it('envía el cierre consolidado por recursoId y mantiene visible la Conclusión Formal tras recargar', async () => {
+      vi.mocked(obtenerEventoPrevencion).mockResolvedValue(eventoEnEjecucion);
+      vi.mocked(cerrarEventoPrevencion).mockResolvedValue({
+        message: 'Evento de prevención finalizado exitosamente.',
+        data: {
+          evento: {
+            id: 'prev-1234',
+            codigo: 'PREV-2026-0001',
+            nombre: 'Limpieza preventiva de colectores en Angachilla',
+            descripcion: 'Despeje preventivo',
+            sector: 'Humedal Angachilla',
+            direccionTexto: 'Pasaje Los Robles s/n',
+            prioridad: 'ALTA',
+            estado: 'COMPLETADA',
+            latitud: -39.8456,
+            longitud: -73.2389,
+            puntoCritico: null,
+            delegacion: null,
+            mision: {
+              id: 'mis-10',
+              codigo: 'MIS-2026-0045',
+              titulo: 'Inspección preliminar de alcantarillas',
+              estado: 'COMPLETADA',
+              tipoMision: 'PREVENCION',
+            },
+            patrulla: {
+              id: 'pat-1',
+              nombre: 'Patrulla Sur',
+              estado: 'DISPONIBLE',
+            },
+            recursos: [],
+            fechaEstimadaFin: null,
+            fechaCierre: '2026-12-18T01:00:00.000Z',
+            observacionesCierre: 'Se completó la limpieza y el dragado del canal.',
+            cerradoPorId: '00000000-0000-4000-8000-000000000003',
+            eventoAtpId: null,
+            creadoPorId: 'enc-1',
+            actualizadoPorId: '00000000-0000-4000-8000-000000000003',
+            creadoEn: '2026-11-18T09:00:00.000Z',
+            actualizadoEn: '2026-12-18T01:00:00.000Z',
+          },
+          recursosRestituidos: [
+            {
+              recursoId: '00000000-0000-4000-8000-000000000001',
+              nombre: 'Sacos de Arena',
+              esIndividual: false,
+              cantidadAsignada: 15,
+              cantidadConsumida: 5,
+              cantidadDevuelta: 10,
+              cantidadInventario: 40,
+              cantidadEnUso: 0,
+              estadoRecurso: 'DISPONIBLE',
+            },
+            {
+              recursoId: '00000000-0000-4000-8000-000000000009',
+              nombre: 'Camioneta Municipal',
+              esIndividual: true,
+              cantidadAsignada: 1,
+              cantidadConsumida: 0,
+              cantidadDevuelta: 1,
+              cantidadInventario: 1,
+              cantidadEnUso: 0,
+              estadoRecurso: 'DISPONIBLE',
+            },
+          ],
+          misionesCerradas: [
+            { id: 'mis-10', codigo: 'MIS-2026-0045', estado: 'COMPLETADA' },
+          ],
+          patrullaLiberada: {
+            id: 'pat-1',
+            nombre: 'Patrulla Sur',
+            estado: 'DISPONIBLE',
+          },
+          patrullasLiberadas: [
+            { id: 'pat-1', nombre: 'Patrulla Sur', estado: 'DISPONIBLE' },
+          ],
+          cuadrillasLiberadas: [],
+        },
+      });
+
+      render(<DetalleEventoPrevencionClient id="prev-1234" />);
+      await waitFor(() => {
+        expect(screen.getByText('PREV-2026-0001')).toBeInTheDocument();
+      });
+
+      fireEvent.click(screen.getByRole('button', { name: /Finalizar Mitigación/i }));
+      await screen.findByText('Finalizar Mitigación del Evento Preventivo');
+
+      const inputSacos = screen.getByLabelText('Cantidad consumida de Sacos de Arena');
+      expect(inputSacos).toHaveAttribute('max', '15');
+      const inputCamioneta = screen.getByLabelText('Cantidad consumida de Camioneta Municipal');
+      expect(inputCamioneta).toBeDisabled();
+
+      fireEvent.change(screen.getByLabelText('Resumen de obras concluidas'), {
+        target: { value: 'Se completó la limpieza y el dragado del canal.' },
+      });
+      fireEvent.change(inputSacos, { target: { value: '5' } });
+
+      vi.mocked(obtenerEventoPrevencion).mockResolvedValue(eventoCerrado);
+
+      fireEvent.click(
+        screen.getByRole('button', { name: /Confirmar y Finalizar Mitigación/i })
+      );
+
+      await waitFor(() => {
+        expect(cerrarEventoPrevencion).toHaveBeenCalledWith(
+          'prev-1234',
+          {
+            resumenCierre: 'Se completó la limpieza y el dragado del canal.',
+            consumos: [
+              { recursoId: '00000000-0000-4000-8000-000000000001', cantidadConsumida: 5 },
+              { recursoId: '00000000-0000-4000-8000-000000000009', cantidadConsumida: 0 },
+            ],
+          },
+          '00000000-0000-4000-8000-000000000003'
+        );
+      });
+
+      await waitFor(() => {
+        expect(
+          screen.getByText('Conclusión Formal de la Mitigación')
+        ).toBeInTheDocument();
+        expect(
+          screen.getByText(/Se completó la limpieza y el dragado del canal/i)
+        ).toBeInTheDocument();
+      });
+    });
+
+    it('no muestra el toast de "nueva asignación" al recibir el cierre por WebSocket', async () => {
+      vi.mocked(obtenerEventoPrevencion).mockResolvedValue(eventoEnEjecucion);
+      render(<DetalleEventoPrevencionClient id="prev-1234" />);
+
+      await waitFor(() => {
+        expect(screen.getByText('PREV-2026-0001')).toBeInTheDocument();
+      });
+
+      const socketCalls = vi.mocked(usePrevencionSocket).mock.calls;
+      const socketOptions = socketCalls[socketCalls.length - 1]?.[0];
+      vi.mocked(obtenerEventoPrevencion).mockResolvedValue(eventoCerrado);
+
+      await act(async () => {
+        socketOptions?.onPrevencionActualizada?.({
+          accion: 'CERRADA',
+          evento: { id: 'prev-1234', estado: 'COMPLETADA' },
+        });
+      });
+
+      await waitFor(() => {
+        expect(screen.getByText('Conclusión Formal de la Mitigación')).toBeInTheDocument();
+      });
+      expect(mockToast.showInfo).not.toHaveBeenCalledWith(
+        expect.stringMatching(/nueva asignación/i)
+      );
+      expect(mockToast.showInfo).toHaveBeenCalledWith(
+        expect.stringMatching(/finalizado en tiempo real/i)
+      );
+    });
   });
 });

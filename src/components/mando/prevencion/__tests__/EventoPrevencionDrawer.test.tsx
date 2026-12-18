@@ -1,15 +1,59 @@
 import React from 'react';
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { EventoPrevencionDrawer } from '../EventoPrevencionDrawer';
 import * as eventosAtpService from '@/services/eventosAtpService';
 import * as permisoHook from '@/hooks/usePuedeVincularEventoAtp';
-import type { EventoPrevencionListItemDTO } from '@/types/evento-prevencion';
+import * as prevencionService from '@/services/prevencionService';
+import type { DetalleEventoPrevencionResponse, EventoPrevencionListItemDTO } from '@/types/evento-prevencion';
 import type { ResultadoVinculacion } from '@/types/eventoAtp';
 
 vi.mock('@/components/maps/LocationPickerMap', () => ({
   default: () => <div data-testid="mock-location-picker-map" />,
 }));
+
+vi.mock('@/services/prevencionService', () => ({
+  obtenerEventoPrevencion: vi.fn(),
+}));
+
+vi.mock('@/components/eventos-atp/SelectorEventoAtp', () => ({
+  default: ({
+    id,
+    label,
+    value,
+    onChange,
+    disabled,
+    helperText,
+  }: {
+    id?: string;
+    label?: string;
+    value?: string | null;
+    onChange: (eventoAtpId: string | null) => void;
+    disabled?: boolean;
+    helperText?: string;
+  }) => (
+    <div>
+      <label htmlFor={id}>{label}</label>
+      <select
+        id={id}
+        aria-label={label}
+        value={value ?? ''}
+        disabled={disabled}
+        onChange={(e) => onChange(e.target.value || null)}
+      >
+        <option value="">Sin Evento ATP vinculado</option>
+      </select>
+      {helperText && <span>{helperText}</span>}
+    </div>
+  ),
+}));
+
+beforeEach(() => {
+  // Evita hidrataciones asíncronas no esperadas en pruebas que no evalúan el detalle.
+  vi.mocked(prevencionService.obtenerEventoPrevencion).mockImplementation(
+    () => new Promise(() => {})
+  );
+});
 
 describe('EventoPrevencionDrawer (HU-76)', () => {
   const mockEventoConPuntoCritico: EventoPrevencionListItemDTO = {
@@ -347,5 +391,267 @@ describe('EventoPrevencionDrawer (HU-76)', () => {
         screen.queryByText(/Actualmente vinculado a/i)
       ).not.toBeInTheDocument();
     });
+  });
+});
+
+describe('EventoPrevencionDrawer - Finalizar Mitigación (H78)', () => {
+  const eventoEnEjecucion: EventoPrevencionListItemDTO = {
+    id: 'ev-h78',
+    codigo: 'PREV-2026-0078',
+    nombre: 'Dragado preventivo del canal',
+    descripcion: 'Faenas de mitigación en el punto crítico.',
+    sector: 'Collico',
+    direccionTexto: 'Camino Collico s/n',
+    prioridad: 'ALTA',
+    estado: 'EN_EJECUCION',
+    latitud: -39.8456,
+    longitud: -73.2389,
+    ubicacionGeoJson: null,
+    delegacion: { id: 'del-sur', codigo: 'SUR', nombre: 'Delegación Sur' },
+    puntoCritico: null,
+    patrulla: { id: 'pat-1', nombre: 'Patrulla Sur', estado: 'EN_PREVENCION' },
+    cuadrilla: null,
+    mision: {
+      id: 'mis-1',
+      codigo: 'MIS-2026-0078',
+      titulo: 'Dragado preventivo',
+      estado: 'EN_EJECUCION',
+      tipoMision: 'PREVENCION',
+      fechaInicio: '2026-12-01T08:00:00Z',
+      fechaCierre: null,
+    },
+    recursos: [
+      {
+        recursoId: '00000000-0000-4000-8000-000000000001',
+        nombre: 'Sacos de Arena',
+        esIndividual: false,
+        cantidadAsignada: 10,
+      },
+    ],
+    creadoEn: '2026-12-01T07:00:00Z',
+    actualizadoEn: '2026-12-01T07:30:00Z',
+  };
+
+  it('no muestra el botón Finalizar Mitigación si el usuario no posee el permiso', () => {
+    render(
+      <EventoPrevencionDrawer
+        evento={eventoEnEjecucion}
+        isOpen={true}
+        onClose={vi.fn()}
+        puedeCerrar={false}
+      />
+    );
+
+    expect(
+      screen.queryByRole('button', { name: /Finalizar Mitigación/i })
+    ).not.toBeInTheDocument();
+  });
+
+  it('muestra el botón y abre el modal de cierre cuando el evento está EN_EJECUCION y hay permiso', async () => {
+    vi.mocked(prevencionService.obtenerEventoPrevencion).mockResolvedValue({
+      ...eventoEnEjecucion,
+      misiones: [],
+      recursosAsignados: [
+        {
+          id: 'asig-1',
+          recursoId: '00000000-0000-4000-8000-000000000001',
+          nombre: 'Sacos de Arena',
+          esIndividual: false,
+          cantidadAsignada: 10,
+          misionId: null,
+          creadoEn: '2026-12-01T07:00:00Z',
+        },
+      ],
+    } as unknown as DetalleEventoPrevencionResponse);
+
+    render(
+      <EventoPrevencionDrawer
+        evento={eventoEnEjecucion}
+        isOpen={true}
+        onClose={vi.fn()}
+        puedeCerrar={true}
+      />
+    );
+
+    const boton = screen.getByRole('button', { name: /Finalizar Mitigación/i });
+    await waitFor(() => expect(boton).not.toBeDisabled());
+    fireEvent.click(boton);
+
+    expect(
+      await screen.findByText('Finalizar Mitigación del Evento Preventivo')
+    ).toBeInTheDocument();
+    expect(
+      screen.getByLabelText('Resumen de obras concluidas')
+    ).toBeInTheDocument();
+  });
+
+  it('hidrata obtenerEventoPrevencion para bloquear consumo en activos individuales (esIndividual)', async () => {
+    const eventoConActivo = {
+      ...eventoEnEjecucion,
+      id: 'ev-h78-activo',
+      recursos: [
+        {
+          recursoId: '00000000-0000-4000-8000-000000000009',
+          nombre: 'Camioneta Municipal',
+          cantidadAsignada: 1,
+        },
+      ],
+    } satisfies EventoPrevencionListItemDTO;
+
+    vi.mocked(prevencionService.obtenerEventoPrevencion).mockResolvedValue({
+      ...eventoConActivo,
+      misiones: [],
+      recursosAsignados: [
+        {
+          id: 'asig-ind',
+          recursoId: '00000000-0000-4000-8000-000000000009',
+          nombre: 'Camioneta Municipal',
+          esIndividual: true,
+          cantidadAsignada: 1,
+          misionId: null,
+          creadoEn: '2026-12-01T07:00:00Z',
+        },
+      ],
+    } as unknown as DetalleEventoPrevencionResponse);
+
+    render(
+      <EventoPrevencionDrawer
+        evento={eventoConActivo}
+        isOpen={true}
+        onClose={vi.fn()}
+        puedeCerrar={true}
+      />
+    );
+
+    const boton = screen.getByRole('button', { name: /Finalizar Mitigación/i });
+    await waitFor(() => expect(boton).not.toBeDisabled());
+    fireEvent.click(boton);
+
+    const input = await screen.findByLabelText('Cantidad consumida de Camioneta Municipal');
+    expect(input).toBeDisabled();
+    expect(input).toHaveValue(0);
+    expect(screen.getByText('Activo')).toBeInTheDocument();
+    expect(prevencionService.obtenerEventoPrevencion).toHaveBeenCalledWith('ev-h78-activo');
+  });
+
+  it('consolida recursos con recursoId duplicado sin duplicar claves en el modal', async () => {
+    const recursoId = '00000000-0000-4000-8000-000000000001';
+    const eventoDuplicado = {
+      ...eventoEnEjecucion,
+      id: 'ev-h78-dup',
+      recursos: [
+        { recursoId, nombre: 'Sacos de Arena', esIndividual: false, cantidadAsignada: 5 },
+        { recursoId, nombre: 'Sacos de Arena', esIndividual: false, cantidadAsignada: 5 },
+      ],
+    } satisfies EventoPrevencionListItemDTO;
+
+    vi.mocked(prevencionService.obtenerEventoPrevencion).mockResolvedValue({
+      ...eventoDuplicado,
+      misiones: [],
+      recursosAsignados: [
+        { id: 'a1', recursoId, nombre: 'Sacos de Arena', esIndividual: false, cantidadAsignada: 5, misionId: null, creadoEn: '2026-12-01T07:00:00Z' },
+        { id: 'a2', recursoId, nombre: 'Sacos de Arena', esIndividual: false, cantidadAsignada: 5, misionId: null, creadoEn: '2026-12-01T07:00:00Z' },
+      ],
+    } as unknown as DetalleEventoPrevencionResponse);
+
+    render(
+      <EventoPrevencionDrawer
+        evento={eventoDuplicado}
+        isOpen={true}
+        onClose={vi.fn()}
+        puedeCerrar={true}
+      />
+    );
+
+    const boton = screen.getByRole('button', { name: /Finalizar Mitigación/i });
+    await waitFor(() => expect(boton).not.toBeDisabled());
+    fireEvent.click(boton);
+    await screen.findByText('Finalizar Mitigación del Evento Preventivo');
+
+    const input = screen.getByLabelText('Cantidad consumida de Sacos de Arena');
+    expect(input).toHaveAttribute('max', '10');
+  });
+
+  it('cierra automáticamente el modal de cierre si el evento pasa a CANCELADA', async () => {
+    vi.mocked(prevencionService.obtenerEventoPrevencion).mockResolvedValue({
+      ...eventoEnEjecucion,
+      misiones: [],
+      recursosAsignados: eventoEnEjecucion.recursos?.map((r, i) => ({
+        ...r,
+        id: `asig-${i}`,
+        esIndividual: false,
+        misionId: null,
+        creadoEn: '2026-12-01T07:00:00Z',
+      })) ?? [],
+    } as unknown as DetalleEventoPrevencionResponse);
+
+    const { rerender } = render(
+      <EventoPrevencionDrawer
+        evento={eventoEnEjecucion}
+        isOpen={true}
+        onClose={vi.fn()}
+        puedeCerrar={true}
+      />
+    );
+
+    const boton = screen.getByRole('button', { name: /Finalizar Mitigación/i });
+    await waitFor(() => expect(boton).not.toBeDisabled());
+    fireEvent.click(boton);
+    await screen.findByText('Finalizar Mitigación del Evento Preventivo');
+
+    rerender(
+      <EventoPrevencionDrawer
+        evento={{ ...eventoEnEjecucion, estado: 'CANCELADA' }}
+        isOpen={true}
+        onClose={vi.fn()}
+        puedeCerrar={true}
+      />
+    );
+
+    await waitFor(() => {
+      expect(
+        screen.queryByText('Finalizar Mitigación del Evento Preventivo')
+      ).not.toBeInTheDocument();
+    });
+  });
+
+  it('no muestra el botón cuando el evento ya está COMPLETADA', () => {
+    render(
+      <EventoPrevencionDrawer
+        evento={{ ...eventoEnEjecucion, estado: 'COMPLETADA' }}
+        isOpen={true}
+        onClose={vi.fn()}
+        puedeCerrar={true}
+      />
+    );
+
+    expect(
+      screen.queryByRole('button', { name: /Finalizar Mitigación/i })
+    ).not.toBeInTheDocument();
+  });
+
+  it('muestra la sección de conclusión formal con el resumen de obras concluidas', () => {
+    render(
+      <EventoPrevencionDrawer
+        evento={{
+          ...eventoEnEjecucion,
+          estado: 'COMPLETADA',
+          fechaCierre: '2026-12-09T15:00:00Z',
+          observacionesCierre:
+            'Se completó la limpieza de sumideros y el dragado del canal.',
+          cerradoPorId: '00000000-0000-4000-8000-000000000003',
+        }}
+        isOpen={true}
+        onClose={vi.fn()}
+        puedeCerrar={true}
+      />
+    );
+
+    expect(
+      screen.getByText('Conclusión Formal de la Mitigación')
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/Se completó la limpieza de sumideros y el dragado del canal/i)
+    ).toBeInTheDocument();
   });
 });

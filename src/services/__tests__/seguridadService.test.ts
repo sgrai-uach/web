@@ -429,6 +429,17 @@ describe('Servicio de Seguridad (Roles y Permisos)', () => {
       expect(permisoEdicion?.modulo).toBe('Eventos ATP');
       expect(permisoEdicion?.descripcion).toMatch(/cierre oficial/i);
     });
+
+    it('registra prevencion:eventos:cerrar en PERMISOS_SISTEMA y PERMISOS_DEFAULT_SISTEMA (H78)', () => {
+      expect(PERMISOS_SISTEMA.PREVENCION_EVENTOS_CERRAR).toBe('prevencion:eventos:cerrar');
+
+      const permisoCierre = PERMISOS_DEFAULT_SISTEMA.find(
+        (permiso) => permiso.codigo === 'prevencion:eventos:cerrar'
+      );
+      expect(permisoCierre).toBeDefined();
+      expect(permisoCierre?.modulo).toBe('Eventos ATP');
+      expect(permisoCierre?.descripcion).toMatch(/declarar concluido un evento de prevención/i);
+    });
   });
 
   describe('restablecerContrasena (HU-65)', () => {

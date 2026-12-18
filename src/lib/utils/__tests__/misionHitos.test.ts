@@ -41,6 +41,10 @@ describe('misionHitos (HU-42)', () => {
 
     const reporte = obtenerConfigHito('REPORTE_TERRENO');
     expect(reporte.esReporteTerreno).toBe(true);
+
+    const mitigacion = obtenerConfigHito('MITIGACION_CONCLUIDA');
+    expect(mitigacion.etiqueta).toBe('Mitigación Concluida');
+    expect(mitigacion.categoriaIcono).toBe('cierre');
   });
 
   it('normaliza payloads planos y anidados de mision:hito_registrado', () => {

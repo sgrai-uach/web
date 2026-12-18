@@ -152,6 +152,7 @@ describe('usePrevencionSocket (HU-30)', () => {
     expect(socket.off).toHaveBeenCalledWith('prevencion:actualizada', expect.any(Function));
     expect(socket.off).toHaveBeenCalledWith('recurso:actualizado', expect.any(Function));
     expect(socket.off).toHaveBeenCalledWith('patrulla:actualizada', expect.any(Function));
+    expect(socket.off).toHaveBeenCalledWith('punto_critico:actualizado', expect.any(Function));
     expect(socket.emit).toHaveBeenCalledWith('salir', 'encargado');
     expect(socket.emit).toHaveBeenCalledWith('salir', 'sala:encargados');
     expect(socket.emit).toHaveBeenCalledWith('salir', 'mapa');
@@ -176,6 +177,29 @@ describe('usePrevencionSocket (HU-30)', () => {
 
     expect(onEventoActualizado).toHaveBeenCalledWith(mockEvento);
     expect(result.current.ultimoEvento).toContain('Prevención actualizada: PREV-2026-0001');
+  });
+
+  it('debe escuchar punto_critico:actualizado y propagar el payload al callback (H78)', () => {
+    const socket = getSocket();
+    const onPuntoCriticoActualizado = vi.fn();
+
+    renderHook(() => usePrevencionSocket({ onPuntoCriticoActualizado }));
+
+    const payload = {
+      id: 'pc-1',
+      eventoPrevencionId: 'prev-123',
+      accion: 'EVENTO_PREVENCION_CERRADO',
+      estadoEvento: 'COMPLETADA',
+    };
+
+    act(() => {
+      (socket as unknown as { _trigger: (ev: string, p: unknown) => void })._trigger(
+        'punto_critico:actualizado',
+        payload
+      );
+    });
+
+    expect(onPuntoCriticoActualizado).toHaveBeenCalledWith(payload);
   });
 
   it('debe filtrar prevencion:actualizada por eventoId y escuchar recurso:actualizado y patrulla:actualizada (HU-33)', () => {

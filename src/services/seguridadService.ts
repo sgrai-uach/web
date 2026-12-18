@@ -197,6 +197,14 @@ export const PERMISOS_DEFAULT_SISTEMA: PermisoCatalogoItem[] = [
     modulo: 'Eventos ATP',
   },
   {
+    id: '10000000-0000-4000-8000-000000000100',
+    codigo: 'prevencion:eventos:cerrar',
+    nombre: 'Cerrar Evento de Prevención',
+    descripcion:
+      'Permite declarar concluido un evento de prevención en ejecución, restituir herramientas al inventario y liberar cuadrillas y patrullas.',
+    modulo: 'Eventos ATP',
+  },
+  {
     id: 'perm-eventos-atp-editar',
     codigo: 'eventos_atp:editar',
     nombre: 'Edición y Cierre de Eventos ATP',
