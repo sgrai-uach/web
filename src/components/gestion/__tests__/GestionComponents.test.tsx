@@ -373,4 +373,26 @@ describe('GestionResumenEstados — Métricas condicionales', () => {
     expect(screen.getByText('Supervisión de Misiones')).toBeInTheDocument();
     expect(screen.getByText('Mapa Integral Comunal')).toBeInTheDocument();
   });
+
+  it('H24: habilita Centro de Mando para un usuario con misiones:leer únicamente', () => {
+    const authVal = createAuthContextValue({
+      id: 'usr-h24',
+      rut: '88888888-8',
+      nombre: 'Encargado Historial',
+      email: 'historial@valdivia.cl',
+      rolId: 'rol-hist',
+      rolNombre: 'Encargado',
+      rolCodigo: 'ENCARGADO',
+      delegacionId: null,
+      permisos: ['misiones:leer'],
+    });
+
+    render(
+      <AuthContext.Provider value={authVal}>
+        <GestionModulosGrid />
+      </AuthContext.Provider>
+    );
+
+    expect(screen.getByText('Centro de Mando Táctico')).toBeInTheDocument();
+  });
 });

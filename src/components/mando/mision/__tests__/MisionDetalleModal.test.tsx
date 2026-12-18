@@ -2879,4 +2879,136 @@ describe('Componente MisionDetalleModal (HU-17)', () => {
     });
   });
 
+
+  describe('MisionDetalleModal — H24 informe final, alerta social y REPORTE_CUADRILLA', () => {
+  it('muestra la alerta social, campos del informe final y ejecuta derivación H25', async () => {
+    const onVerIncidente = vi.fn();
+    const misionFinalizada: MisionDetalleCompleto = {
+      ...mockMision,
+      estado: 'COMPLETADA',
+      fechaCierre: '2026-11-02T12:30:00.000Z',
+      reportesTerreno: [
+        {
+          ...mockMision.reportesTerreno[0],
+          tipoReporte: 'VERIFICACION_CIERRE',
+          dictamen: 'REQUIERE_CUADRILLA',
+          requiereApoyoAdicional: true,
+          requiereAsistenciaSocial: true,
+          personasAfectadas: 4,
+          estadoTerreno: 'CRITICO',
+          accionesRealizadas: 'Evacuación preventiva y contención de aguas.',
+          danosEstimados: 'Dos viviendas con daño moderado.',
+          observaciones: 'Acceso restringido por calle anegada.',
+        },
+      ],
+    };
+
+    vi.spyOn(misionesService, 'obtenerDetalleMision').mockResolvedValueOnce({
+      exito: true,
+      datos: misionFinalizada,
+      mensaje: 'Detalle obtenido.',
+    });
+
+    render(
+      <MisionDetalleModal
+        misionId="m1000000-0000-4000-8000-000000000001"
+        onCerrar={vi.fn()}
+        onVerIncidente={onVerIncidente}
+      />
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('alerta-seguimiento-social-h24')).toBeDefined();
+    });
+
+    expect(screen.getByText(/4 persona\(s\) damnificada\(s\)/i)).toBeDefined();
+    expect(screen.getByText(/requiere apoyo adicional/i)).toBeDefined();
+    expect(screen.getByText(/requiere levantamiento de Ficha FIBE/i)).toBeDefined();
+    expect(screen.getByText('Acciones Realizadas en Terreno:')).toBeDefined();
+    expect(screen.getByText('Evacuación preventiva y contención de aguas.')).toBeDefined();
+    expect(screen.getByText('Observaciones Generales:')).toBeDefined();
+    expect(screen.getByText('Acceso restringido por calle anegada.')).toBeDefined();
+
+    fireEvent.click(screen.getByRole('button', { name: /Ver incidente y derivar \(H25\)/i }));
+    expect(onVerIncidente).toHaveBeenCalledWith(mockMision.incidente?.id);
+  });
+
+  it('no muestra alerta social sin damnificados ni apoyo/FIBE', async () => {
+    const misionSinAlerta: MisionDetalleCompleto = {
+      ...mockMision,
+      estado: 'COMPLETADA',
+      fechaCierre: '2026-11-02T12:30:00.000Z',
+      reportesTerreno: [
+        {
+          ...mockMision.reportesTerreno[0],
+          tipoReporte: 'VERIFICACION_CIERRE',
+          dictamen: 'REQUIERE_CUADRILLA',
+          requiereApoyoAdicional: false,
+          requiereAsistenciaSocial: false,
+          personasAfectadas: 0,
+          estadoTerreno: 'ESTABLE',
+        },
+      ],
+    };
+
+    vi.spyOn(misionesService, 'obtenerDetalleMision').mockResolvedValueOnce({
+      exito: true,
+      datos: misionSinAlerta,
+      mensaje: 'Detalle obtenido.',
+    });
+
+    render(
+      <MisionDetalleModal
+        misionId="m1000000-0000-4000-8000-000000000001"
+        onCerrar={vi.fn()}
+      />
+    );
+
+    await waitFor(() => expect(screen.getByText('MIS-2026-0001')).toBeDefined());
+    expect(screen.queryByTestId('alerta-seguimiento-social-h24')).toBeNull();
+  });
+
+  it('REPORTE_CUADRILLA muestra personas afectadas y acciones realizadas aunque coincidan con el resumen', async () => {
+    const resumen = 'Desobstrucción de colector y evacuación de aguas completada.';
+    const misionCuadrilla: MisionDetalleCompleto = {
+      ...mockMision,
+      tipoMision: 'ATENCION_CUADRILLA',
+      estado: 'COMPLETADA',
+      fechaCierre: '2026-11-02T12:30:00.000Z',
+      reportesTerreno: [
+        {
+          ...mockMision.reportesTerreno[0],
+          tipoReporte: 'REPORTE_CUADRILLA',
+          resumenTecnico: resumen,
+          resumenFaenas: resumen,
+          accionesRealizadas: resumen,
+          personasAfectadas: 4,
+          estadoTerreno: 'CRITICO',
+          danosEstimados: 'Anegamiento de primer nivel.',
+          observaciones: 'Derivar a Asistencia Social.',
+        },
+      ],
+    };
+
+    vi.spyOn(misionesService, 'obtenerDetalleMision').mockResolvedValueOnce({
+      exito: true,
+      datos: misionCuadrilla,
+      mensaje: 'Detalle obtenido.',
+    });
+
+    render(
+      <MisionDetalleModal
+        misionId="m1000000-0000-4000-8000-000000000001"
+        onCerrar={vi.fn()}
+      />
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('personas-afectadas-cuadrilla-rep001')).toBeDefined();
+    });
+    expect(screen.getByTestId('personas-afectadas-cuadrilla-rep001').textContent).toContain('4');
+    expect(screen.getByText('Acciones Realizadas en Terreno:')).toBeDefined();
+    expect(screen.getAllByText(resumen).length).toBeGreaterThanOrEqual(2);
+  });
+});
 });

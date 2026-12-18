@@ -303,9 +303,13 @@ export interface FiltrosMisiones {
   prioridad: string; // '' o PrioridadMision
   delegacion: string; // 'TODAS', 'Norte', 'Sur', 'Costa', 'Calle Calle' (nombre legible en UI)
   delegacionId?: string; // UUID canónico de delegación (H51)
-  fechaDesde?: string; // YYYY-MM-DD (H51)
-  fechaHasta?: string; // YYYY-MM-DD (H51)
+  /** Inicio inclusivo del rango de fechas (YYYY-MM-DD). Usa fecha_cierre en historial H24 y creado_en en listados activos. */
+  fechaDesde?: string;
+  /** Fin inclusivo del rango de fechas (YYYY-MM-DD). Usa fecha_cierre en historial H24 y creado_en en listados activos. */
+  fechaHasta?: string;
   eventoAtpId?: string;
+  ordenarPor?: 'creadoEn' | 'codigo' | 'prioridad' | 'fechaCierre';
+  orden?: 'asc' | 'desc';
   page: number;
   limit: number;
 }

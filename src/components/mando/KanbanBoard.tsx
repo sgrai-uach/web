@@ -71,6 +71,7 @@ import { obtenerDetalleIncidente } from '@/services/incidentesService';
 import { KanbanViewSwitcher, type VistaCentroIncidentes } from './KanbanViewSwitcher';
 import EventosPrevencionView from './prevencion/EventosPrevencionView';
 import { OperativosRecuperacionView } from './recuperacion/OperativosRecuperacionView';
+import { HistorialMisionesView } from './historial/HistorialMisionesView';
 import CuadrillaDetalleDrawer from '@/components/admin/cuadrillas/CuadrillaDetalleDrawer';
 import { cuadrillasService } from '@/services/cuadrillasService';
 import { listarEventosPrevencion } from '@/services/prevencionService';
@@ -87,6 +88,8 @@ import {
   usePuedeVerKanban,
   usePuedeLeerRecuperacion,
   usePuedeLeerPrevencion,
+  usePuedeLeerMisiones,
+  usePuedeLeerIncidentesSupervisor,
   usePuedeResolverIncidente,
   usePuedeVerMapaEncargado,
 } from '@/hooks/usePermisosMando';
@@ -118,9 +121,11 @@ export const KanbanBoard: React.FC = () => {
       ? 'prevencion'
       : vistaParam === 'recuperacion' || tabParam === 'recuperacion'
         ? 'recuperacion'
-        : tabParam === 'mapa' || vistaParam === 'mapa'
-          ? 'mapa'
-          : 'kanban';
+        : vistaParam === 'historial'
+          ? 'historial'
+          : tabParam === 'mapa' || vistaParam === 'mapa'
+            ? 'mapa'
+            : 'kanban';
   const [vistaActiva, setVistaActiva] = useState<VistaCentroIncidentes>(tabInicial);
   const [refreshKeyPrevencion, setRefreshKeyPrevencion] = useState<number>(0);
 
@@ -194,7 +199,9 @@ export const KanbanBoard: React.FC = () => {
   const puedeVerKanban = usePuedeVerKanban();
   const puedeLeerRecuperacion = usePuedeLeerRecuperacion();
   const puedeLeerPrevencion = usePuedeLeerPrevencion();
+  const puedeLeerMisiones = usePuedeLeerMisiones();
   const puedeVerMapa = usePuedeVerMapaEncargado();
+  const puedeVerIncidente = usePuedeLeerIncidentesSupervisor();
 
   useEffect(() => {
     const puedeVerVista = (vista: VistaCentroIncidentes): boolean => {
@@ -207,12 +214,17 @@ export const KanbanBoard: React.FC = () => {
           return puedeLeerRecuperacion;
         case 'prevencion':
           return puedeLeerPrevencion;
+        case 'historial':
+          return puedeLeerMisiones;
         default:
           return false;
       }
     };
 
     if (puedeVerVista(vistaActiva)) return;
+    // Un acceso directo a ?vista=historial sin misiones:leer debe mostrar la pantalla
+    // de Acceso Restringido, no redirigir silenciosamente a otra vista.
+    if (vistaActiva === 'historial') return;
 
     const vistaFallback: VistaCentroIncidentes | null = puedeVerKanban
       ? 'kanban'
@@ -232,6 +244,7 @@ export const KanbanBoard: React.FC = () => {
     puedeVerMapa,
     puedeLeerRecuperacion,
     puedeLeerPrevencion,
+    puedeLeerMisiones,
     vistaActiva,
     cambiarVistaActiva,
   ]);
@@ -1601,10 +1614,16 @@ export const KanbanBoard: React.FC = () => {
         conectado={conectado}
         userId={userId}
         setUserId={setUserId}
-        onAbrirMisiones={() => setMisionesModalAbierto(true)}
-        onAbrirPatrullas={() => setPatrullasModalAbierto(true)}
-        onOpenCrearPrevencion={() => setModalPrevencionAbierto(true)}
-        onOpenCrearRecuperacion={() => setModalRecuperacionAbierto(true)}
+        onAbrirMisiones={
+          puedeVerKanban || puedeLeerMisiones ? () => setMisionesModalAbierto(true) : undefined
+        }
+        onAbrirPatrullas={puedeVerKanban ? () => setPatrullasModalAbierto(true) : undefined}
+        onOpenCrearPrevencion={
+          puedeCrearEventoAtp ? () => setModalPrevencionAbierto(true) : undefined
+        }
+        onOpenCrearRecuperacion={
+          puedeCrearEventoAtp ? () => setModalRecuperacionAbierto(true) : undefined
+        }
         puedeVerEventosAtp={puedeLeerEventoAtp}
         puedeCrearEventoAtp={puedeCrearEventoAtp}
       />
@@ -1613,7 +1632,8 @@ export const KanbanBoard: React.FC = () => {
         vistaActiva === 'kanban' &&
         !puedeLeerRecuperacion &&
         !puedeVerMapa &&
-        !puedeLeerPrevencion ? (
+        !puedeLeerPrevencion &&
+        !puedeLeerMisiones ? (
         <AccesoDenegado />
       ) : (
         <>
@@ -1653,9 +1673,14 @@ export const KanbanBoard: React.FC = () => {
             mostrarMapa={puedeVerMapa}
             mostrarPrevencion={puedeLeerPrevencion}
             mostrarRecuperacion={puedeVerKanban || puedeLeerRecuperacion}
+            mostrarHistorial={puedeLeerMisiones}
           />
 
-          {error && !esForbidden && vistaActiva !== 'recuperacion' && vistaActiva !== 'prevencion' && (
+          {error &&
+            !esForbidden &&
+            vistaActiva !== 'recuperacion' &&
+            vistaActiva !== 'prevencion' &&
+            vistaActiva !== 'historial' && (
             <div style={{ marginBottom: 'var(--space-3)' }}>
               <InlineNotice variant="error">
                 {error}
@@ -1757,6 +1782,17 @@ export const KanbanBoard: React.FC = () => {
                 <EventosPrevencionView
                   onAbrirCrearPrevencion={() => setModalPrevencionAbierto(true)}
                   refreshKey={refreshKeyPrevencion}
+                />
+              </main>
+            ) : (
+              <AccesoDenegado />
+            )
+          ) : vistaActiva === 'historial' ? (
+            puedeLeerMisiones ? (
+              <main style={{ marginTop: 'var(--space-4, 16px)' }}>
+                <HistorialMisionesView
+                  userId={userId}
+                  onSelectMision={(misionId) => setMisionSeleccionadaId(misionId)}
                 />
               </main>
             ) : (
@@ -1988,6 +2024,14 @@ export const KanbanBoard: React.FC = () => {
                 'Ubicación en Mapa Operativo'
               );
             }}
+            onVerIncidente={
+              puedeVerIncidente && puedeDerivarSocial
+                ? (incidenteId) => {
+                    setMisionSeleccionadaId(null);
+                    setIncidenteSeleccionadoId(incidenteId);
+                  }
+                : undefined
+            }
           />
 
           <ModalDerivarAsistenciaSocial

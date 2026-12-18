@@ -402,15 +402,65 @@ describe('Servicio API Misiones - listar y obtenerDetalle (Contrato OpenAPI + JW
             prioridad: 'ALTA',
           },
         },
-        headers: expect.objectContaining({
-          'x-user-id': DEFAULT_ENCARGADO_ID,
+        headers: {
           Authorization: 'Bearer jwt-token-misiones',
-        }),
+        },
       })
     );
     expect(res.exito).toBe(true);
     expect(res.data).toHaveLength(1);
     expect(res.data[0].codigo).toBe('MIS-2026-0001');
+  });
+
+  it('H24: debe enviar estado COMPLETADA, rango de fechas de cierre y orden por fechaCierre', async () => {
+    vi.mocked(apiClient.GET).mockResolvedValueOnce({
+      data: {
+        message: 'Listado de misiones obtenido exitosamente',
+        data: [],
+        meta: {
+          total: 0,
+          page: 1,
+          limit: 10,
+          totalPages: 0,
+          hasNext: false,
+          hasPrev: false,
+        },
+      },
+      error: undefined,
+      response: { ok: true, status: 200 } as Response,
+    });
+
+    const res = await misionesService.listar({
+      busqueda: '',
+      estado: 'COMPLETADA',
+      tipoMision: 'TODOS',
+      prioridad: '',
+      delegacion: 'TODAS',
+      fechaDesde: '2026-11-01',
+      fechaHasta: '2026-11-30',
+      ordenarPor: 'fechaCierre',
+      orden: 'desc',
+      page: 1,
+      limit: 10,
+    });
+
+    expect(apiClient.GET).toHaveBeenCalledWith(
+      '/api/misiones',
+      expect.objectContaining({
+        params: {
+          query: {
+            page: 1,
+            limit: 10,
+            estado: 'COMPLETADA',
+            fechaDesde: '2026-11-01',
+            fechaHasta: '2026-11-30',
+            ordenarPor: 'fechaCierre',
+            orden: 'desc',
+          },
+        },
+      })
+    );
+    expect(res.exito).toBe(true);
   });
 
   it('debe propagar error de autorización 401/403 al listar misiones', async () => {
@@ -439,14 +489,13 @@ describe('Servicio API Misiones - listar y obtenerDetalle (Contrato OpenAPI + JW
             limit: 10,
           },
         },
-        headers: {
-          'x-user-id': DEFAULT_ENCARGADO_ID,
-        },
+        headers: {},
       })
     );
     expect(res.exito).toBe(false);
     expect(res.data).toEqual([]);
     expect(res.mensaje).toContain('Sesión no válida');
+    expect(res.codigoError).toBe(401);
   });
 
   it('debe consultar GET /api/misiones/{id} mediante apiClient tipado sin casteos manuales', async () => {
@@ -488,9 +537,7 @@ describe('Servicio API Misiones - listar y obtenerDetalle (Contrato OpenAPI + JW
         params: {
           path: { id: 'mis-det-1' },
         },
-        headers: expect.objectContaining({
-          'x-user-id': DEFAULT_ENCARGADO_ID,
-        }),
+        headers: {},
       })
     );
     expect(res.exito).toBe(true);
@@ -586,7 +633,6 @@ describe('Servicio API Misiones - listar y obtenerDetalle (Contrato OpenAPI + JW
       expect.objectContaining({
         params: { path: { id: 'mis-det-2' } },
         headers: {
-          'x-user-id': 'sup-1',
           Authorization: 'Bearer jwt-fallback-detalle',
         },
       })
@@ -725,5 +771,67 @@ describe('Servicio API Misiones - listar y obtenerDetalle (Contrato OpenAPI + JW
       expect(rEmptyId.exito).toBe(false);
       expect(rEmptyId.codigoError).toBe(400);
     });
+  });
+});
+
+describe('misionesService.listar — errores HTTP y parámetros vacíos (QA H24)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('propaga el mensaje y errors[] de un 400 sin convertirlo en texto genérico', async () => {
+    vi.mocked(apiClient.GET).mockResolvedValueOnce({
+      data: undefined,
+      error: {
+        message: 'Parámetros de consulta inválidos.',
+        errors: [
+          { campo: 'fechaDesde', mensaje: 'fechaDesde no puede ser posterior a fechaHasta.' },
+        ],
+      } as unknown as never,
+      response: { ok: false, status: 400 } as Response,
+    });
+
+    const res = await misionesService.listar({
+      busqueda: '',
+      estado: 'COMPLETADA',
+      tipoMision: 'TODOS',
+      prioridad: '',
+      delegacion: 'TODAS',
+      fechaDesde: '2026-12-10',
+      fechaHasta: '2026-12-01',
+      page: 1,
+      limit: 10,
+    });
+
+    expect(res.exito).toBe(false);
+    expect(res.codigoError).toBe(400);
+    expect(res.mensaje).toContain('fechaDesde no puede ser posterior a fechaHasta.');
+    expect(res.errores?.[0].campo).toBe('fechaDesde');
+  });
+
+  it('conserva el mensaje del servidor en un 500 y omite filtros vacíos o con espacios', async () => {
+    vi.mocked(apiClient.GET).mockResolvedValueOnce({
+      data: undefined,
+      error: { message: 'Error interno del servidor al consultar misiones.' } as unknown as never,
+      response: { ok: false, status: 500 } as Response,
+    });
+
+    const res = await misionesService.listar({
+      busqueda: '   ',
+      estado: 'TODOS',
+      tipoMision: 'TODOS',
+      prioridad: '',
+      delegacion: 'TODAS',
+      fechaDesde: '   ',
+      fechaHasta: '',
+      page: 1,
+      limit: 10,
+    });
+
+    expect(res.exito).toBe(false);
+    expect(res.codigoError).toBe(500);
+    expect(res.mensaje).toBe('Error interno del servidor al consultar misiones.');
+    const llamada = vi.mocked(apiClient.GET).mock.calls[0][1] as { params: { query: Record<string, unknown> } };
+    expect(llamada.params.query).toEqual({ page: 1, limit: 10 });
   });
 });

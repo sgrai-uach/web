@@ -8,6 +8,8 @@
 
 .group {
   display: inline-flex;
+  flex-wrap: wrap;
+  max-width: 100%;
   border: 1px solid var(--border-color-neutral-dark, #CCD2D9);
   background-color: var(--color-white, #FFFFFF);
   box-shadow: var(--shadow-sm, 0 1px 3px rgba(0, 0, 0, 0.08));

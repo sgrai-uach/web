@@ -940,21 +940,38 @@ export const MisionReportesSection: React.FC<MisionReportesSectionProps> = ({
                         </div>
                       )}
 
-                      {(reporte.resumenTecnico || reporte.resumenFaenas) && (
-                        <div>
-                          <span className={styles.dataLabel}>Resumen de Faenas Ejecutadas:</span>
-                          <p
-                            style={{
-                              margin: '4px 0 0 0',
-                              fontSize: '14px',
-                              color: 'var(--color-text-dark, #2B2B2B)',
-                              lineHeight: 1.45,
-                            }}
-                          >
-                            {reporte.resumenTecnico || reporte.resumenFaenas}
-                          </p>
-                        </div>
-                      )}
+                      <div>
+                        <span className={styles.dataLabel}>Resumen de Faenas Ejecutadas:</span>
+                        <p
+                          style={{
+                            margin: '4px 0 0 0',
+                            fontSize: '14px',
+                            color: 'var(--color-text-dark, #2B2B2B)',
+                            lineHeight: 1.45,
+                          }}
+                        >
+                          {reporte.resumenTecnico ||
+                            reporte.resumenFaenas ||
+                            'Sin resumen técnico registrado.'}
+                        </p>
+                      </div>
+
+                      <div>
+                        <span className={styles.dataLabel}>
+                          Acciones Realizadas en Terreno:
+                        </span>
+                        <p
+                          data-testid={`acciones-realizadas-cuadrilla-${reporte.id}`}
+                          style={{
+                            margin: '4px 0 0 0',
+                            fontSize: '14px',
+                            color: 'var(--color-text-dark, #2B2B2B)',
+                            lineHeight: 1.45,
+                          }}
+                        >
+                          {reporte.accionesRealizadas || 'Sin acciones registradas.'}
+                        </p>
+                      </div>
 
                       <div
                         data-testid={`datos-cierre-cuadrilla-${reporte.id}`}
@@ -969,6 +986,17 @@ export const MisionReportesSection: React.FC<MisionReportesSectionProps> = ({
                             <span className={styles.dataLabel}>Estado Final del Terreno</span>
                             <span className={styles.dataValue} style={{ fontWeight: 700 }}>
                               {formatearEstadoTerreno(reporte.estadoTerreno)}
+                            </span>
+                          </div>
+
+                          <div className={styles.dataItem}>
+                            <span className={styles.dataLabel}>Personas afectadas</span>
+                            <span
+                              className={styles.dataValue}
+                              style={{ fontWeight: 700 }}
+                              data-testid={`personas-afectadas-cuadrilla-${reporte.id}`}
+                            >
+                              {reporte.personasAfectadas ?? 0}
                             </span>
                           </div>
 
@@ -1061,21 +1089,19 @@ export const MisionReportesSection: React.FC<MisionReportesSectionProps> = ({
                         )}
                       </div>
 
-                      {reporte.observaciones && (
-                        <div>
-                          <span className={styles.dataLabel}>Observaciones Generales:</span>
-                          <p
-                            style={{
-                              margin: '4px 0 0 0',
-                              fontSize: '13px',
-                              color: 'var(--color-text-muted, #5F676E)',
-                              lineHeight: 1.4,
-                            }}
-                          >
-                            {reporte.observaciones}
-                          </p>
-                        </div>
-                      )}
+                      <div>
+                        <span className={styles.dataLabel}>Observaciones Generales:</span>
+                        <p
+                          style={{
+                            margin: '4px 0 0 0',
+                            fontSize: '13px',
+                            color: 'var(--color-text-muted, #5F676E)',
+                            lineHeight: 1.4,
+                          }}
+                        >
+                          {reporte.observaciones || 'Sin observaciones registradas.'}
+                        </p>
+                      </div>
 
                       <DetalleApoyoReportBlock reporte={reporte} />
 
@@ -1143,6 +1169,20 @@ export const MisionReportesSection: React.FC<MisionReportesSectionProps> = ({
                           </p>
                         </div>
                       )}
+
+                      <div>
+                        <span className={styles.dataLabel}>Acciones Realizadas en Terreno:</span>
+                        <p
+                          style={{
+                            margin: '4px 0 0 0',
+                            fontSize: '14px',
+                            color: 'var(--color-text-dark, #2B2B2B)',
+                            lineHeight: 1.45,
+                          }}
+                        >
+                          {reporte.accionesRealizadas || 'Sin acciones registradas.'}
+                        </p>
+                      </div>
 
                       <div
                         data-testid={`datos-verificacion-cierre-${reporte.id}`}
@@ -1223,21 +1263,21 @@ export const MisionReportesSection: React.FC<MisionReportesSectionProps> = ({
                         </div>
                       </div>
 
-                      {(reporte.observaciones || evalNorm?.detallesAdicionales) && (
-                        <div>
-                          <span className={styles.dataLabel}>Observaciones Generales:</span>
-                          <p
-                            style={{
-                              margin: '4px 0 0 0',
-                              fontSize: '13px',
-                              color: 'var(--color-text-muted, #5F676E)',
-                              lineHeight: 1.4,
-                            }}
-                          >
-                            {reporte.observaciones || evalNorm?.detallesAdicionales}
-                          </p>
-                        </div>
-                      )}
+                      <div>
+                        <span className={styles.dataLabel}>Observaciones Generales:</span>
+                        <p
+                          style={{
+                            margin: '4px 0 0 0',
+                            fontSize: '13px',
+                            color: 'var(--color-text-muted, #5F676E)',
+                            lineHeight: 1.4,
+                          }}
+                        >
+                          {reporte.observaciones ||
+                            evalNorm?.detallesAdicionales ||
+                            'Sin observaciones registradas.'}
+                        </p>
+                      </div>
 
                       <DetalleApoyoReportBlock reporte={reporte} />
 
