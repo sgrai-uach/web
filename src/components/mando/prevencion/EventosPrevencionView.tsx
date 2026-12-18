@@ -319,17 +319,54 @@ export const EventosPrevencionView: React.FC<EventosPrevencionViewProps> = ({
           void recargar();
         }}
         onCierreExitoso={(resultado) => {
-          setEventoSeleccionado((prev) =>
-            prev
-              ? {
-                  ...prev,
-                  estado: resultado.evento.estado,
-                  fechaCierre: resultado.evento.fechaCierre ?? null,
-                  observacionesCierre: resultado.evento.observacionesCierre ?? null,
-                  cerradoPorId: resultado.evento.cerradoPorId ?? null,
-                }
-              : null
-          );
+          setEventoSeleccionado((prev) => {
+            if (!prev) return null;
+            const patrullaLiberada =
+              resultado.patrullaLiberada ??
+              resultado.patrullasLiberadas?.[0] ??
+              resultado.evento.patrulla ??
+              null;
+            const cuadrillaLiberada = resultado.cuadrillasLiberadas?.find(
+              (c) => c.id === prev.cuadrilla?.id
+            );
+            const misionCerrada =
+              resultado.misionesCerradas?.find((m) => m.id === prev.mision?.id) ??
+              resultado.misionesCerradas?.[0];
+            const misionEvento = resultado.evento.mision as
+              | (NonNullable<typeof resultado.evento.mision> & {
+                  fechaInicio?: string | null;
+                  fechaCierre?: string | null;
+                })
+              | null;
+            return {
+              ...prev,
+              estado: resultado.evento.estado,
+              fechaCierre: resultado.evento.fechaCierre ?? null,
+              observacionesCierre: resultado.evento.observacionesCierre ?? null,
+              cerradoPorId: resultado.evento.cerradoPorId ?? null,
+              patrulla: patrullaLiberada
+                ? prev.patrulla
+                  ? { ...prev.patrulla, ...patrullaLiberada }
+                  : patrullaLiberada
+                : prev.patrulla,
+              cuadrilla:
+                cuadrillaLiberada && prev.cuadrilla
+                  ? { ...prev.cuadrilla, ...cuadrillaLiberada }
+                  : prev.cuadrilla,
+              mision: misionEvento
+                ? {
+                    ...misionEvento,
+                    fechaInicio:
+                      misionEvento.fechaInicio ?? prev.mision?.fechaInicio ?? null,
+                    fechaCierre:
+                      misionEvento.fechaCierre ?? prev.mision?.fechaCierre ?? null,
+                  }
+                : misionCerrada && prev.mision
+                  ? { ...prev.mision, ...misionCerrada }
+                  : prev.mision,
+              actualizadoEn: resultado.evento.actualizadoEn ?? prev.actualizadoEn,
+            };
+          });
           void recargar();
         }}
         onRecargar={() => {

@@ -208,6 +208,7 @@ export function obtenerVarianteChipHito(codigoHito?: string | null): ChipVariant
 
     case 'VERIFICACION_COMPLETADA':
     case 'VERIFICACION_FINALIZADA':
+    case 'MITIGACION_CONCLUIDA':
     case 'MISION_CERRADA':
     case 'CIERRE_MISION':
     case 'MISION_COMPLETADA':

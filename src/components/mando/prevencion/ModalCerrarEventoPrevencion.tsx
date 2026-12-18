@@ -10,6 +10,7 @@ import InlineNotice from '@/components/ui/InlineNotice';
 import { useOptionalToast } from '@/components/ui/Toast';
 import { cerrarEventoPrevencion, PrevencionServiceError } from '@/services/prevencionService';
 import { cerrarEventoPrevencionSchema } from '@/lib/validations/eventoPrevencionSchema';
+import { consolidarRecursosPorId } from '@/lib/utils/prevencionUtils';
 import type {
   CerrarEventoPrevencionData,
   CerrarEventoPrevencionInputDTO,
@@ -31,7 +32,7 @@ function construirConsumosIniciales(
   evento: EventoPrevencionCierreResumen
 ): Record<string, number> {
   const iniciales: Record<string, number> = {};
-  for (const rec of evento.recursos ?? []) {
+  for (const rec of consolidarRecursosPorId(evento.recursos ?? [])) {
     // Por defecto se restituye todo: el Encargado declara solo lo efectivamente consumido.
     iniciales[rec.recursoId] = 0;
   }
@@ -83,7 +84,10 @@ export const ModalCerrarEventoPrevencion: React.FC<ModalCerrarEventoPrevencionPr
     setEsNotFound(false);
   }, [isOpen, evento]);
 
-  const recursos = useMemo(() => evento.recursos ?? [], [evento.recursos]);
+  const recursos = useMemo(
+    () => consolidarRecursosPorId(evento.recursos ?? []),
+    [evento.recursos]
+  );
 
   const resumenTotales = useMemo(() => {
     let asignado = 0;
@@ -192,9 +196,12 @@ export const ModalCerrarEventoPrevencion: React.FC<ModalCerrarEventoPrevencionPr
       );
 
       const detallesUnidades: string[] = [];
-      if (respuesta.data.patrullaLiberada) {
+      const patrullasLiberadas =
+        respuesta.data.patrullasLiberadas ??
+        (respuesta.data.patrullaLiberada ? [respuesta.data.patrullaLiberada] : []);
+      for (const patrulla of patrullasLiberadas) {
         detallesUnidades.push(
-          `Patrulla "${respuesta.data.patrullaLiberada.nombre}" liberada a DISPONIBLE.`
+          `Patrulla "${patrulla.nombre}" liberada a DISPONIBLE.`
         );
       }
       for (const cuadrilla of respuesta.data.cuadrillasLiberadas) {

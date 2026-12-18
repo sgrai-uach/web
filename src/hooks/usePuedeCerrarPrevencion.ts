@@ -16,7 +16,8 @@ export function usePuedeCerrarPrevencion(): boolean {
     if (auth.estaAutenticado && auth.usuario) {
       return (
         auth.tienePermiso('prevencion:eventos:cerrar') ||
-        auth.usuario.rolCodigo === 'ADMIN'
+        auth.usuario.rolCodigo === 'ADMIN' ||
+        auth.usuario.rolCodigo === 'ADMINISTRADOR'
       );
     }
   }
@@ -24,6 +25,7 @@ export function usePuedeCerrarPrevencion(): boolean {
   if (simulated?.usuarioActivo) {
     return (
       simulated.hasPermission('prevencion:eventos:cerrar') ||
+      simulated.usuarioActivo.rol === 'Administrador' ||
       Boolean(simulated.usuarioActivo.esAdmin)
     );
   }

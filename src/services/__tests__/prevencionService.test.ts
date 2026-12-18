@@ -587,6 +587,9 @@ describe('prevencionService - obtenerEventoPrevencion y asignarRecursosPrevencio
         },
       ],
       fechaEstimadaFin: null,
+      fechaCierre: '2026-12-18T01:00:00.000Z',
+      observacionesCierre: 'Se completó la limpieza de sumideros y el dragado del canal.',
+      cerradoPorId: '00000000-0000-4000-8000-000000000003',
       creadoPorId: DEFAULT_ENCARGADO_ID,
       actualizadoPorId: null,
       creadoEn: '2026-11-19T10:00:00.000Z',
@@ -609,6 +612,11 @@ describe('prevencionService - obtenerEventoPrevencion y asignarRecursosPrevencio
     expect(res.misiones).toHaveLength(1);
     expect(res.patrulla?.estado).toBe('EN_PREVENCION');
     expect(res.recursosAsignados[0].misionId).toBe('60000000-0000-4000-8000-000000000001');
+    expect(res.fechaCierre).toBe('2026-12-18T01:00:00.000Z');
+    expect(res.observacionesCierre).toBe(
+      'Se completó la limpieza de sumideros y el dragado del canal.'
+    );
+    expect(res.cerradoPorId).toBe('00000000-0000-4000-8000-000000000003');
   });
 
   it('debe mapear 404 y 403 en obtenerEventoPrevencion', async () => {

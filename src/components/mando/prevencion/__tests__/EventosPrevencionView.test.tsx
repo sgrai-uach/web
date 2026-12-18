@@ -11,6 +11,7 @@ import type { ListarEventosPrevencionResponse } from '@/types/evento-prevencion'
 
 vi.mock('@/services/prevencionService', () => ({
   listarEventosPrevencion: vi.fn(),
+  obtenerEventoPrevencion: vi.fn(),
   PrevencionServiceError: class PrevencionServiceError extends Error {
     statusCode?: number;
     constructor(message: string, options?: { statusCode?: number }) {
@@ -107,6 +108,9 @@ describe('EventosPrevencionView (HU-76 / HU-77)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(usePuedeAsignarMision).mockReturnValue(true);
+    vi.mocked(prevencionService.obtenerEventoPrevencion).mockImplementation(
+      () => new Promise(() => {})
+    );
     vi.mocked(catalogosService.getCatalogos).mockResolvedValue({
       delegaciones: [
         { id: 'del-1', codigo: 'NORTE', nombre: 'Norte' },

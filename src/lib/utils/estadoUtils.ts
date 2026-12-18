@@ -66,6 +66,7 @@ export const MAPA_ESTADOS_LEGIBLES: Record<string, string> = {
   CIERRE_VERIFICACION: 'Cierre de verificación en terreno',
   INCIDENTE_NO_ABORDABLE: 'Incidente declarado no abordable en terreno',
   VERIFICACION_COMPLETADA: 'Verificación completada',
+  MITIGACION_CONCLUIDA: 'Mitigación concluida',
   CUADRILLA_DESPACHADA: 'Cuadrilla despachada',
   PATRULLA_LIBERADA: 'Patrulla verificadora liberada',
   REPORTE_CUADRILLA: 'Informe técnico final de cuadrilla',

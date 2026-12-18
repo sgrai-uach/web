@@ -9732,7 +9732,7 @@ export interface paths {
                 cookie?: never;
             };
             /** @description Resumen formal de obras concluidas y detalle opcional de unidades consumidas por recurso */
-            requestBody?: {
+            requestBody: {
                 content: {
                     "application/json": {
                         /**
@@ -9909,13 +9909,20 @@ export interface paths {
                                     codigo: string;
                                     estado: string;
                                 }[];
-                                /** @description Patrulla verificadora liberada a DISPONIBLE (si aplica) */
+                                /** @description Patrulla verificadora liberada a DISPONIBLE (si aplica). Campo legado equivalente a la primera entrada de patrullasLiberadas. */
                                 patrullaLiberada: {
                                     /** Format: uuid */
                                     id: string;
                                     nombre: string;
                                     estado: string;
                                 } | null;
+                                /** @description Patrullas verificadoras liberadas a DISPONIBLE (si aplica) */
+                                patrullasLiberadas: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    nombre: string;
+                                    estado: string;
+                                }[];
                                 /** @description Cuadrillas operativas liberadas a DISPONIBLE (si aplica) */
                                 cuadrillasLiberadas: {
                                     /** Format: uuid */
@@ -27333,13 +27340,20 @@ export interface components {
                     codigo: string;
                     estado: string;
                 }[];
-                /** @description Patrulla verificadora liberada a DISPONIBLE (si aplica) */
+                /** @description Patrulla verificadora liberada a DISPONIBLE (si aplica). Campo legado equivalente a la primera entrada de patrullasLiberadas. */
                 patrullaLiberada: {
                     /** Format: uuid */
                     id: string;
                     nombre: string;
                     estado: string;
                 } | null;
+                /** @description Patrullas verificadoras liberadas a DISPONIBLE (si aplica) */
+                patrullasLiberadas: {
+                    /** Format: uuid */
+                    id: string;
+                    nombre: string;
+                    estado: string;
+                }[];
                 /** @description Cuadrillas operativas liberadas a DISPONIBLE (si aplica) */
                 cuadrillasLiberadas: {
                     /** Format: uuid */

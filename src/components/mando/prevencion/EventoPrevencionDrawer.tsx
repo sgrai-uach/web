@@ -25,9 +25,12 @@ import { VinculoEventoAtpPanel } from '@/components/eventos-atp/VinculoEventoAtp
 import ModalCerrarEventoPrevencion from './ModalCerrarEventoPrevencion';
 import type {
   CerrarEventoPrevencionData,
+  DetalleEventoPrevencionResponse,
   EventoPrevencionListItemDTO,
 } from '@/types/evento-prevencion';
 import { ESTADOS_PREVENCION } from '@/types/evento-prevencion';
+import { obtenerEventoPrevencion } from '@/services/prevencionService';
+import { consolidarRecursosPorId } from '@/lib/utils/prevencionUtils';
 import {
   formatearEstado,
   formatearPrioridad,
@@ -89,13 +92,42 @@ export const EventoPrevencionDrawer: React.FC<EventoPrevencionDrawerProps> = ({
     esperadoDesdeProp: string | null;
   } | null>(null);
   const [modalCierreAbierto, setModalCierreAbierto] = useState(false);
+  const [detalleCargado, setDetalleCargado] = useState<{
+    id: string;
+    data: DetalleEventoPrevencionResponse | null;
+  } | null>(null);
   const [cierreOverride, setCierreOverride] = useState<{
     eventoId: string;
     estado: EventoPrevencionListItemDTO['estado'];
     fechaCierre: string | null;
     observacionesCierre: string | null;
     cerradoPorId: string | null;
+    patrulla?: EventoPrevencionListItemDTO['patrulla'];
+    cuadrilla?: EventoPrevencionListItemDTO['cuadrilla'];
+    mision?: EventoPrevencionListItemDTO['mision'];
   } | null>(null);
+
+  // Hidratar el detalle completo del evento para disponer de esIndividual y metadatos de cierre (H78).
+  useEffect(() => {
+    if (!isOpen || !eventoProp?.id) return;
+
+    const eventoId = eventoProp.id;
+    let activo = true;
+
+    obtenerEventoPrevencion(eventoId)
+      .then((data) => {
+        if (!activo) return;
+        setDetalleCargado({ id: eventoId, data });
+      })
+      .catch(() => {
+        if (!activo) return;
+        setDetalleCargado({ id: eventoId, data: null });
+      });
+
+    return () => {
+      activo = false;
+    };
+  }, [isOpen, eventoProp?.id]);
 
   // Manejo de tecla Escape para cerrar (aislado cuando hay un modal superior abierto)
   useEffect(() => {
@@ -124,19 +156,70 @@ export const EventoPrevencionDrawer: React.FC<EventoPrevencionDrawerProps> = ({
     return null;
   }
 
+  const detalleDisponible =
+    detalleCargado && detalleCargado.id === eventoProp.id ? detalleCargado.data : null;
+  const cargandoDetalle = detalleCargado?.id !== eventoProp.id;
+  const detalleMasReciente = Boolean(
+    detalleDisponible &&
+      Date.parse(detalleDisponible.actualizadoEn) > Date.parse(eventoProp.actualizadoEn)
+  );
+  const fuenteEstado = detalleMasReciente ? detalleDisponible! : eventoProp;
+  const eventoConDetalle: EventoPrevencionListItemDTO = detalleDisponible
+    ? {
+        ...eventoProp,
+        ...(detalleMasReciente ? detalleDisponible : {}),
+        descripcion: eventoProp.descripcion ?? detalleDisponible.descripcion ?? null,
+        sector: eventoProp.sector ?? detalleDisponible.sector ?? null,
+        direccionTexto: eventoProp.direccionTexto ?? detalleDisponible.direccionTexto ?? null,
+        puntoCritico: eventoProp.puntoCritico ?? detalleDisponible.puntoCritico ?? null,
+        estado: fuenteEstado.estado,
+        patrulla: fuenteEstado.patrulla ?? eventoProp.patrulla ?? null,
+        cuadrilla: fuenteEstado.cuadrilla ?? eventoProp.cuadrilla ?? null,
+        mision: fuenteEstado.mision ?? eventoProp.mision ?? null,
+        recursos:
+          detalleDisponible.recursosAsignados &&
+          detalleDisponible.recursosAsignados.length > 0
+            ? detalleDisponible.recursosAsignados
+            : eventoProp.recursos ?? [],
+        fechaCierre:
+          fuenteEstado.fechaCierre ?? eventoProp.fechaCierre ?? detalleDisponible.fechaCierre ?? null,
+        observacionesCierre:
+          fuenteEstado.observacionesCierre ??
+          eventoProp.observacionesCierre ??
+          detalleDisponible.observacionesCierre ??
+          null,
+        cerradoPorId:
+          fuenteEstado.cerradoPorId ??
+          eventoProp.cerradoPorId ??
+          detalleDisponible.cerradoPorId ??
+          null,
+        actualizadoPorId:
+          fuenteEstado.actualizadoPorId ??
+          eventoProp.actualizadoPorId ??
+          detalleDisponible.actualizadoPorId ??
+          null,
+      }
+    : eventoProp;
+
   // Reflejar de inmediato el cierre local mientras el listado se refresca por WebSocket.
   const evento: EventoPrevencionListItemDTO =
     cierreOverride &&
     cierreOverride.eventoId === eventoProp.id &&
-    eventoProp.estado !== 'COMPLETADA'
+    eventoProp.estado !== 'COMPLETADA' &&
+    eventoProp.estado !== 'CANCELADA'
       ? {
-          ...eventoProp,
+          ...eventoConDetalle,
           estado: cierreOverride.estado,
           fechaCierre: cierreOverride.fechaCierre,
           observacionesCierre: cierreOverride.observacionesCierre,
           cerradoPorId: cierreOverride.cerradoPorId,
+          patrulla: cierreOverride.patrulla ?? eventoConDetalle.patrulla,
+          cuadrilla: cierreOverride.cuadrilla ?? eventoConDetalle.cuadrilla,
+          mision: cierreOverride.mision ?? eventoConDetalle.mision,
         }
-      : eventoProp;
+      : eventoConDetalle;
+
+  const recursosConsolidados = consolidarRecursosPorId(evento.recursos ?? []);
 
   const estadoCfg =
     ESTADOS_PREVENCION.find((e) => e.valor === evento.estado) || {
@@ -268,6 +351,7 @@ export const EventoPrevencionDrawer: React.FC<EventoPrevencionDrawerProps> = ({
                 type="button"
                 variant="primary"
                 size="sm"
+                disabled={cargandoDetalle}
                 onClick={() => setModalCierreAbierto(true)}
               >
                 <CheckCircle2 size={14} style={{ marginRight: '6px' }} aria-hidden="true" />
@@ -461,16 +545,16 @@ export const EventoPrevencionDrawer: React.FC<EventoPrevencionDrawerProps> = ({
           </section>
 
           {/* Sección 4: Recursos Logísticos Asignados */}
-          {evento.recursos && evento.recursos.length > 0 && (
+          {recursosConsolidados.length > 0 && (
             <section className={styles.section} aria-labelledby="section-recursos-title">
               <div className={styles.sectionHeader}>
                 <Heading as="h3" variant="h5" color="teal" noMargin id="section-recursos-title" className={styles.sectionTitle}>
                   <Package size={16} />
-                  <span>Recursos Asignados ({evento.recursos.length})</span>
+                  <span>Recursos Asignados ({recursosConsolidados.length})</span>
                 </Heading>
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                {evento.recursos.map((rec) => (
+                {recursosConsolidados.map((rec) => (
                   <div
                     key={rec.recursoId}
                     style={{
@@ -603,7 +687,7 @@ export const EventoPrevencionDrawer: React.FC<EventoPrevencionDrawerProps> = ({
       </aside>
       </div>
 
-      {puedeCerrar && evento.estado !== 'COMPLETADA' && (
+      {puedeCerrar && evento.estado === 'EN_EJECUCION' && (
         <ModalCerrarEventoPrevencion
           isOpen={modalCierreAbierto}
           evento={{
@@ -614,16 +698,53 @@ export const EventoPrevencionDrawer: React.FC<EventoPrevencionDrawerProps> = ({
             estado: evento.estado,
             patrulla: evento.patrulla,
             cuadrilla: evento.cuadrilla,
-            recursos: evento.recursos ?? [],
+            recursos: recursosConsolidados,
           }}
           onClose={() => setModalCierreAbierto(false)}
           onSuccess={(resultado) => {
+            const patrullaActualizada =
+              resultado.patrullaLiberada ??
+              resultado.patrullasLiberadas?.[0] ??
+              resultado.evento.patrulla ??
+              null;
+            const cuadrillaLiberada = resultado.cuadrillasLiberadas?.find(
+              (c) => c.id === evento.cuadrilla?.id
+            );
+            const misionCerrada =
+              resultado.misionesCerradas?.find((m) => m.id === evento.mision?.id) ??
+              resultado.misionesCerradas?.[0];
+            const misionEvento = resultado.evento.mision as
+              | (NonNullable<typeof resultado.evento.mision> & {
+                  fechaInicio?: string | null;
+                  fechaCierre?: string | null;
+                })
+              | null;
+            const misionActualizada = misionEvento
+              ? {
+                  ...misionEvento,
+                  fechaInicio:
+                    misionEvento.fechaInicio ?? evento.mision?.fechaInicio ?? null,
+                  fechaCierre:
+                    misionEvento.fechaCierre ?? evento.mision?.fechaCierre ?? null,
+                }
+              : misionCerrada && evento.mision
+                ? {
+                    ...evento.mision,
+                    ...misionCerrada,
+                  }
+                : evento.mision;
             setCierreOverride({
               eventoId: evento.id,
               estado: resultado.evento.estado,
               fechaCierre: resultado.evento.fechaCierre ?? null,
               observacionesCierre: resultado.evento.observacionesCierre ?? null,
               cerradoPorId: resultado.evento.cerradoPorId ?? null,
+              patrulla: patrullaActualizada,
+              cuadrilla:
+                cuadrillaLiberada && evento.cuadrilla
+                  ? { ...evento.cuadrilla, ...cuadrillaLiberada }
+                  : evento.cuadrilla,
+              mision: misionActualizada,
             });
             setModalCierreAbierto(false);
             onCierreExitoso?.(resultado);

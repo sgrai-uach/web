@@ -111,6 +111,13 @@ const respuestaExitosa: CerrarEventoPrevencionData = {
     nombre: 'Patrulla Alfa',
     estado: 'DISPONIBLE',
   },
+  patrullasLiberadas: [
+    {
+      id: '50000000-0000-4000-8000-000000000001',
+      nombre: 'Patrulla Alfa',
+      estado: 'DISPONIBLE',
+    },
+  ],
   cuadrillasLiberadas: [
     {
       id: '70000000-0000-4000-8000-000000000001',
@@ -304,6 +311,69 @@ describe('ModalCerrarEventoPrevencion (H78)', () => {
       name: /Confirmar y Finalizar Mitigación/i,
     });
     expect(boton).toBeDisabled();
+  });
+
+  it('consolida recursos duplicados por recursoId en una sola fila y un solo consumo', async () => {
+    const recursoId = '00000000-0000-4000-8000-000000000001';
+    const eventoDuplicado: EventoPrevencionCierreResumen = {
+      ...eventoBase,
+      recursos: [
+        { recursoId, nombre: 'Sacos de Arena', esIndividual: false, cantidadAsignada: 5 },
+        { recursoId, nombre: 'Sacos de Arena', esIndividual: false, cantidadAsignada: 5 },
+      ],
+    };
+    const respuestaApi = {
+      message: 'Evento de prevención finalizado exitosamente.',
+      data: {
+        ...respuestaExitosa,
+        recursosRestituidos: [
+          {
+            recursoId,
+            nombre: 'Sacos de Arena',
+            esIndividual: false,
+            cantidadAsignada: 10,
+            cantidadConsumida: 3,
+            cantidadDevuelta: 7,
+            cantidadInventario: 50,
+            cantidadEnUso: 0,
+            estadoRecurso: 'DISPONIBLE',
+          },
+        ],
+      },
+    };
+    const cerrarSpy = vi
+      .spyOn(prevencionService, 'cerrarEventoPrevencion')
+      .mockResolvedValueOnce(respuestaApi);
+
+    render(
+      <ModalCerrarEventoPrevencion
+        isOpen={true}
+        evento={eventoDuplicado}
+        onClose={vi.fn()}
+        onSuccess={vi.fn()}
+      />
+    );
+
+    const inputs = screen.getAllByLabelText('Cantidad consumida de Sacos de Arena');
+    expect(inputs).toHaveLength(1);
+    expect(inputs[0]).toHaveAttribute('max', '10');
+
+    fireEvent.change(inputs[0], { target: { value: '3' } });
+    fireEvent.change(screen.getByLabelText('Resumen de obras concluidas'), {
+      target: { value: 'Se completó la limpieza de sumideros en el sector.' },
+    });
+    fireEvent.submit(screen.getByLabelText('Resumen de obras concluidas').closest('form')!);
+
+    await waitFor(() => {
+      expect(cerrarSpy).toHaveBeenCalledWith(
+        eventoDuplicado.id,
+        {
+          resumenCierre: 'Se completó la limpieza de sumideros en el sector.',
+          consumos: [{ recursoId, cantidadConsumida: 3 }],
+        },
+        undefined
+      );
+    });
   });
 
   it('muestra error ante 404 y notifica onNotFound', async () => {

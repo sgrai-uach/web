@@ -25,6 +25,7 @@ import {
 import { patrullasService, DEFAULT_ENCARGADO_ID } from '@/services/patrullasService';
 import { getRecursos } from '@/services/recursosService';
 import { formatearEstado, formatearPrioridad, formatearTipoMision } from '@/lib/utils/estadoUtils';
+import { consolidarRecursosPorId } from '@/lib/utils/prevencionUtils';
 import {
   obtenerVarianteChipEstadoPrevencion,
   obtenerVarianteChipPrioridad,
@@ -214,15 +215,44 @@ export const DetalleEventoPrevencionClient: React.FC<DetalleEventoPrevencionClie
     void cargarCatalogosOperativos();
   }, [eventoIdCargado, puedeAsignar, eventoEstaCerrado, cargarCatalogosOperativos]);
 
-  // Sincronización en tiempo real vía WebSockets (HU-33)
+  // Sincronización en tiempo real vía WebSockets (HU-33 / H78)
   usePrevencionSocket({
     eventoId: id,
-    onPrevencionActualizada: () => {
+    onPrevencionActualizada: (payload) => {
+      const obj =
+        payload && typeof payload === 'object'
+          ? (payload as Record<string, unknown>)
+          : null;
+      const eventoObj =
+        obj && 'evento' in obj && typeof obj.evento === 'object' && obj.evento !== null
+          ? (obj.evento as Record<string, unknown>)
+          : null;
+      const dataObj =
+        obj && 'data' in obj && typeof obj.data === 'object' && obj.data !== null
+          ? (obj.data as Record<string, unknown>)
+          : null;
+      const eventoRef = eventoObj || dataObj || obj;
+      const estado =
+        eventoRef && typeof eventoRef.estado === 'string' ? eventoRef.estado : undefined;
+      const accion = obj && typeof obj.accion === 'string' ? obj.accion : undefined;
+      const esCierre =
+        accion === 'CERRADA' || estado === 'COMPLETADA' || estado === 'CANCELADA';
+
       void cargarDetalleEvento();
-      if (puedeAsignar && !eventoEstaCerrado) {
+      if (puedeAsignar && !eventoEstaCerrado && !esCierre) {
         void cargarCatalogosOperativos();
       }
-      if (Date.now() - ultimoEnvioPropioRef.current > 2000) {
+
+      const esEnvioReciente = Date.now() - ultimoEnvioPropioRef.current <= 2000;
+      if (esCierre) {
+        if (!esEnvioReciente) {
+          showInfo(
+            estado === 'CANCELADA'
+              ? 'El evento de prevención fue cancelado en tiempo real.'
+              : 'El evento de prevención fue finalizado en tiempo real.'
+          );
+        }
+      } else if (!esEnvioReciente) {
         showInfo('El evento de prevención fue actualizado en vivo con una nueva asignación.');
       }
     },
@@ -493,6 +523,7 @@ export const DetalleEventoPrevencionClient: React.FC<DetalleEventoPrevencionClie
   const estadoCfg = ESTADOS_PREVENCION.find((e) => e.valor === evento.estado);
   const labelEstado = estadoCfg?.label || formatearEstado(evento.estado);
   const todosRecursos = evento.recursosAsignados || evento.recursos || [];
+  const recursosConsolidados = consolidarRecursosPorId(todosRecursos);
   const recursosSinMision = todosRecursos.filter((rec) => !rec.misionId);
 
   return (
@@ -994,15 +1025,17 @@ export const DetalleEventoPrevencionClient: React.FC<DetalleEventoPrevencionClie
             estado: evento.estado,
             patrulla: evento.patrulla ?? null,
             cuadrilla: evento.cuadrilla ?? null,
-            recursos: todosRecursos.map((rec) => ({
-              recursoId: rec.recursoId,
-              nombre: rec.nombre,
-              esIndividual: rec.esIndividual,
-              cantidadAsignada: rec.cantidadAsignada,
-            })),
+            recursos: recursosConsolidados,
           }}
           onClose={() => setModalCierreAbierto(false)}
           onSuccess={(resultado) => {
+            ultimoEnvioPropioRef.current = Date.now();
+            const misionEvento = resultado.evento.mision as
+              | (NonNullable<typeof resultado.evento.mision> & {
+                  fechaInicio?: string | null;
+                  fechaCierre?: string | null;
+                })
+              | null;
             setEvento((prev) =>
               prev
                 ? {
@@ -1011,6 +1044,16 @@ export const DetalleEventoPrevencionClient: React.FC<DetalleEventoPrevencionClie
                     fechaCierre: resultado.evento.fechaCierre ?? null,
                     observacionesCierre: resultado.evento.observacionesCierre ?? null,
                     cerradoPorId: resultado.evento.cerradoPorId ?? null,
+                    patrulla: resultado.evento.patrulla ?? prev.patrulla ?? null,
+                    mision: misionEvento
+                      ? {
+                          ...misionEvento,
+                          fechaInicio:
+                            misionEvento.fechaInicio ?? prev.mision?.fechaInicio ?? null,
+                          fechaCierre:
+                            misionEvento.fechaCierre ?? prev.mision?.fechaCierre ?? null,
+                        }
+                      : prev.mision ?? null,
                   }
                 : prev
             );
