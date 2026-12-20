@@ -94,6 +94,18 @@ export async function verificarTokenJwtEnProxy(
     return { valido: false, expirado: true, payload };
   }
 
+  const iss = typeof payload.iss === 'string' ? payload.iss : undefined;
+  const aud = typeof payload.aud === 'string' ? payload.aud : undefined;
+  if (iss && iss !== 'sgrai-api') {
+    return { valido: false, expirado: true, payload: null };
+  }
+  if (aud && aud !== 'sgrai-clients') {
+    return { valido: false, expirado: true, payload: null };
+  }
+  if (process.env.NODE_ENV === 'production' && (iss !== 'sgrai-api' || aud !== 'sgrai-clients')) {
+    return { valido: false, expirado: true, payload: null };
+  }
+
   return { valido: true, expirado: false, payload };
 }
 

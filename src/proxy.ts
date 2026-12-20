@@ -110,7 +110,8 @@ export async function proxy(request: NextRequest) {
 
   // 2. Manejo de /login
   if (pathname === '/login' && token) {
-    if (tokenInvalidoOExpirado) {
+    const motivo = request.nextUrl.searchParams.get('motivo');
+    if (tokenInvalidoOExpirado || motivo === 'sesion_expirada') {
       const res = NextResponse.next();
       res.cookies.delete(AUTH_COOKIE_NAME);
       return res;

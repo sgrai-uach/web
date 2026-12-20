@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { validarRutChileno } from '@/lib/validations/rut';
+import { esReturnUrlSeguro } from '@/lib/utils/jwtVerifyEdge';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
 import styles from './LoginForm.module.css';
@@ -48,8 +49,8 @@ export function obtenerRutaPorRol(rolCodigo?: string | null, returnUrl?: string 
     codigo === 'DELEGADO_CUADRILLA' ||
     codigo === 'CUADRILLA'
   ) {
-    if (returnUrl && returnUrl.startsWith('/terreno') && !returnUrl.startsWith('//') && !returnUrl.includes('\\')) {
-      return returnUrl;
+    if (esReturnUrlSeguro(returnUrl, '/terreno')) {
+      return returnUrl!;
     }
     return RUTA_INICIO_TERRENO;
   }

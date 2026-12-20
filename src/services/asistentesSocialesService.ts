@@ -1,5 +1,4 @@
 import apiClient from '@/lib/api/client';
-import { getAuthCookie } from '@/lib/utils/cookieUtils';
 import type {
   AsistenteSocialItem,
   EstadoOperativoPersonal,
@@ -157,7 +156,6 @@ export async function obtenerAsistentesSociales(
   }
 
   try {
-    const token = getAuthCookie();
     const { data, error, response } = await apiClient.GET('/api/personal', {
       params: {
         query: queryParams as unknown as {
@@ -170,7 +168,6 @@ export async function obtenerAsistentesSociales(
           limit?: number;
           q?: string;
         },
-        header: { authorization: token ? `Bearer ${token}` : '' },
       },
     });
 

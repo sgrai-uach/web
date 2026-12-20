@@ -190,7 +190,9 @@ export interface UsuarioPerfilSesion {
 }
 
 export interface LoginResponseData {
-  token: string;
+  token?: string;
+  tipoToken?: 'Bearer';
+  tipoSesion?: 'cookie' | 'bearer';
   expiraEn: string;
   usuario: UsuarioPerfilSesion;
 }

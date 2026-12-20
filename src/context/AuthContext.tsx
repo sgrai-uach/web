@@ -17,6 +17,7 @@ import {
 import { removeAuthCookie } from '@/lib/utils/cookieUtils';
 import { limpiarAlmacenamientoNavegador } from '@/lib/api/client';
 import { refreshSocketAuth } from '@/lib/socket/client';
+import { clearTrazabilidadCache } from '@/lib/socket/trazabilidadStore';
 import { obtenerNombreDelegacion } from '@/lib/utils/delegacionUtils';
 import type {
   LoginRequest,
@@ -164,6 +165,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     removeAuthCookie();
     refreshSocketAuth(null);
+    clearTrazabilidadCache();
     limpiarAlmacenamientoNavegador();
     setToken(null);
     setUsuario(null);
