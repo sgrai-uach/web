@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { X, Download, FileText } from 'lucide-react';
 import Button from '@/components/ui/Button';
 import { resolverUrlEvidencia } from '@/lib/utils/mediaUrl';
@@ -16,6 +16,8 @@ export const MisionEvidenciaLightbox: React.FC<MisionEvidenciaLightboxProps> = (
   adjunto,
   onCerrar,
 }) => {
+  const [pdfBlobState, setPdfBlobState] = useState<{ mediaUrl: string; blobUrl: string } | null>(null);
+
   useEffect(() => {
     if (!adjunto) return;
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -30,9 +32,43 @@ export const MisionEvidenciaLightbox: React.FC<MisionEvidenciaLightboxProps> = (
     return () => window.removeEventListener('keydown', handleKeyDown, true);
   }, [adjunto, onCerrar]);
 
+  const mediaUrl = adjunto ? resolverUrlEvidencia(adjunto.url) : '';
+  const esPdf = Boolean(mediaUrl) && adjunto?.tipoMime === 'application/pdf';
+
+  useEffect(() => {
+    if (!esPdf || !mediaUrl) {
+      return;
+    }
+
+    let activo = true;
+    let objectUrl: string | null = null;
+    const controller = new AbortController();
+
+    fetch(mediaUrl, { credentials: 'include', signal: controller.signal })
+      .then((res) => (res.ok ? res.blob() : null))
+      .then((blob) => {
+        if (!activo || !blob || typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') {
+          return;
+        }
+        objectUrl = URL.createObjectURL(blob);
+        setPdfBlobState({ mediaUrl, blobUrl: objectUrl });
+      })
+      .catch(() => {
+        // Fallback a mediaUrl directo si fetch falla
+      });
+
+    return () => {
+      activo = false;
+      controller.abort();
+      if (objectUrl && typeof URL !== 'undefined' && typeof URL.revokeObjectURL === 'function') {
+        URL.revokeObjectURL(objectUrl);
+      }
+    };
+  }, [esPdf, mediaUrl]);
+
   if (!adjunto) return null;
 
-  const mediaUrl = resolverUrlEvidencia(adjunto.url);
+  const pdfSrc = pdfBlobState?.mediaUrl === mediaUrl ? pdfBlobState.blobUrl : mediaUrl;
 
   const formatTamano = (bytes: number) => {
     if (bytes < 1024) return `${bytes} B`;
@@ -42,7 +78,6 @@ export const MisionEvidenciaLightbox: React.FC<MisionEvidenciaLightboxProps> = (
 
   const esImagen = Boolean(mediaUrl) && adjunto.tipoMime.startsWith('image/');
   const esVideo = Boolean(mediaUrl) && adjunto.tipoMime.startsWith('video/');
-  const esPdf = Boolean(mediaUrl) && adjunto.tipoMime === 'application/pdf';
 
   return (
     <div
@@ -100,7 +135,7 @@ export const MisionEvidenciaLightbox: React.FC<MisionEvidenciaLightboxProps> = (
         ) : esPdf ? (
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.75rem' }}>
             <iframe
-              src={mediaUrl}
+              src={pdfSrc}
               title={adjunto.nombreArchivo}
               className={styles.lightboxPdf}
             />

@@ -227,18 +227,12 @@ export const PERMISOS_DEFAULT_SISTEMA: PermisoCatalogoItem[] = [
  * Criterio 2: Desplegar lista completa de módulos y permisos disponibles.
  */
 export async function obtenerCatalogoPermisos(
-  userId: string
+  _userId?: string
 ): Promise<PermisoCatalogoItem[]> {
+  void _userId;
   try {
     const { data, error, response } = await extendedClient.GET(
-      '/api/seguridad/permisos',
-      {
-        params: {
-          header: {
-            'x-user-id': userId,
-          },
-        },
-      }
+      '/api/seguridad/permisos'
     );
 
     if (error || !data) {
@@ -275,17 +269,15 @@ export async function obtenerCatalogoPermisos(
 export async function actualizarPermisosRol(
   rolId: string,
   permisoIds: string[],
-  userId: string
+  _userId?: string
 ): Promise<ActualizarPermisosRolResponse> {
+  void _userId;
   try {
     const { data, error, response } = await extendedClient.PUT(
       '/api/seguridad/roles/{id}/permisos',
       {
         params: {
           path: { id: rolId },
-          header: {
-            'x-user-id': userId,
-          },
         },
         body: {
           permisoIds,
@@ -413,22 +405,12 @@ export async function loginUsuario(
  * Consulta la sesión e introspección de permisos del usuario activo.
  */
 export async function obtenerUsuarioActivo(
-  userId?: string
+  _userId?: string
 ): Promise<UsuarioActivoDetalle> {
+  void _userId;
   try {
-    const params = userId
-      ? {
-          params: {
-            header: {
-              'x-user-id': userId,
-            },
-          },
-        }
-      : undefined;
-
     const { data, error, response } = await extendedClient.GET(
-      '/api/seguridad/usuario-activo',
-      params
+      '/api/seguridad/usuario-activo'
     );
 
     if (error || !data || !('data' in data) || !data.data) {

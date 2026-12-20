@@ -5,7 +5,6 @@
  */
 
 import { catalogosService } from '@/services/catalogosService';
-import { getAuthCookie } from '@/lib/utils/cookieUtils';
 import { sanitizarMensajeServidor } from '@/lib/utils/errorUtils';
 import type {
   FiltrosPatrullas,
@@ -64,17 +63,8 @@ export const patrullasService = {
     }
 
     try {
-      const token = typeof window !== 'undefined' ? getAuthCookie() : undefined;
-      const headers: Record<string, string> = {
-        'x-user-id': userId,
-      };
-
-      if (token) {
-        headers['Authorization'] = `Bearer ${token}`;
-      }
-
       const res = await fetch(`/api/patrullas?${searchParams.toString()}`, {
-        headers,
+        credentials: 'include',
       });
 
       if (res.status === 403) {
@@ -147,17 +137,8 @@ export const patrullasService = {
     }
 
     try {
-      const token = typeof window !== 'undefined' ? getAuthCookie() : undefined;
-      const headers: Record<string, string> = {
-        'x-user-id': userId,
-      };
-
-      if (token) {
-        headers['Authorization'] = `Bearer ${token}`;
-      }
-
       const res = await fetch(`/api/patrullas/${encodeURIComponent(idLimpio)}`, {
-        headers,
+        credentials: 'include',
       });
 
       if (!res.ok) {
@@ -192,19 +173,12 @@ export const patrullasService = {
     userId: string = DEFAULT_ENCARGADO_ID
   ): Promise<ResultadoCrearPatrulla> {
     try {
-      const token = typeof window !== 'undefined' ? getAuthCookie() : undefined;
-      const headers: Record<string, string> = {
-        'Content-Type': 'application/json',
-        'x-user-id': userId,
-      };
-
-      if (token) {
-        headers['Authorization'] = `Bearer ${token}`;
-      }
-
       const res = await fetch('/api/patrullas', {
         method: 'POST',
-        headers,
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+        },
         body: JSON.stringify(payload),
       });
 
@@ -303,19 +277,12 @@ export const patrullasService = {
     }
 
     try {
-      const token = typeof window !== 'undefined' ? getAuthCookie() : undefined;
-      const headers: Record<string, string> = {
-        'Content-Type': 'application/json',
-        'x-user-id': userId,
-      };
-
-      if (token) {
-        headers['Authorization'] = `Bearer ${token}`;
-      }
-
       const res = await fetch(`/api/patrullas/${encodeURIComponent(idLimpio)}`, {
         method: 'PUT',
-        headers,
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+        },
         body: JSON.stringify(payload),
       });
 
@@ -428,20 +395,10 @@ export const patrullasService = {
     }
 
     try {
-      const token = typeof window !== 'undefined' ? getAuthCookie() : undefined;
-      const headers: Record<string, string> = {};
-
-      if (userId) {
-        headers['x-user-id'] = userId;
-      }
-
-      if (token) {
-        headers['Authorization'] = `Bearer ${token}`;
-      }
-
+      void userId;
       const res = await fetch(`/api/patrullas/${encodeURIComponent(idLimpio)}`, {
         method: 'DELETE',
-        headers,
+        credentials: 'include',
       });
 
       if (res.status === 200) {

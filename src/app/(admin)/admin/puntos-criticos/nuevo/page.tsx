@@ -5,7 +5,6 @@ import { Breadcrumbs } from '@/components/common/Breadcrumbs';
 import PageTitleCard from '@/components/common/PageTitleCard';
 import CommonAccesoDenegadoState from '@/components/common/AccesoDenegadoState';
 import { useSimulatedSession } from '@/context/SimulatedSessionContext';
-import { DEFAULT_ADMIN_USER_ID } from '@/lib/api/client';
 import PuntoCriticoForm from '@/components/admin/puntos-criticos/PuntoCriticoForm';
 
 import { usePathname } from 'next/navigation';
@@ -21,7 +20,6 @@ export default function NuevoPuntoCriticoPage() {
   const tienePermiso =
     usuarioActivo.rol === 'Administrador' ||
     Boolean(usuarioActivo.esAdmin) ||
-    usuarioActivo.id === DEFAULT_ADMIN_USER_ID ||
     hasPermission('puntos_criticos:crear') ||
     hasPermission('puntos_criticos:gestionar');
 

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { resolverUrlEvidencia } from '@/lib/utils/mediaUrl';
 import type { AvisoDetalleResponse } from '@/types/avisos';
 
 interface AvisoDetalleEvidenciaProps {
@@ -32,27 +33,30 @@ export default function AvisoDetalleEvidencia({ adjuntos }: AvisoDetalleEvidenci
         </div>
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))', gap: '0.75rem' }}>
-          {adjuntos.map((foto) => (
-            <div
-              key={foto.id}
-              onClick={() => setFotoAmpliadaUrl(foto.url)}
-              style={{ border: '1px solid #BAC7D5', backgroundColor: '#FFFFFF', padding: '0.25rem', cursor: 'pointer' }}
-              title="Clic para ampliar imagen"
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={foto.url}
-                alt={foto.nombreArchivo}
-                style={{ width: '100%', height: '100px', objectFit: 'cover', display: 'block' }}
-                onError={(e) => {
-                  (e.target as HTMLElement).style.display = 'none';
-                }}
-              />
-              <div style={{ fontSize: '0.6875rem', padding: '0.25rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: '#555' }}>
-                {foto.nombreArchivo}
+          {adjuntos.map((foto) => {
+            const urlSegura = resolverUrlEvidencia(foto.url);
+            return (
+              <div
+                key={foto.id}
+                onClick={() => urlSegura && setFotoAmpliadaUrl(urlSegura)}
+                style={{ border: '1px solid #BAC7D5', backgroundColor: '#FFFFFF', padding: '0.25rem', cursor: urlSegura ? 'pointer' : 'default' }}
+                title="Clic para ampliar imagen"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={urlSegura}
+                  alt={foto.nombreArchivo}
+                  style={{ width: '100%', height: '100px', objectFit: 'cover', display: 'block' }}
+                  onError={(e) => {
+                    (e.target as HTMLElement).style.display = 'none';
+                  }}
+                />
+                <div style={{ fontSize: '0.6875rem', padding: '0.25rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: '#555' }}>
+                  {foto.nombreArchivo}
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </div>
 

@@ -6,7 +6,6 @@
 import apiClient from '@/lib/api/client';
 import { DEFAULT_ENCARGADO_ID } from '@/services/incidentesService';
 import { formatApiError } from '@/lib/utils/errorUtils';
-import { getAuthCookie } from '@/lib/utils/cookieUtils';
 import type {
   CrearEventoPrevencionPayload,
   EditarEventoPrevencionPayload,
@@ -58,13 +57,7 @@ function normalizarGeoJson(
 }
 
 function resolveAuthToken(explicitToken?: string): string | null {
-  return (
-    explicitToken ||
-    getAuthCookie() ||
-    (typeof window !== 'undefined'
-      ? localStorage.getItem('sgrai_auth_token') || localStorage.getItem('token')
-      : null)
-  );
+  return explicitToken || null;
 }
 
 function parseFieldErrors400(errorData: {
@@ -124,12 +117,7 @@ export async function crearEventoPrevencion(
   explicitToken?: string
 ): Promise<EventoPrevencionDTO> {
   try {
-    const token =
-      explicitToken ||
-      getAuthCookie() ||
-      (typeof window !== 'undefined'
-        ? localStorage.getItem('sgrai_auth_token') || localStorage.getItem('token')
-        : null);
+    const token = resolveAuthToken(explicitToken);
 
     const body: PrevencionRequestBody = {
       nombre: payload.nombre,
@@ -149,7 +137,6 @@ export async function crearEventoPrevencion(
     const { data, error, response } = await apiClient.POST('/api/eventos-atp/prevencion', {
       body,
       headers: {
-        'x-user-id': userId,
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
     });
@@ -264,12 +251,7 @@ export async function listarEventosPrevencion(
   explicitToken?: string
 ): Promise<ListarEventosPrevencionResponse> {
   try {
-    const token =
-      explicitToken ||
-      getAuthCookie() ||
-      (typeof window !== 'undefined'
-        ? localStorage.getItem('sgrai_auth_token') || localStorage.getItem('token')
-        : null);
+    const token = resolveAuthToken(explicitToken);
 
     const { data, error, response } = await apiClient.GET('/api/eventos-atp/prevencion', {
       params: {
@@ -852,7 +834,6 @@ export async function cerrarEventoPrevencion(
         },
         body: input,
         headers: {
-          'x-user-id': userId,
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
       }

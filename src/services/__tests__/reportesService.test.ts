@@ -110,7 +110,7 @@ describe('reportesService (H46 — Informe ALFA oficial)', () => {
       '/api/reportes/senapred/alfa37g',
       expect.objectContaining({
         parseAs: 'blob',
-        headers: { Authorization: 'Bearer jwt-token-test' },
+        headers: {},
       })
     );
     expect(clickSpy).toHaveBeenCalledTimes(1);

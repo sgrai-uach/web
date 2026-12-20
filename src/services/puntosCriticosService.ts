@@ -1,4 +1,4 @@
-import apiClient, { DEFAULT_ADMIN_USER_ID } from '@/lib/api/client';
+import apiClient from '@/lib/api/client';
 import { formatApiError } from '@/lib/utils/errorUtils';
 import type {
   ListarPuntosCriticosResponse,
@@ -195,7 +195,7 @@ export function filtrarPuntosCriticosMock(
  */
 export async function getPuntosCriticos(
   filtros: FiltrosPuntosCriticosState,
-  userId: string = DEFAULT_ADMIN_USER_ID,
+  userId: string = '',
   signal?: AbortSignal
 ): Promise<ListarPuntosCriticosResponse> {
   try {
@@ -213,9 +213,7 @@ export async function getPuntosCriticos(
               : undefined,
         },
       },
-      headers: {
-        'x-user-id': userId,
-      },
+      headers: {},
       signal,
     });
 
@@ -269,7 +267,7 @@ export async function getPuntosCriticos(
  */
 export async function crearPuntoCritico(
   payload: CrearPuntoCriticoInput,
-  userId: string = DEFAULT_ADMIN_USER_ID
+  userId: string = ''
 ): Promise<PuntoCriticoDetalle> {
   const payloadCompat = payload as CrearPuntoCriticoInput & {
     tipo_riesgo?: string;
@@ -316,9 +314,7 @@ export async function crearPuntoCritico(
     };
 
     const { data, error, response } = await apiClient.POST('/api/puntos-criticos', {
-      headers: {
-        'x-user-id': userId,
-      },
+      headers: {},
       body: requestBody as unknown as CrearPuntoCriticoInput,
     });
 
@@ -394,7 +390,7 @@ function extraerPuntoCriticoDetalle(
  */
 export async function getPuntoCriticoById(
   id: string,
-  userId: string = DEFAULT_ADMIN_USER_ID,
+  userId: string = '',
   signal?: AbortSignal
 ): Promise<PuntoCriticoDetalleResponse> {
   try {
@@ -402,9 +398,7 @@ export async function getPuntoCriticoById(
       params: {
         path: { id },
       },
-      headers: {
-        'x-user-id': userId,
-      },
+      headers: {},
       signal,
     });
 
@@ -485,16 +479,14 @@ export async function getPuntoCriticoById(
 export async function actualizarPuntoCritico(
   id: string,
   body: ActualizarPuntoCriticoDTO,
-  userId: string = DEFAULT_ADMIN_USER_ID
+  userId: string = ''
 ): Promise<PuntoCriticoDetalleResponse> {
   try {
     const { data, error, response } = await apiClient.PUT('/api/puntos-criticos/{id}', {
       params: {
         path: { id },
       },
-      headers: {
-        'x-user-id': userId,
-      },
+      headers: {},
       body,
     });
 
@@ -609,16 +601,13 @@ export async function actualizarPuntoCritico(
  */
 export async function eliminarPuntoCritico(
   id: string,
-  userId: string = DEFAULT_ADMIN_USER_ID,
+  userId: string = '',
   signal?: AbortSignal
 ): Promise<EliminarPuntoCriticoResponse> {
   try {
     const { data, error, response } = await apiClient.DELETE('/api/puntos-criticos/{id}', {
       params: {
         path: { id },
-        header: {
-          'x-user-id': userId,
-        },
       },
       signal,
     });

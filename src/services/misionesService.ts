@@ -26,12 +26,7 @@ import type {
 export const DEFAULT_ENCARGADO_ID = '00000000-0000-4000-8000-000000000003';
 
 function obtenerTokenSesion(): string | null {
-  return (
-    getAuthCookie() ||
-    (typeof window !== 'undefined'
-      ? localStorage.getItem('sgrai_auth_token') || localStorage.getItem('token')
-      : null)
-  );
+  return null;
 }
 
 export interface ResultadoListarMisiones {
@@ -362,19 +357,9 @@ export const misionesService = {
     }
 
     try {
-      const token =
-        getAuthCookie() ||
-        (typeof window !== 'undefined'
-          ? localStorage.getItem('sgrai_auth_token') || localStorage.getItem('token')
-          : null);
-
       const resultado = await apiClient.GET('/api/misiones/{id}/hitos', {
         params: {
           path: { id: idLimpio },
-        },
-        headers: {
-          'x-user-id': userId,
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
       });
 
@@ -465,20 +450,16 @@ export const misionesService = {
     tokenOverride?: string
   ): Promise<ResultadoDespacharCuadrilla> {
     try {
-      const token =
-        tokenOverride ||
-        getAuthCookie() ||
-        (typeof window !== 'undefined'
-          ? localStorage.getItem('sgrai_auth_token') || localStorage.getItem('token')
-          : null);
-
       const { data, error, response } = await apiClient.POST('/api/misiones', {
-        params: {
-          header: {
-            'x-user-id': userId,
-            ...(token ? { authorization: `Bearer ${token}` } : {}),
-          },
-        },
+        ...(tokenOverride
+          ? {
+              params: {
+                header: {
+                  authorization: `Bearer ${tokenOverride}`,
+                },
+              },
+            }
+          : {}),
         body: dto as paths['/api/misiones']['post']['requestBody']['content']['application/json'],
       });
 
@@ -577,15 +558,7 @@ export const misionesService = {
     }
 
     try {
-      const token = typeof window !== 'undefined' ? getAuthCookie() : undefined;
-
       const { data, error, response } = await apiClient.POST('/api/misiones', {
-        params: {
-          header: {
-            'x-user-id': userId,
-            ...(token ? { authorization: `Bearer ${token}` } : {}),
-          },
-        },
         body: {
           incidenteId,
           patrullaId,

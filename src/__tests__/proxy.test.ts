@@ -5,7 +5,12 @@ import { AUTH_COOKIE_NAME } from '@/lib/utils/cookieUtils';
 
 function crearJwtMock(payload: Record<string, unknown>): string {
   const header = btoa(JSON.stringify({ alg: 'HS256', typ: 'JWT' }));
-  const body = btoa(JSON.stringify(payload))
+  const body = btoa(
+    JSON.stringify({
+      exp: Math.floor(Date.now() / 1000) + 3600,
+      ...payload,
+    })
+  )
     .replace(/\+/g, '-')
     .replace(/\//g, '_')
     .replace(/=+$/, '');
@@ -19,7 +24,7 @@ describe('proxy middleware (sgrai-web)', () => {
     expect(esRolDeTerreno(obtenerRolDesdeToken(token))).toBe(true);
   });
 
-  it('debe redirigir a /terreno cuando un usuario con rol PATRULLA_VERIFICADORA accede a /login sin returnUrl', () => {
+  it('debe redirigir a /terreno cuando un usuario con rol PATRULLA_VERIFICADORA accede a /login sin returnUrl', async () => {
     const token = crearJwtMock({ sub: 'u-pat', rolCodigo: 'PATRULLA_VERIFICADORA' });
     const req = new NextRequest('http://localhost:3000/login', {
       headers: {
@@ -27,12 +32,12 @@ describe('proxy middleware (sgrai-web)', () => {
       },
     });
 
-    const res = proxy(req);
+    const res = await proxy(req);
     expect(res.status).toBe(307);
     expect(res.headers.get('location')).toBe('http://localhost:3000/terreno');
   });
 
-  it('debe redirigir a /terreno cuando un usuario con rol DELEGADO_CUADRILLA accede a /gestion', () => {
+  it('debe redirigir a /terreno cuando un usuario con rol DELEGADO_CUADRILLA accede a /gestion', async () => {
     const token = crearJwtMock({ sub: 'u-cuad', rolCodigo: 'DELEGADO_CUADRILLA' });
     const req = new NextRequest('http://localhost:3000/gestion', {
       headers: {
@@ -40,12 +45,12 @@ describe('proxy middleware (sgrai-web)', () => {
       },
     });
 
-    const res = proxy(req);
+    const res = await proxy(req);
     expect(res.status).toBe(307);
     expect(res.headers.get('location')).toBe('http://localhost:3000/terreno');
   });
 
-  it('debe redirigir a /gestion cuando un usuario con rol ADMIN accede a /login sin returnUrl', () => {
+  it('debe redirigir a /gestion cuando un usuario con rol ADMIN accede a /login sin returnUrl', async () => {
     const token = crearJwtMock({ sub: 'u-adm', rolCodigo: 'ADMIN' });
     const req = new NextRequest('http://localhost:3000/login', {
       headers: {
@@ -53,36 +58,36 @@ describe('proxy middleware (sgrai-web)', () => {
       },
     });
 
-    const res = proxy(req);
+    const res = await proxy(req);
     expect(res.status).toBe(307);
     expect(res.headers.get('location')).toBe('http://localhost:3000/gestion');
   });
 
-  it('debe permitir acceso público sin sesión a las rutas de infraestructura PWA (/terreno/manifest.webmanifest, /terreno/sw.js)', () => {
+  it('debe permitir acceso público sin sesión a las rutas de infraestructura PWA (/terreno/manifest.webmanifest, /terreno/sw.js)', async () => {
     const reqManifest = new NextRequest('http://localhost:3000/terreno/manifest.webmanifest');
-    const resManifest = proxy(reqManifest);
+    const resManifest = await proxy(reqManifest);
     expect(resManifest.status).toBe(200);
 
     const reqSw = new NextRequest('http://localhost:3000/terreno/sw.js');
-    const resSw = proxy(reqSw);
+    const resSw = await proxy(reqSw);
     expect(resSw.status).toBe(200);
 
     const reqLoginPwa = new NextRequest('http://localhost:3000/terreno/login');
-    const resLoginPwa = proxy(reqLoginPwa);
+    const resLoginPwa = await proxy(reqLoginPwa);
     expect(resLoginPwa.status).toBe(200);
 
     const reqChunkPwa = new NextRequest('http://localhost:3000/terreno/_next/static/chunks/main.js');
-    const resChunkPwa = proxy(reqChunkPwa);
+    const resChunkPwa = await proxy(reqChunkPwa);
     expect(resChunkPwa.status).toBe(200);
   });
 
-  it('debe redirigir a /terreno cuando un rol exclusivo de terreno intenta ingresar a /eventos-atp/prevencion/[id]', () => {
+  it('debe redirigir a /terreno cuando un rol exclusivo de terreno intenta ingresar a /eventos-atp/prevencion/[id]', async () => {
     const tokenPatrulla = crearJwtMock({ sub: 'u-pat', rolCodigo: 'PATRULLA_VERIFICADORA' });
     const reqPat = new NextRequest(
       'http://localhost:3000/eventos-atp/prevencion/80000000-0000-4000-8000-000000000001',
       { headers: { cookie: `${AUTH_COOKIE_NAME}=${tokenPatrulla}` } }
     );
-    const resPat = proxy(reqPat);
+    const resPat = await proxy(reqPat);
     expect(resPat.status).toBe(307);
     expect(resPat.headers.get('location')).toBe('http://localhost:3000/terreno');
 
@@ -91,30 +96,30 @@ describe('proxy middleware (sgrai-web)', () => {
       'http://localhost:3000/eventos-atp/prevencion/80000000-0000-4000-8000-000000000001',
       { headers: { cookie: `${AUTH_COOKIE_NAME}=${tokenCuadrilla}` } }
     );
-    const resCuad = proxy(reqCuad);
+    const resCuad = await proxy(reqCuad);
     expect(resCuad.status).toBe(307);
     expect(resCuad.headers.get('location')).toBe('http://localhost:3000/terreno');
   });
 
-  it('HU-68: debe redirigir a /terreno si DELEGADO_CUADRILLA intenta acceder a /gestion/admin/recursos o /gestion/admin/cuadrillas', () => {
+  it('HU-68: debe redirigir a /terreno si DELEGADO_CUADRILLA intenta acceder a /gestion/admin/recursos o /gestion/admin/cuadrillas', async () => {
     const token = crearJwtMock({ sub: 'u-cuad', rolCodigo: 'DELEGADO_CUADRILLA' });
 
     const reqRecursos = new NextRequest('http://localhost:3000/gestion/admin/recursos', {
       headers: { cookie: `${AUTH_COOKIE_NAME}=${token}` },
     });
-    const resRecursos = proxy(reqRecursos);
+    const resRecursos = await proxy(reqRecursos);
     expect(resRecursos.status).toBe(307);
     expect(resRecursos.headers.get('location')).toBe('http://localhost:3000/terreno');
 
     const reqCuadrillas = new NextRequest('http://localhost:3000/gestion/admin/cuadrillas', {
       headers: { cookie: `${AUTH_COOKIE_NAME}=${token}` },
     });
-    const resCuadrillas = proxy(reqCuadrillas);
+    const resCuadrillas = await proxy(reqCuadrillas);
     expect(resCuadrillas.status).toBe(307);
     expect(resCuadrillas.headers.get('location')).toBe('http://localhost:3000/terreno');
   });
 
-  it('redirige a /login?motivo=sesion_expirada y elimina cookie cuando el JWT expiró en /terreno', () => {
+  it('redirige a /login?motivo=sesion_expirada y elimina cookie cuando el JWT expiró en /terreno', async () => {
     const expiredToken = crearJwtMock({
       sub: 'u-pat',
       rolCodigo: 'PATRULLA_VERIFICADORA',
@@ -124,7 +129,7 @@ describe('proxy middleware (sgrai-web)', () => {
       headers: { cookie: `${AUTH_COOKIE_NAME}=${expiredToken}` },
     });
 
-    const res = proxy(req);
+    const res = await proxy(req);
     expect(res.status).toBe(307);
     expect(res.headers.get('location')).toBe(
       'http://localhost:3000/login?motivo=sesion_expirada&returnUrl=%2Fterreno'
@@ -132,7 +137,7 @@ describe('proxy middleware (sgrai-web)', () => {
     expect(res.cookies.get(AUTH_COOKIE_NAME)?.value).toBe('');
   });
 
-  it('permite renderizar /login (200) y elimina cookie cuando el JWT expiró', () => {
+  it('permite renderizar /login (200) y elimina cookie cuando el JWT expiró', async () => {
     const expiredToken = crearJwtMock({
       sub: 'u-adm',
       rolCodigo: 'ADMIN',
@@ -142,12 +147,12 @@ describe('proxy middleware (sgrai-web)', () => {
       headers: { cookie: `${AUTH_COOKIE_NAME}=${expiredToken}` },
     });
 
-    const res = proxy(req);
+    const res = await proxy(req);
     expect(res.status).toBe(200);
     expect(res.cookies.get(AUTH_COOKIE_NAME)?.value).toBe('');
   });
 
-  it('redirige a /gestion (y no a /terreno) si un rol de oficina accede a /login?returnUrl=/terreno', () => {
+  it('redirige a /gestion (y no a /terreno) si un rol de oficina accede a /login?returnUrl=/terreno', async () => {
     const adminToken = crearJwtMock({
       sub: 'u-adm',
       rolCodigo: 'ADMIN',
@@ -157,12 +162,12 @@ describe('proxy middleware (sgrai-web)', () => {
       headers: { cookie: `${AUTH_COOKIE_NAME}=${adminToken}` },
     });
 
-    const res = proxy(req);
+    const res = await proxy(req);
     expect(res.status).toBe(307);
     expect(res.headers.get('location')).toBe('http://localhost:3000/gestion');
   });
 
-  it('redirige a /terreno/login?motivo=rol_no_terreno sin borrar cookie cuando un rol de oficina accede a /terreno', () => {
+  it('redirige a /terreno/login?motivo=rol_no_terreno sin borrar cookie cuando un rol de oficina accede a /terreno', async () => {
     const adminToken = crearJwtMock({
       sub: 'u-adm',
       rolCodigo: 'ADMIN',
@@ -172,7 +177,7 @@ describe('proxy middleware (sgrai-web)', () => {
       headers: { cookie: `${AUTH_COOKIE_NAME}=${adminToken}` },
     });
 
-    const res = proxy(req);
+    const res = await proxy(req);
     expect(res.status).toBe(307);
     expect(res.headers.get('location')).toBe(
       'http://localhost:3000/terreno/login?motivo=rol_no_terreno&returnUrl=%2Fterreno'
@@ -180,7 +185,7 @@ describe('proxy middleware (sgrai-web)', () => {
     expect(res.headers.get('set-cookie')).toBeNull();
   });
 
-  it('permite paso (200) a /terreno con JWT vigente de PATRULLA_VERIFICADORA', () => {
+  it('permite paso (200) a /terreno con JWT vigente de PATRULLA_VERIFICADORA', async () => {
     const patrullaToken = crearJwtMock({
       sub: 'u-pat',
       rolCodigo: 'PATRULLA_VERIFICADORA',
@@ -190,6 +195,6 @@ describe('proxy middleware (sgrai-web)', () => {
       headers: { cookie: `${AUTH_COOKIE_NAME}=${patrullaToken}` },
     });
 
-    expect(proxy(req).status).toBe(200);
+    expect((await proxy(req)).status).toBe(200);
   });
 });

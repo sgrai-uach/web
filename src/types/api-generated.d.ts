@@ -2501,9 +2501,9 @@ export interface paths {
                     /** @description Dirección del ordenamiento */
                     orden?: "asc" | "desc";
                 };
-                header: {
+                header?: {
                     /** @description Token Bearer JWT de sesión con permiso personal:leer, personal:gestionar o personal:crear */
-                    authorization: string;
+                    authorization?: string;
                 };
                 path?: never;
                 cookie?: never;
@@ -2828,9 +2828,9 @@ export interface paths {
         get: {
             parameters: {
                 query?: never;
-                header: {
+                header?: {
                     /** @description Token Bearer JWT de sesión con permiso personal:leer, personal:gestionar o personal:crear */
-                    authorization: string;
+                    authorization?: string;
                 };
                 path: {
                     /** @description UUID del usuario o de la ficha de personal */
@@ -18560,16 +18560,22 @@ export interface components {
         };
         LoginData: {
             /**
-             * @description Token JWT de sesión para cabecera Authorization: Bearer <token>
+             * @description Token JWT de sesión (solo se retorna en cuerpo JSON para clientes no-navegador con cabecera X-Auth-Mode: bearer)
              * @example eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
              */
-            token: string;
+            token?: string;
             /**
-             * @description Tipo de token para uso en cabecera HTTP
+             * @description Tipo de token para uso en cabecera HTTP (solo modo bearer)
              * @example Bearer
              * @enum {string}
              */
-            tipoToken: "Bearer";
+            tipoToken?: "Bearer";
+            /**
+             * @description Mecanismo de transporte de sesión emitido por el servidor
+             * @example cookie
+             * @enum {string}
+             */
+            tipoSesion?: "cookie" | "bearer";
             /**
              * @description Fecha y hora ISO de expiración del token
              * @example 2026-10-01T04:00:00.000Z

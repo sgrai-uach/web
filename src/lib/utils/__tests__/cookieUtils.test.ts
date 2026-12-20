@@ -6,35 +6,18 @@ import {
   removeAuthCookie,
 } from '../cookieUtils';
 
-describe('cookieUtils', () => {
+describe('cookieUtils (HttpOnly)', () => {
   beforeEach(() => {
-    // Limpiar cookies simuladas en jsdom
     document.cookie = `${AUTH_COOKIE_NAME}=; path=/; max-age=0`;
   });
 
-  it('debe retornar null cuando la cookie no existe', () => {
+  it('debe retornar null siempre porque la cookie de sesión es HttpOnly', () => {
+    expect(getAuthCookie()).toBeNull();
+    setAuthCookie('eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.tokenTest');
     expect(getAuthCookie()).toBeNull();
   });
 
-  it('debe guardar y recuperar el token JWT en document.cookie', () => {
-    const fakeToken = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.tokenTest';
-    setAuthCookie(fakeToken);
-
-    expect(getAuthCookie()).toBe(fakeToken);
-  });
-
-  it('debe soportar fecha de expiracion opcional', () => {
-    const fakeToken = 'test-token-with-expiry';
-    const futureDate = new Date(Date.now() + 3600 * 1000).toISOString();
-    setAuthCookie(fakeToken, futureDate);
-
-    expect(getAuthCookie()).toBe(fakeToken);
-  });
-
-  it('debe eliminar la cookie correctamente al llamar a removeAuthCookie', () => {
-    setAuthCookie('token-a-eliminar');
-    expect(getAuthCookie()).toBe('token-a-eliminar');
-
+  it('debe soportar removeAuthCookie sin errores en entorno navegador', () => {
     removeAuthCookie();
     expect(getAuthCookie()).toBeNull();
   });

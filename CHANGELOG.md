@@ -22,3 +22,12 @@ y los mensajes de commit siguen [Conventional Commits](https://www.conventionalc
 - Evento finalizado en modo solo lectura.
 - Pruebas de formulario, modal, página, servicio, permisos, tabla y socket.
 - Manual de usuario, casos de prueba QA y actualización de arquitectura.
+
+
+## [0.10.1] - 2026-12-19
+### Seguridad
+- Adaptación a `POST /api/seguridad/login` cookie-first (sin `token` en JSON) y limpieza de tipos OpenAPI.
+- Corrección de bucle de redirección en `proxy.ts` ante `/login?motivo=sesion_expirada`.
+- Validación estricta `iss`/`aud` en `jwtVerifyEdge.ts`, `credentials: 'include'` en `geolocalizacionService.ts`, `esReturnUrlSeguro()` en `LoginForm.tsx`, limpieza de `?token=` en historial en `RestablecerContrasenaForm.tsx`, limpieza de `trazabilidadStore` en `logout()`, `form-action 'self'` en CSP y `ARG NEXT_PUBLIC_*=""` en `Dockerfile`.
+- Actualización de `vitest@^4.1.12` (0 vulnerabilidades en `npm audit`).
+- Centralización de documentación hacia `sgrai-docs` (`docs/`).

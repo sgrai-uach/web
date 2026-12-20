@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ArrowLeft, Check, Circle, Eye, EyeOff, KeyRound, Lock, RotateCcw } from 'lucide-react';
 import Input from '@/components/ui/Input';
@@ -12,7 +12,16 @@ import styles from './RestablecerContrasenaForm.module.css';
 export default function RestablecerContrasenaForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const token = searchParams.get('token');
+  const [token] = useState<string | null>(() => searchParams.get('token'));
+
+  useEffect(() => {
+    if (
+      typeof window !== 'undefined' &&
+      window.location.search.includes('token=')
+    ) {
+      window.history.replaceState({}, '', window.location.pathname);
+    }
+  }, []);
 
   const [nuevaPassword, setNuevaPassword] = useState('');
   const [confirmacionPassword, setConfirmacionPassword] = useState('');

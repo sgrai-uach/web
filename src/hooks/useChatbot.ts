@@ -50,7 +50,8 @@ export interface DatosReporte {
   informanteTelefono: string;
 }
 
-const LOCAL_STORAGE_KEY = 'sgrai_chat_draft';
+const SESSION_STORAGE_KEY = 'sgrai_chat_draft';
+const CHAT_DRAFT_TTL_MS = 30 * 60 * 1000;
 
 const DATOS_INICIALES: DatosReporte = {
   tipoAfectacion: '',
@@ -111,15 +112,26 @@ export function useChatbot() {
     datosRef.current = datos;
   }, [paso, datos]);
 
-  // Cargar borrador guardado en localStorage tras el montaje inicial en el cliente
-  // Se utiliza queueMicrotask para desacoplar de la fase de render síncrona del efecto
-  // y garantizar que el render inicial coincida con el HTML del servidor (SSR)
+  // Cargar borrador guardado en sessionStorage tras el montaje inicial en el cliente
+  // con TTL máximo de 30 minutos para no persistir PII de forma indefinida.
   useEffect(() => {
     queueMicrotask(() => {
       try {
-        const borrador = localStorage.getItem(LOCAL_STORAGE_KEY);
+        try {
+          localStorage.removeItem(SESSION_STORAGE_KEY);
+        } catch {
+          // Ignorar
+        }
+        const borrador = sessionStorage.getItem(SESSION_STORAGE_KEY);
         if (borrador) {
           const parsed = JSON.parse(borrador);
+          const expirado =
+            typeof parsed.savedAt === 'number' &&
+            Date.now() - parsed.savedAt > CHAT_DRAFT_TTL_MS;
+          if (expirado) {
+            sessionStorage.removeItem(SESSION_STORAGE_KEY);
+            return;
+          }
           if (
             parsed.datos &&
             parsed.paso &&
@@ -162,13 +174,13 @@ export function useChatbot() {
     };
   }, []);
 
-  // Guardar borrador en localStorage únicamente después de haberse completado la hidratación
+  // Guardar borrador en sessionStorage únicamente después de haberse completado la hidratación
   useEffect(() => {
     if (!isHydrated) return;
 
     if (paso === 'FINALIZADO') {
       try {
-        localStorage.removeItem(LOCAL_STORAGE_KEY);
+        sessionStorage.removeItem(SESSION_STORAGE_KEY);
       } catch {
         // Ignorar
       }
@@ -177,12 +189,13 @@ export function useChatbot() {
 
     if (mensajes.length > 0) {
       try {
-        localStorage.setItem(
-          LOCAL_STORAGE_KEY,
+        sessionStorage.setItem(
+          SESSION_STORAGE_KEY,
           JSON.stringify({
             paso,
             datos,
             mensajes,
+            savedAt: Date.now(),
           })
         );
       } catch {
@@ -387,7 +400,8 @@ export function useChatbot() {
       pasoRef.current = 'FINALIZADO';
       setPaso('FINALIZADO');
       try {
-        localStorage.removeItem(LOCAL_STORAGE_KEY);
+        sessionStorage.removeItem(SESSION_STORAGE_KEY);
+        localStorage.removeItem(SESSION_STORAGE_KEY);
       } catch {
         // Ignorar
       }
@@ -533,7 +547,8 @@ export function useChatbot() {
   // Modificar datos / reiniciar completamente (cuando se desea comenzar de cero)
   const reiniciarReporte = useCallback(() => {
     try {
-      localStorage.removeItem(LOCAL_STORAGE_KEY);
+      sessionStorage.removeItem(SESSION_STORAGE_KEY);
+      localStorage.removeItem(SESSION_STORAGE_KEY);
     } catch {
       // Ignorar
     }

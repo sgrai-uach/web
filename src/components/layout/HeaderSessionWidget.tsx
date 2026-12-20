@@ -9,8 +9,6 @@ import styles from './HeaderSessionWidget.module.css';
 export default function HeaderSessionWidget() {
   const {
     usuarioActivo,
-    cambiarUsuarioPorId,
-    usuariosDisponibles,
     cargandoPermisos,
     refrescarPermisos,
     permisos,
@@ -44,19 +42,9 @@ export default function HeaderSessionWidget() {
 
       <span className={styles.selectorLabel}>Sesión:</span>
 
-      <select
-        id="global-session-select"
-        value={usuarioActivo.id}
-        onChange={(e) => cambiarUsuarioPorId(e.target.value)}
-        className={styles.sessionSelect}
-        aria-label="Seleccionar usuario para simular sesión en todo el sistema"
-      >
-        {usuariosDisponibles.map((usr) => (
-          <option key={usr.id} value={usr.id}>
-            {usr.nombre} ({usr.rol})
-          </option>
-        ))}
-      </select>
+      <span className={styles.sessionSelect}>
+        {usuarioActivo.nombre} ({usuarioActivo.rol})
+      </span>
 
       <button
         type="button"

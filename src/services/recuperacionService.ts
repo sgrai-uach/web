@@ -58,13 +58,11 @@ export class RecuperacionServiceError extends Error {
  */
 export async function crearEventoRecuperacion(
   input: CrearEventoRecuperacionInput,
-  userId: string = DEFAULT_ENCARGADO_ID
+  _userId?: string
 ): Promise<EventoRecuperacionResponse> {
+  void _userId;
   try {
     const { data, error, response } = await apiClient.POST('/api/eventos-atp/recuperacion', {
-      headers: {
-        'x-user-id': userId,
-      },
       body: input,
     });
 

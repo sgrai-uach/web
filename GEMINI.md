@@ -57,7 +57,7 @@ Toda interfaz de este repositorio debe usar la paleta y el estilo visual del sit
 
 ### Escala tipográfica (Fuente institucional: Noto Sans)
 
-Toda la aplicación utiliza **Noto Sans** como tipografía principal, administrada mediante `next/font/google` (`--font-noto-sans`).
+Toda la aplicación utiliza **Noto Sans** como tipografía principal, administrada mediante `next/font/local` (`--font-noto-sans`).
 
 | Nivel / Token | Tamaño | Peso | Tracking / Line-height |
 |---|---|---|---|
@@ -87,9 +87,9 @@ Toda la aplicación utiliza **Noto Sans** como tipografía principal, administra
 ### Componentes Base Reutilizables
 
 Queda **estrictamente prohibido** escribir encabezados (`<h1>`-`<h6>`), botones (`<button>`, `<Link>`) o chips/badges de estado con estilos CSS arbitrarios o inline sueltos. Se debe utilizar siempre:
-- `<Heading as="..." variant="..." color="...">` ([`src/components/ui/Heading.tsx`](file:///home/zetastormy/Development/SGRAI/web/src/components/ui/Heading.tsx)).
-- `<Button variant="..." size="..." href="...">` ([`src/components/ui/Button.tsx`](file:///home/zetastormy/Development/SGRAI/web/src/components/ui/Button.tsx)).
-- `<Chip variant="..." size="..." icon="...">` ([`src/components/ui/Chip.tsx`](file:///home/zetastormy/Development/SGRAI/web/src/components/ui/Chip.tsx) y [`src/components/ui/Chip.module.css`](file:///home/zetastormy/Development/SGRAI/web/src/components/ui/Chip.module.css)).
+- `<Heading as="..." variant="..." color="...">` ([`src/components/ui/Heading.tsx`](src/components/ui/Heading.tsx)).
+- `<Button variant="..." size="..." href="...">` ([`src/components/ui/Button.tsx`](src/components/ui/Button.tsx)).
+- `<Chip variant="..." size="..." icon="...">` ([`src/components/ui/Chip.tsx`](src/components/ui/Chip.tsx) y [`src/components/ui/Chip.module.css`](src/components/ui/Chip.module.css)).
 
 ### Estándar de Chips y Badges Semánticos (`<Chip />`)
 
@@ -182,7 +182,7 @@ Este repositorio consume `sgrai-api` como único origen de datos y lógica. Regl
 - Todos los listados (incidentes, recursos, personal, misiones, avisos) deben soportar **filtros por delegación, estado y otros atributos** — es un requisito transversal repetido en varias historias de usuario (Encargado, Supervisor, Call Center).
 - **Alerta Temprana Preventiva (ATP)**: Instrumento preventivo oficial que agrupa incidentes, operativos de prevención y mitigación en puntos críticos, eventos de recuperación post-desastre y casos de asistencia social bajo una misma contingencia climática o de emergencia comunal.
 - **Exclusión de DIDECO**: DIDECO está completamente fuera de alcance del proyecto. La labor social corresponde exclusivamente al levantamiento de la Ficha Básica de Emergencia (FIBE) y gestión de casos de vulnerabilidad por la Asistente Social de la Dirección de Gestión del Riesgo de Desastres (DGRD).
-- **Cierre de Sesión Seguro (H27)**: Todo usuario autenticado cuenta con el botón de salida segura en `HeaderUserWidget`, el cual elimina la cookie `sgrai_token`, resetea el estado en memoria y redirige a `/login`.
+- **Cierre de Sesión Seguro (H27)**: Todo usuario autenticado cuenta con el botón de salida segura en `HeaderUserWidget`, el cual elimina la cookie `sgrai_auth_token`, resetea el estado en memoria y redirige a `/login`.
 
 ## 6. Roles y vistas de este repositorio
 
@@ -199,9 +199,9 @@ Este repositorio consume `sgrai-api` como único origen de datos y lógica. Regl
 
 Cada funcionalidad de cara a un rol debe entregarse junto con su manual de usuario, no como una tarea aparte para después.
 
-- **Ubicación estándar:** `/docs/manuals/` en la raíz de este repositorio.
+- **Ubicación estándar:** `sgrai-docs` (`docs/manuales/`) en la raíz de este repositorio.
 - **Convención de nombre:** un archivo por historia de usuario o por funcionalidad agrupada, siguiendo el ID del backlog: `H<numero>-<slug-corto>.md` (ej. `H1-reportar-incidente.md`, `H18-dashboard-kpis-encargado.md`, `H38-evaluacion-prioridad-terreno-mando.md`). Si varias HU conforman una sola pantalla/flujo coherente para el usuario final, se puede consolidar en un solo manual (ej. `H14-H34-centro-de-mando-encargado.md`), indicando en el encabezado qué HU cubre.
-- **Estándares UI y Componentes:** Los lineamientos visuales y de diseño de tarjetas y componentes especializados se documentan en `/docs/manuals/` (ej. [`estandar-tarjetas-reportes-mando.md`](docs/manuals/estandar-tarjetas-reportes-mando.md) para tarjetas de reportes y hitos en Centro de Mando).
+- **Estándares UI y Componentes:** Los lineamientos visuales y de diseño de tarjetas y componentes especializados se documentan en `sgrai-docs` (`docs/manuales/`) (ej. [`estandar-tarjetas-reportes-mando.md`](../docs/diseno/estandar-tarjetas-reportes-mando.md) para tarjetas de reportes y hitos en Centro de Mando).
 - **Cuándo se crea:** como parte del mismo PR que implementa la funcionalidad — no se abre un PR aparte de documentación después. Si el PR no incluye el manual correspondiente, no debería pasar la Pair Review.
 - **Contenido mínimo de cada manual:**
   - Rol(es) al que está dirigido.

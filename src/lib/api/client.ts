@@ -1,16 +1,7 @@
-/**
- * Cliente tipado para consumir sgrai-api.
- *
- * Usa openapi-fetch con los tipos generados desde el spec OpenAPI.
- * Inyecta dinámicamente el token JWT de sesión desde la cookie segura 'sgrai_auth_token'.
- */
-
 import createClient from 'openapi-fetch';
 import type { paths } from '@/types/api-generated';
-import { getAuthCookie, removeAuthCookie } from '@/lib/utils/cookieUtils';
-
-export const DEFAULT_ADMIN_USER_ID =
-  process.env.NEXT_PUBLIC_DEFAULT_ADMIN_USER_ID || '00000000-0000-4000-8000-000000000001';
+import { removeAuthCookie } from '@/lib/utils/cookieUtils';
+import { refreshSocketAuth } from '@/lib/socket/client';
 
 const RUTAS_PROTEGIDAS = [
   '/gestion',
@@ -22,14 +13,42 @@ const RUTAS_PROTEGIDAS = [
   '/eventos-atp',
 ];
 
+export function limpiarAlmacenamientoNavegador(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const keysToRemove: string[] = [];
+    for (let i = 0; i < window.localStorage.length; i++) {
+      const k = window.localStorage.key(i);
+      if (k && (k.startsWith('sgrai_') || k === 'token')) {
+        keysToRemove.push(k);
+      }
+    }
+    for (const k of keysToRemove) {
+      window.localStorage.removeItem(k);
+    }
+  } catch {
+    // Ignorar en entornos sin localStorage
+  }
+
+  try {
+    window.sessionStorage.clear();
+  } catch {
+    // Ignorar en entornos sin sessionStorage
+  }
+}
+
 export function handleUnauthorizedSession() {
   if (typeof window === 'undefined') return;
-  const hadToken = Boolean(getAuthCookie());
   removeAuthCookie();
+  refreshSocketAuth(null);
+  limpiarAlmacenamientoNavegador();
 
   const pathname = window.location.pathname;
   const rutasPublicas = ['/login', '/recuperar-contrasena', '/restablecer-contrasena'];
-  if (rutasPublicas.some((r) => pathname === r || pathname.startsWith(`${r}/`)) || pathname.startsWith('/ciudadania')) {
+  if (
+    rutasPublicas.some((r) => pathname === r || pathname.startsWith(`${r}/`)) ||
+    pathname.startsWith('/ciudadania')
+  ) {
     return;
   }
 
@@ -38,8 +57,7 @@ export function handleUnauthorizedSession() {
       (ruta) => pathname === ruta || pathname.startsWith(`${ruta}/`)
     );
 
-    // Solo redirigir a login si el usuario tenía token activo que expiró o si está en ruta protegida
-    if (hadToken || esRutaProtegida) {
+    if (esRutaProtegida) {
       const returnUrl = encodeURIComponent(pathname + window.location.search);
       try {
         // eslint-disable-next-line @next/next/no-location-assign-relative-destination
@@ -60,14 +78,11 @@ function resolveApiBaseUrl(): string {
 
 const apiClient = createClient<paths>({
   baseUrl: resolveApiBaseUrl(),
+  credentials: 'include',
 });
 
 apiClient.use({
   async onRequest({ request }) {
-    const token = getAuthCookie();
-    if (token) {
-      request.headers.set('Authorization', `Bearer ${token}`);
-    }
     return request;
   },
   async onResponse({ response }) {

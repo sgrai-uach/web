@@ -67,9 +67,11 @@ export function useRegistrarEmpleado({
           setCargandoCatalogos(false);
         }
       })
-      .catch((err) => {
+      .catch(() => {
         if (!cancelado) {
-          console.error('Error cargando catálogos:', err);
+          if (process.env.NODE_ENV !== 'production') {
+            console.error('Error cargando catálogos de empleados');
+          }
           setCargandoCatalogos(false);
         }
       });

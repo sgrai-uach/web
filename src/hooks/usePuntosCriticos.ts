@@ -7,7 +7,6 @@ import type {
   PuntoCriticoItem,
   PuntoCriticoEliminadoSocketPayload,
 } from '@/types/puntoCritico';
-import { DEFAULT_ADMIN_USER_ID } from '@/lib/api/client';
 import { getSocket } from '@/lib/socket/client';
 import type { Socket } from 'socket.io-client';
 import {
@@ -62,7 +61,7 @@ export interface UsePuntosCriticosReturn {
 
 export function usePuntosCriticos(
   filtros: FiltrosPuntosCriticosState,
-  userId: string = DEFAULT_ADMIN_USER_ID
+  userId: string = ''
 ): UsePuntosCriticosReturn {
   const [data, setData] = useState<ListarPuntosCriticosResponse | null>(null);
   const [cargando, setCargando] = useState<boolean>(true);

@@ -12,7 +12,7 @@ export interface UsuarioSimulado {
  * Catálogo unificado de perfiles institucionales para pruebas de sesión y RBAC en SGRAI.
  * Coincide exactamente con los identificadores sembrados en la base de datos municipal.
  */
-export const USUARIOS_SIMULADOS_SISTEMA: UsuarioSimulado[] = [
+const USUARIOS_SIMULADOS_DEV: UsuarioSimulado[] = [
   {
     id: '00000000-0000-4000-8000-000000000001',
     nombre: 'Administrador General',
@@ -77,3 +77,6 @@ export const USUARIOS_SIMULADOS_SISTEMA: UsuarioSimulado[] = [
     delegacion: 'Auditoría Externa',
   },
 ];
+
+export const USUARIOS_SIMULADOS_SISTEMA: UsuarioSimulado[] =
+  process.env.NODE_ENV === 'production' ? [] : USUARIOS_SIMULADOS_DEV;

@@ -327,7 +327,6 @@ describe('Servicio API Incidentes (Encargado)', () => {
               delegacionId: '30000000-0000-4000-8000-000000000001',
             },
           },
-          headers: { 'x-user-id': DEFAULT_ENCARGADO_ID },
         })
       );
       expect(res.exito).toBe(true);

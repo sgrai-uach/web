@@ -12,6 +12,7 @@ vi.mock('@/services/avisosService', () => ({
 describe('useChatbot', () => {
   beforeEach(() => {
     localStorage.clear();
+    sessionStorage.clear();
     vi.clearAllMocks();
   });
 
@@ -435,7 +436,7 @@ describe('useChatbot', () => {
     expect(result.current.datos.informanteTelefono).toBe('+56912345678');
   });
 
-  it('debe restaurar borrador guardado en localStorage tras el montaje inicial', async () => {
+  it('debe restaurar borrador guardado en sessionStorage tras el montaje inicial', async () => {
     const borradorGuardado = {
       paso: 'DIRECCION',
       datos: {
@@ -450,9 +451,10 @@ describe('useChatbot', () => {
         { id: '1', remitente: 'bot', contenido: 'Hola', tipo: 'texto', timestamp: 1 },
         { id: '2', remitente: 'usuario', contenido: 'Anegamiento', tipo: 'texto', timestamp: 2 },
       ],
+      savedAt: Date.now(),
     };
 
-    localStorage.setItem('sgrai_chat_draft', JSON.stringify(borradorGuardado));
+    sessionStorage.setItem('sgrai_chat_draft', JSON.stringify(borradorGuardado));
 
     const { result } = renderHook(() => useChatbot());
 

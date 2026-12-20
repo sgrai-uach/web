@@ -59,7 +59,7 @@ export function usePuntoCriticoEditForm({
 
     async function cargarCatalogos() {
       try {
-        const res = await fetch('/api/catalogos');
+        const res = await fetch('/api/catalogos', { credentials: 'include' });
         if (res.ok) {
           const json = await res.json();
           if (activo && json.data?.delegaciones && Array.isArray(json.data.delegaciones)) {

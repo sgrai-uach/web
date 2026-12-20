@@ -16,35 +16,14 @@ import type {
 } from '@/types/empleados';
 import { getErrorMessage } from '@/lib/utils/errorUtils';
 import { catalogosService } from '@/services/catalogosService';
-import apiClient, { DEFAULT_ADMIN_USER_ID } from '@/lib/api/client';
+import apiClient from '@/lib/api/client';
 import type { paths } from '@/types/api-generated';
-import { getAuthCookie } from '@/lib/utils/cookieUtils';
 
 /** Parámetros de consulta tipados de GET /api/personal (H11). */
 type ListarPersonalQuery = NonNullable<paths['/api/personal']['get']['parameters']['query']>;
 
-function getActiveUserId(userId?: string): string {
-  if (userId) return userId;
-  if (typeof window !== 'undefined') {
-    try {
-      const stored = localStorage.getItem('sgrai_simulated_user_id');
-      if (stored) return stored;
-    } catch {
-      // Ignorar fallo de lectura de localStorage
-    }
-  }
-  return DEFAULT_ADMIN_USER_ID;
-}
-
 function getAuthorizationHeader(explicitToken?: string): string | undefined {
-  const token =
-    explicitToken ||
-    getAuthCookie() ||
-    (typeof window !== 'undefined'
-      ? localStorage.getItem('sgrai_auth_token') || localStorage.getItem('token')
-      : null);
-
-  return token ? `Bearer ${token}` : undefined;
+  return explicitToken ? `Bearer ${explicitToken}` : undefined;
 }
 
 export class EmpleadosServiceError extends Error {
@@ -91,9 +70,11 @@ export const empleadosService = {
       if (authHeader) {
         headers['Authorization'] = authHeader;
       }
-      headers['X-User-Id'] = DEFAULT_ADMIN_USER_ID;
 
-      const res = await fetch('/api/catalogos', { headers });
+      const res = await fetch('/api/catalogos', {
+        headers,
+        credentials: 'include',
+      });
       if (!res.ok) {
         throw new EmpleadosServiceError(
           'Error al cargar catálogos del sistema.',
@@ -260,11 +241,11 @@ export const empleadosService = {
       if (authHeader) {
         headers['Authorization'] = authHeader;
       }
-      headers['X-User-Id'] = getActiveUserId(tokenOrUserId);
 
       const res = await fetch(`/api/personal/${targetId}`, {
         method: 'PATCH',
         headers,
+        credentials: 'include',
         body: JSON.stringify(payload),
       });
 
@@ -311,11 +292,11 @@ export const empleadosService = {
       if (authHeader) {
         headers['Authorization'] = authHeader;
       }
-      headers['X-User-Id'] = getActiveUserId(userId);
 
       const res = await fetch(`/api/personal/${targetId}`, {
         method: 'DELETE',
         headers,
+        credentials: 'include',
       });
 
       if (!res.ok) {
@@ -350,11 +331,11 @@ export const empleadosService = {
       if (authHeader) {
         headers['Authorization'] = authHeader;
       }
-      headers['X-User-Id'] = DEFAULT_ADMIN_USER_ID;
 
       const res = await fetch('/api/personal', {
         method: 'POST',
         headers,
+        credentials: 'include',
         body: JSON.stringify(payload),
       });
 
