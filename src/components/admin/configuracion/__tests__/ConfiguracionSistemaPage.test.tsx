@@ -1,0 +1,131 @@
+import React from 'react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import ConfiguracionSistemaPage from '@/app/(admin)/admin/configuracion/page';
+import * as sistemaService from '@/services/sistemaService';
+
+const mockUseAuth = vi.fn();
+
+vi.mock('@/context/AuthContext', () => ({
+  useAuth: () => mockUseAuth(),
+}));
+
+vi.mock('@/components/ui/Toast', () => ({
+  useToast: () => ({
+    showError: vi.fn(),
+    showSuccess: vi.fn(),
+  }),
+}));
+
+vi.mock('next/link', () => ({
+  default: ({ children, href }: { children: React.ReactNode; href: string }) => (
+    <a href={href}>{children}</a>
+  ),
+}));
+
+describe('ConfiguracionSistemaPage', () => {
+  const mockInfo = {
+    sistema: {
+      nombre: 'SGRAI',
+      version: '0.14.0',
+      entorno: 'test',
+      nodeVersion: 'v24.11.1',
+      uptimeSegundos: 3660,
+      timestamp: '2026-12-21T11:00:00.000Z',
+    },
+    servicios: {
+      baseDatos: { estado: 'OK' as const, motor: 'PostgreSQL 16.4' },
+      redis: { estado: 'OK' as const },
+    },
+    resumen: {
+      totalRoles: 8,
+      totalPermisos: 44,
+      tiposAfectacionActivos: 11,
+      tiposAfectacionTotales: 12,
+    },
+  };
+
+  const mockTipos = [
+    {
+      id: '40000000-0000-4000-8000-000000000001',
+      nombre: 'Inundación',
+      descripcion: 'Crecida de ríos',
+      activo: true,
+      creadoEn: '2026-12-21T11:00:00.000Z',
+    },
+  ];
+
+  beforeEach(() => {
+    vi.restoreAllMocks();
+    vi.spyOn(sistemaService, 'obtenerInfoSistema').mockResolvedValue(mockInfo);
+    vi.spyOn(sistemaService, 'listarTiposAfectacionConfig').mockResolvedValue(mockTipos);
+  });
+
+  it('muestra acceso denegado si no tiene permiso sistema:configuracion:leer', async () => {
+    mockUseAuth.mockReturnValue({
+      usuario: { rolNombre: 'Operador' },
+      tienePermiso: () => false,
+    });
+
+    render(<ConfiguracionSistemaPage />);
+    expect(screen.getByText(/Acceso Restringido/i)).toBeInTheDocument();
+  });
+
+  it('muestra información del sistema y oculta edición si solo tiene permiso de lectura', async () => {
+    mockUseAuth.mockReturnValue({
+      usuario: { rolNombre: 'Auditor' },
+      tienePermiso: (p: string) => p === 'sistema:configuracion:leer',
+    });
+
+    render(<ConfiguracionSistemaPage />);
+
+    await waitFor(() => {
+      expect(screen.getByText('0.14.0')).toBeInTheDocument();
+      expect(screen.getByText('PostgreSQL 16.4')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole('tab', { name: /Tipos de Afectación/i }));
+    await waitFor(() => {
+      expect(screen.getByText('Inundación')).toBeInTheDocument();
+    });
+    expect(screen.queryByRole('button', { name: /Nuevo Tipo de Afectación/i })).not.toBeInTheDocument();
+  });
+
+  it('permite crear un tipo de afectación si tiene permiso sistema:configuracion:editar', async () => {
+    mockUseAuth.mockReturnValue({
+      usuario: { rolNombre: 'Configurador' },
+      tienePermiso: (p: string) =>
+        p === 'sistema:configuracion:leer' || p === 'sistema:configuracion:editar',
+    });
+
+    const crearSpy = vi.spyOn(sistemaService, 'crearTipoAfectacion').mockResolvedValue({
+      message: 'Tipo creado',
+      data: {
+        id: '40000000-0000-4000-8000-000000000099',
+        nombre: 'Marejada',
+        descripcion: 'Oleaje',
+        activo: true,
+        creadoEn: '2026-12-21T11:00:00.000Z',
+      },
+    });
+
+    render(<ConfiguracionSistemaPage />);
+    await waitFor(() => expect(screen.getByText('0.14.0')).toBeInTheDocument());
+
+    fireEvent.click(screen.getByRole('tab', { name: /Tipos de Afectación/i }));
+    const btnNuevo = await screen.findByRole('button', { name: /Nuevo Tipo de Afectación/i });
+    fireEvent.click(btnNuevo);
+
+    fireEvent.change(screen.getByLabelText(/Nombre \*/i), { target: { value: 'Marejada' } });
+    fireEvent.change(screen.getByLabelText(/Descripción/i), { target: { value: 'Oleaje' } });
+    fireEvent.click(screen.getByRole('button', { name: /Crear Tipo/i }));
+
+    await waitFor(() => {
+      expect(crearSpy).toHaveBeenCalledWith({
+        nombre: 'Marejada',
+        descripcion: 'Oleaje',
+        activo: true,
+      });
+    });
+  });
+});

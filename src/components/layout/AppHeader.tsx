@@ -13,8 +13,9 @@ export default function AppHeader() {
     if (pathname.includes('/admin/patrullas')) return 'Patrullas Verificadoras';
     if (pathname.startsWith('/admin/recursos/nuevo')) return 'Registro de Nuevo Recurso';
     if (pathname.startsWith('/admin/recursos')) return 'Inventario Logístico';
-    if (pathname.startsWith('/admin/roles-permisos')) return 'Roles y Permisos';
-    if (pathname.startsWith('/admin/empleados')) return 'Gestión de Personal';
+    if (pathname.includes('/admin/roles-permisos')) return 'Roles y Permisos';
+    if (pathname.includes('/admin/configuracion')) return 'Configuración del Sistema';
+    if (pathname.includes('/admin/empleados')) return 'Gestión de Personal';
     if (pathname.startsWith('/callcenter/manual')) return 'Ingreso Manual';
     if (pathname.startsWith('/callcenter')) return 'Bandeja de Avisos';
     if (pathname.includes('/centro-incidentes')) return 'Centro de Mando';

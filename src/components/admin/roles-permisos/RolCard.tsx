@@ -4,14 +4,23 @@ import React, { useMemo } from 'react';
 import type { RolItem } from '@/types/seguridad';
 import Heading from '@/components/ui/Heading';
 import Button from '@/components/ui/Button';
+import { Trash2 } from 'lucide-react';
 
 interface RolCardProps {
   rol: RolItem;
   onSeleccionar: (rol: RolItem) => void;
+  puedeEliminar?: boolean;
+  onEliminar?: (rol: RolItem) => void;
 }
 
-export default function RolCard({ rol, onSeleccionar }: RolCardProps) {
+export default function RolCard({
+  rol,
+  onSeleccionar,
+  puedeEliminar = false,
+  onEliminar,
+}: RolCardProps) {
   const tienePermisos = rol.cantidadPermisos > 0;
+  const esAdministrador = rol.nombre.trim().toLowerCase() === 'administrador';
 
   const modulosCubiertos = useMemo(() => {
     if (!rol.permisos || rol.permisos.length === 0) return [];
@@ -89,14 +98,27 @@ export default function RolCard({ rol, onSeleccionar }: RolCardProps) {
         )}
       </div>
 
-      <Button
-        type="button"
-        variant={tienePermisos ? 'primary' : 'secondary'}
-        onClick={() => onSeleccionar(rol)}
-        style={{ width: '100%', justifyContent: 'center' }}
-      >
-        Ver Permisos &rarr;
-      </Button>
+      <div style={{ display: 'flex', gap: '0.5rem' }}>
+        <Button
+          type="button"
+          variant={tienePermisos ? 'primary' : 'secondary'}
+          onClick={() => onSeleccionar(rol)}
+          style={{ flex: 1, justifyContent: 'center' }}
+        >
+          Ver Permisos &rarr;
+        </Button>
+        {puedeEliminar && !esAdministrador && onEliminar && (
+          <Button
+            type="button"
+            variant="destructive"
+            onClick={() => onEliminar(rol)}
+            aria-label={`Eliminar rol ${rol.nombre}`}
+            title={`Eliminar rol ${rol.nombre}`}
+          >
+            <Trash2 size={16} aria-hidden="true" />
+          </Button>
+        )}
+      </div>
     </article>
   );
 }

@@ -22,6 +22,7 @@ import {
   FileDown,
   FileSearch,
   Map,
+  Settings,
 } from 'lucide-react';
 import { RUTA_MAPA_SUPERVISOR, RUTA_SUPERVISOR_INCIDENTES } from '@/lib/constants/routes';
 import type { ComponentType } from 'react';
@@ -149,6 +150,16 @@ const MODULOS_SISTEMA: ModuloConfig[] = [
     icon: ShieldCheck,
     requiredPermissions: ['seguridad:roles:leer', 'seguridad:roles:gestionar'],
     accionPrimaria: 'Configurar Permisos',
+  },
+  {
+    id: 'configuracion-sistema',
+    titulo: 'Configuración del Sistema',
+    descripcion:
+      'Información operativa del sistema, estado de servicios y administración del catálogo oficial de tipos de afectación.',
+    href: '/gestion/admin/configuracion',
+    icon: Settings,
+    requiredPermissions: ['sistema:configuracion:leer', 'sistema:configuracion:editar'],
+    accionPrimaria: 'Abrir Configuración',
   },
   {
     id: 'puntos-criticos',

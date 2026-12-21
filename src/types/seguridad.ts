@@ -18,6 +18,10 @@ export const PERMISOS_SISTEMA = {
   PERSONAL_GESTIONAR: 'personal:gestionar',
   SEGURIDAD_ROLES_LEER: 'seguridad:roles:leer',
   SEGURIDAD_ROLES_GESTIONAR: 'seguridad:roles:gestionar',
+  SEGURIDAD_ROLES_CREAR: 'seguridad:roles:crear',
+  SEGURIDAD_ROLES_ELIMINAR: 'seguridad:roles:eliminar',
+  SISTEMA_CONFIGURACION_LEER: 'sistema:configuracion:leer',
+  SISTEMA_CONFIGURACION_EDITAR: 'sistema:configuracion:editar',
   RECURSOS_LEER: 'recursos:leer',
   RECURSOS_CREAR: 'recursos:crear',
   RECURSOS_EDITAR: 'recursos:editar',
@@ -73,6 +77,23 @@ export interface ActualizarPermisosRolPayload {
 export interface ActualizarPermisosRolResponse {
   message: string;
   data?: RolItem;
+}
+
+export interface CrearRolPayload {
+  nombre: string;
+  codigo?: string;
+  descripcion?: string | null;
+  permisoIds?: string[];
+}
+
+export interface CrearRolResponse {
+  message: string;
+  data: RolItem;
+}
+
+export interface EliminarRolResponse {
+  message: string;
+  id: string;
 }
 
 export type SeguridadExtendedPaths = paths & {

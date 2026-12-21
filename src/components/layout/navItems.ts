@@ -17,6 +17,7 @@ import {
   FileDown,
   FileSearch,
   Map,
+  Settings,
 } from 'lucide-react';
 import { RUTA_MAPA_SUPERVISOR, RUTA_SUPERVISOR_INCIDENTES } from '@/lib/constants/routes';
 
@@ -181,6 +182,13 @@ export const NAV_GROUPS: NavGroup[] = [
         href: '/gestion/admin/roles-permisos',
         icon: ShieldCheck,
         requiredPermissions: ['seguridad:roles:leer', 'seguridad:roles:gestionar'],
+      },
+      {
+        id: 'configuracion-sistema',
+        label: 'Configuración del Sistema',
+        href: '/gestion/admin/configuracion',
+        icon: Settings,
+        requiredPermissions: ['sistema:configuracion:leer', 'sistema:configuracion:editar'],
       },
     ],
   },

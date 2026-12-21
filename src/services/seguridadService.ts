@@ -2,6 +2,9 @@ import apiClient from '@/lib/api/client';
 import { formatApiError } from '@/lib/utils/errorUtils';
 import type {
   ActualizarPermisosRolResponse,
+  CrearRolPayload,
+  CrearRolResponse,
+  EliminarRolResponse,
   ListarRolesResponse,
   MensajeGenericoResponse,
   PermisoAsignado,
@@ -34,11 +37,29 @@ interface ExtendedClient {
       response: Response;
     }>;
   };
-  POST: (
-    url: '/api/seguridad/login',
-    init: { body: import('@/types/seguridad').LoginRequest }
+  POST: {
+    (
+      url: '/api/seguridad/login',
+      init: { body: import('@/types/seguridad').LoginRequest }
+    ): Promise<{
+      data?: import('@/types/seguridad').LoginResponse;
+      error?: unknown;
+      response: Response;
+    }>;
+    (
+      url: '/api/seguridad/roles',
+      init: { body: CrearRolPayload }
+    ): Promise<{
+      data?: CrearRolResponse;
+      error?: unknown;
+      response: Response;
+    }>;
+  };
+  DELETE: (
+    url: '/api/seguridad/roles/{id}',
+    init: { params: { path: { id: string } } }
   ) => Promise<{
-    data?: import('@/types/seguridad').LoginResponse;
+    data?: EliminarRolResponse;
     error?: unknown;
     response: Response;
   }>;
@@ -504,6 +525,68 @@ export async function restablecerContrasena(
     const formatted = formatApiError(err);
     throw new SeguridadServiceError(500, formatted.message, formatted);
   }
+}
+
+/**
+ * Crea un nuevo rol personalizado con sus permisos iniciales.
+ */
+export async function crearRol(payload: CrearRolPayload): Promise<CrearRolResponse> {
+  const { data, error, response } = await extendedClient.POST('/api/seguridad/roles', {
+    body: payload,
+  });
+
+  if (error || !response.ok || !data) {
+    const errObj = error as { error?: string; message?: string } | undefined;
+    const status = response?.status || 400;
+    const mensaje =
+      errObj?.error ||
+      errObj?.message ||
+      (status === 403
+        ? 'Acceso denegado. Se requiere el permiso seguridad:roles:crear.'
+        : status === 409
+          ? 'Ya existe un rol con ese nombre o código.'
+          : 'Error al crear el rol.');
+
+    const formatted = formatApiError({
+      ...(typeof error === 'object' && error !== null ? error : {}),
+      status,
+      message: mensaje,
+    });
+    throw new SeguridadServiceError(status, formatted.message, formatted);
+  }
+
+  return data;
+}
+
+/**
+ * Elimina un rol existente (excepto el rol Administrador o roles con usuarios asignados).
+ */
+export async function eliminarRol(id: string): Promise<EliminarRolResponse> {
+  const { data, error, response } = await extendedClient.DELETE('/api/seguridad/roles/{id}', {
+    params: { path: { id } },
+  });
+
+  if (error || !response.ok || !data) {
+    const errObj = error as { error?: string; message?: string } | undefined;
+    const status = response?.status || 400;
+    const mensaje =
+      errObj?.error ||
+      errObj?.message ||
+      (status === 403
+        ? 'No tiene permisos para eliminar este rol o el rol está protegido.'
+        : status === 409
+          ? 'No se puede eliminar el rol porque tiene usuarios asignados.'
+          : 'Error al eliminar el rol.');
+
+    const formatted = formatApiError({
+      ...(typeof error === 'object' && error !== null ? error : {}),
+      status,
+      message: mensaje,
+    });
+    throw new SeguridadServiceError(status, formatted.message, formatted);
+  }
+
+  return data;
 }
 
 

@@ -1,8 +1,15 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useToast } from '@/components/ui/Toast';
-import { ApiError, listarRolesYPermisos, obtenerDetalleRol } from '@/services/seguridadService';
+import {
+  ApiError,
+  crearRol,
+  eliminarRol,
+  listarRolesYPermisos,
+  obtenerDetalleRol,
+} from '@/services/seguridadService';
 import { getErrorMessage } from '@/lib/utils/errorUtils';
 import type {
+  CrearRolPayload,
   FiltroEstadoPermisos,
   FiltroTipoRol,
   MetricasRoles,
@@ -20,6 +27,8 @@ export function useRolesPermisos() {
   const [errorRbac, setErrorRbac] = useState(false);
 
   const [rolSeleccionado, setRolSeleccionado] = useState<RolItem | null>(null);
+  const [creandoRol, setCreandoRol] = useState(false);
+  const [eliminandoRol, setEliminandoRol] = useState(false);
 
   const [busqueda, setBusqueda] = useState('');
   const [filtroTipo, setFiltroTipo] = useState<FiltroTipoRol>('TODOS');
@@ -174,16 +183,61 @@ export function useRolesPermisos() {
     }
   }, [cargarRoles, usuarioActivo.id, rolSeleccionado, refrescarPermisos]);
 
+  const handleCrearRol = useCallback(
+    async (payload: CrearRolPayload): Promise<boolean> => {
+      setCreandoRol(true);
+      try {
+        const res = await crearRol(payload);
+        showSuccess(res.message || 'Rol creado exitosamente.', 'Rol Creado');
+        await cargarRoles(usuarioActivo.id, false);
+        await refrescarPermisos();
+        return true;
+      } catch (err: unknown) {
+        showError(getErrorMessage(err), 'No se pudo crear el rol');
+        return false;
+      } finally {
+        setCreandoRol(false);
+      }
+    },
+    [cargarRoles, refrescarPermisos, showError, showSuccess, usuarioActivo.id]
+  );
+
+  const handleEliminarRol = useCallback(
+    async (rolId: string): Promise<boolean> => {
+      setEliminandoRol(true);
+      try {
+        const res = await eliminarRol(rolId);
+        showSuccess(res.message || 'Rol eliminado exitosamente.', 'Rol Eliminado');
+        if (rolSeleccionado?.id === rolId) {
+          setRolSeleccionado(null);
+        }
+        await cargarRoles(usuarioActivo.id, false);
+        await refrescarPermisos();
+        return true;
+      } catch (err: unknown) {
+        showError(getErrorMessage(err), 'No se pudo eliminar el rol');
+        return false;
+      } finally {
+        setEliminandoRol(false);
+      }
+    },
+    [cargarRoles, refrescarPermisos, rolSeleccionado, showError, showSuccess, usuarioActivo.id]
+  );
+
   return {
     usuarioActivo,
     setUsuarioActivo,
     roles: rolesFiltrados,
     cargando,
     refrescando,
+    creandoRol,
+    eliminandoRol,
     errorRbac,
     rolSeleccionado,
     setRolSeleccionado,
     handleRolActualizado,
+    handleCrearRol,
+    handleEliminarRol,
     busqueda,
     setBusqueda,
     filtroTipo,

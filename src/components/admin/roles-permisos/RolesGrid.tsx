@@ -10,6 +10,8 @@ import { SearchX } from 'lucide-react';
 interface RolesGridProps {
   roles: RolItem[];
   onSeleccionarRol: (rol: RolItem) => void;
+  puedeEliminar?: boolean;
+  onEliminarRol?: (rol: RolItem) => void;
   busquedaActiva: boolean;
   onLimpiarFiltros: () => void;
 }
@@ -17,6 +19,8 @@ interface RolesGridProps {
 export default function RolesGrid({
   roles,
   onSeleccionarRol,
+  puedeEliminar = false,
+  onEliminarRol,
   busquedaActiva,
   onLimpiarFiltros,
 }: RolesGridProps) {
@@ -55,7 +59,13 @@ export default function RolesGrid({
       }}
     >
       {roles.map((rol) => (
-        <RolCard key={rol.id} rol={rol} onSeleccionar={onSeleccionarRol} />
+        <RolCard
+          key={rol.id}
+          rol={rol}
+          onSeleccionar={onSeleccionarRol}
+          puedeEliminar={puedeEliminar}
+          onEliminar={onEliminarRol}
+        />
       ))}
     </div>
   );
