@@ -1,66 +1,115 @@
-<!-- BEGIN:nextjs-agent-rules -->
+# AGENTS.md — `sgrai-web` (`web/`)
 
-# This is NOT the Next.js you know
+Este archivo define el contexto arquitectónico, el sistema de diseño institucional y las reglas operativas para cualquier asistente de IA que trabaje sobre `sgrai-web` (`sgrai-web@0.10.0`), la **plataforma web** del Sistema de Gestión de Recursos para Atención de Incidentes (SGRAI) de la Dirección de Gestión de Riesgos de Desastres (DGRD) de la Ilustre Municipalidad de Valdivia.
 
-This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+---
 
-This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+## 1. Rol del Repositorio y Mapa de Vistas
 
-<!-- END:nextjs-agent-rules -->
+`sgrai-web` agrupa **todos los roles de escritorio/navegador**, incluido el portal ciudadano público. **No contiene lógica de negocio propia**: consume `sgrai-api` vía HTTPS/REST (`openapi-fetch`) y `socket.io-client`.
 
-# Reglas Operativas para Agentes de IA — `sgrai-web`
+| Rol | Rutas principales (`src/app/`) | Acciones clave |
+|---|---|---|
+| **Informante (Ciudadanía)** | `/ciudadania`, `/ciudadania/reportar`, `/ciudadania/seguimiento/[codigo]` (y alias `/reportar`, `/seguimiento`) | Reporte guiado de incidentes, seguimiento por código, llamada directa |
+| **Call Center** | `/gestion/callcenter`, `/gestion/callcenter/manual` | Bandeja de avisos, verificación, ingreso manual de incidentes |
+| **Encargado (Centro de Mando)** | `/gestion/centro-incidentes`, `/eventos-atp/prevencion/[id]`, `/eventos-atp/recuperacion/[id]` | Tablero Kanban ICS, derivación a cuadrante/polígono, despacho de patrullas/cuadrillas/recursos, timeline de misión |
+| **Supervisor / Encargado Comunal** | `/gestion/dashboard`, `/gestion/reportes`, `/gestion/supervisor/mapa`, `/gestion/supervisor/incidentes`, `/gestion/supervisor/misiones` | KPIs, exportación SENAPRED (Informe Alfa 37G), mapa integral comunal, listados transversales |
+| **Administrador** | `/gestion/admin/roles-permisos`, `/gestion/admin/configuracion`, `/gestion/admin/empleados`, `/gestion/admin/recursos`, `/gestion/admin/cuadrillas`, `/gestion/admin/patrullas`, `/gestion/admin/puntos-criticos`, `/gestion/admin/eventos-atp` | CRUD de roles y matriz de permisos, configuración del sistema y catálogo de tipos de afectación, personal, inventario logístico, unidades, puntos críticos y eventos ATP |
+| **Asistente Social** | `/gestion/asistente-social`, `/gestion/asistente-social/nuevo`, `/gestion/asistente-social/personal` | Levantamiento de Fichas FIBE y gestión de casos sociales |
 
-## 1. Build y Fuentes (incidente documentado)
+> **Exclusión:** Los roles **Patrulla Verificadora** y **Delegado de Cuadrilla** operan en `sgrai-pwa` (`../web-app/`, bajo `/terreno`), no en este repositorio.
 
-### Prohibido `next/font/google`
+---
 
-**Nunca** importar `next/font/google` en este repositorio. El build de Docker/CI (`Dockerfile` → `RUN npm run build`) no tiene salida garantizada a Internet y el loader de Google Fonts falla al descargar la tipografía:
+## 2. Stack Tecnológico y Estructura Interna
 
-```text
-src/app/layout.tsx
-An error occurred in `next/font`.
+- **Framework:** Next.js `16.5.3` (React 19, `output: "standalone"`, `agentRules: false`, build con `--webpack`) y TypeScript estricto.
+- **Proxy / Middleware y Rewrites:** `src/proxy.ts` para control de rutas y `next.config.ts` con rewrites hacia `apiBackendUrl` (`/api/:path*`, `/uploads/:path*`) y `pwaTerrenoUrl` (`/terreno/:path*`).
+- **Mapas (GIS):** Leaflet + OpenStreetMap (`src/lib/maps/`).
+- **Tiempo real:** `socket.io-client` (`src/lib/socket/`).
+- **Autenticación y Permisos:** Cookie `HttpOnly` `sgrai_auth_token`, `src/context/AuthContext.tsx` (`useAuth().tienePermiso(...)`), `src/context/SimulatedSessionContext.tsx`.
+- **Testing:** Vitest + React Testing Library (`npm test`).
 
-TypeError: Cannot read properties of null (reading '1')
-    at node_modules/next/dist/compiled/@next/font/dist/google/loader.js:...
-```
+### Organización de `src/`
 
-El job termina con `Build failed because of webpack errors` y `exit code: 1`, incluso si el código y el Dockerfile son correctos. **No es un fallo transitorio del runner**: puede repetirse en cualquier build sin red.
+- `src/app/`: Grupos de rutas `(auth)`, `(ciudadania)`, `(informante)`, `(gestion)`, `(admin)`, `(callcenter)`, `(mando)`, `(asistente-social)`.
+- `src/components/ui/`: Primitivas obligatorias (`Button`, `Chip`, `Heading`, `InlineNotice`, `Input`, `Select`, `Textarea`, `Toast`).
+- `src/components/layout/`: `AppHeader`, `AppSidebar`, `navItems.ts`, `HeaderUserWidget`.
+- `src/services/`, `src/hooks/`, `src/types/`, `src/lib/` (`api`, `constants`, `maps`, `socket`, `utils`, `validations`).
 
-### Solución obligatoria: Noto Sans auto-alojada
+---
 
-- Usar `next/font/local` en `src/app/layout.tsx`.
-- Archivos en `src/fonts/noto-sans/`:
-  - `NotoSans-Latin-400.woff2`
-  - `NotoSans-Latin-500.woff2`
-  - `NotoSans-Latin-600.woff2`
-  - `NotoSans-Latin-700.woff2`
-  - `NotoSans-Latin-800.woff2`
-- Mantener la variable CSS `--font-noto-sans` (la usan `src/styles/tokens.css` y los CSS Modules).
-- Mantener `display: 'swap'` y un `fallback` del sistema.
+## 3. Guía Visual: Identidad Municipalidad de Valdivia (Flat UI)
 
-```ts
-import localFont from 'next/font/local';
+Toda interfaz debe seguir la identidad visual institucional (ver [../docs/diseno/design-system-web.md](../docs/diseno/design-system-web.md) y [../docs/diseno/components-web.md](../docs/diseno/components-web.md)):
 
-const notoSans = localFont({
-  src: [
-    { path: '../fonts/noto-sans/NotoSans-Latin-400.woff2', weight: '400', style: 'normal' },
-    { path: '../fonts/noto-sans/NotoSans-Latin-500.woff2', weight: '500', style: 'normal' },
-    { path: '../fonts/noto-sans/NotoSans-Latin-600.woff2', weight: '600', style: 'normal' },
-    { path: '../fonts/noto-sans/NotoSans-Latin-700.woff2', weight: '700', style: 'normal' },
-    { path: '../fonts/noto-sans/NotoSans-Latin-800.woff2', weight: '800', style: 'normal' },
-  ],
-  variable: '--font-noto-sans',
-  display: 'swap',
-  fallback: ['system-ui', 'arial', 'sans-serif'],
-});
-```
+- **Paleta principal:**
+  - `--color-primary-teal: #1B6F7D` · `--color-primary-teal-dark: #14505A` · `--color-accent-mint: #4FAE9B` · `--color-sage: #A9CBA4`
+  - `--color-charcoal: #3B3F45` · `--color-charcoal-dark: #24272B` · `--color-bg-light: #ECEFF3` · `--color-white: #FFFFFF`
+  - `--color-text-dark: #2B2B2B` · `--color-text-light: #FFFFFF` · `--color-text-muted: #5F676E`
+- **Estados semánticos:** `--color-danger` (`#D32F2F` / `#FFEBEE`), `--color-success` (`#2E7D32` / `#E8F5E9`), `--color-warning` (`#E65100` / `#FFF3E0`), `--color-info` (`#1B6F7D` / `#E0F2F1`).
+- **Tipografía:** **Noto Sans** vía `next/font/local` (`--font-noto-sans`). **Prohibido `next/font/google`.**
+- **Geometría plana estricta:** `--radius-none: 0px` en botones, tarjetas, modales, inputs y chips (única excepción: `--radius-round: 9999px` en dots de estado en línea). Sin sombras pronunciadas ni degradados.
+- **Iconografía:** Exclusivamente **`lucide-react`**. **Estrictamente prohibido el uso de emojis** en la UI.
+- **Navegación:** Los enlaces de `AppSidebar` nunca deben subrayarse (`text-decoration: none !important`); el acceso al portal principal vive al pie de la barra lateral con el ícono `Home`.
 
-### Regla de verificación
+### Componentes Base Obligatorios (`src/components/ui/`)
 
-Antes de cerrar cualquier cambio que toque tipografía o `layout.tsx`:
+Queda prohibido crear encabezados, botones o chips con estilos ad-hoc sueltos. Usa siempre:
+- `<Heading as="..." variant="..." color="...">` — `color`: `'teal-dark' | 'teal' | 'charcoal-dark' | 'charcoal' | 'white' | 'inherit'`.
+- `<Button variant="..." size="..." href="...">` — `variant`: `'primary' | 'secondary' | 'teal' | 'destructive' | 'outline' | 'ghost'`.
+- `<Chip variant="..." size="...">` — sincronizado 1:1 con `sgrai-pwa`, geometría `0px`, Sentence Case, tamaños `sm`/`md`, utilidades en `src/lib/utils/chipVariants.ts`.
+- `<Input />`, `<Select />`, `<Textarea />`, `<InlineNotice />`, `useToast()`.
 
-```bash
-grep -rn "next/font/google" src || echo "OK: sin Google Fonts"
-```
+---
 
-La regla ESLint `no-restricted-imports` de `eslint.config.mjs` bloquea automáticamente ese import.
+## 4. Comunicación con `sgrai-api` y Comandos Esenciales
+
+- **Tipos OpenAPI:** Generados en `src/types/api-generated.d.ts` mediante `npm run generate-api-types` (no editar manualmente).
+- **Cliente HTTP:** `apiClient` (`openapi-fetch`) en `src/lib/api/client.ts`.
+- **Comandos clave (ejecutar dentro de `web/`):**
+  ```bash
+  npm run dev                 # Servidor dev en :3000
+  npm run generate-api-types  # Regenerar src/types/api-generated.d.ts desde /openapi.json
+  npm test                    # Suite Vitest
+  npm run typecheck           # next typegen --webpack && tsc --noEmit
+  npm run lint                # ESLint
+  npm run build               # next build --webpack
+  ```
+
+---
+
+## 5. Reglas de Negocio Relevantes para la UI
+
+- Ciclo de incidente: `Reportado → Derivado a Polígono → Verificando → En Atención → No Abordable / Resuelto`.
+- Al despachar cuadrilla tras evaluación, reflejar que la **patrulla verificadora queda liberada**.
+- Mostrar el **motivo de rechazo** cuando una cuadrilla/patrulla rechace una misión.
+- Permitir crear eventos de prevención o recuperación en puntos críticos sin exigir incidente previo.
+- Todos los listados soportan filtros estándar (ver [../docs/api/estandar-filtros-listados.md](../docs/api/estandar-filtros-listados.md)).
+- Sin módulo de albergues ni DIDECO; vulnerabilidad social gestionada vía Ficha FIBE.
+- Cierre de sesión seguro (H27) en `HeaderUserWidget`.
+- En Gestión de Roles, el botón eliminar aparece para todo rol **excepto Administrador** (si el usuario posee `seguridad:roles:eliminar`).
+
+---
+
+## 6. Referencias a Documentación (`sgrai-docs`)
+
+- **Diseño y Componentes:** [../docs/diseno/README.md](../docs/diseno/README.md) · [../docs/diseno/design-system-web.md](../docs/diseno/design-system-web.md) · [../docs/diseno/components-web.md](../docs/diseno/components-web.md) · [../docs/diseno/estandar-tarjetas-reportes-mando.md](../docs/diseno/estandar-tarjetas-reportes-mando.md)
+- **Arquitectura y Mapas:** [../docs/arquitectura/architecture.md](../docs/arquitectura/architecture.md) · [../docs/arquitectura/tecnica-mapa-leaflet-h19.md](../docs/arquitectura/tecnica-mapa-leaflet-h19.md) · [../docs/arquitectura/capas-cartograficas.md](../docs/arquitectura/capas-cartograficas.md)
+- **Contratos API y Seguridad:** [../docs/api/README.md](../docs/api/README.md) · [../docs/api/estandar-filtros-listados.md](../docs/api/estandar-filtros-listados.md) · [../docs/ciberseguridad/AUTENTICACION_Y_CLIENTES.md](../docs/ciberseguridad/AUTENTICACION_Y_CLIENTES.md)
+- **Manuales y QA:** [../docs/manuales/README.md](../docs/manuales/README.md) · [../docs/qa/registro-defectos-web.md](../docs/qa/registro-defectos-web.md)
+
+---
+
+## 7. Manuales y Flujo de Desarrollo
+
+- Toda funcionalidad nueva debe incluir su manual en `../docs/manuales/web/` (`H<numero>-<slug-corto>.md`) dentro del mismo PR.
+- **Git Flow (`develop`)**, Conventional Commits firmados con GPG (`git commit -S`), Pair Review + PO Review obligatorias.
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->
