@@ -37,12 +37,36 @@ function getLocalDevOrigins(): string[] {
 const apiBackendUrl =
   process.env.INTERNAL_API_URL ||
   process.env.NEXT_PUBLIC_API_URL ||
-  "http://localhost:3001";
+  "http://localhost:4001";
 
 const pwaTerrenoUrl =
   process.env.INTERNAL_PWA_URL ||
   process.env.NEXT_PUBLIC_PWA_URL ||
   "http://localhost:3002";
+
+const extraConnectOrigins = (() => {
+  const origins = new Set<string>();
+  const apiRaw = process.env.NEXT_PUBLIC_API_URL?.trim();
+  if (apiRaw) {
+    try {
+      origins.add(new URL(apiRaw).origin);
+    } catch {
+      // Ignorar URL inválida
+    }
+  }
+  const socketRaw = process.env.NEXT_PUBLIC_SOCKET_URL?.trim();
+  if (socketRaw) {
+    try {
+      const u = new URL(socketRaw);
+      const wsProto = u.protocol === "https:" ? "wss:" : "ws:";
+      origins.add(u.origin);
+      origins.add(`${wsProto}//${u.host}`);
+    } catch {
+      // Ignorar URL inválida
+    }
+  }
+  return Array.from(origins).join(" ");
+})();
 
 const SECURITY_HEADERS = [
   { key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" },
@@ -58,7 +82,7 @@ const SECURITY_HEADERS = [
       "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data: blob: https://*.tile.openstreetmap.org https://*.basemaps.cartocdn.com",
       "media-src 'self' blob:",
-      "connect-src 'self' ws: wss: https://*.tile.openstreetmap.org",
+      `connect-src 'self' ws: wss: https://*.tile.openstreetmap.org${extraConnectOrigins ? ` ${extraConnectOrigins}` : ""}`,
       "font-src 'self' data:",
       "frame-ancestors 'none'",
       "object-src 'none'",

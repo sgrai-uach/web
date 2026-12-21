@@ -12,7 +12,7 @@
     "typecheck": "next typegen --webpack && tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "generate-api-types": "openapi-typescript ${API_SPEC_URL:-http://localhost:3001/openapi.json} -o src/types/api-generated.d.ts"
+    "generate-api-types": "openapi-typescript ${API_SPEC_URL:-http://localhost:4001/openapi.json} -o src/types/api-generated.d.ts"
   },
   "dependencies": {
     "@fontsource/noto-sans": "^5.3.0",
