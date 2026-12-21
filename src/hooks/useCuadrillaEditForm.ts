@@ -267,7 +267,7 @@ export function useCuadrillaEditForm({
     }
 
     if (!delegacionId) {
-      nuevosErrores.delegacionId = 'Debe seleccionar una delegación municipal base.';
+      nuevosErrores.delegacionId = 'Debe seleccionar una polígono municipal base.';
     }
 
     if (!delegadoSeleccionado) {

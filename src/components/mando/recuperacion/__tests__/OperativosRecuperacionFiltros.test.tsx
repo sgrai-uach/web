@@ -30,7 +30,7 @@ vi.mock('@/services/eventosAtpService', () => ({
 }));
 
 const mockDelegaciones = [
-  { id: '30000000-0000-4000-8000-000000000001', codigo: 'DEL_NORTE', nombre: 'Delegación Norte' },
+  { id: '30000000-0000-4000-8000-000000000001', codigo: 'DEL_NORTE', nombre: 'Polígono Norte' },
 ];
 
 describe('OperativosRecuperacionFiltros (HU-73)', () => {
@@ -67,7 +67,7 @@ describe('OperativosRecuperacionFiltros (HU-73)', () => {
 
     expect(screen.getByTestId('active-filter-chips')).toBeInTheDocument();
     expect(screen.getByText(/Estado: En Ejecución/i)).toBeInTheDocument();
-    expect(screen.getByText(/Delegación: Delegación Norte/i)).toBeInTheDocument();
+    expect(screen.getByText(/Polígono: Polígono Norte/i)).toBeInTheDocument();
     expect(
       within(screen.getByTestId('active-filter-chips')).getByText(
         /ATP-2026-0001 · Sistema Frontal Mayo 2026/i

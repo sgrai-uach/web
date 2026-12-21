@@ -10,6 +10,8 @@ import DuplicadoAlertaBanner from '../DuplicadoAlertaBanner';
 interface UbicacionFieldsProps {
   direccion: string;
   setDireccion: (dir: string) => void;
+  referenciaUbicacion?: string;
+  setReferenciaUbicacion?: (ref: string) => void;
   coordenadas: { latitud: number; longitud: number } | null;
   setCoordenadas: (coords: { latitud: number; longitud: number } | null) => void;
   onUserSelectLocation: (coords: { latitud: number; longitud: number }) => void;
@@ -23,6 +25,8 @@ interface UbicacionFieldsProps {
 export default function UbicacionFields({
   direccion,
   setDireccion,
+  referenciaUbicacion = '',
+  setReferenciaUbicacion,
   coordenadas,
   setCoordenadas,
   onUserSelectLocation,
@@ -73,6 +77,31 @@ export default function UbicacionFields({
         <span style={{ color: '#D32F2F', fontSize: '12px', marginBottom: '8px', display: 'block' }}>
           {errorDireccion}
         </span>
+      )}
+
+      {setReferenciaUbicacion && (
+        <div style={{ marginTop: '8px', marginBottom: '8px' }}>
+          <label
+            htmlFor="referenciaUbicacion"
+            style={{ display: 'block', fontWeight: 600, fontSize: '13px', color: '#3B3F45', marginBottom: '4px' }}
+          >
+            Descripción adicional del entorno / Referencias (sectores rurales)
+          </label>
+          <input
+            id="referenciaUbicacion"
+            type="text"
+            value={referenciaUbicacion}
+            onChange={(e) => setReferenciaUbicacion(e.target.value)}
+            placeholder="Ej: Km 12 camino a Niebla, portón verde frente a posta..."
+            style={{
+              width: '100%',
+              padding: '8px 10px',
+              border: '1px solid #CCD2D9',
+              fontSize: '13px',
+              borderRadius: 0,
+            }}
+          />
+        </div>
       )}
 
       <p style={{ fontSize: '12px', color: '#555555', margin: '4px 0 8px 0', lineHeight: 1.4, display: 'flex', alignItems: 'center', gap: '6px' }}>

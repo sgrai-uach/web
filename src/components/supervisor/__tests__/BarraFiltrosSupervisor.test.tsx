@@ -52,7 +52,7 @@ describe('BarraFiltrosSupervisor (H51)', () => {
     );
 
     expect(screen.getByLabelText(/Búsqueda libre/i)).toBeInTheDocument();
-    expect(screen.getByRole('combobox', { name: /Delegación Municipal/i })).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: /Polígono Municipal/i })).toBeInTheDocument();
     expect(screen.getByRole('combobox', { name: /Estado de la entidad/i })).toBeInTheDocument();
     expect(screen.getByLabelText(/Fecha desde/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/Fecha hasta/i)).toBeInTheDocument();

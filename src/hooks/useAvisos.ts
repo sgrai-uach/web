@@ -327,7 +327,7 @@ export function useAvisos() {
         return false;
       }
 
-      // 4. Filtro por delegación territorial
+      // 4. Filtro por polígono territorial
       if (filtroDelegacion !== 'TODAS') {
         const delegacionAviso = obtenerDelegacionAviso(aviso);
         if (!delegacionAviso || delegacionAviso.toLowerCase() !== filtroDelegacion.toLowerCase()) {

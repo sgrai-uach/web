@@ -63,7 +63,7 @@ export const PatrullasFiltros: React.FC<PatrullasFiltrosProps> = ({
   if (filtros.delegacion && filtros.delegacion !== 'TODAS') {
     chipsActivos.push({
       id: 'filtro-chip-delegacion',
-      etiqueta: 'Delegación',
+      etiqueta: 'Polígono',
       valorVisible: filtros.delegacion,
       esDelegacion: true,
       onRemove: () => onFiltrosChange({ delegacion: 'TODAS', delegacionId: undefined }),
@@ -100,10 +100,10 @@ export const PatrullasFiltros: React.FC<PatrullasFiltrosProps> = ({
           onChange={(busqueda) => onFiltrosChange({ busqueda })}
         />
 
-        {/* Selector de Delegación Territorial */}
+        {/* Selector de Polígono Territorial */}
         <FilterSelect
           id="filtro-patrulla-delegacion"
-          label="Delegación"
+          label="Polígono"
           value={filtros.delegacion || 'TODAS'}
           options={opcionesDelegacion}
           onChange={(delegacion) => onFiltrosChange({ delegacion, delegacionId: undefined })}

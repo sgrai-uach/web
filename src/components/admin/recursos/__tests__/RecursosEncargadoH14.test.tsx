@@ -32,7 +32,7 @@ const mockRecursosInventario: RecursoItem[] = [
     cantidadMinima: 0,
     latitud: -39.8142,
     longitud: -73.2459,
-    delegacion: { id: 'del-1', codigo: 'DEL_NORTE', nombre: 'Delegación Norte' },
+    delegacion: { id: 'del-1', codigo: 'DEL_NORTE', nombre: 'Polígono Norte' },
     detalles: { patente: 'ABCD-12', marca: 'Toyota', modelo: 'Hilux', anio: 2023 },
     creadoPorId: 'usr-admin',
     creadoEn: '2026-09-15T08:00:00Z',
@@ -51,7 +51,7 @@ const mockRecursosInventario: RecursoItem[] = [
     cantidadMinima: 0,
     latitud: -39.8200,
     longitud: -73.2400,
-    delegacion: { id: 'del-2', codigo: 'DEL_SUR', nombre: 'Delegación Sur' },
+    delegacion: { id: 'del-2', codigo: 'DEL_SUR', nombre: 'Polígono Sur' },
     detalles: { numeroSerie: 'MB-9921', caudalMaximoLpm: 1200 },
     creadoPorId: 'usr-admin',
     creadoEn: '2026-09-15T08:30:00Z',
@@ -86,7 +86,7 @@ const createMockSessionEncargado = (permisos: string[] = ['recursos:leer', 'inci
     rut: '33.333.333-3',
     rol: 'Encargado',
     esAdmin: false,
-    delegacion: 'Delegación Central',
+    delegacion: 'Polígono Central',
   };
 
   const setPermisos = new Set(permisos);

@@ -1529,7 +1529,7 @@ export const KanbanBoard: React.FC = () => {
     return Object.values(columnas).flat();
   }, [columnas]);
 
-  // Manejo de cambio de delegación sincronizado entre KPIs y Kanban
+  // Manejo de cambio de polígono sincronizado entre KPIs y Kanban
   const handleDelegacionChange = (nuevaDelegacionId: string) => {
     setDelegacionId(nuevaDelegacionId);
     setFiltros({

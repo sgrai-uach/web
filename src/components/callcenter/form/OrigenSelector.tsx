@@ -38,7 +38,7 @@ export default function OrigenSelector({
             <Phone size={24} aria-hidden="true" className={styles.icon} />
             <div className={styles.textGroup}>
               <div className={styles.title}>Llamada Telefónica</div>
-              <div className={styles.subtitle}>Informante vía Call Center 1451</div>
+              <div className={styles.subtitle}>Informante vía Call Center 632 288600</div>
             </div>
           </div>
           <div className={styles.indicatorWrapper} aria-hidden="true">

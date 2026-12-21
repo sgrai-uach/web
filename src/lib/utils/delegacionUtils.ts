@@ -1,27 +1,27 @@
 import { DELEGACIONES_MUNICIPALES } from '@/hooks/useRecursos';
 
 export const NOMBRES_DELEGACIONES_MAP: Record<string, string> = {
-  '30000000-0000-4000-8000-000000000001': 'Delegación Municipal Norte',
-  '30000000-0000-4000-8000-000000000002': 'Delegación Municipal Sur',
-  '30000000-0000-4000-8000-000000000003': 'Delegación Municipal Costa',
-  '30000000-0000-4000-8000-000000000004': 'Delegación Municipal Calle Calle',
-  DEL_NORTE: 'Delegación Municipal Norte',
-  DEL_SUR: 'Delegación Municipal Sur',
-  DEL_COSTA: 'Delegación Municipal Costa',
-  DEL_CALLE_CALLE: 'Delegación Municipal Calle Calle',
-  del_norte: 'Delegación Municipal Norte',
-  del_sur: 'Delegación Municipal Sur',
-  del_costa: 'Delegación Municipal Costa',
-  del_calle_calle: 'Delegación Municipal Calle Calle',
-  norte: 'Delegación Municipal Norte',
-  sur: 'Delegación Municipal Sur',
-  costa: 'Delegación Municipal Costa',
-  calle_calle: 'Delegación Municipal Calle Calle',
-  'calle-calle': 'Delegación Municipal Calle Calle',
+  '30000000-0000-4000-8000-000000000001': 'Polígono Municipal Norte',
+  '30000000-0000-4000-8000-000000000002': 'Polígono Municipal Sur',
+  '30000000-0000-4000-8000-000000000003': 'Polígono Municipal Costa',
+  '30000000-0000-4000-8000-000000000004': 'Polígono Municipal Calle Calle',
+  DEL_NORTE: 'Polígono Municipal Norte',
+  DEL_SUR: 'Polígono Municipal Sur',
+  DEL_COSTA: 'Polígono Municipal Costa',
+  DEL_CALLE_CALLE: 'Polígono Municipal Calle Calle',
+  del_norte: 'Polígono Municipal Norte',
+  del_sur: 'Polígono Municipal Sur',
+  del_costa: 'Polígono Municipal Costa',
+  del_calle_calle: 'Polígono Municipal Calle Calle',
+  norte: 'Polígono Municipal Norte',
+  sur: 'Polígono Municipal Sur',
+  costa: 'Polígono Municipal Costa',
+  calle_calle: 'Polígono Municipal Calle Calle',
+  'calle-calle': 'Polígono Municipal Calle Calle',
 };
 
 /**
- * Retorna siempre el nombre legible de una delegación municipal.
+ * Retorna siempre el nombre legible de una polígono municipal.
  * Si recibe un UUID, un código interno o un identificador abreviado, lo resuelve
  * a su nombre institucional completo en lugar de exponer identificadores técnicos.
  */
@@ -60,7 +60,7 @@ export function obtenerNombreDelegacion(
 
   // Si es un UUID no catalogado, retornar nombre genérico institucional
   if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(limpio)) {
-    return 'Delegación Municipal';
+    return 'Polígono Municipal';
   }
 
   // Si es un identificador técnico sintético como "del-1", "del_costa", etc.
@@ -69,7 +69,7 @@ export function obtenerNombreDelegacion(
     if (NOMBRES_DELEGACIONES_MAP[sufijo]) {
       return NOMBRES_DELEGACIONES_MAP[sufijo];
     }
-    return 'Delegación Municipal';
+    return 'Polígono Municipal';
   }
 
   return limpio;

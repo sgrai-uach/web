@@ -70,7 +70,7 @@ describe('recuperacionService (HU-29)', () => {
     delegacion: {
       id: '30000000-0000-4000-8000-000000000001',
       codigo: 'DEL-SUR',
-      nombre: 'Delegación Municipal Sur',
+      nombre: 'Polígono Municipal Sur',
     },
     mision: {
       id: '6b45c230-2b3c-4d5e-9f0a-1234567890bc',
@@ -233,7 +233,7 @@ describe('recuperacionService (HU-29)', () => {
       delegacion: {
         id: '30000000-0000-4000-8000-000000000001',
         codigo: 'DEL-SUR',
-        nombre: 'Delegación Sur',
+        nombre: 'Polígono Sur',
       },
       misiones: [
         {
@@ -432,7 +432,7 @@ describe('recuperacionService (HU-29)', () => {
         longitud: -73.2459,
         estado: 'PLANIFICADA' as const,
         familiasAfectadas: 4,
-        delegacion: { id: 'del-01', codigo: 'DEL-SUR', nombre: 'Delegación Sur' },
+        delegacion: { id: 'del-01', codigo: 'DEL-SUR', nombre: 'Polígono Sur' },
         mision: {
           id: 'mis-001',
           codigo: 'MIS-2026-0042',
@@ -543,7 +543,7 @@ describe('recuperacionService (HU-73)', () => {
           creadoEn: '2026-11-14T02:00:00.000Z',
           actualizadoEn: '2026-11-14T02:30:00.000Z',
           fechaCierre: null,
-          delegacion: { id: 'a0000000-0000-4000-8000-000000000001', codigo: 'COSTA', nombre: 'Delegación de la Costa' },
+          delegacion: { id: 'a0000000-0000-4000-8000-000000000001', codigo: 'COSTA', nombre: 'Polígono de la Costa' },
           cantidadInsumosAsignados: 130,
           totalTiposInsumos: 2,
           recursosResumen: [{ recursoId: 'r-1', nombre: 'Planchas de Zinc', cantidadAsignada: 120 }],
@@ -648,7 +648,7 @@ describe('recuperacionService (HU-73)', () => {
       fechaCierre: null,
       observacionesCierre: null,
       creadoPor: { id: 'u1', nombre: 'Juan Pérez' },
-      delegacion: { id: 'd1', codigo: 'COSTA', nombre: 'Delegación de la Costa' },
+      delegacion: { id: 'd1', codigo: 'COSTA', nombre: 'Polígono de la Costa' },
       recursos: [],
       cantidadInsumosAsignados: 0,
       totalTiposInsumos: 0,

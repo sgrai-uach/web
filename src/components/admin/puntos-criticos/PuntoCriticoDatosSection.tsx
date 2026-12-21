@@ -218,10 +218,10 @@ export default function PuntoCriticoDatosSection({
           )}
         </div>
 
-        {/* Delegación Territorial */}
+        {/* Polígono Territorial */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
           <label htmlFor="select-delegacion" style={labelStyle}>
-            Delegación Territorial Asociada
+            Polígono Territorial Asociada
           </label>
           <select
             id="select-delegacion"
@@ -230,7 +230,7 @@ export default function PuntoCriticoDatosSection({
             disabled={cargandoCatalogos}
             style={inputStyle(Boolean(errorDelegacion))}
           >
-            <option value="">-- General Comunal / Sin Delegación --</option>
+            <option value="">-- General Comunal / Sin Polígono --</option>
             {delegaciones.map((d) => (
               <option key={d.id} value={d.id}>
                 {obtenerNombreDelegacion(d.nombre || d.codigo, d.nombre)}

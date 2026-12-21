@@ -9,8 +9,8 @@ import type { MisionItem } from '@/types/misiones';
 vi.mock('@/hooks/useCatalogos', () => ({
   useCatalogos: () => ({
     delegaciones: [
-      { id: '30000000-0000-4000-8000-000000000001', codigo: 'NORTE', nombre: 'Delegación Norte' },
-      { id: '30000000-0000-4000-8000-000000000002', codigo: 'SUR', nombre: 'Delegación Sur' },
+      { id: '30000000-0000-4000-8000-000000000001', codigo: 'NORTE', nombre: 'Polígono Norte' },
+      { id: '30000000-0000-4000-8000-000000000002', codigo: 'SUR', nombre: 'Polígono Sur' },
     ],
   }),
 }));
@@ -176,13 +176,13 @@ describe('HistorialMisionesView (H24)', () => {
     expect(screen.queryByRole('navigation')).not.toBeInTheDocument();
   });
 
-  it('envía el filtro de delegación por UUID y muestra un único botón Actualizar', () => {
+  it('envía el filtro de polígono por UUID y muestra un único botón Actualizar', () => {
     const setFiltros = vi.fn();
     mockHook({ setFiltros });
 
     render(<HistorialMisionesView onSelectMision={vi.fn()} />);
 
-    fireEvent.change(screen.getByLabelText(/Delegación:/i), {
+    fireEvent.change(screen.getByLabelText(/Polígono:/i), {
       target: { value: '30000000-0000-4000-8000-000000000002' },
     });
     expect(setFiltros).toHaveBeenCalledWith({

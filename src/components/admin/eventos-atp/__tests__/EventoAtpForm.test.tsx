@@ -25,22 +25,22 @@ const delegaciones = [
   {
     id: '30000000-0000-4000-8000-000000000001',
     codigo: 'DEL_NORTE',
-    nombre: 'Delegación Municipal Norte',
+    nombre: 'Polígono Municipal Norte',
   },
   {
     id: '30000000-0000-4000-8000-000000000002',
     codigo: 'DEL_SUR',
-    nombre: 'Delegación Municipal Sur',
+    nombre: 'Polígono Municipal Sur',
   },
   {
     id: '30000000-0000-4000-8000-000000000003',
     codigo: 'DEL_COSTA',
-    nombre: 'Delegación Municipal Costa',
+    nombre: 'Polígono Municipal Costa',
   },
   {
     id: '30000000-0000-4000-8000-000000000004',
     codigo: 'DEL_CALLE_CALLE',
-    nombre: 'Delegación Municipal Calle Calle',
+    nombre: 'Polígono Municipal Calle Calle',
   },
 ];
 
@@ -115,16 +115,16 @@ describe('EventoAtpForm (H61: Creación de Evento ATP)', () => {
     ).toBeInTheDocument();
 
     expect(
-      screen.getByLabelText(/Delegación Municipal Norte/i)
+      screen.getByLabelText(/Polígono Municipal Norte/i)
     ).toBeInTheDocument();
     expect(
-      screen.getByLabelText(/Delegación Municipal Sur/i)
+      screen.getByLabelText(/Polígono Municipal Sur/i)
     ).toBeInTheDocument();
     expect(
-      screen.getByLabelText(/Delegación Municipal Costa/i)
+      screen.getByLabelText(/Polígono Municipal Costa/i)
     ).toBeInTheDocument();
     expect(
-      screen.getByLabelText(/Delegación Municipal Calle Calle/i)
+      screen.getByLabelText(/Polígono Municipal Calle Calle/i)
     ).toBeInTheDocument();
 
     expect(
@@ -303,7 +303,7 @@ describe('EventoAtpForm (H61: Creación de Evento ATP)', () => {
     });
     completarCamposObligatorios();
     fireEvent.click(screen.getByLabelText(/Alerta Amarilla/i));
-    fireEvent.click(screen.getByLabelText(/Delegación Municipal Norte/i));
+    fireEvent.click(screen.getByLabelText(/Polígono Municipal Norte/i));
     fireEvent.click(
       screen.getByRole('button', { name: /Guardar Evento ATP/i })
     );

@@ -52,7 +52,7 @@ export const EventosPrevencionView: React.FC<EventosPrevencionViewProps> = ({
 
   const [eventoAEditar, setEventoAEditar] = useState<EventoPrevencionListItemDTO | null>(null);
 
-  // Delegaciones para el selector
+  // Polígonos para el selector
   const [delegaciones, setDelegaciones] = useState<CatalogoItem[]>(DELEGACIONES_FALLBACK);
 
   useEffect(() => {

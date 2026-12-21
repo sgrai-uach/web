@@ -150,9 +150,9 @@ export function useRegistrarEmpleado({
       nuevosErrores.rol_id = 'Debe seleccionar un rol institucional';
     }
 
-    // 6. Delegación (estrictamente obligatoria)
+    // 6. Polígono (estrictamente obligatoria)
     if (!delegacionId) {
-      nuevosErrores.delegacion_id = 'Debe seleccionar una delegación municipal';
+      nuevosErrores.delegacion_id = 'Debe seleccionar una polígono municipal';
     }
 
     // 7. Contraseña

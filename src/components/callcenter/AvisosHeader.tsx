@@ -54,8 +54,7 @@ export default function AvisosHeader({
       {/* Breadcrumbs Institucionales */}
       <Breadcrumbs
         items={[
-          { label: 'Inicio', href: '/' },
-          { label: 'Operaciones' },
+          { label: 'Inicio', href: '/gestion' },
           { label: 'Bandeja de Avisos' },
         ]}
       />

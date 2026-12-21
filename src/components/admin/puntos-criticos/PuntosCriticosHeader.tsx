@@ -28,8 +28,7 @@ export default function PuntosCriticosHeader({
       {/* Breadcrumbs Institucionales */}
       <Breadcrumbs
         items={[
-          { label: 'Inicio', href: '/' },
-          { label: 'Administración' },
+          { label: 'Inicio', href: '/gestion' },
           { label: 'Puntos Críticos' },
         ]}
       />

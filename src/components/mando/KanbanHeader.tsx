@@ -79,7 +79,6 @@ export const KanbanHeader: React.FC<KanbanHeaderProps> = ({
       <Breadcrumbs
         items={[
           { label: 'Inicio', href: '/gestion' },
-          { label: 'Operaciones' },
           { label: 'Centro de Mando' },
         ]}
       />

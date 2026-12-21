@@ -39,7 +39,7 @@ export const TiemposDelegacionChart: React.FC<TiemposDelegacionChartProps> = ({
             <div className={styles.panelTitleRow}>
               <Clock size={18} color="var(--color-primary-teal, #1B6F7D)" aria-hidden="true" />
               <Heading as="h2" variant="h4" color="teal-dark" noMargin>
-                Tiempos Promedio por Delegación
+                Tiempos Promedio por Polígono
               </Heading>
             </div>
             <p className={styles.panelSubtitle}>
@@ -94,7 +94,7 @@ export const TiemposDelegacionChart: React.FC<TiemposDelegacionChartProps> = ({
           <div className={styles.panelTitleRow}>
             <Clock size={18} color="var(--color-primary-teal, #1B6F7D)" aria-hidden="true" />
             <Heading as="h2" variant="h4" color="teal-dark" noMargin>
-              Tiempos Promedio por Delegación
+              Tiempos Promedio por Polígono
             </Heading>
           </div>
           <p className={styles.panelSubtitle}>
@@ -142,7 +142,7 @@ export const TiemposDelegacionChart: React.FC<TiemposDelegacionChartProps> = ({
             viewBox={`0 0 ${svgWidth} ${svgHeight}`}
             className={styles.chartSvg}
             role="img"
-            aria-label="Gráfico comparativo de tiempos promedio de respuesta y resolución por delegación"
+            aria-label="Gráfico comparativo de tiempos promedio de respuesta y resolución por polígono"
           >
             {[0, 0.5, 1].map((ratio) => {
               const y = marginTop + plotHeight * (1 - ratio);
@@ -201,7 +201,7 @@ export const TiemposDelegacionChart: React.FC<TiemposDelegacionChartProps> = ({
                   aria-pressed={esInteractivo ? esActiva : undefined}
                   aria-label={
                     esInteractivo
-                      ? `${del.delegacionNombre}: ${pluralizar(del.totalIncidentes, 'incidente', 'incidentes')}. Activar para filtrar por delegación`
+                      ? `${del.delegacionNombre}: ${pluralizar(del.totalIncidentes, 'incidente', 'incidentes')}. Activar para filtrar por polígono`
                       : `${del.delegacionNombre}: ${pluralizar(del.totalIncidentes, 'incidente', 'incidentes')}`
                   }
                   onMouseEnter={() => setTooltipItem(del)}
@@ -274,7 +274,7 @@ export const TiemposDelegacionChart: React.FC<TiemposDelegacionChartProps> = ({
         <table className={styles.tiemposResumenTabla}>
           <thead>
             <tr>
-              <th>Delegación</th>
+              <th>Polígono</th>
               <th>Casos</th>
               <th>Respuesta</th>
               <th>Resolución</th>

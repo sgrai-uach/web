@@ -19,7 +19,7 @@ const mockPunto: PuntoCriticoItem = {
   delegacion: {
     id: '30000000-0000-4000-8000-000000000002',
     codigo: 'DEL_SUR',
-    nombre: 'Delegación Municipal Sur',
+    nombre: 'Polígono Municipal Sur',
   },
   creadoEn: '2026-06-15T12:00:00.000Z',
 };
@@ -40,7 +40,7 @@ describe('PuntosCriticosTabla', () => {
     expect(screen.getByText('Inundación y anegamiento')).toBeInTheDocument();
     expect(screen.getByText('Alta')).toBeInTheDocument();
     expect(screen.getByText('-39.8456, -73.2389')).toBeInTheDocument();
-    expect(screen.getByText('Delegación Municipal Sur')).toBeInTheDocument();
+    expect(screen.getByText('Polígono Municipal Sur')).toBeInTheDocument();
     expect(screen.getByText('Activo')).toBeInTheDocument();
     expect(screen.getByText('Acción')).toBeInTheDocument();
   });

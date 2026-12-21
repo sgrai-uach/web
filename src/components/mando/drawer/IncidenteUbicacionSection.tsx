@@ -89,7 +89,7 @@ export const IncidenteUbicacionSection: React.FC<IncidenteUbicacionSectionProps>
           <span className={styles.drawerDataValue}>{detalle.direccion}</span>
         </div>
         <div>
-          <span className={styles.drawerDataLabel}>Delegación Asignada</span>
+          <span className={styles.drawerDataLabel}>Polígono Asignada</span>
           <span className={styles.drawerDataValue}>
             {nombreDelegacion}
           </span>

@@ -17,7 +17,7 @@ const crearEmpleado = (overrides: Partial<EmpleadoUsuario> = {}): EmpleadoUsuari
   rol_nombre: 'Administrador',
   delegacion_id: 'del-1',
   delegacion_codigo: 'DEL_NORTE',
-  delegacion_nombre: 'Delegación Norte',
+  delegacion_nombre: 'Polígono Norte',
   especialidad: 'Coordinador',
   cargo: 'Jefatura',
   estado_operativo: 'disponible',
@@ -95,7 +95,7 @@ describe('EmpleadoTabla', () => {
     expect(screen.getByText('Correo')).toBeDefined();
     expect(screen.getByText('Teléfono')).toBeDefined();
     expect(screen.getByText('Rol / Cargo')).toBeDefined();
-    expect(screen.getByText('Delegación')).toBeDefined();
+    expect(screen.getByText('Polígono')).toBeDefined();
     expect(screen.getByText('Estado Operativo')).toBeDefined();
   });
 

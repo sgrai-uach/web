@@ -184,7 +184,7 @@ export function mapearTipoAfectacionIncidenteASocial(
 }
 
 /**
- * Resuelve el UUID de delegación comparando primero por ID exacto y luego por nombre normalizado.
+ * Resuelve el UUID de polígono comparando primero por ID exacto y luego por nombre normalizado.
  */
 export function resolverDelegacionDesdeIncidente(
   delegacion: { id?: string | null; nombre?: string | null } | null | undefined,
@@ -198,10 +198,15 @@ export function resolverDelegacionDesdeIncidente(
   }
 
   if (delegacion.nombre) {
-    const nombreNorm = normalizarTextoComparacion(delegacion.nombre);
+    const limpiarPrefijo = (txt: string) =>
+      normalizarTextoComparacion(txt)
+        .replace(/\b(delegacion|poligono|municipal)\b/g, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+    const nombreNorm = limpiarPrefijo(delegacion.nombre);
     if (nombreNorm) {
       const matchNombre = catalogo.find((d) => {
-        const catNorm = normalizarTextoComparacion(d.nombre);
+        const catNorm = limpiarPrefijo(d.nombre);
         return (
           catNorm === nombreNorm ||
           catNorm.includes(nombreNorm) ||

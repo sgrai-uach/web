@@ -65,6 +65,8 @@ export const recursoFormSchema = z
       .trim()
       .min(3, 'El nombre debe tener al menos 3 caracteres'),
     descripcion: z.string().trim().optional(),
+    clase: z.string().trim().max(100).optional(),
+    tipoRecurso: z.string().trim().max(100).optional(),
     esIndividual: z.boolean().default(false),
     cantidadInventario: z.preprocess(
       (val) => {
@@ -155,6 +157,8 @@ export interface RecursoDetallesFormFields {
 export interface RecursoFormState {
   nombre: string;
   descripcion: string;
+  clase?: string;
+  tipoRecurso?: string;
   esIndividual: boolean;
   cantidadInventario: number | string;
   cantidadMinima: number | string;
@@ -230,6 +234,8 @@ export interface RecursoItem {
   id: string;
   nombre: string;
   tipo: 'Vehículo o Maquinaria' | 'Material o Insumo';
+  clase?: string | null;
+  tipoRecurso?: string | null;
   esIndividual: boolean;
   estado: EstadoRecurso;
   cantidadInventario: number;

@@ -55,7 +55,7 @@ describe('NuevoEventoSocialClient — RBAC', () => {
     expect(screen.queryByTestId('mock-evento-form')).toBeNull();
     expect(screen.getByText(/Acceso Restringido/i)).toBeDefined();
     expect(
-      screen.getByText(/Se requiere el rol de Encargado o contar con el permiso 'asistencia_social:crear'/i)
+      screen.getByText(/Se requiere el rol de Encargado Comunal o contar con el permiso 'asistencia_social:crear'/i)
     ).toBeDefined();
   });
 });

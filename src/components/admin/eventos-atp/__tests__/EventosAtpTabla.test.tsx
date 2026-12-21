@@ -19,7 +19,7 @@ const eventoBase: EventoAtpResumen = {
     {
       id: '30000000-0000-4000-8000-000000000001',
       codigo: 'DEL_NORTE',
-      nombre: 'Delegación Municipal Norte',
+      nombre: 'Polígono Municipal Norte',
     },
   ],
   creadoPorId: '00000000-0000-4000-8000-000000000001',
@@ -42,7 +42,7 @@ describe('EventosAtpTabla (H62)', () => {
     expect(screen.getByText('Sistema Frontal Mayo 2026')).toBeInTheDocument();
     expect(screen.getByText(/Meteorológica/i)).toBeInTheDocument();
     expect(screen.getByText('Alerta Roja')).toBeInTheDocument();
-    expect(screen.getByText('Delegación Municipal Norte')).toBeInTheDocument();
+    expect(screen.getByText('Polígono Municipal Norte')).toBeInTheDocument();
     expect(screen.getByText('14')).toBeInTheDocument();
   });
 

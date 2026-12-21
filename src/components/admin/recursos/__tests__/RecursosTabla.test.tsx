@@ -21,7 +21,7 @@ const mockRecurso: RecursoItem = {
   delegacion: {
     id: '30000000-0000-4000-8000-000000000001',
     codigo: 'DEL_NORTE',
-    nombre: 'Delegación Norte',
+    nombre: 'Polígono Norte',
   },
   creadoPorId: '00000000-0000-4000-8000-000000000001',
   creadoEn: '2026-09-01T10:00:00Z',

@@ -195,7 +195,7 @@ function DashboardEstadisticoContenido() {
             Solo lectura
           </Chip>
         }
-        description="Monitoreo analítico de consumo de inventario municipal, evolución mensual de incidentes por tipología/estado y tiempos promedio de respuesta por delegación."
+        description="Monitoreo analítico de consumo de inventario municipal, evolución mensual de incidentes por tipología/estado y tiempos promedio de respuesta por polígono."
         actionSlot={
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
             <Button

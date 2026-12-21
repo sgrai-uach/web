@@ -32,7 +32,7 @@ export const ASISTENTES_SOCIALES_MOCK: AsistenteSocialItem[] = [
     telefono: '+56 9 8765 4321',
     delegacionId: '30000000-0000-4000-8000-000000000001',
     delegacionCodigo: 'COSTA',
-    delegacionNombre: 'Delegación Municipal Costa',
+    delegacionNombre: 'Polígono Municipal Costa',
     personalId: '60000000-0000-4000-8000-000000000001',
     estadoOperativo: 'disponible',
     casosFibeAsignados: 0,
@@ -47,7 +47,7 @@ export const ASISTENTES_SOCIALES_MOCK: AsistenteSocialItem[] = [
     telefono: '+56 9 9876 5432',
     delegacionId: '30000000-0000-4000-8000-000000000002',
     delegacionCodigo: 'SUR',
-    delegacionNombre: 'Delegación Municipal Sur',
+    delegacionNombre: 'Polígono Municipal Sur',
     personalId: '60000000-0000-4000-8000-000000000002',
     estadoOperativo: 'en_mision',
     casosFibeAsignados: 3,
@@ -62,7 +62,7 @@ export const ASISTENTES_SOCIALES_MOCK: AsistenteSocialItem[] = [
     telefono: '+56 9 7654 3210',
     delegacionId: '30000000-0000-4000-8000-000000000003',
     delegacionCodigo: 'NORTE',
-    delegacionNombre: 'Delegación Municipal Norte',
+    delegacionNombre: 'Polígono Municipal Norte',
     personalId: '60000000-0000-4000-8000-000000000003',
     estadoOperativo: 'en_mision',
     casosFibeAsignados: 1,
@@ -77,7 +77,7 @@ export const ASISTENTES_SOCIALES_MOCK: AsistenteSocialItem[] = [
     telefono: '+56 9 6543 2109',
     delegacionId: '30000000-0000-4000-8000-000000000004',
     delegacionCodigo: 'CALLE_CALLE',
-    delegacionNombre: 'Delegación Municipal Calle Calle',
+    delegacionNombre: 'Polígono Municipal Calle Calle',
     personalId: '60000000-0000-4000-8000-000000000004',
     estadoOperativo: 'disponible',
     casosFibeAsignados: 0,
@@ -92,7 +92,7 @@ export const ASISTENTES_SOCIALES_MOCK: AsistenteSocialItem[] = [
     telefono: '+56 9 5432 1098',
     delegacionId: '30000000-0000-4000-8000-000000000001',
     delegacionCodigo: 'COSTA',
-    delegacionNombre: 'Delegación Municipal Costa',
+    delegacionNombre: 'Polígono Municipal Costa',
     personalId: '60000000-0000-4000-8000-000000000005',
     estadoOperativo: 'descanso',
     casosFibeAsignados: 0,
@@ -107,7 +107,7 @@ export const ASISTENTES_SOCIALES_MOCK: AsistenteSocialItem[] = [
     telefono: '+56 9 4321 0987',
     delegacionId: '30000000-0000-4000-8000-000000000002',
     delegacionCodigo: 'SUR',
-    delegacionNombre: 'Delegación Municipal Sur',
+    delegacionNombre: 'Polígono Municipal Sur',
     personalId: '60000000-0000-4000-8000-000000000006',
     estadoOperativo: 'licencia',
     casosFibeAsignados: 0,
@@ -122,7 +122,7 @@ export const ASISTENTES_SOCIALES_MOCK: AsistenteSocialItem[] = [
     telefono: '+56 9 3210 9876',
     delegacionId: '30000000-0000-4000-8000-000000000003',
     delegacionCodigo: 'NORTE',
-    delegacionNombre: 'Delegación Municipal Norte',
+    delegacionNombre: 'Polígono Municipal Norte',
     personalId: '60000000-0000-4000-8000-000000000007',
     estadoOperativo: 'inactivo',
     casosFibeAsignados: 0,
@@ -158,6 +158,7 @@ export async function obtenerAsistentesSociales(
   try {
     const { data, error, response } = await apiClient.GET('/api/personal', {
       params: {
+        header: {} as { authorization: string },
         query: queryParams as unknown as {
           rolCodigo: string;
           delegacion_id?: string;

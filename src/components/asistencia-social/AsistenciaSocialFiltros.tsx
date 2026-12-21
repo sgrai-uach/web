@@ -99,7 +99,7 @@ export default function AsistenciaSocialFiltros({
       const match = DELEGACIONES_MUNICIPALES.find((d) => d.id === filtros.delegacionId);
       chips.push({
         id: 'delegacion',
-        etiqueta: 'Delegación',
+        etiqueta: 'Polígono',
         valorVisible: match ? match.nombre : filtros.delegacionId,
         onRemove: () => onCambiarDelegacion(undefined),
       });
@@ -163,7 +163,7 @@ export default function AsistenciaSocialFiltros({
 
         <FilterSelect
           id="filtro-delegacion-asistencia-social"
-          label="Delegación Territorial:"
+          label="Polígono Territorial:"
           value={filtros.delegacionId || ''}
           options={opcionesDelegacion}
           onChange={(val) => onCambiarDelegacion(val || undefined)}

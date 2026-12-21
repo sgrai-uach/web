@@ -58,7 +58,7 @@ function esErrorAutenticacionSocket(mensaje?: string | null): boolean {
 export interface UseMapaIntegralSupervisorOptions {
   /** Debe ser true solo cuando el usuario cuenta con el permiso `geolocalizacion:mapa:leer`. */
   enabled?: boolean;
-  /** Filtro opcional por UUID de Delegación Municipal aplicado a las 5 capas. */
+  /** Filtro opcional por UUID de Polígono Municipal aplicado a las 5 capas. */
   delegacionId?: string;
   /** Filtro opcional de estado de incidentes activos (H51). */
   estado?: string;
@@ -571,7 +571,7 @@ export function useMapaIntegralSupervisor({
     [enabled, cargarCapaIndividual]
   );
 
-  // Hidratación inicial y ante cambio de delegación
+  // Hidratación inicial y ante cambio de polígono
   useEffect(() => {
     activoRef.current = true;
 
@@ -749,7 +749,7 @@ export function useMapaIntegralSupervisor({
 
         if (idx === -1) {
           if (delegacionQuery) {
-            // Si hay filtro de delegación activo, verificar contra el backend antes de agregar
+            // Si hay filtro de polígono activo, verificar contra el backend antes de agregar
             if (payload.delegacion?.id && payload.delegacion.id !== delegacionQuery) {
               return prev;
             }

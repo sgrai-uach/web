@@ -270,7 +270,7 @@ export function useMapaEncargado({
           return [nuevoFeature, ...prev];
         });
       }
-      // Refrescar desde API para obtener delegación/folio completos
+      // Refrescar desde API para obtener polígono/folio completos
       void cargarDatos();
     };
 

@@ -118,7 +118,7 @@ export default function PatrullaForm() {
         onBlurCodigo={() => handleBlur('codigo')}
       />
 
-      {/* SECCIÓN 2: Delegación Municipal Base */}
+      {/* SECCIÓN 2: Polígono Municipal Base */}
       <PatrullaDelegacionSection
         delegacionId={formData.delegacionId}
         delegaciones={delegaciones}

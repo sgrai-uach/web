@@ -58,6 +58,7 @@ export const ModalCrearEventoPrevencion: React.FC<ModalCrearEventoPrevencionProp
   const [delegacionId, setDelegacionId] = useState<string>('');
   const [puntoCriticoId, setPuntoCriticoId] = useState<string>('');
   const [eventoAtpId, setEventoAtpId] = useState<string | null>(null);
+  const [esCompromisoCogrid, setEsCompromisoCogrid] = useState<boolean>(false);
   const [latitud, setLatitud] = useState<number>(-39.8142);
   const [longitud, setLongitud] = useState<number>(-73.2459);
 
@@ -194,7 +195,7 @@ export const ModalCrearEventoPrevencion: React.FC<ModalCrearEventoPrevencionProp
     }
 
     if (!delegacionId) {
-      nuevosErrores.delegacionId = 'Debe seleccionar la delegación territorial correspondiente.';
+      nuevosErrores.delegacionId = 'Debe seleccionar la polígono territorial correspondiente.';
     }
 
     if (latitud < -90 || latitud > 90 || longitud < -180 || longitud > 180) {
@@ -227,6 +228,8 @@ export const ModalCrearEventoPrevencion: React.FC<ModalCrearEventoPrevencionProp
       latitud,
       longitud,
       eventoAtpId,
+      esCompromisoCogrid,
+      estadoCompromisoCogrid: esCompromisoCogrid ? 'PENDIENTE' : null,
     };
 
     try {
@@ -356,7 +359,7 @@ export const ModalCrearEventoPrevencion: React.FC<ModalCrearEventoPrevencionProp
           />
 
           <Select
-            label="Delegación Territorial Municipal"
+            label="Polígono Territorial Municipal"
             id="prevencion-delegacion"
             requiredIndicator
             value={delegacionId}
@@ -370,10 +373,10 @@ export const ModalCrearEventoPrevencion: React.FC<ModalCrearEventoPrevencionProp
                     label: d.nombre,
                   }))
                 : [
-                    { value: '30000000-0000-4000-8000-000000000001', label: 'Delegación Norte' },
-                    { value: '30000000-0000-4000-8000-000000000002', label: 'Delegación Sur' },
-                    { value: '30000000-0000-4000-8000-000000000003', label: 'Delegación Costa' },
-                    { value: '30000000-0000-4000-8000-000000000004', label: 'Delegación Calle Calle' },
+                    { value: '30000000-0000-4000-8000-000000000001', label: 'Polígono Norte' },
+                    { value: '30000000-0000-4000-8000-000000000002', label: 'Polígono Sur' },
+                    { value: '30000000-0000-4000-8000-000000000003', label: 'Polígono Costa' },
+                    { value: '30000000-0000-4000-8000-000000000004', label: 'Polígono Calle Calle' },
                   ]
             }
           />
@@ -387,6 +390,18 @@ export const ModalCrearEventoPrevencion: React.FC<ModalCrearEventoPrevencionProp
             disabled={isSubmitting}
             helperText="Opcional. Agrupa esta labor preventiva bajo un Evento ATP activo (H60)."
           />
+        </div>
+
+        <div style={{ padding: '10px 12px', backgroundColor: '#F8FAFC', border: '1px solid #DFE3E8' }}>
+          <label style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', cursor: 'pointer', fontSize: '13px', fontWeight: 600, color: '#14505A' }}>
+            <input
+              type="checkbox"
+              checked={esCompromisoCogrid}
+              onChange={(e) => setEsCompromisoCogrid(e.target.checked)}
+              disabled={isSubmitting}
+            />
+            <span>Etiquetar como Compromiso COGRID (revisión / mantención de punto crítico)</span>
+          </label>
         </div>
 
         <div>

@@ -25,7 +25,7 @@ const mockRecurso: RecursoItem = {
   delegacion: {
     id: '30000000-0000-4000-8000-000000000001',
     codigo: 'DEL_NORTE',
-    nombre: 'Delegación Municipal Norte',
+    nombre: 'Polígono Municipal Norte',
   },
   creadoPorId: '00000000-0000-4000-8000-000000000001',
   creadoEn: '2026-09-01T10:00:00Z',
@@ -76,7 +76,7 @@ describe('RecursoEliminarModal', () => {
 
     expect(screen.getByText('Confirmar Baja de Recurso')).toBeDefined();
     expect(screen.getByText('Retroexcavadora CAT 420F')).toBeDefined();
-    expect(screen.getByText(/Delegación Municipal Norte/)).toBeDefined();
+    expect(screen.getByText(/Polígono Municipal Norte/)).toBeDefined();
     expect(screen.getByText(/El recurso se retirará del inventario activo/)).toBeDefined();
     expect(screen.getByText(/SENAPRED/)).toBeDefined();
   });

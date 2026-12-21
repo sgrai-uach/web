@@ -10,6 +10,7 @@ import type { DuplicadoItem } from '@/types/incidente-manual';
 interface UseVerificarDuplicadoParams {
   direccion: string;
   tipoAfectacion: string;
+  informanteRut?: string;
   latitud?: number;
   longitud?: number;
   operadorId: string;
@@ -18,6 +19,7 @@ interface UseVerificarDuplicadoParams {
 export function useVerificarDuplicado({
   direccion,
   tipoAfectacion,
+  informanteRut,
   latitud,
   longitud,
   operadorId,
@@ -40,6 +42,7 @@ export function useVerificarDuplicado({
         {
           direccion: direccion.trim(),
           tipoAfectacion: tipoAfectacion.trim() as VerificarDuplicadoPayload['tipoAfectacion'],
+          informanteRut: informanteRut?.trim() || undefined,
           latitud,
           longitud,
           radioMetros: 300,
@@ -56,7 +59,7 @@ export function useVerificarDuplicado({
     } finally {
       setConsultando(false);
     }
-  }, [direccion, tipoAfectacion, latitud, longitud, operadorId]);
+  }, [direccion, tipoAfectacion, informanteRut, latitud, longitud, operadorId]);
 
   useEffect(() => {
     if (timeoutRef.current) {

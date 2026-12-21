@@ -113,7 +113,7 @@ describe('useMapaIntegralSupervisor (HU-49)', () => {
         {
           id: '30000000-0000-4000-8000-000000000001',
           codigo: 'DEL_NORTE',
-          nombre: 'Delegación Municipal Norte',
+          nombre: 'Polígono Municipal Norte',
           direccion: null,
           descripcion: null,
           geometry: null,
@@ -328,7 +328,7 @@ describe('useMapaIntegralSupervisor (HU-49)', () => {
     expect(svcMock.listarIncidentesMapa.mock.calls.length).toBeGreaterThan(llamadasIncAntes);
     expect(svcMock.listarUnidadesEnTerrenoMapa.mock.calls.length).toBeGreaterThan(llamadasUniAntes);
 
-    // Cambio de delegación mientras hay un refresco individual lento en vuelo
+    // Cambio de polígono mientras hay un refresco individual lento en vuelo
     let resolveStaleIncidentes!: (val: {
       exito: true;
       data: Array<{
@@ -364,7 +364,7 @@ describe('useMapaIntegralSupervisor (HU-49)', () => {
       vi.advanceTimersByTime(400);
     });
 
-    // Cambiamos a otra delegación y entregamos datos válidos de la nueva delegación
+    // Cambiamos a otra polígono y entregamos datos válidos de la nueva polígono
     rerender({ delegacionId: '30000000-0000-4000-8000-000000000002' });
     await flushAsync();
 
@@ -397,7 +397,7 @@ describe('useMapaIntegralSupervisor (HU-49)', () => {
       await Promise.resolve();
     });
 
-    // La respuesta tardía de delegación 1 NO debe sobrescribir la delegación 2 actual
+    // La respuesta tardía de polígono 1 NO debe sobrescribir la polígono 2 actual
     expect(result.current.incidentes).toEqual([]);
     unmount();
   });

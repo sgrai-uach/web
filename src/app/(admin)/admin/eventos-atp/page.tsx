@@ -155,8 +155,7 @@ export default function EventosAtpPage() {
       <div className={styles.page}>
         <Breadcrumbs
           items={[
-            { label: 'Inicio', href: '/' },
-            { label: 'Administración' },
+            { label: 'Inicio', href: '/gestion' },
             { label: 'Eventos ATP' },
           ]}
         />

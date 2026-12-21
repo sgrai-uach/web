@@ -178,9 +178,9 @@ export const UnidadTerrenoDrawer: React.FC<UnidadTerrenoDrawerProps> = ({
             </Heading>
             <div className={styles.drawerDataGrid}>
               <div>
-                <div className={styles.drawerDataLabel}>Delegación Territorial</div>
+                <div className={styles.drawerDataLabel}>Polígono Territorial</div>
                 <div className={styles.drawerDataValue}>
-                  {props.delegacionNombre ?? 'Sin delegación asignada'}
+                  {props.delegacionNombre ?? 'Sin polígono asignada'}
                 </div>
               </div>
               <div>

@@ -285,7 +285,7 @@ function CuadrillaDetalleDrawerContent({
               </Heading>
               <span className={styles.headerSubtitle}>
                 {cuadrilla?.delegacion?.nombre
-                  ? `Delegación ${cuadrilla.delegacion.nombre}`
+                  ? `Polígono ${cuadrilla.delegacion.nombre}`
                   : 'Dotación operativa y recursos municipales'}
               </span>
             </div>

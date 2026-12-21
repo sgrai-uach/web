@@ -50,7 +50,7 @@ const DATOS_MOCK: DashboardEstadisticasData = {
     consumoPorDelegacion: [
       {
         delegacionId: 'del-1',
-        delegacionNombre: 'Delegación Municipal Norte',
+        delegacionNombre: 'Polígono Municipal Norte',
         totalRecursos: 6,
         unidadesInventario: 100,
         unidadesEnUso: 70,
@@ -65,7 +65,7 @@ const DATOS_MOCK: DashboardEstadisticasData = {
         nombre: 'Sacos de Arena',
         esIndividual: false,
         delegacionId: 'del-1',
-        delegacionNombre: 'Delegación Municipal Norte',
+        delegacionNombre: 'Polígono Municipal Norte',
         cantidadInventario: 50,
         cantidadEnUso: 42,
         cantidadDisponible: 8,
@@ -118,7 +118,7 @@ const DATOS_MOCK: DashboardEstadisticasData = {
     {
       delegacionId: 'del-1',
       delegacionCodigo: 'DEL_NORTE',
-      delegacionNombre: 'Delegación Municipal Norte',
+      delegacionNombre: 'Polígono Municipal Norte',
       totalIncidentes: 15,
       incidentesConRespuesta: 14,
       incidentesResueltos: 10,
@@ -169,7 +169,7 @@ describe('Componentes visuales del Dashboard Estadístico (H45)', () => {
     expect(screen.getByText('Incidentes Mensuales por Tipología')).toBeInTheDocument();
   });
 
-  it('renderiza tipologías con resumen predominante y tiempos por delegación interactivos', () => {
+  it('renderiza tipologías con resumen predominante y tiempos por polígono interactivos', () => {
     const onSeleccionarDelegacion = vi.fn();
 
     render(
@@ -185,7 +185,7 @@ describe('Componentes visuales del Dashboard Estadístico (H45)', () => {
     expect(screen.getByText(/Predominante:/i)).toBeInTheDocument();
     expect(screen.getByText('Inundación (60%)')).toBeInTheDocument();
 
-    // Abreviación de "Delegación Municipal Norte" -> "Norte"
+    // Abreviación de "Polígono Municipal Norte" -> "Norte"
     const celdasNorte = screen.getAllByText('Norte');
     expect(celdasNorte.length).toBeGreaterThan(0);
 
@@ -193,7 +193,7 @@ describe('Componentes visuales del Dashboard Estadístico (H45)', () => {
     expect(onSeleccionarDelegacion).toHaveBeenCalledWith('del-1');
   });
 
-  it('renderiza InventarioConsumoPanel con pestañas Alertas / Por delegación sin BAJO_STOCK', () => {
+  it('renderiza InventarioConsumoPanel con pestañas Alertas / Por polígono sin BAJO_STOCK', () => {
     const { container } = render(
       <InventarioConsumoPanel inventario={DATOS_MOCK.inventario} />
     );
@@ -204,9 +204,9 @@ describe('Componentes visuales del Dashboard Estadístico (H45)', () => {
     expect(screen.getByText('8 / 10')).toBeInTheDocument();
     expect(screen.getByText('Bajo Stock')).toBeInTheDocument();
 
-    // Cambiar a vista Por delegación
-    fireEvent.click(screen.getByRole('button', { name: 'Por delegación' }));
-    expect(screen.getByText('Consumo de inventario por delegación')).toBeInTheDocument();
+    // Cambiar a vista Por polígono
+    fireEvent.click(screen.getByRole('button', { name: 'Por polígono' }));
+    expect(screen.getByText('Consumo de inventario por polígono')).toBeInTheDocument();
     expect(screen.getByText('70% (70/100 u.)')).toBeInTheDocument();
   });
 
@@ -338,7 +338,7 @@ describe('Componentes visuales del Dashboard Estadístico (H45)', () => {
 
     // Activación por teclado en fila y grupo SVG de TiemposDelegacionChart
     const filaDelegacion = screen.getByRole('button', {
-      name: /Filtrar por Delegación Municipal Norte/i,
+      name: /Filtrar por Polígono Municipal Norte/i,
     });
     fireEvent.keyDown(filaDelegacion, { key: ' ' });
     expect(onSeleccionarDelegacion).toHaveBeenCalledWith('del-1');

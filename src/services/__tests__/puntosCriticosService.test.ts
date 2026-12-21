@@ -29,7 +29,7 @@ describe('puntosCriticosService', () => {
     expect(res.meta.total).toBe(1);
   });
 
-  it('debe filtrar datos mock por prioridad y delegación', () => {
+  it('debe filtrar datos mock por prioridad y polígono', () => {
     const res = filtrarPuntosCriticosMock({
       pagina: 1,
       limite: 10,
@@ -134,7 +134,7 @@ describe('puntosCriticosService', () => {
       longitud: payload.lng,
       radio_afectacion_metros: 100,
       delegacion_id: payload.delegacion_id ?? null,
-      delegacion_nombre: 'Delegación Sur',
+      delegacion_nombre: 'Polígono Sur',
       activo: true,
       creado_por_id: '00000000-0000-4000-8000-000000000001',
       creado_por_nombre: 'Administrador',

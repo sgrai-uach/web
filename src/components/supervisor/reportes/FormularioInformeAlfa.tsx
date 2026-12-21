@@ -362,7 +362,7 @@ export const FormularioInformeAlfa: React.FC<FormularioInformeAlfaProps> = ({
 
               <div className={styles.fieldGroup}>
                 <label htmlFor="senapred-delegacion" className={styles.label}>
-                  Delegación municipal (corte opcional)
+                  Polígono municipal (corte opcional)
                 </label>
                 <select
                   id="senapred-delegacion"

@@ -106,7 +106,7 @@ describe('Componentes de Filtrado Híbridos Reutilizables', () => {
       render(
         <FilterSelect
           id="select-delegacion"
-          label="Delegación Territorial"
+          label="Polígono Territorial"
           value="Norte"
           options={options}
           onChange={handleChange}
@@ -188,7 +188,7 @@ describe('Componentes de Filtrado Híbridos Reutilizables', () => {
       const chips = [
         {
           id: 'delegacion',
-          etiqueta: 'Delegación',
+          etiqueta: 'Polígono',
           valorVisible: 'Norte',
           onRemove: handleRemove,
           esDelegacion: true,
@@ -201,7 +201,7 @@ describe('Componentes de Filtrado Híbridos Reutilizables', () => {
 
       expect(screen.getByText(/Norte/)).toBeDefined();
 
-      const removeBtn = screen.getByLabelText(/quitar filtro.*delegación/i);
+      const removeBtn = screen.getByLabelText(/quitar filtro.*polígono/i);
       fireEvent.click(removeBtn);
       expect(handleRemove).toHaveBeenCalled();
 

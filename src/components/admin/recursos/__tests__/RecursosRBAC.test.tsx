@@ -39,7 +39,7 @@ const mockRecurso: RecursoItem = {
   cantidadMinima: 1,
   estado: 'EN_MANTENCION',
   delegacionId: 'del-central',
-  delegacion: { id: 'del-central', nombre: 'Delegación Central' },
+  delegacion: { id: 'del-central', nombre: 'Polígono Central' },
   detalles: { patente: 'BB-CC-11' },
   latitud: -39.8142,
   longitud: -73.2459,
@@ -58,7 +58,7 @@ const createMockSession = (
     rut: '44.444.444-4',
     rol: 'Supervisor Estratégico',
     esAdmin: false,
-    delegacion: 'Delegación Central',
+    delegacion: 'Polígono Central',
     ...usuario,
   };
 

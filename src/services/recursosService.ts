@@ -82,7 +82,6 @@ export async function getRecursos(
           esIndividual: filtros.esIndividual,
           busqueda: filtros.busqueda && filtros.busqueda.trim() !== '' ? filtros.busqueda.trim() : undefined,
         },
-        header: {},
       },
       signal,
     });

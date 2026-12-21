@@ -131,7 +131,7 @@ describe('Componente PanelPatrullasModal y PatrullaCard (HU-16: Visualizar Patru
     expect(screen.getByText('En Misión / Verificación:')).toBeInTheDocument();
   });
 
-  it('debe renderizar la tarjeta con datos de líder, delegación y badge canónico sin emojis', () => {
+  it('debe renderizar la tarjeta con datos de líder, polígono y badge canónico sin emojis', () => {
     render(
       <PatrullaCard
         patrulla={mockPatrullas[0]}

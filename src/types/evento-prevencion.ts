@@ -8,6 +8,7 @@ import type { paths } from '@/types/api-generated';
 export type PrioridadEventoPrevencion = 'BAJA' | 'MEDIA' | 'ALTA' | 'CRITICA';
 
 export type EstadoEventoPrevencion = 'PLANIFICADA' | 'EN_EJECUCION' | 'COMPLETADA' | 'CANCELADA';
+export type EstadoCompromisoCogrid = 'PENDIENTE' | 'CUMPLIDO' | 'NO_CUMPLIDO';
 
 export interface ItemRecursoSolicitadoPrevencion {
   recursoId: string; // UUID
@@ -27,6 +28,9 @@ export interface CrearEventoPrevencionPayload {
   patrullaId?: string | null;
   recursos?: ItemRecursoSolicitadoPrevencion[];
   eventoAtpId?: string | null;
+  esCompromisoCogrid?: boolean;
+  estadoCompromisoCogrid?: EstadoCompromisoCogrid | null;
+  observacionCogrid?: string | null;
 }
 
 export interface RecursoAsignadoPrevencionDTO {
@@ -325,14 +329,14 @@ export const PATRULLAS_OFICIALES_SEED: PatrullaVerificadoraItem[] = [
     nombre: 'Patrulla Rápida Centro-Sur',
     estado: 'DISPONIBLE',
     delegacionId: '30000000-0000-4000-8000-000000000002',
-    delegacionNombre: 'Delegación Sur',
+    delegacionNombre: 'Polígono Sur',
   },
   {
     id: 'f1000000-0000-4000-8000-000000000001',
     nombre: 'Patrulla Rápida Costa-1',
     estado: 'EN_VERIFICACION',
     delegacionId: '30000000-0000-4000-8000-000000000003',
-    delegacionNombre: 'Delegación Costa',
+    delegacionNombre: 'Polígono Costa',
   },
 ];
 

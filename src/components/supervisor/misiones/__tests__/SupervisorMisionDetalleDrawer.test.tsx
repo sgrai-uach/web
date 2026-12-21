@@ -251,7 +251,7 @@ describe('SupervisorMisionDetalleDrawer (H48)', () => {
           estado: 'EN_EJECUCION',
           latitud: -39.805,
           longitud: -73.235,
-          delegacionNombre: 'Delegación Municipal Norte',
+          delegacionNombre: 'Polígono Municipal Norte',
         },
         eventoAtp: {
           id: 'atp-1',

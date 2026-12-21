@@ -192,7 +192,7 @@ export default function CuadrillaForm({ onSuccess, onCancel }: CuadrillaFormProp
     }
 
     if (!delegacionId) {
-      nuevosErrores.delegacionId = 'Debe seleccionar una delegación municipal base.';
+      nuevosErrores.delegacionId = 'Debe seleccionar una polígono municipal base.';
     }
 
     if (!delegadoSeleccionado) {
@@ -291,9 +291,9 @@ export default function CuadrillaForm({ onSuccess, onCancel }: CuadrillaFormProp
                 </td>
               </tr>
               <tr className={styles.summaryRow}>
-                <td className={styles.summaryLabel}>Delegación Municipal Base</td>
+                <td className={styles.summaryLabel}>Polígono Municipal Base</td>
                 <td className={styles.summaryValue}>
-                  {cuadrillaCreada.delegacion?.nombre || 'Delegación Municipal'}
+                  {cuadrillaCreada.delegacion?.nombre || 'Polígono Municipal'}
                 </td>
               </tr>
               <tr className={styles.summaryRow}>
@@ -393,10 +393,10 @@ export default function CuadrillaForm({ onSuccess, onCancel }: CuadrillaFormProp
             </span>
           </div>
 
-          {/* 2. Delegación Base */}
+          {/* 2. Polígono Base */}
           <div className={styles.fieldGroup}>
             <label htmlFor="delegacion-base" className={styles.label}>
-              Delegación Municipal Base <span className={styles.requiredAsterisk}>*</span>
+              Polígono Municipal Base <span className={styles.requiredAsterisk}>*</span>
             </label>
             <Select
               id="delegacion-base"
@@ -412,7 +412,7 @@ export default function CuadrillaForm({ onSuccess, onCancel }: CuadrillaFormProp
               disabled={cargandoCatalogos}
             >
               <option value="">
-                {cargandoCatalogos ? 'Cargando delegaciones...' : '-- Seleccione una delegación territorial --'}
+                {cargandoCatalogos ? 'Cargando delegaciones...' : '-- Seleccione una polígono territorial --'}
               </option>
               {delegaciones.map((del) => (
                 <option key={del.id} value={del.id}>
@@ -515,7 +515,7 @@ export default function CuadrillaForm({ onSuccess, onCancel }: CuadrillaFormProp
                           </span>
                           <span className={styles.dropdownItemMeta}>
                             RUT: {candidato.rut} • Rol: {candidato.rolNombre}
-                            {candidato.delegacionNombre && ` • Delegación: ${candidato.delegacionNombre}`}
+                            {candidato.delegacionNombre && ` • Polígono: ${candidato.delegacionNombre}`}
                           </span>
                         </li>
                       ))

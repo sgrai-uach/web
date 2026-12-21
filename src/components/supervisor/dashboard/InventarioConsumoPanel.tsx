@@ -54,7 +54,7 @@ export const InventarioConsumoPanel: React.FC<InventarioConsumoPanelProps> = ({
         <EmptyState
           icon={<Inbox size={28} />}
           title="Sin recursos coincidentes"
-          description="No hay recursos logísticos registrados para la delegación o búsqueda aplicada."
+          description="No hay recursos logísticos registrados para la polígono o búsqueda aplicada."
           action={
             onLimpiarFiltros ? (
               <Button variant="outline" size="sm" onClick={onLimpiarFiltros}>
@@ -130,7 +130,7 @@ export const InventarioConsumoPanel: React.FC<InventarioConsumoPanelProps> = ({
               aria-pressed={modo === ModoPanelInventarioEnum.DELEGACION}
               onClick={() => setModo(ModoPanelInventarioEnum.DELEGACION)}
             >
-              Por delegación
+              Por polígono
             </button>
           </div>
         </div>
@@ -217,7 +217,7 @@ export const InventarioConsumoPanel: React.FC<InventarioConsumoPanelProps> = ({
                 <thead>
                   <tr>
                     <th>Recurso</th>
-                    <th>Delegación</th>
+                    <th>Polígono</th>
                     <th>Disponible / Mín.</th>
                     <th>Uso</th>
                     <th>Estado</th>
@@ -234,7 +234,7 @@ export const InventarioConsumoPanel: React.FC<InventarioConsumoPanelProps> = ({
                       </td>
                       <td
                         className={styles.celdaDelegacion}
-                        title={alerta.delegacionNombre || 'Sin delegación'}
+                        title={alerta.delegacionNombre || 'Sin polígono'}
                       >
                         {abreviarNombreDelegacion(alerta.delegacionNombre)}
                       </td>
@@ -257,7 +257,7 @@ export const InventarioConsumoPanel: React.FC<InventarioConsumoPanelProps> = ({
       ) : (
         <>
           <div className={styles.subSectionTitle}>
-            <span>Consumo de inventario por delegación</span>
+            <span>Consumo de inventario por polígono</span>
           </div>
 
           {inventario.consumoPorDelegacion.length === 0 ? (

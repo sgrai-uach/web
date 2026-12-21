@@ -26,7 +26,7 @@ describe('asistentesSocialesService', () => {
           rol_nombre: 'Asistente Social',
           delegacion_id: '30000000-0000-4000-8000-000000000001',
           delegacion_codigo: 'COSTA',
-          delegacion_nombre: 'Delegación Municipal Costa',
+          delegacion_nombre: 'Polígono Municipal Costa',
           personal_id: 'pers-1',
           estado_operativo: 'disponible',
           casos_fibe_asignados: 2,

@@ -48,7 +48,7 @@ describe('EventosPrevencionFiltros (HU-76)', () => {
     vi.clearAllMocks();
   });
 
-  it('debe renderizar inputs de búsqueda, selector de delegación, selector ATP y selector de estados', async () => {
+  it('debe renderizar inputs de búsqueda, selector de polígono, selector ATP y selector de estados', async () => {
     const { container } = await renderFiltros(
       <EventosPrevencionFiltros
         busqueda=""
@@ -62,7 +62,7 @@ describe('EventosPrevencionFiltros (HU-76)', () => {
 
     expect(container.firstChild).not.toHaveClass('undefined');
     expect(screen.getByPlaceholderText(/Buscar por código, sector o punto crítico/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/Filtrar por delegación municipal/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/Filtrar por polígono municipal/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/Filtrar por estado del evento preventivo/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/Evento ATP/i)).toBeInTheDocument();
   });
@@ -86,7 +86,7 @@ describe('EventosPrevencionFiltros (HU-76)', () => {
     expect(onBusquedaChange).toHaveBeenCalledWith('angachilla');
   });
 
-  it('debe disparar onDelegacionChange al seleccionar una delegación', async () => {
+  it('debe disparar onDelegacionChange al seleccionar una polígono', async () => {
     const onDelegacionChange = vi.fn();
     await renderFiltros(
       <EventosPrevencionFiltros
@@ -99,7 +99,7 @@ describe('EventosPrevencionFiltros (HU-76)', () => {
       />
     );
 
-    const select = screen.getByLabelText(/Filtrar por delegación municipal/i);
+    const select = screen.getByLabelText(/Filtrar por polígono municipal/i);
     fireEvent.change(select, { target: { value: 'del-2' } });
 
     expect(onDelegacionChange).toHaveBeenCalledWith('del-2');
@@ -144,7 +144,7 @@ describe('EventosPrevencionFiltros (HU-76)', () => {
     );
 
     expect(screen.getByText(/Filtros activos:/i)).toBeInTheDocument();
-    expect(screen.getByText(/Delegación: Norte/i)).toBeInTheDocument();
+    expect(screen.getByText(/Polígono: Norte/i)).toBeInTheDocument();
     expect(screen.getByText(/Estado: En Ejecución/i)).toBeInTheDocument();
     expect(
       screen.getByText(/Evento ATP: ATP-2026-0001 · Sistema Frontal Mayo 2026/i)

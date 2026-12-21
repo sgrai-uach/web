@@ -87,7 +87,7 @@ export const HistorialMisionesFiltros: React.FC<HistorialMisionesFiltrosProps> =
         filtros.delegacionId;
       chips.push({
         id: 'delegacionId',
-        etiqueta: 'Delegación',
+        etiqueta: 'Polígono',
         valorVisible: nombre,
         onRemove: () => onFiltrosChange({ delegacion: 'TODAS', delegacionId: undefined }),
       });
@@ -158,7 +158,7 @@ export const HistorialMisionesFiltros: React.FC<HistorialMisionesFiltrosProps> =
 
         <FilterSelect
           id="historial-misiones-delegacion"
-          label="Delegación:"
+          label="Polígono:"
           value={filtros.delegacionId || ''}
           options={opcionesDelegacion}
           onChange={(valor) =>

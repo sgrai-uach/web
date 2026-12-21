@@ -85,7 +85,7 @@ describe('ModalCrearEventoPrevencion (HU-30)', () => {
       delegacion: {
         id: 'del-sur-id',
         codigo: 'DEL_SUR',
-        nombre: 'Delegación Municipal Sur',
+        nombre: 'Polígono Municipal Sur',
       },
       creadoEn: '2026-06-15T12:00:00.000Z',
     },
@@ -93,8 +93,8 @@ describe('ModalCrearEventoPrevencion (HU-30)', () => {
 
   const mockCatalogos = {
     delegaciones: [
-      { id: 'del-norte-id', codigo: 'DEL_NORTE', nombre: 'Delegación Norte' },
-      { id: 'del-sur-id', codigo: 'DEL_SUR', nombre: 'Delegación Sur' },
+      { id: 'del-norte-id', codigo: 'DEL_NORTE', nombre: 'Polígono Norte' },
+      { id: 'del-sur-id', codigo: 'DEL_SUR', nombre: 'Polígono Sur' },
     ],
     roles: [],
     especialidades: [],
@@ -137,7 +137,7 @@ describe('ModalCrearEventoPrevencion (HU-30)', () => {
     delegacion: {
       id: 'del-sur-id',
       codigo: 'DEL_SUR',
-      nombre: 'Delegación Municipal Sur',
+      nombre: 'Polígono Municipal Sur',
     },
     mision: {
       id: 'mis-1',
@@ -179,7 +179,7 @@ describe('ModalCrearEventoPrevencion (HU-30)', () => {
     expect(screen.getByLabelText(/Título \/ Nombre de la Labor Preventiva/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/Instrucciones Tácticas y Detalle de Mitigación/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/Prioridad Operativa/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/Delegación Territorial Municipal/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/Polígono Territorial Municipal/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/Punto Crítico Preexistente/i)).toBeInTheDocument();
     expect(screen.getByTestId('mock-location-picker')).toBeInTheDocument();
 
@@ -202,7 +202,7 @@ describe('ModalCrearEventoPrevencion (HU-30)', () => {
     });
   });
 
-  it('debe autocompletar coordenadas y delegación al seleccionar un Punto Crítico del catálogo', async () => {
+  it('debe autocompletar coordenadas y polígono al seleccionar un Punto Crítico del catálogo', async () => {
     render(<ModalCrearEventoPrevencion isOpen={true} onClose={onClose} onSuccess={onSuccess} />);
 
     await waitFor(() => {
@@ -215,7 +215,7 @@ describe('ModalCrearEventoPrevencion (HU-30)', () => {
     await waitFor(() => {
       expect(screen.getByText(/Punto Crítico Vinculado: PC-ANG-01/i)).toBeInTheDocument();
       expect(screen.getByText(/Mock Leaflet Map: -39.8456, -73.2389/i)).toBeInTheDocument();
-      const selectDelegacion = screen.getByLabelText(/Delegación Territorial Municipal/i) as HTMLSelectElement;
+      const selectDelegacion = screen.getByLabelText(/Polígono Territorial Municipal/i) as HTMLSelectElement;
       expect(selectDelegacion.value).toBe('del-sur-id');
     });
   });

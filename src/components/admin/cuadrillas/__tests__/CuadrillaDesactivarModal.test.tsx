@@ -11,7 +11,7 @@ describe('CuadrillaDesactivarModal (HU-82)', () => {
     estado: 'DISPONIBLE',
     delegacion: {
       id: '30000000-0000-4000-8000-000000000001',
-      nombre: 'Delegación Municipal Norte',
+      nombre: 'Polígono Municipal Norte',
     },
     delegado: {
       id: '00000000-0000-4000-8000-000000000005',

@@ -21,7 +21,7 @@ describe('RegistrarFichaFibeModal (HU-71)', () => {
     contactoTelefono: '+56912345678',
     contactoRut: null,
     delegacionId: null,
-    delegacionNombre: 'Delegación Municipal Sur',
+    delegacionNombre: 'Polígono Municipal Sur',
     incidenteId: null,
     asistenteSocialId: 'asoc-1',
     asistenteSocialNombre: 'Camila Valenzuela',

@@ -28,8 +28,7 @@ export default function NuevoPuntoCriticoPage() {
       <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6, 24px)' }}>
         <Breadcrumbs
           items={[
-            { label: 'Inicio', href: '/' },
-            { label: 'Administración' },
+            { label: 'Inicio', href: '/gestion' },
             { label: 'Puntos Críticos', href: basePath },
             { label: 'Nuevo Punto Crítico' },
           ]}

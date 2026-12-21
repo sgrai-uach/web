@@ -78,7 +78,7 @@ describe('useIncidentesKpis', () => {
     });
 
     vi.mocked(obtenerDelegaciones).mockResolvedValue([
-      { id: 'del-1', codigo: 'NORTE', nombre: 'Delegación Norte' },
+      { id: 'del-1', codigo: 'NORTE', nombre: 'Polígono Norte' },
     ]);
   });
 
@@ -184,7 +184,7 @@ describe('useIncidentesKpis', () => {
     });
   });
 
-  it('debe consultar con delegacionId cuando se actualiza el selector de delegación', async () => {
+  it('debe consultar con delegacionId cuando se actualiza el selector de polígono', async () => {
     const { result } = renderHook(() => useIncidentesKpis());
 
     await waitFor(() => {

@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import {
-  obtenerTiposAfectacion,
+  obtenerTiposAfectacionDetallados,
   enviarAvisoIncidente,
   TIPOS_AFECTACION_DEFAULT,
   type CrearAvisoPayload,
@@ -35,7 +35,7 @@ export interface MensajeChat {
   remitente: 'bot' | 'usuario';
   contenido: string;
   tipo?: 'texto' | 'opciones' | 'resumen' | 'resultado';
-  opciones?: Array<{ label: string; value: string }>;
+  opciones?: Array<{ label: string; value: string; descripcion?: string | null }>;
   datosResumen?: DatosReporte;
   resultado?: ResultadoAviso;
   timestamp: number;
@@ -44,6 +44,8 @@ export interface MensajeChat {
 export interface DatosReporte {
   tipoAfectacion: string;
   direccion: string;
+  latitud?: number;
+  longitud?: number;
   descripcion: string;
   informanteNombre: string;
   informanteRut: string;
@@ -154,16 +156,23 @@ export function useChatbot() {
     });
   }, []);
 
-  // Cargar tipos de afectación dinámicos desde la API
+  // Cargar tipos de afectación dinámicos con descripciones desde la API
   useEffect(() => {
     let montado = true;
-    obtenerTiposAfectacion().then((tipos) => {
-      if (montado && tipos && tipos.length > 0) {
-        setTiposAfectacion(tipos);
+    obtenerTiposAfectacionDetallados().then((tiposDetallados) => {
+      if (montado && tiposDetallados && tiposDetallados.length > 0) {
+        setTiposAfectacion(tiposDetallados.map((t) => t.nombre));
         setMensajes((prev) =>
           prev.map((msg) =>
             msg.id === 'msg-bienvenida-2'
-              ? { ...msg, opciones: tipos.map((t) => ({ label: t, value: t })) }
+              ? {
+                  ...msg,
+                  opciones: tiposDetallados.map((t) => ({
+                    label: t.nombre,
+                    value: t.nombre,
+                    descripcion: t.descripcion,
+                  })),
+                }
               : msg
           )
         );
@@ -387,6 +396,8 @@ export function useChatbot() {
     const payload: CrearAvisoPayload = {
       tipoAfectacion: datosActuales.tipoAfectacion as CrearAvisoPayload['tipoAfectacion'],
       direccion: datosActuales.direccion,
+      latitud: datosActuales.latitud,
+      longitud: datosActuales.longitud,
       descripcion: datosActuales.descripcion || undefined,
       informanteNombre: datosActuales.informanteNombre,
       informanteRut: datosActuales.informanteRut,
@@ -697,6 +708,14 @@ export function useChatbot() {
     procesarTelefono,
   ]);
 
+  const asignarCoordenadasActuales = useCallback((latitud: number, longitud: number) => {
+    setDatos((prev) => {
+      const next = { ...prev, latitud, longitud };
+      datosRef.current = next;
+      return next;
+    });
+  }, []);
+
   return {
     isHydrated,
     paso,
@@ -708,6 +727,7 @@ export function useChatbot() {
     resultadoFinal,
     seleccionarTipoAfectacion,
     enviarTexto,
+    asignarCoordenadasActuales,
     procesarDescripcion,
     confirmarYEnviarReporte,
     solicitarModificacion,

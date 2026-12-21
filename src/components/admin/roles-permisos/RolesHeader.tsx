@@ -30,8 +30,7 @@ export default function RolesHeader({
       {/* Breadcrumbs Institucionales */}
       <Breadcrumbs
         items={[
-          { label: 'Inicio', href: '/' },
-          { label: 'Administración' },
+          { label: 'Inicio', href: '/gestion' },
           { label: 'Roles y Permisos' },
         ]}
       />

@@ -104,7 +104,7 @@ export default function EmpleadoFiltrosBar({
   if (delegacionFiltro && delegacionFiltro.trim() !== '') {
     chipsActivos.push({
       id: 'delegacion',
-      etiqueta: 'Delegación',
+      etiqueta: 'Polígono',
       valorVisible: delegacionFiltro,
       onRemove: () => setDelegacionFiltro(''),
       esDelegacion: true,
@@ -222,7 +222,7 @@ export default function EmpleadoFiltrosBar({
 
         <div>
           <label htmlFor="filtro-delegacion" style={labelStyle}>
-            Filtrar por Delegación
+            Filtrar por Polígono
           </label>
           <select
             id="filtro-delegacion"

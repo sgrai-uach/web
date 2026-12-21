@@ -127,14 +127,14 @@ describe('MapaOperativoMando y marcadores H19', () => {
     vi.clearAllMocks();
   });
 
-  it('renderiza y permite conmutar las 5 capas, filtrar delegación y centrar en Valdivia', () => {
+  it('renderiza y permite conmutar las 5 capas, filtrar polígono y centrar en Valdivia', () => {
     const onDelegacionChange = vi.fn();
 
     render(
       <MapaOperativoMando
         mapaEncargadoHabilitado={true}
         telemetriaHabilitada={false}
-        delegaciones={[{ id: 'del-1', codigo: 'CENTRO', nombre: 'Delegación Centro' }]}
+        delegaciones={[{ id: 'del-1', codigo: 'CENTRO', nombre: 'Polígono Centro' }]}
         delegacionId=""
         onDelegacionChange={onDelegacionChange}
       />
@@ -167,7 +167,7 @@ describe('MapaOperativoMando y marcadores H19', () => {
     const btnValdivia = screen.getByTestId('btn-centrar-valdivia');
     fireEvent.click(btnValdivia);
 
-    const selectDelegacion = screen.getByLabelText(/Filtrar mapa por delegación territorial/i);
+    const selectDelegacion = screen.getByLabelText(/Filtrar mapa por polígono territorial/i);
     fireEvent.change(selectDelegacion, { target: { value: 'del-1' } });
     expect(onDelegacionChange).toHaveBeenCalledWith('del-1');
   });

@@ -289,7 +289,7 @@ export function createUnidadTelemetriaPopupHtml(
   const metadatosOperativos: string[] = [];
   if (unidad.delegacionNombre) {
     metadatosOperativos.push(
-      `<span><strong>Delegación:</strong> ${escapeHtml(unidad.delegacionNombre)}</span>`
+      `<span><strong>Polígono:</strong> ${escapeHtml(unidad.delegacionNombre)}</span>`
     );
   }
   if (unidad.misionCodigo) {

@@ -20,25 +20,25 @@ export const DELEGACIONES_MUNICIPALES = [
   {
     id: '30000000-0000-4000-8000-000000000001',
     codigo: 'DEL_NORTE',
-    nombre: 'Delegación Municipal Norte',
+    nombre: 'Polígono Municipal Norte',
     descripcion: 'Las Ánimas, Cabo Blanco',
   },
   {
     id: '30000000-0000-4000-8000-000000000002',
     codigo: 'DEL_SUR',
-    nombre: 'Delegación Municipal Sur',
+    nombre: 'Polígono Municipal Sur',
     descripcion: 'Angachilla, Guacamayo',
   },
   {
     id: '30000000-0000-4000-8000-000000000003',
     codigo: 'DEL_COSTA',
-    nombre: 'Delegación Municipal Costa',
+    nombre: 'Polígono Municipal Costa',
     descripcion: 'Niebla, Los Molinos, Corral',
   },
   {
     id: '30000000-0000-4000-8000-000000000004',
     codigo: 'DEL_CALLE_CALLE',
-    nombre: 'Delegación Municipal Calle Calle',
+    nombre: 'Polígono Municipal Calle Calle',
     descripcion: 'Collico, Corvi',
   },
 ];

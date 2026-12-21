@@ -35,12 +35,12 @@ const delegaciones = [
   {
     id: '30000000-0000-4000-8000-000000000001',
     codigo: 'DEL_NORTE',
-    nombre: 'Delegación Municipal Norte',
+    nombre: 'Polígono Municipal Norte',
   },
   {
     id: '30000000-0000-4000-8000-000000000002',
     codigo: 'DEL_SUR',
-    nombre: 'Delegación Municipal Sur',
+    nombre: 'Polígono Municipal Sur',
   },
 ];
 
@@ -119,7 +119,7 @@ describe('EventoAtpEditarForm (H64)', () => {
       isoADatetimeLocal(evento.fechaTermino)
     );
     expect(
-      screen.getByLabelText(/Delegación Municipal Norte/i)
+      screen.getByLabelText(/Polígono Municipal Norte/i)
     ).toBeChecked();
   });
 

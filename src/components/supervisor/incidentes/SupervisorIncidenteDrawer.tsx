@@ -351,7 +351,7 @@ export const SupervisorIncidenteDrawer: React.FC<SupervisorIncidenteDrawerProps>
                     <span className={styles.dataValue}>{formatearTipologia(tipoActual)}</span>
                   </div>
                   <div className={styles.dataField}>
-                    <span className={styles.dataLabel}>Delegación territorial</span>
+                    <span className={styles.dataLabel}>Polígono territorial</span>
                     <span className={styles.dataValue}>{delegacionNombre}</span>
                   </div>
                   <div className={styles.dataField}>
@@ -408,7 +408,7 @@ export const SupervisorIncidenteDrawer: React.FC<SupervisorIncidenteDrawerProps>
                     <span className={styles.dataValue}>{detalle.direccion || 'No especificada'}</span>
                   </div>
                   <div className={styles.dataField}>
-                    <span className={styles.dataLabel}>Delegación</span>
+                    <span className={styles.dataLabel}>Polígono</span>
                     <span className={styles.dataValue}>
                       {delegacionNombre}
                       {detalle.delegacion?.descripcion ? ` — ${detalle.delegacion.descripcion}` : ''}

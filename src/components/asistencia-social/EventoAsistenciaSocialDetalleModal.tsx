@@ -816,7 +816,7 @@ export default function EventoAsistenciaSocialDetalleModal({
             {datos.delegacionNombre && (
               <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px', color: 'var(--color-charcoal, #3B3F45)' }}>
                 <Building2 size={15} color="var(--color-primary-teal, #1B6F7D)" />
-                <span><strong>Delegación Territorial:</strong> {datos.delegacionNombre}</span>
+                <span><strong>Polígono Territorial:</strong> {datos.delegacionNombre}</span>
               </div>
             )}
 

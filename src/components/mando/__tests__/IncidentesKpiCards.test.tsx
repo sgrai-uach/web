@@ -19,8 +19,8 @@ const mockKpis: IncidentesKpisData = {
 };
 
 const mockDelegaciones = [
-  { id: 'del-1', codigo: 'NORTE', nombre: 'Delegación Norte' },
-  { id: 'del-2', codigo: 'SUR', nombre: 'Delegación Sur' },
+  { id: 'del-1', codigo: 'NORTE', nombre: 'Polígono Norte' },
+  { id: 'del-2', codigo: 'SUR', nombre: 'Polígono Sur' },
 ];
 
 describe('IncidentesKpiCards', () => {
@@ -107,7 +107,7 @@ describe('IncidentesKpiCards', () => {
     expect(screen.getByText('Enfocado')).toBeDefined();
   });
 
-  it('debe emitir onDelegacionChange al seleccionar una delegación', () => {
+  it('debe emitir onDelegacionChange al seleccionar una polígono', () => {
     const onDelegacionChange = vi.fn();
 
     render(
@@ -124,7 +124,7 @@ describe('IncidentesKpiCards', () => {
       />
     );
 
-    const select = screen.getByRole('combobox', { name: /Filtrar KPIs por delegación territorial/i });
+    const select = screen.getByRole('combobox', { name: /Filtrar KPIs por polígono territorial/i });
     fireEvent.change(select, { target: { value: 'del-1' } });
 
     expect(onDelegacionChange).toHaveBeenCalledWith('del-1');

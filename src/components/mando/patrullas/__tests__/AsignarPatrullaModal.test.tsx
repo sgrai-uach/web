@@ -32,7 +32,7 @@ describe('AsignarPatrullaModal (HU-20: Despacho de Patrulla Verificadora)', () =
       estado: 'DISPONIBLE',
       delegacion: {
         id: 'del-01',
-        nombre: 'Delegación Norte',
+        nombre: 'Polígono Norte',
         codigo: 'DEL_NORTE',
       },
       lider: {
@@ -48,7 +48,7 @@ describe('AsignarPatrullaModal (HU-20: Despacho de Patrulla Verificadora)', () =
       estado: 'DISPONIBLE',
       delegacion: {
         id: 'del-02',
-        nombre: 'Delegación Centro',
+        nombre: 'Polígono Centro',
         codigo: 'DEL_CENTRO',
       },
       lider: {

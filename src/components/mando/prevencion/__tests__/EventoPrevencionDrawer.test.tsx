@@ -68,7 +68,7 @@ describe('EventoPrevencionDrawer (HU-76)', () => {
     latitud: -39.8456,
     longitud: -73.2389,
     ubicacionGeoJson: { type: 'Point', coordinates: [-73.2389, -39.8456] },
-    delegacion: { id: 'del-sur', codigo: 'SUR', nombre: 'Delegación Sur' },
+    delegacion: { id: 'del-sur', codigo: 'SUR', nombre: 'Polígono Sur' },
     puntoCritico: {
       id: 'pc-1',
       codigo: 'PC-ANG-01',
@@ -407,7 +407,7 @@ describe('EventoPrevencionDrawer - Finalizar Mitigación (H78)', () => {
     latitud: -39.8456,
     longitud: -73.2389,
     ubicacionGeoJson: null,
-    delegacion: { id: 'del-sur', codigo: 'SUR', nombre: 'Delegación Sur' },
+    delegacion: { id: 'del-sur', codigo: 'SUR', nombre: 'Polígono Sur' },
     puntoCritico: null,
     patrulla: { id: 'pat-1', nombre: 'Patrulla Sur', estado: 'EN_PREVENCION' },
     cuadrilla: null,

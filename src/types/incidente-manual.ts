@@ -8,6 +8,49 @@ export type OrigenReporte = (typeof ORIGENES_REPORTE)[number];
 export const PRIORIDADES_INCIDENTE = ['BAJA', 'MEDIA', 'ALTA', 'CRITICA'] as const;
 export type PrioridadIncidente = (typeof PRIORIDADES_INCIDENTE)[number];
 
+export interface DatosGrupoFamiliar {
+  tamanoGrupoFamiliar: number;
+  adultosMayores: number;
+  ninos: number;
+  personasConDiscapacidad: number;
+  personasPostradas: boolean;
+  viviendaAfectada: boolean;
+}
+
+export const DATOS_GRUPO_FAMILIAR_DEFAULT: DatosGrupoFamiliar = {
+  tamanoGrupoFamiliar: 1,
+  adultosMayores: 0,
+  ninos: 0,
+  personasConDiscapacidad: 0,
+  personasPostradas: false,
+  viviendaAfectada: false,
+};
+
+export function calcularPrioridadBaseCliente(datos: DatosGrupoFamiliar): {
+  puntaje: number;
+  prioridad: PrioridadIncidente;
+} {
+  let puntaje = 0;
+  if (datos.tamanoGrupoFamiliar >= 6) puntaje += 3;
+  else if (datos.tamanoGrupoFamiliar >= 3) puntaje += 2;
+  else if (datos.tamanoGrupoFamiliar >= 1) puntaje += 1;
+
+  if (datos.adultosMayores >= 2) puntaje += 3;
+  else if (datos.adultosMayores === 1) puntaje += 2;
+
+  if (datos.ninos >= 1) puntaje += 1;
+  if (datos.personasConDiscapacidad >= 1) puntaje += 3;
+  if (datos.personasPostradas) puntaje += 4;
+  if (datos.viviendaAfectada) puntaje += 3;
+
+  let prioridad: PrioridadIncidente = 'BAJA';
+  if (puntaje >= 10) prioridad = 'CRITICA';
+  else if (puntaje >= 6) prioridad = 'ALTA';
+  else if (puntaje >= 3) prioridad = 'MEDIA';
+
+  return { puntaje, prioridad };
+}
+
 export interface DuplicadoItem {
   id: string;
   codigo: string;
@@ -15,6 +58,7 @@ export interface DuplicadoItem {
   direccion: string;
   estado: string;
   distanciaMetros: number;
+  criterioCoincidencia?: 'ESPACIAL' | 'RUT' | 'DIRECCION';
   creadoEn: string;
   origen: 'aviso' | 'incidente';
 }
@@ -74,6 +118,7 @@ export const incidenteManualSchema = z.object({
     .string()
     .trim()
     .min(5, 'La dirección debe tener al menos 5 caracteres'),
+  referenciaUbicacion: z.string().trim().optional(),
   informanteNombre: z
     .string()
     .trim()

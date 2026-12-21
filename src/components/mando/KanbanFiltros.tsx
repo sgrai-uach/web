@@ -200,7 +200,7 @@ export const KanbanFiltros: React.FC<KanbanFiltrosProps> = ({
   if (filtros.delegacion && filtros.delegacion !== 'TODAS') {
     chipsActivos.push({
       id: 'delegacion',
-      etiqueta: 'Delegación',
+      etiqueta: 'Polígono',
       valorVisible: filtros.delegacion,
       onRemove: () => handleDelegacionChange('TODAS'),
       esDelegacion: true,
@@ -295,7 +295,7 @@ export const KanbanFiltros: React.FC<KanbanFiltrosProps> = ({
 
         <FilterSelect
           id="filtro-incidente-delegacion"
-          label="Delegación Territorial:"
+          label="Polígono Territorial:"
           value={filtros.delegacion || 'TODAS'}
           options={opcionesDelegacion}
           onChange={handleDelegacionChange}

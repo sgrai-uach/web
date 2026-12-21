@@ -47,10 +47,10 @@ describe('AvisosFiltros Component', () => {
     expect(onFiltroEstadoChange).toHaveBeenCalledWith('TODOS');
   });
 
-  it('debe renderizar el selector de Delegación con las opciones requeridas (Norte, Sur, Costa, Calle Calle)', () => {
+  it('debe renderizar el selector de Polígono con las opciones requeridas (Norte, Sur, Costa, Calle Calle)', () => {
     render(<AvisosFiltros {...defaultProps} />);
 
-    const selectDelegacion = screen.getByLabelText(/Delegación/i);
+    const selectDelegacion = screen.getByLabelText(/Polígono/i);
     expect(selectDelegacion).toBeInTheDocument();
 
     const options = Array.from((selectDelegacion as HTMLSelectElement).options).map(
@@ -78,7 +78,7 @@ describe('AvisosFiltros Component', () => {
     expect(options).toContain('RECHAZADO');
   });
 
-  it('debe invocar onFiltroDelegacionChange cuando el usuario selecciona una delegación', () => {
+  it('debe invocar onFiltroDelegacionChange cuando el usuario selecciona una polígono', () => {
     const onFiltroDelegacionChange = vi.fn();
     render(
       <AvisosFiltros
@@ -87,7 +87,7 @@ describe('AvisosFiltros Component', () => {
       />
     );
 
-    const select = screen.getByLabelText(/Delegación/i);
+    const select = screen.getByLabelText(/Polígono/i);
     fireEvent.change(select, { target: { value: 'Norte' } });
 
     expect(onFiltroDelegacionChange).toHaveBeenCalledWith('Norte');
@@ -119,7 +119,7 @@ describe('AvisosFiltros Component', () => {
     );
 
     expect(screen.getByTestId('indicador-filtros-activos')).toBeTruthy();
-    expect(screen.getByText(/Delegación: Costa/i)).toBeTruthy();
+    expect(screen.getByText(/Polígono: Costa/i)).toBeTruthy();
     expect(screen.getByText(/Estado: Verificado/i)).toBeTruthy();
   });
 
@@ -152,7 +152,7 @@ describe('AvisosFiltros Component', () => {
       />
     );
 
-    const btnQuitar = screen.getByTitle(/Quitar filtro de delegación/i);
+    const btnQuitar = screen.getByTitle(/Quitar filtro de polígono/i);
     fireEvent.click(btnQuitar);
 
     expect(onFiltroDelegacionChange).toHaveBeenCalledWith('TODAS');

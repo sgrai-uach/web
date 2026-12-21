@@ -16,7 +16,6 @@ export default function ManualIncidentPage() {
       <Breadcrumbs
         items={[
           { label: 'Inicio', href: '/gestion' },
-          { label: 'Operaciones' },
           { label: 'Ingreso Manual' },
         ]}
       />
@@ -24,7 +23,7 @@ export default function ManualIncidentPage() {
       {/* Tarjeta de Título Institucional */}
       <PageTitleCard
         title="Ingreso Manual"
-        description="Recepción, georreferenciación e ingreso asistido de llamados al Call Center 1451 o avisos de funcionarios en terreno."
+        description="Recepción, georreferenciación e ingreso asistido de llamados al Call Center 632 288600 o avisos de funcionarios en terreno."
       />
 
       {/* Formulario Reactivo */}

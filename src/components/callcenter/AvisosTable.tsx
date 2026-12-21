@@ -66,7 +66,7 @@ export default function AvisosTable({
               <th style={{ padding: '0.875rem 1rem', width: '170px' }}>Tipo Preliminar</th>
               <th style={{ padding: '0.875rem 1rem', width: '130px' }}>Canal Origen</th>
               <th style={{ padding: '0.875rem 1rem' }}>Descripción del Aviso</th>
-              <th style={{ padding: '0.875rem 1rem', width: '180px' }}>Ubicación / Delegación</th>
+              <th style={{ padding: '0.875rem 1rem', width: '180px' }}>Ubicación / Polígono</th>
               <th style={{ padding: '0.875rem 1rem', textAlign: 'right', width: '120px' }}>
                 Acción
               </th>

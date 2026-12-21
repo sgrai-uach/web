@@ -112,12 +112,12 @@ export default function CuadrillasFiltros({
           )}
         </div>
 
-        {/* Filtro por Delegación */}
+        {/* Filtro por Polígono */}
         <div style={{ flex: '0 1 200px', minWidth: '160px' }}>
           <select
             value={delegacionId || ''}
             onChange={(e) => onDelegacionChange(e.target.value || undefined)}
-            aria-label="Filtrar por delegación municipal"
+            aria-label="Filtrar por polígono municipal"
             style={{
               width: '100%',
               height: '38px',

@@ -9,6 +9,9 @@ import {
 import {
   incidenteManualSchema,
   TIPOS_AFECTACION_FALLBACK,
+  DATOS_GRUPO_FAMILIAR_DEFAULT,
+  calcularPrioridadBaseCliente,
+  type DatosGrupoFamiliar,
   type OrigenReporte,
   type PrioridadIncidente,
   type DuplicadoItem,
@@ -41,10 +44,14 @@ export function useIncidenteManualForm({
 
   const [descripcion, setDescripcion] = useState<string>('');
   const [direccion, setDireccion] = useState<string>('');
+  const [referenciaUbicacion, setReferenciaUbicacion] = useState<string>('');
   const [informanteNombre, setInformanteNombre] = useState<string>('');
   const [informanteRut, setInformanteRut] = useState<string>('');
   const [informanteTelefono, setInformanteTelefono] = useState<string>('');
-  const [prioridad, setPrioridad] = useState<PrioridadIncidente>('MEDIA');
+  const [datosGrupoFamiliar, setDatosGrupoFamiliar] = useState<DatosGrupoFamiliar>(
+    DATOS_GRUPO_FAMILIAR_DEFAULT
+  );
+  const [prioridad, setPrioridad] = useState<PrioridadIncidente>('BAJA');
   const [coordenadas, setCoordenadas] = useState<{ latitud: number; longitud: number } | null>(null);
   const [geocodificandoMapa, setGeocodificandoMapa] = useState<boolean>(false);
 
@@ -61,10 +68,16 @@ export function useIncidenteManualForm({
     useVerificarDuplicado({
       direccion,
       tipoAfectacion,
+      informanteRut,
       latitud: coordenadas?.latitud,
       longitud: coordenadas?.longitud,
       operadorId,
     });
+
+  useEffect(() => {
+    const calculo = calcularPrioridadBaseCliente(datosGrupoFamiliar);
+    setPrioridad(calculo.prioridad);
+  }, [datosGrupoFamiliar]);
 
   useEffect(() => {
     let activo = true;
@@ -157,10 +170,12 @@ export function useIncidenteManualForm({
       tipoAfectacion,
       descripcion,
       direccion,
+      referenciaUbicacion: referenciaUbicacion.trim() || undefined,
       informanteNombre,
       informanteRut,
       informanteTelefono: informanteTelefono || undefined,
       prioridad,
+      datosGrupoFamiliar,
       requiereAsistenciaSocial: false,
       latitud: coordenadas?.latitud,
       longitud: coordenadas?.longitud,
@@ -240,6 +255,10 @@ export function useIncidenteManualForm({
     setDescripcion,
     direccion,
     setDireccion,
+    referenciaUbicacion,
+    setReferenciaUbicacion,
+    datosGrupoFamiliar,
+    setDatosGrupoFamiliar,
     informanteNombre,
     setInformanteNombre,
     informanteRut,

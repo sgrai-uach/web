@@ -136,7 +136,7 @@ describe('useNuevaPatrullaForm (HU-83: Alta de Patrullas Verificadoras)', () => 
     expect(result.current.formData.codigo).toBe('PV-NORTE-01');
   });
 
-  it('3. valida reactivamente campos obligatorios (código, delegación, al menos un integrante)', async () => {
+  it('3. valida reactivamente campos obligatorios (código, polígono, al menos un integrante)', async () => {
     const { result } = await renderNuevaPatrullaHook();
 
     expect(result.current.isValid).toBe(false);
@@ -157,7 +157,7 @@ describe('useNuevaPatrullaForm (HU-83: Alta de Patrullas Verificadoras)', () => 
       );
     });
 
-    // Con código, delegación y un integrante, el formulario es válido
+    // Con código, polígono y un integrante, el formulario es válido
     expect(result.current.isValid).toBe(true);
     expect(result.current.formData.usuarioLiderId).toBe('c1000000-0000-4000-8000-000000000001');
   });

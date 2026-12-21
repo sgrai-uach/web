@@ -316,7 +316,7 @@ const PatrullaEditarModalInner: React.FC<PatrullaEditarModalInnerProps> = ({
               </div>
             </section>
 
-            {/* SECCIÓN 2: Delegación Municipal Base */}
+            {/* SECCIÓN 2: Polígono Municipal Base */}
             <PatrullaDelegacionSection
               delegacionId={formData.delegacionId}
               delegaciones={delegaciones}
@@ -431,7 +431,7 @@ const PatrullaEditarModalInner: React.FC<PatrullaEditarModalInnerProps> = ({
                   <div className={styles.confirmRow}>
                     <span className={styles.confirmRowLabel}>
                       <MapPin size={15} color="var(--color-primary-teal, #1B6F7D)" aria-hidden="true" />
-                      Delegación Base:
+                      Polígono Base:
                     </span>
                     <span className={styles.confirmRowValue}>
                       {delegacionSeleccionada
@@ -439,7 +439,7 @@ const PatrullaEditarModalInner: React.FC<PatrullaEditarModalInnerProps> = ({
                             delegacionSeleccionada.nombre || delegacionSeleccionada.id,
                             delegacionSeleccionada.nombre
                           )
-                        : 'Delegación no seleccionada'}
+                        : 'Polígono no seleccionada'}
                     </span>
                   </div>
 

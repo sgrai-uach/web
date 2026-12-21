@@ -72,7 +72,7 @@ describe('usePrevencionSocket (HU-30)', () => {
     delegacion: {
       id: 'del-1',
       codigo: 'DEL_NORTE',
-      nombre: 'Delegación Municipal Norte',
+      nombre: 'Polígono Municipal Norte',
     },
     mision: {
       id: 'mis-123',

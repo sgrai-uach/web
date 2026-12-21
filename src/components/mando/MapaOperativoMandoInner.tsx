@@ -282,7 +282,7 @@ export default function MapaOperativoMandoInner({
     };
   }, []);
 
-  // Capa 5: Límites geográficos de las cuatro Delegaciones Municipales (GeoJSON)
+  // Capa 5: Límites geográficos de las cuatro Polígonos Municipales (GeoJSON)
   useEffect(() => {
     const layer = delegacionesLayerRef.current;
     if (!layer) return;

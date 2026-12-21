@@ -83,7 +83,7 @@ describe('Servicio de Patrullas Verificadoras (HU-16: Visualizar Patrullas)', ()
     expect(llamadaUrl).toContain('limit=20');
   });
 
-  it('debe aplicar filtros de búsqueda, estado y resolver delegación por nombre', async () => {
+  it('debe aplicar filtros de búsqueda, estado y resolver polígono por nombre', async () => {
     vi.spyOn(catalogosService, 'resolverDelegacionId').mockReturnValue('30000000-0000-4000-8000-000000000003');
 
     const mockFetch = vi.fn().mockResolvedValue({

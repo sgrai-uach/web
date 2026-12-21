@@ -6,6 +6,11 @@ import * as avisosApi from '@/services/avisosService';
 vi.mock('@/services/avisosService', () => ({
   TIPOS_AFECTACION_DEFAULT: ['Anegamiento', 'Caída de árbol', 'Otro'],
   obtenerTiposAfectacion: vi.fn().mockResolvedValue(['Anegamiento', 'Caída de árbol', 'Otro']),
+  obtenerTiposAfectacionDetallados: vi.fn().mockResolvedValue([
+    { nombre: 'Anegamiento', descripcion: 'Acumulación de agua' },
+    { nombre: 'Caída de árbol', descripcion: 'Árbol o ramas caídas' },
+    { nombre: 'Otro', descripcion: null },
+  ]),
   enviarAvisoIncidente: vi.fn(),
 }));
 

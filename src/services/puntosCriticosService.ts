@@ -59,7 +59,7 @@ export const PUNTOS_CRITICOS_MOCK: PuntoCriticoItem[] = [
     delegacion: {
       id: '30000000-0000-4000-8000-000000000002',
       codigo: 'DEL_SUR',
-      nombre: 'Delegación Municipal Sur',
+      nombre: 'Polígono Municipal Sur',
     },
     creadoEn: '2026-06-15T12:00:00.000Z',
   },
@@ -77,7 +77,7 @@ export const PUNTOS_CRITICOS_MOCK: PuntoCriticoItem[] = [
     delegacion: {
       id: '30000000-0000-4000-8000-000000000004',
       codigo: 'DEL_CALLE_CALLE',
-      nombre: 'Delegación Municipal Calle Calle',
+      nombre: 'Polígono Municipal Calle Calle',
     },
     creadoEn: '2026-06-18T09:30:00.000Z',
   },
@@ -95,7 +95,7 @@ export const PUNTOS_CRITICOS_MOCK: PuntoCriticoItem[] = [
     delegacion: {
       id: '30000000-0000-4000-8000-000000000003',
       codigo: 'DEL_COSTA',
-      nombre: 'Delegación Municipal Costa',
+      nombre: 'Polígono Municipal Costa',
     },
     creadoEn: '2026-07-02T14:15:00.000Z',
   },
@@ -113,7 +113,7 @@ export const PUNTOS_CRITICOS_MOCK: PuntoCriticoItem[] = [
     delegacion: {
       id: '30000000-0000-4000-8000-000000000001',
       codigo: 'DEL_NORTE',
-      nombre: 'Delegación Municipal Norte',
+      nombre: 'Polígono Municipal Norte',
     },
     creadoEn: '2026-07-10T11:00:00.000Z',
   },
@@ -131,7 +131,7 @@ export const PUNTOS_CRITICOS_MOCK: PuntoCriticoItem[] = [
     delegacion: {
       id: '30000000-0000-4000-8000-000000000004',
       codigo: 'DEL_CALLE_CALLE',
-      nombre: 'Delegación Municipal Calle Calle',
+      nombre: 'Polígono Municipal Calle Calle',
     },
     creadoEn: '2026-08-01T16:45:00.000Z',
   },
@@ -364,7 +364,7 @@ export async function crearPuntoCritico(
         latitud: numLat as number,
         longitud: numLng as number,
         delegacion: delegacionId
-          ? { id: delegacionId, codigo: 'DEL-MUN', nombre: 'Delegación Municipal' }
+          ? { id: delegacionId, codigo: 'DEL-MUN', nombre: 'Polígono Municipal' }
           : null,
         creadoEn: new Date().toISOString(),
       };
@@ -575,7 +575,7 @@ export async function actualizarPuntoCritico(
           ? {
               id: body.delegacionId,
               codigo: anterior.delegacion?.codigo || 'DEL_ASIG',
-              nombre: anterior.delegacion?.nombre || 'Delegación Asignada',
+              nombre: anterior.delegacion?.nombre || 'Polígono Asignada',
             }
           : anterior.delegacion,
       };

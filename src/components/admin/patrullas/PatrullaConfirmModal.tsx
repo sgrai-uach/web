@@ -127,7 +127,7 @@ export const PatrullaConfirmModal: React.FC<PatrullaConfirmModalProps> = ({
             </div>
 
             <div className={styles.resumenItem}>
-              <span className={styles.resumenLabel}>Delegación Territorial:</span>
+              <span className={styles.resumenLabel}>Polígono Territorial:</span>
               <span className={styles.resumenValue}>
                 {delegacionSeleccionada
                   ? obtenerNombreDelegacion(

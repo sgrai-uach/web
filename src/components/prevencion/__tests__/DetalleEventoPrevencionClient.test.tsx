@@ -111,7 +111,7 @@ describe('DetalleEventoPrevencionClient (HU-33)', () => {
     delegacion: {
       id: 'del-1',
       codigo: 'DEL-SUR',
-      nombre: 'Delegación Sur',
+      nombre: 'Polígono Sur',
     },
     misiones: [
       {
@@ -165,13 +165,13 @@ describe('DetalleEventoPrevencionClient (HU-33)', () => {
       id: 'pat-disponible-1',
       nombre: 'Patrulla Centro-Sur',
       estado: 'DISPONIBLE' as const,
-      delegacion: { id: 'del-1', nombre: 'Delegación Sur', codigo: 'SUR' },
+      delegacion: { id: 'del-1', nombre: 'Polígono Sur', codigo: 'SUR' },
     },
     {
       id: 'pat-ocupada-2',
       nombre: 'Patrulla Costa-1',
       estado: 'EN_PREVENCION' as const,
-      delegacion: { id: 'del-2', nombre: 'Delegación Costa', codigo: 'COSTA' },
+      delegacion: { id: 'del-2', nombre: 'Polígono Costa', codigo: 'COSTA' },
     },
   ];
 
@@ -231,7 +231,7 @@ describe('DetalleEventoPrevencionClient (HU-33)', () => {
       expect(screen.getByText('PC-VAL-001')).toBeInTheDocument();
       expect(screen.getByText('Colector Humedal Angachilla')).toBeInTheDocument();
       expect(screen.getByText('Humedal Angachilla')).toBeInTheDocument();
-      expect(screen.getByText('Delegación Sur')).toBeInTheDocument();
+      expect(screen.getByText('Polígono Sur')).toBeInTheDocument();
     });
 
     expect(screen.getByText('MIS-2026-0045')).toBeInTheDocument();

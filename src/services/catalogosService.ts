@@ -33,7 +33,7 @@ export const NOMBRES_DELEGACIONES_ESTANDAR = ['Norte', 'Sur', 'Costa', 'Calle Ca
 export type NombreDelegacionEstandar = typeof NOMBRES_DELEGACIONES_ESTANDAR[number];
 
 /**
- * Normaliza un nombre o texto libre de delegación a los 4 nombres estándar comunales.
+ * Normaliza un nombre o texto libre de polígono a los 4 nombres estándar comunales.
  */
 export function normalizarNombreDelegacion(texto?: string | null): string {
   if (!texto) return '';
@@ -105,7 +105,7 @@ export const catalogosService = {
   },
 
   /**
-   * Traduce un nombre legible de delegación (ej. 'Norte', 'Costa') a su UUID para llamadas API.
+   * Traduce un nombre legible de polígono (ej. 'Norte', 'Costa') a su UUID para llamadas API.
    */
   resolverDelegacionId(nombre: string, listaDelegaciones?: CatalogoItem[]): string | undefined {
     if (!nombre || nombre === 'TODAS' || nombre === 'TODOS') return undefined;
@@ -120,7 +120,7 @@ export const catalogosService = {
   },
 
   /**
-   * Traduce un UUID a su nombre legible de delegación (ej. 'Norte').
+   * Traduce un UUID a su nombre legible de polígono (ej. 'Norte').
    */
   resolverDelegacionNombre(id: string, listaDelegaciones?: CatalogoItem[]): string | undefined {
     if (!id) return undefined;
@@ -130,7 +130,7 @@ export const catalogosService = {
   },
 
   /**
-   * Obtiene el objeto de delegación por su UUID o código.
+   * Obtiene el objeto de polígono por su UUID o código.
    */
   obtenerDelegacionPorId(id?: string, listaDelegaciones?: CatalogoItem[]): CatalogoItem | undefined {
     if (!id) return undefined;
@@ -164,7 +164,7 @@ export async function getCatalogos(forzarRecarga: boolean = false): Promise<Cata
 }
 
 /**
- * Función exportada para obtener la delegación por ID o código.
+ * Función exportada para obtener la polígono por ID o código.
  */
 export function obtenerDelegacionPorId(id?: string, listaDelegaciones?: CatalogoItem[]): CatalogoItem | undefined {
   return catalogosService.obtenerDelegacionPorId(id, listaDelegaciones);

@@ -90,10 +90,14 @@ export default function RecursoForm() {
       <RecursoDatosBasicosSection
         nombre={formData.nombre}
         descripcion={formData.descripcion}
+        clase={(formData as { clase?: string }).clase ?? ''}
+        tipoRecurso={(formData as { tipoRecurso?: string }).tipoRecurso ?? ''}
         esIndividual={formData.esIndividual}
         errorNombre={touched.nombre ? clientErrors.nombre : undefined}
         onChangeNombre={(val) => handleFieldChange('nombre', val)}
         onChangeDescripcion={(val) => handleFieldChange('descripcion', val)}
+        onChangeClase={(val) => handleFieldChange('clase' as keyof typeof formData, val)}
+        onChangeTipoRecurso={(val) => handleFieldChange('tipoRecurso' as keyof typeof formData, val)}
         onChangeEsIndividual={handleEsIndividualChange}
         onBlurNombre={() => handleBlur('nombre')}
       />

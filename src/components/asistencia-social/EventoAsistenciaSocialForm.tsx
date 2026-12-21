@@ -17,6 +17,7 @@ import {
   ArrowLeft,
   Link as LinkIcon,
   FileText,
+  Search,
 } from 'lucide-react';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
@@ -132,6 +133,7 @@ export default function EventoAsistenciaSocialForm({
     }>
   >([]);
   const [cargandoIncidentes, setCargandoIncidentes] = useState(true);
+  const [busquedaIncidente, setBusquedaIncidente] = useState('');
   const [cargandoDetalleIncidente, setCargandoDetalleIncidente] = useState(false);
   const [contextoIncidenteH39, setContextoIncidenteH39] =
     useState<ContextoSocialDesdeIncidente | null>(null);
@@ -174,40 +176,50 @@ export default function EventoAsistenciaSocialForm({
   const [errores, setErrores] = useState<Record<string, string>>({});
   const [errorServidor, setErrorServidor] = useState<string | null>(null);
 
-  // Carga de incidentes disponibles para vinculación opcional (priorizando FIBE requerida y excluyendo NO_ABORDABLE sin FIBE)
+  // Carga de incidentes disponibles para vinculación opcional (con buscador debounced)
   useEffect(() => {
     let activo = true;
-    incidentesService
-      .listar({ limit: 50 }, effectiveUserId)
-      .then((res) => {
-        if (activo && res.exito && res.incidentes) {
-          const clasificados = clasificarYOrdenarIncidentesParaVinculacion(
-            res.incidentes as IncidenteResumenCompatible[]
-          );
-          setIncidentesDisponibles(
-            clasificados.map((inc) => ({
-              id: inc.id,
-              codigo: inc.codigo || inc.id.slice(0, 8),
-              tipoAfectacion: inc.tipoAfectacion || 'Incidente General',
-              direccion: inc.direccion || undefined,
-              estado: inc.estado,
-              requiereAsistenciaSocial: inc.requiereAsistenciaSocial,
-              verificado: inc.verificado,
-            }))
-          );
-        }
-      })
-      .catch(() => {
-        // Silencioso ante contingencia offline o mock
-      })
-      .finally(() => {
-        if (activo) setCargandoIncidentes(false);
-      });
+    const timer = setTimeout(() => {
+      setCargandoIncidentes(true);
+      incidentesService
+        .listar(
+          {
+            limit: 50,
+            ...(busquedaIncidente.trim() ? { busqueda: busquedaIncidente.trim() } : {}),
+          },
+          effectiveUserId
+        )
+        .then((res) => {
+          if (activo && res.exito && res.incidentes) {
+            const clasificados = clasificarYOrdenarIncidentesParaVinculacion(
+              res.incidentes as IncidenteResumenCompatible[]
+            );
+            setIncidentesDisponibles(
+              clasificados.map((inc) => ({
+                id: inc.id,
+                codigo: inc.codigo || inc.id.slice(0, 8),
+                tipoAfectacion: inc.tipoAfectacion || 'Incidente General',
+                direccion: inc.direccion || undefined,
+                estado: inc.estado,
+                requiereAsistenciaSocial: inc.requiereAsistenciaSocial,
+                verificado: inc.verificado,
+              }))
+            );
+          }
+        })
+        .catch(() => {
+          // Silencioso ante contingencia offline o mock
+        })
+        .finally(() => {
+          if (activo) setCargandoIncidentes(false);
+        });
+    }, 250);
 
     return () => {
       activo = false;
+      clearTimeout(timer);
     };
-  }, [effectiveUserId]);
+  }, [effectiveUserId, busquedaIncidente]);
 
   const cargarContextoDeIncidente = useCallback(
     async (idSeleccionado: string) => {
@@ -807,6 +819,28 @@ export default function EventoAsistenciaSocialForm({
               Vincular a Incidente en Curso (Opcional)
             </span>
           </div>
+          <div style={{ position: 'relative', marginBottom: '8px' }}>
+            <Search
+              size={15}
+              color="#5F676E"
+              aria-hidden="true"
+              style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)' }}
+            />
+            <input
+              type="text"
+              value={busquedaIncidente}
+              onChange={(e) => setBusquedaIncidente(e.target.value)}
+              placeholder="Buscar incidente por código, seguimiento, dirección o tipo..."
+              aria-label="Buscar incidente para vincular"
+              style={{
+                width: '100%',
+                padding: '8px 10px 8px 32px',
+                border: '1px solid #CCD2D9',
+                fontSize: '13px',
+                borderRadius: 0,
+              }}
+            />
+          </div>
           <Select
             label=""
             value={incidenteId}
@@ -1125,11 +1159,11 @@ export default function EventoAsistenciaSocialForm({
 
           <div>
             <Select
-              label="Delegación Territorial"
+              label="Polígono Territorial"
               value={delegacionId}
               onChange={(e) => setDelegacionId(e.target.value)}
               options={[
-                { value: '', label: 'Seleccionar delegación (opcional)' },
+                { value: '', label: 'Seleccionar polígono (opcional)' },
                 ...DELEGACIONES_MUNICIPALES.map((d) => ({
                   value: d.id,
                   label: d.nombre,

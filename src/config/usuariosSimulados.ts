@@ -20,7 +20,7 @@ const USUARIOS_SIMULADOS_DEV: UsuarioSimulado[] = [
     rut: '11.111.111-1',
     rol: 'Administrador',
     esAdmin: true,
-    delegacion: 'Delegación Central',
+    delegacion: 'Polígono Central',
   },
   {
     id: '00000000-0000-4000-8000-000000000002',
@@ -29,7 +29,7 @@ const USUARIOS_SIMULADOS_DEV: UsuarioSimulado[] = [
     rut: '22.222.222-2',
     rol: 'Call Center',
     esAdmin: false,
-    delegacion: 'Delegación Central',
+    delegacion: 'Polígono Central',
   },
   {
     id: '00000000-0000-4000-8000-000000000003',
@@ -38,7 +38,7 @@ const USUARIOS_SIMULADOS_DEV: UsuarioSimulado[] = [
     rut: '33.333.333-3',
     rol: 'Encargado',
     esAdmin: false,
-    delegacion: 'Delegación Central',
+    delegacion: 'Polígono Central',
   },
   {
     id: 'c1111111-1111-4111-8111-111111111111',
@@ -47,7 +47,7 @@ const USUARIOS_SIMULADOS_DEV: UsuarioSimulado[] = [
     rut: '14.111.111-1',
     rol: 'Call Center',
     esAdmin: false,
-    delegacion: 'Delegación Norte',
+    delegacion: 'Polígono Norte',
   },
   {
     id: 'c2222222-2222-4222-8222-222222222222',
@@ -56,7 +56,7 @@ const USUARIOS_SIMULADOS_DEV: UsuarioSimulado[] = [
     rut: '15.222.222-2',
     rol: 'Call Center',
     esAdmin: false,
-    delegacion: 'Delegación Sur',
+    delegacion: 'Polígono Sur',
   },
   {
     id: '00000000-0000-4000-8000-000000000010',
@@ -65,7 +65,7 @@ const USUARIOS_SIMULADOS_DEV: UsuarioSimulado[] = [
     rut: '44.444.444-4',
     rol: 'Supervisor Estratégico',
     esAdmin: false,
-    delegacion: 'Delegación Central',
+    delegacion: 'Polígono Central',
   },
   {
     id: '00000000-0000-4000-8000-000000000008',

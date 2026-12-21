@@ -208,7 +208,7 @@ export interface FiltrosAvisosState {
 }
 
 /**
- * Resuelve la delegación de un aviso considerando tanto datos provenientes del backend
+ * Resuelve la polígono de un aviso considerando tanto datos provenientes del backend
  * (ej. delegacionNombre, delegacion) como inferencia por dirección en caso de registros legacy.
  */
 export function obtenerDelegacionAviso(aviso: AvisoItem): string | null {

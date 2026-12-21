@@ -138,7 +138,7 @@ export const PatrullaDotacionSection: React.FC<PatrullaDotacionSectionProps> = (
 
               const delegacionLimpia = obtenerNombreDelegacion(
                 p.delegacion_nombre || p.delegacion_codigo,
-                'Sin delegación'
+                'Sin polígono'
               );
 
               return (
@@ -178,7 +178,7 @@ export const PatrullaDotacionSection: React.FC<PatrullaDotacionSectionProps> = (
                         {p.nombres} {p.apellidos} {p.rut ? `(${p.rut})` : ''}
                       </span>
                       <span className={styles.personalMeta}>
-                        {p.cargo || 'Evaluador de Terreno'} &bull; Delegación: {delegacionLimpia} &bull; Estado:{' '}
+                        {p.cargo || 'Evaluador de Terreno'} &bull; Polígono: {delegacionLimpia} &bull; Estado:{' '}
                         <span
                           style={{
                             fontWeight: 600,

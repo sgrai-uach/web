@@ -84,7 +84,7 @@ const MODULOS_SISTEMA: ModuloConfig[] = [
     id: 'recursos',
     titulo: 'Inventario Logístico',
     descripcion:
-      'Control de equipamiento, motobombas, vehículos de emergencia, generadores y dotación de recursos asignados por delegación.',
+      'Control de equipamiento, motobombas, vehículos de emergencia, generadores y dotación de recursos asignados por polígono.',
     href: '/gestion/admin/recursos',
     icon: Boxes,
     requiredPermissions: ['recursos:leer', 'recursos:crear'],

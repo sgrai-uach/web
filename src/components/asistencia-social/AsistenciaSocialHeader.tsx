@@ -23,8 +23,7 @@ export default function AsistenciaSocialHeader({
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4, 16px)' }}>
       <Breadcrumbs
         items={[
-          { label: 'Inicio', href: '/' },
-          { label: 'Operaciones' },
+          { label: 'Inicio', href: '/gestion' },
           { label: 'Asistencia Social' },
         ]}
       />

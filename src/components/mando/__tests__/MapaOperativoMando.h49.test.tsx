@@ -51,7 +51,7 @@ describe('MapaOperativoMando — Vista Integral Solo Lectura (HU-49)', () => {
       estado: 'EN_ATENCION',
       prioridad: 'ALTA',
       requiereAsistenciaSocial: false,
-      delegacion: { id: 'del-1', codigo: 'DEL_NORTE', nombre: 'Delegación Municipal Norte' },
+      delegacion: { id: 'del-1', codigo: 'DEL_NORTE', nombre: 'Polígono Municipal Norte' },
       misionActiva: null,
       creadoEn: '2026-12-01T10:00:00Z',
       actualizadoEn: '2026-12-01T10:00:00Z',
@@ -125,7 +125,7 @@ describe('MapaOperativoMando — Vista Integral Solo Lectura (HU-49)', () => {
     {
       id: 'del-1',
       codigo: 'DEL_NORTE',
-      nombre: 'Delegación Municipal Norte',
+      nombre: 'Polígono Municipal Norte',
       direccion: 'Las Ánimas',
       descripcion: 'Sector norte',
       geometry: null,
@@ -155,7 +155,7 @@ describe('MapaOperativoMando — Vista Integral Solo Lectura (HU-49)', () => {
         limitesDelegaciones={limitesDelegaciones}
         unidadesTerrenoExternas={unidadesTerreno}
         estadoConexionExterna="en_vivo"
-        delegacionesCatalogo={[{ id: 'del-1', codigo: 'DEL_NORTE', nombre: 'Delegación Municipal Norte' }]}
+        delegacionesCatalogo={[{ id: 'del-1', codigo: 'DEL_NORTE', nombre: 'Polígono Municipal Norte' }]}
         delegacionIdFiltro=""
         onCambiarDelegacionFiltro={onCambiarDelegacionFiltro}
         onCrearPrevencion={onCrearPrevencion}
@@ -197,8 +197,8 @@ describe('MapaOperativoMando — Vista Integral Solo Lectura (HU-49)', () => {
     fireEvent.click(screen.getByTestId('btn-centrar-valdivia'));
     expect(mapa).toHaveAttribute('data-centrar-valdivia-seq', '1');
 
-    // Filtro de delegación
-    fireEvent.change(screen.getByLabelText(/Filtrar capas del mapa por Delegación Municipal/i), {
+    // Filtro de polígono
+    fireEvent.change(screen.getByLabelText(/Filtrar capas del mapa por Polígono Municipal/i), {
       target: { value: 'del-1' },
     });
     expect(onCambiarDelegacionFiltro).toHaveBeenCalledWith('del-1');
@@ -256,7 +256,7 @@ describe('MapaOperativoMando — Vista Integral Solo Lectura (HU-49)', () => {
     );
 
     expect(screen.getByTestId('avisos-mapa-integral')).toHaveTextContent(
-      /La Delegación Municipal seleccionada aún no cuenta con un polígono territorial oficial/i
+      /La Polígono Municipal seleccionada aún no cuenta con un polígono territorial oficial/i
     );
     expect(screen.getByTestId('avisos-mapa-integral')).toHaveTextContent(
       /Recursos individuales: Servicio temporalmente no disponible/i
@@ -269,7 +269,7 @@ describe('MapaOperativoMando — Vista Integral Solo Lectura (HU-49)', () => {
     fireEvent.click(screen.getByRole('button', { name: /Patrullas \(1\)/i }));
     expect(innerPropsCapture.current?.unidadesTelemetria).toHaveLength(1);
 
-    // Al ocultar límites de delegaciones, desaparece el aviso de polígonos nulos
+    // Al ocultar límites de delegaciones, desaparece el aviso de delegaciones nulos
     fireEvent.click(screen.getByLabelText(/Límites delegaciones \(0\/1\)/i));
     expect(screen.getByTestId('avisos-mapa-integral')).not.toHaveTextContent(
       /polígono territorial oficial/i

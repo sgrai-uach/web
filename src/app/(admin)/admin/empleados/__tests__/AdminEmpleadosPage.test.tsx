@@ -9,7 +9,7 @@ import type { EmpleadoUsuario } from '@/types/empleados';
 
 const mockCatalogos = {
   roles: [{ id: 'rol-1', codigo: 'ADMIN', nombre: 'Administrador' }],
-  delegaciones: [{ id: 'del-1', codigo: 'NORTE', nombre: 'Delegación Norte' }],
+  delegaciones: [{ id: 'del-1', codigo: 'NORTE', nombre: 'Polígono Norte' }],
   especialidades: [],
   cargos: [],
 };
@@ -28,7 +28,7 @@ const createMockAuth = (
     rolNombre,
     rolCodigo,
     delegacionId: 'del-1',
-    delegacionNombre: 'Delegación Norte',
+    delegacionNombre: 'Polígono Norte',
     permisos,
   },
   token: 'mock-jwt-token',
@@ -111,7 +111,7 @@ describe('AdminEmpleadosPage', () => {
       rol_nombre: 'Administrador',
       delegacion_id: 'del-1',
       delegacion_codigo: 'NORTE',
-      delegacion_nombre: 'Delegación Norte',
+      delegacion_nombre: 'Polígono Norte',
       es_personal: false,
       personal_id: null,
       especialidad: null,
@@ -161,7 +161,7 @@ describe('AdminEmpleadosPage', () => {
     fireEvent.change(screen.getByLabelText(/rol institucional/i), {
       target: { value: 'rol-1' },
     });
-    fireEvent.change(screen.getByLabelText(/delegación territorial/i), {
+    fireEvent.change(screen.getByLabelText(/polígono territorial/i), {
       target: { value: 'del-1' },
     });
     fireEvent.change(screen.getByLabelText(/contraseña inicial/i), {

@@ -200,14 +200,14 @@ export function formatearFechaCortaChile(fechaYmd: string): string {
 }
 
 /**
- * Abrevia el nombre oficial de una delegación territorial eliminando prefijos repetitivos.
+ * Abrevia el nombre oficial de una polígono territorial eliminando prefijos repetitivos.
  */
 export function abreviarNombreDelegacion(nombre: string | null | undefined): string {
   const limpio = (nombre ?? '').trim();
   if (!limpio) {
-    return 'Sin delegación';
+    return 'Sin polígono';
   }
-  return limpio.replace(/^Delegación\s+(Municipal\s+)?/i, '') || limpio;
+  return limpio.replace(/^Polígono\s+(Municipal\s+)?/i, '') || limpio;
 }
 
 /**

@@ -67,8 +67,8 @@ const ETIQUETAS_CAMPOS_ATP: Record<string, string> = {
   fecha_inicio: 'Fecha y hora de inicio',
   fechaTermino: 'Fecha y hora de término',
   fecha_termino: 'Fecha y hora de término',
-  delegacionIds: 'Delegaciones afectadas',
-  delegacion_ids: 'Delegaciones afectadas',
+  delegacionIds: 'Polígonos afectadas',
+  delegacion_ids: 'Polígonos afectadas',
 };
 
 /**

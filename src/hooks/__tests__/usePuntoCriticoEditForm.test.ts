@@ -32,7 +32,7 @@ describe('usePuntoCriticoEditForm', () => {
     delegacion: {
       id: '30000000-0000-4000-8000-000000000002',
       codigo: 'DEL_SUR',
-      nombre: 'Delegación Municipal Sur',
+      nombre: 'Polígono Municipal Sur',
     },
     creadoEn: '2026-06-15T12:00:00.000Z',
   };

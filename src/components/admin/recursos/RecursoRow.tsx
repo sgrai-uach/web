@@ -62,12 +62,19 @@ export default function RecursoRow({
 
       {/* Tipo / Clasificación */}
       <td style={{ padding: '14px 16px', verticalAlign: 'middle' }}>
-        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '12px', fontWeight: 600, padding: '3px 8px', backgroundColor: recurso.esIndividual ? '#E0F2FE' : '#F3F4F6', color: recurso.esIndividual ? '#0369A1' : '#374151', border: `1px solid ${recurso.esIndividual ? '#BAE6FD' : '#E5E7EB'}` }}>
-          <span style={{ display: 'inline-flex', alignItems: 'center' }}>
-            {recurso.esIndividual ? <Truck size={14} aria-hidden="true" /> : <Package size={14} aria-hidden="true" />}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', alignItems: 'flex-start' }}>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '12px', fontWeight: 600, padding: '3px 8px', backgroundColor: recurso.esIndividual ? '#E0F2FE' : '#F3F4F6', color: recurso.esIndividual ? '#0369A1' : '#374151', border: `1px solid ${recurso.esIndividual ? '#BAE6FD' : '#E5E7EB'}` }}>
+            <span style={{ display: 'inline-flex', alignItems: 'center' }}>
+              {recurso.esIndividual ? <Truck size={14} aria-hidden="true" /> : <Package size={14} aria-hidden="true" />}
+            </span>
+            <span>{recurso.tipo}</span>
           </span>
-          <span>{recurso.tipo}</span>
-        </span>
+          {(recurso.clase || recurso.tipoRecurso) && (
+            <span style={{ fontSize: '11px', color: 'var(--color-charcoal)', fontWeight: 600 }}>
+              {[recurso.clase, recurso.tipoRecurso].filter(Boolean).join(' — ')}
+            </span>
+          )}
+        </div>
       </td>
 
       {/* Disponibilidad y Stock */}

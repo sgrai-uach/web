@@ -25,7 +25,7 @@ describe('cuadrillasService (H79)', () => {
           estado: 'DISPONIBLE',
           delegacion: {
             id: '30000000-0000-4000-8000-000000000001',
-            nombre: 'Delegación Municipal Calle Calle',
+            nombre: 'Polígono Municipal Calle Calle',
           },
           delegado: {
             id: '00000000-0000-4000-8000-000000000005',
@@ -274,7 +274,7 @@ describe('cuadrillasService (H79)', () => {
           estado: 'DISPONIBLE',
           delegacion: {
             id: '30000000-0000-4000-8000-000000000001',
-            nombre: 'Delegación Municipal Norte',
+            nombre: 'Polígono Municipal Norte',
           },
           delegado: {
             id: '00000000-0000-4000-8000-000000000005',
@@ -710,7 +710,7 @@ describe('cuadrillasService (H79)', () => {
           id: 'c-100',
           nombre: 'Cuadrilla Emergencia Central',
           estado: 'EN_MISION',
-          delegacion: { id: 'd-1', nombre: 'Delegación Norte', codigo: 'DEL_NORTE' },
+          delegacion: { id: 'd-1', nombre: 'Polígono Norte', codigo: 'DEL_NORTE' },
           delegado: {
             id: 'u-1',
             nombre: 'Carlos Gómez',
