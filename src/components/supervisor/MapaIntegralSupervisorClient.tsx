@@ -67,7 +67,6 @@ export default function MapaIntegralSupervisorClient() {
         <Breadcrumbs
           items={[
             { label: 'Inicio', href: RUTA_INICIO_GESTION },
-            { label: 'Estratégico' },
             { label: 'Mapa Integral' },
           ]}
         />
@@ -84,7 +83,6 @@ export default function MapaIntegralSupervisorClient() {
         <Breadcrumbs
           items={[
             { label: 'Inicio', href: RUTA_INICIO_GESTION },
-            { label: 'Estratégico' },
             { label: 'Mapa Integral' },
           ]}
         />
@@ -128,7 +126,7 @@ export default function MapaIntegralSupervisorClient() {
             <ConnectionStatusBadge connected={estadoConexion === 'en_vivo'} />
           </div>
         }
-        description="Visión geoespacial consolidada de incidentes activos, puntos críticos comunales, recursos individuales disponibles, unidades en terreno y límites de las cuatro Delegaciones Municipales."
+        description="Visión geoespacial consolidada de incidentes activos, puntos críticos comunales, recursos individuales disponibles, unidades en terreno y límites de las cuatro Polígonos Municipales."
         actionSlot={
           ultimaActualizacion ? (
             <div className={styles.actionMeta}>

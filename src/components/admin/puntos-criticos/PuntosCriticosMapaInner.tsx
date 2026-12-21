@@ -164,7 +164,7 @@ export default function PuntosCriticosMapaInner({
       delegacionDiv.style.fontSize = '11px';
       delegacionDiv.style.color = '#5F676E';
       delegacionDiv.style.marginBottom = '8px';
-      delegacionDiv.textContent = `Delegación: ${punto.delegacion?.nombre || 'Central Comunal'}`;
+      delegacionDiv.textContent = `Polígono: ${punto.delegacion?.nombre || 'Central Comunal'}`;
       popupDiv.appendChild(delegacionDiv);
 
       const actionsDiv = document.createElement('div');

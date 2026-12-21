@@ -15,16 +15,16 @@ describe('EmergencyCallButton (HU-3 / H3)', () => {
     process.env = originalEnv;
   });
 
-  it('debe renderizar el enlace directo tel: con el número por defecto 1451', () => {
+  it('debe renderizar el enlace directo tel: con el número por defecto 632 288600', () => {
     delete process.env.NEXT_PUBLIC_EMERGENCY_PHONE;
     render(<EmergencyCallButton />);
 
     const callLink = screen.getByRole('link', {
-      name: /Llamada directa al Call Center de Emergencias al número 1451/i,
+      name: /Llamada directa al Call Center de Emergencias al número 632 288600/i,
     });
     expect(callLink).toBeDefined();
-    expect(callLink.getAttribute('href')).toBe('tel:1451');
-    expect(callLink.getAttribute('title')).toContain('1451');
+    expect(callLink.getAttribute('href')).toBe('tel:632 288600');
+    expect(callLink.getAttribute('title')).toContain('632 288600');
     expect(screen.getByText('Call Center')).toBeDefined();
   });
 

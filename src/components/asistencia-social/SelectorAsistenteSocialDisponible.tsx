@@ -111,7 +111,7 @@ export default function SelectorAsistenteSocialDisponible({
                   <div className={styles.metaProfesional}>
                     <span>RUT: {asistente.rut}</span>
                     {asistente.delegacionNombre && (
-                      <span>Delegación: {asistente.delegacionNombre}</span>
+                      <span>Polígono: {asistente.delegacionNombre}</span>
                     )}
                     <span>Casos FIBE activos: {asistente.casosFibeAsignados ?? 0}</span>
                   </div>

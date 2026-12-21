@@ -131,11 +131,11 @@ describe('NuevoPatrullaClient y PatrullaForm (HU-83: Alta de Patrullas Verificad
 
     expect(screen.getByText(/Registrar Nueva Patrulla Verificadora/i)).toBeInTheDocument();
     expect(screen.getByText(/Identificación de la Patrulla/i)).toBeInTheDocument();
-    expect(screen.getByText(/Delegación Municipal Base/i)).toBeInTheDocument();
+    expect(screen.getByText(/Polígono Municipal Base/i)).toBeInTheDocument();
     expect(screen.getByText(/Vehículo Institucional Asignado/i)).toBeInTheDocument();
     expect(screen.getByText(/Dotación y Personal Asignado/i)).toBeInTheDocument();
 
-    // Comprobar que cargue la delegación y el personal en los selectores
+    // Comprobar que cargue la polígono y el personal en los selectores
     await waitFor(() => {
       expect(screen.getByText(/Carlos Muñoz/i)).toBeInTheDocument();
     });
@@ -147,10 +147,10 @@ describe('NuevoPatrullaClient y PatrullaForm (HU-83: Alta de Patrullas Verificad
     const submitBtn = screen.getByRole('button', { name: /Guardar Patrulla/i });
     fireEvent.click(submitBtn);
 
-    // Debe mostrar error de código y de delegación
+    // Debe mostrar error de código y de polígono
     await waitFor(() => {
       expect(screen.getByText(/El código identificador debe tener al menos 3 caracteres/i)).toBeInTheDocument();
-      expect(screen.getByText(/Debe seleccionar una delegación municipal base/i)).toBeInTheDocument();
+      expect(screen.getByText(/Debe seleccionar una polígono municipal base/i)).toBeInTheDocument();
     });
   });
 
@@ -177,8 +177,8 @@ describe('NuevoPatrullaClient y PatrullaForm (HU-83: Alta de Patrullas Verificad
     const codigoInput = screen.getByLabelText(/Código Identificador/i);
     fireEvent.change(codigoInput, { target: { value: 'PV-NORTE-01' } });
 
-    // 2. Seleccionar Delegación
-    const delegacionSelect = screen.getByLabelText(/Delegación Base/i);
+    // 2. Seleccionar Polígono
+    const delegacionSelect = screen.getByLabelText(/Polígono Base/i);
     fireEvent.change(delegacionSelect, {
       target: { value: '30000000-0000-4000-8000-000000000001' },
     });

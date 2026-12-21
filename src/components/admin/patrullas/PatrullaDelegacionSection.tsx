@@ -28,7 +28,7 @@ export const PatrullaDelegacionSection: React.FC<PatrullaDelegacionSectionProps>
       <div className={styles.sectionHeader}>
         <MapPin size={20} color="var(--color-primary-teal, #1B6F7D)" aria-hidden="true" />
         <h2 id="seccion-delegacion" className={styles.sectionTitle}>
-          Delegación Municipal Base
+          Polígono Municipal Base
         </h2>
       </div>
       <p className={styles.sectionDescription}>
@@ -39,7 +39,7 @@ export const PatrullaDelegacionSection: React.FC<PatrullaDelegacionSectionProps>
       <div className={styles.fieldGrid}>
         <div className={styles.fieldGroup}>
           <label htmlFor="patrulla-delegacion" className={styles.fieldLabel}>
-            Delegación Base
+            Polígono Base
             <span className={styles.requiredMark} aria-hidden="true">
               *
             </span>
@@ -56,7 +56,7 @@ export const PatrullaDelegacionSection: React.FC<PatrullaDelegacionSectionProps>
             aria-describedby={errorDelegacion ? 'error-patrulla-delegacion' : 'help-patrulla-delegacion'}
           >
             <option value="">
-              {cargando ? 'Cargando delegaciones...' : '-- Seleccione Delegación Municipal --'}
+              {cargando ? 'Cargando delegaciones...' : '-- Seleccione Polígono Municipal --'}
             </option>
             {delegaciones.map((d) => {
               const nombreLimpio = d.nombre.startsWith('DEL_')

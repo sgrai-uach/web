@@ -56,7 +56,7 @@ describe('CuadrillaForm (H79)', () => {
 
     expect(screen.getByRole('heading', { name: /Alta de Cuadrilla Operativa/i })).toBeDefined();
     expect(screen.getByLabelText(/Nombre de la Cuadrilla/i)).toBeDefined();
-    expect(screen.getByLabelText(/Delegación Municipal Base/i)).toBeDefined();
+    expect(screen.getByLabelText(/Polígono Municipal Base/i)).toBeDefined();
     expect(screen.getByPlaceholderText(/Buscar brigadista por nombre, apellido o RUT/i)).toBeDefined();
     expect(screen.getByRole('button', { name: /Guardar Cuadrilla/i })).toBeDefined();
     expect(screen.getByRole('button', { name: /Cancelar/i })).toBeDefined();
@@ -75,7 +75,7 @@ describe('CuadrillaForm (H79)', () => {
 
     await waitFor(() => {
       expect(screen.getByText(/El nombre de la cuadrilla es obligatorio/i)).toBeDefined();
-      expect(screen.getByText(/Debe seleccionar una delegación municipal base/i)).toBeDefined();
+      expect(screen.getByText(/Debe seleccionar una polígono municipal base/i)).toBeDefined();
       expect(screen.getByText(/Debe asignar a un funcionario como delegado responsable/i)).toBeDefined();
     });
   });
@@ -125,11 +125,11 @@ describe('CuadrillaForm (H79)', () => {
     const inputNombre = screen.getByLabelText(/Nombre de la Cuadrilla/i);
     fireEvent.change(inputNombre, { target: { value: 'Cuadrilla Vías y Calles' } });
 
-    // 2. Seleccionar delegación
+    // 2. Seleccionar polígono
     await waitFor(() => {
       expect(screen.getByRole('option', { name: 'Calle Calle' })).toBeDefined();
     });
-    const selectDelegacion = screen.getByLabelText(/Delegación Municipal Base/i);
+    const selectDelegacion = screen.getByLabelText(/Polígono Municipal Base/i);
     fireEvent.change(selectDelegacion, { target: { value: 'del-calle-calle' } });
 
     // 3. Buscar y seleccionar delegado
@@ -177,7 +177,7 @@ describe('CuadrillaForm (H79)', () => {
     await waitFor(() => {
       expect(screen.getByRole('option', { name: 'Calle Calle' })).toBeDefined();
     });
-    fireEvent.change(screen.getByLabelText(/Delegación Municipal Base/i), {
+    fireEvent.change(screen.getByLabelText(/Polígono Municipal Base/i), {
       target: { value: 'del-calle-calle' },
     });
 

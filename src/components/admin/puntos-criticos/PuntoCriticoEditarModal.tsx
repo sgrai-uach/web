@@ -302,13 +302,13 @@ export default function PuntoCriticoEditarModal({
             </div>
           </div>
 
-          {/* Delegación Asociada */}
+          {/* Polígono Asociada */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
             <label
               htmlFor="edit-punto-delegacion"
               style={{ fontSize: '13px', fontWeight: 600, color: 'var(--color-text-dark, #2B2B2B)' }}
             >
-              Delegación Municipal Territorial
+              Polígono Municipal Territorial
             </label>
             <select
               id="edit-punto-delegacion"
@@ -325,7 +325,7 @@ export default function PuntoCriticoEditarModal({
                 backgroundColor: 'var(--color-white, #FFFFFF)',
               }}
             >
-              <option value="">Central Comunal (Sin delegación asignada)</option>
+              <option value="">Central Comunal (Sin polígono asignada)</option>
               {delegaciones.map((del) => (
                 <option key={del.id} value={del.id}>
                   {del.nombre}

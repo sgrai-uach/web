@@ -255,7 +255,7 @@ export default function AvisosTableRow({
           </div>
         ) : (
           <div style={{ color: 'var(--color-text-muted, #5F676E)', fontSize: '0.75rem', marginBottom: '0.2rem' }}>
-            Sin delegación
+            Sin polígono
           </div>
         )}
         <div style={{ color: '#666', fontSize: '0.75rem' }}>

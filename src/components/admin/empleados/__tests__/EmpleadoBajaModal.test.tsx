@@ -20,7 +20,7 @@ const mockEmpleadoDisponible: EmpleadoUsuario = {
   rol_nombre: 'Personal de Terreno',
   delegacion_id: 'del-1',
   delegacion_codigo: 'DEL_NORTE',
-  delegacion_nombre: 'Delegación Norte',
+  delegacion_nombre: 'Polígono Norte',
   es_personal: true,
   personal_id: 'pers-1',
   especialidad: 'Motosierrista',

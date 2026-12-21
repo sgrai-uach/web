@@ -78,13 +78,12 @@ export interface paths {
                     esIndividual?: boolean | null;
                     /** @description Búsqueda textual por nombre o descripción del recurso */
                     busqueda?: string;
+                    /** @description Filtrar por clase del recurso (ej. 'Camión Aljibe') */
+                    clase?: string;
                     /** @description Parámetro indicador de modo solo lectura para perfiles como Supervisor (HU-50) */
                     soloLectura?: boolean | null;
                 };
-                header?: {
-                    /** @description UUID del usuario autenticado (opcional si se envía Authorization: Bearer <token>) */
-                    "x-user-id"?: string;
-                };
+                header?: never;
                 path?: never;
                 cookie?: never;
             };
@@ -107,6 +106,16 @@ export interface paths {
                                  * @example Vehículo o Maquinaria
                                  */
                                 tipo: string;
+                                /**
+                                 * @description Clase del recurso (ej. 'Camión Aljibe', 'Motobomba')
+                                 * @example Camión Aljibe
+                                 */
+                                clase?: string | null;
+                                /**
+                                 * @description Variante o tipo específico dentro de la clase (ej. '10.000 L', '4x4')
+                                 * @example 10.000 L
+                                 */
+                                tipoRecurso?: string | null;
                                 esIndividual: boolean;
                                 /** @enum {string} */
                                 estado: "DISPONIBLE" | "ASIGNADO" | "EN_MANTENCION" | "BAJO_STOCK" | "NO_DISPONIBLE";
@@ -214,6 +223,8 @@ export interface paths {
                         latitud: number;
                         longitud: number;
                         descripcion?: string;
+                        clase?: string | null;
+                        tipoRecurso?: string | null;
                         /** @default {} */
                         detalles?: {
                             patente?: string;
@@ -264,6 +275,8 @@ export interface paths {
                                 latitud: number;
                                 longitud: number;
                                 descripcion: string | null;
+                                clase?: string | null;
+                                tipoRecurso?: string | null;
                                 detalles: {
                                     [key: string]: unknown;
                                 };
@@ -909,6 +922,7 @@ export interface paths {
                         /** @enum {string} */
                         tipoAfectacion: "Anegamiento" | "Inundación" | "Caída de árbol" | "Corte de energía" | "Deslizamiento" | "Deslizamiento de tierra" | "Daño estructural" | "Corte de agua potable" | "Anegamiento de calzada" | "Incendio estructural / forestal" | "Otro";
                         direccion: string;
+                        referenciaUbicacion?: string;
                         descripcion?: string;
                         informanteNombre: string;
                         informanteRut: string;
@@ -1257,6 +1271,8 @@ export interface paths {
                         tipoAfectacion: "Anegamiento" | "Inundación" | "Caída de árbol" | "Corte de energía" | "Deslizamiento" | "Deslizamiento de tierra" | "Daño estructural" | "Corte de agua potable" | "Anegamiento de calzada" | "Incendio estructural / forestal" | "Otro";
                         descripcion: string;
                         direccion: string;
+                        /** @description Descripción adicional del entorno o referencias (especialmente sectores rurales) */
+                        referenciaUbicacion?: string;
                         latitud?: number;
                         longitud?: number;
                         informanteNombre: string;
@@ -1272,6 +1288,21 @@ export interface paths {
                          * @enum {string}
                          */
                         prioridad?: "BAJA" | "MEDIA" | "ALTA" | "CRITICA";
+                        /** @description Campos cerrados del grupo familiar para cálculo automático de prioridad base */
+                        datosGrupoFamiliar?: {
+                            /** @default 1 */
+                            tamanoGrupoFamiliar?: number;
+                            /** @default 0 */
+                            adultosMayores?: number;
+                            /** @default 0 */
+                            ninos?: number;
+                            /** @default 0 */
+                            personasConDiscapacidad?: number;
+                            /** @default false */
+                            personasPostradas?: boolean;
+                            /** @default false */
+                            viviendaAfectada?: boolean;
+                        };
                         /**
                          * @description Indica si requiere derivación a Asistencia Social para levantamiento de FIBE
                          * @default false
@@ -1302,12 +1333,30 @@ export interface paths {
                                 tipoAfectacion: string;
                                 descripcion: string;
                                 direccion: string;
+                                referenciaUbicacion?: string | null;
                                 latitud: number;
                                 longitud: number;
                                 /** @enum {string} */
-                                estado: "REPORTADO" | "VERIFICANDO" | "EN_ATENCION" | "NO_ABORDABLE" | "RESUELTO";
+                                estado: "REPORTADO" | "DERIVADO_CUADRANTE" | "VERIFICANDO" | "EN_ATENCION" | "NO_ABORDABLE" | "RESUELTO";
                                 /** @enum {string} */
                                 prioridad: "BAJA" | "MEDIA" | "ALTA" | "CRITICA";
+                                /** @enum {string|null} */
+                                prioridadBase?: "BAJA" | "MEDIA" | "ALTA" | "CRITICA" | null;
+                                puntajePrioridadBase?: number | null;
+                                datosGrupoFamiliar?: {
+                                    /** @default 1 */
+                                    tamanoGrupoFamiliar: number;
+                                    /** @default 0 */
+                                    adultosMayores: number;
+                                    /** @default 0 */
+                                    ninos: number;
+                                    /** @default 0 */
+                                    personasConDiscapacidad: number;
+                                    /** @default false */
+                                    personasPostradas: boolean;
+                                    /** @default false */
+                                    viviendaAfectada: boolean;
+                                } | null;
                                 requiereAsistenciaSocial: boolean;
                                 /** Format: uuid */
                                 avisoOrigenId?: string | null;
@@ -1406,6 +1455,8 @@ export interface paths {
                          */
                         tipoAfectacion: "Anegamiento" | "Inundación" | "Caída de árbol" | "Corte de energía" | "Deslizamiento" | "Deslizamiento de tierra" | "Daño estructural" | "Corte de agua potable" | "Anegamiento de calzada" | "Incendio estructural / forestal" | "Otro";
                         direccion: string;
+                        /** @description RUT del informante para detección adicional de duplicados por RUT */
+                        informanteRut?: string;
                         latitud?: number;
                         longitud?: number;
                         /**
@@ -1438,6 +1489,8 @@ export interface paths {
                                 direccion: string;
                                 estado: string;
                                 distanciaMetros: number;
+                                /** @enum {string} */
+                                criterioCoincidencia?: "ESPACIAL" | "RUT" | "DIRECCION";
                                 creadoEn: string;
                                 /** @enum {string} */
                                 origen: "aviso" | "incidente";
@@ -1519,7 +1572,7 @@ export interface paths {
                                  * @description Estado del incidente en el ciclo de vida ICS
                                  * @enum {string}
                                  */
-                                estado: "REPORTADO" | "VERIFICANDO" | "EN_ATENCION" | "NO_ABORDABLE" | "RESUELTO";
+                                estado: "REPORTADO" | "DERIVADO_CUADRANTE" | "VERIFICANDO" | "EN_ATENCION" | "NO_ABORDABLE" | "RESUELTO";
                                 /** @description Nombre comprensible para el ciudadano: ej. 'En Atención' */
                                 estadoEtiqueta: string;
                                 /** @description Explicación amigable y clara del estado actual sin jerga técnica */
@@ -2501,9 +2554,9 @@ export interface paths {
                     /** @description Dirección del ordenamiento */
                     orden?: "asc" | "desc";
                 };
-                header?: {
+                header: {
                     /** @description Token Bearer JWT de sesión con permiso personal:leer, personal:gestionar o personal:crear */
-                    authorization?: string;
+                    authorization: string;
                 };
                 path?: never;
                 cookie?: never;
@@ -2656,8 +2709,8 @@ export interface paths {
                          */
                         telefono: string;
                         /**
-                         * @description Contraseña inicial asignada al funcionario (mínimo 8 caracteres alfanuméricos)
-                         * @example Valdivia2026!
+                         * @description Contraseña inicial asignada al funcionario (10-72 bytes, mayúscula, minúscula, dígito y carácter especial)
+                         * @example <ContrasenaSegura1!>
                          */
                         password: string;
                         /**
@@ -2828,9 +2881,9 @@ export interface paths {
         get: {
             parameters: {
                 query?: never;
-                header?: {
+                header: {
                     /** @description Token Bearer JWT de sesión con permiso personal:leer, personal:gestionar o personal:crear */
-                    authorization?: string;
+                    authorization: string;
                 };
                 path: {
                     /** @description UUID del usuario o de la ficha de personal */
@@ -2939,10 +2992,7 @@ export interface paths {
         delete: {
             parameters: {
                 query?: never;
-                header?: {
-                    /** @description UUID del administrador autenticado que ejecuta la baja lógica */
-                    "x-user-id"?: string;
-                };
+                header?: never;
                 path: {
                     /** @description UUID del usuario o de la ficha de personal */
                     id: string;
@@ -3022,10 +3072,7 @@ export interface paths {
         patch: {
             parameters: {
                 query?: never;
-                header?: {
-                    /** @description UUID del administrador que realiza la modificación */
-                    "x-user-id"?: string;
-                };
+                header?: never;
                 path: {
                     /** @description UUID del usuario o de la ficha de personal */
                     id: string;
@@ -3254,6 +3301,16 @@ export interface paths {
                              * @example Vehículo o Maquinaria
                              */
                             tipo: string;
+                            /**
+                             * @description Clase del recurso (ej. 'Camión Aljibe', 'Motobomba')
+                             * @example Camión Aljibe
+                             */
+                            clase?: string | null;
+                            /**
+                             * @description Variante o tipo específico dentro de la clase (ej. '10.000 L', '4x4')
+                             * @example 10.000 L
+                             */
+                            tipoRecurso?: string | null;
                             esIndividual: boolean;
                             /** @enum {string} */
                             estado: "DISPONIBLE" | "ASIGNADO" | "EN_MANTENCION" | "BAJO_STOCK" | "NO_DISPONIBLE";
@@ -3360,6 +3417,8 @@ export interface paths {
                         longitud: number;
                         /** @example Unidad operativa de rescate en mantención preventiva */
                         descripcion?: string | null;
+                        clase?: string | null;
+                        tipoRecurso?: string | null;
                         /**
                          * @description Especificaciones técnicas detalladas según el tipo de maquinaria
                          * @default {}
@@ -3412,6 +3471,16 @@ export interface paths {
                                  * @example Vehículo o Maquinaria
                                  */
                                 tipo: string;
+                                /**
+                                 * @description Clase del recurso (ej. 'Camión Aljibe', 'Motobomba')
+                                 * @example Camión Aljibe
+                                 */
+                                clase?: string | null;
+                                /**
+                                 * @description Variante o tipo específico dentro de la clase (ej. '10.000 L', '4x4')
+                                 * @example 10.000 L
+                                 */
+                                tipoRecurso?: string | null;
                                 esIndividual: boolean;
                                 /** @enum {string} */
                                 estado: "DISPONIBLE" | "ASIGNADO" | "EN_MANTENCION" | "BAJO_STOCK" | "NO_DISPONIBLE";
@@ -3796,8 +3865,6 @@ export interface paths {
                 header?: {
                     /** @description Token Bearer JWT de sesión */
                     authorization?: string;
-                    /** @description UUID del usuario autenticado con permiso misiones:asignar (entorno pruebas) */
-                    "x-user-id"?: string;
                 };
                 path?: never;
                 cookie?: never;
@@ -4763,8 +4830,6 @@ export interface paths {
                 header?: {
                     /** @description Token Bearer JWT de sesión */
                     authorization?: string;
-                    /** @description ID del usuario delegado en sesión (opcional para desarrollo) */
-                    "x-user-id"?: string;
                 };
                 path: {
                     /** @description Identificador único UUID de la misión */
@@ -5713,8 +5778,6 @@ export interface paths {
                 header?: {
                     /** @description Token Bearer JWT de sesión */
                     authorization?: string;
-                    /** @description UUID del usuario Administrador autenticado */
-                    "x-user-id"?: string;
                 };
                 path: {
                     /** @description UUID del punto crítico */
@@ -8614,6 +8677,8 @@ export interface paths {
                     busqueda?: string;
                     /** @description Filtrar eventos de prevención vinculados a un Evento ATP */
                     eventoAtpId?: string;
+                    /** @description Filtrar eventos marcados como compromiso COGRID */
+                    esCompromisoCogrid?: boolean | null;
                 };
                 header?: never;
                 path?: never;
@@ -8924,6 +8989,19 @@ export interface paths {
                          * @example 50000000-0000-4000-8000-000000000001
                          */
                         eventoAtpId?: string | null;
+                        /**
+                         * @description Etiqueta que marca el evento preventivo como compromiso de revisión/mantención COGRID
+                         * @example true
+                         */
+                        esCompromisoCogrid?: boolean;
+                        /**
+                         * @description Estado de cumplimiento del compromiso COGRID
+                         * @example PENDIENTE
+                         * @enum {string|null}
+                         */
+                        estadoCompromisoCogrid?: "PENDIENTE" | "CUMPLIDO" | "NO_CUMPLIDO" | null;
+                        /** @description Observación de verificación del compromiso COGRID */
+                        observacionCogrid?: string | null;
                     };
                 };
             };
@@ -9031,6 +9109,15 @@ export interface paths {
                                  * @description Evento ATP vinculado (H60)
                                  */
                                 eventoAtpId: string | null;
+                                /** @description Marca de compromiso COGRID */
+                                esCompromisoCogrid?: boolean;
+                                /**
+                                 * @description Estado del compromiso COGRID
+                                 * @enum {string|null}
+                                 */
+                                estadoCompromisoCogrid?: "PENDIENTE" | "CUMPLIDO" | "NO_CUMPLIDO" | null;
+                                /** @description Observación del compromiso COGRID */
+                                observacionCogrid?: string | null;
                                 /**
                                  * Format: uuid
                                  * @description Identificador del Encargado que creó el evento
@@ -9368,6 +9455,10 @@ export interface paths {
                              */
                             cantidad: number;
                         }[];
+                        esCompromisoCogrid?: boolean;
+                        /** @enum {string|null} */
+                        estadoCompromisoCogrid?: "PENDIENTE" | "CUMPLIDO" | "NO_CUMPLIDO" | null;
+                        observacionCogrid?: string | null;
                     };
                 };
             };
@@ -9475,6 +9566,15 @@ export interface paths {
                                  * @description Evento ATP vinculado (H60)
                                  */
                                 eventoAtpId: string | null;
+                                /** @description Marca de compromiso COGRID */
+                                esCompromisoCogrid?: boolean;
+                                /**
+                                 * @description Estado del compromiso COGRID
+                                 * @enum {string|null}
+                                 */
+                                estadoCompromisoCogrid?: "PENDIENTE" | "CUMPLIDO" | "NO_CUMPLIDO" | null;
+                                /** @description Observación del compromiso COGRID */
+                                observacionCogrid?: string | null;
                                 /**
                                  * Format: uuid
                                  * @description Identificador del Encargado que creó el evento
@@ -9767,6 +9867,9 @@ export interface paths {
                              */
                             cantidadConsumida: number;
                         }[];
+                        /** @enum {string} */
+                        estadoCompromisoCogrid?: "PENDIENTE" | "CUMPLIDO" | "NO_CUMPLIDO";
+                        observacionCogrid?: string;
                     };
                 };
             };
@@ -9875,6 +9978,15 @@ export interface paths {
                                      * @description Evento ATP vinculado (H60)
                                      */
                                     eventoAtpId: string | null;
+                                    /** @description Marca de compromiso COGRID */
+                                    esCompromisoCogrid?: boolean;
+                                    /**
+                                     * @description Estado del compromiso COGRID
+                                     * @enum {string|null}
+                                     */
+                                    estadoCompromisoCogrid?: "PENDIENTE" | "CUMPLIDO" | "NO_CUMPLIDO" | null;
+                                    /** @description Observación del compromiso COGRID */
+                                    observacionCogrid?: string | null;
                                     /**
                                      * Format: uuid
                                      * @description Identificador del Encargado que creó el evento
@@ -10927,10 +11039,7 @@ export interface paths {
         delete: {
             parameters: {
                 query?: never;
-                header?: {
-                    /** @description UUID del usuario autenticado (opcional si se envía Bearer token) */
-                    "x-user-id"?: string;
-                };
+                header?: never;
                 path: {
                     /** @description Identificador único UUID de la patrulla verificadora */
                     id: string;
@@ -12013,8 +12122,6 @@ export interface paths {
                 header?: {
                     /** @description Token Bearer JWT de sesión */
                     authorization?: string;
-                    /** @description UUID del usuario autenticado (entorno pruebas) */
-                    "x-user-id"?: string;
                 };
                 path: {
                     id: string;
@@ -12503,8 +12610,6 @@ export interface paths {
                 header?: {
                     /** @description Token Bearer JWT de sesión */
                     authorization?: string;
-                    /** @description UUID del usuario autenticado (entorno pruebas) */
-                    "x-user-id"?: string;
                 };
                 path: {
                     id: string;
@@ -16535,6 +16640,8 @@ export interface components {
             latitud: number;
             longitud: number;
             descripcion?: string;
+            clase?: string | null;
+            tipoRecurso?: string | null;
             /** @default {} */
             detalles: {
                 patente?: string;
@@ -16583,6 +16690,8 @@ export interface components {
             longitud: number;
             /** @example Unidad operativa de rescate en mantención preventiva */
             descripcion?: string | null;
+            clase?: string | null;
+            tipoRecurso?: string | null;
             /**
              * @description Especificaciones técnicas detalladas según el tipo de maquinaria
              * @default {}
@@ -16628,6 +16737,8 @@ export interface components {
             latitud: number;
             longitud: number;
             descripcion: string | null;
+            clase?: string | null;
+            tipoRecurso?: string | null;
             detalles: {
                 [key: string]: unknown;
             };
@@ -16649,6 +16760,16 @@ export interface components {
              * @example Vehículo o Maquinaria
              */
             tipo: string;
+            /**
+             * @description Clase del recurso (ej. 'Camión Aljibe', 'Motobomba')
+             * @example Camión Aljibe
+             */
+            clase?: string | null;
+            /**
+             * @description Variante o tipo específico dentro de la clase (ej. '10.000 L', '4x4')
+             * @example 10.000 L
+             */
+            tipoRecurso?: string | null;
             esIndividual: boolean;
             /** @enum {string} */
             estado: "DISPONIBLE" | "ASIGNADO" | "EN_MANTENCION" | "BAJO_STOCK" | "NO_DISPONIBLE";
@@ -16707,6 +16828,16 @@ export interface components {
                  * @example Vehículo o Maquinaria
                  */
                 tipo: string;
+                /**
+                 * @description Clase del recurso (ej. 'Camión Aljibe', 'Motobomba')
+                 * @example Camión Aljibe
+                 */
+                clase?: string | null;
+                /**
+                 * @description Variante o tipo específico dentro de la clase (ej. '10.000 L', '4x4')
+                 * @example 10.000 L
+                 */
+                tipoRecurso?: string | null;
                 esIndividual: boolean;
                 /** @enum {string} */
                 estado: "DISPONIBLE" | "ASIGNADO" | "EN_MANTENCION" | "BAJO_STOCK" | "NO_DISPONIBLE";
@@ -16814,8 +16945,8 @@ export interface components {
              */
             telefono: string;
             /**
-             * @description Contraseña inicial asignada al funcionario (mínimo 8 caracteres alfanuméricos)
-             * @example Valdivia2026!
+             * @description Contraseña inicial asignada al funcionario (10-72 bytes, mayúscula, minúscula, dígito y carácter especial)
+             * @example <ContrasenaSegura1!>
              */
             password: string;
             /**
@@ -18551,7 +18682,7 @@ export interface components {
             identificador: string;
             /**
              * @description Contraseña en texto plano para autenticación
-             * @example Valdivia2026!
+             * @example <ContrasenaSegura1!>
              */
             password: string;
         };
@@ -18831,16 +18962,34 @@ export interface components {
              */
             descripcion?: string;
             /**
-             * @description Indica si el incidente requiere activación de Asistencia Social (FIBE)
+             * @description Deprecado en Call Center (el levantamiento de Ficha FIBE se solicita en etapa de preevaluación)
              * @default false
              * @example false
              */
             requiereAsistenciaSocial: boolean;
+            /** @description Descripción adicional del entorno o referencias rurales */
+            referenciaUbicacion?: string;
+            /** @description Campos cerrados del grupo familiar para cálculo automático de prioridad base */
+            datosGrupoFamiliar?: {
+                /** @default 1 */
+                tamanoGrupoFamiliar: number;
+                /** @default 0 */
+                adultosMayores: number;
+                /** @default 0 */
+                ninos: number;
+                /** @default 0 */
+                personasConDiscapacidad: number;
+                /** @default false */
+                personasPostradas: boolean;
+                /** @default false */
+                viviendaAfectada: boolean;
+            };
         };
         CrearAvisoIncidenteInput: {
             /** @enum {string} */
             tipoAfectacion: "Anegamiento" | "Inundación" | "Caída de árbol" | "Corte de energía" | "Deslizamiento" | "Deslizamiento de tierra" | "Daño estructural" | "Corte de agua potable" | "Anegamiento de calzada" | "Incendio estructural / forestal" | "Otro";
             direccion: string;
+            referenciaUbicacion?: string;
             descripcion?: string;
             informanteNombre: string;
             informanteRut: string;
@@ -18871,7 +19020,7 @@ export interface components {
              * @description Estado del incidente en el ciclo de vida ICS
              * @enum {string}
              */
-            estado: "REPORTADO" | "VERIFICANDO" | "EN_ATENCION" | "NO_ABORDABLE" | "RESUELTO";
+            estado: "REPORTADO" | "DERIVADO_CUADRANTE" | "VERIFICANDO" | "EN_ATENCION" | "NO_ABORDABLE" | "RESUELTO";
             /** @description Nombre comprensible para el ciudadano: ej. 'En Atención' */
             estadoEtiqueta: string;
             /** @description Explicación amigable y clara del estado actual sin jerga técnica */
@@ -19423,6 +19572,8 @@ export interface components {
             tipoAfectacion: "Anegamiento" | "Inundación" | "Caída de árbol" | "Corte de energía" | "Deslizamiento" | "Deslizamiento de tierra" | "Daño estructural" | "Corte de agua potable" | "Anegamiento de calzada" | "Incendio estructural / forestal" | "Otro";
             descripcion: string;
             direccion: string;
+            /** @description Descripción adicional del entorno o referencias (especialmente sectores rurales) */
+            referenciaUbicacion?: string;
             latitud?: number;
             longitud?: number;
             informanteNombre: string;
@@ -19438,6 +19589,21 @@ export interface components {
              * @enum {string}
              */
             prioridad: "BAJA" | "MEDIA" | "ALTA" | "CRITICA";
+            /** @description Campos cerrados del grupo familiar para cálculo automático de prioridad base */
+            datosGrupoFamiliar?: {
+                /** @default 1 */
+                tamanoGrupoFamiliar: number;
+                /** @default 0 */
+                adultosMayores: number;
+                /** @default 0 */
+                ninos: number;
+                /** @default 0 */
+                personasConDiscapacidad: number;
+                /** @default false */
+                personasPostradas: boolean;
+                /** @default false */
+                viviendaAfectada: boolean;
+            };
             /**
              * @description Indica si requiere derivación a Asistencia Social para levantamiento de FIBE
              * @default false
@@ -19459,12 +19625,30 @@ export interface components {
                 tipoAfectacion: string;
                 descripcion: string;
                 direccion: string;
+                referenciaUbicacion?: string | null;
                 latitud: number;
                 longitud: number;
                 /** @enum {string} */
-                estado: "REPORTADO" | "VERIFICANDO" | "EN_ATENCION" | "NO_ABORDABLE" | "RESUELTO";
+                estado: "REPORTADO" | "DERIVADO_CUADRANTE" | "VERIFICANDO" | "EN_ATENCION" | "NO_ABORDABLE" | "RESUELTO";
                 /** @enum {string} */
                 prioridad: "BAJA" | "MEDIA" | "ALTA" | "CRITICA";
+                /** @enum {string|null} */
+                prioridadBase?: "BAJA" | "MEDIA" | "ALTA" | "CRITICA" | null;
+                puntajePrioridadBase?: number | null;
+                datosGrupoFamiliar?: {
+                    /** @default 1 */
+                    tamanoGrupoFamiliar: number;
+                    /** @default 0 */
+                    adultosMayores: number;
+                    /** @default 0 */
+                    ninos: number;
+                    /** @default 0 */
+                    personasConDiscapacidad: number;
+                    /** @default false */
+                    personasPostradas: boolean;
+                    /** @default false */
+                    viviendaAfectada: boolean;
+                } | null;
                 requiereAsistenciaSocial: boolean;
                 /** Format: uuid */
                 avisoOrigenId?: string | null;
@@ -19495,6 +19679,8 @@ export interface components {
              */
             tipoAfectacion: "Anegamiento" | "Inundación" | "Caída de árbol" | "Corte de energía" | "Deslizamiento" | "Deslizamiento de tierra" | "Daño estructural" | "Corte de agua potable" | "Anegamiento de calzada" | "Incendio estructural / forestal" | "Otro";
             direccion: string;
+            /** @description RUT del informante para detección adicional de duplicados por RUT */
+            informanteRut?: string;
             latitud?: number;
             longitud?: number;
             /**
@@ -19518,6 +19704,8 @@ export interface components {
                 direccion: string;
                 estado: string;
                 distanciaMetros: number;
+                /** @enum {string} */
+                criterioCoincidencia?: "ESPACIAL" | "RUT" | "DIRECCION";
                 creadoEn: string;
                 /** @enum {string} */
                 origen: "aviso" | "incidente";
@@ -19531,12 +19719,30 @@ export interface components {
             tipoAfectacion: string;
             descripcion: string;
             direccion: string;
+            referenciaUbicacion?: string | null;
             latitud: number;
             longitud: number;
             /** @enum {string} */
-            estado: "REPORTADO" | "VERIFICANDO" | "EN_ATENCION" | "NO_ABORDABLE" | "RESUELTO";
+            estado: "REPORTADO" | "DERIVADO_CUADRANTE" | "VERIFICANDO" | "EN_ATENCION" | "NO_ABORDABLE" | "RESUELTO";
             /** @enum {string} */
             prioridad: "BAJA" | "MEDIA" | "ALTA" | "CRITICA";
+            /** @enum {string|null} */
+            prioridadBase?: "BAJA" | "MEDIA" | "ALTA" | "CRITICA" | null;
+            puntajePrioridadBase?: number | null;
+            datosGrupoFamiliar?: {
+                /** @default 1 */
+                tamanoGrupoFamiliar: number;
+                /** @default 0 */
+                adultosMayores: number;
+                /** @default 0 */
+                ninos: number;
+                /** @default 0 */
+                personasConDiscapacidad: number;
+                /** @default false */
+                personasPostradas: boolean;
+                /** @default false */
+                viviendaAfectada: boolean;
+            } | null;
             requiereAsistenciaSocial: boolean;
             /** Format: uuid */
             avisoOrigenId?: string | null;
@@ -26507,6 +26713,19 @@ export interface components {
              * @example 50000000-0000-4000-8000-000000000001
              */
             eventoAtpId?: string | null;
+            /**
+             * @description Etiqueta que marca el evento preventivo como compromiso de revisión/mantención COGRID
+             * @example true
+             */
+            esCompromisoCogrid?: boolean;
+            /**
+             * @description Estado de cumplimiento del compromiso COGRID
+             * @example PENDIENTE
+             * @enum {string|null}
+             */
+            estadoCompromisoCogrid?: "PENDIENTE" | "CUMPLIDO" | "NO_CUMPLIDO" | null;
+            /** @description Observación de verificación del compromiso COGRID */
+            observacionCogrid?: string | null;
         };
         CrearEventoPrevencionResponse: {
             /** @example Evento de prevención creado y patrulla despachada exitosamente. */
@@ -26605,6 +26824,15 @@ export interface components {
                  * @description Evento ATP vinculado (H60)
                  */
                 eventoAtpId: string | null;
+                /** @description Marca de compromiso COGRID */
+                esCompromisoCogrid?: boolean;
+                /**
+                 * @description Estado del compromiso COGRID
+                 * @enum {string|null}
+                 */
+                estadoCompromisoCogrid?: "PENDIENTE" | "CUMPLIDO" | "NO_CUMPLIDO" | null;
+                /** @description Observación del compromiso COGRID */
+                observacionCogrid?: string | null;
                 /**
                  * Format: uuid
                  * @description Identificador del Encargado que creó el evento
@@ -26657,6 +26885,8 @@ export interface components {
              * @example 50000000-0000-4000-8000-000000000001
              */
             eventoAtpId?: string;
+            /** @description Filtrar eventos marcados como compromiso COGRID */
+            esCompromisoCogrid?: boolean | null;
         };
         ListarEventosPrevencionResponse: {
             /** @example Eventos de prevención obtenidos exitosamente. */
@@ -26861,6 +27091,10 @@ export interface components {
                  */
                 cantidad: number;
             }[];
+            esCompromisoCogrid?: boolean;
+            /** @enum {string|null} */
+            estadoCompromisoCogrid?: "PENDIENTE" | "CUMPLIDO" | "NO_CUMPLIDO" | null;
+            observacionCogrid?: string | null;
         };
         EditarEventoPrevencionResponse: {
             /** @example Evento de prevención actualizado exitosamente. */
@@ -26959,6 +27193,15 @@ export interface components {
                  * @description Evento ATP vinculado (H60)
                  */
                 eventoAtpId: string | null;
+                /** @description Marca de compromiso COGRID */
+                esCompromisoCogrid?: boolean;
+                /**
+                 * @description Estado del compromiso COGRID
+                 * @enum {string|null}
+                 */
+                estadoCompromisoCogrid?: "PENDIENTE" | "CUMPLIDO" | "NO_CUMPLIDO" | null;
+                /** @description Observación del compromiso COGRID */
+                observacionCogrid?: string | null;
                 /**
                  * Format: uuid
                  * @description Identificador del Encargado que creó el evento
@@ -27233,6 +27476,9 @@ export interface components {
                  */
                 cantidadConsumida: number;
             }[];
+            /** @enum {string} */
+            estadoCompromisoCogrid?: "PENDIENTE" | "CUMPLIDO" | "NO_CUMPLIDO";
+            observacionCogrid?: string;
         };
         CerrarEventoPrevencionResponse: {
             /** @example Evento de prevención finalizado exitosamente. */
@@ -27332,6 +27578,15 @@ export interface components {
                      * @description Evento ATP vinculado (H60)
                      */
                     eventoAtpId: string | null;
+                    /** @description Marca de compromiso COGRID */
+                    esCompromisoCogrid?: boolean;
+                    /**
+                     * @description Estado del compromiso COGRID
+                     * @enum {string|null}
+                     */
+                    estadoCompromisoCogrid?: "PENDIENTE" | "CUMPLIDO" | "NO_CUMPLIDO" | null;
+                    /** @description Observación del compromiso COGRID */
+                    observacionCogrid?: string | null;
                     /**
                      * Format: uuid
                      * @description Identificador del Encargado que creó el evento
@@ -29558,13 +29813,13 @@ export interface components {
              */
             token: string;
             /**
-             * @description Contraseña segura: 8-72 caracteres, con mayúsculas, minúsculas y dígitos
-             * @example Valdivia2026!
+             * @description Contraseña segura: 10-72 bytes, con mayúsculas, minúsculas, dígitos y caracteres especiales
+             * @example <ContrasenaSegura1!>
              */
             nuevaPassword: string;
             /**
              * @description Confirmación idéntica de la nueva contraseña
-             * @example Valdivia2026!
+             * @example <ContrasenaSegura1!>
              */
             confirmacionPassword: string;
         };

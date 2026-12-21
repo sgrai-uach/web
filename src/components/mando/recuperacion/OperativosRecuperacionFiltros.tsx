@@ -60,7 +60,7 @@ export const OperativosRecuperacionFiltros: React.FC<OperativosRecuperacionFiltr
         filtros.delegacionId;
       chips.push({
         id: 'delegacion',
-        etiqueta: 'Delegación',
+        etiqueta: 'Polígono',
         valorVisible: delNombre,
         esDelegacion: true,
         onRemove: () => onFiltrosChange((prev) => ({ ...prev, delegacionId: '' })),
@@ -166,9 +166,9 @@ export const OperativosRecuperacionFiltros: React.FC<OperativosRecuperacionFiltr
 
           <FilterSelect
             id="recuperacion-delegacion"
-            label="Delegación:"
+            label="Polígono:"
             value={filtros.delegacionId}
-            ariaLabel="Filtrar por delegación municipal"
+            ariaLabel="Filtrar por polígono municipal"
             options={[
               { valor: '', etiqueta: 'Todas las delegaciones' },
               ...delegaciones.map((d) => ({ valor: d.id, etiqueta: d.nombre })),

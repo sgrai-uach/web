@@ -18,8 +18,17 @@ export default function NuevoEventoSocialClient({
   const { usuarioActivo, hasPermission } = useSimulatedSession();
   const auth = useContext(AuthContext);
 
-  const esEncargado =
+  const esEncargadoComunal =
+    usuarioActivo.rol === 'Encargado Comunal' ||
+    usuarioActivo.rol === 'Supervisor Estratégico' ||
+    usuarioActivo.rol === 'Supervisor' ||
+    auth?.usuario?.rolNombre === 'Encargado Comunal' ||
+    auth?.usuario?.rolCodigo === 'SUPERVISOR';
+
+  const esEncargadoOperaciones =
+    usuarioActivo.rol === 'Encargado de Operaciones' ||
     usuarioActivo.rol === 'Encargado' ||
+    auth?.usuario?.rolNombre === 'Encargado de Operaciones' ||
     auth?.usuario?.rolNombre === 'Encargado' ||
     auth?.usuario?.rolCodigo === 'ENCARGADO';
 
@@ -32,15 +41,14 @@ export default function NuevoEventoSocialClient({
     hasPermission('asistencia_social:crear') ||
     Boolean(auth?.tienePermiso && auth.tienePermiso('asistencia_social:crear'));
 
-  const puedeCrear = esEncargado || esAdmin || tienePermisoCrear;
+  const puedeCrear = esEncargadoComunal || esEncargadoOperaciones || esAdmin || tienePermisoCrear;
 
   if (!puedeCrear) {
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6, 24px)' }}>
         <Breadcrumbs
           items={[
-            { label: 'Inicio', href: '/' },
-            { label: 'Operaciones' },
+            { label: 'Inicio', href: '/gestion' },
             { label: 'Asistencia Social', href: basePath },
             { label: 'Nuevo Evento Social' },
           ]}
@@ -49,7 +57,7 @@ export default function NuevoEventoSocialClient({
           rolUsuario={auth?.usuario?.rolNombre || usuarioActivo.rol}
           modulo="la Creación de Eventos de Asistencia Social"
           permisoRequerido="asistencia_social:crear"
-          mensajePersonalizado="Se requiere el rol de Encargado o contar con el permiso 'asistencia_social:crear' para registrar nuevos eventos de asistencia social."
+          mensajePersonalizado="Se requiere el rol de Encargado Comunal o contar con el permiso 'asistencia_social:crear' para registrar nuevos eventos de asistencia social."
           botonVolverHref={basePath}
           botonVolverTexto="Volver a Asistencia Social"
         />
@@ -62,8 +70,7 @@ export default function NuevoEventoSocialClient({
       {/* Breadcrumbs Institucionales */}
       <Breadcrumbs
         items={[
-          { label: 'Inicio', href: '/' },
-          { label: 'Operaciones' },
+          { label: 'Inicio', href: '/gestion' },
           { label: 'Asistencia Social', href: basePath },
           { label: 'Nuevo Evento Social' },
         ]}

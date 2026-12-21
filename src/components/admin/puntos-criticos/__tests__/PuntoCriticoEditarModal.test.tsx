@@ -35,7 +35,7 @@ const mockPunto: PuntoCriticoItem = {
   delegacion: {
     id: '30000000-0000-4000-8000-000000000002',
     codigo: 'DEL_SUR',
-    nombre: 'Delegación Municipal Sur',
+    nombre: 'Polígono Municipal Sur',
   },
   creadoEn: '2026-06-15T12:00:00.000Z',
 };
@@ -94,9 +94,9 @@ describe('PuntoCriticoEditarModal', () => {
     expect(screen.getByDisplayValue('Inundación')).toBeInTheDocument();
     expect(screen.getByDisplayValue('Zona baja inundable')).toBeInTheDocument();
 
-    // Comprobar que no se muestran códigos de delegación entre paréntesis (DEL_SUR, etc.)
+    // Comprobar que no se muestran códigos de polígono entre paréntesis (DEL_SUR, etc.)
     expect(screen.queryByText(/DEL_SUR/i)).not.toBeInTheDocument();
-    expect(screen.getByRole('option', { name: 'Delegación Municipal Sur' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'Polígono Municipal Sur' })).toBeInTheDocument();
 
     // Comprobar que tipo de riesgo es un campo de texto libre
     expect(screen.getByLabelText(/Tipo de Riesgo/i)).toHaveValue('Inundación');

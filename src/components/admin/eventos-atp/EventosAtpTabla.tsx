@@ -62,7 +62,7 @@ export default function EventosAtpTabla({
             <th scope="col">Clasificación</th>
             <th scope="col">Vigencia</th>
             <th scope="col">Estado</th>
-            <th scope="col">Delegaciones</th>
+            <th scope="col">Polígonos</th>
             <th scope="col">Entidades</th>
             <th scope="col">Acciones</th>
           </tr>
@@ -137,7 +137,7 @@ export default function EventosAtpTabla({
                   </Chip>
                 </td>
                 <td
-                  data-label="Delegaciones"
+                  data-label="Polígonos"
                   data-col="delegaciones"
                   className={styles.delegaciones}
                 >

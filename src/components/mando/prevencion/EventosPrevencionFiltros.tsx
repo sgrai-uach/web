@@ -88,13 +88,13 @@ export const EventosPrevencionFiltros: React.FC<EventosPrevencionFiltrosProps> =
             />
           </div>
 
-          {/* Selector de Delegación Territorial */}
+          {/* Selector de Polígono Territorial */}
           <select
             id="filtro-delegacion-prevencion"
             value={delegacionId || ''}
             onChange={(e) => onDelegacionChange(e.target.value || undefined)}
             className={styles.selectorFiltro}
-            aria-label="Filtrar por delegación municipal"
+            aria-label="Filtrar por polígono municipal"
             style={{
               padding: '0 12px',
               border: '1px solid var(--border-color-neutral-dark, #CCD2D9)',
@@ -108,7 +108,7 @@ export const EventosPrevencionFiltros: React.FC<EventosPrevencionFiltrosProps> =
             <option value="">Todas las delegaciones</option>
             {delegaciones.map((d) => (
               <option key={d.id} value={d.id}>
-                {d.nombre.startsWith('Delegación') ? d.nombre : `Delegación ${d.nombre}`}
+                {d.nombre.startsWith('Polígono') ? d.nombre : `Polígono ${d.nombre}`}
               </option>
             ))}
           </select>
@@ -193,13 +193,13 @@ export const EventosPrevencionFiltros: React.FC<EventosPrevencionFiltrosProps> =
 
           {delegacionSeleccionada && (
             <span className={styles.chipFiltro}>
-              Delegación: {delegacionSeleccionada.nombre}
+              Polígono: {delegacionSeleccionada.nombre}
               <Button
                 variant="ghost"
                 size="sm"
                 type="button"
                 onClick={() => onDelegacionChange(undefined)}
-                aria-label="Quitar filtro de delegación"
+                aria-label="Quitar filtro de polígono"
                 style={{ padding: '0 2px', height: 'auto', minHeight: 'unset', marginLeft: '4px' }}
               >
                 <X size={12} />

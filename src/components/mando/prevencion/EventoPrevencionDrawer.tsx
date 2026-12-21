@@ -442,8 +442,8 @@ export const EventoPrevencionDrawer: React.FC<EventoPrevencionDrawerProps> = ({
 
             <div className={styles.infoGrid}>
               <div className={styles.infoField}>
-                <span className={styles.label}>Delegación Municipal</span>
-                <span className={styles.value}>{evento.delegacion?.nombre || 'Sin delegación'}</span>
+                <span className={styles.label}>Polígono Municipal</span>
+                <span className={styles.value}>{evento.delegacion?.nombre || 'Sin polígono'}</span>
               </div>
 
               <div className={styles.infoField}>

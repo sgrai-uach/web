@@ -10,8 +10,8 @@ interface AvisoDetalleVerificacionFormProps {
   tiposDisponibles: TipoIncidenteOpcion[];
   descripcionAjustada: string;
   onDescripcionChange: (desc: string) => void;
-  requiereAsistenciaSocial: boolean;
-  onRequiereAsistenciaSocialChange: (req: boolean) => void;
+  requiereAsistenciaSocial?: boolean;
+  onRequiereAsistenciaSocialChange?: (req: boolean) => void;
   procesandoVerificacion: boolean;
   onVerificar: () => void;
   onActivarDescarte: () => void;
@@ -34,8 +34,6 @@ export default function AvisoDetalleVerificacionForm({
   tiposDisponibles,
   descripcionAjustada,
   onDescripcionChange,
-  requiereAsistenciaSocial,
-  onRequiereAsistenciaSocialChange,
   procesandoVerificacion,
   onVerificar,
   onActivarDescarte,
@@ -73,7 +71,7 @@ export default function AvisoDetalleVerificacionForm({
         </select>
       </div>
 
-      <div style={{ marginBottom: '1rem' }}>
+      <div style={{ marginBottom: '1.25rem' }}>
         <label htmlFor="descripcion-ajustada" style={labelStyle}>
           Descripción Formal para Centro de Mando:
         </label>
@@ -85,22 +83,6 @@ export default function AvisoDetalleVerificacionForm({
           placeholder="Ajuste o complemente la descripción para el personal de operaciones..."
           style={inputStyle}
         />
-      </div>
-
-      <div style={{ backgroundColor: 'var(--color-bg-light, #ECEFF3)', padding: '0.875rem 1rem', marginBottom: '1.25rem', display: 'flex', alignItems: 'center', gap: '0.75rem', borderLeft: '4px solid var(--color-primary-teal, #1B6F7D)' }}>
-        <input
-          type="checkbox"
-          id="check-fibe"
-          checked={requiereAsistenciaSocial}
-          onChange={(e) => onRequiereAsistenciaSocialChange(e.target.checked)}
-          style={{ width: '18px', height: '18px', cursor: 'pointer', accentColor: 'var(--color-primary-teal, #1B6F7D)' }}
-        />
-        <label htmlFor="check-fibe" style={{ fontSize: '0.875rem', fontWeight: 700, color: 'var(--color-charcoal, #3B3F45)', cursor: 'pointer' }}>
-          Requiere Asistencia Social (Levantamiento Ficha FIBE)
-          <span style={{ display: 'block', fontSize: '0.75rem', fontWeight: 400, color: '#555', marginTop: '0.15rem' }}>
-            Activa la derivación al Panel de Asistentes Sociales según la regla de atención municipal.
-          </span>
-        </label>
       </div>
 
       <Button

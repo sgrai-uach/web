@@ -66,6 +66,11 @@ export { AvisosServiceError as ApiError };
    Operaciones de Reporte Ciudadano (H1)
    ========================================================================= */
 
+export interface TipoAfectacionDetalle {
+  nombre: string;
+  descripcion?: string | null;
+}
+
 /**
  * Consulta la lista de tipos de afectación disponibles desde la API.
  * Si la API falla o no responde, utiliza la lista institucional por defecto.
@@ -79,6 +84,28 @@ export async function obtenerTiposAfectacion(): Promise<string[]> {
     return data.data.map((t) => (typeof t === 'string' ? t : t.nombre));
   } catch {
     return TIPOS_AFECTACION_DEFAULT;
+  }
+}
+
+/**
+ * Consulta el catálogo detallado de tipos de afectación (nombre + descripción)
+ * para mostrar tooltips descriptivos en el Portal Ciudadano.
+ */
+export async function obtenerTiposAfectacionDetallados(): Promise<TipoAfectacionDetalle[]> {
+  try {
+    const { data, error } = await apiClient.GET('/api/incidentes/tipos', {
+      params: { query: { catalogo: 'true' } },
+    });
+    if (error || !data?.data || !Array.isArray(data.data) || data.data.length === 0) {
+      return TIPOS_AFECTACION_DEFAULT.map((nombre) => ({ nombre, descripcion: null }));
+    }
+    return data.data.map((t) =>
+      typeof t === 'string'
+        ? { nombre: t, descripcion: null }
+        : { nombre: t.nombre, descripcion: t.descripcion ?? null }
+    );
+  } catch {
+    return TIPOS_AFECTACION_DEFAULT.map((nombre) => ({ nombre, descripcion: null }));
   }
 }
 

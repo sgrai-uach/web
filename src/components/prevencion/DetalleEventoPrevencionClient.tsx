@@ -656,7 +656,7 @@ export const DetalleEventoPrevencionClient: React.FC<DetalleEventoPrevencionClie
               <span className={styles.infoValue}>{evento.sector || 'No especificado'}</span>
             </div>
             <div className={styles.infoItem}>
-              <span className={styles.infoLabel}>Delegación Municipal</span>
+              <span className={styles.infoLabel}>Polígono Municipal</span>
               <span className={styles.infoValue}>{evento.delegacion?.nombre || 'Central Valdivia'}</span>
             </div>
             <div className={styles.infoItem}>

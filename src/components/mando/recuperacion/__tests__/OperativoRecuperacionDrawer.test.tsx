@@ -61,7 +61,7 @@ const mockDetalle: OperativoRecuperacionDetalle = {
   longitud: -73.2,
   estado: 'EN_EJECUCION',
   familiasAfectadas: 3,
-  delegacion: { id: 'd1', codigo: 'DEL_NORTE', nombre: 'Delegación Norte' },
+  delegacion: { id: 'd1', codigo: 'DEL_NORTE', nombre: 'Polígono Norte' },
   creadoPor: { id: 'u1', nombre: 'Juan Pérez' },
   mision: {
     id: 'm1',

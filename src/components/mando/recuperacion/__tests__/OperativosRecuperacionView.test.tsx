@@ -22,8 +22,8 @@ vi.mock('@/components/ui/Toast', () => ({
 }));
 
 const mockDelegaciones = [
-  { id: '30000000-0000-4000-8000-000000000003', codigo: 'DEL_COSTA', nombre: 'Delegación de la Costa' },
-  { id: '30000000-0000-4000-8000-000000000002', codigo: 'DEL_SUR', nombre: 'Delegación Sur' },
+  { id: '30000000-0000-4000-8000-000000000003', codigo: 'DEL_COSTA', nombre: 'Polígono de la Costa' },
+  { id: '30000000-0000-4000-8000-000000000002', codigo: 'DEL_SUR', nombre: 'Polígono Sur' },
 ];
 
 const mockListado: ListarOperativosRecuperacionApiResponse = {
@@ -44,7 +44,7 @@ const mockListado: ListarOperativosRecuperacionApiResponse = {
       delegacion: {
         id: '30000000-0000-4000-8000-000000000003',
         codigo: 'DEL_COSTA',
-        nombre: 'Delegación de la Costa',
+        nombre: 'Polígono de la Costa',
       },
       cantidadInsumosAsignados: 130,
       totalTiposInsumos: 2,
@@ -86,7 +86,7 @@ const mockDetalle: OperativoRecuperacionDetalle = {
   delegacion: {
     id: '30000000-0000-4000-8000-000000000003',
     codigo: 'DEL_COSTA',
-    nombre: 'Delegación de la Costa',
+    nombre: 'Polígono de la Costa',
   },
   recursos: [
     {
@@ -143,7 +143,7 @@ describe('OperativosRecuperacionView (HU-73)', () => {
 
     expect(await screen.findByText('REC-2026-0001')).toBeInTheDocument();
     expect(screen.getByText('Entrega de Materiales y Remoción')).toBeInTheDocument();
-    expect(screen.getAllByText('Delegación de la Costa').length).toBeGreaterThanOrEqual(2);
+    expect(screen.getAllByText('Polígono de la Costa').length).toBeGreaterThanOrEqual(2);
     expect(screen.getByText('130 unidades')).toBeInTheDocument();
 
     const btnNuevo = screen.getByRole('button', { name: /Nuevo Operativo de Recuperación/i });

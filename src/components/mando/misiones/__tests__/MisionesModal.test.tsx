@@ -139,8 +139,8 @@ describe('MisionesModal y MisionesFiltros', () => {
     fireEvent.click(btnDespachadas);
     expect(handleFiltrosChange).toHaveBeenCalledWith({ estado: 'DESPACHADA' });
 
-    // Filtrar por delegación con nombre
-    const selectDelegacion = screen.getByLabelText(/Delegación Territorial/i);
+    // Filtrar por polígono con nombre
+    const selectDelegacion = screen.getByLabelText(/Polígono Territorial/i);
     fireEvent.change(selectDelegacion, { target: { value: 'Costa' } });
     expect(handleFiltrosChange).toHaveBeenCalledWith({ delegacion: 'Costa' });
   });

@@ -63,6 +63,8 @@ export default function IncidenteManualForm({
             setTipoAfectacion={form.setTipoAfectacion}
             prioridad={form.prioridad}
             setPrioridad={form.setPrioridad}
+            datosGrupoFamiliar={form.datosGrupoFamiliar}
+            setDatosGrupoFamiliar={form.setDatosGrupoFamiliar}
             tiposAfectacion={form.tiposAfectacion}
             cargandoTipos={form.cargandoTipos}
             errorTipo={form.errores.tipoAfectacion}
@@ -86,6 +88,8 @@ export default function IncidenteManualForm({
           <UbicacionFields
             direccion={form.direccion}
             setDireccion={form.setDireccion}
+            referenciaUbicacion={form.referenciaUbicacion}
+            setReferenciaUbicacion={form.setReferenciaUbicacion}
             coordenadas={form.coordenadas}
             setCoordenadas={form.setCoordenadas}
             onUserSelectLocation={form.handleUserSelectLocation}

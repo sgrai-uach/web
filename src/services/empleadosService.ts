@@ -50,7 +50,7 @@ const NOMBRES_CAMPOS: Record<string, string> = {
   apellidos: 'Apellidos',
   password: 'Contraseña',
   rol_id: 'Rol',
-  delegacion_id: 'Delegación',
+  delegacion_id: 'Polígono',
   fecha_ingreso: 'Fecha de Ingreso',
   fecha_salida: 'Fecha de Salida',
   especialidad: 'Especialidad',

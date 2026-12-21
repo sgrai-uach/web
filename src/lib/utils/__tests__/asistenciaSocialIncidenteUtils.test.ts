@@ -25,7 +25,7 @@ describe('asistenciaSocialIncidenteUtils', () => {
     expect(mapearTipoAfectacionIncidenteASocial('Caída de árbol')).toBe('OTRO_EXCEPCIONAL');
   });
 
-  it('resuelve la delegación por UUID exacto o por nombre normalizado', () => {
+  it('resuelve la polígono por UUID exacto o por nombre normalizado', () => {
     expect(
       resolverDelegacionDesdeIncidente(
         { id: '30000000-0000-4000-8000-000000000002', nombre: 'Cualquier' },
@@ -75,7 +75,7 @@ describe('asistenciaSocialIncidenteUtils', () => {
         },
         delegacion: {
           id: 'deleg-desconocida',
-          nombre: 'Delegación Municipal Sur',
+          nombre: 'Polígono Municipal Sur',
         },
         reportesEvaluacionTerreno: [
           {

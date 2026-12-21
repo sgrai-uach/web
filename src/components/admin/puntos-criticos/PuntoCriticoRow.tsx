@@ -239,7 +239,7 @@ export default function PuntoCriticoRow({
         </div>
       </td>
 
-      {/* Delegación Asociada */}
+      {/* Polígono Asociada */}
       <td style={{ padding: '14px 16px', verticalAlign: 'middle' }}>
         <span
           style={{

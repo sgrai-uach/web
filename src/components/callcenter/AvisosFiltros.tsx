@@ -96,7 +96,7 @@ export default function AvisosFiltros({
   if (filtroDelegacion !== 'TODAS') {
     chipsActivos.push({
       id: 'delegacion',
-      etiqueta: 'Delegación',
+      etiqueta: 'Polígono',
       valorVisible: filtroDelegacion,
       onRemove: () => onFiltroDelegacionChange('TODAS'),
       esDelegacion: true,
@@ -188,7 +188,7 @@ export default function AvisosFiltros({
 
         <FilterSelect
           id="filtro-delegacion"
-          label="Delegación Territorial:"
+          label="Polígono Territorial:"
           value={filtroDelegacion}
           options={delegacionesOpciones}
           onChange={(val) => onFiltroDelegacionChange(val as FiltroDelegacion)}

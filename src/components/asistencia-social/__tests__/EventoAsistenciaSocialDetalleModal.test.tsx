@@ -17,7 +17,7 @@ describe('EventoAsistenciaSocialDetalleModal', () => {
     direccionTexto: 'Los Robles 1025, Isla Teja',
     latitud: -39.8142,
     longitud: -73.2459,
-    delegacionNombre: 'Delegación Costa / Niebla',
+    delegacionNombre: 'Polígono Costa / Niebla',
     incidenteCodigo: 'INC-2026-0088',
     contactoNombre: 'Juan Valenzuela',
     contactoTelefono: '+56987654321',
@@ -52,7 +52,7 @@ describe('EventoAsistenciaSocialDetalleModal', () => {
     expect(screen.getByText(/Anegamiento severo de vivienda en sector Isla Teja/i)).toBeDefined();
     expect(screen.getByText('Los Robles 1025, Isla Teja')).toBeDefined();
     expect(screen.getByText(/-39\.8142, -73\.2459/i)).toBeDefined();
-    expect(screen.getByText(/Delegación Costa \/ Niebla/i)).toBeDefined();
+    expect(screen.getByText(/Polígono Costa \/ Niebla/i)).toBeDefined();
     expect(screen.getByText('INC-2026-0088')).toBeDefined();
     expect(screen.getByText('Juan Valenzuela')).toBeDefined();
     expect(screen.getByText('+56987654321')).toBeDefined();

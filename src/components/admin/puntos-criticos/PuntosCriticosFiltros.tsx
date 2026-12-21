@@ -42,7 +42,7 @@ export default function PuntosCriticosFiltros({
 }: PuntosCriticosFiltrosProps) {
   const { nombresDelegaciones, resolverId, resolverNombre } = useCatalogos();
 
-  // Nombre visible para la delegación seleccionada
+  // Nombre visible para la polígono seleccionada
   const nombreDelegacionSeleccionada =
     delegacionNombre ||
     (delegacionId ? resolverNombre(delegacionId) || delegacionId : 'TODAS');
@@ -79,7 +79,7 @@ export default function PuntosCriticosFiltros({
   if (nombreDelegacionSeleccionada && nombreDelegacionSeleccionada !== 'TODAS') {
     chipsActivos.push({
       id: 'delegacion',
-      etiqueta: 'Delegación',
+      etiqueta: 'Polígono',
       valorVisible: nombreDelegacionSeleccionada,
       onRemove: () => handleDelegacionChange('TODAS'),
       esDelegacion: true,
@@ -121,7 +121,7 @@ export default function PuntosCriticosFiltros({
 
         <FilterSelect
           id="filtro-delegacion-pc"
-          label="Delegación Territorial:"
+          label="Polígono Territorial:"
           value={nombreDelegacionSeleccionada}
           options={opcionesDelegacion}
           onChange={handleDelegacionChange}

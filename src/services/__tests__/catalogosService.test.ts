@@ -20,7 +20,7 @@ describe('catalogosService', () => {
 
   describe('normalizarNombreDelegacion', () => {
     it('debe normalizar correctamente distintas variaciones de nombres a los 4 canónicos', () => {
-      expect(normalizarNombreDelegacion('Delegación Municipal Norte')).toBe('Norte');
+      expect(normalizarNombreDelegacion('Polígono Municipal Norte')).toBe('Norte');
       expect(normalizarNombreDelegacion('DEL_SUR')).toBe('Sur');
       expect(normalizarNombreDelegacion('sector costa niebla')).toBe('Costa');
       expect(normalizarNombreDelegacion('Calle-Calle')).toBe('Calle Calle');
@@ -35,8 +35,8 @@ describe('catalogosService', () => {
         data: {
           data: {
             delegaciones: [
-              { id: 'uuid-1', codigo: 'DEL_NORTE', nombre: 'Delegación Municipal Norte' },
-              { id: 'uuid-2', codigo: 'DEL_SUR', nombre: 'Delegación Municipal Sur' },
+              { id: 'uuid-1', codigo: 'DEL_NORTE', nombre: 'Polígono Municipal Norte' },
+              { id: 'uuid-2', codigo: 'DEL_SUR', nombre: 'Polígono Municipal Sur' },
             ],
             roles: [{ id: 'rol-1', codigo: 'ADMIN', nombre: 'Administrador' }],
             especialidades: ['Salud', 'Social'],
@@ -71,7 +71,7 @@ describe('catalogosService', () => {
       expect(nombre).toBe('Norte');
     });
 
-    it('debe obtener el objeto delegación completo por UUID o código usando obtenerDelegacionPorId', () => {
+    it('debe obtener el objeto polígono completo por UUID o código usando obtenerDelegacionPorId', () => {
       const delegacion = catalogosService.obtenerDelegacionPorId('30000000-0000-4000-8000-000000000003');
       expect(delegacion).toBeDefined();
       expect(delegacion?.nombre).toBe('Costa');

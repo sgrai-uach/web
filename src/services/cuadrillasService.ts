@@ -152,7 +152,7 @@ export const CUADRILLAS_FALLBACK: CuadrillaItem[] = [
     estado: 'DISPONIBLE',
     delegacion: {
       id: '30000000-0000-4000-8000-000000000001',
-      nombre: 'Delegación Municipal Norte',
+      nombre: 'Polígono Municipal Norte',
     },
     delegado: {
       id: '00000000-0000-4000-8000-000000000005',
@@ -227,7 +227,7 @@ export const CUADRILLAS_FALLBACK: CuadrillaItem[] = [
     estado: 'EN_MISION',
     delegacion: {
       id: '30000000-0000-4000-8000-000000000003',
-      nombre: 'Delegación Municipal Costa',
+      nombre: 'Polígono Municipal Costa',
     },
     delegado: {
       id: '00000000-0000-4000-8000-000000000011',
@@ -294,7 +294,7 @@ export const CUADRILLAS_FALLBACK: CuadrillaItem[] = [
     estado: 'DISPONIBLE',
     delegacion: {
       id: '30000000-0000-4000-8000-000000000002',
-      nombre: 'Delegación Municipal Sur',
+      nombre: 'Polígono Municipal Sur',
     },
     delegado: {
       id: '00000000-0000-4000-8000-000000000012',
@@ -351,7 +351,7 @@ async function aplicarActualizacionFallback(
     delegacionItem?.nombre ||
     catalogosService.resolverDelegacionNombre(payload.delegacionId) ||
     item.delegacion?.nombre ||
-    'Sin delegación';
+    'Sin polígono';
 
   const delegacionObj: DelegacionResumen = {
     id: delegacionItem?.id || payload.delegacionId,
@@ -493,7 +493,7 @@ export const cuadrillasService = {
       // 4. Recursos no encontrados (404 Not Found)
       if (response && response.status === 404) {
         throw new CuadrillaServiceError(
-          'La delegación municipal o el funcionario seleccionado no existen o fueron dados de baja.',
+          'La polígono municipal o el funcionario seleccionado no existen o fueron dados de baja.',
           404,
           'general',
           'RECURSO_NO_ENCONTRADO'

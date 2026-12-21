@@ -166,7 +166,7 @@ export default function AsistentesSocialesClient({
           }
           description={
             tieneFiltrosActivos
-              ? 'Intente modificar los criterios de búsqueda, delegación territorial o estado operativo para encontrar personal disponible.'
+              ? 'Intente modificar los criterios de búsqueda, polígono territorial o estado operativo para encontrar personal disponible.'
               : 'Actualmente no se registran funcionarios con el rol de Asistente Social en el sistema.'
           }
           action={

@@ -232,11 +232,11 @@ describe('CuadrillasTabla (H81)', () => {
     expect(screen.queryByRole('button', { name: /desactivar/i })).not.toBeInTheDocument();
   });
 
-  it('debe renderizar Sin delegación y Sin delegado asignado cuando delegacion y delegado son null', () => {
+  it('debe renderizar Sin polígono y Sin delegado asignado cuando delegacion y delegado son null', () => {
     const cuadrillaSinRelaciones: CuadrillaItem = {
       ...mockCuadrillas[0],
       id: 'cuadrilla-null-rels',
-      nombre: 'Cuadrilla Sin Delegación',
+      nombre: 'Cuadrilla Sin Polígono',
       delegacion: null,
       delegado: null,
     };
@@ -251,8 +251,8 @@ describe('CuadrillasTabla (H81)', () => {
       />
     );
 
-    expect(screen.getByText('Cuadrilla Sin Delegación')).toBeDefined();
-    expect(screen.getByText('Sin delegación')).toBeDefined();
+    expect(screen.getByText('Cuadrilla Sin Polígono')).toBeDefined();
+    expect(screen.getByText('Sin polígono')).toBeDefined();
     expect(screen.getByText('Sin delegado asignado')).toBeDefined();
   });
 });

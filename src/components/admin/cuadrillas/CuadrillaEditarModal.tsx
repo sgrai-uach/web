@@ -360,13 +360,13 @@ export default function CuadrillaEditarModal({
                 )}
               </div>
 
-              {/* Delegación base */}
+              {/* Polígono base */}
               <div>
                 <label
                   htmlFor="cuadrilla-delegacion"
                   style={{ display: 'block', fontSize: '13px', fontWeight: 600, marginBottom: '6px' }}
                 >
-                  Delegación Municipal Base <span style={{ color: 'var(--color-danger)' }}>*</span>
+                  Polígono Municipal Base <span style={{ color: 'var(--color-danger)' }}>*</span>
                 </label>
                 <select
                   id="cuadrilla-delegacion"
@@ -388,7 +388,7 @@ export default function CuadrillaEditarModal({
                     cursor: estaEnMision ? 'not-allowed' : 'pointer',
                   }}
                 >
-                  <option value="">Seleccione una delegación</option>
+                  <option value="">Seleccione una polígono</option>
                   {delegaciones.map((d) => (
                     <option key={d.id} value={d.id}>
                       {d.nombre}
@@ -549,7 +549,7 @@ export default function CuadrillaEditarModal({
                               {c.nombreCompleto}
                             </span>
                             <span style={{ fontSize: '11px', color: 'var(--color-text-muted)' }}>
-                              RUT: {c.rut} • {c.delegacionNombre || 'Sin delegación'}
+                              RUT: {c.rut} • {c.delegacionNombre || 'Sin polígono'}
                             </span>
                           </div>
                           <span

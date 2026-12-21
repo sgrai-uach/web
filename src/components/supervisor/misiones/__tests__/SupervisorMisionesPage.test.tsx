@@ -649,7 +649,7 @@ describe('SupervisorMisionesPage (/gestion/supervisor/misiones - H48 + H51)', ()
     expect(screen.queryByText('No hay misiones coincidentes')).toBeNull();
   });
 
-  it('BUG-H51-WEB-06: selecciona delegación, remueve chip individual y bloquea fetch con rango de fechas inválido', async () => {
+  it('BUG-H51-WEB-06: selecciona polígono, remueve chip individual y bloquea fetch con rango de fechas inválido', async () => {
     vi.mocked(misionesService.listar).mockResolvedValue({
       exito: true,
       data: [],
@@ -663,7 +663,7 @@ describe('SupervisorMisionesPage (/gestion/supervisor/misiones - H48 + H51)', ()
       expect(misionesService.listar).toHaveBeenCalled();
     });
 
-    fireEvent.change(screen.getByLabelText('Delegación Municipal:'), {
+    fireEvent.change(screen.getByLabelText('Polígono Municipal:'), {
       target: { value: '30000000-0000-4000-8000-000000000001' },
     });
 
@@ -674,8 +674,8 @@ describe('SupervisorMisionesPage (/gestion/supervisor/misiones - H48 + H51)', ()
       );
     });
 
-    // Remover chip de delegación individualmente
-    fireEvent.click(screen.getByRole('button', { name: /Quitar filtro de delegación/i }));
+    // Remover chip de polígono individualmente
+    fireEvent.click(screen.getByRole('button', { name: /Quitar filtro de polígono/i }));
     await waitFor(() => {
       expect(misionesService.listar).toHaveBeenLastCalledWith(
         expect.objectContaining({ delegacionId: undefined }),

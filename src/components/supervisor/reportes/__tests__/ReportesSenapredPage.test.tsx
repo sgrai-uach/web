@@ -15,7 +15,7 @@ vi.mock('next/navigation', () => ({
 vi.mock('@/hooks/useCatalogos', () => ({
   useCatalogos: () => ({
     delegaciones: [
-      { id: '30000000-0000-4000-8000-000000000001', nombre: 'Delegación Norte' },
+      { id: '30000000-0000-4000-8000-000000000001', nombre: 'Polígono Norte' },
     ],
     cargando: false,
     resolverNombre: (id: string) => id,

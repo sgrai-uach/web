@@ -294,7 +294,7 @@ export const mapaIntegralService = {
   },
 
   /**
-   * Capa 5: Límites geográficos GeoJSON de las cuatro Delegaciones Municipales.
+   * Capa 5: Límites geográficos GeoJSON de las cuatro Polígonos Municipales.
    * Preserva elementos con `geometry: null` para manejo seguro en la UI.
    */
   async listarLimitesDelegaciones(

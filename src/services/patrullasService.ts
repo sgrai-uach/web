@@ -259,7 +259,7 @@ export const patrullasService = {
 
   /**
    * Modifica los datos de una patrulla verificadora registrada (PUT /api/patrullas/{id}).
-   * Permite reasignar delegación base, vehículo o personal operativo asociado.
+   * Permite reasignar polígono base, vehículo o personal operativo asociado.
    * Requiere permiso 'recursos:editar'.
    */
   async editar(

@@ -28,12 +28,12 @@ vi.mock('@/hooks/useCatalogos', () => ({
       {
         id: '30000000-0000-4000-8000-000000000001',
         codigo: 'DEL_NORTE',
-        nombre: 'Delegación Municipal Norte',
+        nombre: 'Polígono Municipal Norte',
       },
     ],
     resolverNombre: (id: string) =>
       id === '30000000-0000-4000-8000-000000000001'
-        ? 'Delegación Municipal Norte'
+        ? 'Polígono Municipal Norte'
         : undefined,
   }),
 }));

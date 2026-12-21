@@ -71,7 +71,7 @@ export default function RecursosFiltros({
     });
   }, [contadoresTipo]);
 
-  // Nombre efectivo de la delegación (resuelve si vino por Id o por Nombre)
+  // Nombre efectivo de la polígono (resuelve si vino por Id o por Nombre)
   const delegacionActual =
     delegacionNombre ||
     (delegacionId ? resolverNombre(delegacionId) || '' : '');
@@ -112,7 +112,7 @@ export default function RecursosFiltros({
   if (delegacionActual) {
     chipsActivos.push({
       id: 'delegacion',
-      etiqueta: 'Delegación',
+      etiqueta: 'Polígono',
       valorVisible: delegacionActual,
       onRemove: () => onCambiarDelegacion(undefined),
       esDelegacion: true,
@@ -175,7 +175,7 @@ export default function RecursosFiltros({
 
         <FilterSelect
           id="filtro-delegacion"
-          label="Delegación Territorial:"
+          label="Polígono Territorial:"
           value={delegacionActual}
           options={opcionesDelegacion}
           onChange={(val) => onCambiarDelegacion(val || undefined)}

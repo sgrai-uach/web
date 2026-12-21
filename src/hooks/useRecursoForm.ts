@@ -19,6 +19,8 @@ const DEFAULT_VALDIVIA_LNG = -73.2459;
 export const initialFormState: RecursoFormState = {
   nombre: '',
   descripcion: '',
+  clase: '',
+  tipoRecurso: '',
   esIndividual: false,
   cantidadInventario: '',
   cantidadMinima: '',
@@ -238,6 +240,8 @@ export function useRecursoForm() {
         latitud: validData.latitud,
         longitud: validData.longitud,
         descripcion: validData.descripcion || undefined,
+        clase: validData.clase || undefined,
+        tipoRecurso: validData.tipoRecurso || undefined,
         ...(cleanDetalles ? { detalles: cleanDetalles } : {}),
       };
 

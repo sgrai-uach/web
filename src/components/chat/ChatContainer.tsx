@@ -17,6 +17,7 @@ export const ChatContainer: React.FC = () => {
     errorInput,
     seleccionarTipoAfectacion,
     enviarTexto,
+    asignarCoordenadasActuales,
     confirmarYEnviarReporte,
     solicitarModificacion,
     seleccionarCampoModificar,
@@ -104,6 +105,7 @@ export const ChatContainer: React.FC = () => {
             isBotTyping={isBotTyping}
             errorMensaje={errorInput}
             onEnviar={enviarTexto}
+            onUbicacionObtenida={asignarCoordenadasActuales}
           />
         </section>
       </main>

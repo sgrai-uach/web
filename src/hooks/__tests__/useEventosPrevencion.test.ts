@@ -76,7 +76,7 @@ describe('useEventosPrevencion (HU-76)', () => {
     expect(result.current.esForbidden).toBe(false);
   });
 
-  it('debe actualizar filtros de delegación y estado reiniciando a la página 1', async () => {
+  it('debe actualizar filtros de polígono y estado reiniciando a la página 1', async () => {
     vi.mocked(prevencionService.listarEventosPrevencion).mockResolvedValue(mockRespuesta);
 
     const { result } = renderHook(() => useEventosPrevencion());

@@ -6,11 +6,11 @@ import type { DelegacionResumen } from '@/types/cuadrilla';
 
 describe('CuadrillasFiltros (H80)', () => {
   const delegacionesMock: DelegacionResumen[] = [
-    { id: 'del-1', nombre: 'Delegación Norte' },
-    { id: 'del-2', nombre: 'Delegación Calle Calle' },
+    { id: 'del-1', nombre: 'Polígono Norte' },
+    { id: 'del-2', nombre: 'Polígono Calle Calle' },
   ];
 
-  it('caso 1: debe renderizar campo de búsqueda, select de delegación y select de estado', () => {
+  it('caso 1: debe renderizar campo de búsqueda, select de polígono y select de estado', () => {
     render(
       <CuadrillasFiltros
         busqueda=""
@@ -23,11 +23,11 @@ describe('CuadrillasFiltros (H80)', () => {
     );
 
     expect(screen.getByPlaceholderText('Buscar por cuadrilla o delegado...')).toBeDefined();
-    expect(screen.getByLabelText('Filtrar por delegación municipal')).toBeDefined();
+    expect(screen.getByLabelText('Filtrar por polígono municipal')).toBeDefined();
     expect(screen.getByLabelText('Filtrar por estado operativo')).toBeDefined();
     expect(screen.getByText('Todas las delegaciones')).toBeDefined();
-    expect(screen.getByText('Delegación Norte')).toBeDefined();
-    expect(screen.getByText('Delegación Calle Calle')).toBeDefined();
+    expect(screen.getByText('Polígono Norte')).toBeDefined();
+    expect(screen.getByText('Polígono Calle Calle')).toBeDefined();
     expect(screen.getByText('Solo Activas')).toBeDefined();
     expect(screen.getByText('Inactivas (Dadas de baja)')).toBeDefined();
     expect(screen.getByText('Todas las cuadrillas')).toBeDefined();
@@ -79,7 +79,7 @@ describe('CuadrillasFiltros (H80)', () => {
     );
     expect(screen.getByText('Limpiar filtros')).toBeDefined();
 
-    // Con delegación seleccionada
+    // Con polígono seleccionada
     rerender(
       <CuadrillasFiltros
         busqueda=""
@@ -127,7 +127,7 @@ describe('CuadrillasFiltros (H80)', () => {
     expect(onLimpiar).toHaveBeenCalledTimes(1);
   });
 
-  it('caso 5: cambiar delegación invoca onDelegacionChange con el id seleccionado o undefined', () => {
+  it('caso 5: cambiar polígono invoca onDelegacionChange con el id seleccionado o undefined', () => {
     const onDelegacionChange = vi.fn();
     const { rerender } = render(
       <CuadrillasFiltros
@@ -140,7 +140,7 @@ describe('CuadrillasFiltros (H80)', () => {
       />
     );
 
-    const selectDelegacion = screen.getByLabelText('Filtrar por delegación municipal');
+    const selectDelegacion = screen.getByLabelText('Filtrar por polígono municipal');
     fireEvent.change(selectDelegacion, { target: { value: 'del-2' } });
 
     expect(onDelegacionChange).toHaveBeenCalledWith('del-2');

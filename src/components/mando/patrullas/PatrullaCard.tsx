@@ -115,17 +115,17 @@ export const PatrullaCard: React.FC<PatrullaCardProps> = ({
 
       {/* Cuerpo con datos institucionales */}
       <div className={styles.patrullaCardBody}>
-        {/* Delegación */}
+        {/* Polígono */}
         <div className={styles.metaRow}>
           <MapPin size={15} className={styles.metaIcon} aria-hidden="true" />
           <div>
-            <span className={styles.metaLabel}>Delegación:</span>
+            <span className={styles.metaLabel}>Polígono:</span>
             <span>
               {patrulla.delegacion?.nombre
                 ? patrulla.delegacion.nombre.startsWith('DEL_')
                   ? obtenerNombreDelegacion(patrulla.delegacion.nombre)
                   : patrulla.delegacion.nombre
-                : 'Sin delegación asignada'}
+                : 'Sin polígono asignada'}
             </span>
           </div>
         </div>

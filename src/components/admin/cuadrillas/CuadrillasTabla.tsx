@@ -197,7 +197,7 @@ export default function CuadrillasTabla({
               Cuadrilla Operativa
             </th>
             <th style={{ padding: '12px 16px', fontWeight: 700, width: '15%' }}>
-              Delegación Base
+              Polígono Base
             </th>
             <th style={{ padding: '12px 16px', fontWeight: 700, width: '20%' }}>
               Delegado Responsable
@@ -280,7 +280,7 @@ export default function CuadrillasTabla({
                   </div>
                 </td>
 
-                {/* Delegación Base */}
+                {/* Polígono Base */}
                 <td style={{ padding: '14px 16px', color: 'var(--color-charcoal)' }}>
                   <span
                     style={{
@@ -292,7 +292,7 @@ export default function CuadrillasTabla({
                       fontWeight: 600,
                     }}
                   >
-                    {cuadrilla.delegacion?.nombre || 'Sin delegación'}
+                    {cuadrilla.delegacion?.nombre || 'Sin polígono'}
                   </span>
                 </td>
 

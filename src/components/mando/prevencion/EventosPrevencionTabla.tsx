@@ -88,7 +88,7 @@ export const EventosPrevencionTabla: React.FC<EventosPrevencionTablaProps> = ({
           <tr>
             <th scope="col">Código</th>
             <th scope="col">Punto Crítico</th>
-            <th scope="col">Delegación</th>
+            <th scope="col">Polígono</th>
             <th scope="col">Estado</th>
             <th scope="col">Unidad a Cargo</th>
             <th scope="col">Fechas</th>
@@ -156,7 +156,7 @@ export const EventosPrevencionTabla: React.FC<EventosPrevencionTablaProps> = ({
                   )}
                 </td>
 
-                {/* Delegación territorial */}
+                {/* Polígono territorial */}
                 <td>
                   <span style={{ fontSize: '13px' }}>
                     {ev.delegacion?.nombre || '—'}

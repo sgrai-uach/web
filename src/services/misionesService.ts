@@ -153,7 +153,7 @@ export const misionesService = {
       query.orden = filtros.orden;
     }
 
-    // Priorizar UUID canónico de delegación (H51) y preservar traducción por nombre para Encargado
+    // Priorizar UUID canónico de polígono (H51) y preservar traducción por nombre para Encargado
     if (filtros.delegacionId?.trim()) {
       query.delegacionId = filtros.delegacionId.trim();
     } else if (filtros.delegacion && filtros.delegacion !== 'TODAS') {

@@ -107,8 +107,7 @@ export default function AdminEmpleadosPage() {
       <div className={styles.pageContainer}>
         <Breadcrumbs
           items={[
-            { label: 'Inicio', href: '/' },
-            { label: 'Administración' },
+            { label: 'Inicio', href: '/gestion' },
             { label: 'Gestión de Personal' },
           ]}
         />

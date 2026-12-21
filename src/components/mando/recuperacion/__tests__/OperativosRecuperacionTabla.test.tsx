@@ -15,7 +15,7 @@ const mockItems: OperativoRecuperacionListadoItem[] = [
     prioridad: 'CRITICA',
     estado: 'EN_EJECUCION',
     familiasAfectadas: 5,
-    delegacion: { id: 'd1', codigo: 'DEL_NORTE', nombre: 'Delegación Norte' },
+    delegacion: { id: 'd1', codigo: 'DEL_NORTE', nombre: 'Polígono Norte' },
     cantidadInsumosAsignados: 1,
     totalTiposInsumos: 1,
     recursosResumen: [{ recursoId: 'r1', nombre: 'Plancha Zinc', cantidadAsignada: 1 }],

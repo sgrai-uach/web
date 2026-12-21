@@ -118,7 +118,7 @@ export const MisionesFiltros: React.FC<MisionesFiltrosProps> = ({
   if (filtros.delegacion && filtros.delegacion !== 'TODAS') {
     chipsActivos.push({
       id: 'delegacion',
-      etiqueta: 'Delegación',
+      etiqueta: 'Polígono',
       valorVisible: filtros.delegacion,
       onRemove: () => onFiltrosChange({ delegacion: 'TODAS' }),
       esDelegacion: true,
@@ -185,7 +185,7 @@ export const MisionesFiltros: React.FC<MisionesFiltrosProps> = ({
 
         <FilterSelect
           id="filtro-mision-delegacion"
-          label="Delegación Territorial:"
+          label="Polígono Territorial:"
           value={filtros.delegacion || 'TODAS'}
           options={opcionesDelegacion}
           onChange={(val) => onFiltrosChange({ delegacion: val })}

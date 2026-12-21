@@ -68,7 +68,7 @@ export const OperativosRecuperacionTabla: React.FC<OperativosRecuperacionTablaPr
               </button>
             </th>
             <th className={styles.th}>Título / Sector</th>
-            <th className={styles.th}>Delegación</th>
+            <th className={styles.th}>Polígono</th>
             <th className={styles.th}>Estado</th>
             <th className={styles.th}>Prioridad</th>
             <th className={styles.th}>Insumos Asignados</th>
@@ -126,7 +126,7 @@ export const OperativosRecuperacionTabla: React.FC<OperativosRecuperacionTablaPr
                   </div>
                 </td>
                 <td className={styles.td}>
-                  {item.delegacion?.nombre || 'Sin delegación'}
+                  {item.delegacion?.nombre || 'Sin polígono'}
                 </td>
                 <td className={styles.td}>
                   <Chip variant={VARIANTE_ESTADO_RECUPERACION[item.estado] || 'neutral'} size="sm">

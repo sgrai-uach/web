@@ -46,7 +46,7 @@ describe('AsistentesSocialesClient', () => {
       telefono: '+56 9 8765 4321',
       delegacionId: '30000000-0000-4000-8000-000000000001',
       delegacionCodigo: 'COSTA',
-      delegacionNombre: 'Delegación Municipal Costa',
+      delegacionNombre: 'Polígono Municipal Costa',
       personalId: '60000000-0000-4000-8000-000000000001',
       estadoOperativo: 'disponible',
       casosFibeAsignados: 0,
@@ -61,7 +61,7 @@ describe('AsistentesSocialesClient', () => {
       telefono: '+56 9 9876 5432',
       delegacionId: '30000000-0000-4000-8000-000000000002',
       delegacionCodigo: 'SUR',
-      delegacionNombre: 'Delegación Municipal Sur',
+      delegacionNombre: 'Polígono Municipal Sur',
       personalId: '60000000-0000-4000-8000-000000000002',
       estadoOperativo: 'en_mision',
       casosFibeAsignados: 3,
@@ -87,7 +87,7 @@ describe('AsistentesSocialesClient', () => {
     await waitFor(() => {
       expect(screen.getByText('Camila Valenzuela Castro')).toBeDefined();
       expect(screen.getByText('Rodrigo Sepúlveda Muñoz')).toBeDefined();
-      expect(screen.getAllByText('Delegación Municipal Costa').length).toBeGreaterThan(0);
+      expect(screen.getAllByText('Polígono Municipal Costa').length).toBeGreaterThan(0);
       expect(screen.getByText('+56 9 8765 4321')).toBeDefined();
       expect(screen.getAllByText('Disponible').length).toBeGreaterThan(0);
       expect(screen.getAllByText('En Misión').length).toBeGreaterThan(0);

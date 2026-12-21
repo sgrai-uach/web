@@ -71,7 +71,7 @@ describe('prevencionService (HU-30)', () => {
     delegacion: {
       id: '30000000-0000-4000-8000-000000000001',
       codigo: 'DEL_NORTE',
-      nombre: 'Delegación Municipal Norte',
+      nombre: 'Polígono Municipal Norte',
     },
     mision: {
       id: '17dbae23-d6c7-45c1-8850-d37cfd9ee7f6',
@@ -217,7 +217,7 @@ describe('prevencionService (HU-30)', () => {
     ).rejects.toThrow('Acceso denegado. Se requiere el permiso "prevencion:eventos:crear".');
   });
 
-  it('debe arrojar error en 404 Not Found cuando la patrulla o delegación no existen', async () => {
+  it('debe arrojar error en 404 Not Found cuando la patrulla o polígono no existen', async () => {
     vi.mocked(apiClient.POST).mockResolvedValueOnce({
       data: undefined,
       error: {
@@ -255,7 +255,7 @@ describe('listarEventosPrevencion (HU-76)', () => {
     delegacion: {
       id: 'del-sur',
       codigo: 'SUR',
-      nombre: 'Delegación Sur',
+      nombre: 'Polígono Sur',
     },
     puntoCritico: {
       id: 'pc-1',
@@ -552,7 +552,7 @@ describe('prevencionService - obtenerEventoPrevencion y asignarRecursosPrevencio
         longitud: -73.2389,
         ubicacionGeoJson: { type: 'Point', coordinates: [-73.2389, -39.8456] },
       },
-      delegacion: { id: '30000000-0000-4000-8000-000000000001', codigo: 'SUR', nombre: 'Delegación Sur' },
+      delegacion: { id: '30000000-0000-4000-8000-000000000001', codigo: 'SUR', nombre: 'Polígono Sur' },
       misiones: [
         {
           id: '60000000-0000-4000-8000-000000000001',

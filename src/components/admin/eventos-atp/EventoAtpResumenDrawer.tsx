@@ -247,7 +247,7 @@ export default function EventoAtpResumenDrawer({
               </div>
 
               <div className={styles.infoFieldFull}>
-                <span className={styles.label}>Delegaciones afectadas</span>
+                <span className={styles.label}>Polígonos afectadas</span>
                 <span className={styles.value}>{delegaciones}</span>
               </div>
 

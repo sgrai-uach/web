@@ -114,7 +114,7 @@ describe('MapaOperativoMandoInner — Capas H49 y Modo Solo Lectura', () => {
         estado: 'VERIFICANDO',
         prioridad: 'ALTA',
         requiereAsistenciaSocial: true,
-        delegacion: { id: 'del-1', codigo: 'DEL_NORTE', nombre: 'Delegación Municipal Norte' },
+        delegacion: { id: 'del-1', codigo: 'DEL_NORTE', nombre: 'Polígono Municipal Norte' },
         misionActiva: { id: 'mis-1', codigo: 'MIS-55', tipoMision: 'VERIFICACION', estado: 'EN_CURSO' },
         creadoEn: '2026-12-01T10:00:00Z',
         actualizadoEn: '2026-12-01T10:00:00Z',
@@ -131,7 +131,7 @@ describe('MapaOperativoMandoInner — Capas H49 y Modo Solo Lectura', () => {
         prioridad: 'CRITICA',
         latitud: -39.83,
         longitud: -73.23,
-        delegacion: { id: 'del-2', codigo: 'DEL_SUR', nombre: 'Delegación Municipal Sur' },
+        delegacion: { id: 'del-2', codigo: 'DEL_SUR', nombre: 'Polígono Municipal Sur' },
         misionesPreventivasActivas: 2,
         creadoEn: '2026-10-01T00:00:00Z',
         actualizadoEn: null,
@@ -162,7 +162,7 @@ describe('MapaOperativoMandoInner — Capas H49 y Modo Solo Lectura', () => {
         detalles: { patente: 'GEN-10', marca: 'Honda' },
         latitud: -39.815,
         longitud: -73.246,
-        delegacion: { id: 'del-1', codigo: 'DEL_NORTE', nombre: 'Delegación Municipal Norte' },
+        delegacion: { id: 'del-1', codigo: 'DEL_NORTE', nombre: 'Polígono Municipal Norte' },
         actualizadoEn: '2026-12-01T10:00:00Z',
       },
     ];
@@ -199,7 +199,7 @@ describe('MapaOperativoMandoInner — Capas H49 y Modo Solo Lectura', () => {
       {
         id: 'del-null',
         codigo: 'DEL_SUR',
-        nombre: 'Delegación Municipal Sur',
+        nombre: 'Polígono Municipal Sur',
         direccion: null,
         descripcion: null,
         geometry: null,
@@ -207,7 +207,7 @@ describe('MapaOperativoMandoInner — Capas H49 y Modo Solo Lectura', () => {
       {
         id: 'del-poly',
         codigo: 'DEL_NORTE',
-        nombre: 'Delegación Municipal Norte',
+        nombre: 'Polígono Municipal Norte',
         direccion: 'Las Ánimas 450',
         descripcion: 'Cobertura norte',
         geometry: {
@@ -260,7 +260,7 @@ describe('MapaOperativoMandoInner — Capas H49 y Modo Solo Lectura', () => {
     expect(popupsHtml.some((h) => h.includes('Última posición persistida'))).toBe(true);
     expect(popupsHtml.some((h) => h.includes('PC-CRIT-01') && h.includes('Misiones preventivas activas'))).toBe(true);
     expect(popupsHtml.some((h) => h.includes('Generador 10kVA') && h.includes('GEN-10'))).toBe(true);
-    expect(popupsHtml.some((h) => h.includes('Delegación Municipal Norte') && h.includes('DEL_NORTE'))).toBe(true);
+    expect(popupsHtml.some((h) => h.includes('Polígono Municipal Norte') && h.includes('DEL_NORTE'))).toBe(true);
 
     // Centrar en Valdivia (-39.8142, -73.2459)
     expect(flyToMock).toHaveBeenCalledWith([-39.8142, -73.2459], 13, expect.any(Object));
@@ -311,7 +311,7 @@ describe('MapaOperativoMandoInner — Capas H49 y Modo Solo Lectura', () => {
       {
         id: 'del-mp',
         codigo: 'DEL_COSTA',
-        nombre: 'Delegación Municipal Costa',
+        nombre: 'Polígono Municipal Costa',
         direccion: 'Niebla',
         descripcion: 'Zona costera',
         geometry: {

@@ -32,10 +32,10 @@ export const nuevaPatrullaSchema = z.object({
     })
     .optional(),
   delegacionId: z
-    .string({ message: 'Debe seleccionar una delegación municipal base.' })
+    .string({ message: 'Debe seleccionar una polígono municipal base.' })
     .trim()
-    .min(1, 'Debe seleccionar una delegación municipal base.')
-    .uuid('Debe seleccionar una delegación municipal válida.'),
+    .min(1, 'Debe seleccionar una polígono municipal base.')
+    .uuid('Debe seleccionar una polígono municipal válida.'),
   vehiculoId: z
     .string()
     .uuid('El vehículo seleccionado debe ser un UUID válido.')
@@ -136,7 +136,7 @@ export function useNuevaPatrullaForm() {
           : Promise.resolve({ exito: false, data: [] }),
       ]);
 
-      // 1. Delegaciones
+      // 1. Polígonos
       if (catRes.status === 'fulfilled' && catRes.value?.delegaciones) {
         setDelegaciones(catRes.value.delegaciones);
       }

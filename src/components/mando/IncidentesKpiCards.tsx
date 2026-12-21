@@ -156,7 +156,7 @@ export const IncidentesKpiCards: React.FC<IncidentesKpiCardsProps> = ({
             <MapPin size={15} color="var(--color-primary-teal, #1B6F7D)" />
             <select
               id="kpis-selector-delegacion"
-              aria-label="Filtrar KPIs por delegación territorial"
+              aria-label="Filtrar KPIs por polígono territorial"
               value={delegacionId}
               onChange={(e) => onDelegacionChange(e.target.value)}
               className={styles.delegacionSelect}

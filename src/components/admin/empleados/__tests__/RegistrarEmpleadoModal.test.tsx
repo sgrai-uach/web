@@ -25,9 +25,9 @@ const mockCatalogos: CatalogosResponse = {
     },
   ],
   delegaciones: [
-    { id: 'del-norte', codigo: 'NORTE', nombre: 'Delegación Norte' },
-    { id: 'del-sur', codigo: 'SUR', nombre: 'Delegación Sur' },
-    { id: 'del-costa', codigo: 'COSTA', nombre: 'Delegación Costa' },
+    { id: 'del-norte', codigo: 'NORTE', nombre: 'Polígono Norte' },
+    { id: 'del-sur', codigo: 'SUR', nombre: 'Polígono Sur' },
+    { id: 'del-costa', codigo: 'COSTA', nombre: 'Polígono Costa' },
   ],
   especialidades: ['Motosierrista', 'Conductor', 'Rescate'],
   cargos: ['Delegado de Cuadrilla', 'Verificador', 'Brigadista'],
@@ -198,7 +198,7 @@ describe('RegistrarEmpleadoModal', () => {
         screen.getByText('Debe seleccionar un rol institucional')
       ).toBeDefined();
       expect(
-        screen.getByText('Debe seleccionar una delegación municipal')
+        screen.getByText('Debe seleccionar una polígono municipal')
       ).toBeDefined();
       expect(
         screen.getByText('La contraseña inicial es obligatoria')
@@ -222,7 +222,7 @@ describe('RegistrarEmpleadoModal', () => {
       rol_nombre: 'Patrulla Verificadora',
       delegacion_id: 'del-costa',
       delegacion_codigo: 'COSTA',
-      delegacion_nombre: 'Delegación Costa',
+      delegacion_nombre: 'Polígono Costa',
       es_personal: true,
       personal_id: 'per-123',
       especialidad: 'Conductor',
@@ -267,7 +267,7 @@ describe('RegistrarEmpleadoModal', () => {
     fireEvent.change(screen.getByLabelText(/rol institucional/i), {
       target: { value: 'rol-patrulla' },
     });
-    fireEvent.change(screen.getByLabelText(/delegación territorial/i), {
+    fireEvent.change(screen.getByLabelText(/polígono territorial/i), {
       target: { value: 'del-costa' },
     });
     fireEvent.change(screen.getByLabelText(/contraseña inicial/i), {
@@ -330,7 +330,7 @@ describe('RegistrarEmpleadoModal', () => {
     fireEvent.change(screen.getByLabelText(/rol institucional/i), {
       target: { value: 'rol-admin' },
     });
-    fireEvent.change(screen.getByLabelText(/delegación territorial/i), {
+    fireEvent.change(screen.getByLabelText(/polígono territorial/i), {
       target: { value: 'del-costa' },
     });
     fireEvent.change(screen.getByLabelText(/contraseña inicial/i), {

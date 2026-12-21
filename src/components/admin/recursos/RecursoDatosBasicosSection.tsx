@@ -4,10 +4,14 @@ import Heading from '@/components/ui/Heading';
 interface RecursoDatosBasicosSectionProps {
   nombre: string;
   descripcion: string;
+  clase?: string;
+  tipoRecurso?: string;
   esIndividual: boolean;
   errorNombre?: string;
   onChangeNombre: (val: string) => void;
   onChangeDescripcion: (val: string) => void;
+  onChangeClase?: (val: string) => void;
+  onChangeTipoRecurso?: (val: string) => void;
   onChangeEsIndividual: (esIndividual: boolean) => void;
   onBlurNombre: () => void;
 }
@@ -15,10 +19,14 @@ interface RecursoDatosBasicosSectionProps {
 export default function RecursoDatosBasicosSection({
   nombre,
   descripcion,
+  clase = '',
+  tipoRecurso = '',
   esIndividual,
   errorNombre,
   onChangeNombre,
   onChangeDescripcion,
+  onChangeClase,
+  onChangeTipoRecurso,
   onChangeEsIndividual,
   onBlurNombre,
 }: RecursoDatosBasicosSectionProps) {
@@ -83,6 +91,52 @@ export default function RecursoDatosBasicosSection({
           }}
         />
       </div>
+
+      {/* Clasificación por Clase y Tipo */}
+      {onChangeClase && onChangeTipoRecurso && (
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+            <label htmlFor="clase" style={{ fontSize: '14px', fontWeight: 600, color: 'var(--color-text-dark)' }}>
+              Clase de Recurso
+            </label>
+            <input
+              id="clase"
+              type="text"
+              value={clase}
+              onChange={(e) => onChangeClase(e.target.value)}
+              placeholder="Ej. Camión Aljibe, Motobomba, Generador"
+              style={{
+                padding: '10px 12px',
+                fontSize: '14px',
+                border: '1px solid var(--color-charcoal)',
+                borderRadius: 0,
+                backgroundColor: 'var(--color-white)',
+                color: 'var(--color-text-dark)',
+              }}
+            />
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+            <label htmlFor="tipoRecurso" style={{ fontSize: '14px', fontWeight: 600, color: 'var(--color-text-dark)' }}>
+              Tipo / Variante Específica
+            </label>
+            <input
+              id="tipoRecurso"
+              type="text"
+              value={tipoRecurso}
+              onChange={(e) => onChangeTipoRecurso(e.target.value)}
+              placeholder="Ej. 10.000 L, 4x4, 3 HP, Portátil"
+              style={{
+                padding: '10px 12px',
+                fontSize: '14px',
+                border: '1px solid var(--color-charcoal)',
+                borderRadius: 0,
+                backgroundColor: 'var(--color-white)',
+                color: 'var(--color-text-dark)',
+              }}
+            />
+          </div>
+        </div>
+      )}
 
       {/* Selector de Tipo de Recurso */}
       <div style={{ backgroundColor: 'var(--color-bg-light)', padding: '16px', display: 'flex', flexDirection: 'column', gap: '12px' }}>

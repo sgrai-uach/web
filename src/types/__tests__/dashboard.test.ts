@@ -72,9 +72,9 @@ describe('types/dashboard utilidades y enums (H45)', () => {
     expect(formatearEjeDuracion(160)).toBe('2 h 40 m');
 
     expect(formatearFechaCortaChile('2026-12-01')).toBe('1 dic 2026');
-    expect(abreviarNombreDelegacion('Delegación Municipal Calle Calle')).toBe('Calle Calle');
-    expect(abreviarNombreDelegacion('Delegación Norte')).toBe('Norte');
-    expect(abreviarNombreDelegacion(null)).toBe('Sin delegación');
+    expect(abreviarNombreDelegacion('Polígono Municipal Calle Calle')).toBe('Calle Calle');
+    expect(abreviarNombreDelegacion('Polígono Norte')).toBe('Norte');
+    expect(abreviarNombreDelegacion(null)).toBe('Sin polígono');
 
     expect(pluralizar(1, 'activo', 'activos')).toBe('1 activo');
     expect(pluralizar(4, 'activo', 'activos')).toBe('4 activos');

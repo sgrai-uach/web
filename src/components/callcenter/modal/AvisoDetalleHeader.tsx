@@ -39,10 +39,15 @@ export default function AvisoDetalleHeader({ aviso, onClose }: AvisoDetalleHeade
       }}
     >
       <div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.25rem' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.25rem', flexWrap: 'wrap' }}>
           <span style={{ fontSize: '0.75rem', fontWeight: 700, padding: '0.15rem 0.5rem', backgroundColor: '#E3F2FD', color: '#1565C0' }}>
             Aviso Call Center
           </span>
+          {aviso.codigoSeguimiento && (
+            <span style={{ fontSize: '0.75rem', fontWeight: 700, padding: '0.15rem 0.5rem', backgroundColor: '#E0F2F1', color: '#14505A', border: '1px solid #1B6F7D' }}>
+              Seguimiento: {aviso.codigoSeguimiento}
+            </span>
+          )}
           <span style={{ fontSize: '0.75rem', color: '#666' }}>
             Recibido: {formatearFecha(aviso.creadoEn)} ({esperaTexto})
           </span>

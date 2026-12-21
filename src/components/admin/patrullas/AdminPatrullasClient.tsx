@@ -157,7 +157,6 @@ export default function AdminPatrullasClient() {
         <Breadcrumbs
           items={[
             { label: 'Inicio', href: '/gestion' },
-            { label: 'Administración' },
             { label: 'Patrullas Verificadoras' },
           ]}
         />

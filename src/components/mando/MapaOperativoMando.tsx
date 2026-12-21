@@ -94,7 +94,7 @@ const ETIQUETAS_CAPAS_TRUNCADAS: Record<CapaMapaIntegralId, string> = {
 export interface MapaOperativoMandoProps {
   /** Modo solo lectura para Supervisor (HU-49): oculta y bloquea acciones de despacho y edición. */
   readOnly?: boolean;
-  /** Activa el modo integral de 5 capas (Incidentes, Puntos Críticos, Recursos, Unidades, Delegaciones). */
+  /** Activa el modo integral de 5 capas (Incidentes, Puntos Críticos, Recursos, Unidades, Polígonos). */
   modoIntegral?: boolean;
   incidentes?: (IncidenteResumen | IncidenteMapaItem)[];
   puntosCriticos?: PuntoCriticoMapaItem[];
@@ -266,7 +266,7 @@ export const MapaOperativoMando: React.FC<MapaOperativoMandoProps> = ({
     [posicionesActivas, patrullas, cuadrillas]
   );
 
-  // Filtrar unidades de telemetría por delegación activa cuando corresponde (BUG-H19-WEB-05)
+  // Filtrar unidades de telemetría por polígono activa cuando corresponde (BUG-H19-WEB-05)
   const unidadesEnriquecidas = useMemo(() => {
     if (!delegacionActiva || modoIntegral) return unidadesEnriquecidasBase;
     const delegacionSel = delegaciones.find((d) => d.id === delegacionActiva);
@@ -602,11 +602,11 @@ export const MapaOperativoMando: React.FC<MapaOperativoMandoProps> = ({
               <div className={styles.delegacionFilterGroup}>
                 <label htmlFor="filtro-delegacion-mapa" className={styles.delegacionFilterLabel}>
                   <Filter size={13} aria-hidden="true" />
-                  <span>Delegación:</span>
+                  <span>Polígono:</span>
                 </label>
                 <select
                   id="filtro-delegacion-mapa"
-                  aria-label="Filtrar capas del mapa por Delegación Municipal"
+                  aria-label="Filtrar capas del mapa por Polígono Municipal"
                   className={styles.delegacionSelect}
                   value={delegacionIdFiltro}
                   onChange={(e) => onCambiarDelegacionFiltro(e.target.value)}
@@ -694,9 +694,9 @@ export const MapaOperativoMando: React.FC<MapaOperativoMandoProps> = ({
         <div className={styles.controlsBar} aria-label="Controles territoriales del mapa">
           <div className={styles.controlsLeft}>
             <label className={styles.filterField}>
-              <span>Delegación:</span>
+              <span>Polígono:</span>
               <select
-                aria-label="Filtrar mapa por delegación territorial"
+                aria-label="Filtrar mapa por polígono territorial"
                 className={styles.selectInput}
                 value={delegacionActiva}
                 onChange={(e) => handleCambioDelegacionH19(e.target.value)}
@@ -1063,15 +1063,15 @@ export const MapaOperativoMando: React.FC<MapaOperativoMandoProps> = ({
                     `${ETIQUETAS_CAPAS_TRUNCADAS[capa]}: mostrando ${meta.devueltos} de ${meta.total} registros (límite ${meta.limite})`
                 )
                 .join(' · ')}
-              . Puede acotar la vista seleccionando una Delegación Municipal.
+              . Puede acotar la vista seleccionando una Polígono Municipal.
             </InlineNotice>
           )}
 
           {sinCartografiaLimites && (
             <InlineNotice variant="info">
               {delegacionIdFiltro
-                ? 'La Delegación Municipal seleccionada aún no cuenta con un polígono territorial oficial cargado en este entorno; se omite el trazado sin afectar las demás capas.'
-                : 'Las 4 Delegaciones Municipales aún no cuentan con polígonos territoriales oficiales cargados en este entorno; se omiten los trazados sin afectar las demás capas.'}
+                ? 'La Polígono Municipal seleccionada aún no cuenta con un polígono territorial oficial cargado en este entorno; se omite el trazado sin afectar las demás capas.'
+                : 'Las 4 Polígonos Municipales aún no cuentan con delegaciones territoriales oficiales cargados en este entorno; se omiten los trazados sin afectar las demás capas.'}
             </InlineNotice>
           )}
 

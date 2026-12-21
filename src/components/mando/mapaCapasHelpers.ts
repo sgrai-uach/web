@@ -254,7 +254,7 @@ export function createIncidentePopupHtml(
         ${
           delegacionNombre
             ? `<div class="${styles.popupRow}">
-                <span class="${styles.popupRowLabel}">Delegación:</span>
+                <span class="${styles.popupRowLabel}">Polígono:</span>
                 <strong class="${styles.popupRowValue}">${escapeHtml(delegacionNombre)}</strong>
               </div>`
             : ''
@@ -318,8 +318,8 @@ export function createPuntoCriticoPopupHtml(
             : ''
         }
         <div class="${styles.popupRow}">
-          <span class="${styles.popupRowLabel}">Delegación:</span>
-          <strong class="${styles.popupRowValue}">${escapeHtml(punto.delegacion?.nombre || 'Sin delegación')}</strong>
+          <span class="${styles.popupRowLabel}">Polígono:</span>
+          <strong class="${styles.popupRowValue}">${escapeHtml(punto.delegacion?.nombre || 'Sin polígono')}</strong>
         </div>
         <div class="${styles.popupRow}">
           <span class="${styles.popupRowLabel}">Misiones preventivas activas:</span>
@@ -372,7 +372,7 @@ export function createRecursoPopupHtml(
           <strong class="${styles.popupRowValue}">${recurso.esIndividual ? 'Activo individual' : 'Material'}</strong>
         </div>
         <div class="${styles.popupRow}">
-          <span class="${styles.popupRowLabel}">Delegación:</span>
+          <span class="${styles.popupRowLabel}">Polígono:</span>
           <strong class="${styles.popupRowValue}">${escapeHtml(recurso.delegacion?.nombre || 'Central Comunal')}</strong>
         </div>
         ${detallesEntries
@@ -414,7 +414,7 @@ export function createDelegacionPopupHtml(delegacion: DelegacionLimiteItem): str
             </div>`
           : ''
       }
-      <div class="${styles.popupReadOnlyFooter}">Límite jurisdiccional de Delegación Municipal</div>
+      <div class="${styles.popupReadOnlyFooter}">Límite jurisdiccional de Polígono Municipal</div>
     </div>
   `;
 }

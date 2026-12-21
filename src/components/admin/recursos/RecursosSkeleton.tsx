@@ -69,7 +69,7 @@ export default function RecursosSkeleton({ filas = 5 }: RecursosSkeletonProps) {
             />
           </td>
 
-          {/* Delegación */}
+          {/* Polígono */}
           <td style={{ padding: '16px' }}>
             <div
               style={{

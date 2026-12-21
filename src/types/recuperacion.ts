@@ -122,14 +122,14 @@ export const PATRULLAS_OFICIALES_SEED: PatrullaVerificadoraItem[] = [
     nombre: 'Patrulla Rápida Centro-Sur',
     estado: 'DISPONIBLE',
     delegacionId: '30000000-0000-4000-8000-000000000002',
-    delegacionNombre: 'Delegación Sur',
+    delegacionNombre: 'Polígono Sur',
   },
   {
     id: 'f1000000-0000-4000-8000-000000000001',
     nombre: 'Patrulla Rápida Costa-1',
     estado: 'EN_VERIFICACION',
     delegacionId: '30000000-0000-4000-8000-000000000003',
-    delegacionNombre: 'Delegación Costa',
+    delegacionNombre: 'Polígono Costa',
   },
 ];
 

@@ -19,11 +19,11 @@ vi.mock('next/navigation', () => ({
 vi.mock('@/hooks/useCatalogos', () => ({
   useCatalogos: () => ({
     delegaciones: [
-      { id: '30000000-0000-4000-8000-000000000001', nombre: 'Delegación Norte' },
-      { id: '30000000-0000-4000-8000-000000000002', nombre: 'Delegación Sur' },
+      { id: '30000000-0000-4000-8000-000000000001', nombre: 'Polígono Norte' },
+      { id: '30000000-0000-4000-8000-000000000002', nombre: 'Polígono Sur' },
     ],
     resolverNombre: (id: string) =>
-      id === '30000000-0000-4000-8000-000000000001' ? 'Delegación Norte' : id,
+      id === '30000000-0000-4000-8000-000000000001' ? 'Polígono Norte' : id,
   }),
 }));
 
@@ -83,7 +83,7 @@ const DATOS_BASE: DashboardEstadisticasData = {
         nombre: 'Generador 5kW',
         esIndividual: true,
         delegacionId: '30000000-0000-4000-8000-000000000001',
-        delegacionNombre: 'Delegación Norte',
+        delegacionNombre: 'Polígono Norte',
         cantidadInventario: 4,
         cantidadEnUso: 3,
         cantidadDisponible: 1,
@@ -122,7 +122,7 @@ const DATOS_BASE: DashboardEstadisticasData = {
     {
       delegacionId: '30000000-0000-4000-8000-000000000001',
       delegacionCodigo: 'DEL_NORTE',
-      delegacionNombre: 'Delegación Norte',
+      delegacionNombre: 'Polígono Norte',
       totalIncidentes: 18,
       incidentesConRespuesta: 17,
       incidentesResueltos: 12,
@@ -447,7 +447,7 @@ describe('SupervisorDashboardPage (/gestion/dashboard — H45)', () => {
     expect(mockObtenerEstadisticas).toHaveBeenCalledTimes(1);
   });
 
-  it('BUG-H45-WEB-06: aplica cross-filtering integrado al seleccionar estado y delegación', async () => {
+  it('BUG-H45-WEB-06: aplica cross-filtering integrado al seleccionar estado y polígono', async () => {
     mockObtenerEstadisticas.mockResolvedValue({
       exito: true,
       datos: DATOS_BASE,
@@ -464,7 +464,7 @@ describe('SupervisorDashboardPage (/gestion/dashboard — H45)', () => {
     expect(mockReplace.mock.calls.at(-1)?.[0]).toContain('estado=RESUELTO');
 
     const filaNorte = screen.getByRole('button', {
-      name: /Filtrar por Delegación Norte/i,
+      name: /Filtrar por Polígono Norte/i,
     });
     fireEvent.keyDown(filaNorte, { key: 'Enter' });
     expect(mockReplace.mock.calls.at(-1)?.[0]).toContain(

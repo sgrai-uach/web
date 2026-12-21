@@ -19,7 +19,7 @@ describe('RecursosFiltros', () => {
     vi.useRealTimers();
   });
 
-  it('debe renderizar controles de búsqueda, delegación con nombres y tipo de inventario', () => {
+  it('debe renderizar controles de búsqueda, polígono con nombres y tipo de inventario', () => {
     render(
       <RecursosFiltros
         busqueda=""
@@ -32,11 +32,11 @@ describe('RecursosFiltros', () => {
     );
 
     expect(screen.getByLabelText(/Buscar por nombre o descripción/i)).toBeDefined();
-    expect(screen.getByLabelText(/Delegación Territorial/i)).toBeDefined();
+    expect(screen.getByLabelText(/Polígono Territorial/i)).toBeDefined();
     expect(screen.getByRole('button', { name: /Vehículo \/ Maquinaria/i })).toBeDefined();
   });
 
-  it('debe emitir delegación por nombre humano al seleccionar una opción', () => {
+  it('debe emitir polígono por nombre humano al seleccionar una opción', () => {
     const handleCambiarDelegacion = vi.fn();
 
     render(
@@ -50,7 +50,7 @@ describe('RecursosFiltros', () => {
       />
     );
 
-    const select = screen.getByLabelText(/Delegación Territorial/i);
+    const select = screen.getByLabelText(/Polígono Territorial/i);
     fireEvent.change(select, { target: { value: 'Norte' } });
 
     expect(handleCambiarDelegacion).toHaveBeenCalledWith('Norte');

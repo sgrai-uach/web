@@ -60,9 +60,9 @@ export default function EmpleadoCuentaRolSection({
         </div>
 
         <div>
-          <label htmlFor="form-delegacion" style={labelStyle}>Delegación Asignada</label>
+          <label htmlFor="form-delegacion" style={labelStyle}>Polígono Asignada</label>
           <select id="form-delegacion" value={delegacionId} onChange={(e) => setDelegacionId(e.target.value)} style={inputStyle}>
-            <option value="">-- Sin Delegación --</option>
+            <option value="">-- Sin Polígono --</option>
             {delegaciones.map((d) => (
               <option key={d.id} value={d.id}>{d.nombre} ({d.codigo})</option>
             ))}

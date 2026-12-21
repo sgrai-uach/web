@@ -86,7 +86,7 @@ describe('KanbanFiltros', () => {
     vi.useRealTimers();
   });
 
-  it('debe renderizar búsqueda, delegación territorial por nombre, prioridad, tipo y botonera de estados', async () => {
+  it('debe renderizar búsqueda, polígono territorial por nombre, prioridad, tipo y botonera de estados', async () => {
     const onFiltrosChange = vi.fn();
     const onRecargar = vi.fn();
 
@@ -107,7 +107,7 @@ describe('KanbanFiltros', () => {
     );
 
     expect(screen.getByLabelText(/Buscar incidente/i)).toBeDefined();
-    expect(screen.getByLabelText(/Delegación Territorial/i)).toBeDefined();
+    expect(screen.getByLabelText(/Polígono Territorial/i)).toBeDefined();
     expect(screen.getByLabelText(/Nivel de Prioridad/i)).toBeDefined();
     expect(screen.getByLabelText(/Tipo de Afectación/i)).toBeDefined();
     expect(screen.getByRole('button', { name: /En Atención/i })).toBeDefined();
@@ -150,7 +150,7 @@ describe('KanbanFiltros', () => {
     );
   });
 
-  it('debe emitir delegación por nombre humano al seleccionar una opción', async () => {
+  it('debe emitir polígono por nombre humano al seleccionar una opción', async () => {
     const onFiltrosChange = vi.fn();
 
     await renderFiltros(
@@ -169,7 +169,7 @@ describe('KanbanFiltros', () => {
       />
     );
 
-    const selectDelegacion = screen.getByLabelText(/Delegación Territorial/i);
+    const selectDelegacion = screen.getByLabelText(/Polígono Territorial/i);
     fireEvent.change(selectDelegacion, { target: { value: 'Norte' } });
 
     expect(onFiltrosChange).toHaveBeenCalledWith(

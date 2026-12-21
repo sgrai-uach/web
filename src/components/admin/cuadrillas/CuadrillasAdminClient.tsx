@@ -48,7 +48,7 @@ export default function CuadrillasAdminClient() {
   const [cuadrillaDetalle, setCuadrillaDetalle] = useState<CuadrillaItem | null>(null);
   const [desactivando, setDesactivando] = useState<boolean>(false);
 
-  // Delegaciones para selector de filtro
+  // Polígonos para selector de filtro
   const [delegaciones, setDelegaciones] = useState<DelegacionResumen[]>([]);
 
   // Filtros de listado (inicializados desde la URL para respetar el contrato H34)

@@ -37,7 +37,7 @@ describe('ModalEditarEventoPrevencion (H77)', () => {
     estado: 'EN_EJECUCION',
     latitud: -39.8456,
     longitud: -73.2389,
-    delegacion: { id: 'del-sur', codigo: 'SUR', nombre: 'Delegación Sur' },
+    delegacion: { id: 'del-sur', codigo: 'SUR', nombre: 'Polígono Sur' },
     puntoCritico: null,
     patrulla: { id: 'pat-1', nombre: 'Patrulla Sur', estado: 'EN_PREVENCION' },
     cuadrilla: null,

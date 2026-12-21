@@ -100,7 +100,7 @@ describe('useEmpleados hook', () => {
     expect(parametros.incluirInactivos).toBe(false);
   });
 
-  it('H11: debe enviar el estado operativo y la delegación como filtros del servidor', async () => {
+  it('H11: debe enviar el estado operativo y la polígono como filtros del servidor', async () => {
     const spy = vi
       .spyOn(empleadosService, 'getEmpleadosPaginado')
       .mockResolvedValue({ data: [crearEmpleado()], meta: metaEstandar });

@@ -139,7 +139,7 @@ export const BarraFiltrosSupervisor: React.FC<BarraFiltrosSupervisorProps> = ({
       resolverNombre(filtros.delegacionId) || filtros.delegacionId;
     chipsActivos.push({
       id: 'delegacionId',
-      etiqueta: 'Delegación',
+      etiqueta: 'Polígono',
       valorVisible: nombreDelegacion,
       esDelegacion: true,
       onRemove: () => onCambioFiltro('delegacionId', ''),
@@ -252,11 +252,11 @@ export const BarraFiltrosSupervisor: React.FC<BarraFiltrosSupervisorProps> = ({
 
         <FilterSelect
           id={`supervisor-${vista}-delegacion`}
-          label="Delegación Municipal:"
+          label="Polígono Municipal:"
           value={filtros.delegacionId}
           onChange={(valor) => onCambioFiltro('delegacionId', valor)}
           options={opcionesDelegacion}
-          ariaLabel="Delegación Municipal"
+          ariaLabel="Polígono Municipal"
         />
 
         {mostrarEstado && (

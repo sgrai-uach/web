@@ -26,6 +26,7 @@ export const MAPA_ESTADOS_LEGIBLES: Record<string, string> = {
 
   // Estados de Incidentes
   REPORTADO: 'Reportado',
+  DERIVADO_CUADRANTE: 'Derivado a Polígono',
   VERIFICANDO: 'En verificación',
   EN_ATENCION: 'En atención',
   RESUELTO: 'Resuelto',

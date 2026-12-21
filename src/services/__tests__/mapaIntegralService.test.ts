@@ -34,7 +34,7 @@ describe('mapaIntegralService (HU-49)', () => {
               estado: 'VERIFICANDO',
               prioridad: 'ALTA',
               requiereAsistenciaSocial: false,
-              delegacion: { id: 'del-1', codigo: 'DEL_NORTE', nombre: 'Delegación Municipal Norte' },
+              delegacion: { id: 'del-1', codigo: 'DEL_NORTE', nombre: 'Polígono Municipal Norte' },
               misionActiva: { id: 'mis-1', codigo: 'MIS-1', tipoMision: 'VERIFICACION', estado: 'EN_CURSO' },
               creadoEn: '2026-12-01T10:00:00Z',
               actualizadoEn: '2026-12-01T10:05:00Z',
@@ -118,7 +118,7 @@ describe('mapaIntegralService (HU-49)', () => {
             {
               id: 'del-1',
               codigo: 'DEL_NORTE',
-              nombre: 'Delegación Municipal Norte',
+              nombre: 'Polígono Municipal Norte',
               direccion: null,
               descripcion: null,
               geometry: null,

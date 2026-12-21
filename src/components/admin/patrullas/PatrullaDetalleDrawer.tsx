@@ -259,7 +259,7 @@ export const PatrullaDetalleDrawer: React.FC<PatrullaDetalleDrawerProps> = ({
             </div>
           )}
 
-          {/* Delegación Base y Vehículo */}
+          {/* Polígono Base y Vehículo */}
           <div
             style={{
               backgroundColor: '#FFFFFF',
@@ -274,12 +274,12 @@ export const PatrullaDetalleDrawer: React.FC<PatrullaDetalleDrawerProps> = ({
               <MapPin size={18} color="var(--color-primary-teal, #1B6F7D)" style={{ marginTop: '2px' }} />
               <div>
                 <div style={{ fontSize: '11px', textTransform: 'uppercase', color: 'var(--color-text-muted, #5F676E)', fontWeight: 700 }}>
-                  Delegación Municipal Base
+                  Polígono Municipal Base
                 </div>
                 <div style={{ fontSize: '14px', fontWeight: 600, color: 'var(--color-charcoal, #3B3F45)' }}>
                   {obtenerNombreDelegacion(
                     patrulla.delegacion?.nombre || patrulla.delegacion?.codigo,
-                    'Sin delegación asignada'
+                    'Sin polígono asignada'
                   )}
                 </div>
               </div>
@@ -447,7 +447,7 @@ export const PatrullaDetalleDrawer: React.FC<PatrullaDetalleDrawerProps> = ({
                 title={
                   estaBloqueada
                     ? 'No es posible editar la patrulla mientras se encuentre en verificación o en misión activa'
-                    : 'Modificar delegación, vehículo o personal asignado'
+                    : 'Modificar polígono, vehículo o personal asignado'
                 }
               >
                 <Button

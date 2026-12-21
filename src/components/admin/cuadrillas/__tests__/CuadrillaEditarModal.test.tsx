@@ -10,7 +10,7 @@ describe('CuadrillaEditarModal (H81)', () => {
     id: '50000000-0000-4000-8000-000000000001',
     nombre: 'Cuadrilla Vías y Despeje Urbano',
     estado: 'DISPONIBLE',
-    delegacion: { id: 'del-1', nombre: 'Delegación Norte' },
+    delegacion: { id: 'del-1', nombre: 'Polígono Norte' },
     delegado: {
       id: 'del-user-1',
       nombre: 'Carlos Delegado',
@@ -51,8 +51,8 @@ describe('CuadrillaEditarModal (H81)', () => {
     vi.clearAllMocks();
 
     vi.spyOn(cuadrillasService, 'obtenerDelegaciones').mockResolvedValue([
-      { id: 'del-1', nombre: 'Delegación Norte' },
-      { id: 'del-2', nombre: 'Delegación Sur' },
+      { id: 'del-1', nombre: 'Polígono Norte' },
+      { id: 'del-2', nombre: 'Polígono Sur' },
     ]);
 
     vi.spyOn(cuadrillasService, 'obtenerCandidatosDelegados').mockResolvedValue([

@@ -18,7 +18,7 @@ describe('empleadosService', () => {
       const mockData = {
         data: {
           roles: [{ id: 'rol-1', codigo: 'ADMIN', nombre: 'Administrador' }],
-          delegaciones: [{ id: 'del-1', codigo: 'NORTE', nombre: 'Delegación Norte' }],
+          delegaciones: [{ id: 'del-1', codigo: 'NORTE', nombre: 'Polígono Norte' }],
           especialidades: ['Motosierrista'],
           cargos: ['Delegado de Cuadrilla'],
         },
@@ -76,7 +76,7 @@ describe('empleadosService', () => {
         rol_codigo: 'DELEGADO_CUADRILLA',
         rol_nombre: 'Delegado de Cuadrilla',
         delegacion_id: 'del-uuid-1',
-        delegacion_nombre: 'Delegación Costa',
+        delegacion_nombre: 'Polígono Costa',
         es_personal: true,
       };
 
@@ -349,7 +349,7 @@ describe('empleadosService', () => {
       });
     });
 
-    it('H11: debe resolver la delegación por UUID cuando se entrega el nombre legible', async () => {
+    it('H11: debe resolver la polígono por UUID cuando se entrega el nombre legible', async () => {
       const spy = mockGet({ data: mockPersonal, meta: { total: 1, page: 1, limit: 10, totalPages: 1 } });
 
       await getEmpleadosPaginado({ delegacionNombre: 'Norte' });

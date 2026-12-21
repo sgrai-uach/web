@@ -42,7 +42,7 @@ describe('EmpleadoFiltrosBar', () => {
     expect(handleSetRol).toHaveBeenCalledWith('rol-1');
   });
 
-  it('debe emitir la delegación por UUID al cambiar el selector (H11)', () => {
+  it('debe emitir la polígono por UUID al cambiar el selector (H11)', () => {
     const handleSetDelegacion = vi.fn();
 
     render(
@@ -60,7 +60,7 @@ describe('EmpleadoFiltrosBar', () => {
       />
     );
 
-    const selectDelegacion = screen.getByLabelText(/Filtrar por Delegación/i);
+    const selectDelegacion = screen.getByLabelText(/Filtrar por Polígono/i);
     fireEvent.change(selectDelegacion, { target: { value: 'del-1' } });
 
     expect(handleSetDelegacion).toHaveBeenCalledWith('del-1');
@@ -177,7 +177,7 @@ describe('EmpleadoFiltrosBar', () => {
 
     // Debe mostrar los chips activos
     expect(screen.getByText(/Búsqueda: "Pérez"/i)).toBeDefined();
-    expect(screen.getByText(/Delegación: Norte/i)).toBeDefined();
+    expect(screen.getByText(/Polígono: Norte/i)).toBeDefined();
     expect(screen.getByText(/Estado: Inactivos \(Baja\)/i)).toBeDefined();
 
     // Al pulsar quitar en el chip de búsqueda
@@ -185,8 +185,8 @@ describe('EmpleadoFiltrosBar', () => {
     fireEvent.click(btnQuitarBusqueda);
     expect(handleSetTermino).toHaveBeenCalledWith('');
 
-    // Al pulsar quitar en el chip de delegación
-    const btnQuitarDelegacion = screen.getByRole('button', { name: /Quitar filtro de delegación/i });
+    // Al pulsar quitar en el chip de polígono
+    const btnQuitarDelegacion = screen.getByRole('button', { name: /Quitar filtro de polígono/i });
     fireEvent.click(btnQuitarDelegacion);
     expect(handleSetDelegacion).toHaveBeenCalledWith('');
 

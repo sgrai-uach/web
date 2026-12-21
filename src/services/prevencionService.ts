@@ -218,7 +218,7 @@ export async function crearEventoPrevencion(
 
     if (status === 404) {
       throw new PrevencionServiceError(
-        mensajeError || 'La patrulla verificadora, delegación o recurso indicado no fue encontrado.',
+        mensajeError || 'La patrulla verificadora, polígono o recurso indicado no fue encontrado.',
         {
           statusCode: 404,
           apiDetails: errorData,

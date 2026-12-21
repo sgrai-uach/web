@@ -43,13 +43,13 @@ describe('MunicipalHeader', () => {
     expect(instagramLink.getAttribute('href')).toContain('instagram.com');
   });
 
-  it('debe renderizar el botón de llamada de emergencias con el número 1451', () => {
+  it('debe renderizar el botón de llamada de emergencias con el número 632 288600', () => {
     render(<MunicipalHeader />);
 
     const emergencyLink = screen.getByRole('link', {
-      name: /Llamar a emergencias municipales al número 1451/i,
+      name: /Llamar a emergencias municipales al número 632 288600/i,
     });
     expect(emergencyLink).toBeDefined();
-    expect(emergencyLink.getAttribute('href')).toBe('tel:1451');
+    expect(emergencyLink.getAttribute('href')).toBe('tel:632 288600');
   });
 });

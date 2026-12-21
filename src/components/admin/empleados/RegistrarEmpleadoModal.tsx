@@ -258,7 +258,7 @@ export default function RegistrarEmpleadoModal({
         </section>
 
         {/* =========================================================================
-            BLOQUE 2: Asignación Institucional (Rol y Delegación)
+            BLOQUE 2: Asignación Institucional (Rol y Polígono)
             ========================================================================= */}
         <section
           style={{
@@ -308,7 +308,7 @@ export default function RegistrarEmpleadoModal({
             <div>
               <Select
                 id="registro-delegacion"
-                label="Delegación Territorial"
+                label="Polígono Territorial"
                 value={delegacionId}
                 onChange={(e) => setDelegacionId(e.target.value)}
                 error={errores.delegacion_id}
@@ -319,7 +319,7 @@ export default function RegistrarEmpleadoModal({
                 <option value="">
                   {cargandoCatalogos
                     ? 'Cargando delegaciones...'
-                    : 'Seleccione una delegación municipal...'}
+                    : 'Seleccione una polígono municipal...'}
                 </option>
                 {catalogos.delegaciones.map((d) => (
                   <option key={d.id} value={d.id}>

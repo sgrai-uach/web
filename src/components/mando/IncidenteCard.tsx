@@ -145,7 +145,14 @@ export const IncidenteCard: React.FC<IncidenteCardProps> = ({
       aria-label={`Ver detalles del incidente ${incidente.codigo} tipo ${incidente.tipoAfectacion}`}
     >
       <div className={styles.cardTopRow}>
-        <span className={styles.cardCodigo}>{incidente.codigo}</span>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+          <span className={styles.cardCodigo}>{incidente.codigo}</span>
+          {incidente.codigoSeguimiento && (
+            <span style={{ fontSize: '0.7rem', color: '#14505A', fontWeight: 600 }}>
+              Seg. {incidente.codigoSeguimiento}
+            </span>
+          )}
+        </div>
         <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', flexWrap: 'wrap' }}>
           {prioridadFueModificadaManual && (
             <Chip
@@ -448,7 +455,7 @@ export const IncidenteCard: React.FC<IncidenteCardProps> = ({
         </div>
 
         <span className={styles.cardDelegacion}>
-          {obtenerNombreDelegacion(incidente.delegacionNombre, 'Sin delegación')}
+          {obtenerNombreDelegacion(incidente.delegacionNombre, 'Sin polígono')}
         </span>
       </div>
 

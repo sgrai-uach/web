@@ -568,13 +568,13 @@ export const ModalCrearEventoRecuperacion: React.FC<ModalCrearEventoRecuperacion
           />
 
           <Select
-            label="Delegación Territorial"
+            label="Polígono Territorial"
             id="recuperacion-delegacion"
             value={delegacionId}
             onChange={(e) => setDelegacionId(e.target.value)}
             disabled={isSubmitting}
           >
-            <option value="">Seleccione delegación (opcional)</option>
+            <option value="">Seleccione polígono (opcional)</option>
             {delegaciones.map((d) => (
               <option key={d.id} value={d.id}>
                 {d.nombre} ({d.codigo})

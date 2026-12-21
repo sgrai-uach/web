@@ -230,7 +230,7 @@ export default function ModalAsignarAsistenteSocial({
                   <div className={styles.metaProfesional}>
                     <span>RUT: {asistente.rut}</span>
                     {asistente.delegacionNombre && (
-                      <span>Delegación: {asistente.delegacionNombre}</span>
+                      <span>Polígono: {asistente.delegacionNombre}</span>
                     )}
                     <span>Fichas FIBE activas: {asistente.casosFibeAsignados}</span>
                   </div>

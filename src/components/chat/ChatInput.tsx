@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
-import { AlertTriangle } from 'lucide-react';
+import { AlertTriangle, MapPin } from 'lucide-react';
 import styles from '@/styles/chatbot.module.css';
 import Button from '@/components/ui/Button';
 import type { PasoChat } from '@/hooks/useChatbot';
@@ -11,6 +11,7 @@ interface ChatInputProps {
   isBotTyping: boolean;
   errorMensaje: string | null;
   onEnviar: (texto: string) => void;
+  onUbicacionObtenida?: (lat: number, lng: number) => void;
 }
 
 export const ChatInput: React.FC<ChatInputProps> = ({
@@ -18,18 +19,23 @@ export const ChatInput: React.FC<ChatInputProps> = ({
   isBotTyping,
   errorMensaje,
   onEnviar,
+  onUbicacionObtenida,
 }) => {
   const [valor, setValor] = useState('');
+  const [obteniendoGps, setObteniendoGps] = useState(false);
+  const [gpsError, setGpsError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  const esPasoDireccion =
+    pasoActual === 'DIRECCION' || pasoActual === 'MODIFICAR_DIRECCION';
 
   // Determinar si el paso actual acepta texto
   const aceptaTexto =
-    pasoActual === 'DIRECCION' ||
+    esPasoDireccion ||
     pasoActual === 'DESCRIPCION' ||
     pasoActual === 'NOMBRE' ||
     pasoActual === 'RUT' ||
     pasoActual === 'TELEFONO' ||
-    pasoActual === 'MODIFICAR_DIRECCION' ||
     pasoActual === 'MODIFICAR_DESCRIPCION' ||
     pasoActual === 'MODIFICAR_NOMBRE' ||
     pasoActual === 'MODIFICAR_RUT' ||
@@ -40,6 +46,7 @@ export const ChatInput: React.FC<ChatInputProps> = ({
 
   // Foco automático cuando cambia de paso y acepta texto
   useEffect(() => {
+    setGpsError(null);
     if (aceptaTexto && !isBotTyping) {
       inputRef.current?.focus();
     }
@@ -52,6 +59,31 @@ export const ChatInput: React.FC<ChatInputProps> = ({
     setValor('');
   };
 
+  const handleObtenerUbicacion = () => {
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      setGpsError('Tu navegador no soporta geolocalización.');
+      return;
+    }
+    setObteniendoGps(true);
+    setGpsError(null);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const lat = Number(pos.coords.latitude.toFixed(6));
+        const lng = Number(pos.coords.longitude.toFixed(6));
+        onUbicacionObtenida?.(lat, lng);
+        if (!valor.trim()) {
+          setValor(`Ubicación GPS actual (${lat}, ${lng})`);
+        }
+        setObteniendoGps(false);
+      },
+      () => {
+        setGpsError('No pudimos obtener tu ubicación actual. Verifica los permisos del navegador.');
+        setObteniendoGps(false);
+      },
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
+  };
+
   if (!aceptaTexto) {
     return null;
   }
@@ -59,7 +91,7 @@ export const ChatInput: React.FC<ChatInputProps> = ({
   let placeholder = 'Escribe tu respuesta...';
   let inputType = 'text';
 
-  if (pasoActual === 'DIRECCION' || pasoActual === 'MODIFICAR_DIRECCION') {
+  if (esPasoDireccion) {
     placeholder = 'Ej: Av. Alemania 550, Valdivia';
   } else if (pasoActual === 'DESCRIPCION' || pasoActual === 'MODIFICAR_DESCRIPCION') {
     placeholder = 'Describe lo que ocurre (mínimo 5 caracteres) o presiona "Omitir detalle"...';
@@ -74,6 +106,20 @@ export const ChatInput: React.FC<ChatInputProps> = ({
 
   return (
     <div className={styles.inputArea}>
+      {esPasoDireccion && (
+        <div style={{ marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            onClick={handleObtenerUbicacion}
+            disabled={isBotTyping || obteniendoGps}
+            icon={<MapPin size={14} />}
+          >
+            {obteniendoGps ? 'Obteniendo ubicación...' : 'Usar mi ubicación actual'}
+          </Button>
+        </div>
+      )}
       <form className={styles.inputForm} onSubmit={handleSubmit}>
         <input
           ref={inputRef}
@@ -93,10 +139,10 @@ export const ChatInput: React.FC<ChatInputProps> = ({
           Enviar
         </Button>
       </form>
-      {errorMensaje && (
+      {(errorMensaje || gpsError) && (
         <div className={styles.errorMessage} role="alert">
           <AlertTriangle size={14} aria-hidden="true" />
-          <span>{errorMensaje}</span>
+          <span>{errorMensaje || gpsError}</span>
         </div>
       )}
     </div>

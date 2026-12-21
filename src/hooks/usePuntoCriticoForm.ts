@@ -73,7 +73,7 @@ export function usePuntoCriticoForm() {
   const [serverFieldErrors, setServerFieldErrors] = useState<ApiFieldError[]>([]);
   const [createdPunto, setCreatedPunto] = useState<PuntoCriticoDetalle | null>(null);
 
-  // Delegaciones: dinámicas si están disponibles, con fallback local garantizado
+  // Polígonos: dinámicas si están disponibles, con fallback local garantizado
   const delegaciones = useMemo(() => {
     if (catalogos?.delegaciones && catalogos.delegaciones.length > 0) {
       return catalogos.delegaciones;

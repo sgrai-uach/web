@@ -154,7 +154,7 @@ export default function EventoAtpAlcanceSection({
           ) : (
             <>
               <strong>Alcance comunal centralizado:</strong> el evento no se
-              restringe a una delegación y aplica a todo el territorio de
+              restringe a una polígono y aplica a todo el territorio de
               Valdivia.
             </>
           )}
