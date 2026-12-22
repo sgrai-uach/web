@@ -24,11 +24,19 @@ export const ChatInput: React.FC<ChatInputProps> = ({
 }) => {
   const [valor, setValor] = useState('');
   const [obteniendoGps, setObteniendoGps] = useState(false);
-  const [gpsError, setGpsError] = useState<string | null>(null);
+  const [gpsErrorState, setGpsErrorState] = useState<{
+    paso: PasoChat;
+    mensaje: string;
+  } | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const esPasoDireccion =
     pasoActual === 'DIRECCION' || pasoActual === 'MODIFICAR_DIRECCION';
+
+  const gpsError =
+    esPasoDireccion && gpsErrorState?.paso === pasoActual
+      ? gpsErrorState.mensaje
+      : null;
 
   // Determinar si el paso actual acepta texto
   const aceptaTexto =
@@ -47,7 +55,6 @@ export const ChatInput: React.FC<ChatInputProps> = ({
 
   // Foco automático cuando cambia de paso y acepta texto
   useEffect(() => {
-    setGpsError(null);
     if (aceptaTexto && !isBotTyping) {
       inputRef.current?.focus();
     }
@@ -56,17 +63,21 @@ export const ChatInput: React.FC<ChatInputProps> = ({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!valor.trim() && !permiteVacio) return;
+    setGpsErrorState(null);
     onEnviar(valor);
     setValor('');
   };
 
   const handleObtenerUbicacion = () => {
     if (typeof navigator === 'undefined' || !navigator.geolocation) {
-      setGpsError('Tu navegador no soporta geolocalización.');
+      setGpsErrorState({
+        paso: pasoActual,
+        mensaje: 'Tu navegador no soporta geolocalización.',
+      });
       return;
     }
     setObteniendoGps(true);
-    setGpsError(null);
+    setGpsErrorState(null);
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         const lat = Number(pos.coords.latitude.toFixed(6));
@@ -78,7 +89,10 @@ export const ChatInput: React.FC<ChatInputProps> = ({
         setObteniendoGps(false);
       },
       () => {
-        setGpsError('No pudimos obtener tu ubicación actual. Verifica los permisos del navegador.');
+        setGpsErrorState({
+          paso: pasoActual,
+          mensaje: 'No pudimos obtener tu ubicación actual. Verifica los permisos del navegador.',
+        });
         setObteniendoGps(false);
       },
       { enableHighAccuracy: true, timeout: 10000 }
@@ -129,6 +143,9 @@ export const ChatInput: React.FC<ChatInputProps> = ({
           placeholder={placeholder}
           value={valor}
           onChange={(e) => {
+            if (gpsErrorState) {
+              setGpsErrorState(null);
+            }
             const raw = e.target.value;
             if (pasoActual === 'RUT' || pasoActual === 'MODIFICAR_RUT') {
               setValor(formatearRutEnVivo(raw));

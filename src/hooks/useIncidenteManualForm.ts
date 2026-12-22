@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   obtenerTiposAfectacion,
   crearIncidenteManual,
@@ -49,10 +49,31 @@ export function useIncidenteManualForm({
   const [informanteNombre, setInformanteNombre] = useState<string>('');
   const [informanteRut, setInformanteRut] = useState<string>('');
   const [informanteTelefono, setInformanteTelefono] = useState<string>('');
-  const [datosGrupoFamiliar, setDatosGrupoFamiliar] = useState<DatosGrupoFamiliar>(
+  const [datosGrupoFamiliar, setDatosGrupoFamiliarState] = useState<DatosGrupoFamiliar>(
     DATOS_GRUPO_FAMILIAR_DEFAULT
   );
-  const [prioridad, setPrioridad] = useState<PrioridadIncidente>('BAJA');
+  const [prioridadManual, setPrioridadManual] = useState<PrioridadIncidente | null>(null);
+
+  const prioridad = useMemo(
+    () => prioridadManual ?? calcularPrioridadBaseCliente(datosGrupoFamiliar).prioridad,
+    [datosGrupoFamiliar, prioridadManual]
+  );
+
+  const setDatosGrupoFamiliar = useCallback(
+    (
+      actualizacion:
+        | DatosGrupoFamiliar
+        | ((prev: DatosGrupoFamiliar) => DatosGrupoFamiliar)
+    ) => {
+      setDatosGrupoFamiliarState(actualizacion);
+      setPrioridadManual(null);
+    },
+    []
+  );
+
+  const setPrioridad = useCallback((nuevaPrioridad: PrioridadIncidente) => {
+    setPrioridadManual(nuevaPrioridad);
+  }, []);
   const [coordenadas, setCoordenadas] = useState<{ latitud: number; longitud: number } | null>(null);
   const [geocodificandoMapa, setGeocodificandoMapa] = useState<boolean>(false);
 
@@ -74,11 +95,6 @@ export function useIncidenteManualForm({
       longitud: coordenadas?.longitud,
       operadorId,
     });
-
-  useEffect(() => {
-    const calculo = calcularPrioridadBaseCliente(datosGrupoFamiliar);
-    setPrioridad(calculo.prioridad);
-  }, [datosGrupoFamiliar]);
 
   useEffect(() => {
     let activo = true;
@@ -149,10 +165,12 @@ export function useIncidenteManualForm({
     setOrigenReporte('LLAMADA_TELEFONICA');
     setDescripcion('');
     setDireccion('');
+    setReferenciaUbicacion('');
     setInformanteNombre('');
     setInformanteRut('');
     setInformanteTelefono('');
-    setPrioridad('MEDIA');
+    setDatosGrupoFamiliarState(DATOS_GRUPO_FAMILIAR_DEFAULT);
+    setPrioridadManual(null);
     setCoordenadas(null);
     setErrores({});
     setErrorGeneral(null);

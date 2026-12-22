@@ -119,4 +119,51 @@ describe('IncidenteManualForm', () => {
       expect(screen.getByText('84920194')).toBeDefined();
     });
   });
+
+  it('deriva automáticamente la prioridad según el grupo familiar y la envía en el payload', async () => {
+    const spyCrear = vi.spyOn(incidentesApi, 'crearIncidenteManual').mockResolvedValueOnce({
+      tipo: 'EXITO',
+      datos: {
+        codigoIncidente: 'INC-0100',
+        codigoAviso: '84920195',
+        tipoAfectacion: 'Anegamiento',
+        direccion: 'Av. Alemania 550',
+        estado: 'SIN_ATENDER',
+        prioridad: 'ALTA',
+        creadoEn: '2026-09-13T15:00:00Z',
+      },
+      mensaje: 'OK',
+    });
+
+    render(<IncidenteManualForm />);
+
+    fireEvent.click(screen.getByLabelText(/persona postrada \/ electrodependiente/i));
+    fireEvent.click(screen.getByLabelText(/vivienda afectada \/ inhabitable/i));
+
+    expect(screen.getByText('ALTA')).toBeDefined();
+
+    fireEvent.change(screen.getByLabelText(/dirección o referencia/i), {
+      target: { value: 'Av. Alemania 550' },
+    });
+    fireEvent.change(screen.getByLabelText(/descripción de la emergencia/i), {
+      target: { value: 'Calle anegada con vivienda inhabitable' },
+    });
+    fireEvent.change(screen.getByLabelText(/nombre completo/i), {
+      target: { value: 'Carlos Miranda' },
+    });
+    fireEvent.change(screen.getByLabelText(/rut chileno/i), {
+      target: { value: '111111111' },
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /guardar y notificar/i }));
+
+    await waitFor(() => {
+      expect(spyCrear).toHaveBeenCalledWith(
+        expect.objectContaining({
+          prioridad: 'ALTA',
+        }),
+        expect.any(String)
+      );
+    });
+  });
 });

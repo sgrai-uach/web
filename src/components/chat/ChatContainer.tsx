@@ -101,6 +101,7 @@ export const ChatContainer: React.FC = () => {
 
           {/* Barra de entrada de texto */}
           <ChatInput
+            key={paso}
             pasoActual={paso}
             isBotTyping={isBotTyping}
             errorMensaje={errorInput}
