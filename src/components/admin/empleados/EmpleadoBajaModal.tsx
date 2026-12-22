@@ -5,6 +5,7 @@ import { AlertTriangle } from 'lucide-react';
 import Modal from '@/components/common/Modal';
 import Button from '@/components/ui/Button';
 import type { EmpleadoUsuario } from '@/types/empleados';
+import { formatearRutVisual } from '@/lib/validations/rut';
 
 interface EmpleadoBajaModalProps {
   empleado: EmpleadoUsuario | null;
@@ -74,7 +75,7 @@ export default function EmpleadoBajaModal({
         <strong>
           {empleado.nombres} {empleado.apellidos}
         </strong>{' '}
-        (RUT: {empleado.rut})?
+        (RUT: {formatearRutVisual(empleado.rut)})?
       </p>
 
       {estaEnTerrenoActivo ? (

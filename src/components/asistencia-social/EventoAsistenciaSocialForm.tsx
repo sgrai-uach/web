@@ -25,6 +25,8 @@ import Select from '@/components/ui/Select';
 import Textarea from '@/components/ui/Textarea';
 import Heading from '@/components/ui/Heading';
 import { useToast } from '@/components/ui/Toast';
+import { formatearRut, normalizarRut } from '@/lib/validations/rut';
+import { normalizarTelefonoParaEnvio } from '@/lib/validations/telefono';
 import { useSimulatedSession } from '@/context/SimulatedSessionContext';
 import { AuthContext } from '@/context/AuthContext';
 import { CUADRANTES_MUNICIPALES } from '@/hooks/usePuntosCriticos';
@@ -529,12 +531,19 @@ export default function EventoAsistenciaSocialForm({
     const contactoNombreFinal = tieneFamilias
       ? contactoPrincipalFamilias!.contactoNombre.trim() || null
       : contactoNombre.trim() || null;
-    const contactoTelefonoFinal = tieneFamilias
+    const contactoTelefonoFinalRaw = tieneFamilias
       ? contactoPrincipalFamilias!.contactoTelefono.trim() || null
       : contactoTelefono.trim() || null;
-    const contactoRutFinal = tieneFamilias
+    const contactoRutFinalRaw = tieneFamilias
       ? contactoPrincipalFamilias!.contactoRut.trim() || null
       : contactoRut.trim() || null;
+
+    const contactoTelefonoFinal = contactoTelefonoFinalRaw
+      ? normalizarTelefonoParaEnvio(contactoTelefonoFinalRaw)
+      : null;
+    const contactoRutFinal = contactoRutFinalRaw
+      ? normalizarRut(contactoRutFinalRaw)
+      : null;
 
     // Validación cliente Zod
     const validacion = crearEventoAsistenciaSocialSchema.safeParse({
@@ -547,8 +556,8 @@ export default function EventoAsistenciaSocialForm({
       familiasAfectadas: parsedFamilias,
       prioridad,
       contactoNombre: contactoNombreFinal,
-      contactoTelefono: contactoTelefonoFinal,
-      contactoRut: contactoRutFinal,
+      contactoTelefono: contactoTelefonoFinalRaw,
+      contactoRut: contactoRutFinalRaw,
       cuadranteId: cuadranteId || null,
       incidenteId: incidenteId.trim() || null,
       asistenteSocialId: asistenteSocialId.trim() || null,
@@ -1284,18 +1293,38 @@ export default function EventoAsistenciaSocialForm({
             <div>
               <Input
                 label="Teléfono de Contacto"
-                placeholder="Ej. +56912345678"
+                placeholder="Ej. +56 9 1234 5678"
                 value={contactoTelefono}
-                onChange={(e) => setContactoTelefono(e.target.value)}
+                onChange={(e) => {
+                  setContactoTelefono(e.target.value);
+                  if (errores.contactoTelefono) {
+                    setErrores((prev) => {
+                      const next = { ...prev };
+                      delete next.contactoTelefono;
+                      return next;
+                    });
+                  }
+                }}
+                error={errores.contactoTelefono}
               />
             </div>
 
             <div>
               <Input
                 label="RUT (si se conoce)"
-                placeholder="Ej. 12.345.678-9"
+                placeholder="Ej. 12.345.678-5"
                 value={contactoRut}
-                onChange={(e) => setContactoRut(e.target.value)}
+                onChange={(e) => {
+                  setContactoRut(formatearRut(e.target.value, true));
+                  if (errores.contactoRut) {
+                    setErrores((prev) => {
+                      const next = { ...prev };
+                      delete next.contactoRut;
+                      return next;
+                    });
+                  }
+                }}
+                error={errores.contactoRut}
               />
             </div>
           </div>

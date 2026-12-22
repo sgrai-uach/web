@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { Home, Plus, Trash2, Users, RotateCcw, AlertCircle, Info, Phone, UserPlus } from 'lucide-react';
+import { formatearRut } from '@/lib/validations/rut';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
 import Select from '@/components/ui/Select';
@@ -735,9 +736,10 @@ export default function FamiliasAfectadasDesgloseSection({
                     <Input
                       id={`fam-contacto-telefono-${idx}`}
                       label="Teléfono de Contacto"
-                      placeholder="Ej. +56912345678"
+                      placeholder="Ej. +56 9 1234 5678"
                       value={fam.contactoTelefono || ''}
                       disabled={disabled}
+                      error={erroresFam.contactoTelefono}
                       onChange={(e) =>
                         handleActualizarCampo(idx, 'contactoTelefono', e.target.value)
                       }
@@ -750,7 +752,7 @@ export default function FamiliasAfectadasDesgloseSection({
                       disabled={disabled}
                       error={erroresFam.contactoRut}
                       onChange={(e) =>
-                        handleActualizarCampo(idx, 'contactoRut', e.target.value)
+                        handleActualizarCampo(idx, 'contactoRut', formatearRut(e.target.value, true))
                       }
                     />
                   </div>

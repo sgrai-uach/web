@@ -17,7 +17,8 @@ import {
   type DuplicadoItem,
   type IncidenteCreadoExito,
 } from '@/types/incidente-manual';
-import { formatearRut } from '@/lib/validations/rut';
+import { formatearRut, normalizarRut } from '@/lib/validations/rut';
+import { normalizarTelefonoParaEnvio } from '@/lib/validations/telefono';
 import { useVerificarDuplicado } from '@/hooks/useVerificarDuplicado';
 import {
   geocodificarDireccionEnValdivia,
@@ -97,7 +98,7 @@ export function useIncidenteManualForm({
 
   const handleRutChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const raw = e.target.value;
-    const formated = formatearRut(raw, false);
+    const formated = formatearRut(raw, true);
     setInformanteRut(formated);
     if (errores.informanteRut) {
       setErrores((prev) => {
@@ -201,8 +202,15 @@ export function useIncidenteManualForm({
 
     setEnviando(true);
     try {
+      const payloadNormalizado: CrearIncidenteManualPayload = {
+        ...(datosAValidar as CrearIncidenteManualPayload),
+        informanteRut: normalizarRut(informanteRut),
+        informanteTelefono: informanteTelefono.trim()
+          ? normalizarTelefonoParaEnvio(informanteTelefono)
+          : undefined,
+      };
       const respuesta = await crearIncidenteManual(
-        datosAValidar as CrearIncidenteManualPayload,
+        payloadNormalizado,
         operadorId
       );
       if (respuesta.tipo === 'EXITO') {

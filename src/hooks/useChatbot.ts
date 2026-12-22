@@ -8,8 +8,16 @@ import {
   type CrearAvisoPayload,
   type ResultadoAviso,
 } from '@/services/avisosService';
-import { validarRutChileno, formatearRut } from '@/lib/validations/rut';
-import { validarTelefonoChileno, normalizarTelefonoParaEnvio } from '@/lib/validations/telefono';
+import {
+  validarRutChileno,
+  formatearRutVisual,
+  normalizarRut,
+} from '@/lib/validations/rut';
+import {
+  validarTelefonoChileno,
+  normalizarTelefonoParaEnvio,
+  formatearTelefonoVisual,
+} from '@/lib/validations/telefono';
 
 export type PasoChat =
   | 'INICIO'
@@ -332,7 +340,7 @@ export function useChatbot() {
     setPaso('RUT');
 
     agregarMensajeBot(
-      'Ingresa tu RUT (con o sin puntos y con guión, ej. 11.111.111-1 o 11111111-1):'
+      'Ingresa tu RUT (con o sin puntos y con guión, ej. 12.345.678-5 o 1-9):'
     );
   }, [agregarMensajeBot, agregarMensajeUsuario]);
 
@@ -344,7 +352,7 @@ export function useChatbot() {
       return;
     }
 
-    const rutFormateado = formatearRut(texto);
+    const rutFormateado = formatearRutVisual(texto);
     setErrorInput(null);
     agregarMensajeUsuario(rutFormateado);
     datosRef.current = { ...datosRef.current, informanteRut: rutFormateado };
@@ -353,7 +361,7 @@ export function useChatbot() {
     setPaso('TELEFONO');
 
     agregarMensajeBot(
-      'Para que nuestros equipos municipales puedan contactarte ante cualquier duda, ingresa tu número de teléfono de contacto (obligatorio, ej. +56912345678 o 912345678):'
+      'Para que nuestros equipos municipales puedan contactarte ante cualquier duda, ingresa tu número de teléfono de contacto (obligatorio, ej. +56 9 1234 5678 o 912345678):'
     );
   }, [agregarMensajeBot, agregarMensajeUsuario]);
 
@@ -366,8 +374,9 @@ export function useChatbot() {
     }
 
     const telNormalizado = normalizarTelefonoParaEnvio(texto);
+    const telVisual = formatearTelefonoVisual(telNormalizado);
     setErrorInput(null);
-    agregarMensajeUsuario(telNormalizado);
+    agregarMensajeUsuario(telVisual);
 
     const datosActualizados: DatosReporte = {
       ...datosRef.current,
@@ -400,8 +409,8 @@ export function useChatbot() {
       longitud: datosActuales.longitud,
       descripcion: datosActuales.descripcion || undefined,
       informanteNombre: datosActuales.informanteNombre,
-      informanteRut: datosActuales.informanteRut,
-      informanteTelefono: datosActuales.informanteTelefono,
+      informanteRut: normalizarRut(datosActuales.informanteRut),
+      informanteTelefono: normalizarTelefonoParaEnvio(datosActuales.informanteTelefono),
     };
 
     const res = await enviarAvisoIncidente(payload);
@@ -657,7 +666,7 @@ export function useChatbot() {
         setErrorInput('El RUT ingresado no es válido. Verifica los dígitos y el dígito verificador.');
         return;
       }
-      const rutFormateado = formatearRut(limpio);
+      const rutFormateado = formatearRutVisual(limpio);
       setErrorInput(null);
       agregarMensajeUsuario(rutFormateado);
       const datosActualizados: DatosReporte = {
@@ -681,8 +690,9 @@ export function useChatbot() {
         return;
       }
       const telNormalizado = normalizarTelefonoParaEnvio(limpio);
+      const telVisual = formatearTelefonoVisual(telNormalizado);
       setErrorInput(null);
-      agregarMensajeUsuario(telNormalizado);
+      agregarMensajeUsuario(telVisual);
       const datosActualizados: DatosReporte = {
         ...datosRef.current,
         informanteTelefono: telNormalizado,
@@ -692,7 +702,7 @@ export function useChatbot() {
       pasoRef.current = 'CONFIRMACION';
       setPaso('CONFIRMACION');
       agregarMensajeBot(
-        `Teléfono de contacto actualizado a "${telNormalizado}".\n\nPor favor revisa el resumen actualizado de tu reporte. Puedes confirmar y enviarlo o modificar otro dato:`,
+        `Teléfono de contacto actualizado a "${telVisual}".\n\nPor favor revisa el resumen actualizado de tu reporte. Puedes confirmar y enviarlo o modificar otro dato:`,
         'resumen',
         undefined,
         datosActualizados

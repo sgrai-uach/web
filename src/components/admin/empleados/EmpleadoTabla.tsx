@@ -6,6 +6,8 @@ import Pagination from '@/components/common/Pagination';
 import EmptyState from '@/components/common/EmptyState';
 import BadgeEstadoOperativo from './BadgeEstadoOperativo';
 import { Trash2, Shield, MapPin, Phone, Mail, Pencil, UserX } from 'lucide-react';
+import { formatearRutVisual } from '@/lib/validations/rut';
+import { formatearTelefonoVisual } from '@/lib/validations/telefono';
 
 interface EmpleadoTablaProps {
   empleados: EmpleadoUsuario[];
@@ -160,7 +162,7 @@ export default function EmpleadoTabla({
                     }}
                   >
                     {/* RUT */}
-                    <td style={{ padding: '0.875rem 1rem', fontWeight: 600 }}>{usr.rut}</td>
+                    <td style={{ padding: '0.875rem 1rem', fontWeight: 600 }}>{formatearRutVisual(usr.rut)}</td>
 
                     {/* Nombre y apellidos */}
                     <td style={{ padding: '0.875rem 1rem' }}>
@@ -212,7 +214,7 @@ export default function EmpleadoTabla({
                           }}
                         >
                           <Phone size={12} style={{ flexShrink: 0 }} />
-                          <span>{usr.telefono}</span>
+                          <span>{formatearTelefonoVisual(usr.telefono)}</span>
                         </div>
                       ) : (
                         <span style={{ color: '#94A3B8', fontSize: '0.75rem' }}>—</span>

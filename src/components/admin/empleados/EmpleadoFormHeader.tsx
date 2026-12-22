@@ -3,6 +3,7 @@
 import React from 'react';
 import Heading from '@/components/ui/Heading';
 import type { EmpleadoUsuario } from '@/types/empleados';
+import { formatearRutVisual } from '@/lib/validations/rut';
 
 interface EmpleadoFormHeaderProps {
   usuario: EmpleadoUsuario;
@@ -41,7 +42,7 @@ export default function EmpleadoFormHeader({
             marginTop: mostrarTitulo ? '0.25rem' : 0,
           }}
         >
-          ID de Usuario: <code>{usuario.usuario_id}</code> &bull; RUT: {usuario.rut}
+          ID de Usuario: <code>{usuario.usuario_id}</code> &bull; RUT: {formatearRutVisual(usuario.rut)}
         </div>
       </div>
 

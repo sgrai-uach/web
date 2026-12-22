@@ -3,6 +3,7 @@
 import React, { useMemo } from 'react';
 import { Users, UserCheck, Shield, AlertTriangle } from 'lucide-react';
 import type { EmpleadoUsuario } from '@/types/empleados';
+import { formatearRutVisual } from '@/lib/validations/rut';
 import { obtenerNombreCuadrante } from '@/lib/utils/cuadranteUtils';
 import { formatearEstado } from '@/lib/utils/estadoUtils';
 import InlineNotice from '@/components/ui/InlineNotice';
@@ -175,7 +176,7 @@ export const PatrullaDotacionSection: React.FC<PatrullaDotacionSectionProps> = (
                     />
                     <div className={styles.personalDetails}>
                       <span className={styles.personalName}>
-                        {p.nombres} {p.apellidos} {p.rut ? `(${p.rut})` : ''}
+                        {p.nombres} {p.apellidos} {p.rut ? `(${formatearRutVisual(p.rut)})` : ''}
                       </span>
                       <span className={styles.personalMeta}>
                         {p.cargo || 'Evaluador de Terreno'} &bull; Cuadrante: {cuadranteLimpia} &bull; Estado:{' '}
@@ -259,7 +260,7 @@ export const PatrullaDotacionSection: React.FC<PatrullaDotacionSectionProps> = (
             >
               {integrantesSeleccionados.map((m) => (
                 <option key={m.usuario_id} value={m.usuario_id}>
-                  {m.nombres} {m.apellidos} {m.rut ? `(${m.rut})` : ''}
+                  {m.nombres} {m.apellidos} {m.rut ? `(${formatearRutVisual(m.rut)})` : ''}
                 </option>
               ))}
             </select>

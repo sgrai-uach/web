@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useRef, useEffect } from 'react';
+import { formatearRutVisual } from '@/lib/validations/rut';
 import {
   X,
   Save,
@@ -100,10 +101,12 @@ export default function CuadrillaEditarModal({
   // Filtrar candidatos a delegado según búsqueda
   const candidatosFiltrados = candidatosDelegados.filter((c) => {
     if (!busquedaDelegado.trim()) return true;
-    const q = busquedaDelegado.toLowerCase();
+    const q = busquedaDelegado.toLowerCase().trim();
+    const qSinPuntos = q.replace(/\./g, '');
     return (
       c.nombreCompleto.toLowerCase().includes(q) ||
       c.rut.toLowerCase().includes(q) ||
+      c.rut.replace(/\./g, '').toLowerCase().includes(qSinPuntos) ||
       c.rolNombre.toLowerCase().includes(q)
     );
   });
@@ -451,7 +454,7 @@ export default function CuadrillaEditarModal({
                       {delegadoSeleccionado.nombreCompleto}
                     </span>
                     <span style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>
-                      {delegadoSeleccionado.email} {delegadoSeleccionado.rut && `• RUT: ${delegadoSeleccionado.rut}`}
+                      {delegadoSeleccionado.email} {delegadoSeleccionado.rut && `• RUT: ${formatearRutVisual(delegadoSeleccionado.rut)}`}
                     </span>
                   </div>
                 </div>
@@ -549,7 +552,7 @@ export default function CuadrillaEditarModal({
                               {c.nombreCompleto}
                             </span>
                             <span style={{ fontSize: '11px', color: 'var(--color-text-muted)' }}>
-                              RUT: {c.rut} • {c.cuadranteNombre || 'Sin cuadrante'}
+                              RUT: {formatearRutVisual(c.rut)} • {c.cuadranteNombre || 'Sin cuadrante'}
                             </span>
                           </div>
                           <span
@@ -622,7 +625,7 @@ export default function CuadrillaEditarModal({
                   <option value="">Seleccionar funcionario operativo disponible...</option>
                   {personalAptoParaAgregar.map((p) => (
                     <option key={p.id} value={p.id}>
-                      {p.nombre} {p.rut ? `(${p.rut})` : ''} — {p.cargo || 'Operario'} ({p.especialidad || 'General'})
+                      {p.nombre} {p.rut ? `(${formatearRutVisual(p.rut)})` : ''} — {p.cargo || 'Operario'} ({p.especialidad || 'General'})
                     </option>
                   ))}
                 </select>
@@ -667,7 +670,7 @@ export default function CuadrillaEditarModal({
                           {t.nombre}
                         </span>
                         <span style={{ fontSize: '11px', color: 'var(--color-text-muted)' }}>
-                          {t.cargo || 'Operario'} {t.especialidad && `• ${t.especialidad}`} {t.rut && `• RUT: ${t.rut}`}
+                          {t.cargo || 'Operario'} {t.especialidad && `• ${t.especialidad}`} {t.rut && `• RUT: ${formatearRutVisual(t.rut)}`}
                         </span>
                       </div>
                       {!estaEnMision && (

@@ -38,6 +38,10 @@ import {
   Trash2,
   Plus,
 } from 'lucide-react';
+import {
+  validarTelefonoChileno,
+  normalizarTelefonoParaEnvio,
+} from '@/lib/validations/telefono';
 import styles from './ModalCrearEventoRecuperacion.module.css';
 
 interface FilaRecursoForm {
@@ -298,6 +302,11 @@ export const ModalCrearEventoRecuperacion: React.FC<ModalCrearEventoRecuperacion
       nuevosErrores.latitud = 'Coordenadas geográficas fuera del rango válido.';
     }
 
+    if (contactoTelefono.trim() && !validarTelefonoChileno(contactoTelefono)) {
+      nuevosErrores.contactoTelefono =
+        'El teléfono debe ser un número chileno válido (ej. +56 9 1234 5678 o +56 63 228 8600).';
+    }
+
     // Validar recursos e insumos solicitados
     if (filasRecursos.length === 0) {
       nuevosErrores.recursos = 'Debe asignar al menos un recurso o insumo logístico.';
@@ -363,7 +372,9 @@ export const ModalCrearEventoRecuperacion: React.FC<ModalCrearEventoRecuperacion
       direccionTexto: direccionTexto.trim() ? direccionTexto.trim() : null,
       prioridad,
       contactoNombre: contactoNombre.trim() ? contactoNombre.trim() : null,
-      contactoTelefono: contactoTelefono.trim() ? contactoTelefono.trim() : null,
+      contactoTelefono: contactoTelefono.trim()
+        ? normalizarTelefonoParaEnvio(contactoTelefono)
+        : null,
       latitud,
       longitud,
       cuadranteId: cuadranteId ? cuadranteId : null,
@@ -617,9 +628,19 @@ export const ModalCrearEventoRecuperacion: React.FC<ModalCrearEventoRecuperacion
           <Input
             label="Teléfono Contacto"
             id="recuperacion-contacto-telefono"
-            placeholder="Ej: +56987654321"
+            placeholder="Ej: +56 9 8765 4321"
             value={contactoTelefono}
-            onChange={(e) => setContactoTelefono(e.target.value)}
+            onChange={(e) => {
+              setContactoTelefono(e.target.value);
+              if (erroresCampos.contactoTelefono) {
+                setErroresCampos((prev) => {
+                  const next = { ...prev };
+                  delete next.contactoTelefono;
+                  return next;
+                });
+              }
+            }}
+            error={erroresCampos.contactoTelefono}
             disabled={isSubmitting}
           />
         </div>

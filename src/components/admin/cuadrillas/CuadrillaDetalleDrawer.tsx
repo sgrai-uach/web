@@ -3,6 +3,11 @@
 import React, { useEffect, useState, useMemo, useRef } from 'react';
 import { getSocket } from '@/lib/socket/client';
 import { suscribirSalasSocket } from '@/lib/socket/roomManager';
+import { formatearRutVisual } from '@/lib/validations/rut';
+import {
+  formatearTelefonoVisual,
+  normalizarTelefonoParaEnvio,
+} from '@/lib/validations/telefono';
 import {
   X,
   HardHat,
@@ -457,16 +462,18 @@ function CuadrillaDetalleDrawerContent({
                         </span>
                       )}
                       {cuadrilla.delegado?.rut && (
-                        <span className={styles.rutBadge}>RUT: {cuadrilla.delegado.rut}</span>
+                        <span className={styles.rutBadge}>
+                          RUT: {formatearRutVisual(cuadrilla.delegado.rut)}
+                        </span>
                       )}
                       {cuadrilla.delegado?.telefono && (
                         <a
-                          href={`tel:${cuadrilla.delegado.telefono}`}
+                          href={`tel:${normalizarTelefonoParaEnvio(cuadrilla.delegado.telefono)}`}
                           className={styles.telefonoLink}
                           title={`Llamar a ${cuadrilla.delegado.nombre}`}
                         >
                           <Phone size={12} />
-                          <span>{cuadrilla.delegado.telefono}</span>
+                          <span>{formatearTelefonoVisual(cuadrilla.delegado.telefono)}</span>
                         </a>
                       )}
                     </div>
@@ -498,16 +505,16 @@ function CuadrillaDetalleDrawerContent({
                         </div>
 
                         <div className={styles.trabajadorContact}>
-                          {t.rut && <span className={styles.rutBadge}>{t.rut}</span>}
+                          {t.rut && <span className={styles.rutBadge}>{formatearRutVisual(t.rut)}</span>}
                           {t.telefono ? (
                             <a
-                              href={`tel:${t.telefono}`}
+                              href={`tel:${normalizarTelefonoParaEnvio(t.telefono)}`}
                               className={styles.telefonoLink}
                               title={`Llamar a ${t.nombre}`}
                               data-testid={`tel-link-${t.personalId}`}
                             >
                               <Phone size={12} />
-                              <span>{t.telefono}</span>
+                              <span>{formatearTelefonoVisual(t.telefono)}</span>
                             </a>
                           ) : (
                             <span className={styles.sinTelefono}>

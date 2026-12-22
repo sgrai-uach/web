@@ -43,13 +43,13 @@ describe('MunicipalHeader', () => {
     expect(instagramLink.getAttribute('href')).toContain('instagram.com');
   });
 
-  it('debe renderizar el botón de llamada de emergencias con el número 632 288600', () => {
+  it('debe renderizar el botón de llamada de emergencias con el número +56 63 228 8600', () => {
     render(<MunicipalHeader />);
 
     const emergencyLink = screen.getByRole('link', {
-      name: /Llamar a emergencias municipales al número 632 288600/i,
+      name: /Llamar a emergencias municipales al número \+56 63 228 8600/i,
     });
     expect(emergencyLink).toBeDefined();
-    expect(emergencyLink.getAttribute('href')).toBe('tel:632 288600');
+    expect(emergencyLink.getAttribute('href')).toBe('tel:+56632288600');
   });
 });

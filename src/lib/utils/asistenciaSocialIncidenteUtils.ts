@@ -6,6 +6,8 @@ import type {
   ResumenAsistenciaSocialIncidente,
   TipoAfectacionSocial,
 } from '@/types/asistenciaSocial';
+import { validarRutChileno } from '@/lib/validations/rut';
+import { validarTelefonoChileno } from '@/lib/validations/telefono';
 
 export interface IncidenteResumenCompatible {
   id: string;
@@ -470,25 +472,13 @@ export function validarCoherenciaFamiliaSocial(
   }
 
   const rut = fam.contactoRut?.trim() || '';
-  if (rut.length > 0) {
-    const limpio = rut.replace(/\./g, '').replace(/-/g, '').toUpperCase();
-    let rutValido = /^\d{7,8}[0-9K]$/.test(limpio);
-    if (rutValido) {
-      const cuerpo = limpio.slice(0, -1);
-      const dvIngresado = limpio.slice(-1);
-      let suma = 0;
-      let mult = 2;
-      for (let i = cuerpo.length - 1; i >= 0; i--) {
-        suma += Number(cuerpo[i]) * mult;
-        mult = mult === 7 ? 2 : mult + 1;
-      }
-      const resto = 11 - (suma % 11);
-      const dvEsperado = resto === 11 ? '0' : resto === 10 ? 'K' : String(resto);
-      rutValido = dvIngresado === dvEsperado;
-    }
-    if (!rutValido) {
-      errores.contactoRut = 'El RUT preliminar ingresado no es válido.';
-    }
+  if (rut.length > 0 && !validarRutChileno(rut)) {
+    errores.contactoRut = 'El RUT preliminar ingresado no es válido.';
+  }
+
+  const tel = fam.contactoTelefono?.trim() || '';
+  if (tel.length > 0 && !validarTelefonoChileno(tel)) {
+    errores.contactoTelefono = 'El teléfono preliminar debe ser un número chileno válido.';
   }
 
   return errores;

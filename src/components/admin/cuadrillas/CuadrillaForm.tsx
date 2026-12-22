@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
+import { formatearRutVisual } from '@/lib/validations/rut';
 import {
   CheckCircle2,
   AlertCircle,
@@ -161,10 +162,12 @@ export default function CuadrillaForm({ onSuccess, onCancel }: CuadrillaFormProp
   const candidatosFiltrados = useMemo(() => {
     if (!busquedaDelegado.trim()) return candidatos;
     const q = busquedaDelegado.toLowerCase().trim();
+    const qSinPuntos = q.replace(/\./g, '');
     return candidatos.filter(
       (c) =>
         c.nombreCompleto.toLowerCase().includes(q) ||
         c.rut.toLowerCase().includes(q) ||
+        c.rut.replace(/\./g, '').toLowerCase().includes(qSinPuntos) ||
         c.rolNombre.toLowerCase().includes(q) ||
         (c.cuadranteNombre && c.cuadranteNombre.toLowerCase().includes(q))
     );
@@ -299,7 +302,7 @@ export default function CuadrillaForm({ onSuccess, onCancel }: CuadrillaFormProp
               <tr className={styles.summaryRow}>
                 <td className={styles.summaryLabel}>Delegado Responsable</td>
                 <td className={styles.summaryValue}>
-                  {cuadrillaCreada.delegado?.nombre} ({cuadrillaCreada.delegado?.rut}) — {cuadrillaCreada.delegado?.email}
+                  {cuadrillaCreada.delegado?.nombre} ({formatearRutVisual(cuadrillaCreada.delegado?.rut)}) — {cuadrillaCreada.delegado?.email}
                 </td>
               </tr>
               <tr className={styles.summaryRow}>
@@ -438,7 +441,7 @@ export default function CuadrillaForm({ onSuccess, onCancel }: CuadrillaFormProp
                     {delegadoSeleccionado.nombreCompleto}
                   </span>
                   <span className={styles.selectedMeta}>
-                    RUT: {delegadoSeleccionado.rut} — Cargo actual: {delegadoSeleccionado.rolNombre}
+                    RUT: {formatearRutVisual(delegadoSeleccionado.rut)} — Cargo actual: {delegadoSeleccionado.rolNombre}
                     {delegadoSeleccionado.cuadranteNombre && ` (${delegadoSeleccionado.cuadranteNombre})`}
                   </span>
                 </div>
@@ -514,7 +517,7 @@ export default function CuadrillaForm({ onSuccess, onCancel }: CuadrillaFormProp
                             {candidato.nombreCompleto}
                           </span>
                           <span className={styles.dropdownItemMeta}>
-                            RUT: {candidato.rut} • Rol: {candidato.rolNombre}
+                            RUT: {formatearRutVisual(candidato.rut)} • Rol: {candidato.rolNombre}
                             {candidato.cuadranteNombre && ` • Cuadrante: ${candidato.cuadranteNombre}`}
                           </span>
                         </li>

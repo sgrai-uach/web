@@ -4,6 +4,7 @@ import React from 'react';
 import Link from 'next/link';
 import { Phone } from 'lucide-react';
 import { EMERGENCY_PHONE } from '@/lib/constants/contacto';
+import { normalizarTelefonoParaEnvio } from '@/lib/validations/telefono';
 import styles from './MunicipalHeader.module.css';
 
 export const MunicipalHeader: React.FC = () => {
@@ -135,7 +136,7 @@ export const MunicipalHeader: React.FC = () => {
           </div>
 
           <a
-            href={`tel:${emergencyPhone}`}
+            href={`tel:${normalizarTelefonoParaEnvio(emergencyPhone)}`}
             className={styles.emergencyCallBtn}
             title={`Llamar a emergencias al ${emergencyPhone}`}
             aria-label={`Llamar a emergencias municipales al número ${emergencyPhone}`}

@@ -202,7 +202,7 @@ describe('CuadrillaDetalleDrawer (HU-22 & H80)', () => {
     expect(screen.getByText('16.222.333-4')).toBeInTheDocument();
 
     const telLink = screen.getByTestId('tel-link-p-1');
-    expect(telLink).toHaveAttribute('href', 'tel:+56 9 8765 4321');
+    expect(telLink).toHaveAttribute('href', 'tel:+56987654321');
     expect(telLink).toHaveTextContent('+56 9 8765 4321');
 
     // Recursos con especificaciones

@@ -49,7 +49,7 @@ export default function EmpleadoDatosBasicosSection({
           required
           value={rut}
           onChange={(e) => setRut(e.target.value)}
-          placeholder="Ej. 12.345.678-9"
+          placeholder="Ej. 12.345.678-5"
         />
 
         <Input

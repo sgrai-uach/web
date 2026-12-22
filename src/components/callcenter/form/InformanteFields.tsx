@@ -60,7 +60,7 @@ export default function InformanteFields({
           type="text"
           value={informanteRut}
           onChange={onRutChange}
-          placeholder="11111111-1"
+          placeholder="Ej: 12.345.678-5"
           maxLength={12}
           error={errorRut}
         />
@@ -73,7 +73,7 @@ export default function InformanteFields({
           type="text"
           value={informanteTelefono}
           onChange={(e) => setInformanteTelefono(e.target.value)}
-          placeholder="+56912345678 o 912345678"
+          placeholder="Ej: +56 9 1234 5678"
           error={errorTelefono}
         />
       </div>

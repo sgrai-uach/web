@@ -1,6 +1,8 @@
 'use client';
 
 import React, { useEffect } from 'react';
+import { formatearRutVisual } from '@/lib/validations/rut';
+import { formatearTelefonoVisual } from '@/lib/validations/telefono';
 import {
   ShieldCheck,
   X,
@@ -351,11 +353,11 @@ export const PatrullaDetalleDrawer: React.FC<PatrullaDetalleDrawerProps> = ({
                     >
                       <div>
                         <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--color-charcoal, #3B3F45)' }}>
-                          {m.nombre} {m.rut ? `(${m.rut})` : ''}
+                          {m.nombre} {m.rut ? `(${formatearRutVisual(m.rut)})` : ''}
                         </div>
                         <div style={{ fontSize: '11px', color: 'var(--color-text-muted, #5F676E)' }}>
                           {m.cargo || 'Evaluador de Terreno'}
-                          {m.telefono ? ` · Tel: ${m.telefono}` : ''}
+                          {m.telefono ? ` · Tel: ${formatearTelefonoVisual(m.telefono)}` : ''}
                         </div>
                       </div>
 

@@ -1,5 +1,6 @@
 /**
- * Utilidades de validación y formateo de número telefónico chileno.
+ * Utilidades de validación, normalización y formateo de número telefónico chileno.
+ * Paridad 1:1 con sgrai-api/src/lib/shared/chilean-formats.ts.
  */
 
 /**
@@ -11,52 +12,46 @@ export function limpiarTelefono(telefono: string): string {
 }
 
 /**
- * Valida si un número telefónico corresponde a un teléfono chileno válido (móvil o fijo).
- * Requisitos:
- * - Campo obligatorio (no vacío).
- * - Formato móvil: 9 dígitos comenzando con 9 (ej: 912345678 o +56912345678).
- * - Formato fijo: 9 dígitos comenzando con código de área (ej: 632220000 para Valdivia o +56632220000).
+ * Valida si un número telefónico corresponde a un teléfono chileno válido (SUBTEL 9 dígitos nacionales).
+ * Acepta móviles (9...), fijo RM (2...), fijos regionales (ej. Valdivia 63...) y VoIP (44...),
+ * con o sin prefijo +56 / 56.
  */
 export function validarTelefonoChileno(telefono: string): boolean {
   const limpio = limpiarTelefono(telefono);
   if (!limpio) return false;
-
-  // Extraer sólo dígitos y eventual '+' al inicio
-  if (!/^\+?\d{8,12}$/.test(limpio)) {
-    return false;
-  }
-
-  // Normalizar removiendo +56 o 56 inicial
-  let soloDigitos = limpio;
-  if (soloDigitos.startsWith('+56')) {
-    soloDigitos = soloDigitos.slice(3);
-  } else if (soloDigitos.startsWith('56') && soloDigitos.length === 11) {
-    soloDigitos = soloDigitos.slice(2);
-  }
-
-  // En Chile todos los números telefónicos tienen 9 dígitos (fijos y móviles)
-  if (soloDigitos.length !== 9) {
-    return false;
-  }
-
-  // Debe ser estrictamente numérico y comenzar con 2-9 (móviles inician con 9)
-  return /^[2-9]\d{8}$/.test(soloDigitos);
+  return /^(?:\+?56)?[2-9]\d{8}$/.test(limpio);
 }
 
 /**
- * Formatea el número normalizado para el envío a la API (formato internacional +56XXXXXXXXX).
+ * Formatea el número normalizado para el envío a la API (formato E.164 '+56XXXXXXXXX').
  */
 export function normalizarTelefonoParaEnvio(telefono: string): string {
   const limpio = limpiarTelefono(telefono);
-  let soloDigitos = limpio.replace(/\D/g, '');
-
-  if (soloDigitos.startsWith('56') && soloDigitos.length === 11) {
-    soloDigitos = soloDigitos.slice(2);
+  const match = limpio.match(/^(?:\+?56)?([2-9]\d{8})$/);
+  if (match) {
+    return `+56${match[1]}`;
   }
-
-  if (soloDigitos.length === 9) {
-    return `+56${soloDigitos}`;
-  }
-
   return telefono.trim();
+}
+
+/**
+ * Formatea un teléfono chileno para visualización humana:
+ * - Móvil (9) y fijo RM (2): '+56 9 1234 5678' / '+56 2 2123 4567'
+ * - Fijos regionales (ej. Valdivia 63): '+56 63 228 8600'
+ * Preserva valores enmascarados PII que contengan '*'.
+ */
+export function formatearTelefonoVisual(telefono: string | null | undefined): string {
+  if (!telefono) return '';
+  const trimmed = telefono.trim();
+  if (!trimmed || trimmed.includes('*')) return trimmed;
+  if (!validarTelefonoChileno(trimmed)) return trimmed;
+
+  const e164 = normalizarTelefonoParaEnvio(trimmed);
+  const nacional = e164.slice(3);
+
+  if (nacional.startsWith('9') || nacional.startsWith('2')) {
+    return `+56 ${nacional[0]} ${nacional.slice(1, 5)} ${nacional.slice(5)}`;
+  }
+
+  return `+56 ${nacional.slice(0, 2)} ${nacional.slice(2, 5)} ${nacional.slice(5)}`;
 }

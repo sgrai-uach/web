@@ -10,6 +10,7 @@ import InlineNotice from '@/components/ui/InlineNotice';
 import { useToast } from '@/components/ui/Toast';
 import LocationPickerMap from '@/components/maps/LocationPickerMap';
 import { BuscadorRecursosSelect } from '@/components/common/BuscadorRecursosSelect';
+import { formatearTelefonoVisual } from '@/lib/validations/telefono';
 import { usePuedeAsignarMision } from '@/hooks/usePuedeAsignarMision';
 import { useRecuperacionSocket } from '@/hooks/useRecuperacionSocket';
 import { AuthContext } from '@/context/AuthContext';
@@ -478,7 +479,11 @@ export const DetalleEventoRecuperacionClient: React.FC<DetalleEventoRecuperacion
             </div>
             <div className={styles.infoItem}>
               <span className={styles.infoLabel}>Teléfono Contacto</span>
-              <span className={styles.infoValue}>{evento.contactoTelefono || 'No registrado'}</span>
+              <span className={styles.infoValue}>
+                {evento.contactoTelefono
+                  ? formatearTelefonoVisual(evento.contactoTelefono)
+                  : 'No registrado'}
+              </span>
             </div>
           </div>
 

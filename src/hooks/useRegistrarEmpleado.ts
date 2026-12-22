@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import type { CatalogosResponse, EmpleadoUsuario, EstadoOperativo } from '@/types/empleados';
 import { empleadosService, EmpleadosServiceError } from '@/services/empleadosService';
-import { validarRutChileno, formatearRut } from '@/lib/validations/rut';
+import { validarRutChileno, formatearRut, normalizarRut } from '@/lib/validations/rut';
 import { validarTelefonoChileno, normalizarTelefonoParaEnvio } from '@/lib/validations/telefono';
 import { validarFortalezaPassword, generarPasswordSegura } from '@/lib/utils/passwordUtils';
 
@@ -181,7 +181,7 @@ export function useRegistrarEmpleado({
       setGuardando(true);
       try {
         const payload = {
-          rut: rut.trim(),
+          rut: normalizarRut(rut),
           nombres: nombres.trim(),
           apellidos: apellidos.trim(),
           email: email.trim().toLowerCase(),

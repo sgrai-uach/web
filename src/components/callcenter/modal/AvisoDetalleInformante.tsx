@@ -1,6 +1,11 @@
 import React from 'react';
 import { Phone } from 'lucide-react';
 import type { AvisoItem } from '@/types/avisos';
+import { formatearRutVisual } from '@/lib/validations/rut';
+import {
+  formatearTelefonoVisual,
+  normalizarTelefonoParaEnvio,
+} from '@/lib/validations/telefono';
 
 interface DatosInformante {
   nombre?: string;
@@ -48,7 +53,7 @@ export default function AvisoDetalleInformante({ aviso, datosInf }: AvisoDetalle
         <span>
           {datosInf.telefono ? (
             <a
-              href={`tel:${datosInf.telefono}`}
+              href={`tel:${normalizarTelefonoParaEnvio(datosInf.telefono)}`}
               style={{
                 color: 'var(--color-primary-teal, #1B6F7D)',
                 fontWeight: 700,
@@ -59,7 +64,7 @@ export default function AvisoDetalleInformante({ aviso, datosInf }: AvisoDetalle
               }}
             >
               <Phone size={14} aria-hidden="true" />
-              <span>{datosInf.telefono}</span>
+              <span>{formatearTelefonoVisual(datosInf.telefono)}</span>
             </a>
           ) : (
             'Sin teléfono'
@@ -67,7 +72,7 @@ export default function AvisoDetalleInformante({ aviso, datosInf }: AvisoDetalle
         </span>
 
         <span style={{ color: '#666', fontWeight: 600 }}>RUT:</span>
-        <span>{datosInf.rut || 'No proporcionado'}</span>
+        <span>{datosInf.rut ? formatearRutVisual(datosInf.rut) : 'No proporcionado'}</span>
 
         <span style={{ color: '#666', fontWeight: 600 }}>Dirección Ref.:</span>
         <span>{datosInf.direccionAproximada || 'No especificada'}</span>
@@ -79,7 +84,7 @@ export default function AvisoDetalleInformante({ aviso, datosInf }: AvisoDetalle
       {datosInf.telefono && (
         <div style={{ marginTop: '0.5rem' }}>
           <a
-            href={`tel:${datosInf.telefono}`}
+            href={`tel:${normalizarTelefonoParaEnvio(datosInf.telefono)}`}
             style={{
               display: 'inline-flex',
               alignItems: 'center',

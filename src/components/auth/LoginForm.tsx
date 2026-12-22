@@ -16,7 +16,7 @@ import {
   User,
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
-import { validarRutChileno } from '@/lib/validations/rut';
+import { validarRutChileno, normalizarRut } from '@/lib/validations/rut';
 import { esReturnUrlSeguro } from '@/lib/utils/jwtVerifyEdge';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
@@ -144,8 +144,12 @@ export default function LoginForm() {
     setErrorServidor(null);
 
     try {
+      const idTrimmed = identificador.trim();
+      const identificadorNormalizado = idTrimmed.includes('@')
+        ? idTrimmed
+        : normalizarRut(idTrimmed);
       const user = await login({
-        identificador: identificador.trim(),
+        identificador: identificadorNormalizado,
         password,
       });
 
@@ -205,7 +209,7 @@ export default function LoginForm() {
           id="identificador"
           label="Identificador"
           placeholder="Correo o RUT"
-          helperText="Si ingresa su RUT, incluya guion y dígito verificador (ej: 11111111-1)."
+          helperText="Si ingresa su RUT, incluya guion y dígito verificador (ej: 12.345.678-5 o 1-9)."
           leftIcon={<User size={18} />}
           value={identificador}
           onChange={(e) => {

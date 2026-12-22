@@ -131,7 +131,7 @@ describe('AsistentesSocialesTabla', () => {
     );
 
     const enlaceTelefono = screen.getByRole('link', { name: /\+56 9 1111 2222/i });
-    expect(enlaceTelefono.getAttribute('href')).toBe('tel:+56 9 1111 2222');
+    expect(enlaceTelefono.getAttribute('href')).toBe('tel:+56911112222');
 
     expect(screen.getAllByText('No registrado').length).toBeGreaterThan(0);
   });

@@ -4,6 +4,7 @@ import React from 'react';
 import { UserRound } from 'lucide-react';
 import type { IncidenteDetalle } from '@/services/incidentesService';
 import { DrawerSectionHeader } from './DrawerSectionHeader';
+import { formatearTelefonoVisual } from '@/lib/validations/telefono';
 import styles from '@/styles/mando.module.css';
 
 interface IncidenteInformanteSectionProps {
@@ -24,7 +25,11 @@ export const IncidenteInformanteSection: React.FC<IncidenteInformanteSectionProp
         </div>
         <div>
           <span className={styles.drawerDataLabel}>Teléfono Contacto</span>
-          <span className={styles.drawerDataValue}>{detalle.informante?.telefono || 'No registrado'}</span>
+          <span className={styles.drawerDataValue}>
+            {detalle.informante?.telefono
+              ? formatearTelefonoVisual(detalle.informante.telefono)
+              : 'No registrado'}
+          </span>
         </div>
         <div>
           <span className={styles.drawerDataLabel}>Registrado Por</span>

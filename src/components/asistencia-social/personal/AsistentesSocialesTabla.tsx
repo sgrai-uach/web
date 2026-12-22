@@ -9,6 +9,11 @@ import type {
 import Pagination from '@/components/common/Pagination';
 import { MapPin, Phone, User } from 'lucide-react';
 import AsistentesSocialesSkeleton from './AsistentesSocialesSkeleton';
+import { formatearRutVisual } from '@/lib/validations/rut';
+import {
+  formatearTelefonoVisual,
+  normalizarTelefonoParaEnvio,
+} from '@/lib/validations/telefono';
 import styles from './AsistentesSocialesTabla.module.css';
 
 interface AsistentesSocialesTablaProps {
@@ -90,7 +95,7 @@ export default function AsistentesSocialesTabla({
                             {asistente.nombreCompleto}
                           </span>
                           <div className={styles.personalMeta}>
-                            <span>RUT: {asistente.rut}</span>
+                            <span>RUT: {formatearRutVisual(asistente.rut)}</span>
                             <span>•</span>
                             <span>{asistente.email}</span>
                           </div>
@@ -110,12 +115,12 @@ export default function AsistentesSocialesTabla({
                     <td className={styles.td}>
                       {asistente.telefono ? (
                         <a
-                          href={`tel:${asistente.telefono}`}
+                          href={`tel:${normalizarTelefonoParaEnvio(asistente.telefono)}`}
                           className={styles.telefonoLink}
                           title={`Llamar a ${asistente.nombreCompleto}`}
                         >
                           <Phone size={14} style={{ flexShrink: 0 }} />
-                          <span>{asistente.telefono}</span>
+                          <span>{formatearTelefonoVisual(asistente.telefono)}</span>
                         </a>
                       ) : (
                         <span className={styles.telefonoVacio}>No registrado</span>

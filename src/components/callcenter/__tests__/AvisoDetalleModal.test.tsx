@@ -91,7 +91,7 @@ describe('AvisoDetalleModal', () => {
 
     // Debe mostrar los datos del informante
     expect(screen.getByText('Rodrigo Fuentes')).toBeDefined();
-    expect(screen.getByText('11755048-6')).toBeDefined();
+    expect(screen.getByText('11.755.048-6')).toBeDefined();
   });
 
   it('debe normalizar tipos cuando la API devuelve strings crudos y permitir verificar', async () => {

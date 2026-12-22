@@ -12,6 +12,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import type { CuadrillaItem, EstadoCuadrilla } from '@/types/cuadrilla';
+import { formatearRutVisual } from '@/lib/validations/rut';
 import Button from '@/components/ui/Button';
 
 interface CuadrillasTablaProps {
@@ -304,7 +305,7 @@ export default function CuadrillasTabla({
                     </span>
                     {cuadrilla.delegado?.rut && (
                       <span style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>
-                        RUT: {cuadrilla.delegado.rut}
+                        RUT: {formatearRutVisual(cuadrilla.delegado.rut)}
                       </span>
                     )}
                   </div>

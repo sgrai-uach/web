@@ -160,7 +160,7 @@ describe('useChatbot', () => {
 
     expect(result.current.paso).toBe('TELEFONO');
     expect(result.current.errorInput).toBeNull();
-    expect(result.current.datos.informanteRut).toBe('11111111-1');
+    expect(result.current.datos.informanteRut).toBe('11.111.111-1');
   });
 
   it('debe exigir número de teléfono obligatorio y validar su formato antes de CONFIRMACION', () => {
@@ -279,7 +279,7 @@ describe('useChatbot', () => {
     expect(result.current.datos.tipoAfectacion).toBe('Anegamiento');
     expect(result.current.datos.direccion).toBe('Av. Alemania 550, Valdivia');
     expect(result.current.datos.informanteNombre).toBe('Juan Pérez');
-    expect(result.current.datos.informanteRut).toBe('11111111-1');
+    expect(result.current.datos.informanteRut).toBe('11.111.111-1');
     expect(result.current.datos.informanteTelefono).toBe('+56912345678');
   });
 

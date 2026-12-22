@@ -5,6 +5,17 @@ import type { EmpleadoUsuario, EstadoOperativo } from '@/types/empleados';
 import { useCatalogos } from '@/hooks/useCatalogos';
 import { empleadosService } from '@/services/empleadosService';
 import { getErrorMessage } from '@/lib/utils/errorUtils';
+import {
+  validarRutChileno,
+  formatearRut,
+  formatearRutVisual,
+  normalizarRut,
+} from '@/lib/validations/rut';
+import {
+  validarTelefonoChileno,
+  normalizarTelefonoParaEnvio,
+  formatearTelefonoVisual,
+} from '@/lib/validations/telefono';
 
 export interface UseEmpleadoFormProps {
   usuario: EmpleadoUsuario;
@@ -35,11 +46,11 @@ export interface EmpleadoFormData {
 export function useEmpleadoForm({ usuario, onEmpleadoActualizado }: UseEmpleadoFormProps) {
   const { catalogos, cargando: cargandoCatalogos } = useCatalogos();
 
-  const [rut, setRut] = useState(usuario.rut);
+  const [rut, setRut] = useState(formatearRutVisual(usuario.rut));
   const [nombres, setNombres] = useState(usuario.nombres);
   const [apellidos, setApellidos] = useState(usuario.apellidos);
   const [email, setEmail] = useState(usuario.email);
-  const [telefono, setTelefono] = useState(usuario.telefono || '');
+  const [telefono, setTelefono] = useState(formatearTelefonoVisual(usuario.telefono));
   const [rolId, setRolId] = useState(usuario.rol_id);
   const [cuadranteId, setCuadranteId] = useState(usuario.cuadrante_id || '');
   const [activo, setActivo] = useState(usuario.usuario_activo);
@@ -61,11 +72,11 @@ export function useEmpleadoForm({ usuario, onEmpleadoActualizado }: UseEmpleadoF
   const [prevUsuario, setPrevUsuario] = useState(usuario);
   if (usuario !== prevUsuario) {
     setPrevUsuario(usuario);
-    setRut(usuario.rut);
+    setRut(formatearRutVisual(usuario.rut));
     setNombres(usuario.nombres);
     setApellidos(usuario.apellidos);
     setEmail(usuario.email);
-    setTelefono(usuario.telefono || '');
+    setTelefono(formatearTelefonoVisual(usuario.telefono));
     setRolId(usuario.rol_id);
     setCuadranteId(usuario.cuadrante_id || '');
     setActivo(usuario.usuario_activo);
@@ -105,7 +116,7 @@ export function useEmpleadoForm({ usuario, onEmpleadoActualizado }: UseEmpleadoF
 
   const updateField = <K extends keyof EmpleadoFormData>(field: K, value: EmpleadoFormData[K]) => {
     switch (field) {
-      case 'rut': setRut(value as string); break;
+      case 'rut': setRut(formatearRut(value as string, true)); break;
       case 'nombres': setNombres(value as string); break;
       case 'apellidos': setApellidos(value as string); break;
       case 'email': setEmail(value as string); break;
@@ -124,17 +135,28 @@ export function useEmpleadoForm({ usuario, onEmpleadoActualizado }: UseEmpleadoF
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setGuardando(true);
     setErrorMsg('');
     setMensajeExito('');
 
+    if (!validarRutChileno(rut)) {
+      setErrorMsg('El RUT ingresado no es válido (verifique cuerpo y dígito verificador Módulo 11).');
+      return;
+    }
+
+    if (!validarTelefonoChileno(telefono)) {
+      setErrorMsg('El teléfono debe ser un número chileno válido (ej. +56 9 1234 5678 o +56 63 228 8600).');
+      return;
+    }
+
+    setGuardando(true);
+
     try {
       const payload = {
-        rut: rut.trim(),
+        rut: normalizarRut(rut),
         nombres,
         apellidos,
         email,
-        telefono: telefono.trim(),
+        telefono: normalizarTelefonoParaEnvio(telefono),
         rol_id: rolId,
         cuadrante_id: cuadranteId || null,
         activo,

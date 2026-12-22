@@ -6,7 +6,7 @@ import Input from '@/components/ui/Input';
 import Button from '@/components/ui/Button';
 import InlineNotice from '@/components/ui/InlineNotice';
 import { solicitarRecuperacionContrasena } from '@/services/seguridadService';
-import { validarRutChileno } from '@/lib/validations/rut';
+import { validarRutChileno, normalizarRut } from '@/lib/validations/rut';
 import styles from './RecuperarContrasenaForm.module.css';
 
 export default function RecuperarContrasenaForm() {
@@ -60,7 +60,11 @@ export default function RecuperarContrasenaForm() {
     setErrorServidor(null);
 
     try {
-      await solicitarRecuperacionContrasena(identificador.trim());
+      const idTrimmed = identificador.trim();
+      const identificadorNormalizado = idTrimmed.includes('@')
+        ? idTrimmed
+        : normalizarRut(idTrimmed);
+      await solicitarRecuperacionContrasena(identificadorNormalizado);
       setSolicitudExitosa(true);
     } catch (err: unknown) {
       const msg =
@@ -115,7 +119,7 @@ export default function RecuperarContrasenaForm() {
             id="identificador"
             label="Identificador"
             placeholder="Correo o RUT"
-            helperText="Si ingresa su RUT, incluya guion y dígito verificador (ej: 11111111-1)."
+            helperText="Si ingresa su RUT, incluya guion y dígito verificador (ej: 12.345.678-5 o 1-9)."
             leftIcon={<User size={18} />}
             value={identificador}
             onChange={(e) => {

@@ -5,6 +5,8 @@ import styles from '@/styles/chatbot.module.css';
 import Heading from '@/components/ui/Heading';
 import Button from '@/components/ui/Button';
 import type { DatosReporte } from '@/hooks/useChatbot';
+import { formatearRutVisual } from '@/lib/validations/rut';
+import { formatearTelefonoVisual } from '@/lib/validations/telefono';
 
 interface ReportSummaryCardProps {
   datos: DatosReporte;
@@ -43,11 +45,17 @@ export const ReportSummaryCard: React.FC<ReportSummaryCardProps> = ({
         </div>
         <div className={styles.summaryItem}>
           <span className={styles.summaryLabel}>RUT</span>
-          <span className={styles.summaryValue}>{datos.informanteRut || 'No especificado'}</span>
+          <span className={styles.summaryValue}>
+            {datos.informanteRut ? formatearRutVisual(datos.informanteRut) : 'No especificado'}
+          </span>
         </div>
         <div className={styles.summaryItem}>
           <span className={styles.summaryLabel}>Teléfono de Contacto (Obligatorio)</span>
-          <span className={styles.summaryValue}>{datos.informanteTelefono || 'No especificado'}</span>
+          <span className={styles.summaryValue}>
+            {datos.informanteTelefono
+              ? formatearTelefonoVisual(datos.informanteTelefono)
+              : 'No especificado'}
+          </span>
         </div>
       </div>
 

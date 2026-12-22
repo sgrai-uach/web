@@ -2,6 +2,8 @@
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
+import { formatearRutVisual } from '@/lib/validations/rut';
+import { formatearTelefonoVisual } from '@/lib/validations/telefono';
 import {
   AlertTriangle,
   ClipboardCheck,
@@ -802,13 +804,17 @@ export const SupervisorIncidenteDrawer: React.FC<SupervisorIncidenteDrawerProps>
                   <div className={styles.dataField}>
                     <span className={styles.dataLabel}>RUT informante</span>
                     <span className={styles.dataValue}>
-                      {detalle.informante?.rut || 'No registrado'}
+                      {detalle.informante?.rut
+                        ? formatearRutVisual(detalle.informante.rut)
+                        : 'No registrado'}
                     </span>
                   </div>
                   <div className={styles.dataField}>
                     <span className={styles.dataLabel}>Teléfono contacto</span>
                     <span className={styles.dataValue}>
-                      {detalle.informante?.telefono || 'No registrado'}
+                      {detalle.informante?.telefono
+                        ? formatearTelefonoVisual(detalle.informante.telefono)
+                        : 'No registrado'}
                     </span>
                   </div>
                   <div className={styles.dataField}>
