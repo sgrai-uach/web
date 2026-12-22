@@ -14,7 +14,11 @@ import {
   obtenerVarianteChipEstadoAsistenciaSocial,
   obtenerVarianteChipPrioridad,
 } from '@/lib/utils/chipVariants';
-import { MapPin, Users, Phone, User, Calendar, Eye, UserCheck, CheckCircle2, FileCheck2 } from 'lucide-react';
+import { MapPin, Users, Phone, User, Calendar, Eye, UserCheck, CheckCircle2, FileCheck2, FileDown } from 'lucide-react';
+import {
+  descargarFichaFibePdf,
+  AsistenciaSocialServiceError,
+} from '@/services/asistenciaSocialService';
 import EventoAsistenciaSocialDetalleModal from './EventoAsistenciaSocialDetalleModal';
 import ModalAsignarAsistenteSocial from './ModalAsignarAsistenteSocial';
 import ModalFinalizarCasoSocial from './ModalFinalizarCasoSocial';
@@ -94,12 +98,30 @@ export default function AsistenciaSocialTabla({
   const [eventoSeleccionadoId, setEventoSeleccionadoId] = useState<string | null>(null);
   const [casoAFinalizar, setCasoAFinalizar] = useState<EventoAsistenciaSocialItem | null>(null);
 
-  useEffect(() => {
-    onModalAbiertoChange?.(Boolean(eventoSeleccionadoId || casoAFinalizar));
-  }, [eventoSeleccionadoId, casoAFinalizar, onModalAbiertoChange]);
   const [eventoParaAsignar, setEventoParaAsignar] = useState<EventoAsistenciaSocialItem | null>(null);
   const [eventoParaFibe, setEventoParaFibe] = useState<EventoAsistenciaSocialItem | null>(null);
   const [confirmacionMensaje, setConfirmacionMensaje] = useState<string | null>(null);
+  const [ultimoEventoFibeGuardado, setUltimoEventoFibeGuardado] =
+    useState<EventoAsistenciaSocialItem | null>(null);
+  const [descargandoPdfId, setDescargandoPdfId] = useState<string | null>(null);
+  const [errorPdf, setErrorPdf] = useState<string | null>(null);
+
+  useEffect(() => {
+    onModalAbiertoChange?.(
+      Boolean(
+        eventoSeleccionadoId ||
+          casoAFinalizar ||
+          eventoParaAsignar ||
+          eventoParaFibe
+      )
+    );
+  }, [
+    eventoSeleccionadoId,
+    casoAFinalizar,
+    eventoParaAsignar,
+    eventoParaFibe,
+    onModalAbiertoChange,
+  ]);
 
   const eventoSeleccionado = eventoSeleccionadoId
     ? eventosConocidos?.[eventoSeleccionadoId] ??
@@ -108,6 +130,7 @@ export default function AsistenciaSocialTabla({
     : null;
 
   const handleAsignacionExitosa = (actualizado: EventoAsistenciaSocialItem) => {
+    setUltimoEventoFibeGuardado(null);
     setConfirmacionMensaje(
       `Caso ${actualizado.codigo} asignado a ${actualizado.asistenteSocialNombre || 'asistente social'}.`
     );
@@ -116,12 +139,29 @@ export default function AsistenciaSocialTabla({
 
   const handleFibeRegistrada = (actualizado: EventoAsistenciaSocialItem) => {
     const estabaEnEvaluacion = eventoParaFibe?.estado === 'EN_EVALUACION_FIBE';
+    setUltimoEventoFibeGuardado(actualizado);
     setConfirmacionMensaje(
       estabaEnEvaluacion
         ? `Ficha FIBE (${actualizado.folioFibe || 'actualizada'}) actualizada para el caso ${actualizado.codigo}.`
         : `Ficha FIBE (${actualizado.folioFibe || 'registrada'}) guardada para el caso ${actualizado.codigo}. Estado actualizado a En Evaluación FIBE.`
     );
     onEventoActualizado?.(actualizado);
+  };
+
+  const handleDescargarPdf = async (evento: EventoAsistenciaSocialItem) => {
+    setErrorPdf(null);
+    setDescargandoPdfId(evento.id);
+    try {
+      await descargarFichaFibePdf(evento.id, evento.folioFibe);
+    } catch (err: unknown) {
+      if (err instanceof AsistenciaSocialServiceError) {
+        setErrorPdf(err.message);
+      } else {
+        setErrorPdf('No fue posible descargar el PDF de la Ficha FIBE.');
+      }
+    } finally {
+      setDescargandoPdfId(null);
+    }
   };
 
   return (
@@ -146,11 +186,57 @@ export default function AsistenciaSocialTabla({
             <CheckCircle2 size={16} />
             <span>{confirmacionMensaje}</span>
           </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            {ultimoEventoFibeGuardado?.folioFibe && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => handleDescargarPdf(ultimoEventoFibeGuardado)}
+                disabled={descargandoPdfId === ultimoEventoFibeGuardado.id}
+                icon={<FileDown size={14} />}
+              >
+                {descargandoPdfId === ultimoEventoFibeGuardado.id
+                  ? 'Generando PDF...'
+                  : 'Descargar FIBE (PDF)'}
+              </Button>
+            )}
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setConfirmacionMensaje(null);
+                setUltimoEventoFibeGuardado(null);
+              }}
+            >
+              Cerrar
+            </Button>
+          </div>
+        </div>
+      )}
+      {errorPdf && (
+        <div
+          role="alert"
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '12px',
+            padding: '10px 14px',
+            backgroundColor: 'var(--color-danger-bg, #FFEBEE)',
+            border: '1px solid var(--color-danger, #D32F2F)',
+            color: 'var(--color-danger, #D32F2F)',
+            fontSize: 'var(--font-size-sm, 13px)',
+            fontWeight: 600,
+          }}
+        >
+          <span>{errorPdf}</span>
           <Button
             type="button"
             variant="ghost"
             size="sm"
-            onClick={() => setConfirmacionMensaje(null)}
+            onClick={() => setErrorPdf(null)}
           >
             Cerrar
           </Button>
@@ -453,6 +539,19 @@ export default function AsistenciaSocialTabla({
                                 : 'Registrar Ficha FIBE'}
                             </Button>
                           )}
+                        {Boolean(evento.folioFibe) && (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => handleDescargarPdf(evento)}
+                            disabled={descargandoPdfId === evento.id}
+                            icon={<FileDown size={14} />}
+                            title={`Descargar Ficha FIBE en PDF de ${evento.codigo}`}
+                          >
+                            {descargandoPdfId === evento.id ? 'Generando...' : 'PDF FIBE'}
+                          </Button>
+                        )}
                         <Button
                           type="button"
                           variant="ghost"
@@ -549,6 +648,7 @@ export default function AsistenciaSocialTabla({
                 observacionesCierre: eventoSeleccionado.observacionesCierre ?? null,
                 asistenteSocialNombre: eventoSeleccionado.asistenteSocialNombre,
                 detallesEvaluacion: eventoSeleccionado.detallesEvaluacion ?? null,
+                datosFibe: eventoSeleccionado.datosFibe ?? null,
                 folioFibe: eventoSeleccionado.folioFibe ?? null,
                 nivelDanoVivienda: eventoSeleccionado.nivelDanoVivienda ?? null,
                 observacionesFibe: eventoSeleccionado.observacionesFibe ?? null,

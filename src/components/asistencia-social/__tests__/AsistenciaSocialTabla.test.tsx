@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import AsistenciaSocialTabla from '../AsistenciaSocialTabla';
+import * as asistenciaSocialService from '@/services/asistenciaSocialService';
 import type { EventoAsistenciaSocialItem, EstadoEventoSocial } from '@/types/asistenciaSocial';
 
 function crearEventoMock(
@@ -181,5 +182,30 @@ describe('HU-72 AsistenciaSocialTabla — cierre oficial de caso social', () => 
     expect(screen.getByText('Finalizado')).toBeDefined();
     expect(screen.getByText('Alta')).toBeDefined();
     expect(screen.queryByText('FINALIZADO')).toBeNull();
+  });
+
+  it('muestra botón PDF FIBE cuando el evento tiene folioFibe y dispara descargarFichaFibePdf', async () => {
+    const spyPdf = vi
+      .spyOn(asistenciaSocialService, 'descargarFichaFibePdf')
+      .mockResolvedValueOnce({ nombreArchivo: 'ficha-fibe-01.05.000001.pdf' });
+
+    render(
+      <AsistenciaSocialTabla
+        eventos={[
+          crearEventoMock('ev-1', 'AS-2026-0001', 'EN_EVALUACION_FIBE', '01.05.000001'),
+        ]}
+        meta={{ total: 1, pagina: 1, limite: 10, totalPaginas: 1 }}
+        onCambiarPagina={vi.fn()}
+        puedeGestionarFibe={true}
+      />
+    );
+
+    const btnPdf = screen.getByRole('button', { name: /PDF FIBE/i });
+    expect(btnPdf).toBeInTheDocument();
+    fireEvent.click(btnPdf);
+
+    await waitFor(() => {
+      expect(spyPdf).toHaveBeenCalledWith('ev-1', '01.05.000001');
+    });
   });
 });

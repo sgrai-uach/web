@@ -1,4 +1,7 @@
 import { z } from 'zod';
+import { validarRutChileno } from '@/lib/validations/rut';
+import { validarTelefonoChileno } from '@/lib/validations/telefono';
+import { datosFichaFibeSchema, type DatosFichaFibe } from '@/types/fibe';
 
 export type PrioridadEventoSocial = 'BAJA' | 'MEDIA' | 'ALTA' | 'CRITICA';
 
@@ -36,6 +39,7 @@ export const NIVELES_COMPROMISO_VIVIENDA: NivelCompromisoOption[] = [
 ];
 
 export type NivelDanoViviendaFibe =
+  | 'NO_AFECTADA'
   | 'LEVE'
   | 'MODERADO'
   | 'MAYOR_NO_HABITABLE'
@@ -47,6 +51,7 @@ export interface NivelDanoViviendaFibeOption {
 }
 
 export const NIVELES_DANO_VIVIENDA_FIBE: NivelDanoViviendaFibeOption[] = [
+  { value: 'NO_AFECTADA', label: 'No afectada' },
   { value: 'LEVE', label: 'Leve' },
   { value: 'MODERADO', label: 'Moderado' },
   { value: 'MAYOR_NO_HABITABLE', label: 'Mayor no habitable' },
@@ -61,6 +66,7 @@ export function mapearNivelDanoPreliminarAFibe(
 ): NivelDanoViviendaFibe | '' {
   if (!nivel) return '';
   const norm = nivel.trim().toUpperCase();
+  if (norm === 'NO_AFECTADA' || norm === 'SIN_DANO') return 'NO_AFECTADA';
   if (norm === 'LEVE') return 'LEVE';
   if (norm === 'MODERADO') return 'MODERADO';
   if (norm === 'MAYOR_NO_HABITABLE' || norm === 'GRAVE_INHABITABLE') {
@@ -438,6 +444,7 @@ export interface EventoAsistenciaSocialItem {
   asistenteSocialId: string | null;
   asistenteSocialNombre: string | null;
   detallesEvaluacion?: DetallesEvaluacionSocialDTO | null;
+  datosFibe?: DatosFichaFibe | null;
   folioFibe?: string | null;
   nivelDanoVivienda?: NivelDanoViviendaFibe | NivelCompromisoViviendaSocial | null;
   observacionesFibe?: string | null;
@@ -476,21 +483,7 @@ export interface FiltrosEventosAsistenciaSocialState {
 }
 
 export function validarRutChilenoSocial(rut: string): boolean {
-  const limpio = rut.replace(/\./g, '').replace(/-/g, '').trim().toUpperCase();
-  if (!/^\d{7,8}[0-9K]$/.test(limpio)) {
-    return false;
-  }
-  const cuerpo = limpio.slice(0, -1);
-  const dvIngresado = limpio.slice(-1);
-  let suma = 0;
-  let multiplicador = 2;
-  for (let i = cuerpo.length - 1; i >= 0; i--) {
-    suma += Number(cuerpo[i]) * multiplicador;
-    multiplicador = multiplicador === 7 ? 2 : multiplicador + 1;
-  }
-  const resto = 11 - (suma % 11);
-  const dvEsperado = resto === 11 ? '0' : resto === 10 ? 'K' : String(resto);
-  return dvIngresado === dvEsperado;
+  return validarRutChileno(rut);
 }
 
 export const familiaAfectadaSocialSchema = z
@@ -538,11 +531,22 @@ export const familiaAfectadaSocialSchema = z
           'La cantidad de personas electrodependientes no puede superar el total de integrantes del hogar.',
       });
     }
-    if (f.contactoRut && f.contactoRut.trim().length > 0 && !validarRutChilenoSocial(f.contactoRut)) {
+    if (f.contactoRut && f.contactoRut.trim().length > 0 && !validarRutChileno(f.contactoRut)) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ['contactoRut'],
         message: 'El RUT preliminar ingresado no es válido.',
+      });
+    }
+    if (
+      f.contactoTelefono &&
+      f.contactoTelefono.trim().length > 0 &&
+      !validarTelefonoChileno(f.contactoTelefono)
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['contactoTelefono'],
+        message: 'El teléfono preliminar debe ser un número chileno válido.',
       });
     }
   });
@@ -594,8 +598,24 @@ export const crearEventoAsistenciaSocialSchema = z.object({
     message: 'Debe seleccionar una prioridad de atención.',
   }),
   contactoNombre: z.string().trim().nullable().optional(),
-  contactoTelefono: z.string().trim().nullable().optional(),
-  contactoRut: z.string().trim().nullable().optional(),
+  contactoTelefono: z
+    .string()
+    .trim()
+    .nullable()
+    .optional()
+    .refine(
+      (val) => !val || val.trim() === '' || validarTelefonoChileno(val),
+      { message: 'El teléfono debe ser un número chileno válido (ej. +56912345678).' }
+    ),
+  contactoRut: z
+    .string()
+    .trim()
+    .nullable()
+    .optional()
+    .refine(
+      (val) => !val || val.trim() === '' || validarRutChileno(val),
+      { message: 'El RUT ingresado no es válido según Módulo 11.' }
+    ),
   cuadranteId: z.string().nullable().optional(),
   incidenteId: z.string().trim().nullable().optional(),
   asistenteSocialId: z.string().trim().nullable().optional(),
@@ -683,9 +703,10 @@ export interface RegistrarFichaFibeDTO {
   observacionesSociales?: string | null;
   integrantes?: IntegranteFamiliaSocialDTO[];
   familias?: FamiliaFibeIntegrantesDTO[];
+  datosFibe?: DatosFichaFibe | null;
 }
 
-export const FOLIO_FIBE_REGEX = /^(?=.*[A-Za-z0-9])[A-Za-z0-9-]+$/;
+export const FOLIO_FIBE_REGEX = /^(?=.*[A-Za-z0-9])[A-Za-z0-9.-]+$/;
 
 export const registrarFichaFibeSchema = z
   .object({
@@ -696,7 +717,7 @@ export const registrarFichaFibeSchema = z
       .max(50, 'El folio FIBE no puede superar los 50 caracteres.')
       .regex(
         FOLIO_FIBE_REGEX,
-        'El folio FIBE solo puede contener letras, números y guiones (al menos un carácter alfanumérico, sin espacios).'
+        'El folio FIBE solo puede contener letras, números, puntos y guiones (al menos un carácter alfanumérico, sin espacios).'
       )
       .transform((val) => val.toUpperCase()),
     personasAfectadas: z
@@ -706,7 +727,7 @@ export const registrarFichaFibeSchema = z
       .max(5000, 'La cantidad de integrantes evaluados no puede superar 5000.')
       .optional(),
     nivelDanoVivienda: z
-      .enum(['LEVE', 'MODERADO', 'MAYOR_NO_HABITABLE', 'DESTRUCCION_TOTAL'], {
+      .enum(['NO_AFECTADA', 'LEVE', 'MODERADO', 'MAYOR_NO_HABITABLE', 'DESTRUCCION_TOTAL'], {
         message: 'Debe seleccionar un nivel de daño en vivienda válido.',
       })
       .optional(),
@@ -718,6 +739,7 @@ export const registrarFichaFibeSchema = z
       .optional(),
     integrantes: z.array(integranteFamiliaSocialSchema).max(500).optional(),
     familias: z.array(familiaFibeIntegrantesSchema).max(50).optional(),
+    datosFibe: datosFichaFibeSchema.nullable().optional(),
   })
   .superRefine((datos, ctx) => {
     if (datos.familias !== undefined) {

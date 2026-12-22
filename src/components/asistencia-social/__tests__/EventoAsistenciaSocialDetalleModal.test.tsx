@@ -21,7 +21,7 @@ describe('EventoAsistenciaSocialDetalleModal', () => {
     incidenteCodigo: 'INC-2026-0088',
     contactoNombre: 'Juan Valenzuela',
     contactoTelefono: '+56987654321',
-    contactoRut: '12.345.678-9',
+    contactoRut: '12.345.678-5',
     creadoPorNombre: 'Encargado de Operaciones',
     creadoEn: '2026-10-05T14:00:00.000Z',
     estado: 'PENDIENTE',
@@ -55,8 +55,8 @@ describe('EventoAsistenciaSocialDetalleModal', () => {
     expect(screen.getByText(/Cuadrante Costa \/ Niebla/i)).toBeDefined();
     expect(screen.getByText('INC-2026-0088')).toBeDefined();
     expect(screen.getByText('Juan Valenzuela')).toBeDefined();
-    expect(screen.getByText('+56987654321')).toBeDefined();
-    expect(screen.getByText('12.345.678-9')).toBeDefined();
+    expect(screen.getByText('+56 9 8765 4321')).toBeDefined();
+    expect(screen.getByText('12.345.678-5')).toBeDefined();
     expect(screen.getByText(/Encargado de Operaciones/i)).toBeDefined();
   });
 
@@ -374,5 +374,132 @@ describe('EventoAsistenciaSocialDetalleModal', () => {
       ).toBeNull();
       unmount();
     }
+  });
+
+  it('muestra las 6 secciones de datosFibe cuando el expediente posee ficha FIBE completa', () => {
+    render(
+      <EventoAsistenciaSocialDetalleModal
+        isOpen={true}
+        onClose={vi.fn()}
+        datos={{
+          ...datosMock,
+          id: '70000000-0000-4000-8000-000000000001',
+          estado: 'EN_EVALUACION_FIBE',
+          folioFibe: '01.05.000001',
+          nivelDanoVivienda: 'MODERADO',
+          datosFibe: {
+            encabezado: {
+              nombreEmergencia: 'Sistema Frontal 2026',
+              fechaEvento: '2026-10-05',
+              fechaEncuestaje: '2026-10-06',
+              fechaDigitacion: '2026-10-06',
+            },
+            direccionHogar: {
+              region: 'Región de Los Ríos',
+              comuna: 'Valdivia',
+              ciudadLocalidad: 'Valdivia',
+              calle: 'Calle Los Alerces',
+              numero: '1420',
+              utmHuso: '18G',
+              utmEste: '652100',
+              utmNorte: '5590200',
+              zona: 'URBANA',
+            },
+            composicionHogar: {
+              integrantes: [
+                {
+                  numero: 1,
+                  documentoIdentidad: '12345678-5',
+                  nombres: 'María',
+                  primerApellido: 'González',
+                  segundoApellido: 'Pérez',
+                  nacionalidad: 'CH',
+                  genero: 'F',
+                  edad: 35,
+                  estudia: false,
+                  trabaja: true,
+                  perdidaTrabajo: false,
+                  rubro: '7',
+                  discapacidad: false,
+                  dependencia: false,
+                  parentesco: 'Jefatura hogar',
+                },
+              ],
+              numeroEmbarazadas: 0,
+              numeroEnfermosCronicos: 1,
+              observaciones: 'Observación FIBE.',
+            },
+            necesidadesEspeciales: {
+              cuidadoEspecial: {
+                noSeRequiere: true,
+                atencionSaludGeneral: 0,
+                apoyoSaludMental: 0,
+                ayudaTecnicaDiscapacidad: 0,
+                otroCantidad: 0,
+              },
+              dependencias: {
+                noPresenta: true,
+                electroDependencia: 0,
+                oxigenoDependencia: 0,
+                insulinaDependencia: 0,
+                otroCantidad: 0,
+              },
+              necesidadesBasicasPrioritarias: [
+                { prioridad: 1, categoria: 'ALIMENTOS' },
+                { prioridad: 2, categoria: 'PANALES', tipoPanales: 'NINO' },
+              ],
+            },
+            informacionVivienda: {
+              tipoVivienda: 'CASA',
+              tieneSeguroHogar: false,
+              masDeUnaViviendaEnSitio: false,
+              ocupacionSitio: 'PROPIO',
+              perdidaServicios: {
+                aguaPotable: false,
+                electricidad: true,
+                alcantarillado: false,
+                gas: false,
+              },
+              dondeDuermeActualmente: 'DOMICILIO',
+            },
+            apreciacionDano: {
+              afectacionEnseres: 'MEDIANAMENTE_AFECTADOS',
+              afectacionVivienda: 'MEDIANAMENTE_AFECTADA',
+              danoSignificativoVivienda: true,
+              viviendaPuedeSerHabitada: true,
+            },
+            redesParticipacion: {
+              puedeRecibirAyudaCortoPlazo: true,
+              tiposAyuda: ['RECUPERACION_ENSERES'],
+              participacionOrganizaciones: {
+                noHaParticipado: false,
+                juntaVecinosOTerritorial: true,
+                clubDeportivoORecreativo: false,
+                organizacionReligiosaOIglesia: false,
+                agrupacionJuvenilAdultoMayorOMujeres: false,
+                otro: false,
+              },
+            },
+            firmas: {
+              encuestadoRut: '12345678-5',
+              encuestadoNombreCompleto: 'María González Pérez',
+              encuestadoDeclaraJuramento: true,
+              encuestadorRut: '11111111-1',
+              encuestadorNombreCompleto: 'Claudia Rojas',
+              encuestadorFirmaConfirmada: true,
+            },
+          },
+        }}
+      />
+    );
+
+    const detalleFibe = screen.getByTestId('ficha-fibe-completa-detalle');
+    expect(detalleFibe.textContent).toContain('Calle Los Alerces 1420');
+    expect(detalleFibe.textContent).toContain('1° Alimentos');
+    expect(detalleFibe.textContent).toContain('2° Pañales (Niño)');
+    expect(detalleFibe.textContent).toContain('Claudia Rojas');
+    expect(
+      screen.getByRole('button', { name: /Descargar Ficha FIBE \(PDF\)/i })
+    ).toBeInTheDocument();
   });
 });

@@ -8207,7 +8207,8 @@ export interface paths {
                                  * @example MODERADO
                                  * @enum {string|null}
                                  */
-                                nivelDanoVivienda?: "LEVE" | "MODERADO" | "MAYOR_NO_HABITABLE" | "DESTRUCCION_TOTAL" | null;
+                                nivelDanoVivienda?: "NO_AFECTADA" | "LEVE" | "MODERADO" | "MAYOR_NO_HABITABLE" | "DESTRUCCION_TOTAL" | null;
+            datosFibe?: Record<string, unknown> | null;
                                 /**
                                  * @description Observaciones sociales registradas durante el levantamiento FIBE
                                  * @example Grupo familiar con adulto mayor postrado; requiere reposición de enseres.
@@ -8569,7 +8570,8 @@ export interface paths {
                                  * @example MODERADO
                                  * @enum {string|null}
                                  */
-                                nivelDanoVivienda?: "LEVE" | "MODERADO" | "MAYOR_NO_HABITABLE" | "DESTRUCCION_TOTAL" | null;
+                                nivelDanoVivienda?: "NO_AFECTADA" | "LEVE" | "MODERADO" | "MAYOR_NO_HABITABLE" | "DESTRUCCION_TOTAL" | null;
+            datosFibe?: Record<string, unknown> | null;
                                 /**
                                  * @description Observaciones sociales registradas durante el levantamiento FIBE
                                  * @example Grupo familiar con adulto mayor postrado; requiere reposición de enseres.
@@ -8856,7 +8858,8 @@ export interface paths {
                                  * @example MODERADO
                                  * @enum {string|null}
                                  */
-                                nivelDanoVivienda?: "LEVE" | "MODERADO" | "MAYOR_NO_HABITABLE" | "DESTRUCCION_TOTAL" | null;
+                                nivelDanoVivienda?: "NO_AFECTADA" | "LEVE" | "MODERADO" | "MAYOR_NO_HABITABLE" | "DESTRUCCION_TOTAL" | null;
+            datosFibe?: Record<string, unknown> | null;
                                 /**
                                  * @description Observaciones sociales registradas durante el levantamiento FIBE
                                  * @example Grupo familiar con adulto mayor postrado; requiere reposición de enseres.
@@ -9035,7 +9038,8 @@ export interface paths {
                                  * @example MODERADO
                                  * @enum {string|null}
                                  */
-                                nivelDanoVivienda?: "LEVE" | "MODERADO" | "MAYOR_NO_HABITABLE" | "DESTRUCCION_TOTAL" | null;
+                                nivelDanoVivienda?: "NO_AFECTADA" | "LEVE" | "MODERADO" | "MAYOR_NO_HABITABLE" | "DESTRUCCION_TOTAL" | null;
+            datosFibe?: Record<string, unknown> | null;
                                 /**
                                  * @description Observaciones sociales registradas durante el levantamiento FIBE
                                  * @example Grupo familiar con adulto mayor postrado; requiere reposición de enseres.
@@ -22323,7 +22327,8 @@ export interface components {
              * @example MODERADO
              * @enum {string|null}
              */
-            nivelDanoVivienda?: "LEVE" | "MODERADO" | "MAYOR_NO_HABITABLE" | "DESTRUCCION_TOTAL" | null;
+            nivelDanoVivienda?: "NO_AFECTADA" | "LEVE" | "MODERADO" | "MAYOR_NO_HABITABLE" | "DESTRUCCION_TOTAL" | null;
+            datosFibe?: Record<string, unknown> | null;
             /**
              * @description Observaciones sociales registradas durante el levantamiento FIBE
              * @example Grupo familiar con adulto mayor postrado; requiere reposición de enseres.
@@ -22500,7 +22505,8 @@ export interface components {
                  * @example MODERADO
                  * @enum {string|null}
                  */
-                nivelDanoVivienda?: "LEVE" | "MODERADO" | "MAYOR_NO_HABITABLE" | "DESTRUCCION_TOTAL" | null;
+                nivelDanoVivienda?: "NO_AFECTADA" | "LEVE" | "MODERADO" | "MAYOR_NO_HABITABLE" | "DESTRUCCION_TOTAL" | null;
+            datosFibe?: Record<string, unknown> | null;
                 /**
                  * @description Observaciones sociales registradas durante el levantamiento FIBE
                  * @example Grupo familiar con adulto mayor postrado; requiere reposición de enseres.
@@ -22696,7 +22702,8 @@ export interface components {
                  * @example MODERADO
                  * @enum {string|null}
                  */
-                nivelDanoVivienda?: "LEVE" | "MODERADO" | "MAYOR_NO_HABITABLE" | "DESTRUCCION_TOTAL" | null;
+                nivelDanoVivienda?: "NO_AFECTADA" | "LEVE" | "MODERADO" | "MAYOR_NO_HABITABLE" | "DESTRUCCION_TOTAL" | null;
+            datosFibe?: Record<string, unknown> | null;
                 /**
                  * @description Observaciones sociales registradas durante el levantamiento FIBE
                  * @example Grupo familiar con adulto mayor postrado; requiere reposición de enseres.
@@ -22934,7 +22941,8 @@ export interface components {
                  * @example MODERADO
                  * @enum {string|null}
                  */
-                nivelDanoVivienda?: "LEVE" | "MODERADO" | "MAYOR_NO_HABITABLE" | "DESTRUCCION_TOTAL" | null;
+                nivelDanoVivienda?: "NO_AFECTADA" | "LEVE" | "MODERADO" | "MAYOR_NO_HABITABLE" | "DESTRUCCION_TOTAL" | null;
+            datosFibe?: Record<string, unknown> | null;
                 /**
                  * @description Observaciones sociales registradas durante el levantamiento FIBE
                  * @example Grupo familiar con adulto mayor postrado; requiere reposición de enseres.
@@ -27282,7 +27290,8 @@ export interface components {
                  * @example MODERADO
                  * @enum {string|null}
                  */
-                nivelDanoVivienda?: "LEVE" | "MODERADO" | "MAYOR_NO_HABITABLE" | "DESTRUCCION_TOTAL" | null;
+                nivelDanoVivienda?: "NO_AFECTADA" | "LEVE" | "MODERADO" | "MAYOR_NO_HABITABLE" | "DESTRUCCION_TOTAL" | null;
+            datosFibe?: Record<string, unknown> | null;
                 /**
                  * @description Observaciones sociales registradas durante el levantamiento FIBE
                  * @example Grupo familiar con adulto mayor postrado; requiere reposición de enseres.
@@ -30948,7 +30957,8 @@ export interface components {
                  * @example MODERADO
                  * @enum {string|null}
                  */
-                nivelDanoVivienda?: "LEVE" | "MODERADO" | "MAYOR_NO_HABITABLE" | "DESTRUCCION_TOTAL" | null;
+                nivelDanoVivienda?: "NO_AFECTADA" | "LEVE" | "MODERADO" | "MAYOR_NO_HABITABLE" | "DESTRUCCION_TOTAL" | null;
+            datosFibe?: Record<string, unknown> | null;
                 /**
                  * @description Observaciones sociales registradas durante el levantamiento FIBE
                  * @example Grupo familiar con adulto mayor postrado; requiere reposición de enseres.
@@ -31019,7 +31029,7 @@ export interface components {
              * @example MODERADO
              * @enum {string}
              */
-            nivelDanoVivienda?: "LEVE" | "MODERADO" | "MAYOR_NO_HABITABLE" | "DESTRUCCION_TOTAL";
+            nivelDanoVivienda?: "NO_AFECTADA" | "LEVE" | "MODERADO" | "MAYOR_NO_HABITABLE" | "DESTRUCCION_TOTAL";
             /**
              * @description Observaciones sociales de la emergencia recopiladas en terreno (opcional)
              * @example Vivienda con filtración severa en techumbre; se coordina entrega de kit básico.
@@ -31029,6 +31039,7 @@ export interface components {
             integrantes?: components["schemas"]["IntegranteFamilia"][];
             /** @description Desglose por familia/hogar cuando el expediente FIBE abarca múltiples familias */
             familias?: components["schemas"]["FamiliaFibeIntegrantesInput"][];
+            datosFibe?: Record<string, unknown> | null;
         };
         FamiliaFibeIntegrantesInput: {
             id?: string;

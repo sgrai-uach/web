@@ -1,6 +1,8 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import { formatearRutVisual } from '@/lib/validations/rut';
+import { formatearTelefonoVisual } from '@/lib/validations/telefono';
 import {
   HeartHandshake,
   MapPin,
@@ -18,7 +20,12 @@ import {
   ShieldAlert,
   CheckCircle2,
   UserCheck,
+  FileDown,
 } from 'lucide-react';
+import {
+  descargarFichaFibePdf,
+  AsistenciaSocialServiceError,
+} from '@/services/asistenciaSocialService';
 import Modal from '@/components/common/Modal';
 import Button from '@/components/ui/Button';
 import Chip from '@/components/ui/Chip';
@@ -40,6 +47,16 @@ import type {
   PrioridadEventoSocial,
   TipoAfectacionSocial,
 } from '@/types/asistenciaSocial';
+import {
+  AFECTACION_ENSERES_FIBE,
+  AFECTACION_VIVIENDA_FIBE,
+  DONDE_DUERME_FIBE,
+  NECESIDADES_BASICAS_FIBE,
+  OCUPACION_SITIO_FIBE,
+  TIPOS_AYUDA_REDES_FIBE,
+  TIPOS_VIVIENDA_FIBE,
+  type DatosFichaFibe,
+} from '@/types/fibe';
 
 export interface DatosFichaAsistenciaSocial {
   id?: string;
@@ -69,6 +86,7 @@ export interface DatosFichaAsistenciaSocial {
   observacionesCierre?: string | null;
   asistenteSocialNombre?: string | null;
   detallesEvaluacion?: DetallesEvaluacionSocialDTO | null;
+  datosFibe?: DatosFichaFibe | null;
   folioFibe?: string | null;
   nivelDanoVivienda?: string | null;
   observacionesFibe?: string | null;
@@ -161,6 +179,8 @@ export default function EventoAsistenciaSocialDetalleModal({
   onSolicitarFinalizar,
 }: EventoAsistenciaSocialDetalleModalProps) {
   const [copiado, setCopiado] = useState(false);
+  const [descargandoPdf, setDescargandoPdf] = useState(false);
+  const [errorPdf, setErrorPdf] = useState<string | null>(null);
   const [eventoAtpIdActual, setEventoAtpIdActual] = useState<string | null>(
     datos?.eventoAtpId ?? null
   );
@@ -960,7 +980,9 @@ export default function EventoAsistenciaSocialDetalleModal({
                             Teléfono
                           </span>
                           <div style={{ fontWeight: 600 }}>
-                            {fam.contactoTelefono?.trim() || 'No especificado'}
+                            {fam.contactoTelefono?.trim()
+                              ? formatearTelefonoVisual(fam.contactoTelefono)
+                              : 'No especificado'}
                           </div>
                         </div>
                         <div>
@@ -968,7 +990,9 @@ export default function EventoAsistenciaSocialDetalleModal({
                             RUT
                           </span>
                           <div style={{ fontWeight: 600 }}>
-                            {fam.contactoRut?.trim() || 'No especificado'}
+                            {fam.contactoRut?.trim()
+                              ? formatearRutVisual(fam.contactoRut)
+                              : 'No especificado'}
                           </div>
                         </div>
                       </div>
@@ -1000,7 +1024,7 @@ export default function EventoAsistenciaSocialDetalleModal({
                   {datos.contactoTelefono ? (
                     <>
                       <Phone size={13} color="var(--color-primary-teal, #1B6F7D)" />
-                      <span>{datos.contactoTelefono}</span>
+                      <span>{formatearTelefonoVisual(datos.contactoTelefono)}</span>
                     </>
                   ) : (
                     'No especificado'
@@ -1016,7 +1040,7 @@ export default function EventoAsistenciaSocialDetalleModal({
                   {datos.contactoRut ? (
                     <>
                       <FileText size={13} color="var(--color-primary-teal, #1B6F7D)" />
-                      <span>{datos.contactoRut}</span>
+                      <span>{formatearRutVisual(datos.contactoRut)}</span>
                     </>
                   ) : (
                     'No especificado'
@@ -1109,12 +1133,57 @@ export default function EventoAsistenciaSocialDetalleModal({
               >
                 Ficha Básica de Emergencia (FIBE) — DGRD
               </span>
-              {datos.fibeRegistradaEn && (
-                <span style={{ fontSize: '11px', color: 'var(--color-primary-teal-dark, #14505A)' }}>
-                  Registrada el {new Date(datos.fibeRegistradaEn).toLocaleString('es-CL')}
-                </span>
-              )}
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                {datos.fibeRegistradaEn && (
+                  <span style={{ fontSize: '11px', color: 'var(--color-primary-teal-dark, #14505A)' }}>
+                    Registrada el {new Date(datos.fibeRegistradaEn).toLocaleString('es-CL')}
+                  </span>
+                )}
+                {!esVistaPrevia && datos.id && datos.folioFibe && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={descargandoPdf}
+                    icon={<FileDown size={14} />}
+                    onClick={async () => {
+                      if (!datos.id) return;
+                      setErrorPdf(null);
+                      setDescargandoPdf(true);
+                      try {
+                        await descargarFichaFibePdf(datos.id, datos.folioFibe);
+                      } catch (err: unknown) {
+                        setErrorPdf(
+                          err instanceof AsistenciaSocialServiceError
+                            ? err.message
+                            : 'No fue posible descargar el PDF de la Ficha FIBE.'
+                        );
+                      } finally {
+                        setDescargandoPdf(false);
+                      }
+                    }}
+                  >
+                    {descargandoPdf ? 'Generando PDF...' : 'Descargar Ficha FIBE (PDF)'}
+                  </Button>
+                )}
+              </div>
             </div>
+
+            {errorPdf && (
+              <div
+                role="alert"
+                style={{
+                  padding: '8px 10px',
+                  backgroundColor: 'var(--color-danger-bg, #FFEBEE)',
+                  border: '1px solid var(--color-danger, #D32F2F)',
+                  color: 'var(--color-danger, #D32F2F)',
+                  fontSize: '12px',
+                  fontWeight: 600,
+                }}
+              >
+                {errorPdf}
+              </div>
+            )}
 
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '12px' }}>
               <div>
@@ -1157,6 +1226,84 @@ export default function EventoAsistenciaSocialDetalleModal({
                 </div>
                 <div style={{ fontSize: '13px', color: 'var(--color-text-dark, #2B2B2B)', marginTop: '2px', lineHeight: 1.45 }}>
                   {datos.observacionesFibe}
+                </div>
+              </div>
+            )}
+
+            {datos.datosFibe && (
+              <div
+                data-testid="ficha-fibe-completa-detalle"
+                style={{
+                  marginTop: '6px',
+                  paddingTop: '10px',
+                  borderTop: '1px solid var(--color-primary-teal, #1B6F7D)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '10px',
+                  fontSize: '12px',
+                  color: 'var(--color-text-dark, #2B2B2B)',
+                }}
+              >
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '8px', backgroundColor: '#FFFFFF', padding: '10px', border: '1px solid var(--border-color-neutral, #DFE3E8)' }}>
+                  <div>
+                    <strong>1. Dirección del Hogar:</strong>{' '}
+                    {datos.datosFibe.direccionHogar.calle} {datos.datosFibe.direccionHogar.numero},{' '}
+                    {datos.datosFibe.direccionHogar.comuna} ({datos.datosFibe.direccionHogar.zona === 'URBANA' ? 'Urbana' : 'Rural'})
+                    {datos.datosFibe.direccionHogar.utmEste && datos.datosFibe.direccionHogar.utmNorte
+                      ? ` · UTM ${datos.datosFibe.direccionHogar.utmHuso ?? ''} E:${datos.datosFibe.direccionHogar.utmEste} N:${datos.datosFibe.direccionHogar.utmNorte}`
+                      : ''}
+                  </div>
+                  <div>
+                    <strong>2. Composición del Hogar:</strong>{' '}
+                    {datos.datosFibe.composicionHogar.integrantes.length} integrante(s) ·{' '}
+                    Embarazadas: {datos.datosFibe.composicionHogar.numeroEmbarazadas} ·{' '}
+                    Enf. crónicos: {datos.datosFibe.composicionHogar.numeroEnfermosCronicos}
+                  </div>
+                  <div>
+                    <strong>3. Necesidades Básicas (Top 3):</strong>{' '}
+                    {datos.datosFibe.necesidadesEspeciales.necesidadesBasicasPrioritarias.length > 0
+                      ? datos.datosFibe.necesidadesEspeciales.necesidadesBasicasPrioritarias
+                          .map((n) => {
+                            const lbl =
+                              NECESIDADES_BASICAS_FIBE.find((c) => c.value === n.categoria)?.label ||
+                              n.categoria;
+                            return `${n.prioridad}° ${lbl}${n.tipoPanales ? ` (${n.tipoPanales === 'ADULTO' ? 'Adulto' : n.tipoPanales === 'AMBOS' ? 'Adulto y Niño' : 'Niño'})` : ''}`;
+                          })
+                          .join(', ')
+                      : 'Sin prioridades declaradas'}
+                  </div>
+                  <div>
+                    <strong>4. Vivienda y Servicios:</strong>{' '}
+                    {TIPOS_VIVIENDA_FIBE.find((t) => t.value === datos.datosFibe?.informacionVivienda.tipoVivienda)?.label ||
+                      datos.datosFibe.informacionVivienda.tipoVivienda}{' '}
+                    ·{' '}
+                    {OCUPACION_SITIO_FIBE.find((o) => o.value === datos.datosFibe?.informacionVivienda.ocupacionSitio)?.label ||
+                      datos.datosFibe.informacionVivienda.ocupacionSitio}{' '}
+                    · Duerme:{' '}
+                    {DONDE_DUERME_FIBE.find((d) => d.value === datos.datosFibe?.informacionVivienda.dondeDuermeActualmente)?.label ||
+                      datos.datosFibe.informacionVivienda.dondeDuermeActualmente}
+                  </div>
+                  <div>
+                    <strong>5. Apreciación de Daño:</strong>{' '}
+                    Enseres:{' '}
+                    {AFECTACION_ENSERES_FIBE.find((e) => e.value === datos.datosFibe?.apreciacionDano.afectacionEnseres)?.label ||
+                      datos.datosFibe.apreciacionDano.afectacionEnseres}{' '}
+                    · Vivienda:{' '}
+                    {AFECTACION_VIVIENDA_FIBE.find((v) => v.value === datos.datosFibe?.apreciacionDano.afectacionVivienda)?.label ||
+                      datos.datosFibe.apreciacionDano.afectacionVivienda}{' '}
+                    · Habitable: {datos.datosFibe.apreciacionDano.viviendaPuedeSerHabitada ? 'Sí' : 'No'}
+                  </div>
+                  <div>
+                    <strong>6. Redes y Firmas:</strong>{' '}
+                    Ayuda corto plazo: {datos.datosFibe.redesParticipacion.puedeRecibirAyudaCortoPlazo ? 'Sí' : 'No'}
+                    {datos.datosFibe.redesParticipacion.tiposAyuda.length > 0
+                      ? ` (${datos.datosFibe.redesParticipacion.tiposAyuda
+                          .map((t) => TIPOS_AYUDA_REDES_FIBE.find((x) => x.value === t)?.label || t)
+                          .join(', ')})`
+                      : ''}
+                    {' · '}Encuestado/a: {datos.datosFibe.firmas.encuestadoNombreCompleto} ({formatearRutVisual(datos.datosFibe.firmas.encuestadoRut)}) ·{' '}
+                    Encuestador/a: {datos.datosFibe.firmas.encuestadorNombreCompleto}
+                  </div>
                 </div>
               </div>
             )}

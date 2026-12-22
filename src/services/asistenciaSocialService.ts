@@ -15,6 +15,7 @@ import type {
   RegistrarFichaFibeDTO,
   EstadoEventoSocial,
 } from '@/types/asistenciaSocial';
+import type { DatosFichaFibe } from '@/types/fibe';
 
 export const ENDPOINT_DERIVAR_INCIDENTE_SOCIAL = '/api/incidentes/{id}/asistencia-social' as const;
 
@@ -40,6 +41,8 @@ type EventoApiResponse = components['schemas']['EventoAsistenciaSocialResponse']
 function normalizarEventoSocial(
   item: (EventoApiResponse | EventoAsistenciaSocialItem) & {
     detalles_evaluacion?: unknown;
+    datos_fibe?: unknown;
+    datosFibe?: unknown;
     tipo_afectacion?: string;
     personas_afectadas?: number;
     familias_afectadas?: number;
@@ -118,6 +121,10 @@ function normalizarEventoSocial(
     creadoEn: item.creadoEn ?? item.creado_en ?? new Date().toISOString(),
     actualizadoEn: item.actualizadoEn ?? item.actualizado_en ?? new Date().toISOString(),
     detallesEvaluacion: detalles,
+    datosFibe:
+      item.datosFibe !== undefined
+        ? (item.datosFibe as DatosFichaFibe | null)
+        : ((item.datos_fibe as DatosFichaFibe | null | undefined) ?? null),
   };
 }
 
@@ -163,7 +170,7 @@ export const EVENTOS_ASISTENCIA_SOCIAL_MOCK: EventoAsistenciaSocialItem[] = [
     estado: 'PENDIENTE',
     contactoNombre: 'María González',
     contactoTelefono: '+56912345678',
-    contactoRut: '12.345.678-9',
+    contactoRut: '12345678-5',
     cuadranteId: '30000000-0000-4000-8000-000000000001',
     cuadranteNombre: 'Cuadrante Costa',
     incidenteId: null,
@@ -935,6 +942,7 @@ export async function registrarFichaFibe(
     observacionesSociales?: string | null;
     integrantes?: RegistrarFichaFibeDTO['integrantes'];
     familias?: RegistrarFichaFibeDTO['familias'];
+    datosFibe?: Record<string, unknown> | null;
   } = {
     folioFibe: folioNormalizado,
   };
@@ -956,6 +964,10 @@ export async function registrarFichaFibe(
   if (payload.observacionesSociales !== undefined) {
     const obsTrim = payload.observacionesSociales?.trim() ?? '';
     body.observacionesSociales = obsTrim.length > 0 ? obsTrim : null;
+  }
+
+  if (payload.datosFibe !== undefined) {
+    body.datosFibe = payload.datosFibe as unknown as Record<string, unknown> | null;
   }
 
   try {
@@ -1051,4 +1063,84 @@ export async function registrarFichaFibe(
       'Error inesperado al conectar con el servicio de asistencia social.'
     );
   }
+}
+
+function extraerNombreArchivoPdf(
+  contentDisposition: string | null,
+  fallback: string
+): string {
+  if (!contentDisposition) return fallback;
+  const match = /filename="?([^";]+)"?/i.exec(contentDisposition);
+  return match?.[1]?.trim() || fallback;
+}
+
+function resolverUrlDescargaFibePdf(eventoId: string): string {
+  const path = `/api/eventos-atp/asistencia-social/${encodeURIComponent(eventoId)}/fibe/pdf`;
+  if (typeof window !== 'undefined' && process.env.NODE_ENV !== 'test') {
+    return path;
+  }
+  const baseUrl = (
+    process.env.INTERNAL_API_URL ||
+    process.env.NEXT_PUBLIC_API_URL ||
+    'http://localhost:4001'
+  ).replace(/\/+$/, '');
+  return `${baseUrl}${path}`;
+}
+
+/**
+ * Descarga en formato PDF oficial la Ficha Básica de Emergencia (FIBE)
+ * de un caso de asistencia social que ya tenga folio registrado.
+ */
+export async function descargarFichaFibePdf(
+  eventoId: string,
+  folioFallback?: string | null
+): Promise<{ nombreArchivo: string }> {
+  const fallbackNombre = folioFallback
+    ? `ficha-fibe-${folioFallback.trim().toLowerCase()}.pdf`
+    : `ficha-fibe-${eventoId}.pdf`;
+
+  let response: Response;
+  try {
+    response = await fetch(resolverUrlDescargaFibePdf(eventoId), {
+      method: 'GET',
+      credentials: 'include',
+    });
+  } catch {
+    throw new AsistenciaSocialServiceError(
+      'No fue posible conectar con el servidor para descargar el PDF de la Ficha FIBE.',
+      { statusCode: 0 }
+    );
+  }
+
+  if (!response.ok) {
+    let mensaje = `Error HTTP ${response.status}: No fue posible descargar el PDF de la Ficha FIBE.`;
+    try {
+      const errJson = (await response.json()) as { message?: string };
+      if (errJson?.message) {
+        mensaje = errJson.message;
+      }
+    } catch {
+      // Ignorar si no es JSON
+    }
+    throw new AsistenciaSocialServiceError(mensaje, { statusCode: response.status });
+  }
+
+  const blob = await response.blob();
+  const nombreArchivo = extraerNombreArchivoPdf(
+    response.headers.get('content-disposition'),
+    fallbackNombre
+  );
+
+  if (typeof window !== 'undefined' && typeof document !== 'undefined') {
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = nombreArchivo;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  }
+
+  return { nombreArchivo };
 }
