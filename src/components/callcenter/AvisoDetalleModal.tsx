@@ -20,6 +20,8 @@ interface AvisoDetalleModalProps {
   operadorId: string;
   onClose: () => void;
   onAccionCompletada: () => void;
+  onAccionLocalIniciada?: (avisoId: string) => void;
+  onAccionLocalFallida?: (avisoId: string) => void;
 }
 
 const overlayStyle: React.CSSProperties = {
@@ -44,13 +46,24 @@ function AvisoDetalleModalContent({
   operadorId,
   onClose,
   onAccionCompletada,
+  onAccionLocalIniciada,
+  onAccionLocalFallida,
 }: {
   aviso: AvisoItem;
   operadorId: string;
   onClose: () => void;
   onAccionCompletada: () => void;
+  onAccionLocalIniciada?: (avisoId: string) => void;
+  onAccionLocalFallida?: (avisoId: string) => void;
 }) {
-  const m = useAvisoDetalleModal({ aviso, operadorId, onClose, onAccionCompletada });
+  const m = useAvisoDetalleModal({
+    aviso,
+    operadorId,
+    onClose,
+    onAccionCompletada,
+    onAccionLocalIniciada,
+    onAccionLocalFallida,
+  });
   const datosInf = m.detalle?.datosInformante || {};
   const adjuntos = m.detalle?.adjuntos || [];
 

@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
+import { formatearEstado } from '@/lib/utils/estadoUtils';
 import { formatearRutVisual } from '@/lib/validations/rut';
 import {
   CheckCircle2,
@@ -309,7 +310,7 @@ export default function CuadrillaForm({ onSuccess, onCancel }: CuadrillaFormProp
                 <td className={styles.summaryLabel}>Estado Inicial</td>
                 <td className={styles.summaryValue}>
                   <span className={styles.badgeDisponible}>
-                    {cuadrillaCreada.estado || 'DISPONIBLE'}
+                    {formatearEstado(cuadrillaCreada.estado || 'DISPONIBLE')}
                   </span>
                 </td>
               </tr>

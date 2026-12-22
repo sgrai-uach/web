@@ -20,7 +20,6 @@
   max-width: 620px;
   height: 100%;
   background-color: var(--color-white, #ffffff);
-  box-shadow: var(--shadow-md, 0 4px 12px rgba(0, 0, 0, 0.08));
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -30,12 +29,12 @@
 
 .header {
   padding: var(--space-4, 16px) var(--space-5, 20px);
-  background-color: var(--color-primary-teal-dark, #14505a);
+  background-color: var(--color-primary-teal-dark, #1F4552);
   color: var(--color-white, #ffffff);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  border-bottom: 3px solid var(--color-accent-mint, #4fae9b);
+  border-bottom: 3px solid var(--color-accent-mint, #2E7D6B);
   flex-shrink: 0;
 }
 
@@ -98,7 +97,7 @@
 .sectionTitle {
   font-size: var(--font-size-md, 16px);
   font-weight: 700;
-  color: var(--color-primary-teal, #1b6f7d);
+  color: var(--color-primary-teal, #2D5E6E);
   margin: 0;
   display: flex;
   align-items: center;
@@ -161,7 +160,7 @@
   align-items: center;
   justify-content: center;
   background-color: var(--color-info-bg, #e0f2f1);
-  color: var(--color-primary-teal, #1b6f7d);
+  color: var(--color-primary-teal, #2D5E6E);
   flex-shrink: 0;
 }
 
@@ -174,7 +173,7 @@
 .counterValue {
   font-size: var(--font-size-xl, 20px);
   font-weight: 800;
-  color: var(--color-primary-teal-dark, #14505a);
+  color: var(--color-primary-teal-dark, #1F4552);
   line-height: 1;
 }
 
@@ -185,7 +184,7 @@
 }
 
 .totalCard {
-  border: 2px solid var(--color-primary-teal, #1b6f7d);
+  border: 2px solid var(--color-primary-teal, #2D5E6E);
   background-color: var(--color-info-bg, #e0f2f1);
   padding: var(--space-4, 16px);
   display: flex;
@@ -197,13 +196,13 @@
 .totalLabel {
   font-size: var(--font-size-base, 14px);
   font-weight: 700;
-  color: var(--color-primary-teal-dark, #14505a);
+  color: var(--color-primary-teal-dark, #1F4552);
 }
 
 .totalValue {
   font-size: var(--font-size-2xl, 24px);
   font-weight: 800;
-  color: var(--color-primary-teal-dark, #14505a);
+  color: var(--color-primary-teal-dark, #1F4552);
 }
 
 .footer {

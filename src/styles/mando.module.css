@@ -21,7 +21,7 @@
 .contextBar {
   background-color: var(--color-white, #FFFFFF);
   border: 1px solid var(--border-color-neutral, #DFE3E8);
-  border-left: 4px solid var(--color-primary-teal, #1B6F7D);
+  border-left: 4px solid var(--color-primary-teal, #2D5E6E);
   padding: var(--space-3, 12px) var(--space-4, 16px);
   display: flex;
   align-items: center;
@@ -34,7 +34,7 @@
 .mandoTitleCard {
   background-color: var(--color-white, #FFFFFF);
   padding: 1.5rem;
-  border-left: 5px solid var(--color-primary-teal, #1B6F7D);
+  border-left: 5px solid var(--color-primary-teal, #2D5E6E);
   border-bottom: 1px solid var(--border-color-neutral, #DFE3E8);
   display: flex;
   flex-direction: column;
@@ -43,7 +43,7 @@
 
 .counterBadge {
   background-color: var(--color-bg-light, #ECEFF3);
-  color: var(--color-primary-teal-dark, #14505A);
+  color: var(--color-primary-teal-dark, #1F4552);
   padding: 4px 10px;
   font-size: 12px;
   font-weight: 700;
@@ -53,7 +53,7 @@
 .mandoSubtitle {
   margin: 6px 0 0 0;
   font-size: 14px;
-  color: var(--color-charcoal, #3B3F45);
+  color: var(--color-charcoal, #3B3C43);
 }
 
 /* Indicador de conexión en tiempo real */
@@ -73,7 +73,7 @@
   width: 10px;
   height: 10px;
   border-radius: var(--radius-round, 9999px);
-  background-color: var(--color-accent-mint, #4FAE9B);
+  background-color: var(--color-accent-mint, #2E7D6B);
   display: inline-block;
 }
 
@@ -91,7 +91,7 @@
   align-items: center;
   gap: 0.5rem;
   font-size: 0.8125rem;
-  color: var(--color-charcoal, #3B3F45);
+  color: var(--color-charcoal, #3B3C43);
 }
 
 .userSimulatorSelect {
@@ -137,7 +137,7 @@
 }
 
 .filtroInput:focus {
-  border-color: var(--color-primary-teal, #1B6F7D);
+  border-color: var(--color-primary-teal, #2D5E6E);
   background-color: var(--color-white, #FFFFFF);
 }
 
@@ -153,12 +153,12 @@
 }
 
 .filtroSelect:focus {
-  border-color: var(--color-primary-teal, #1B6F7D);
+  border-color: var(--color-primary-teal, #2D5E6E);
   background-color: var(--color-white, #FFFFFF);
 }
 
 .btnSecundario {
-  background-color: var(--color-charcoal, #3B3F45);
+  background-color: var(--color-charcoal, #3B3C43);
   color: var(--color-white, #FFFFFF);
   border: none;
   border-radius: 0;
@@ -170,11 +170,11 @@
 }
 
 .btnSecundario:hover {
-  background-color: var(--color-charcoal-dark, #24272B);
+  background-color: var(--color-charcoal-dark, #24252A);
 }
 
 .btnPrimario {
-  background-color: var(--color-accent-mint, #4FAE9B);
+  background-color: var(--color-accent-mint, #2E7D6B);
   color: var(--color-white, #FFFFFF);
   border: none;
   border-radius: 0;
@@ -186,7 +186,7 @@
 }
 
 .btnPrimario:hover {
-  background-color: var(--color-primary-teal, #1B6F7D);
+  background-color: var(--color-primary-teal, #2D5E6E);
 }
 
 /* --- Contenedor del Tablero Kanban --- */
@@ -196,7 +196,7 @@
   overflow-x: auto;
   width: 100%;
   scrollbar-width: thin;
-  scrollbar-color: var(--color-primary-teal, #1B6F7D) var(--color-bg-light, #ECEFF3);
+  scrollbar-color: var(--color-primary-teal, #2D5E6E) var(--color-bg-light, #ECEFF3);
 }
 
 .kanbanArea::-webkit-scrollbar {
@@ -208,28 +208,85 @@
 }
 
 .kanbanArea::-webkit-scrollbar-thumb {
-  background-color: var(--color-primary-teal, #1B6F7D);
+  background-color: var(--color-primary-teal, #2D5E6E);
   border-radius: var(--radius-none, 0);
 }
 
 .kanbanBoard {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(310px, 1fr));
+  display: flex;
   gap: var(--space-4, 16px);
-  align-items: start;
+  align-items: flex-start;
   width: 100%;
 }
 
 /* --- Columna Kanban --- */
 .kanbanColumn {
+  flex: 1 0 300px;
   background-color: #E2E8F0;
   border: 1px solid #CBD5E1;
   border-radius: 0;
   display: flex;
   flex-direction: column;
   max-height: calc(100vh - 230px);
-  min-width: 0;
+  min-width: 280px;
   overflow: hidden;
+}
+
+.noAbordableRail {
+  flex: 0 0 44px;
+  min-height: 420px;
+  background-color: var(--color-white, #FFFFFF);
+  border: 1px solid #CBD5E1;
+  border-top: 4px solid var(--color-danger, #D32F2F);
+  border-radius: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 6px;
+  cursor: pointer;
+  color: var(--color-charcoal, #3B3F45);
+  transition: background-color 0.15s ease;
+}
+
+.noAbordableRail:hover {
+  background-color: #F8FAFC;
+}
+
+.noAbordableRailLabel {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-charcoal-dark, #24272B);
+  white-space: nowrap;
+}
+
+.noAbordableRailCount {
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 2px 6px;
+  background-color: #FFEBEE;
+  color: var(--color-danger, #D32F2F);
+  border: 1px solid #FFCDD2;
+}
+
+.noAbordableCollapseBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: 1px solid var(--border-color-neutral, #DFE3E8);
+  border-radius: 0;
+  color: var(--color-charcoal, #3B3F45);
+  padding: 3px;
+  cursor: pointer;
+}
+
+.noAbordableCollapseBtn:hover {
+  background-color: var(--color-surface, #EEF2F5);
 }
 
 .columnHeader {
@@ -265,13 +322,13 @@
 .columnTitle {
   font-size: 0.95rem;
   font-weight: 700;
-  color: var(--color-charcoal-dark, #24272B);
+  color: var(--color-charcoal-dark, #24252A);
   margin: 0;
 }
 
 .columnCounter {
   background-color: var(--color-bg-light, #ECEFF3);
-  color: var(--color-charcoal-dark, #24272B);
+  color: var(--color-charcoal-dark, #24252A);
   font-size: 0.8rem;
   font-weight: 700;
   padding: 0.2rem 0.55rem;
@@ -305,7 +362,7 @@
   padding: 0.6rem;
   font-size: 0.8rem;
   font-weight: 600;
-  color: var(--color-primary-teal, #1B6F7D);
+  color: var(--color-primary-teal, #2D5E6E);
   cursor: pointer;
   text-align: center;
   transition: all 0.15s ease;
@@ -313,7 +370,7 @@
 }
 
 .btnCargarMas:hover {
-  background-color: var(--color-primary-teal, #1B6F7D);
+  background-color: var(--color-primary-teal, #2D5E6E);
   color: var(--color-white, #FFFFFF);
 }
 
@@ -348,7 +405,7 @@
 
 /* Indicador de faenas operativas finalizadas en En Atención (HU-68 / H86) */
 .incidenteFaenasFinalizadas {
-  border-left: 4px solid var(--color-accent-mint, #4FAE9B) !important;
+  border-left: 4px solid var(--color-accent-mint, #2E7D6B) !important;
 }
 
 /* Indicador prioritario de solicitud de apoyo adicional desde terreno (HU-44) */
@@ -375,7 +432,7 @@
 }
 
 .incidenteCard:hover {
-  border-color: var(--color-primary-teal, #1B6F7D);
+  border-color: var(--color-primary-teal, #2D5E6E);
   background-color: #F8FAFC;
 }
 
@@ -391,7 +448,7 @@
 .cardCodigo {
   font-size: 0.85rem;
   font-weight: 700;
-  color: var(--color-primary-teal-dark, #14505A);
+  color: var(--color-primary-teal-dark, #1F4552);
   letter-spacing: -0.01em;
   min-width: 0;
   overflow-wrap: anywhere;
@@ -423,8 +480,8 @@
 
 .prioridadMedia {
   background-color: var(--color-info-bg, #E0F2F1);
-  color: var(--color-primary-teal-dark, #14505A);
-  border-color: var(--color-primary-teal, #1B6F7D);
+  color: var(--color-primary-teal-dark, #1F4552);
+  border-color: var(--color-primary-teal, #2D5E6E);
 }
 
 .prioridadAlta {
@@ -442,7 +499,7 @@
 .cardTipoAfectacion {
   font-size: 0.95rem;
   font-weight: 700;
-  color: var(--color-charcoal-dark, #24272B);
+  color: var(--color-charcoal-dark, #24252A);
   margin: 0;
   line-height: 1.25;
   overflow-wrap: anywhere;
@@ -537,7 +594,7 @@
   line-height: 1;
   border-radius: var(--radius-none, 0px);
   background-color: var(--color-bg-light, #ECEFF3);
-  color: var(--color-charcoal, #3B3F45);
+  color: var(--color-charcoal, #3B3C43);
   border: 1px solid #CBD5E1;
   white-space: nowrap;
   box-sizing: border-box;
@@ -567,12 +624,12 @@
   overflow-y: auto;
   overflow-x: hidden;
   box-sizing: border-box;
-  border-left: 4px solid var(--color-primary-teal, #1B6F7D);
+  border-left: 4px solid var(--color-primary-teal, #2D5E6E);
   animation: slideLeft 0.25s ease;
 }
 
 .drawerHeader {
-  background-color: var(--color-primary-teal-dark, #14505A);
+  background-color: var(--color-primary-teal-dark, #1F4552);
   color: var(--color-white, #FFFFFF);
   padding: 1.25rem 1.5rem;
   display: flex;
@@ -638,7 +695,7 @@
 .drawerSectionTitle {
   font-size: 1rem;
   font-weight: 700;
-  color: var(--color-primary-teal, #1B6F7D);
+  color: var(--color-primary-teal, #2D5E6E);
   margin: 0;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -666,7 +723,7 @@
 .drawerDataValue {
   display: block;
   min-width: 0;
-  color: var(--color-charcoal-dark, #24272B);
+  color: var(--color-charcoal-dark, #24252A);
   font-weight: 500;
   overflow-wrap: anywhere;
   word-break: break-word;
@@ -694,7 +751,7 @@
   flex-wrap: wrap;
   gap: 0.5rem;
   font-weight: 700;
-  color: var(--color-charcoal-dark, #24272B);
+  color: var(--color-charcoal-dark, #24252A);
   margin-bottom: 0.35rem;
   min-width: 0;
 }
@@ -843,7 +900,7 @@
 }
 
 .recursosTable th {
-  background-color: var(--color-charcoal, #3B3F45);
+  background-color: var(--color-charcoal, #3B3C43);
   color: var(--color-white, #FFFFFF);
   text-align: left;
   padding: 0.5rem 0.75rem;
@@ -854,7 +911,7 @@
 .recursosTable td {
   padding: 0.5rem 0.75rem;
   border-bottom: 1px solid #E2E8F0;
-  color: var(--color-charcoal-dark, #24272B);
+  color: var(--color-charcoal-dark, #24252A);
 }
 
 /* --- Pantalla Acceso Denegado (403 Forbidden) --- */
@@ -882,7 +939,7 @@
 .accesoDenegadoTitle {
   font-size: 1.5rem;
   font-weight: 800;
-  color: var(--color-charcoal-dark, #24272B);
+  color: var(--color-charcoal-dark, #24252A);
   margin: 0 0 0.5rem 0;
 }
 
@@ -921,7 +978,7 @@
 .kpiSection {
   background-color: var(--color-white, #FFFFFF);
   border: 1px solid var(--border-color-neutral, #DFE3E8);
-  border-left: 4px solid var(--color-primary-teal, #1B6F7D);
+  border-left: 4px solid var(--color-primary-teal, #2D5E6E);
   padding: var(--space-4, 16px);
   display: flex;
   flex-direction: column;
@@ -954,7 +1011,7 @@
 .kpiTitle {
   font-size: var(--font-size-md, 16px);
   font-weight: 700;
-  color: var(--color-primary-teal-dark, #14505A);
+  color: var(--color-primary-teal-dark, #1F4552);
   margin: 0;
   display: flex;
   align-items: center;
@@ -989,7 +1046,7 @@
 }
 
 .cuadranteSelect:focus {
-  border-color: var(--color-primary-teal, #1B6F7D);
+  border-color: var(--color-primary-teal, #2D5E6E);
 }
 
 .kpiLiveBadge {
@@ -1049,7 +1106,7 @@
 }
 
 .kpiCard:focus-visible {
-  outline: 2px solid var(--color-primary-teal, #1B6F7D);
+  outline: 2px solid var(--color-primary-teal, #2D5E6E);
   outline-offset: 2px;
 }
 
@@ -1082,12 +1139,12 @@
 }
 
 .kpiCardNoAbordable {
-  border-top-color: var(--color-charcoal, #3B3F45);
+  border-top-color: var(--color-charcoal, #3B3C43);
 }
 
 .kpiCardNoAbordable.kpiCardActive {
   background-color: var(--color-bg-light, #ECEFF3);
-  border-color: var(--color-charcoal, #3B3F45);
+  border-color: var(--color-charcoal, #3B3C43);
 }
 
 .kpiCardResuelto {
@@ -1111,7 +1168,7 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.5px;
-  color: var(--color-charcoal, #3B3F45);
+  color: var(--color-charcoal, #3B3C43);
   display: flex;
   align-items: center;
   gap: 6px;
@@ -1121,7 +1178,7 @@
   font-size: var(--font-size-3xl, 1.75rem);
   font-weight: 800;
   line-height: 1.2;
-  color: var(--color-charcoal-dark, #24272B);
+  color: var(--color-charcoal-dark, #24252A);
   margin: var(--space-1, 4px) 0;
 }
 
@@ -1138,14 +1195,14 @@
   font-weight: 700;
   text-transform: uppercase;
   padding: 2px 6px;
-  background-color: var(--color-primary-teal, #1B6F7D);
+  background-color: var(--color-primary-teal, #2D5E6E);
   color: #FFFFFF;
   border-radius: var(--radius-none, 0px);
 }
 
 /* Resalte visual de columna Kanban enfocada */
 .columnaResaltada {
-  outline: 3px solid var(--color-primary-teal, #1B6F7D) !important;
+  outline: 3px solid var(--color-primary-teal, #2D5E6E) !important;
   outline-offset: -2px;
   box-shadow: 0 0 12px rgba(27, 111, 125, 0.35) !important;
   animation: pulseFocus 2s infinite ease-in-out;

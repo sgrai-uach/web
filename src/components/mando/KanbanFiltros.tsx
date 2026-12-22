@@ -279,7 +279,7 @@ export const KanbanFiltros: React.FC<KanbanFiltrosProps> = ({
           options={opcionesEstadoConContador}
           value={filtros.estado || 'TODOS'}
           onChange={handleEstadoChange}
-          ariaLabel="Filtrar u ocultar columnas del Kanban por estado"
+          ariaLabel="Filtrar u ocultar columnas del Tablero Incidentes por estado"
         />
       </div>
 

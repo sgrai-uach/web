@@ -11,6 +11,7 @@ import {
 import Modal from '@/components/common/Modal';
 import Button from '@/components/ui/Button';
 import { useAsistentesSociales } from '@/hooks/useAsistentesSociales';
+import { formatearPrioridad } from '@/lib/utils/estadoUtils';
 import {
   asignarAsistenteSocial,
   AsistenciaSocialServiceError,
@@ -137,7 +138,7 @@ export default function ModalAsignarAsistenteSocial({
       <div className={styles.resumenEvento}>
         <div className={styles.resumenTop}>
           <span className={styles.codigoEvento}>{evento.codigo}</span>
-          <span className={styles.prioridadTag}>Prioridad {evento.prioridad}</span>
+          <span className={styles.prioridadTag}>Prioridad {formatearPrioridad(evento.prioridad)}</span>
         </div>
         <div className={styles.direccionTexto}>
           <MapPin size={14} color="var(--color-primary-teal, #1B6F7D)" />

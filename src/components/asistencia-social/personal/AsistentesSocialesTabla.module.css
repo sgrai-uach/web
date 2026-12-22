@@ -28,7 +28,7 @@
   padding: var(--space-3, 12px) var(--space-4, 16px);
   font-size: var(--font-size-xs, 0.75rem);
   font-weight: var(--font-weight-bold, 700);
-  color: var(--color-charcoal, #3B3F45);
+  color: var(--color-charcoal, #3B3C43);
   text-transform: uppercase;
   letter-spacing: var(--letter-spacing-wide, 0.5px);
   white-space: nowrap;
@@ -73,7 +73,7 @@
   width: 34px;
   height: 34px;
   background-color: var(--color-info-bg, #E0F2F1);
-  color: var(--color-primary-teal, #1B6F7D);
+  color: var(--color-primary-teal, #2D5E6E);
   border: 1px solid var(--color-info-border, #B2DFDB);
   flex-shrink: 0;
 }
@@ -86,7 +86,7 @@
 
 .personalNombre {
   font-weight: var(--font-weight-bold, 700);
-  color: var(--color-primary-teal-dark, #14505A);
+  color: var(--color-primary-teal-dark, #1F4552);
   font-size: var(--font-size-base, 0.875rem);
 }
 
@@ -103,14 +103,14 @@
   align-items: center;
   gap: var(--space-2, 8px);
   font-weight: var(--font-weight-medium, 500);
-  color: var(--color-charcoal, #3B3F45);
+  color: var(--color-charcoal, #3B3C43);
 }
 
 .telefonoLink {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2, 8px);
-  color: var(--color-primary-teal, #1B6F7D);
+  color: var(--color-primary-teal, #2D5E6E);
   text-decoration: none;
   font-weight: var(--font-weight-semibold, 600);
   font-size: var(--font-size-sm, 0.8125rem);
@@ -118,7 +118,7 @@
 
 .telefonoLink:hover {
   text-decoration: underline;
-  color: var(--color-primary-teal-dark, #14505A);
+  color: var(--color-primary-teal-dark, #1F4552);
 }
 
 .telefonoVacio {
@@ -169,12 +169,12 @@
 
 .badge_descanso {
   background-color: var(--color-bg-light, #ECEFF3);
-  color: var(--color-charcoal, #3B3F45);
+  color: var(--color-charcoal, #3B3C43);
   border: 1px solid var(--border-color-neutral, #DFE3E8);
 }
 
 .badge_descanso .dot {
-  background-color: var(--color-charcoal, #3B3F45);
+  background-color: var(--color-charcoal, #3B3C43);
 }
 
 .badge_licencia {
@@ -208,8 +208,8 @@
   font-size: var(--font-size-sm, 0.8125rem);
   font-weight: var(--font-weight-extrabold, 800);
   background-color: var(--color-info-bg, #E0F2F1);
-  color: var(--color-primary-teal, #1B6F7D);
-  border: 1px solid var(--color-accent-mint, #4FAE9B);
+  color: var(--color-primary-teal, #2D5E6E);
+  border: 1px solid var(--color-accent-mint, #2E7D6B);
   border-radius: var(--radius-none, 0px);
 }
 

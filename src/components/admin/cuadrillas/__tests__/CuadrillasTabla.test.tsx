@@ -59,11 +59,11 @@ describe('CuadrillasTabla (H81)', () => {
 
     expect(screen.getByText('Cuadrilla Vías y Despeje')).toBeDefined();
     expect(screen.getByText('Carlos Delegado')).toBeDefined();
-    expect(screen.getByText('DISPONIBLE')).toBeDefined();
+    expect(screen.getByText('Disponible')).toBeDefined();
 
     expect(screen.getByText('Cuadrilla Costa en Terreno')).toBeDefined();
     expect(screen.getByText('Matías Oyarzún')).toBeDefined();
-    expect(screen.getByText('EN MISIÓN')).toBeDefined();
+    expect(screen.getByText('En misión')).toBeDefined();
   });
 
   it('debe bloquear y deshabilitar el botón de editar ante cuadrillas en estado EN_MISION', () => {

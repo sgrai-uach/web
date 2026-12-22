@@ -148,9 +148,11 @@ export function renderizarCapaCuadrantesLeaflet(
           ${swatchHtml}
           <strong style="color:#24272B;">${escapeHtmlSafe(cuadrante.nombre)}</strong>
         </div>
-        <div style="font-size:10px;color:#5F676E;margin-top:2px;">
-          ${escapeHtmlSafe(cuadrante.codigo)}${modoDaltonismo ? ` · ${escapeHtmlSafe(texturaCfg.etiqueta)}` : ''}
-        </div>
+        ${
+          modoDaltonismo
+            ? `<div style="font-size:10px;color:#5F676E;margin-top:2px;">${escapeHtmlSafe(texturaCfg.etiqueta)}</div>`
+            : ''
+        }
         ${conteoHtml}
       </div>
     `;

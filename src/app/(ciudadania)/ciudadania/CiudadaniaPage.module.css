@@ -1,0 +1,146 @@
+.pageWrapper {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--color-surface, #EEF2F5);
+}
+
+.main {
+  flex: 1;
+  width: 100%;
+  max-width: var(--container-max-width, 1400px);
+  margin: 0 auto;
+  padding: 24px 20px 40px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.cardsGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 20px;
+  align-items: stretch;
+}
+
+.portalCard {
+  background-color: var(--color-white, #FFFFFF);
+  border: 1px solid var(--border-color-neutral, #DFE3E8);
+  border-top: 3px solid var(--color-primary-teal, #1B6F7D);
+  border-radius: var(--radius-none, 0px);
+  padding: 28px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.portalCardSecondary {
+  border-top-color: var(--color-charcoal, #3B3C43);
+}
+
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--color-primary-teal, #1B6F7D);
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-bottom: 10px;
+}
+
+.cardTitle {
+  margin-bottom: 12px;
+}
+
+.cardDescription {
+  font-size: 0.875rem;
+  line-height: 1.55;
+  color: var(--color-charcoal, #3B3F45);
+  margin: 0 0 18px 0;
+}
+
+.benefitsList {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 0.8125rem;
+  color: var(--color-text-muted, #5F676E);
+}
+
+.benefitItem {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cardActions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.recommendationsSection {
+  background-color: var(--color-white, #FFFFFF);
+  border: 1px solid var(--border-color-neutral, #DFE3E8);
+  border-radius: var(--radius-none, 0px);
+  padding: 24px 28px;
+}
+
+.recommendationsTitle {
+  margin-bottom: 16px;
+}
+
+.recommendationsGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+}
+
+.recommendationItem {
+  background-color: var(--color-surface-subtle, #F8FAFC);
+  border: 1px solid var(--border-color-neutral, #DFE3E8);
+  border-left: 3px solid var(--color-primary-teal, #1B6F7D);
+  padding: 14px 16px;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.recommendationIcon {
+  color: var(--color-primary-teal, #1B6F7D);
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.recommendationHeading {
+  display: block;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--color-primary-teal-dark, #14505A);
+  margin-bottom: 4px;
+}
+
+.recommendationText {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--color-charcoal, #3B3F45);
+}
+
+@media (max-width: 640px) {
+  .main {
+    padding: 16px 14px 28px;
+  }
+
+  .portalCard,
+  .recommendationsSection {
+    padding: 20px;
+  }
+}

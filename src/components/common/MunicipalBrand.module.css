@@ -1,0 +1,90 @@
+.brandRoot {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 2px 4px;
+  box-sizing: border-box;
+  flex-shrink: 0;
+}
+
+.brandLink {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none !important;
+  color: inherit;
+}
+
+.brandLink:hover,
+.brandLink:focus-visible {
+  text-decoration: none !important;
+}
+
+.logoImage {
+  display: block;
+  width: auto;
+  height: var(--brand-logo-height, 44px);
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.sizeXs {
+  --brand-logo-height: 28px;
+}
+
+.sizeSm {
+  --brand-logo-height: 38px;
+}
+
+.sizeMd {
+  --brand-logo-height: 48px;
+}
+
+.sizeLg {
+  --brand-logo-height: 60px;
+}
+
+/* Bajada de dirección oficial (Manual de Marca 2021, Forma 2 pág. 7) */
+.directionBlock {
+  display: inline-flex;
+  align-items: center;
+  padding-left: 12px;
+  border-left: 2px solid currentColor;
+  min-height: calc(var(--brand-logo-height, 44px) * 0.72);
+}
+
+.directionText {
+  font-family: var(--font-family-heading);
+  font-size: 0.875rem;
+  font-weight: var(--font-weight-semibold, 600);
+  line-height: 1.25;
+  max-width: 240px;
+}
+
+.toneLight {
+  color: var(--color-white, #FFFFFF);
+}
+
+.toneLight .directionBlock,
+.directionBlock.toneLight {
+  border-left-color: var(--color-brand-green, #A0D0AD);
+}
+
+.toneDark {
+  color: var(--color-charcoal, #3B3C43);
+}
+
+.toneDark .directionBlock,
+.directionBlock.toneDark {
+  border-left-color: var(--color-charcoal, #3B3C43);
+}
+
+@media (max-width: 640px) {
+  .sizeLg {
+    --brand-logo-height: 46px;
+  }
+
+  .directionText {
+    font-size: 0.75rem;
+    max-width: 170px;
+  }
+}

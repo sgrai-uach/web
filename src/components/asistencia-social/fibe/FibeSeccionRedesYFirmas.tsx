@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { formatearRutEnVivo } from '@/lib/validations/rut';
 import {
   TIPOS_AYUDA_REDES_FIBE,
   type DatosFichaFibe,
@@ -298,7 +299,7 @@ export default function FibeSeccionRedesYFirmas({
               value={firmas.encuestadoRut}
               disabled={guardando}
               onChange={(e) => {
-                setFirmas({ encuestadoRut: e.target.value });
+                setFirmas({ encuestadoRut: formatearRutEnVivo(e.target.value) });
                 limpiarErrorCampo('datosFibe.firmas.encuestadoRut');
               }}
               className={`${styles.input} ${erroresCampo['datosFibe.firmas.encuestadoRut'] ? styles.inputError : ''}`}
@@ -384,7 +385,7 @@ export default function FibeSeccionRedesYFirmas({
               value={firmas.encuestadorRut}
               disabled={guardando}
               onChange={(e) => {
-                setFirmas({ encuestadorRut: e.target.value });
+                setFirmas({ encuestadorRut: formatearRutEnVivo(e.target.value) });
                 limpiarErrorCampo('datosFibe.firmas.encuestadorRut');
               }}
               className={`${styles.input} ${erroresCampo['datosFibe.firmas.encuestadorRut'] ? styles.inputError : ''}`}

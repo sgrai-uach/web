@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import type { CatalogosResponse, EmpleadoUsuario, EstadoOperativo } from '@/types/empleados';
 import { useRegistrarEmpleado } from '@/hooks/useRegistrarEmpleado';
+import { formatearRutEnVivo } from '@/lib/validations/rut';
 
 const ETIQUETAS_ESTADO_OPERATIVO: Record<EstadoOperativo, string> = {
   disponible: 'Disponible',
@@ -191,7 +192,7 @@ export default function RegistrarEmpleadoModal({
                 label="RUT Chileno"
                 placeholder="Ej. 12.345.678-5"
                 value={rut}
-                onChange={(e) => setRut(e.target.value)}
+                onChange={(e) => setRut(formatearRutEnVivo(e.target.value))}
                 error={errores.rut}
                 helperText="Formato: 12.345.678-K. Validación automática con Módulo 11."
                 requiredIndicator

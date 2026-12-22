@@ -54,7 +54,7 @@ export const ConfirmationCard: React.FC<ConfirmationCardProps> = ({
       <p className={styles.resultDescription}>
         {esDuplicado
           ? 'Este incidente ya fue reportado previamente en tu sector dentro de las últimas 24 horas y nuestros equipos municipales ya se encuentran coordinando la atención. Tu aviso ha sido sumado al caso en curso para reforzar la prioridad.'
-          : 'El incidente fue registrado exitosamente en el Sistema de Gestión de Recursos para Atención de Incidentes (SGRAI). Una patrulla o cuadrilla municipal evaluará el requerimiento a la brevedad.'}
+          : 'Tu reporte fue registrado exitosamente en la Dirección de Gestión de Riesgos de Desastres de la Municipalidad de Valdivia. Un equipo municipal evaluará el requerimiento a la brevedad.'}
       </p>
 
       {resultado.codigoSeguimiento && (

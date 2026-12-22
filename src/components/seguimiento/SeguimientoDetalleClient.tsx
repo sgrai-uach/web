@@ -1,9 +1,10 @@
 'use client';
 
 import React, { useEffect, useState, useCallback } from 'react';
+import { ArrowLeft, Plus } from 'lucide-react';
 import styles from '@/styles/seguimiento.module.css';
-import Heading from '@/components/ui/Heading';
 import Button from '@/components/ui/Button';
+import PageTitleCard from '@/components/common/PageTitleCard';
 import { MunicipalHeader } from '@/components/layout/MunicipalHeader';
 import AppFooter from '@/components/layout/AppFooter';
 import { SeguimientoStepper } from './SeguimientoStepper';
@@ -84,14 +85,10 @@ export const SeguimientoDetalleClient: React.FC<SeguimientoDetalleClientProps> =
       <MunicipalHeader />
 
       <main className={styles.mainContainer}>
-        <div className={styles.sectionTitleBlock}>
-          <Heading as="h2" variant="h2" color="teal-dark" noMargin>
-            Seguimiento de Incidente
-          </Heading>
-          <p className={styles.sectionSubtitle}>
-            Consulta en tiempo real del estado de atención gestionado por la central municipal y cuadrillas en terreno.
-          </p>
-        </div>
+        <PageTitleCard
+          title="Seguimiento de Incidente"
+          description="Consulta en tiempo real del estado de atención gestionado por la central municipal y cuadrillas en terreno."
+        />
 
         {cargando && <SeguimientoSkeleton />}
 
@@ -112,18 +109,18 @@ export const SeguimientoDetalleClient: React.FC<SeguimientoDetalleClientProps> =
             />
 
             <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', marginTop: '1.5rem' }}>
-              <Button href="/ciudadania" variant="secondary">
-                ← Consultar otro código
+              <Button href="/ciudadania" variant="secondary" icon={<ArrowLeft size={16} />}>
+                Consultar otro código
               </Button>
-              <Button href="/ciudadania/reportar" variant="primary">
-                + Ingresar nuevo reporte
+              <Button href="/ciudadania/reportar" variant="primary" icon={<Plus size={16} />}>
+                Ingresar nuevo reporte
               </Button>
             </div>
           </>
         )}
       </main>
 
-      <AppFooter />
+      <AppFooter variant="citizen" />
     </div>
   );
 };

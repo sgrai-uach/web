@@ -118,8 +118,8 @@ vi.mock('@/lib/socket/client', () => ({
     off: vi.fn(),
   }),
 }));
-vi.mock('../AccesoDenegado', () => ({
-  AccesoDenegado: () => <div>Acceso Restringido</div>,
+vi.mock('@/components/common/AccesoDenegadoState', () => ({
+  default: () => <div>Acceso Restringido</div>,
 }));
 vi.mock('../historial/HistorialMisionesView', () => ({
   HistorialMisionesView: () => <div data-testid="historial-view-mock" />,

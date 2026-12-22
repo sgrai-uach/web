@@ -18,6 +18,7 @@ import {
   type PrioridadIncidente,
 } from '@/services/incidentesService';
 import PageTitleCard from '@/components/common/PageTitleCard';
+import { Breadcrumbs } from '@/components/common/Breadcrumbs';
 import Pagination from '@/components/common/Pagination';
 import AccesoDenegadoState from '@/components/common/AccesoDenegadoState';
 import { FilterSelect, type ActiveChipItem } from '@/components/common/filters';
@@ -280,6 +281,13 @@ export const IncidentesSupervisorView: React.FC<IncidentesSupervisorViewProps> =
 
   return (
     <div className={styles.pageContainer} data-testid="vista-incidentes-supervisor">
+      <Breadcrumbs
+        items={[
+          { label: 'Inicio', href: '/gestion' },
+          { label: 'Estratégico' },
+          { label: 'Incidentes Comunales' },
+        ]}
+      />
       <PageTitleCard
         title="Listado Comunal de Incidentes"
         badge={

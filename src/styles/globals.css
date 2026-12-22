@@ -91,5 +91,5 @@ textarea {
 
 .leaflet-control-zoom a {
   font-family: inherit !important;
-  color: var(--color-charcoal, #3B3F45) !important;
+  color: var(--color-charcoal, #3B3C43) !important;
 }

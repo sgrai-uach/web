@@ -3,6 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { Phone } from 'lucide-react';
+import MunicipalBrand from '@/components/common/MunicipalBrand';
 import { EMERGENCY_PHONE } from '@/lib/constants/contacto';
 import { normalizarTelefonoParaEnvio } from '@/lib/validations/telefono';
 import styles from './MunicipalHeader.module.css';
@@ -121,18 +122,21 @@ export const MunicipalHeader: React.FC = () => {
         </div>
       </div>
 
-      {/* Barra Principal Teal Oscuro */}
+      {/* Barra Principal Cool Gray 11 CP */}
       <div className={styles.headerMain}>
         <div className={styles.headerMainContainer}>
-          <div className={styles.headerTitleBlock}>
-            <span className={styles.headerAgency}>
-              Dirección de Gestión de Riesgos de Desastres
-            </span>
-            <Link href="/" style={{ textDecoration: 'none' }}>
-              <h1 className={styles.headerTitle}>
-                SGRAI — Municipalidad de Valdivia
-              </h1>
-            </Link>
+          <div className={styles.headerBrandGroup}>
+            <MunicipalBrand variant="vertical-white" size="sm" href="/" />
+            <div className={styles.headerTitleBlock}>
+              <span className={styles.headerAgency}>
+                Dirección de Gestión de Riesgos de Desastres
+              </span>
+              <Link href="/" className={styles.headerTitleLink}>
+                <h1 className={styles.headerTitle}>
+                  Municipalidad de Valdivia
+                </h1>
+              </Link>
+            </div>
           </div>
 
           <a

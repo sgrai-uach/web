@@ -4,6 +4,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { AlertTriangle, MapPin } from 'lucide-react';
 import styles from '@/styles/chatbot.module.css';
 import Button from '@/components/ui/Button';
+import { formatearRutEnVivo } from '@/lib/validations/rut';
 import type { PasoChat } from '@/hooks/useChatbot';
 
 interface ChatInputProps {
@@ -98,7 +99,7 @@ export const ChatInput: React.FC<ChatInputProps> = ({
   } else if (pasoActual === 'NOMBRE' || pasoActual === 'MODIFICAR_NOMBRE') {
     placeholder = 'Ej: Juan Pérez González';
   } else if (pasoActual === 'RUT' || pasoActual === 'MODIFICAR_RUT') {
-    placeholder = 'Ej: 11.111.111-1 o 11111111-1';
+    placeholder = 'Ej: 12.345.678-5';
   } else if (pasoActual === 'TELEFONO' || pasoActual === 'MODIFICAR_TELEFONO') {
     placeholder = 'Ej: +56912345678 o 912345678 (Obligatorio)';
     inputType = 'tel';
@@ -127,7 +128,14 @@ export const ChatInput: React.FC<ChatInputProps> = ({
           className={styles.textInput}
           placeholder={placeholder}
           value={valor}
-          onChange={(e) => setValor(e.target.value)}
+          onChange={(e) => {
+            const raw = e.target.value;
+            if (pasoActual === 'RUT' || pasoActual === 'MODIFICAR_RUT') {
+              setValor(formatearRutEnVivo(raw));
+            } else {
+              setValor(raw);
+            }
+          }}
           disabled={isBotTyping}
           aria-label="Campo de respuesta"
         />

@@ -17,6 +17,7 @@ import { Chip } from '@/components/ui/Chip';
 import InlineNotice from '@/components/ui/InlineNotice';
 import { useOptionalToast } from '@/components/ui/Toast';
 import { obtenerVarianteChipPrioridad } from '@/lib/utils/chipVariants';
+import { formatearEstado } from '@/lib/utils/estadoUtils';
 import { AuthContext } from '@/context/AuthContext';
 import { SimulatedSessionContext } from '@/context/SimulatedSessionContext';
 import { usePuedeEditarRecuperacion } from '@/hooks/usePuedeEditarRecuperacion';
@@ -458,7 +459,7 @@ export const OperativoRecuperacionDrawer: React.FC<OperativoRecuperacionDrawerPr
                     <span className={styles.infoLabel}>Misión asociada</span>
                     <span className={styles.infoValue}>
                       {detalle.mision
-                        ? `${detalle.mision.codigo} (${detalle.mision.estado})`
+                        ? `${detalle.mision.codigo} (${formatearEstado(detalle.mision.estado)})`
                         : 'Sin misión asociada'}
                     </span>
                   </div>
@@ -466,7 +467,7 @@ export const OperativoRecuperacionDrawer: React.FC<OperativoRecuperacionDrawerPr
                     <span className={styles.infoLabel}>Patrulla asignada</span>
                     <span className={styles.infoValue}>
                       {detalle.patrulla
-                        ? `${detalle.patrulla.nombre} (${detalle.patrulla.estado})`
+                        ? `${detalle.patrulla.nombre} (${formatearEstado(detalle.patrulla.estado)})`
                         : 'Sin patrulla asignada'}
                     </span>
                   </div>

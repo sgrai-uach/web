@@ -458,4 +458,26 @@ describe('AppSidebar — Control de Acceso y Visibilidad RBAC en Portal de Gesti
 
     expect(screen.queryByText('Dashboard y Reportes')).toBeNull();
   });
+
+  it('renderiza separadores visibles entre grupos cuando la barra lateral está colapsada', () => {
+    const { container } = renderSidebar(
+      {
+        usuario: {
+          id: 'usr-admin-col',
+          rut: '11111111-1',
+          nombre: 'Admin General',
+          email: 'admin@valdivia.cl',
+          rolId: 'rol-admin',
+          rolNombre: 'Administrador',
+          rolCodigo: 'ADMIN',
+          cuadranteId: null,
+          permisos: [],
+        },
+      },
+      true
+    );
+
+    const separators = container.querySelectorAll('[role="separator"]');
+    expect(separators.length).toBe(2);
+  });
 });

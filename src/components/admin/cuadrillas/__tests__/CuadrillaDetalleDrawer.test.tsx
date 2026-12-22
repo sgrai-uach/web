@@ -189,7 +189,7 @@ describe('CuadrillaDetalleDrawer (HU-22 & H80)', () => {
     // Esperar a que se resuelva la consulta
     expect(await screen.findByText('Cuadrilla Vías y Despeje Urbano')).toBeInTheDocument();
     expect(screen.getByText('Cuadrante Cuadrante Norte')).toBeInTheDocument();
-    expect(screen.getByTestId('cuadrilla-badge-disponible')).toHaveTextContent('DISPONIBLE');
+    expect(screen.getByTestId('cuadrilla-badge-disponible')).toHaveTextContent('Disponible');
 
     // Delegado a cargo
     expect(screen.getByText('Carlos Delegado')).toBeInTheDocument();
@@ -228,7 +228,7 @@ describe('CuadrillaDetalleDrawer (HU-22 & H80)', () => {
     );
 
     expect(await screen.findByText('Cuadrilla Mitigación Costera')).toBeInTheDocument();
-    expect(screen.getByTestId('cuadrilla-badge-en-mision')).toHaveTextContent('EN MISIÓN');
+    expect(screen.getByTestId('cuadrilla-badge-en-mision')).toHaveTextContent('En misión');
 
     // Tarjeta de Misión Activa
     const misionCard = screen.getByTestId('cuadrilla-mision-activa-card');

@@ -1,47 +1,65 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
+import { Check, Copy } from 'lucide-react';
+import styles from './CodigoDestacado.module.css';
 
 interface CodigoDestacadoProps {
   titulo: string;
   codigo: string;
   subtitulo: string;
-  borderColor: string;
-  codigoColor: string;
+  variant?: 'teal' | 'mint';
+  copiable?: boolean;
 }
 
 export default function CodigoDestacado({
   titulo,
   codigo,
   subtitulo,
-  borderColor,
-  codigoColor,
+  variant = 'teal',
+  copiable = false,
 }: CodigoDestacadoProps) {
+  const [copiado, setCopiado] = useState(false);
+
+  const handleCopiar = async () => {
+    if (!codigo || typeof navigator === 'undefined' || !navigator.clipboard) return;
+    try {
+      await navigator.clipboard.writeText(codigo);
+      setCopiado(true);
+      setTimeout(() => setCopiado(false), 2000);
+    } catch {
+      // Silencioso si el navegador bloquea el portapapeles
+    }
+  };
+
   return (
-    <div
-      style={{
-        backgroundColor: '#ECEFF3',
-        borderLeft: `4px solid ${borderColor}`,
-        padding: '16px',
-      }}
-    >
-      <div style={{ fontSize: '11px', textTransform: 'uppercase', color: '#555', fontWeight: 700 }}>
-        {titulo}
+    <div className={`${styles.card} ${variant === 'mint' ? styles.cardMint : ''}`.trim()}>
+      <div className={styles.titulo}>{titulo}</div>
+      <div className={styles.codigoRow}>
+        <div className={styles.codigo}>{codigo}</div>
+        {copiable && (
+          <button
+            type="button"
+            onClick={handleCopiar}
+            className={styles.copyBtn}
+            aria-label={`Copiar ${titulo}`}
+            title={`Copiar ${titulo}`}
+          >
+            {copiado ? (
+              <>
+                <Check size={13} aria-hidden="true" />
+                <span>Copiado</span>
+              </>
+            ) : (
+              <>
+                <Copy size={13} aria-hidden="true" />
+                <span>Copiar</span>
+              </>
+            )}
+          </button>
+        )}
       </div>
-      <div
-        style={{
-          fontSize: '26px',
-          fontWeight: 900,
-          color: codigoColor,
-          letterSpacing: '1px',
-          marginTop: '4px',
-        }}
-      >
-        {codigo}
-      </div>
-      <div style={{ fontSize: '12px', color: '#666', marginTop: '2px' }}>
-        {subtitulo}
-      </div>
+      <div className={styles.subtitulo}>{subtitulo}</div>
     </div>
   );
 }

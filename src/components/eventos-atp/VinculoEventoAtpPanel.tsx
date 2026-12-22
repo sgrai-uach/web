@@ -5,6 +5,7 @@ import Button from '@/components/ui/Button';
 import Heading from '@/components/ui/Heading';
 import InlineNotice from '@/components/ui/InlineNotice';
 import { useOptionalToast } from '@/components/ui/Toast';
+import { formatearEstado } from '@/lib/utils/estadoUtils';
 import SelectorEventoAtp from './SelectorEventoAtp';
 import {
   desvincularEntidadesEventoAtp,
@@ -101,7 +102,7 @@ export const VinculoEventoAtpPanel: React.FC<VinculoEventoAtpPanelProps> = ({
     : 'Evento ATP actual';
   const sufijoEstado =
     detalleActual?.estado && detalleActual.estado !== 'ACTIVO'
-      ? ` (${detalleActual.estado})`
+      ? ` (${formatearEstado(detalleActual.estado)})`
       : '';
   const eventoActual = eventoAtpId
     ? { id: eventoAtpId, label: `${etiquetaActual}${sufijoEstado}` }

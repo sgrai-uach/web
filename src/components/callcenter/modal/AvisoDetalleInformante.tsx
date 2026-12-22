@@ -1,6 +1,7 @@
 import React from 'react';
 import { Phone } from 'lucide-react';
 import type { AvisoItem } from '@/types/avisos';
+import { formatearFuenteOrigen } from '@/lib/utils/estadoUtils';
 import { formatearRutVisual } from '@/lib/validations/rut';
 import {
   formatearTelefonoVisual,
@@ -78,7 +79,7 @@ export default function AvisoDetalleInformante({ aviso, datosInf }: AvisoDetalle
         <span>{datosInf.direccionAproximada || 'No especificada'}</span>
 
         <span style={{ color: '#666', fontWeight: 600 }}>Canal Ingreso:</span>
-        <span>{aviso.origenReporte}</span>
+        <span>{formatearFuenteOrigen(aviso.origenReporte)}</span>
       </div>
 
       {datosInf.telefono && (

@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { formatearEstado } from '@/lib/utils/estadoUtils';
 import type { DuplicadoItem } from '@/types/incidente-manual';
 
 interface DuplicadosTablaProps {
@@ -60,7 +61,7 @@ export default function DuplicadosTabla({ coincidencias }: DuplicadosTablaProps)
                       border: '1px solid #CFD8DC',
                     }}
                   >
-                    {item.estado}
+                    {formatearEstado(item.estado)}
                   </span>
                 </td>
               </tr>

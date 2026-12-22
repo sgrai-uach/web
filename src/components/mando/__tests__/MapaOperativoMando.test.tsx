@@ -196,7 +196,7 @@ describe('MapaOperativoMando y marcadores H19', () => {
       codigo: 'INC-1',
       tipoAfectacion: 'Inundación',
       prioridad: 'ALTA',
-      estado: 'REPORTADO',
+      estado: 'DERIVADO_CUADRANTE',
       direccionTexto: 'Av. Picarte 100',
       requiereAsistenciaSocial: false,
       cuadranteId: null,
@@ -206,6 +206,9 @@ describe('MapaOperativoMando y marcadores H19', () => {
     };
 
     expect(createIncidenteMapaPopupHtml(baseProps, true)).toContain('Asignar patrulla');
+    expect(
+      createIncidenteMapaPopupHtml({ ...baseProps, estado: 'REPORTADO' }, true)
+    ).not.toContain('Asignar patrulla');
     expect(
       createIncidenteMapaPopupHtml({ ...baseProps, misionActivaId: 'mis-1' }, true)
     ).toContain('Confirmación pendiente');

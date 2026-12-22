@@ -14,7 +14,7 @@
 .searchIcon {
   position: absolute;
   left: 8px;
-  color: var(--color-primary-teal, #1B6F7D);
+  color: var(--color-primary-teal, #2D5E6E);
   pointer-events: none;
   display: flex;
   align-items: center;
@@ -34,8 +34,8 @@
 }
 
 .input:focus {
-  border-color: var(--color-primary-teal, #1B6F7D);
-  box-shadow: 0 0 0 1px var(--color-primary-teal, #1B6F7D);
+  border-color: var(--color-primary-teal, #2D5E6E);
+  box-shadow: 0 0 0 1px var(--color-primary-teal, #2D5E6E);
 }
 
 .input:disabled {
@@ -95,13 +95,13 @@
 .dropdownItem:hover,
 .dropdownItemHighlighted {
   background-color: #E0F2F1;
-  color: var(--color-primary-teal-dark, #14505A);
+  color: var(--color-primary-teal-dark, #1F4552);
 }
 
 .dropdownItemSelected {
   background-color: #E0F2F1;
   font-weight: 700;
-  color: var(--color-primary-teal, #1B6F7D);
+  color: var(--color-primary-teal, #2D5E6E);
 }
 
 .dropdownItemDisabled {
@@ -125,7 +125,7 @@
   font-size: 11px;
   padding: 2px 6px;
   background-color: #ECEFF3;
-  color: var(--color-charcoal, #3B3F45);
+  color: var(--color-charcoal, #3B3C43);
   border-radius: 0px;
   white-space: nowrap;
 }

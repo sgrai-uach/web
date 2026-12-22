@@ -41,7 +41,7 @@ export const SeguimientoStepper: React.FC<SeguimientoStepperProps> = ({ estado }
   return (
     <div className={styles.stepperContainer} role="region" aria-label="Progreso del incidente">
       <Heading as="h3" variant="h3" color="charcoal" className={styles.stepperTitle} noMargin>
-        Progreso de la Atención (Ciclo de Vida ICS)
+        Progreso de la Atención
       </Heading>
       <div className={styles.stepperGrid}>
         {PASOS_ICS.map((paso, index) => {

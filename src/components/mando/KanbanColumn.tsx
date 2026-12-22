@@ -30,6 +30,7 @@ interface KanbanColumnProps {
   onDerivarAsistenciaSocial?: (incidente: IncidenteResumen) => void;
   puedeDerivarAsistenciaSocial?: boolean;
   trazabilidadPorIncidente?: Record<string, EstadoTrazabilidadNotificacion>;
+  headerAction?: React.ReactNode;
 }
 
 export const KanbanColumn: React.FC<KanbanColumnProps> = ({
@@ -49,6 +50,7 @@ export const KanbanColumn: React.FC<KanbanColumnProps> = ({
   onDerivarAsistenciaSocial,
   puedeDerivarAsistenciaSocial = true,
   trazabilidadPorIncidente,
+  headerAction,
 }) => {
   const getHeaderStyle = (est: EstadoIncidente) => {
     switch (est) {
@@ -79,9 +81,12 @@ export const KanbanColumn: React.FC<KanbanColumnProps> = ({
         <Heading as="h3" variant="h3" className={styles.columnTitle} noMargin>
           {titulo}
         </Heading>
-        <span className={styles.columnCounter} title={`Total registrados: ${total}`}>
-          {incidentes.length} / {total}
-        </span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+          <span className={styles.columnCounter} title={`Total registrados: ${total}`}>
+            {incidentes.length} / {total}
+          </span>
+          {headerAction}
+        </div>
       </div>
 
       <div className={styles.columnCardsList}>

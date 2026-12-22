@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useSearchParams, usePathname } from 'next/navigation';
-import { AlertTriangle } from 'lucide-react';
+import { AlertTriangle, ChevronLeft, ChevronRight } from 'lucide-react';
 import {
   useIncidentesKanban,
 } from '@/hooks/useIncidentesKanban';
@@ -55,7 +55,7 @@ import { KanbanColumn } from './KanbanColumn';
 import { IncidentesKpiCards } from './IncidentesKpiCards';
 import { IncidenteDetalleDrawer } from './IncidenteDetalleDrawer';
 import { ModalResolverIncidente } from './ModalResolverIncidente';
-import { AccesoDenegado } from './AccesoDenegado';
+import AccesoDenegadoState from '@/components/common/AccesoDenegadoState';
 import { MisionesModal } from './misiones/MisionesModal';
 import { MisionDetalleModal } from './mision/MisionDetalleModal';
 import { AsignarPatrullaModal } from './patrullas/AsignarPatrullaModal';
@@ -192,6 +192,7 @@ export const KanbanBoard: React.FC = () => {
   const [incidenteParaResolver, setIncidenteParaResolver] = useState<IncidenteResumen | null>(null);
   const [incidenteParaDerivarSocial, setIncidenteParaDerivarSocial] =
     useState<IncidenteResumen | null>(null);
+  const [noAbordableExpandido, setNoAbordableExpandido] = useState(false);
   const puedeAsignar = usePuedeAsignarMision();
   const puedeResolverIncidente = usePuedeResolverIncidente();
   const puedeDerivarSocial = usePuedeDerivarAsistenciaSocial();
@@ -1564,6 +1565,10 @@ export const KanbanBoard: React.FC = () => {
         });
       }
 
+      if (estado === 'NO_ABORDABLE') {
+        setNoAbordableExpandido(true);
+      }
+
       setTimeout(() => {
         const colEl = document.getElementById(`kanban-col-${estado}`);
         if (colEl) {
@@ -1635,7 +1640,12 @@ export const KanbanBoard: React.FC = () => {
         !puedeVerMapa &&
         !puedeLeerPrevencion &&
         !puedeLeerMisiones ? (
-        <AccesoDenegado />
+        <AccesoDenegadoState
+          modulo="el Centro de Mando"
+          mensajePersonalizado="No cuenta con los permisos necesarios para acceder a esta sección. Si requiere acceso, puede solicitarlos a un administrador."
+          botonVolverHref="/callcenter"
+          botonVolverTexto="Ir a Bandeja de Avisos"
+        />
       ) : (
         <>
           {vistaActiva !== 'recuperacion' &&
@@ -1786,7 +1796,12 @@ export const KanbanBoard: React.FC = () => {
                 />
               </main>
             ) : (
-              <AccesoDenegado />
+              <AccesoDenegadoState
+          modulo="el Centro de Mando"
+          mensajePersonalizado="No cuenta con los permisos necesarios para acceder a esta sección. Si requiere acceso, puede solicitarlos a un administrador."
+          botonVolverHref="/callcenter"
+          botonVolverTexto="Ir a Bandeja de Avisos"
+        />
             )
           ) : vistaActiva === 'historial' ? (
             puedeLeerMisiones ? (
@@ -1797,7 +1812,12 @@ export const KanbanBoard: React.FC = () => {
                 />
               </main>
             ) : (
-              <AccesoDenegado />
+              <AccesoDenegadoState
+          modulo="el Centro de Mando"
+          mensajePersonalizado="No cuenta con los permisos necesarios para acceder a esta sección. Si requiere acceso, puede solicitarlos a un administrador."
+          botonVolverHref="/callcenter"
+          botonVolverTexto="Ir a Bandeja de Avisos"
+        />
             )
           ) : vistaActiva === 'mapa' ? (
             puedeVerMapa ? (
@@ -1871,34 +1891,99 @@ export const KanbanBoard: React.FC = () => {
                 />
               </main>
             ) : (
-              <AccesoDenegado />
+              <AccesoDenegadoState
+          modulo="el Centro de Mando"
+          mensajePersonalizado="No cuenta con los permisos necesarios para acceder a esta sección. Si requiere acceso, puede solicitarlos a un administrador."
+          botonVolverHref="/callcenter"
+          botonVolverTexto="Ir a Bandeja de Avisos"
+        />
             )
           ) : esForbidden || !puedeVerKanban ? (
-            <AccesoDenegado />
+            <AccesoDenegadoState
+          modulo="el Centro de Mando"
+          mensajePersonalizado="No cuenta con los permisos necesarios para acceder a esta sección. Si requiere acceso, puede solicitarlos a un administrador."
+          botonVolverHref="/callcenter"
+          botonVolverTexto="Ir a Bandeja de Avisos"
+        />
           ) : (
             <main className={styles.kanbanArea}>
               <div className={styles.kanbanBoard}>
-                {estadosVisibles.map((estado) => (
-                  <KanbanColumn
-                    key={estado}
-                    id={`kanban-col-${estado}`}
-                    estado={estado}
-                    titulo={TITULOS_COLUMNAS[estado]}
-                    incidentes={columnas[estado]}
-                    paginacion={paginacionColumna[estado]}
-                    cargandoMas={cargandoColumna[estado]}
-                    resaltada={estadoEnfocado === estado}
-                    onCargarMas={cargarMas}
-                    onSeleccionarIncidente={(inc) => setIncidenteSeleccionadoId(inc.id)}
-                    onAsignarPatrulla={(inc) => setIncidenteParaAsignar(inc)}
-                    puedeAsignarPatrulla={puedeAsignar}
-                    onResolver={(inc) => setIncidenteParaResolver(inc)}
-                    puedeResolver={puedeResolverIncidente}
-                    onDerivarAsistenciaSocial={(inc) => setIncidenteParaDerivarSocial(inc)}
-                    puedeDerivarAsistenciaSocial={puedeDerivarSocial}
-                    trazabilidadPorIncidente={trazabilidadPorIncidente}
-                  />
-                ))}
+                {estadosVisibles.includes('NO_ABORDABLE') && (
+                  noAbordableExpandido || filtros.estado === 'NO_ABORDABLE' ? (
+                    <KanbanColumn
+                      key="NO_ABORDABLE"
+                      id="kanban-col-NO_ABORDABLE"
+                      estado="NO_ABORDABLE"
+                      titulo={TITULOS_COLUMNAS.NO_ABORDABLE}
+                      incidentes={columnas.NO_ABORDABLE}
+                      paginacion={paginacionColumna.NO_ABORDABLE}
+                      cargandoMas={cargandoColumna.NO_ABORDABLE}
+                      resaltada={estadoEnfocado === 'NO_ABORDABLE'}
+                      onCargarMas={cargarMas}
+                      onSeleccionarIncidente={(inc) => setIncidenteSeleccionadoId(inc.id)}
+                      onAsignarPatrulla={(inc) => setIncidenteParaAsignar(inc)}
+                      puedeAsignarPatrulla={puedeAsignar}
+                      onResolver={(inc) => setIncidenteParaResolver(inc)}
+                      puedeResolver={puedeResolverIncidente}
+                      onDerivarAsistenciaSocial={(inc) => setIncidenteParaDerivarSocial(inc)}
+                      puedeDerivarAsistenciaSocial={puedeDerivarSocial}
+                      trazabilidadPorIncidente={trazabilidadPorIncidente}
+                      headerAction={
+                        filtros.estado !== 'NO_ABORDABLE' ? (
+                          <button
+                            type="button"
+                            className={styles.noAbordableCollapseBtn}
+                            onClick={() => setNoAbordableExpandido(false)}
+                            aria-label="Contraer columna No Abordable"
+                            title="Contraer columna No Abordable"
+                            data-testid="collapse-no-abordable-rail"
+                          >
+                            <ChevronLeft size={14} aria-hidden="true" />
+                          </button>
+                        ) : null
+                      }
+                    />
+                  ) : (
+                    <button
+                      type="button"
+                      className={styles.noAbordableRail}
+                      onClick={() => setNoAbordableExpandido(true)}
+                      aria-expanded={false}
+                      aria-label={`Expandir columna No Abordable (${columnas.NO_ABORDABLE.length} incidentes)`}
+                      title="Expandir columna No Abordable"
+                      data-testid="toggle-no-abordable-rail"
+                    >
+                      <ChevronRight size={16} aria-hidden="true" />
+                      <span className={styles.noAbordableRailLabel}>No Abordable</span>
+                      <span className={styles.noAbordableRailCount}>
+                        {columnas.NO_ABORDABLE.length}
+                      </span>
+                    </button>
+                  )
+                )}
+                {estadosVisibles
+                  .filter((estado) => estado !== 'NO_ABORDABLE')
+                  .map((estado) => (
+                    <KanbanColumn
+                      key={estado}
+                      id={`kanban-col-${estado}`}
+                      estado={estado}
+                      titulo={TITULOS_COLUMNAS[estado]}
+                      incidentes={columnas[estado]}
+                      paginacion={paginacionColumna[estado]}
+                      cargandoMas={cargandoColumna[estado]}
+                      resaltada={estadoEnfocado === estado}
+                      onCargarMas={cargarMas}
+                      onSeleccionarIncidente={(inc) => setIncidenteSeleccionadoId(inc.id)}
+                      onAsignarPatrulla={(inc) => setIncidenteParaAsignar(inc)}
+                      puedeAsignarPatrulla={puedeAsignar}
+                      onResolver={(inc) => setIncidenteParaResolver(inc)}
+                      puedeResolver={puedeResolverIncidente}
+                      onDerivarAsistenciaSocial={(inc) => setIncidenteParaDerivarSocial(inc)}
+                      puedeDerivarAsistenciaSocial={puedeDerivarSocial}
+                      trazabilidadPorIncidente={trazabilidadPorIncidente}
+                    />
+                  ))}
               </div>
             </main>
           )}

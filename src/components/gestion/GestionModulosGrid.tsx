@@ -54,7 +54,7 @@ const MODULOS_SISTEMA: ModuloConfig[] = [
     href: '/gestion/centro-incidentes',
     icon: MapPin,
     requiredPermissions: ['incidentes:kanban', 'misiones:asignar', 'recuperacion:leer', 'misiones:leer'],
-    accionPrimaria: 'Abrir Tablero Kanban',
+    accionPrimaria: 'Abrir Tablero Incidentes',
   },
   {
     id: 'callcenter',

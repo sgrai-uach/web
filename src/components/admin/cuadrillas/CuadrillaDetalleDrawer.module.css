@@ -21,7 +21,6 @@
   max-width: 620px;
   height: 100%;
   background-color: var(--color-white, #FFFFFF);
-  box-shadow: var(--shadow-md, 0 4px 12px rgba(0, 0, 0, 0.08));
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -31,12 +30,12 @@
 /* Cabecera del Drawer */
 .header {
   padding: var(--space-4, 16px) var(--space-5, 20px);
-  background-color: var(--color-primary-teal-dark, #14505A);
+  background-color: var(--color-primary-teal-dark, #1F4552);
   color: var(--color-white, #FFFFFF);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  border-bottom: 3px solid var(--color-accent-mint, #4FAE9B);
+  border-bottom: 3px solid var(--color-accent-mint, #2E7D6B);
   flex-shrink: 0;
 }
 
@@ -47,7 +46,7 @@
 }
 
 .headerIcon {
-  color: var(--color-accent-mint, #4FAE9B);
+  color: var(--color-accent-mint, #2E7D6B);
   flex-shrink: 0;
 }
 
@@ -113,7 +112,7 @@
   gap: var(--space-2, 8px);
   font-size: var(--font-size-sm, 13px);
   font-weight: 700;
-  color: var(--color-primary-teal-dark, #14505A);
+  color: var(--color-primary-teal-dark, #1F4552);
   text-transform: uppercase;
   letter-spacing: 0.3px;
 }
@@ -190,7 +189,7 @@
   gap: 4px;
   font-size: var(--font-size-xs, 12px);
   font-weight: 700;
-  color: var(--color-charcoal, #3B3F45);
+  color: var(--color-charcoal, #3B3C43);
   background-color: rgba(255, 255, 255, 0.7);
   padding: 2px 8px;
   border: 1px solid #FFE0B2;
@@ -215,7 +214,7 @@
 
 .incidenteInfo {
   font-size: var(--font-size-sm, 13px);
-  color: var(--color-charcoal, #3B3F45);
+  color: var(--color-charcoal, #3B3C43);
 }
 
 .incidenteBotonLink {
@@ -223,7 +222,7 @@
   align-items: center;
   gap: 6px;
   padding: 6px 12px;
-  background-color: var(--color-primary-teal, #1B6F7D);
+  background-color: var(--color-primary-teal, #2D5E6E);
   color: var(--color-white, #FFFFFF);
   font-size: var(--font-size-xs, 12px);
   font-weight: 700;
@@ -235,7 +234,7 @@
 }
 
 .incidenteBotonLink:hover {
-  background-color: var(--color-primary-teal-dark, #14505A);
+  background-color: var(--color-primary-teal-dark, #1F4552);
   color: var(--color-white, #FFFFFF);
 }
 
@@ -249,7 +248,7 @@
 .delegadoAvatar {
   width: 42px;
   height: 42px;
-  background-color: var(--color-primary-teal, #1B6F7D);
+  background-color: var(--color-primary-teal, #2D5E6E);
   color: var(--color-white, #FFFFFF);
   display: flex;
   align-items: center;
@@ -322,7 +321,7 @@
   display: inline-block;
   padding: 2px 6px;
   background-color: var(--color-bg-light, #ECEFF3);
-  color: var(--color-primary-teal, #1B6F7D);
+  color: var(--color-primary-teal, #2D5E6E);
   font-size: var(--font-size-xs, 11px);
   font-weight: 600;
   border: 1px solid var(--border-color-neutral, #DFE3E8);
@@ -355,7 +354,7 @@
   gap: 4px;
   font-size: var(--font-size-xs, 12px);
   font-weight: 700;
-  color: var(--color-primary-teal, #1B6F7D);
+  color: var(--color-primary-teal, #2D5E6E);
   text-decoration: none;
   padding: 4px 8px;
   background-color: var(--color-info-bg, #E0F2F1);
@@ -365,7 +364,7 @@
 }
 
 .telefonoLink:hover {
-  background-color: var(--color-primary-teal, #1B6F7D);
+  background-color: var(--color-primary-teal, #2D5E6E);
   color: var(--color-white, #FFFFFF);
 }
 
@@ -408,7 +407,7 @@
   font-size: var(--font-size-xs, 12px);
   font-weight: 700;
   background-color: var(--color-bg-light, #ECEFF3);
-  color: var(--color-charcoal, #3B3F45);
+  color: var(--color-charcoal, #3B3C43);
   padding: 3px 8px;
   border: 1px solid var(--border-color-neutral, #DFE3E8);
   white-space: nowrap;
@@ -431,13 +430,13 @@
 
 .especificacionItem {
   font-size: var(--font-size-xs, 11px);
-  color: var(--color-charcoal, #3B3F45);
+  color: var(--color-charcoal, #3B3C43);
 }
 
 .especificacionClave {
   font-weight: 700;
   text-transform: capitalize;
-  color: var(--color-primary-teal, #1B6F7D);
+  color: var(--color-primary-teal, #2D5E6E);
 }
 
 /* Auditoría y Fechas */
@@ -510,7 +509,7 @@
 .estadoLabel {
   font-size: var(--font-size-sm, 13px);
   font-weight: 600;
-  color: var(--color-charcoal, #3B3F45);
+  color: var(--color-charcoal, #3B3C43);
 }
 
 .inactivaNotice {

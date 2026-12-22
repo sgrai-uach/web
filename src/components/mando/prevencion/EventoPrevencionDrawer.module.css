@@ -21,7 +21,6 @@
   max-width: 600px;
   height: 100%;
   background-color: var(--color-white, #FFFFFF);
-  box-shadow: var(--shadow-md, 0 4px 12px rgba(0, 0, 0, 0.08));
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -32,12 +31,12 @@
 /* Cabecera del Drawer */
 .header {
   padding: var(--space-4, 16px) var(--space-5, 20px);
-  background-color: var(--color-primary-teal-dark, #14505A);
+  background-color: var(--color-primary-teal-dark, #1F4552);
   color: var(--color-white, #FFFFFF);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  border-bottom: 3px solid var(--color-accent-mint, #4FAE9B);
+  border-bottom: 3px solid var(--color-accent-mint, #2E7D6B);
   flex-shrink: 0;
 }
 
@@ -106,7 +105,7 @@
 .sectionTitle {
   font-size: var(--font-size-md, 16px);
   font-weight: 700;
-  color: var(--color-primary-teal, #1B6F7D);
+  color: var(--color-primary-teal, #2D5E6E);
   display: flex;
   align-items: center;
   gap: 8px;
@@ -163,7 +162,7 @@
   font-size: var(--font-size-xs, 12px);
   background-color: #ECEFF3;
   padding: 4px 8px;
-  color: var(--color-charcoal, #3B3F45);
+  color: var(--color-charcoal, #3B3C43);
   font-weight: 600;
 }
 

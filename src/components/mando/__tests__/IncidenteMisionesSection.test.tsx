@@ -107,7 +107,7 @@ describe('Componente IncidenteMisionesSection', () => {
     render(
       <IncidenteMisionesSection
         misiones={mockMisionesConRechazo}
-        incidenteEstado="REPORTADO"
+        incidenteEstado="DERIVADO_CUADRANTE"
         onAsignarPatrulla={handleReasignar}
       />
     );
@@ -162,7 +162,7 @@ describe('Componente IncidenteMisionesSection', () => {
     render(
       <IncidenteMisionesSection
         misiones={mockMisionesDespachada}
-        incidenteEstado="REPORTADO"
+        incidenteEstado="DERIVADO_CUADRANTE"
         onAsignarPatrulla={handleAsignar}
       />
     );
@@ -182,13 +182,13 @@ describe('Componente IncidenteMisionesSection', () => {
     ).toBeNull();
   });
 
-  it('debe mostrar el botón de despachar patrulla verificadora cuando el incidente está en REPORTADO aunque tenga misiones previas no activas (BUG-02)', () => {
+  it('debe mostrar el botón de despachar patrulla verificadora cuando el incidente está en DERIVADO_CUADRANTE aunque tenga misiones previas no activas (BUG-02)', () => {
     const handleAsignarPatrulla = vi.fn();
 
     render(
       <IncidenteMisionesSection
         misiones={mockMisiones}
-        incidenteEstado="REPORTADO"
+        incidenteEstado="DERIVADO_CUADRANTE"
         onAsignarPatrulla={handleAsignarPatrulla}
       />
     );

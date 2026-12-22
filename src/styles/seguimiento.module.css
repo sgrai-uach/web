@@ -1,7 +1,7 @@
 /* ==========================================================================
    Estilos del Panel de Seguimiento de Incidentes (Informante)
    Cumple con la Guía Visual Institucional de la Municipalidad de Valdivia
-   Referencia: GEMINI.md § 3 (Bordes rectos, diseño plano, tokens institucionales)
+   Referencia: AGENTS.md § 3 (Bordes rectos, diseño plano, tokens institucionales)
    ========================================================================== */
 
 .pageWrapper {
@@ -10,7 +10,16 @@
   flex-direction: column;
   background-color: var(--color-bg-light);
   color: var(--color-text-dark);
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-family: var(--font-family-base);
+}
+
+.ciudadaniaMain {
+  flex: 1;
+  max-width: var(--container-max-width, 1400px);
+  width: 100%;
+  margin: 0 auto;
+  padding: 2rem 1.5rem 3.5rem;
+  box-sizing: border-box;
 }
 
 .mainContainer {

@@ -1,17 +1,27 @@
 import { Metadata } from 'next';
 import { MunicipalHeader } from '@/components/layout/MunicipalHeader';
 import AppFooter from '@/components/layout/AppFooter';
+import PageTitleCard from '@/components/common/PageTitleCard';
 import { SeguimientoBuscador } from '@/components/seguimiento/SeguimientoBuscador';
 import Heading from '@/components/ui/Heading';
 import Button from '@/components/ui/Button';
-import { Bot, PhoneCall, ArrowRight, CheckCircle2 } from 'lucide-react';
+import {
+  Bot,
+  PhoneCall,
+  ArrowRight,
+  CheckCircle2,
+  Search,
+  Wind,
+  Droplets,
+  ShieldAlert,
+} from 'lucide-react';
 import { EMERGENCY_PHONE } from '@/lib/constants/contacto';
-import styles from '@/styles/seguimiento.module.css';
+import styles from './CiudadaniaPage.module.css';
 
 export const metadata: Metadata = {
-  title: 'Portal de Atención Ciudadana — DGRD Municipalidad de Valdivia',
+  title: 'Portal de Atención Ciudadana — Municipalidad de Valdivia',
   description:
-    'Canal oficial y público para reporte de emergencias comunales mediante asistente virtual y consulta del estado de atención de incidentes.',
+    'Canal oficial y público de la Dirección de Gestión de Riesgos de Desastres para reporte de emergencias comunales y consulta del estado de atención.',
 };
 
 export default function PortalCiudadaniaPage() {
@@ -19,96 +29,54 @@ export default function PortalCiudadaniaPage() {
     <div className={styles.pageWrapper}>
       <MunicipalHeader />
 
-      <main
-        style={{
-          flex: 1,
-          maxWidth: '1200px',
-          width: '100%',
-          margin: '0 auto',
-          padding: '2rem 1rem 3.5rem',
-        }}
-      >
-        {/* Encabezado Principal del Portal Ciudadano */}
-        <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
-          <Heading as="h1" variant="h1" color="teal-dark" style={{ marginBottom: '8px' }}>
-            Portal de Atención Ciudadana
-          </Heading>
-        </div>
+      <main className={styles.main}>
+        <PageTitleCard
+          title="Portal de Atención Ciudadana"
+          description="Dirección de Gestión de Riesgos de Desastres — Reporta emergencias comunales y consulta el estado de tu solicitud en tiempo real."
+        />
 
-        {/* Grilla Responsiva Principal (2 columnas en escritorio, 1 en móviles) */}
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
-            gap: '24px',
-            alignItems: 'stretch',
-          }}
-        >
-          {/* Tarjeta 1: Reporte de Incidente con Asistente Virtual */}
+        <div className={styles.cardsGrid}>
           <section
             aria-labelledby="titulo-reporte-chatbot"
-            style={{
-              backgroundColor: 'var(--color-white, #FFFFFF)',
-              borderTop: '5px solid var(--color-accent-mint, #4FAE9B)',
-              padding: '28px',
-              display: 'flex',
-              flexDirection: 'column',
-              justifyContent: 'space-between',
-              boxShadow: 'var(--shadow-sm, 0 1px 3px rgba(0,0,0,0.08))',
-            }}
+            className={styles.portalCard}
           >
             <div>
-              <div
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '8px',
-                  color: 'var(--color-primary-teal, #1B6F7D)',
-                  marginBottom: '12px',
-                }}
-              >
-                <Bot size={28} />
-                <span style={{ fontSize: '13px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                  Asistente Virtual DGRD
-                </span>
+              <div className={styles.eyebrow}>
+                <Bot size={20} aria-hidden="true" />
+                <span>Asistente Virtual DGRD</span>
               </div>
 
-              <Heading as="h2" variant="h2" color="charcoal-dark" id="titulo-reporte-chatbot" style={{ marginBottom: '12px' }}>
+              <Heading
+                as="h2"
+                variant="h2"
+                color="charcoal-dark"
+                id="titulo-reporte-chatbot"
+                className={styles.cardTitle}
+              >
                 Reportar Incidente o Emergencia
               </Heading>
 
-              <p style={{ fontSize: '14px', lineHeight: 1.55, color: 'var(--color-charcoal, #3B3F45)', marginBottom: '18px' }}>
+              <p className={styles.cardDescription}>
                 Si presencias una situación de riesgo comunal (anegamiento, caída de árboles, postes caídos o derrumbes), nuestro asistente conversacional te guiará paso a paso para georreferenciar el incidente y derivarlo a nuestros equipos.
               </p>
 
-              <ul
-                style={{
-                  listStyle: 'none',
-                  padding: 0,
-                  margin: '0 0 24px 0',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '8px',
-                  fontSize: '13px',
-                  color: 'var(--color-text-muted, #5F676E)',
-                }}
-              >
-                <li style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <CheckCircle2 size={16} color="var(--color-success, #2E7D32)" />
+              <ul className={styles.benefitsList}>
+                <li className={styles.benefitItem}>
+                  <CheckCircle2 size={16} color="var(--color-success, #2E7D32)" aria-hidden="true" />
                   <span>Reporte asistido rápido en menos de 2 minutos</span>
                 </li>
-                <li style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <CheckCircle2 size={16} color="var(--color-success, #2E7D32)" />
+                <li className={styles.benefitItem}>
+                  <CheckCircle2 size={16} color="var(--color-success, #2E7D32)" aria-hidden="true" />
                   <span>Emisión inmediata de código numérico de seguimiento</span>
                 </li>
-                <li style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <CheckCircle2 size={16} color="var(--color-success, #2E7D32)" />
+                <li className={styles.benefitItem}>
+                  <CheckCircle2 size={16} color="var(--color-success, #2E7D32)" aria-hidden="true" />
                   <span>Sin necesidad de cuenta ni inicio de sesión previo</span>
                 </li>
               </ul>
             </div>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            <div className={styles.cardActions}>
               <Button
                 href="/ciudadania/reportar"
                 variant="primary"
@@ -132,90 +100,80 @@ export default function PortalCiudadaniaPage() {
             </div>
           </section>
 
-          {/* Tarjeta 2: Consulta de Estado por Código */}
           <section
             aria-labelledby="titulo-consulta-codigo"
-            style={{
-              backgroundColor: 'var(--color-white, #FFFFFF)',
-              borderTop: '5px solid var(--color-primary-teal, #1B6F7D)',
-              padding: '28px',
-              display: 'flex',
-              flexDirection: 'column',
-              justifyContent: 'space-between',
-              boxShadow: 'var(--shadow-sm, 0 1px 3px rgba(0,0,0,0.08))',
-            }}
+            className={`${styles.portalCard} ${styles.portalCardSecondary}`}
           >
             <div>
-              <div
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '8px',
-                  color: 'var(--color-primary-teal-dark, #14505A)',
-                  marginBottom: '12px',
-                }}
-              >
-                <span style={{ fontSize: '13px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                  Consulta Ciudadana
-                </span>
+              <div className={styles.eyebrow}>
+                <Search size={20} aria-hidden="true" />
+                <span>Consulta Ciudadana</span>
               </div>
 
-              <Heading as="h2" variant="h2" color="charcoal-dark" id="titulo-consulta-codigo" style={{ marginBottom: '12px' }}>
+              <Heading
+                as="h2"
+                variant="h2"
+                color="charcoal-dark"
+                id="titulo-consulta-codigo"
+                className={styles.cardTitle}
+              >
                 Consultar Estado de tu Reporte
               </Heading>
 
-              <p style={{ fontSize: '14px', lineHeight: 1.55, color: 'var(--color-charcoal, #3B3F45)', marginBottom: '20px' }}>
+              <p className={styles.cardDescription}>
                 Ingresa el código numérico de 8 dígitos entregado por el asistente al finalizar tu reporte. Podrás verificar en una página dedicada el avance de tu solicitud en tiempo real.
               </p>
 
-              {/* Formulario de Consulta Integrado */}
-              <div style={{ marginBottom: '16px' }}>
-                <SeguimientoBuscador />
-              </div>
+              <SeguimientoBuscador />
             </div>
           </section>
         </div>
 
-        {/* Sección Informativa Complementaria Responsiva */}
         <section
-          style={{
-            marginTop: '36px',
-            backgroundColor: 'var(--color-white, #FFFFFF)',
-            padding: '24px',
-            border: '1px solid var(--border-color-neutral, #DFE3E8)',
-          }}
+          className={styles.recommendationsSection}
           aria-label="Recomendaciones preventivas ante emergencias"
         >
-          <Heading as="h3" variant="h3" color="teal-dark" style={{ marginBottom: '12px' }}>
+          <Heading
+            as="h3"
+            variant="h3"
+            color="teal-dark"
+            className={styles.recommendationsTitle}
+          >
             Recomendaciones Preventivas Comunales
           </Heading>
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
-              gap: '16px',
-              fontSize: '13px',
-              color: 'var(--color-charcoal, #3B3F45)',
-              lineHeight: 1.45,
-            }}
-          >
-            <div>
-              <strong style={{ color: 'var(--color-primary-teal, #1B6F7D)' }}>• Temporales y Viento:</strong>
-              <p style={{ margin: '4px 0 0 0' }}>Evita transitar bajo árboles frondosos o cables eléctricos expuestos durante rachas intensas.</p>
+          <div className={styles.recommendationsGrid}>
+            <div className={styles.recommendationItem}>
+              <Wind size={18} className={styles.recommendationIcon} aria-hidden="true" />
+              <div>
+                <strong className={styles.recommendationHeading}>Temporales y Viento</strong>
+                <p className={styles.recommendationText}>
+                  Evita transitar bajo árboles frondosos o cables eléctricos expuestos durante rachas intensas.
+                </p>
+              </div>
             </div>
-            <div>
-              <strong style={{ color: 'var(--color-primary-teal, #1B6F7D)' }}>• Anegamientos:</strong>
-              <p style={{ margin: '4px 0 0 0' }}>Mantén limpias las canaletas de techumbres y sumideros domiciliarios antes de frentes de mal tiempo.</p>
+            <div className={styles.recommendationItem}>
+              <Droplets size={18} className={styles.recommendationIcon} aria-hidden="true" />
+              <div>
+                <strong className={styles.recommendationHeading}>Anegamientos</strong>
+                <p className={styles.recommendationText}>
+                  Mantén limpias las canaletas de techumbres y sumideros domiciliarios antes de frentes de mal tiempo.
+                </p>
+              </div>
             </div>
-            <div>
-              <strong style={{ color: 'var(--color-primary-teal, #1B6F7D)' }}>• Información Oficial:</strong>
-              <p style={{ margin: '4px 0 0 0' }}>Sigue siempre las alertas preventivas emitidas por SENAPRED y la Municipalidad de Valdivia.</p>
+            <div className={styles.recommendationItem}>
+              <ShieldAlert size={18} className={styles.recommendationIcon} aria-hidden="true" />
+              <div>
+                <strong className={styles.recommendationHeading}>Información Oficial</strong>
+                <p className={styles.recommendationText}>
+                  Sigue siempre las alertas preventivas emitidas por SENAPRED y la Municipalidad de Valdivia.
+                </p>
+              </div>
             </div>
           </div>
         </section>
       </main>
 
-      <AppFooter />
+      <AppFooter variant="citizen" />
     </div>
   );
 }

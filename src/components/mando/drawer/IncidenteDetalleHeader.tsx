@@ -120,7 +120,7 @@ export const IncidenteDetalleHeader: React.FC<IncidenteDetalleHeaderProps> = ({
             <span>Crear Evento FIBE</span>
           </Button>
         )}
-        {detalle?.estado === 'REPORTADO' && !tieneMisionDespachada && onAsignarPatrulla && puedeAsignar && (
+        {detalle?.estado === 'DERIVADO_CUADRANTE' && !tieneMisionDespachada && onAsignarPatrulla && puedeAsignar && (
           <Button
             type="button"
             variant="primary"

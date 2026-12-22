@@ -199,7 +199,7 @@ describe('DetalleEventoRecuperacionClient (HU-32)', () => {
       expect(screen.getByText('Collico')).toBeInTheDocument();
       expect(screen.getByText('Cuadrante Sur')).toBeInTheDocument();
       expect(screen.getByText('6 familias')).toBeInTheDocument();
-      expect(screen.getByText('Prioridad ALTA')).toBeInTheDocument();
+      expect(screen.getByText('Prioridad Alta')).toBeInTheDocument();
     });
 
     // Historial previo

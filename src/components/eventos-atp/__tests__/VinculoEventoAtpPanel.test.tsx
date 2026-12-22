@@ -347,7 +347,7 @@ describe('VinculoEventoAtpPanel (H60)', () => {
 
     expect(
       await screen.findByText(
-        /ATP-2026-0001 · Sistema Frontal Mayo 2026 \(FINALIZADO\)/
+        /ATP-2026-0001 · Sistema Frontal Mayo 2026 \(Finalizado\)/
       )
     ).toBeInTheDocument();
     expect(select.value).toBe(eventoAtpId);

@@ -31,7 +31,7 @@
   gap: var(--space-1, 4px);
   font-size: 13px;
   font-weight: 600;
-  color: var(--color-charcoal, #3B3F45);
+  color: var(--color-charcoal, #3B3C43);
   letter-spacing: 0.1px;
   min-height: 18px;
 }
@@ -50,9 +50,9 @@
 }
 
 .inputFecha:focus-visible {
-  outline: 2px solid var(--color-primary-teal, #1B6F7D);
+  outline: 2px solid var(--color-primary-teal, #2D5E6E);
   outline-offset: 1px;
-  border-color: var(--color-primary-teal, #1B6F7D);
+  border-color: var(--color-primary-teal, #2D5E6E);
 }
 
 .inputFechaError {

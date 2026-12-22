@@ -29,7 +29,7 @@ describe('SeguimientoResumenCard', () => {
     render(<SeguimientoResumenCard datos={mockDatos} />);
 
     expect(screen.getByText('58291045')).toBeDefined();
-    expect(screen.getByText('En Atención')).toBeDefined();
+    expect(screen.getByText('En atención')).toBeDefined();
     expect(screen.getByText(mockDatos.estadoDescripcion)).toBeDefined();
     expect(screen.getByText('Anegamiento')).toBeDefined();
     expect(screen.getByText('Av. Alemania 550')).toBeDefined();

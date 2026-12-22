@@ -6,7 +6,7 @@
   display: block;
   font-weight: 700;
   font-size: var(--font-size-base, 14px);
-  color: var(--color-primary-teal-dark, #14505A);
+  color: var(--color-primary-teal-dark, #1F4552);
   margin-bottom: var(--space-2, 8px);
 }
 
@@ -43,13 +43,13 @@
 }
 
 .radioOption:focus-visible {
-  outline: 2px solid var(--color-primary-teal, #1B6F7D);
+  outline: 2px solid var(--color-primary-teal, #2D5E6E);
   outline-offset: 2px;
 }
 
 .radioOptionActive {
-  background-color: var(--color-accent-mint, #4FAE9B);
-  border-color: var(--color-accent-mint, #4FAE9B);
+  background-color: var(--color-accent-mint, #2E7D6B);
+  border-color: var(--color-accent-mint, #2E7D6B);
   color: var(--color-text-light, #FFFFFF);
 }
 
@@ -63,7 +63,7 @@
 
 .icon {
   flex-shrink: 0;
-  color: var(--color-primary-teal, #1B6F7D);
+  color: var(--color-primary-teal, #2D5E6E);
 }
 
 .radioOptionActive .icon {
@@ -106,7 +106,7 @@
   height: 20px;
   box-sizing: border-box;
   background-color: #FFFFFF;
-  color: var(--color-accent-mint, #4FAE9B);
+  color: var(--color-accent-mint, #2E7D6B);
   border: 1px solid #FFFFFF;
   border-radius: var(--radius-none, 0);
   display: grid;

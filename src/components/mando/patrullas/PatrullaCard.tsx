@@ -18,6 +18,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import type { PatrullaVerificadoraDTO, EstadoPatrullaEnum } from '@/types/patrullas';
+import { formatearPrioridad } from '@/lib/utils/estadoUtils';
 import { obtenerNombreCuadrante } from '@/lib/utils/cuadranteUtils';
 import styles from './PanelPatrullas.module.css';
 
@@ -151,7 +152,7 @@ export const PatrullaCard: React.FC<PatrullaCardProps> = ({
               <span>Misión en Curso</span>
               {misionActiva.prioridad && (
                 <span style={{ color: 'var(--color-primary-teal-dark, #14505A)' }}>
-                  {misionActiva.prioridad}
+                  {formatearPrioridad(misionActiva.prioridad)}
                 </span>
               )}
             </div>

@@ -5,7 +5,11 @@ import { Check, Plus, Home } from 'lucide-react';
 import type { IncidenteCreadoExito } from '@/types/incidente-manual';
 import Heading from '@/components/ui/Heading';
 import Button from '@/components/ui/Button';
+import Chip from '@/components/ui/Chip';
+import { formatearEstado, formatearPrioridad } from '@/lib/utils/estadoUtils';
+import { obtenerVarianteChipPrioridad } from '@/lib/utils/chipVariants';
 import CodigoDestacado from './CodigoDestacado';
+import styles from './IncidenteExitoCard.module.css';
 
 interface IncidenteExitoCardProps {
   datos: IncidenteCreadoExito;
@@ -16,86 +20,63 @@ export default function IncidenteExitoCard({
   datos,
   onNuevoReporte,
 }: IncidenteExitoCardProps) {
+  const estadoLegible = formatearEstado('REPORTADO');
+  const prioridadLegible = formatearPrioridad(datos.prioridad);
+
   return (
-    <div
-      role="status"
-      style={{
-        backgroundColor: '#FFFFFF',
-        border: '2px solid #4FAE9B',
-        padding: '28px',
-        maxWidth: '720px',
-        margin: '0 auto',
-        boxShadow: 'var(--shadow-md)',
-      }}
-    >
+    <div role="status" className={styles.card}>
       {/* Encabezado de éxito */}
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: '12px',
-          borderBottom: '2px solid #ECEFF3',
-          paddingBottom: '16px',
-          marginBottom: '20px',
-        }}
-      >
-        <div
-          style={{
-            backgroundColor: '#4FAE9B',
-            color: '#FFFFFF',
-            width: '38px',
-            height: '38px',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
+      <div className={styles.header}>
+        <div className={styles.iconBox}>
           <Check size={22} strokeWidth={3} aria-hidden="true" />
         </div>
         <div>
-          <Heading as="h2" variant="h3" color="teal" style={{ margin: 0 }}>
+          <Heading as="h2" variant="h3" color="teal-dark" noMargin>
             Reporte Ingresado y Verificado Exitosamente
           </Heading>
-          <p style={{ margin: 0, fontSize: '13px', color: '#666' }}>
-            El incidente quedó indexado automáticamente en estado SIN_ATENDER para el Encargado.
+          <p className={styles.subtitle}>
+            El incidente fue registrado en estado {estadoLegible} y quedó disponible para gestión operativa.
           </p>
         </div>
       </div>
 
       {/* Bloque de códigos destacados */}
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
-          gap: '16px',
-          marginBottom: '24px',
-        }}
-      >
+      <div className={styles.codesGrid}>
         <CodigoDestacado
-          titulo="Código de Incidente (Encargado)"
+          titulo="Código de Incidente"
           codigo={datos.codigoIncidente}
-          subtitulo="Estado: SIN_ATENDER"
-          borderColor="#1B6F7D"
-          codigoColor="#1B6F7D"
+          subtitulo={`Estado: ${estadoLegible}`}
+          variant="teal"
         />
         <CodigoDestacado
           titulo="Código de Seguimiento del Aviso"
           codigo={datos.codigoAviso}
-          subtitulo="Autoverificado por operador Call Center"
-          borderColor="#4FAE9B"
-          codigoColor="#14505A"
+          subtitulo="Verificado en el ingreso"
+          variant="mint"
+          copiable
         />
       </div>
 
       {/* Resumen de los datos del incidente */}
-      <div style={{ border: '1px solid #DFE3E8', padding: '16px', backgroundColor: '#FAFAFA', marginBottom: '24px', fontSize: '13px', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px 16px' }}>
-        <div><span style={{ color: '#777' }}>Tipo de afectación:</span> <strong>{datos.tipoAfectacion}</strong></div>
-        <div><span style={{ color: '#777' }}>Prioridad:</span> <strong style={{ color: datos.prioridad === 'CRITICA' ? '#C81E1E' : '#14505A' }}>{datos.prioridad}</strong></div>
-        <div style={{ gridColumn: 'span 2' }}><span style={{ color: '#777' }}>Dirección:</span> <strong>{datos.direccion}</strong></div>
+      <div className={styles.summaryBox}>
+        <div className={styles.summaryItem}>
+          <span className={styles.summaryLabel}>Tipo de afectación:</span>
+          <strong>{datos.tipoAfectacion}</strong>
+        </div>
+        <div className={styles.summaryItem}>
+          <span className={styles.summaryLabel}>Prioridad:</span>
+          <Chip variant={obtenerVarianteChipPrioridad(datos.prioridad)} size="sm">
+            {prioridadLegible}
+          </Chip>
+        </div>
+        <div className={`${styles.summaryItem} ${styles.summaryFullRow}`}>
+          <span className={styles.summaryLabel}>Dirección:</span>
+          <strong>{datos.direccion}</strong>
+        </div>
       </div>
 
       {/* Acciones */}
-      <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
+      <div className={styles.actionsRow}>
         <Button
           type="button"
           variant="primary"

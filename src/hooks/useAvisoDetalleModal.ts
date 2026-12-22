@@ -16,6 +16,8 @@ interface UseAvisoDetalleModalParams {
   operadorId: string;
   onClose: () => void;
   onAccionCompletada: () => void;
+  onAccionLocalIniciada?: (avisoId: string) => void;
+  onAccionLocalFallida?: (avisoId: string) => void;
 }
 
 export function useAvisoDetalleModal({
@@ -23,6 +25,8 @@ export function useAvisoDetalleModal({
   operadorId,
   onClose,
   onAccionCompletada,
+  onAccionLocalIniciada,
+  onAccionLocalFallida,
 }: UseAvisoDetalleModalParams) {
   const { showSuccess, showError, showWarning } = useToast();
 
@@ -132,6 +136,7 @@ export function useAvisoDetalleModal({
     }
 
     setProcesandoVerificacion(true);
+    onAccionLocalIniciada?.(aviso.id);
     try {
       const res = await verificarAviso(
         aviso.id,
@@ -144,8 +149,12 @@ export function useAvisoDetalleModal({
       );
 
       showSuccess(
-        `Aviso promovido exitosamente. Folio asignado: ${res.folio || 'N/A'}. Notificado al Encargado.`,
-        'Incidente Formal Creado'
+        `Aviso promovido exitosamente. Folio asignado: ${res.folio || 'N/A'}. Derivado a Gestión Operativa.`,
+        'Incidente Formal Creado',
+        {
+          icon: 'incidente',
+          codeBadge: res.folio,
+        }
       );
       onAccionCompletada();
       onClose();
@@ -158,6 +167,7 @@ export function useAvisoDetalleModal({
         onAccionCompletada();
         onClose();
       } else {
+        onAccionLocalFallida?.(aviso.id);
         showError(
           getErrorMessage(err),
           'Error de verificación'
@@ -176,6 +186,7 @@ export function useAvisoDetalleModal({
     }
 
     setProcesandoDescarte(true);
+    onAccionLocalIniciada?.(aviso.id);
     try {
       await descartarAviso(
         aviso.id,
@@ -197,6 +208,7 @@ export function useAvisoDetalleModal({
         onAccionCompletada();
         onClose();
       } else {
+        onAccionLocalFallida?.(aviso.id);
         showError(
           getErrorMessage(err),
           'Fallo de operación'
