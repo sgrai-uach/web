@@ -8,7 +8,7 @@ import InlineNotice from '@/components/ui/InlineNotice';
 import { traducirNombreCampo } from '@/lib/utils/errorUtils';
 import { useNuevaPatrullaForm } from '@/hooks/useNuevaPatrullaForm';
 import PatrullaIdentificacionSection from './PatrullaIdentificacionSection';
-import PatrullaDelegacionSection from './PatrullaDelegacionSection';
+import PatrullaCuadranteSection from './PatrullaCuadranteSection';
 import PatrullaVehiculoSection from './PatrullaVehiculoSection';
 import PatrullaDotacionSection from './PatrullaDotacionSection';
 import PatrullaConfirmModal from './PatrullaConfirmModal';
@@ -29,7 +29,7 @@ export const PatrullaCrearModal: React.FC<PatrullaCrearModalProps> = ({
   const {
     formData,
     touched,
-    delegaciones,
+    cuadrantes,
     vehiculosDisponibles,
     personalElegible,
     mapaPatrullasPorPersonal,
@@ -46,7 +46,7 @@ export const PatrullaCrearModal: React.FC<PatrullaCrearModalProps> = ({
     recargarDatos,
     handleCodigoChange,
     handleNombreChange,
-    handleDelegacionChange,
+    handleCuadranteChange,
     handleVehiculoChange,
     handleTogglePersonal,
     handleLiderChange,
@@ -195,17 +195,17 @@ export const PatrullaCrearModal: React.FC<PatrullaCrearModalProps> = ({
               onBlurCodigo={() => handleBlur('codigo')}
             />
 
-            {/* SECCIÓN 2: Polígono Municipal Base */}
-            <PatrullaDelegacionSection
-              delegacionId={formData.delegacionId}
-              delegaciones={delegaciones}
+            {/* SECCIÓN 2: Cuadrante Base */}
+            <PatrullaCuadranteSection
+              cuadranteId={formData.cuadranteId}
+              cuadrantes={cuadrantes}
               cargando={cargandoCatalogos}
-              errorDelegacion={
-                (touched.delegacionId ? clientErrors.delegacionId : undefined) ||
-                serverFieldErrors.find((e) => e.campo === 'delegacionId')?.mensaje
+              errorCuadrante={
+                (touched.cuadranteId ? clientErrors.cuadranteId : undefined) ||
+                serverFieldErrors.find((e) => e.campo === 'cuadranteId')?.mensaje
               }
-              onChangeDelegacion={handleDelegacionChange}
-              onBlurDelegacion={() => handleBlur('delegacionId')}
+              onChangeCuadrante={handleCuadranteChange}
+              onBlurCuadrante={() => handleBlur('cuadranteId')}
             />
 
             {/* SECCIÓN 3: Vehículo Institucional Asignado */}
@@ -261,7 +261,7 @@ export const PatrullaCrearModal: React.FC<PatrullaCrearModalProps> = ({
           isOpen={showConfirmModal}
           isSubmitting={isSubmitting}
           formData={formData}
-          delegaciones={delegaciones}
+          cuadrantes={cuadrantes}
           vehiculos={vehiculosDisponibles}
           personal={personalElegible}
           mapaPatrullasPorVehiculo={mapaPatrullasPorVehiculo}

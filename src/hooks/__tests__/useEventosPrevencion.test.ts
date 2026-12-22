@@ -39,7 +39,7 @@ describe('useEventosPrevencion (HU-76)', () => {
         latitud: -39.81,
         longitud: -73.24,
         ubicacionGeoJson: null,
-        delegacion: { id: 'del-1', codigo: 'CALLE', nombre: 'Calle Calle' },
+        cuadrante: { id: 'del-1', codigo: 'CALLE', nombre: 'Calle Calle' },
         puntoCritico: null,
         patrulla: { id: 'pat-1', nombre: 'Patrulla 1', estado: 'EN_PREVENCION' },
         cuadrilla: null,
@@ -76,7 +76,7 @@ describe('useEventosPrevencion (HU-76)', () => {
     expect(result.current.esForbidden).toBe(false);
   });
 
-  it('debe actualizar filtros de polígono y estado reiniciando a la página 1', async () => {
+  it('debe actualizar filtros de cuadrante y estado reiniciando a la página 1', async () => {
     vi.mocked(prevencionService.listarEventosPrevencion).mockResolvedValue(mockRespuesta);
 
     const { result } = renderHook(() => useEventosPrevencion());
@@ -86,7 +86,7 @@ describe('useEventosPrevencion (HU-76)', () => {
     });
 
     await act(async () => {
-      result.current.cambiarDelegacion('del-1');
+      result.current.cambiarCuadrante('del-1');
       result.current.cambiarEstado('EN_EJECUCION');
     });
 
@@ -94,7 +94,7 @@ describe('useEventosPrevencion (HU-76)', () => {
       expect(result.current.cargando).toBe(false);
     });
 
-    expect(result.current.filtros.delegacionId).toBe('del-1');
+    expect(result.current.filtros.cuadranteId).toBe('del-1');
     expect(result.current.filtros.estado).toBe('EN_EJECUCION');
     expect(result.current.filtros.pagina).toBe(1);
     expect(result.current.hayFiltrosActivos).toBe(true);
@@ -125,7 +125,7 @@ describe('useEventosPrevencion (HU-76)', () => {
 
     const { result } = renderHook(() =>
       useEventosPrevencion({
-        initialFiltros: { busqueda: 'sumidero', delegacionId: 'del-1', estado: 'EN_EJECUCION', pagina: 2 },
+        initialFiltros: { busqueda: 'sumidero', cuadranteId: 'del-1', estado: 'EN_EJECUCION', pagina: 2 },
       })
     );
 
@@ -142,7 +142,7 @@ describe('useEventosPrevencion (HU-76)', () => {
     });
 
     expect(result.current.filtros.busqueda).toBe('');
-    expect(result.current.filtros.delegacionId).toBeUndefined();
+    expect(result.current.filtros.cuadranteId).toBeUndefined();
     expect(result.current.filtros.estado).toBeUndefined();
     expect(result.current.filtros.pagina).toBe(1);
   });
@@ -235,16 +235,16 @@ describe('useEventosPrevencion (HU-76)', () => {
       expect(result.current.cargando).toBe(false);
     });
 
-    // Simular que cambiarDelegacion('del-1') es lenta
+    // Simular que cambiarCuadrante('del-1') es lenta
     vi.mocked(prevencionService.listarEventosPrevencion).mockReturnValueOnce(promesaLenta);
     await act(async () => {
-      result.current.cambiarDelegacion('del-1');
+      result.current.cambiarCuadrante('del-1');
     });
 
-    // Y cambiarDelegacion('del-2') es rápida y resuelve antes
+    // Y cambiarCuadrante('del-2') es rápida y resuelve antes
     vi.mocked(prevencionService.listarEventosPrevencion).mockResolvedValueOnce(respuestaRapida);
     await act(async () => {
-      result.current.cambiarDelegacion('del-2');
+      result.current.cambiarCuadrante('del-2');
     });
 
     await waitFor(() => {

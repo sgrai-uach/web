@@ -14,8 +14,8 @@ vi.mock('next/navigation', () => ({
 
 vi.mock('@/hooks/useCatalogos', () => ({
   useCatalogos: () => ({
-    delegaciones: [
-      { id: '30000000-0000-4000-8000-000000000001', nombre: 'Polígono Norte' },
+    cuadrantes: [
+      { id: '30000000-0000-4000-8000-000000000001', nombre: 'Cuadrante Norte' },
     ],
     cargando: false,
     resolverNombre: (id: string) => id,
@@ -48,7 +48,7 @@ function buildAuthValue(permisos: string[], rolCodigo = 'SUPERVISOR'): AuthConte
       rolId: '20000000-0000-4000-8000-000000000010',
       rolNombre: rolCodigo === 'ADMIN' ? 'Administrador' : 'Supervisor Estratégico',
       rolCodigo,
-      delegacionId: null,
+      cuadranteId: null,
       permisos,
     },
     token: 'jwt-valid',
@@ -112,8 +112,8 @@ describe('/gestion/reportes — Informe ALFA oficial SENAPRED (H46)', () => {
           fechaTermino: '2026-07-09T20:00:00.000Z',
         },
         filtros: {
-          delegacionId: null,
-          delegacionNombre: 'Todas las delegaciones comunales',
+          cuadranteId: null,
+          cuadranteNombre: 'Todos los cuadrantes comunales',
           fechaDesde: null,
           fechaHasta: null,
         },
@@ -263,8 +263,8 @@ describe('/gestion/reportes — Informe ALFA oficial SENAPRED (H46)', () => {
           fechaTermino: '2026-07-09T20:00:00.000Z',
         },
         filtros: {
-          delegacionId: null,
-          delegacionNombre: 'Todas las delegaciones comunales',
+          cuadranteId: null,
+          cuadranteNombre: 'Todos los cuadrantes comunales',
           fechaDesde: null,
           fechaHasta: null,
         },

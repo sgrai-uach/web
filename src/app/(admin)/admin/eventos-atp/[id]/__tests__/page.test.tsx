@@ -191,7 +191,7 @@ function detalleMock(
     nivelAlerta: 'AMARILLA',
     estado,
     descripcion: 'Evento ATP de prueba',
-    delegaciones: [],
+    cuadrantes: [],
     totalVinculados: conVinculos ? 1 : 0,
     vinculos: {
       incidentes: conVinculos

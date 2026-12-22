@@ -121,7 +121,7 @@ export const SupervisorMisionesTabla: React.FC<SupervisorMisionesTablaProps> = (
             <th className={styles.th}>Tipo de Misión</th>
             <th className={styles.th}>Incidente o Evento Asociado</th>
             <th className={styles.th}>Unidad Asignada</th>
-            <th className={styles.th}>Polígono</th>
+            <th className={styles.th}>Cuadrante</th>
             <th className={styles.th}>Estado</th>
             <th className={styles.th}>Fecha de Inicio</th>
             <th className={styles.th}>Fecha de Cierre</th>
@@ -187,8 +187,8 @@ export const SupervisorMisionesTabla: React.FC<SupervisorMisionesTablaProps> = (
                   )}
                 </td>
 
-                <td className={`${styles.td} ${styles.delegacionCell}`}>
-                  {mision.delegacionNombre || 'Sin asignar'}
+                <td className={`${styles.td} ${styles.cuadranteCell}`}>
+                  {mision.cuadranteNombre || 'Sin asignar'}
                 </td>
 
                 <td className={`${styles.td} ${styles.nowrapCell}`}>

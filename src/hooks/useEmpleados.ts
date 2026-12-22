@@ -14,7 +14,7 @@ export type EstadoFiltro = 'todos' | 'activo' | 'inactivo';
 
 const FILTROS_INICIALES = {
   termino: '',
-  delegacionFiltro: '',
+  cuadranteFiltro: '',
   rolFiltro: '',
   estadoFiltro: 'todos' as EstadoFiltro,
   estadoOperativoFiltro: '',
@@ -34,7 +34,7 @@ const FILTROS_INICIALES = {
  */
 export function useEmpleados({ versionActualizacion = 0 }: UseEmpleadosProps = {}) {
   const [termino, setTermino] = useState(FILTROS_INICIALES.termino);
-  const [delegacionFiltro, setDelegacionFiltro] = useState(FILTROS_INICIALES.delegacionFiltro);
+  const [cuadranteFiltro, setCuadranteFiltro] = useState(FILTROS_INICIALES.cuadranteFiltro);
   const [rolFiltro, setRolFiltro] = useState(FILTROS_INICIALES.rolFiltro);
   const [estadoFiltro, setEstadoFiltro] = useState<EstadoFiltro>(FILTROS_INICIALES.estadoFiltro);
   const [estadoOperativoFiltro, setEstadoOperativoFiltro] = useState(
@@ -65,8 +65,8 @@ export function useEmpleados({ versionActualizacion = 0 }: UseEmpleadosProps = {
     setPaginaActual(1);
   }, []);
 
-  const handleSetDelegacionFiltro = useCallback((val: string | ((prev: string) => string)) => {
-    setDelegacionFiltro(val);
+  const handleSetCuadranteFiltro = useCallback((val: string | ((prev: string) => string)) => {
+    setCuadranteFiltro(val);
     setPaginaActual(1);
   }, []);
 
@@ -128,7 +128,7 @@ export function useEmpleados({ versionActualizacion = 0 }: UseEmpleadosProps = {
         const respuesta = await empleadosService.getEmpleadosPaginado(
           {
             busqueda: termino || undefined,
-            delegacion_id: delegacionFiltro || undefined,
+            cuadrante_id: cuadranteFiltro || undefined,
             rol_id: rolFiltro || undefined,
             estadoOperativo: estadoOperativoFiltro || undefined,
             especialidad: especialidadFiltro || undefined,
@@ -165,7 +165,7 @@ export function useEmpleados({ versionActualizacion = 0 }: UseEmpleadosProps = {
     };
   }, [
     termino,
-    delegacionFiltro,
+    cuadranteFiltro,
     rolFiltro,
     estadoFiltro,
     estadoOperativoFiltro,
@@ -185,7 +185,7 @@ export function useEmpleados({ versionActualizacion = 0 }: UseEmpleadosProps = {
 
     const params = new URLSearchParams();
     if (termino.trim()) params.set('busqueda', termino.trim());
-    if (delegacionFiltro) params.set('delegacion_id', delegacionFiltro);
+    if (cuadranteFiltro) params.set('cuadrante_id', cuadranteFiltro);
     if (rolFiltro) params.set('rol_id', rolFiltro);
     if (estadoFiltro !== 'todos') params.set('estado', estadoFiltro);
     if (estadoOperativoFiltro) params.set('estadoOperativo', estadoOperativoFiltro);
@@ -202,7 +202,7 @@ export function useEmpleados({ versionActualizacion = 0 }: UseEmpleadosProps = {
     window.history.replaceState(null, '', url);
   }, [
     termino,
-    delegacionFiltro,
+    cuadranteFiltro,
     rolFiltro,
     estadoFiltro,
     estadoOperativoFiltro,
@@ -217,7 +217,7 @@ export function useEmpleados({ versionActualizacion = 0 }: UseEmpleadosProps = {
 
   const limpiarFiltros = useCallback(() => {
     setTermino(FILTROS_INICIALES.termino);
-    setDelegacionFiltro(FILTROS_INICIALES.delegacionFiltro);
+    setCuadranteFiltro(FILTROS_INICIALES.cuadranteFiltro);
     setRolFiltro(FILTROS_INICIALES.rolFiltro);
     setEstadoFiltro(FILTROS_INICIALES.estadoFiltro);
     setEstadoOperativoFiltro(FILTROS_INICIALES.estadoOperativoFiltro);
@@ -247,8 +247,8 @@ export function useEmpleados({ versionActualizacion = 0 }: UseEmpleadosProps = {
   return {
     termino,
     setTermino: handleSetTermino,
-    delegacionFiltro,
-    setDelegacionFiltro: handleSetDelegacionFiltro,
+    cuadranteFiltro,
+    setCuadranteFiltro: handleSetCuadranteFiltro,
     rolFiltro,
     setRolFiltro: handleSetRolFiltro,
     estadoFiltro,

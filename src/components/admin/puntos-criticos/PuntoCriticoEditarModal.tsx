@@ -40,7 +40,7 @@ export default function PuntoCriticoEditarModal({
   const {
     formData,
     initialCoords,
-    delegaciones,
+    cuadrantes,
     clientErrors,
     serverError,
     isSubmitting,
@@ -302,18 +302,18 @@ export default function PuntoCriticoEditarModal({
             </div>
           </div>
 
-          {/* Polígono Asociada */}
+          {/* Cuadrante Asociada */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
             <label
-              htmlFor="edit-punto-delegacion"
+              htmlFor="edit-punto-cuadrante"
               style={{ fontSize: '13px', fontWeight: 600, color: 'var(--color-text-dark, #2B2B2B)' }}
             >
-              Polígono Municipal Territorial
+              Cuadrante Territorial
             </label>
             <select
-              id="edit-punto-delegacion"
-              value={formData.delegacionId}
-              onChange={(e) => handleFieldChange('delegacionId', e.target.value)}
+              id="edit-punto-cuadrante"
+              value={formData.cuadranteId}
+              onChange={(e) => handleFieldChange('cuadranteId', e.target.value)}
               disabled={isSubmitting}
               style={{
                 width: '100%',
@@ -325,8 +325,8 @@ export default function PuntoCriticoEditarModal({
                 backgroundColor: 'var(--color-white, #FFFFFF)',
               }}
             >
-              <option value="">Central Comunal (Sin polígono asignada)</option>
-              {delegaciones.map((del) => (
+              <option value="">Central Comunal (Sin cuadrante asignado)</option>
+              {cuadrantes.map((del) => (
                 <option key={del.id} value={del.id}>
                   {del.nombre}
                 </option>

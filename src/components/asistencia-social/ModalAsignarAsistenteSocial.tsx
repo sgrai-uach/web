@@ -143,7 +143,7 @@ export default function ModalAsignarAsistenteSocial({
           <MapPin size={14} color="var(--color-primary-teal, #1B6F7D)" />
           <span>
             {evento.direccionTexto}
-            {evento.delegacionNombre ? ` (${evento.delegacionNombre})` : ''}
+            {evento.cuadranteNombre ? ` (${evento.cuadranteNombre})` : ''}
           </span>
         </div>
       </div>
@@ -229,8 +229,8 @@ export default function ModalAsignarAsistenteSocial({
                   </div>
                   <div className={styles.metaProfesional}>
                     <span>RUT: {asistente.rut}</span>
-                    {asistente.delegacionNombre && (
-                      <span>Polígono: {asistente.delegacionNombre}</span>
+                    {asistente.cuadranteNombre && (
+                      <span>Cuadrante: {asistente.cuadranteNombre}</span>
                     )}
                     <span>Fichas FIBE activas: {asistente.casosFibeAsignados}</span>
                   </div>

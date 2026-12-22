@@ -13,9 +13,9 @@ export interface AsistenteSocialItem {
   nombreCompleto: string;
   email: string;
   telefono: string | null;
-  delegacionId: string | null;
-  delegacionCodigo: string | null;
-  delegacionNombre: string | null;
+  cuadranteId: string | null;
+  cuadranteCodigo: string | null;
+  cuadranteNombre: string | null;
   personalId: string | null;
   estadoOperativo: EstadoOperativoPersonal;
   casosFibeAsignados: number;
@@ -25,7 +25,7 @@ export interface FiltrosAsistentesSocialesState {
   pagina: number;
   limite: number;
   busqueda?: string;
-  delegacionId?: string;
+  cuadranteId?: string;
   estadoOperativo?: EstadoOperativoPersonal;
 }
 

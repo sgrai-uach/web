@@ -108,10 +108,10 @@ describe('DetalleEventoPrevencionClient (HU-33)', () => {
       longitud: -73.2389,
       ubicacionGeoJson: { type: 'Point', coordinates: [-73.2389, -39.8456] },
     },
-    delegacion: {
+    cuadrante: {
       id: 'del-1',
       codigo: 'DEL-SUR',
-      nombre: 'Polígono Sur',
+      nombre: 'Cuadrante Sur',
     },
     misiones: [
       {
@@ -165,13 +165,13 @@ describe('DetalleEventoPrevencionClient (HU-33)', () => {
       id: 'pat-disponible-1',
       nombre: 'Patrulla Centro-Sur',
       estado: 'DISPONIBLE' as const,
-      delegacion: { id: 'del-1', nombre: 'Polígono Sur', codigo: 'SUR' },
+      cuadrante: { id: 'del-1', nombre: 'Cuadrante Sur', codigo: 'SUR' },
     },
     {
       id: 'pat-ocupada-2',
       nombre: 'Patrulla Costa-1',
       estado: 'EN_PREVENCION' as const,
-      delegacion: { id: 'del-2', nombre: 'Polígono Costa', codigo: 'COSTA' },
+      cuadrante: { id: 'del-2', nombre: 'Cuadrante Costa', codigo: 'COSTA' },
     },
   ];
 
@@ -231,7 +231,7 @@ describe('DetalleEventoPrevencionClient (HU-33)', () => {
       expect(screen.getByText('PC-VAL-001')).toBeInTheDocument();
       expect(screen.getByText('Colector Humedal Angachilla')).toBeInTheDocument();
       expect(screen.getByText('Humedal Angachilla')).toBeInTheDocument();
-      expect(screen.getByText('Polígono Sur')).toBeInTheDocument();
+      expect(screen.getByText('Cuadrante Sur')).toBeInTheDocument();
     });
 
     expect(screen.getByText('MIS-2026-0045')).toBeInTheDocument();
@@ -778,7 +778,7 @@ describe('DetalleEventoPrevencionClient (HU-33)', () => {
             latitud: -39.8456,
             longitud: -73.2389,
             puntoCritico: null,
-            delegacion: null,
+            cuadrante: null,
             mision: {
               id: 'mis-10',
               codigo: 'MIS-2026-0045',

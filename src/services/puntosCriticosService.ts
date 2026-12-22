@@ -56,10 +56,10 @@ export const PUNTOS_CRITICOS_MOCK: PuntoCriticoItem[] = [
     estadoTexto: 'Activo',
     latitud: -39.8456,
     longitud: -73.2389,
-    delegacion: {
+    cuadrante: {
       id: '30000000-0000-4000-8000-000000000002',
-      codigo: 'DEL_SUR',
-      nombre: 'Polígono Municipal Sur',
+      codigo: 'CUA_SUR',
+      nombre: 'Cuadrante Sur',
     },
     creadoEn: '2026-06-15T12:00:00.000Z',
   },
@@ -74,10 +74,10 @@ export const PUNTOS_CRITICOS_MOCK: PuntoCriticoItem[] = [
     estadoTexto: 'Activo',
     latitud: -39.8189,
     longitud: -73.2123,
-    delegacion: {
+    cuadrante: {
       id: '30000000-0000-4000-8000-000000000004',
-      codigo: 'DEL_CALLE_CALLE',
-      nombre: 'Polígono Municipal Calle Calle',
+      codigo: 'CUA_CALLE_CALLE',
+      nombre: 'Cuadrante Calle Calle',
     },
     creadoEn: '2026-06-18T09:30:00.000Z',
   },
@@ -92,10 +92,10 @@ export const PUNTOS_CRITICOS_MOCK: PuntoCriticoItem[] = [
     estadoTexto: 'Activo',
     latitud: -39.8692,
     longitud: -73.3951,
-    delegacion: {
+    cuadrante: {
       id: '30000000-0000-4000-8000-000000000003',
-      codigo: 'DEL_COSTA',
-      nombre: 'Polígono Municipal Costa',
+      codigo: 'CUA_COSTA',
+      nombre: 'Cuadrante Costa',
     },
     creadoEn: '2026-07-02T14:15:00.000Z',
   },
@@ -110,10 +110,10 @@ export const PUNTOS_CRITICOS_MOCK: PuntoCriticoItem[] = [
     estadoTexto: 'Activo',
     latitud: -39.8054,
     longitud: -73.2301,
-    delegacion: {
+    cuadrante: {
       id: '30000000-0000-4000-8000-000000000001',
-      codigo: 'DEL_NORTE',
-      nombre: 'Polígono Municipal Norte',
+      codigo: 'CUA_NORTE',
+      nombre: 'Cuadrante Norte',
     },
     creadoEn: '2026-07-10T11:00:00.000Z',
   },
@@ -128,10 +128,10 @@ export const PUNTOS_CRITICOS_MOCK: PuntoCriticoItem[] = [
     estadoTexto: 'Inactivo',
     latitud: -39.8277,
     longitud: -73.2245,
-    delegacion: {
+    cuadrante: {
       id: '30000000-0000-4000-8000-000000000004',
-      codigo: 'DEL_CALLE_CALLE',
-      nombre: 'Polígono Municipal Calle Calle',
+      codigo: 'CUA_CALLE_CALLE',
+      nombre: 'Cuadrante Calle Calle',
     },
     creadoEn: '2026-08-01T16:45:00.000Z',
   },
@@ -145,8 +145,8 @@ export function filtrarPuntosCriticosMock(
 ): ListarPuntosCriticosResponse {
   let resultado = [...PUNTOS_CRITICOS_MOCK];
 
-  if (filtros.delegacionId) {
-    resultado = resultado.filter((p) => p.delegacion?.id === filtros.delegacionId);
+  if (filtros.cuadranteId) {
+    resultado = resultado.filter((p) => p.cuadrante?.id === filtros.cuadranteId);
   }
 
   if (filtros.activo !== undefined) {
@@ -204,7 +204,7 @@ export async function getPuntosCriticos(
         query: {
           pagina: filtros.pagina,
           limite: filtros.limite,
-          delegacionId: filtros.delegacionId,
+          cuadranteId: filtros.cuadranteId,
           activo: filtros.activo,
           prioridad: filtros.prioridad,
           busqueda:
@@ -272,7 +272,7 @@ export async function crearPuntoCritico(
   const payloadCompat = payload as CrearPuntoCriticoInput & {
     tipo_riesgo?: string;
     nivel_prioridad?: 'BAJA' | 'MEDIA' | 'ALTA' | 'CRITICA';
-    delegacion_id?: string | null;
+    cuadrante_id?: string | null;
     radio_afectacion_metros?: number;
     radioMetros?: number;
     lat?: number;
@@ -287,10 +287,10 @@ export async function crearPuntoCritico(
   const prioridad =
     (payload.prioridad as 'BAJA' | 'MEDIA' | 'ALTA' | 'CRITICA' | undefined) ||
     payloadCompat.nivel_prioridad;
-  const delegacionId =
-    payload.delegacionId !== undefined
-      ? payload.delegacionId
-      : payloadCompat.delegacion_id ?? null;
+  const cuadranteId =
+    payload.cuadranteId !== undefined
+      ? payload.cuadranteId
+      : payloadCompat.cuadrante_id ?? null;
   const radioMetros =
     payloadCompat.radio_afectacion_metros ?? payloadCompat.radioMetros ?? 50;
 
@@ -307,8 +307,8 @@ export async function crearPuntoCritico(
       latitud: numLat,
       lng: numLng,
       longitud: numLng,
-      delegacion_id: delegacionId,
-      delegacionId: delegacionId,
+      cuadrante_id: cuadranteId,
+      cuadranteId: cuadranteId,
       radio_afectacion_metros: radioMetros,
       activo: payloadCompat.activo ?? true,
     };
@@ -363,8 +363,8 @@ export async function crearPuntoCritico(
         estadoTexto: ((payload as { activo?: boolean }).activo ?? true) ? 'Activo' : 'Inactivo',
         latitud: numLat as number,
         longitud: numLng as number,
-        delegacion: delegacionId
-          ? { id: delegacionId, codigo: 'DEL-MUN', nombre: 'Polígono Municipal' }
+        cuadrante: cuadranteId
+          ? { id: cuadranteId, codigo: 'DEL-MUN', nombre: 'Cuadrante' }
           : null,
         creadoEn: new Date().toISOString(),
       };
@@ -571,13 +571,13 @@ export async function actualizarPuntoCritico(
         prioridad: body.prioridad,
         latitud: body.latitud,
         longitud: body.longitud,
-        delegacion: body.delegacionId
+        cuadrante: body.cuadranteId
           ? {
-              id: body.delegacionId,
-              codigo: anterior.delegacion?.codigo || 'DEL_ASIG',
-              nombre: anterior.delegacion?.nombre || 'Polígono Asignada',
+              id: body.cuadranteId,
+              codigo: anterior.cuadrante?.codigo || 'DEL_ASIG',
+              nombre: anterior.cuadrante?.nombre || 'Cuadrante Asignada',
             }
-          : anterior.delegacion,
+          : anterior.cuadrante,
       };
 
       PUNTOS_CRITICOS_MOCK[idx] = actualizado;

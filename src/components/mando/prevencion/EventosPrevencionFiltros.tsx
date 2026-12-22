@@ -12,12 +12,12 @@ import styles from './EventosPrevencion.module.css';
 
 export interface EventosPrevencionFiltrosProps {
   busqueda: string;
-  delegacionId?: string;
+  cuadranteId?: string;
   estado?: EstadoEventoPrevencion;
   eventoAtpId?: string;
-  delegaciones: CatalogoItem[];
+  cuadrantes: CatalogoItem[];
   onBusquedaChange: (busqueda: string) => void;
-  onDelegacionChange: (delegacionId?: string) => void;
+  onCuadranteChange: (cuadranteId?: string) => void;
   onEstadoChange: (estado?: EstadoEventoPrevencion) => void;
   onEventoAtpChange?: (eventoAtpId?: string) => void;
   onLimpiar: () => void;
@@ -27,12 +27,12 @@ export interface EventosPrevencionFiltrosProps {
 
 export const EventosPrevencionFiltros: React.FC<EventosPrevencionFiltrosProps> = ({
   busqueda,
-  delegacionId,
+  cuadranteId,
   estado,
   eventoAtpId,
-  delegaciones,
+  cuadrantes,
   onBusquedaChange,
-  onDelegacionChange,
+  onCuadranteChange,
   onEstadoChange,
   onEventoAtpChange,
   onLimpiar,
@@ -41,10 +41,10 @@ export const EventosPrevencionFiltros: React.FC<EventosPrevencionFiltrosProps> =
 }) => {
   const [eventosAtp, setEventosAtp] = useState<EventoAtpResumen[]>([]);
   const hayFiltrosActivos = Boolean(
-    busqueda.trim() || delegacionId || estado || eventoAtpId
+    busqueda.trim() || cuadranteId || estado || eventoAtpId
   );
 
-  const delegacionSeleccionada = delegaciones.find((d) => d.id === delegacionId);
+  const cuadranteSeleccionada = cuadrantes.find((d) => d.id === cuadranteId);
   const eventoAtpSeleccionado = eventosAtp.find((e) => e.id === eventoAtpId);
 
   return (
@@ -88,13 +88,13 @@ export const EventosPrevencionFiltros: React.FC<EventosPrevencionFiltrosProps> =
             />
           </div>
 
-          {/* Selector de Polígono Territorial */}
+          {/* Selector de Cuadrante Territorial */}
           <select
-            id="filtro-delegacion-prevencion"
-            value={delegacionId || ''}
-            onChange={(e) => onDelegacionChange(e.target.value || undefined)}
+            id="filtro-cuadrante-prevencion"
+            value={cuadranteId || ''}
+            onChange={(e) => onCuadranteChange(e.target.value || undefined)}
             className={styles.selectorFiltro}
-            aria-label="Filtrar por polígono municipal"
+            aria-label="Filtrar por cuadrante municipal"
             style={{
               padding: '0 12px',
               border: '1px solid var(--border-color-neutral-dark, #CCD2D9)',
@@ -105,10 +105,10 @@ export const EventosPrevencionFiltros: React.FC<EventosPrevencionFiltrosProps> =
               borderRadius: 0,
             }}
           >
-            <option value="">Todas las delegaciones</option>
-            {delegaciones.map((d) => (
+            <option value="">Todos los cuadrantes</option>
+            {cuadrantes.map((d) => (
               <option key={d.id} value={d.id}>
-                {d.nombre.startsWith('Polígono') ? d.nombre : `Polígono ${d.nombre}`}
+                {d.nombre.startsWith('Cuadrante') ? d.nombre : `Cuadrante ${d.nombre}`}
               </option>
             ))}
           </select>
@@ -191,15 +191,15 @@ export const EventosPrevencionFiltros: React.FC<EventosPrevencionFiltrosProps> =
             </span>
           )}
 
-          {delegacionSeleccionada && (
+          {cuadranteSeleccionada && (
             <span className={styles.chipFiltro}>
-              Polígono: {delegacionSeleccionada.nombre}
+              Cuadrante: {cuadranteSeleccionada.nombre}
               <Button
                 variant="ghost"
                 size="sm"
                 type="button"
-                onClick={() => onDelegacionChange(undefined)}
-                aria-label="Quitar filtro de polígono"
+                onClick={() => onCuadranteChange(undefined)}
+                aria-label="Quitar filtro de cuadrante"
                 style={{ padding: '0 2px', height: 'auto', minHeight: 'unset', marginLeft: '4px' }}
               >
                 <X size={12} />

@@ -91,7 +91,7 @@ describe('GestionWelcomeBanner', () => {
       rolId: 'rol-callcenter',
       rolNombre: 'Operador Call Center',
       rolCodigo: 'CALL_CENTER',
-      delegacionId: 'Costa',
+      cuadranteId: 'Costa',
       permisos: ['incidentes:avisos:leer'],
     });
 
@@ -103,7 +103,7 @@ describe('GestionWelcomeBanner', () => {
 
     expect(screen.getByText(/Bienvenido\/a, Rodrigo Valenzuela/i)).toBeInTheDocument();
     expect(screen.getByText(/Rol: Operador Call Center/i)).toBeInTheDocument();
-    expect(screen.getByText(/Polígono Municipal Costa/i)).toBeInTheDocument();
+    expect(screen.getByText(/Cuadrante Costa/i)).toBeInTheDocument();
   });
 });
 
@@ -117,7 +117,7 @@ describe('GestionModulosGrid — RBAC', () => {
       rolId: 'rol-cc',
       rolNombre: 'Operador Call Center',
       rolCodigo: 'CALL_CENTER',
-      delegacionId: null,
+      cuadranteId: null,
       permisos: ['incidentes:avisos:leer', 'crear_incidente_manual'],
     });
 
@@ -146,7 +146,7 @@ describe('GestionModulosGrid — RBAC', () => {
       rolId: 'rol-sup',
       rolNombre: 'Supervisor Estratégico',
       rolCodigo: 'SUPERVISOR',
-      delegacionId: null,
+      cuadranteId: null,
       permisos: ['reportes:senapred:exportar'],
     });
 
@@ -172,7 +172,7 @@ describe('GestionModulosGrid — RBAC', () => {
       rolId: 'rol-vacio',
       rolNombre: 'Sin Rol',
       rolCodigo: 'GUEST',
-      delegacionId: null,
+      cuadranteId: null,
       permisos: [],
     });
 
@@ -194,7 +194,7 @@ describe('GestionModulosGrid — RBAC', () => {
       rolId: 'rol-admin',
       rolNombre: 'Administrador General',
       rolCodigo: 'ADMIN',
-      delegacionId: null,
+      cuadranteId: null,
       permisos: [],
     });
 
@@ -220,7 +220,7 @@ describe('GestionModulosGrid — RBAC', () => {
       rolId: 'rol-sup',
       rolNombre: 'Supervisor Estratégico',
       rolCodigo: 'SUPERVISOR',
-      delegacionId: null,
+      cuadranteId: null,
       permisos: ['geolocalizacion:mapa:leer'],
     });
 
@@ -243,7 +243,7 @@ describe('GestionModulosGrid — RBAC', () => {
       rolId: 'rol-sup',
       rolNombre: 'Supervisor Estratégico',
       rolCodigo: 'SUPERVISOR',
-      delegacionId: null,
+      cuadranteId: null,
       permisos: ['dashboard:estadisticas:leer'],
     });
 
@@ -267,7 +267,7 @@ describe('GestionModulosGrid — RBAC', () => {
       rolId: 'rol-sup',
       rolNombre: 'Supervisor Estratégico',
       rolCodigo: 'SUPERVISOR',
-      delegacionId: null,
+      cuadranteId: null,
       permisos: ['reportes:senapred:exportar'],
     });
 
@@ -291,7 +291,7 @@ describe('GestionResumenEstados — Métricas condicionales', () => {
       rolId: 'rol-encargado',
       rolNombre: 'Encargado de Operaciones',
       rolCodigo: 'ENCARGADO',
-      delegacionId: null,
+      cuadranteId: null,
       permisos: ['incidentes:kanban'],
     });
 
@@ -320,7 +320,7 @@ describe('GestionResumenEstados — Métricas condicionales', () => {
       rolId: 'rol-rrhh',
       rolNombre: 'Encargado de Personal',
       rolCodigo: 'RRHH',
-      delegacionId: null,
+      cuadranteId: null,
       permisos: ['personal:leer'],
     });
 
@@ -353,7 +353,7 @@ describe('GestionResumenEstados — Métricas condicionales', () => {
       rolId: 'rol-sup',
       rolNombre: 'Supervisor Estratégico',
       rolCodigo: 'SUPERVISOR',
-      delegacionId: null,
+      cuadranteId: null,
       permisos: [
         'dashboard:estadisticas:leer',
         'incidentes:leer',
@@ -383,7 +383,7 @@ describe('GestionResumenEstados — Métricas condicionales', () => {
       rolId: 'rol-hist',
       rolNombre: 'Encargado',
       rolCodigo: 'ENCARGADO',
-      delegacionId: null,
+      cuadranteId: null,
       permisos: ['misiones:leer'],
     });
 

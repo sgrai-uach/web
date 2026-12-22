@@ -12,7 +12,7 @@ vi.mock('@/hooks/useCatalogos', () => ({
         { id: 'rol-admin', codigo: 'ADMIN', nombre: 'Administrador' },
         { id: 'rol-terreno', codigo: 'BRIGADISTA', nombre: 'Brigadista' },
       ],
-      delegaciones: [{ id: 'del-1', codigo: 'DEL_NORTE', nombre: 'Norte' }],
+      cuadrantes: [{ id: 'del-1', codigo: 'CUA_NORTE', nombre: 'Norte' }],
       especialidades: ['Motosierrista'],
       cargos: ['Brigadista'],
     },
@@ -32,9 +32,9 @@ const crearEmpleado = (overrides: Partial<EmpleadoUsuario> = {}): EmpleadoUsuari
   rol_id: 'rol-admin',
   rol_codigo: 'ADMIN',
   rol_nombre: 'Administrador',
-  delegacion_id: 'del-1',
-  delegacion_codigo: 'DEL_NORTE',
-  delegacion_nombre: 'Norte',
+  cuadrante_id: 'del-1',
+  cuadrante_codigo: 'CUA_NORTE',
+  cuadrante_nombre: 'Norte',
   especialidad: null,
   cargo: null,
   estado_operativo: 'disponible',
@@ -55,7 +55,7 @@ describe('Formularios de personal (H11 - disponibilidad)', () => {
         { id: 'rol-admin', codigo: 'ADMIN', nombre: 'Administrador' },
         { id: 'rol-terreno', codigo: 'BRIGADISTA', nombre: 'Brigadista' },
       ],
-      delegaciones: [{ id: 'del-1', codigo: 'DEL_NORTE', nombre: 'Norte' }],
+      cuadrantes: [{ id: 'del-1', codigo: 'CUA_NORTE', nombre: 'Norte' }],
       especialidades: ['Motosierrista'],
       cargos: ['Brigadista'],
     });
@@ -155,7 +155,7 @@ describe('Formularios de personal (H11 - disponibilidad)', () => {
       result.current.setTelefono('+56911111111');
       result.current.setPassword('Password2026');
       result.current.setRolId('rol-admin');
-      result.current.setDelegacionId('del-1');
+      result.current.setCuadranteId('del-1');
       result.current.setEstadoOperativo('licencia');
     });
 

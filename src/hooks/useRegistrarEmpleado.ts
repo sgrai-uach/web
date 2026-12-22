@@ -19,7 +19,7 @@ export function useRegistrarEmpleado({
   const [catalogos, setCatalogos] = useState<CatalogosResponse>(
     initialCatalogos || {
       roles: [],
-      delegaciones: [],
+      cuadrantes: [],
       especialidades: [],
       cargos: [],
     }
@@ -35,7 +35,7 @@ export function useRegistrarEmpleado({
 
   // Bloque 2: Asignación Institucional
   const [rolId, setRolId] = useState('');
-  const [delegacionId, setDelegacionId] = useState('');
+  const [cuadranteId, setCuadranteId] = useState('');
 
   // Bloque 3: Credenciales de Inicio de Sesión
   const [password, setPassword] = useState('');
@@ -150,9 +150,9 @@ export function useRegistrarEmpleado({
       nuevosErrores.rol_id = 'Debe seleccionar un rol institucional';
     }
 
-    // 6. Polígono (estrictamente obligatoria)
-    if (!delegacionId) {
-      nuevosErrores.delegacion_id = 'Debe seleccionar una polígono municipal';
+    // 6. Cuadrante (estrictamente obligatoria)
+    if (!cuadranteId) {
+      nuevosErrores.cuadrante_id = 'Debe seleccionar un cuadrante municipal';
     }
 
     // 7. Contraseña
@@ -167,7 +167,7 @@ export function useRegistrarEmpleado({
 
     setErrores(nuevosErrores);
     return Object.keys(nuevosErrores).length === 0;
-  }, [rut, nombres, apellidos, email, telefono, rolId, delegacionId, password]);
+  }, [rut, nombres, apellidos, email, telefono, rolId, cuadranteId, password]);
 
   const handleSubmit = useCallback(
     async (e?: React.FormEvent) => {
@@ -188,7 +188,7 @@ export function useRegistrarEmpleado({
           telefono: normalizarTelefonoParaEnvio(telefono.trim()),
           password,
           rol_id: rolId,
-          delegacion_id: delegacionId,
+          cuadrante_id: cuadranteId,
           // H11: la disponibilidad se envía siempre
           estado_operativo: estadoOperativo,
           ...(esRolTerreno && {
@@ -233,7 +233,7 @@ export function useRegistrarEmpleado({
       telefono,
       password,
       rolId,
-      delegacionId,
+      cuadranteId,
       esRolTerreno,
       cargo,
       especialidad,
@@ -253,7 +253,7 @@ export function useRegistrarEmpleado({
     setPassword('');
     setMostrarPassword(false);
     setRolId('');
-    setDelegacionId('');
+    setCuadranteId('');
     setCargo('');
     setEspecialidad('');
     setDisponibleTerreno(true);
@@ -282,8 +282,8 @@ export function useRegistrarEmpleado({
     setMostrarPassword,
     rolId,
     setRolId,
-    delegacionId,
-    setDelegacionId,
+    cuadranteId,
+    setCuadranteId,
     cargo,
     setCargo,
     especialidad,

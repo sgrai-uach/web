@@ -65,7 +65,7 @@ export default function PuntosCriticosTabla({
               Coordenadas / Ubicación
             </th>
             <th style={{ padding: '12px 16px', fontWeight: 700, width: '12%' }}>
-              Polígono Asociada
+              Cuadrante Asociada
             </th>
             <th style={{ padding: '12px 16px', fontWeight: 700, width: '8%' }}>
               Estado

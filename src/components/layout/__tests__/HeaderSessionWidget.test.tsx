@@ -28,7 +28,7 @@ describe('HeaderSessionWidget', () => {
       nombre: 'Administrador General',
       email: 'admin@valdivia.cl',
       activo: true,
-      delegacionId: null,
+      cuadranteId: null,
       rol: {
         id: '20000000-0000-4000-8000-000000000001',
         nombre: 'Administrador',
@@ -63,7 +63,7 @@ describe('HeaderSessionWidget', () => {
       nombre: 'Administrador General',
       email: 'admin@valdivia.cl',
       activo: true,
-      delegacionId: null,
+      cuadranteId: null,
       rol: {
         id: '20000000-0000-4000-8000-000000000001',
         nombre: 'Administrador',

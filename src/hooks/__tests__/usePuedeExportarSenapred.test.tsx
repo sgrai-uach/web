@@ -25,7 +25,7 @@ function renderConAuth(
       rolId: 'rol-1',
       rolNombre: rolCodigo === 'ADMIN' ? 'Administrador' : 'Supervisor',
       rolCodigo,
-      delegacionId: null,
+      cuadranteId: null,
       permisos,
     },
     token: 'jwt-valid',

@@ -15,7 +15,7 @@ import {
   formatearPrioridad,
   formatearTipologia,
 } from '@/lib/utils/estadoUtils';
-import { normalizarNombreDelegacion } from '@/services/catalogosService';
+import { normalizarNombreCuadrante } from '@/services/catalogosService';
 import {
   calcularTiempoTranscurridoIncidente,
   formatearFechaHoraChile,
@@ -54,7 +54,7 @@ export const IncidentesSupervisorTabla: React.FC<IncidentesSupervisorTablaProps>
         }
         description={
           hayFiltrosActivos
-            ? 'Ajusta los criterios de búsqueda, polígono, estado, prioridad o rango de fechas para visualizar registros comunales.'
+            ? 'Ajusta los criterios de búsqueda, cuadrante, estado, prioridad o rango de fechas para visualizar registros comunales.'
             : 'Actualmente no hay incidentes activos ni cerrados dentro de la ventana temporal consultada.'
         }
         action={
@@ -85,7 +85,7 @@ export const IncidentesSupervisorTabla: React.FC<IncidentesSupervisorTablaProps>
             <th scope="col">Código / Folio</th>
             <th scope="col">Tipología</th>
             <th scope="col">Prioridad</th>
-            <th scope="col">Polígono territorial</th>
+            <th scope="col">Cuadrante territorial</th>
             <th scope="col">Estado canónico</th>
             <th scope="col">Fecha y hora de creación</th>
             <th scope="col">Tiempo transcurrido</th>
@@ -115,8 +115,8 @@ export const IncidentesSupervisorTabla: React.FC<IncidentesSupervisorTablaProps>
                   },
                   ahoraMs
                 );
-                const delegacionTexto = incidente.delegacionNombre
-                  ? normalizarNombreDelegacion(incidente.delegacionNombre)
+                const cuadranteTexto = incidente.cuadranteNombre
+                  ? normalizarNombreCuadrante(incidente.cuadranteNombre)
                   : 'Sin asignar';
 
                 const handleKeyDown = (e: React.KeyboardEvent<HTMLTableRowElement>) => {
@@ -180,8 +180,8 @@ export const IncidentesSupervisorTabla: React.FC<IncidentesSupervisorTablaProps>
                       </Chip>
                     </td>
 
-                    <td data-label="Polígono territorial">
-                      <span className={styles.delegacionText}>{delegacionTexto}</span>
+                    <td data-label="Cuadrante territorial">
+                      <span className={styles.cuadranteText}>{cuadranteTexto}</span>
                     </td>
 
                     <td data-label="Estado canónico">

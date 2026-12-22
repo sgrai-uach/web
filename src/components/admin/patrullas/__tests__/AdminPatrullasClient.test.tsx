@@ -51,9 +51,9 @@ vi.mock('@/services/catalogosService', async (importOriginal) => {
       ...actual.catalogosService,
       getCatalogos: vi.fn().mockResolvedValue({
         roles: [],
-        delegaciones: [
-          { id: '30000000-0000-4000-8000-000000000001', nombre: 'Norte', codigo: 'DEL_NORTE' },
-          { id: '30000000-0000-4000-8000-000000000002', nombre: 'Sur', codigo: 'DEL_SUR' },
+        cuadrantes: [
+          { id: '30000000-0000-4000-8000-000000000001', nombre: 'Norte', codigo: 'CUA_NORTE' },
+          { id: '30000000-0000-4000-8000-000000000002', nombre: 'Sur', codigo: 'CUA_SUR' },
         ],
         especialidades: [],
         cargos: [],
@@ -89,7 +89,7 @@ vi.mock('@/services/empleadosService', () => ({
           rut: '12.345.678-9',
           rol_codigo: 'PATRULLA_VERIFICADORA',
           usuario_activo: true,
-          delegacion_nombre: 'Norte',
+          cuadrante_nombre: 'Norte',
           cargo: 'Evaluador Táctico',
         },
       ],
@@ -113,10 +113,10 @@ const mockPatrullas: PatrullaVerificadoraDTO[] = [
     codigo: 'PV-COSTA-01',
     nombre: 'Patrulla Rápida Costa-1',
     estado: 'DISPONIBLE',
-    delegacion: {
+    cuadrante: {
       id: '30000000-0000-4000-8000-000000000003',
       nombre: 'Costa',
-      codigo: 'DEL_COSTA',
+      codigo: 'CUA_COSTA',
     },
     lider: {
       id: 'c1000000-0000-4000-8000-000000000001',
@@ -255,7 +255,7 @@ describe('AdminPatrullasClient (Pestaña dedicada de Patrullas Verificadoras)', 
       codigo: 'PV-SUR-02',
       nombre: 'Patrulla Sur Operativa',
       estado: 'EN_VERIFICACION',
-      delegacion: { id: '30000000-0000-4000-8000-000000000002', nombre: 'Sur', codigo: 'DEL_SUR' },
+      cuadrante: { id: '30000000-0000-4000-8000-000000000002', nombre: 'Sur', codigo: 'CUA_SUR' },
       misionActiva: {
         id: 'mis-2',
         codigo: 'MIS-2026-002',

@@ -64,14 +64,14 @@ export function useCuadrillas(filtros: FiltrosCuadrillasState): UseCuadrillasRet
       cargarDatos();
     }, 0);
     return () => clearTimeout(timer);
-  }, [cargarDatos, filtros.pagina, filtros.limite, filtros.busqueda, filtros.delegacionId, filtros.estado]);
+  }, [cargarDatos, filtros.pagina, filtros.limite, filtros.busqueda, filtros.cuadranteId, filtros.estado]);
 
   const actualizarCuadrillaEnLista = useCallback(
     (cuadrillaActualizada: Partial<CuadrillaItem> & { id: string }) => {
       setCuadrillas((prev) => {
         const index = prev.findIndex((c) => c.id === cuadrillaActualizada.id);
         if (index === -1) {
-          if (cuadrillaActualizada.delegacion && cuadrillaActualizada.delegado) {
+          if (cuadrillaActualizada.cuadrante && cuadrillaActualizada.delegado) {
             return [cuadrillaActualizada as CuadrillaItem, ...prev];
           }
           return prev;

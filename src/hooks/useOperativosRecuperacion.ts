@@ -16,7 +16,7 @@ import type {
 } from '@/types/recuperacion';
 
 export interface FiltrosOperativosRecuperacion {
-  delegacionId: string;
+  cuadranteId: string;
   estado: EstadoRecuperacion | '';
   prioridad: PrioridadRecuperacion | '';
   busqueda: string;
@@ -26,7 +26,7 @@ export interface FiltrosOperativosRecuperacion {
 }
 
 export const FILTROS_RECUPERACION_INICIALES: FiltrosOperativosRecuperacion = {
-  delegacionId: '',
+  cuadranteId: '',
   estado: '',
   prioridad: '',
   busqueda: '',
@@ -92,7 +92,7 @@ function leerEstadoInicialDesdeUrl(): {
 
   return {
     filtros: {
-      delegacionId: sp.get('delegacionId') || '',
+      cuadranteId: sp.get('cuadranteId') || '',
       estado: estadoRaw && ESTADOS_VALIDOS.has(estadoRaw) ? estadoRaw : '',
       prioridad: prioridadRaw && PRIORIDADES_VALIDAS.has(prioridadRaw) ? prioridadRaw : '',
       busqueda: sp.get('busqueda') || '',
@@ -149,7 +149,7 @@ export function useOperativosRecuperacion({
 
     setOrDelete('page', page, 1);
     setOrDelete('limit', limit, 10);
-    setOrDelete('delegacionId', filtros.delegacionId);
+    setOrDelete('cuadranteId', filtros.cuadranteId);
     setOrDelete('estado', filtros.estado);
     setOrDelete('prioridad', filtros.prioridad);
     setOrDelete('busqueda', filtros.busqueda.trim());
@@ -181,7 +181,7 @@ export function useOperativosRecuperacion({
         return listarOperativosRecuperacion({
           page,
           limit,
-          delegacionId: filtros.delegacionId || undefined,
+          cuadranteId: filtros.cuadranteId || undefined,
           estado: filtros.estado || undefined,
           prioridad: filtros.prioridad || undefined,
           busqueda: filtros.busqueda.trim() || undefined,
@@ -220,7 +220,7 @@ export function useOperativosRecuperacion({
     enabled,
     page,
     limit,
-    filtros.delegacionId,
+    filtros.cuadranteId,
     filtros.estado,
     filtros.prioridad,
     filtros.busqueda,

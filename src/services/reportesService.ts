@@ -126,7 +126,7 @@ export const reportesService = {
     };
     if (filtros.fechaDesde?.trim()) query.fechaDesde = filtros.fechaDesde.trim();
     if (filtros.fechaHasta?.trim()) query.fechaHasta = filtros.fechaHasta.trim();
-    if (filtros.delegacionId?.trim()) query.delegacionId = filtros.delegacionId.trim();
+    if (filtros.cuadranteId?.trim()) query.cuadranteId = filtros.cuadranteId.trim();
 
     try {
       const token = obtenerTokenLocal();
@@ -149,7 +149,7 @@ export const reportesService = {
             : status === 403
               ? 'No cuentas con permisos para consultar reportes oficiales SENAPRED.'
               : status === 404
-                ? detalle.message || 'El Evento ATP o polígono seleccionada no existe.'
+                ? detalle.message || 'El Evento ATP o cuadrante seleccionado no existe.'
                 : detalle.message || `Error ${status} al consolidar el borrador del Informe ALFA.`;
 
         return {
@@ -202,7 +202,7 @@ export const reportesService = {
             : status === 403
               ? 'No cuentas con permisos para emitir reportes oficiales SENAPRED.'
               : status === 404
-                ? mensajeApi || 'El Evento ATP o polígono seleccionada no existe.'
+                ? mensajeApi || 'El Evento ATP o cuadrante seleccionado no existe.'
                 : status === 400
                   ? mensajeApi || 'Revise los campos del Informe ALFA antes de exportar.'
                   : mensajeApi || `Error ${status} al generar el Informe ALFA.`;
@@ -270,7 +270,7 @@ export const reportesService = {
 
     if (filtros.fechaDesde?.trim()) query.fechaDesde = filtros.fechaDesde.trim();
     if (filtros.fechaHasta?.trim()) query.fechaHasta = filtros.fechaHasta.trim();
-    if (filtros.delegacionId?.trim()) query.delegacionId = filtros.delegacionId.trim();
+    if (filtros.cuadranteId?.trim()) query.cuadranteId = filtros.cuadranteId.trim();
 
     try {
       const token = obtenerTokenLocal();

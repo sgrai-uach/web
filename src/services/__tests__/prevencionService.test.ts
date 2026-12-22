@@ -39,7 +39,7 @@ describe('prevencionService (HU-30)', () => {
     sector: 'Humedal Angachilla',
     direccionTexto: 'Av. Simpson con Los Robles',
     prioridad: 'ALTA',
-    delegacionId: '30000000-0000-4000-8000-000000000001',
+    cuadranteId: '30000000-0000-4000-8000-000000000001',
     puntoCriticoId: '40000000-0000-4000-8000-000000000001',
     latitud: -39.8456,
     longitud: -73.2389,
@@ -68,10 +68,10 @@ describe('prevencionService (HU-30)', () => {
       codigo: 'PC-ANG-01',
       nombre: 'Sector Humedal Angachilla - Pasaje Los Robles',
     },
-    delegacion: {
+    cuadrante: {
       id: '30000000-0000-4000-8000-000000000001',
-      codigo: 'DEL_NORTE',
-      nombre: 'Polígono Municipal Norte',
+      codigo: 'CUA_NORTE',
+      nombre: 'Cuadrante Norte',
     },
     mision: {
       id: '17dbae23-d6c7-45c1-8850-d37cfd9ee7f6',
@@ -217,7 +217,7 @@ describe('prevencionService (HU-30)', () => {
     ).rejects.toThrow('Acceso denegado. Se requiere el permiso "prevencion:eventos:crear".');
   });
 
-  it('debe arrojar error en 404 Not Found cuando la patrulla o polígono no existen', async () => {
+  it('debe arrojar error en 404 Not Found cuando la patrulla o cuadrante no existen', async () => {
     vi.mocked(apiClient.POST).mockResolvedValueOnce({
       data: undefined,
       error: {
@@ -252,10 +252,10 @@ describe('listarEventosPrevencion (HU-76)', () => {
       type: 'Point',
       coordinates: [-73.2389, -39.8456],
     },
-    delegacion: {
+    cuadrante: {
       id: 'del-sur',
       codigo: 'SUR',
-      nombre: 'Polígono Sur',
+      nombre: 'Cuadrante Sur',
     },
     puntoCritico: {
       id: 'pc-1',
@@ -313,7 +313,7 @@ describe('listarEventosPrevencion (HU-76)', () => {
     const res = await listarEventosPrevencion({
       page: 1,
       limit: 20,
-      delegacionId: 'del-sur',
+      cuadranteId: 'del-sur',
       estado: 'EN_EJECUCION',
       busqueda: 'Angachilla',
     });
@@ -323,7 +323,7 @@ describe('listarEventosPrevencion (HU-76)', () => {
         query: {
           page: 1,
           limit: 20,
-          delegacionId: 'del-sur',
+          cuadranteId: 'del-sur',
           estado: 'EN_EJECUCION',
           busqueda: 'Angachilla',
         },
@@ -349,7 +349,7 @@ describe('listarEventosPrevencion (HU-76)', () => {
         estado: 'PLANIFICADA',
         latitud: -39.82,
         longitud: -73.25,
-        delegacion: null,
+        cuadrante: null,
         puntoCritico: null,
         patrulla: null,
         cuadrilla: null,
@@ -409,14 +409,14 @@ describe('listarEventosPrevencion (HU-76)', () => {
     vi.mocked(apiClient.GET).mockResolvedValueOnce({
       data: undefined,
       error: {
-        message: 'El parámetro delegacionId debe ser un UUID válido.',
+        message: 'El parámetro cuadranteId debe ser un UUID válido.',
       } as unknown as never,
       response: { ok: false, status: 400 } as Response,
     });
 
     await expect(
-      listarEventosPrevencion({ delegacionId: 'invalido' })
-    ).rejects.toThrow('El parámetro delegacionId debe ser un UUID válido.');
+      listarEventosPrevencion({ cuadranteId: 'invalido' })
+    ).rejects.toThrow('El parámetro cuadranteId debe ser un UUID válido.');
   });
 });
 
@@ -552,7 +552,7 @@ describe('prevencionService - obtenerEventoPrevencion y asignarRecursosPrevencio
         longitud: -73.2389,
         ubicacionGeoJson: { type: 'Point', coordinates: [-73.2389, -39.8456] },
       },
-      delegacion: { id: '30000000-0000-4000-8000-000000000001', codigo: 'SUR', nombre: 'Polígono Sur' },
+      cuadrante: { id: '30000000-0000-4000-8000-000000000001', codigo: 'SUR', nombre: 'Cuadrante Sur' },
       misiones: [
         {
           id: '60000000-0000-4000-8000-000000000001',
@@ -784,7 +784,7 @@ describe('prevencionService - Cierre de Evento de Prevención (H78)', () => {
         latitud: -39.8456,
         longitud: -73.2389,
         puntoCritico: null,
-        delegacion: null,
+        cuadrante: null,
         mision: null,
         patrulla: null,
         recursos: [],

@@ -1,8 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import {
   catalogosService,
-  normalizarNombreDelegacion,
-  DELEGACIONES_FALLBACK,
+  normalizarNombreCuadrante,
+  CUADRANTES_FALLBACK,
 } from '../catalogosService';
 import apiClient from '@/lib/api/client';
 
@@ -18,14 +18,12 @@ describe('catalogosService', () => {
     catalogosService.limpiarCacheParaPruebas();
   });
 
-  describe('normalizarNombreDelegacion', () => {
-    it('debe normalizar correctamente distintas variaciones de nombres a los 4 canónicos', () => {
-      expect(normalizarNombreDelegacion('Polígono Municipal Norte')).toBe('Norte');
-      expect(normalizarNombreDelegacion('DEL_SUR')).toBe('Sur');
-      expect(normalizarNombreDelegacion('sector costa niebla')).toBe('Costa');
-      expect(normalizarNombreDelegacion('Calle-Calle')).toBe('Calle Calle');
-      expect(normalizarNombreDelegacion('Calle Calle')).toBe('Calle Calle');
-      expect(normalizarNombreDelegacion(null)).toBe('');
+  describe('normalizarNombreCuadrante', () => {
+    it('preserva los nombres oficiales de cuadrantes sin truncar el prefijo', () => {
+      expect(normalizarNombreCuadrante('Cuadrante Norte')).toBe('Cuadrante Norte');
+      expect(normalizarNombreCuadrante('CUA_SUR')).toBe('CUA_SUR');
+      expect(normalizarNombreCuadrante('Calle Calle')).toBe('Calle Calle');
+      expect(normalizarNombreCuadrante(null)).toBe('');
     });
   });
 
@@ -34,9 +32,9 @@ describe('catalogosService', () => {
       vi.mocked(apiClient.GET).mockResolvedValueOnce({
         data: {
           data: {
-            delegaciones: [
-              { id: 'uuid-1', codigo: 'DEL_NORTE', nombre: 'Polígono Municipal Norte' },
-              { id: 'uuid-2', codigo: 'DEL_SUR', nombre: 'Polígono Municipal Sur' },
+            cuadrantes: [
+              { id: 'uuid-1', codigo: 'CUA_NORTE', nombre: 'Cuadrante Norte' },
+              { id: 'uuid-2', codigo: 'CUA_SUR', nombre: 'Cuadrante Sur' },
             ],
             roles: [{ id: 'rol-1', codigo: 'ADMIN', nombre: 'Administrador' }],
             especialidades: ['Salud', 'Social'],
@@ -48,9 +46,9 @@ describe('catalogosService', () => {
       });
 
       const res = await catalogosService.getCatalogos(true);
-      expect(res.delegaciones).toHaveLength(2);
-      expect(res.delegaciones[0].nombre).toBe('Norte');
-      expect(res.delegaciones[1].nombre).toBe('Sur');
+      expect(res.cuadrantes).toHaveLength(2);
+      expect(res.cuadrantes[0].nombre).toBe('Cuadrante Norte');
+      expect(res.cuadrantes[1].nombre).toBe('Cuadrante Sur');
       expect(res.especialidades).toContain('Salud');
     });
 
@@ -58,29 +56,29 @@ describe('catalogosService', () => {
       vi.mocked(apiClient.GET).mockRejectedValueOnce(new Error('Network error'));
 
       const res = await catalogosService.getCatalogos(true);
-      expect(res.delegaciones).toEqual(DELEGACIONES_FALLBACK);
+      expect(res.cuadrantes).toEqual(CUADRANTES_FALLBACK);
     });
   });
 
-  describe('resolverDelegacionId y resolverDelegacionNombre', () => {
+  describe('resolverCuadranteId y resolverCuadranteNombre', () => {
     it('debe resolver UUID a partir de nombre legible y viceversa', () => {
-      const id = catalogosService.resolverDelegacionId('Norte');
+      const id = catalogosService.resolverCuadranteId('Norte');
       expect(id).toBe('30000000-0000-4000-8000-000000000001');
 
-      const nombre = catalogosService.resolverDelegacionNombre('30000000-0000-4000-8000-000000000001');
-      expect(nombre).toBe('Norte');
+      const nombre = catalogosService.resolverCuadranteNombre('30000000-0000-4000-8000-000000000001');
+      expect(nombre).toBe('Cuadrante Norte');
     });
 
-    it('debe obtener el objeto polígono completo por UUID o código usando obtenerDelegacionPorId', () => {
-      const delegacion = catalogosService.obtenerDelegacionPorId('30000000-0000-4000-8000-000000000003');
-      expect(delegacion).toBeDefined();
-      expect(delegacion?.nombre).toBe('Costa');
-      expect(delegacion?.codigo).toBe('DEL_COSTA');
+    it('debe obtener el objeto cuadrante completo por UUID o código usando obtenerCuadrantePorId', () => {
+      const cuadrante = catalogosService.obtenerCuadrantePorId('30000000-0000-4000-8000-000000000003');
+      expect(cuadrante).toBeDefined();
+      expect(cuadrante?.nombre).toBe('Cuadrante Costa');
+      expect(cuadrante?.codigo).toBe('CUA_COSTA');
 
-      const delegacionPorCodigo = catalogosService.obtenerDelegacionPorId('DEL_SUR');
-      expect(delegacionPorCodigo?.nombre).toBe('Sur');
+      const cuadrantePorCodigo = catalogosService.obtenerCuadrantePorId('CUA_SUR');
+      expect(cuadrantePorCodigo?.nombre).toBe('Cuadrante Sur');
 
-      expect(catalogosService.obtenerDelegacionPorId(undefined)).toBeUndefined();
+      expect(catalogosService.obtenerCuadrantePorId(undefined)).toBeUndefined();
     });
   });
 });

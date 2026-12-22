@@ -239,7 +239,7 @@ export default function PuntoCriticoRow({
         </div>
       </td>
 
-      {/* Polígono Asociada */}
+      {/* Cuadrante Asociada */}
       <td style={{ padding: '14px 16px', verticalAlign: 'middle' }}>
         <span
           style={{
@@ -248,7 +248,7 @@ export default function PuntoCriticoRow({
             fontWeight: 500,
           }}
         >
-          {punto.delegacion?.nombre || 'Central Comunal'}
+          {punto.cuadrante?.nombre || 'Central Comunal'}
         </span>
       </td>
 

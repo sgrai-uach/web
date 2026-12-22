@@ -19,9 +19,9 @@ vi.mock('@/lib/socket/client', () => ({
 }));
 
 describe('CuadrillaForm (H79)', () => {
-  const mockDelegaciones = [
-    { id: 'del-calle-calle', nombre: 'Calle Calle', codigo: 'DEL_CALLE_CALLE' },
-    { id: 'del-norte', nombre: 'Norte', codigo: 'DEL_NORTE' },
+  const mockCuadrantes = [
+    { id: 'del-calle-calle', nombre: 'Calle Calle', codigo: 'CUA_CALLE_CALLE' },
+    { id: 'del-norte', nombre: 'Norte', codigo: 'CUA_NORTE' },
   ];
 
   const mockCandidatos = [
@@ -32,7 +32,7 @@ describe('CuadrillaForm (H79)', () => {
       email: 'carlos@valdivia.cl',
       rolNombre: 'Brigadista',
       rolCodigo: 'BRIGADISTA',
-      delegacionNombre: 'Calle Calle',
+      cuadranteNombre: 'Calle Calle',
     },
     {
       id: 'usr-2',
@@ -41,13 +41,13 @@ describe('CuadrillaForm (H79)', () => {
       email: 'andres@valdivia.cl',
       rolNombre: 'Brigadista',
       rolCodigo: 'BRIGADISTA',
-      delegacionNombre: 'Norte',
+      cuadranteNombre: 'Norte',
     },
   ];
 
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.spyOn(cuadrillasService, 'obtenerDelegaciones').mockResolvedValue(mockDelegaciones);
+    vi.spyOn(cuadrillasService, 'obtenerCuadrantes').mockResolvedValue(mockCuadrantes);
     vi.spyOn(cuadrillasService, 'obtenerCandidatosDelegados').mockResolvedValue(mockCandidatos);
   });
 
@@ -56,12 +56,12 @@ describe('CuadrillaForm (H79)', () => {
 
     expect(screen.getByRole('heading', { name: /Alta de Cuadrilla Operativa/i })).toBeDefined();
     expect(screen.getByLabelText(/Nombre de la Cuadrilla/i)).toBeDefined();
-    expect(screen.getByLabelText(/Polígono Municipal Base/i)).toBeDefined();
+    expect(screen.getByLabelText(/Cuadrante Base/i)).toBeDefined();
     expect(screen.getByPlaceholderText(/Buscar brigadista por nombre, apellido o RUT/i)).toBeDefined();
     expect(screen.getByRole('button', { name: /Guardar Cuadrilla/i })).toBeDefined();
     expect(screen.getByRole('button', { name: /Cancelar/i })).toBeDefined();
 
-    // Esperar a que carguen las delegaciones
+    // Esperar a que carguen las cuadrantes
     await waitFor(() => {
       expect(screen.getByRole('option', { name: 'Calle Calle' })).toBeDefined();
     });
@@ -75,7 +75,7 @@ describe('CuadrillaForm (H79)', () => {
 
     await waitFor(() => {
       expect(screen.getByText(/El nombre de la cuadrilla es obligatorio/i)).toBeDefined();
-      expect(screen.getByText(/Debe seleccionar una polígono municipal base/i)).toBeDefined();
+      expect(screen.getByText(/Debe seleccionar un cuadrante municipal base/i)).toBeDefined();
       expect(screen.getByText(/Debe asignar a un funcionario como delegado responsable/i)).toBeDefined();
     });
   });
@@ -109,7 +109,7 @@ describe('CuadrillaForm (H79)', () => {
       id: 'cuad-100',
       nombre: 'Cuadrilla Vías y Calles',
       estado: 'DISPONIBLE',
-      delegacion: { id: 'del-calle-calle', nombre: 'Calle Calle' },
+      cuadrante: { id: 'del-calle-calle', nombre: 'Calle Calle' },
       delegado: {
         id: 'usr-1',
         nombre: 'Carlos Silva',
@@ -125,12 +125,12 @@ describe('CuadrillaForm (H79)', () => {
     const inputNombre = screen.getByLabelText(/Nombre de la Cuadrilla/i);
     fireEvent.change(inputNombre, { target: { value: 'Cuadrilla Vías y Calles' } });
 
-    // 2. Seleccionar polígono
+    // 2. Seleccionar cuadrante
     await waitFor(() => {
       expect(screen.getByRole('option', { name: 'Calle Calle' })).toBeDefined();
     });
-    const selectDelegacion = screen.getByLabelText(/Polígono Municipal Base/i);
-    fireEvent.change(selectDelegacion, { target: { value: 'del-calle-calle' } });
+    const selectCuadrante = screen.getByLabelText(/Cuadrante Base/i);
+    fireEvent.change(selectCuadrante, { target: { value: 'del-calle-calle' } });
 
     // 3. Buscar y seleccionar delegado
     const buscador = screen.getByPlaceholderText(/Buscar brigadista por nombre, apellido o RUT/i);
@@ -177,7 +177,7 @@ describe('CuadrillaForm (H79)', () => {
     await waitFor(() => {
       expect(screen.getByRole('option', { name: 'Calle Calle' })).toBeDefined();
     });
-    fireEvent.change(screen.getByLabelText(/Polígono Municipal Base/i), {
+    fireEvent.change(screen.getByLabelText(/Cuadrante Base/i), {
       target: { value: 'del-calle-calle' },
     });
 

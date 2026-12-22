@@ -32,7 +32,7 @@ describe('useRecursoEditForm', () => {
     longitud: -73.2459,
     descripcion: 'Sacos para contención de aguas',
     detalles: {},
-    delegacion: null,
+    cuadrante: null,
     creadoPorId: '00000000-0000-4000-8000-000000000001',
     creadoEn: '2026-09-29T10:00:00.000Z',
     actualizadoEn: '2026-09-29T10:00:00.000Z',

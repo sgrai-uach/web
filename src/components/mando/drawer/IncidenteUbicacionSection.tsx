@@ -5,7 +5,7 @@ import dynamic from 'next/dynamic';
 import { MapPin, Map as MapIcon, ChevronUp } from 'lucide-react';
 import Button from '@/components/ui/Button';
 import type { IncidenteDetalle } from '@/services/incidentesService';
-import { obtenerNombreDelegacion } from '@/lib/utils/delegacionUtils';
+import { obtenerNombreCuadrante } from '@/lib/utils/cuadranteUtils';
 import { DrawerSectionHeader } from './DrawerSectionHeader';
 import styles from '@/styles/mando.module.css';
 
@@ -37,8 +37,8 @@ interface IncidenteUbicacionSectionProps {
 export const IncidenteUbicacionSection: React.FC<IncidenteUbicacionSectionProps> = ({ detalle }) => {
   const [mapaDesplegado, setMapaDesplegado] = useState<boolean>(false);
 
-  const nombreDelegacion = detalle.delegacion
-    ? obtenerNombreDelegacion(detalle.delegacion.nombre || detalle.delegacion.id, 'No asignada')
+  const nombreCuadrante = detalle.cuadrante
+    ? obtenerNombreCuadrante(detalle.cuadrante.nombre || detalle.cuadrante.id, 'No asignada')
     : 'No asignada';
 
   const tieneCoordenadasValidas =
@@ -89,9 +89,9 @@ export const IncidenteUbicacionSection: React.FC<IncidenteUbicacionSectionProps>
           <span className={styles.drawerDataValue}>{detalle.direccion}</span>
         </div>
         <div>
-          <span className={styles.drawerDataLabel}>Polígono Asignada</span>
+          <span className={styles.drawerDataLabel}>Cuadrante Asignada</span>
           <span className={styles.drawerDataValue}>
-            {nombreDelegacion}
+            {nombreCuadrante}
           </span>
         </div>
         <div>

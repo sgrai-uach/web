@@ -344,7 +344,7 @@ export const AsignarPatrullaModal: React.FC<AsignarPatrullaModalProps> = ({
                 >
                   {patrullas.map((patrulla) => (
                     <option key={patrulla.id} value={patrulla.id}>
-                      {patrulla.nombre} — {patrulla.delegacion?.nombre || 'Sin polígono'}
+                      {patrulla.nombre} — {patrulla.cuadrante?.nombre || 'Sin cuadrante'}
                       {patrulla.lider ? ` (Líder: ${patrulla.lider.nombre})` : ''}
                     </option>
                   ))}
@@ -362,8 +362,8 @@ export const AsignarPatrullaModal: React.FC<AsignarPatrullaModalProps> = ({
                 <div className={styles.patrullaPreviewRow}>
                   <MapPin size={14} color="var(--color-primary-teal)" />
                   <span>
-                    <strong>Polígono:</strong>{' '}
-                    {patrullaSeleccionada.delegacion?.nombre || 'No informada'}
+                    <strong>Cuadrante:</strong>{' '}
+                    {patrullaSeleccionada.cuadrante?.nombre || 'No informada'}
                   </span>
                 </div>
                 <div className={styles.patrullaPreviewRow}>

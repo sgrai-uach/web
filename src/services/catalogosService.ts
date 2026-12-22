@@ -1,57 +1,71 @@
 /**
- * Servicio para consulta de catálogos generales (roles, delegaciones, cargos y especialidades).
- * Conforme a docs/architecture/architecture.md y ADR-004.
+ * Servicio para consulta de catálogos generales (roles, cuadrantes, cargos y especialidades).
  */
 
 import apiClient from '@/lib/api/client';
 import type { CatalogoItem, CatalogosResponse } from '@/types/catalogos';
 
-export const DELEGACIONES_FALLBACK: CatalogoItem[] = [
+export const CUADRANTES_FALLBACK: CatalogoItem[] = [
   {
     id: '30000000-0000-4000-8000-000000000001',
-    codigo: 'DEL_NORTE',
-    nombre: 'Norte',
+    codigo: 'CUA_NORTE',
+    nombre: 'Cuadrante Norte',
+    color: '#1B6F7D',
+    textura: 'DIAGONAL_DER',
   },
   {
     id: '30000000-0000-4000-8000-000000000002',
-    codigo: 'DEL_SUR',
-    nombre: 'Sur',
+    codigo: 'CUA_SUR',
+    nombre: 'Cuadrante Sur',
+    color: '#2E7D32',
+    textura: 'CUADRICULA',
   },
   {
     id: '30000000-0000-4000-8000-000000000003',
-    codigo: 'DEL_COSTA',
-    nombre: 'Costa',
+    codigo: 'CUA_COSTA',
+    nombre: 'Cuadrante Costa',
+    color: '#0284C7',
+    textura: 'PUNTOS',
   },
   {
     id: '30000000-0000-4000-8000-000000000004',
-    codigo: 'DEL_CALLE_CALLE',
-    nombre: 'Calle Calle',
+    codigo: 'CUA_CALLE_CALLE',
+    nombre: 'Cuadrante Calle Calle',
+    color: '#D97706',
+    textura: 'DIAGONAL_IZQ',
   },
 ];
 
-export const NOMBRES_DELEGACIONES_ESTANDAR = ['Norte', 'Sur', 'Costa', 'Calle Calle'] as const;
-export type NombreDelegacionEstandar = typeof NOMBRES_DELEGACIONES_ESTANDAR[number];
+export const NOMBRES_CUADRANTES_ESTANDAR = [
+  'Cuadrante Norte',
+  'Cuadrante Sur',
+  'Cuadrante Costa',
+  'Cuadrante Calle Calle',
+] as const;
 
-/**
- * Normaliza un nombre o texto libre de polígono a los 4 nombres estándar comunales.
- */
-export function normalizarNombreDelegacion(texto?: string | null): string {
+export function normalizarNombreCuadrante(texto?: string | null): string {
   if (!texto) return '';
-  const n = texto.trim();
-  if (/calle[\s_-]*calle/i.test(n)) return 'Calle Calle';
-  if (/norte/i.test(n)) return 'Norte';
-  if (/sur/i.test(n)) return 'Sur';
-  if (/costa/i.test(n)) return 'Costa';
-  return n;
+  return texto.trim();
 }
 
 let catalogosCache: CatalogosResponse | null = null;
 let promiseEnCurso: Promise<CatalogosResponse> | null = null;
+const listeners = new Set<() => void>();
+
+export function suscribirActualizacionCatalogos(cb: () => void): () => void {
+  listeners.add(cb);
+  return () => {
+    listeners.delete(cb);
+  };
+}
+
+export function invalidarCacheCatalogos(): void {
+  catalogosCache = null;
+  promiseEnCurso = null;
+  listeners.forEach((cb) => cb());
+}
 
 export const catalogosService = {
-  /**
-   * Obtiene los catálogos del sistema, con almacenamiento en caché en memoria.
-   */
   async getCatalogos(forzarRecarga: boolean = false): Promise<CatalogosResponse> {
     if (catalogosCache && !forzarRecarga) {
       return catalogosCache;
@@ -68,23 +82,35 @@ export const catalogosService = {
         if (error || !data?.data) {
           return {
             roles: [],
-            delegaciones: DELEGACIONES_FALLBACK,
+            cuadrantes: CUADRANTES_FALLBACK,
             especialidades: [],
             cargos: [],
           };
         }
 
-        const delegacionesNormalizadas: CatalogoItem[] = (data.data.delegaciones || []).map((d) => ({
+        const raw = data.data as unknown as {
+          roles?: CatalogoItem[];
+          cuadrantes?: CatalogoItem[];
+          especialidades?: string[];
+          cargos?: string[];
+        };
+
+        const cuadrantesNormalizados: CatalogoItem[] = (raw.cuadrantes || []).map((d) => ({
           id: d.id,
           codigo: d.codigo,
-          nombre: normalizarNombreDelegacion(d.nombre),
+          nombre: normalizarNombreCuadrante(d.nombre),
+          color: d.color,
+          textura: d.textura,
         }));
 
         const respuesta: CatalogosResponse = {
-          roles: data.data.roles || [],
-          delegaciones: delegacionesNormalizadas.length > 0 ? delegacionesNormalizadas : DELEGACIONES_FALLBACK,
-          especialidades: data.data.especialidades || [],
-          cargos: data.data.cargos || [],
+          roles: raw.roles || [],
+          cuadrantes:
+            cuadrantesNormalizados.length > 0
+              ? cuadrantesNormalizados
+              : CUADRANTES_FALLBACK,
+          especialidades: raw.especialidades || [],
+          cargos: raw.cargos || [],
         };
 
         catalogosCache = respuesta;
@@ -92,7 +118,7 @@ export const catalogosService = {
       } catch {
         return {
           roles: [],
-          delegaciones: DELEGACIONES_FALLBACK,
+          cuadrantes: CUADRANTES_FALLBACK,
           especialidades: [],
           cargos: [],
         };
@@ -104,47 +130,48 @@ export const catalogosService = {
     return promiseEnCurso;
   },
 
-  /**
-   * Traduce un nombre legible de polígono (ej. 'Norte', 'Costa') a su UUID para llamadas API.
-   */
-  resolverDelegacionId(nombre: string, listaDelegaciones?: CatalogoItem[]): string | undefined {
+  obtenerCuadrantesEnMemoria(): CatalogoItem[] {
+    return catalogosCache?.cuadrantes ?? CUADRANTES_FALLBACK;
+  },
+
+  resolverCuadranteId(nombre: string, listaCuadrantes?: CatalogoItem[]): string | undefined {
     if (!nombre || nombre === 'TODAS' || nombre === 'TODOS') return undefined;
-    const items = listaDelegaciones || catalogosCache?.delegaciones || DELEGACIONES_FALLBACK;
-    const nombreNorm = normalizarNombreDelegacion(nombre).toLowerCase();
+    const items = listaCuadrantes || catalogosCache?.cuadrantes || CUADRANTES_FALLBACK;
+    const nombreNorm = normalizarNombreCuadrante(nombre).toLowerCase();
+    const sinPrefijo = nombreNorm.replace(/^cuadrante\s+/i, '');
     const encontrada = items.find(
       (d) =>
-        normalizarNombreDelegacion(d.nombre).toLowerCase() === nombreNorm ||
-        d.codigo.toLowerCase() === nombre.toLowerCase()
+        normalizarNombreCuadrante(d.nombre).toLowerCase() === nombreNorm ||
+        normalizarNombreCuadrante(d.nombre).toLowerCase().replace(/^cuadrante\s+/i, '') === sinPrefijo ||
+        d.codigo.toLowerCase() === nombre.toLowerCase() ||
+        d.id.toLowerCase() === nombreNorm
     );
     return encontrada?.id;
   },
 
-  /**
-   * Traduce un UUID a su nombre legible de polígono (ej. 'Norte').
-   */
-  resolverDelegacionNombre(id: string, listaDelegaciones?: CatalogoItem[]): string | undefined {
+  resolverCuadranteNombre(id: string, listaCuadrantes?: CatalogoItem[]): string | undefined {
     if (!id) return undefined;
-    const items = listaDelegaciones || catalogosCache?.delegaciones || DELEGACIONES_FALLBACK;
+    const items = listaCuadrantes || catalogosCache?.cuadrantes || CUADRANTES_FALLBACK;
     const encontrada = items.find((d) => d.id === id);
-    return encontrada ? normalizarNombreDelegacion(encontrada.nombre) : undefined;
+    return encontrada ? normalizarNombreCuadrante(encontrada.nombre) : undefined;
   },
 
-  /**
-   * Obtiene el objeto de polígono por su UUID o código.
-   */
-  obtenerDelegacionPorId(id?: string, listaDelegaciones?: CatalogoItem[]): CatalogoItem | undefined {
+  obtenerCuadrantePorId(id?: string, listaCuadrantes?: CatalogoItem[]): CatalogoItem | undefined {
     if (!id) return undefined;
-    const items = listaDelegaciones || catalogosCache?.delegaciones || DELEGACIONES_FALLBACK;
+    const items = listaCuadrantes || catalogosCache?.cuadrantes || CUADRANTES_FALLBACK;
+    const idNorm = normalizarNombreCuadrante(id).toLowerCase();
+    const sinPrefijo = idNorm.replace(/^cuadrante\s+/i, '');
     const encontrada = items.find(
       (d) =>
         d.id === id ||
         d.codigo.toLowerCase() === id.toLowerCase() ||
-        normalizarNombreDelegacion(d.nombre).toLowerCase() === normalizarNombreDelegacion(id).toLowerCase()
+        normalizarNombreCuadrante(d.nombre).toLowerCase() === idNorm ||
+        normalizarNombreCuadrante(d.nombre).toLowerCase().replace(/^cuadrante\s+/i, '') === sinPrefijo
     );
     if (encontrada) {
       return {
         ...encontrada,
-        nombre: normalizarNombreDelegacion(encontrada.nombre),
+        nombre: normalizarNombreCuadrante(encontrada.nombre),
       };
     }
     return undefined;
@@ -156,17 +183,13 @@ export const catalogosService = {
   },
 };
 
-/**
- * Función exportada para consumo directo del catálogo del sistema.
- */
 export async function getCatalogos(forzarRecarga: boolean = false): Promise<CatalogosResponse> {
   return catalogosService.getCatalogos(forzarRecarga);
 }
 
-/**
- * Función exportada para obtener la polígono por ID o código.
- */
-export function obtenerDelegacionPorId(id?: string, listaDelegaciones?: CatalogoItem[]): CatalogoItem | undefined {
-  return catalogosService.obtenerDelegacionPorId(id, listaDelegaciones);
+export function obtenerCuadrantePorId(
+  id?: string,
+  listaCuadrantes?: CatalogoItem[]
+): CatalogoItem | undefined {
+  return catalogosService.obtenerCuadrantePorId(id, listaCuadrantes);
 }
-

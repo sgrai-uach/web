@@ -20,9 +20,9 @@ vi.mock('@/services/catalogosService', () => ({
   catalogosService: {
     getCatalogos: vi.fn().mockResolvedValue({
       roles: [],
-      delegaciones: [
-        { id: '30000000-0000-4000-8000-000000000001', nombre: 'Norte', codigo: 'DEL_NORTE' },
-        { id: '30000000-0000-4000-8000-000000000003', nombre: 'Costa', codigo: 'DEL_COSTA' },
+      cuadrantes: [
+        { id: '30000000-0000-4000-8000-000000000001', nombre: 'Norte', codigo: 'CUA_NORTE' },
+        { id: '30000000-0000-4000-8000-000000000003', nombre: 'Costa', codigo: 'CUA_COSTA' },
       ],
       especialidades: [],
       cargos: [],
@@ -108,10 +108,10 @@ describe('useEditarPatrullaForm (HU-84: Edición de Patrulla Verificadora)', () 
     codigo: 'PV-COSTA-01',
     nombre: 'Patrulla Rápida Costa-1',
     estado: 'DISPONIBLE',
-    delegacion: {
+    cuadrante: {
       id: '30000000-0000-4000-8000-000000000003',
       nombre: 'Costa',
-      codigo: 'DEL_COSTA',
+      codigo: 'CUA_COSTA',
     },
     vehiculo: {
       id: 'e1000000-0000-4000-8000-000000000005',
@@ -159,7 +159,7 @@ describe('useEditarPatrullaForm (HU-84: Edición de Patrulla Verificadora)', () 
 
     const { result } = hookResult;
     expect(result.current.formData.nombre).toBe('Patrulla Rápida Costa-1');
-    expect(result.current.formData.delegacionId).toBe('30000000-0000-4000-8000-000000000003');
+    expect(result.current.formData.cuadranteId).toBe('30000000-0000-4000-8000-000000000003');
     expect(result.current.formData.vehiculoId).toBe('e1000000-0000-4000-8000-000000000005');
     expect(result.current.formData.personalIds).toContain('b1000000-0000-4000-8000-000000000001');
     expect(result.current.estaBloqueada).toBe(false);
@@ -196,12 +196,12 @@ describe('useEditarPatrullaForm (HU-84: Edición de Patrulla Verificadora)', () 
 
     act(() => {
       result.current.handleNombreChange('Patrulla Costa Modificada');
-      result.current.handleDelegacionChange('30000000-0000-4000-8000-000000000001');
+      result.current.handleCuadranteChange('30000000-0000-4000-8000-000000000001');
       result.current.handleVehiculoChange('');
     });
 
     expect(result.current.formData.nombre).toBe('Patrulla Costa Modificada');
-    expect(result.current.formData.delegacionId).toBe('30000000-0000-4000-8000-000000000001');
+    expect(result.current.formData.cuadranteId).toBe('30000000-0000-4000-8000-000000000001');
     expect(result.current.formData.vehiculoId).toBe('');
 
     await act(async () => {
@@ -212,7 +212,7 @@ describe('useEditarPatrullaForm (HU-84: Edición de Patrulla Verificadora)', () 
       mockPatrullaDisponible.id,
       expect.objectContaining({
         nombre: 'Patrulla Costa Modificada',
-        delegacionId: '30000000-0000-4000-8000-000000000001',
+        cuadranteId: '30000000-0000-4000-8000-000000000001',
         vehiculoId: null,
       }),
       expect.any(String)

@@ -18,7 +18,7 @@ describe('empleadosService', () => {
       const mockData = {
         data: {
           roles: [{ id: 'rol-1', codigo: 'ADMIN', nombre: 'Administrador' }],
-          delegaciones: [{ id: 'del-1', codigo: 'NORTE', nombre: 'Polígono Norte' }],
+          cuadrantes: [{ id: 'del-1', codigo: 'NORTE', nombre: 'Cuadrante Norte' }],
           especialidades: ['Motosierrista'],
           cargos: ['Delegado de Cuadrilla'],
         },
@@ -31,7 +31,7 @@ describe('empleadosService', () => {
 
       const catalogos = await empleadosService.getCatalogos();
       expect(catalogos.roles).toHaveLength(1);
-      expect(catalogos.delegaciones).toHaveLength(1);
+      expect(catalogos.cuadrantes).toHaveLength(1);
       expect(catalogos.especialidades).toContain('Motosierrista');
     });
 
@@ -57,7 +57,7 @@ describe('empleadosService', () => {
       telefono: '+56912345678',
       password: 'PasswordSegura2026!',
       rol_id: 'rol-uuid-1',
-      delegacion_id: 'del-uuid-1',
+      cuadrante_id: 'del-uuid-1',
       cargo: 'Delegado de Cuadrilla',
       especialidad: 'Motosierrista',
       disponible_terreno: true,
@@ -75,8 +75,8 @@ describe('empleadosService', () => {
         rol_id: 'rol-uuid-1',
         rol_codigo: 'DELEGADO_CUADRILLA',
         rol_nombre: 'Delegado de Cuadrilla',
-        delegacion_id: 'del-uuid-1',
-        delegacion_nombre: 'Polígono Costa',
+        cuadrante_id: 'del-uuid-1',
+        cuadrante_nombre: 'Cuadrante Costa',
         es_personal: true,
       };
 
@@ -237,9 +237,9 @@ describe('empleadosService', () => {
         rol_id: 'rol-1',
         rol_codigo: 'PATRULLA',
         rol_nombre: 'Patrulla Verificadora',
-        delegacion_id: 'del-1',
-        delegacion_codigo: 'DEL_NORTE',
-        delegacion_nombre: 'Norte',
+        cuadrante_id: 'del-1',
+        cuadrante_codigo: 'CUA_NORTE',
+        cuadrante_nombre: 'Norte',
         es_personal: true,
         disponible_terreno: true,
       },
@@ -324,7 +324,7 @@ describe('empleadosService', () => {
         page: 3,
         limit: 15,
         busqueda: 'Ana',
-        delegacion_id: 'del-1',
+        cuadrante_id: 'del-1',
         rol_id: 'rol-1',
         estadoOperativo: 'disponible',
         incluirInactivos: true,
@@ -340,7 +340,7 @@ describe('empleadosService', () => {
         page: 3,
         limit: 15,
         busqueda: 'Ana',
-        delegacion_id: 'del-1',
+        cuadrante_id: 'del-1',
         rol_id: 'rol-1',
         estadoOperativo: 'disponible',
         incluirInactivos: true,
@@ -349,17 +349,17 @@ describe('empleadosService', () => {
       });
     });
 
-    it('H11: debe resolver la polígono por UUID cuando se entrega el nombre legible', async () => {
+    it('H11: debe resolver el cuadrante por UUID cuando se entrega el nombre legible', async () => {
       const spy = mockGet({ data: mockPersonal, meta: { total: 1, page: 1, limit: 10, totalPages: 1 } });
 
-      await getEmpleadosPaginado({ delegacionNombre: 'Norte' });
+      await getEmpleadosPaginado({ cuadranteNombre: 'Norte' });
 
       const opciones = spy.mock.calls[0]?.[1] as {
         params: { query: Record<string, unknown> };
       };
 
-      expect(opciones.params.query.delegacion_id).toBeDefined();
-      expect(String(opciones.params.query.delegacion_id)).toMatch(
+      expect(opciones.params.query.cuadrante_id).toBeDefined();
+      expect(String(opciones.params.query.cuadrante_id)).toMatch(
         /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
       );
     });

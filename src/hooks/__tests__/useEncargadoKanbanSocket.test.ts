@@ -693,7 +693,7 @@ describe('useEncargadoKanbanSocket', () => {
       id: '50000000-0000-4000-8000-000000000001',
       nombre: 'Cuadrilla Vías y Canales 1',
       estado: 'DISPONIBLE',
-      delegacionId: '30000000-0000-4000-8000-000000000001',
+      cuadranteId: '30000000-0000-4000-8000-000000000001',
     };
 
     act(() => {
@@ -868,7 +868,7 @@ describe('useEncargadoKanbanSocket', () => {
         id: '50000000-0000-4000-8000-000000000001',
         nombre: 'Cuadrilla Vías y Canales 1',
         estado: 'EN_MISION',
-        delegacionId: 'd1000000-0000-4000-8000-000000000001',
+        cuadranteId: 'd1000000-0000-4000-8000-000000000001',
       });
     });
 
@@ -902,7 +902,7 @@ describe('useEncargadoKanbanSocket', () => {
       id: '50000000-0000-4000-8000-000000000001',
       nombre: 'Cuadrilla Vías y Canales 1',
       estado: 'EN_MISION',
-      delegacionId: 'd1000000-0000-4000-8000-000000000001',
+      cuadranteId: 'd1000000-0000-4000-8000-000000000001',
     });
     expect(result.current.ultimoEvento).toBe(
       'Cuadrilla Cuadrilla Vías y Canales 1 en misión activa'

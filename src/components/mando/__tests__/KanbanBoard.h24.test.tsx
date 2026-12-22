@@ -56,7 +56,7 @@ vi.mock('@/hooks/useIncidentesKanban', () => ({
       estado: 'TODOS',
       tipoMision: 'TODOS',
       prioridad: '',
-      delegacion: 'TODAS',
+      cuadrante: 'TODAS',
       page: 1,
       limit: 10,
     },
@@ -81,9 +81,9 @@ vi.mock('@/hooks/useIncidentesKpis', () => ({
   useIncidentesKpis: () => ({
     kpis: null,
     cargando: false,
-    delegacionId: '',
-    setDelegacionId: vi.fn(),
-    delegaciones: [],
+    cuadranteId: '',
+    setCuadranteId: vi.fn(),
+    cuadrantes: [],
     refrescarKpis: vi.fn(),
     conectado: true,
   }),
@@ -91,8 +91,8 @@ vi.mock('@/hooks/useIncidentesKpis', () => ({
 
 vi.mock('@/hooks/useCatalogos', () => ({
   useCatalogos: () => ({
-    nombresDelegaciones: [],
-    delegaciones: [],
+    nombresCuadrantes: [],
+    cuadrantes: [],
     cargando: false,
   }),
 }));

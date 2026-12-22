@@ -6,9 +6,9 @@ import { getRecursos, RecursoServiceError } from '@/services/recursosService';
 import { getErrorMessage } from '@/lib/utils/errorUtils';
 import { getSocket } from '@/lib/socket/client';
 import { suscribirSalasSocket } from '@/lib/socket/roomManager';
-import { catalogosService, DELEGACIONES_FALLBACK } from '@/services/catalogosService';
+import { catalogosService, CUADRANTES_FALLBACK } from '@/services/catalogosService';
 
-export const DELEGACIONES_MUNICIPALES = DELEGACIONES_FALLBACK;
+export const CUADRANTES_MUNICIPALES = CUADRANTES_FALLBACK;
 
 import { USUARIOS_SIMULADOS_SISTEMA } from '@/config/usuariosSimulados';
 export const USUARIOS_PRUEBA = USUARIOS_SIMULADOS_SISTEMA;
@@ -57,16 +57,16 @@ export function useRecursos(
     setStatusCode(null);
 
     try {
-      const delegacionId =
-        filtros.delegacionId ||
-        (filtros.delegacionNombre && filtros.delegacionNombre !== 'TODAS'
-          ? catalogosService.resolverDelegacionId(filtros.delegacionNombre)
+      const cuadranteId =
+        filtros.cuadranteId ||
+        (filtros.cuadranteNombre && filtros.cuadranteNombre !== 'TODAS'
+          ? catalogosService.resolverCuadranteId(filtros.cuadranteNombre)
           : undefined);
 
       const response = await getRecursos(
         {
           ...filtros,
-          delegacionId,
+          cuadranteId,
         },
         userId,
         controller.signal

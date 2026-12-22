@@ -15,10 +15,10 @@ describe('Servicio de Patrullas Verificadoras (HU-16: Visualizar Patrullas)', ()
     latitud: -39.86523,
     longitud: -73.39841,
     ultimaActualizacionUbicacion: '2026-10-20T22:00:00.000Z',
-    delegacion: {
+    cuadrante: {
       id: '30000000-0000-4000-8000-000000000003',
       nombre: 'Costa',
-      codigo: 'DEL_COSTA',
+      codigo: 'CUA_COSTA',
     },
     lider: {
       id: '00000000-0000-4000-8000-000000000003',
@@ -83,8 +83,8 @@ describe('Servicio de Patrullas Verificadoras (HU-16: Visualizar Patrullas)', ()
     expect(llamadaUrl).toContain('limit=20');
   });
 
-  it('debe aplicar filtros de búsqueda, estado y resolver polígono por nombre', async () => {
-    vi.spyOn(catalogosService, 'resolverDelegacionId').mockReturnValue('30000000-0000-4000-8000-000000000003');
+  it('debe aplicar filtros de búsqueda, estado y resolver cuadrante por nombre', async () => {
+    vi.spyOn(catalogosService, 'resolverCuadranteId').mockReturnValue('30000000-0000-4000-8000-000000000003');
 
     const mockFetch = vi.fn().mockResolvedValue({
       ok: true,
@@ -101,7 +101,7 @@ describe('Servicio de Patrullas Verificadoras (HU-16: Visualizar Patrullas)', ()
       limit: 10,
       busqueda: 'Costa',
       estado: 'EN_VERIFICACION',
-      delegacion: 'Costa',
+      cuadrante: 'Costa',
     });
 
     expect(resultado.exito).toBe(true);
@@ -110,7 +110,7 @@ describe('Servicio de Patrullas Verificadoras (HU-16: Visualizar Patrullas)', ()
     expect(llamadaUrl).toContain('limit=10');
     expect(llamadaUrl).toContain('busqueda=Costa');
     expect(llamadaUrl).toContain('estado=EN_VERIFICACION');
-    expect(llamadaUrl).toContain('delegacionId=30000000-0000-4000-8000-000000000003');
+    expect(llamadaUrl).toContain('cuadranteId=30000000-0000-4000-8000-000000000003');
   });
 
   it('debe retornar esForbidden=true cuando la API responde con 403 Forbidden', async () => {
@@ -169,7 +169,7 @@ describe('Servicio de Patrullas Verificadoras (HU-16: Visualizar Patrullas)', ()
     const mockPayload = {
       codigo: 'PV-NORTE-01',
       nombre: 'Patrulla Rápida Norte 1',
-      delegacionId: '30000000-0000-4000-8000-000000000001',
+      cuadranteId: '30000000-0000-4000-8000-000000000001',
       vehiculoId: 'e1000000-0000-4000-8000-000000000002',
       personalIds: ['b1000000-0000-4000-8000-000000000001'],
       usuarioLiderId: 'b1000000-0000-4000-8000-000000000001',
@@ -273,7 +273,7 @@ describe('Servicio de Patrullas Verificadoras (HU-16: Visualizar Patrullas)', ()
     const patrullaId = 'f1000000-0000-4000-8000-000000000001';
     const mockEditPayload = {
       nombre: 'Patrulla Costa 01 - Reforzada',
-      delegacionId: '30000000-0000-4000-8000-000000000003',
+      cuadranteId: '30000000-0000-4000-8000-000000000003',
       vehiculoId: 'e1000000-0000-4000-8000-000000000005',
       personalIds: ['b1000000-0000-4000-8000-000000000001'],
       usuarioLiderId: 'c1000000-0000-4000-8000-000000000001',

@@ -2,31 +2,31 @@
 
 import React from 'react';
 import { Search, X } from 'lucide-react';
-import type { DelegacionResumen } from '@/types/cuadrilla';
+import type { CuadranteResumen } from '@/types/cuadrilla';
 import Button from '@/components/ui/Button';
 
 interface CuadrillasFiltrosProps {
   busqueda: string;
-  delegacionId?: string;
+  cuadranteId?: string;
   estado?: string;
-  delegaciones: DelegacionResumen[];
+  cuadrantes: CuadranteResumen[];
   onBusquedaChange: (busqueda: string) => void;
-  onDelegacionChange: (delegacionId?: string) => void;
+  onCuadranteChange: (cuadranteId?: string) => void;
   onEstadoChange: (estado?: string) => void;
   onLimpiar: () => void;
 }
 
 export default function CuadrillasFiltros({
   busqueda,
-  delegacionId,
+  cuadranteId,
   estado,
-  delegaciones,
+  cuadrantes,
   onBusquedaChange,
-  onDelegacionChange,
+  onCuadranteChange,
   onEstadoChange,
   onLimpiar,
 }: CuadrillasFiltrosProps) {
-  const hayFiltrosActivos = Boolean(busqueda.trim() || delegacionId || estado);
+  const hayFiltrosActivos = Boolean(busqueda.trim() || cuadranteId || estado);
 
   return (
     <div
@@ -112,12 +112,12 @@ export default function CuadrillasFiltros({
           )}
         </div>
 
-        {/* Filtro por Polígono */}
+        {/* Filtro por Cuadrante */}
         <div style={{ flex: '0 1 200px', minWidth: '160px' }}>
           <select
-            value={delegacionId || ''}
-            onChange={(e) => onDelegacionChange(e.target.value || undefined)}
-            aria-label="Filtrar por polígono municipal"
+            value={cuadranteId || ''}
+            onChange={(e) => onCuadranteChange(e.target.value || undefined)}
+            aria-label="Filtrar por cuadrante municipal"
             style={{
               width: '100%',
               height: '38px',
@@ -132,8 +132,8 @@ export default function CuadrillasFiltros({
               outline: 'none',
             }}
           >
-            <option value="">Todas las delegaciones</option>
-            {delegaciones.map((d) => (
+            <option value="">Todos los cuadrantes</option>
+            {cuadrantes.map((d) => (
               <option key={d.id} value={d.id}>
                 {d.nombre}
               </option>

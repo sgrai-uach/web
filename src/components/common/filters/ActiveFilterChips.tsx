@@ -9,7 +9,7 @@ export interface ActiveChipItem {
   etiqueta: string;
   valorVisible: string;
   onRemove: () => void;
-  esDelegacion?: boolean;
+  esCuadrante?: boolean;
 }
 
 interface ActiveFilterChipsProps {
@@ -36,7 +36,7 @@ export function ActiveFilterChips({
         {chips.map((chip) => (
           <span
             key={chip.id}
-            className={`${styles.chipTag} ${chip.esDelegacion ? styles.chipTagDelegacion : ''}`}
+            className={`${styles.chipTag} ${chip.esCuadrante ? styles.chipTagCuadrante : ''}`}
           >
             <span>
               {chip.etiqueta}: {chip.valorVisible}

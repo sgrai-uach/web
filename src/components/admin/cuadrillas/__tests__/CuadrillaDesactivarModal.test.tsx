@@ -9,9 +9,9 @@ describe('CuadrillaDesactivarModal (HU-82)', () => {
     id: '50000000-0000-4000-8000-000000000001',
     nombre: 'Cuadrilla Vías y Despeje Urbano',
     estado: 'DISPONIBLE',
-    delegacion: {
+    cuadrante: {
       id: '30000000-0000-4000-8000-000000000001',
-      nombre: 'Polígono Municipal Norte',
+      nombre: 'Cuadrante Norte',
     },
     delegado: {
       id: '00000000-0000-4000-8000-000000000005',

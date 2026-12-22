@@ -35,7 +35,7 @@ describe('Utilitarios URLSearchParams y hook useFiltrosSupervisor (H51)', () => 
 
   it('parsea filtros válidos desde URLSearchParams y sanea valores corruptos', () => {
     const sp = new URLSearchParams(
-      'delegacionId=30000000-0000-4000-8000-000000000001&estado=en_curso&fechaDesde=2026-10-01&fechaHasta=2026-10-31&eventoAtpId=50000000-0000-4000-8000-000000000001&busqueda=%20Picarte%20'
+      'cuadranteId=30000000-0000-4000-8000-000000000001&estado=en_curso&fechaDesde=2026-10-01&fechaHasta=2026-10-31&eventoAtpId=50000000-0000-4000-8000-000000000001&busqueda=%20Picarte%20'
     );
 
     const parsed = parsearFiltrosSupervisorDesdeSearchParams(sp, {
@@ -43,7 +43,7 @@ describe('Utilitarios URLSearchParams y hook useFiltrosSupervisor (H51)', () => 
     });
 
     expect(parsed).toEqual({
-      delegacionId: '30000000-0000-4000-8000-000000000001',
+      cuadranteId: '30000000-0000-4000-8000-000000000001',
       estado: 'EN_CURSO',
       fechaDesde: '2026-10-01',
       fechaHasta: '2026-10-31',
@@ -52,7 +52,7 @@ describe('Utilitarios URLSearchParams y hook useFiltrosSupervisor (H51)', () => 
     });
 
     const corruptos = parsearFiltrosSupervisorDesdeSearchParams(
-      'delegacionId=no-uuid&estado=INVALIDO&fechaDesde=2026-02-30&fechaHasta=xx&eventoAtpId=123',
+      'cuadranteId=no-uuid&estado=INVALIDO&fechaDesde=2026-02-30&fechaHasta=xx&eventoAtpId=123',
       { estadosPermitidos: ['PLANIFICADA', 'EN_CURSO'] }
     );
 
@@ -62,7 +62,7 @@ describe('Utilitarios URLSearchParams y hook useFiltrosSupervisor (H51)', () => 
   it('serializa filtros preservando parámetros ajenos de la vista y reseteando page', () => {
     const params = serializarFiltrosSupervisorASearchParams(
       {
-        delegacionId: '30000000-0000-4000-8000-000000000001',
+        cuadranteId: '30000000-0000-4000-8000-000000000001',
         estado: 'EN_CURSO',
         fechaDesde: '2026-10-01',
         fechaHasta: '',
@@ -76,7 +76,7 @@ describe('Utilitarios URLSearchParams y hook useFiltrosSupervisor (H51)', () => 
     expect(params.get('tipoMision')).toBe('PREVENCION');
     expect(params.get('limit')).toBe('20');
     expect(params.get('page')).toBeNull();
-    expect(params.get('delegacionId')).toBe('30000000-0000-4000-8000-000000000001');
+    expect(params.get('cuadranteId')).toBe('30000000-0000-4000-8000-000000000001');
     expect(params.get('estado')).toBe('EN_CURSO');
     expect(params.get('fechaDesde')).toBe('2026-10-01');
     expect(params.get('fechaHasta')).toBeNull();
@@ -91,7 +91,7 @@ describe('Utilitarios URLSearchParams y hook useFiltrosSupervisor (H51)', () => 
 
   it('sincroniza cambios inmediatos, aplica debounce en búsqueda y limpia en un clic', () => {
     mockSearchParams = new URLSearchParams(
-      'delegacionId=30000000-0000-4000-8000-000000000001&tipoMision=PREVENCION'
+      'cuadranteId=30000000-0000-4000-8000-000000000001&tipoMision=PREVENCION'
     );
 
     const { result } = renderHook(() =>
@@ -103,7 +103,7 @@ describe('Utilitarios URLSearchParams y hook useFiltrosSupervisor (H51)', () => 
       })
     );
 
-    expect(result.current.filtros.delegacionId).toBe(
+    expect(result.current.filtros.cuadranteId).toBe(
       '30000000-0000-4000-8000-000000000001'
     );
     expect(result.current.hayFiltrosActivos).toBe(true);
@@ -113,7 +113,7 @@ describe('Utilitarios URLSearchParams y hook useFiltrosSupervisor (H51)', () => 
     });
 
     expect(mockReplace).toHaveBeenCalledWith(
-      '/gestion/supervisor/misiones?delegacionId=30000000-0000-4000-8000-000000000001&tipoMision=PREVENCION&estado=EN_CURSO',
+      '/gestion/supervisor/misiones?cuadranteId=30000000-0000-4000-8000-000000000001&tipoMision=PREVENCION&estado=EN_CURSO',
       { scroll: false }
     );
 
@@ -147,7 +147,7 @@ describe('Utilitarios URLSearchParams y hook useFiltrosSupervisor (H51)', () => 
     const href = construirUrlSupervisorConFiltros(
       '/gestion/supervisor/incidentes',
       {
-        delegacionId: '30000000-0000-4000-8000-000000000001',
+        cuadranteId: '30000000-0000-4000-8000-000000000001',
         estado: 'EN_CURSO',
         fechaDesde: '2026-10-01',
         fechaHasta: '2026-10-31',
@@ -157,7 +157,7 @@ describe('Utilitarios URLSearchParams y hook useFiltrosSupervisor (H51)', () => 
     );
 
     expect(href).toContain('/gestion/supervisor/incidentes?');
-    expect(href).toContain('delegacionId=30000000-0000-4000-8000-000000000001');
+    expect(href).toContain('cuadranteId=30000000-0000-4000-8000-000000000001');
     expect(href).toContain('fechaDesde=2026-10-01');
     expect(href).toContain('fechaHasta=2026-10-31');
     expect(href).toContain('eventoAtpId=50000000-0000-4000-8000-000000000001');

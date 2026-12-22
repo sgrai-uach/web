@@ -13,8 +13,8 @@ describe('AvisosFiltros Component', () => {
     onFiltroOrigenChange: vi.fn(),
     filtroSemaforo: 'TODOS' as const,
     onFiltroSemaforoChange: vi.fn(),
-    filtroDelegacion: 'TODAS' as const,
-    onFiltroDelegacionChange: vi.fn(),
+    filtroCuadrante: 'TODAS' as const,
+    onFiltroCuadranteChange: vi.fn(),
     filtroEstado: 'TODOS' as const,
     onFiltroEstadoChange: vi.fn(),
     hayFiltrosActivos: false,
@@ -47,20 +47,20 @@ describe('AvisosFiltros Component', () => {
     expect(onFiltroEstadoChange).toHaveBeenCalledWith('TODOS');
   });
 
-  it('debe renderizar el selector de Polígono con las opciones requeridas (Norte, Sur, Costa, Calle Calle)', () => {
+  it('debe renderizar el selector de Cuadrante con las opciones requeridas (Norte, Sur, Costa, Calle Calle)', () => {
     render(<AvisosFiltros {...defaultProps} />);
 
-    const selectDelegacion = screen.getByLabelText(/Polígono/i);
-    expect(selectDelegacion).toBeInTheDocument();
+    const selectCuadrante = screen.getByLabelText(/Cuadrante/i);
+    expect(selectCuadrante).toBeInTheDocument();
 
-    const options = Array.from((selectDelegacion as HTMLSelectElement).options).map(
+    const options = Array.from((selectCuadrante as HTMLSelectElement).options).map(
       (opt) => opt.value
     );
     expect(options).toContain('TODAS');
-    expect(options).toContain('Norte');
-    expect(options).toContain('Sur');
-    expect(options).toContain('Costa');
-    expect(options).toContain('Calle Calle');
+    expect(options).toContain('Cuadrante Norte');
+    expect(options).toContain('Cuadrante Sur');
+    expect(options).toContain('Cuadrante Costa');
+    expect(options).toContain('Cuadrante Calle Calle');
   });
 
   it('debe renderizar el selector de Estado con las opciones requeridas (Pendiente, Verificado, Rechazado)', () => {
@@ -78,19 +78,19 @@ describe('AvisosFiltros Component', () => {
     expect(options).toContain('RECHAZADO');
   });
 
-  it('debe invocar onFiltroDelegacionChange cuando el usuario selecciona una polígono', () => {
-    const onFiltroDelegacionChange = vi.fn();
+  it('debe invocar onFiltroCuadranteChange cuando el usuario selecciona un cuadrante', () => {
+    const onFiltroCuadranteChange = vi.fn();
     render(
       <AvisosFiltros
         {...defaultProps}
-        onFiltroDelegacionChange={onFiltroDelegacionChange}
+        onFiltroCuadranteChange={onFiltroCuadranteChange}
       />
     );
 
-    const select = screen.getByLabelText(/Polígono/i);
-    fireEvent.change(select, { target: { value: 'Norte' } });
+    const select = screen.getByLabelText(/Cuadrante/i);
+    fireEvent.change(select, { target: { value: 'Cuadrante Norte' } });
 
-    expect(onFiltroDelegacionChange).toHaveBeenCalledWith('Norte');
+    expect(onFiltroCuadranteChange).toHaveBeenCalledWith('Cuadrante Norte');
   });
 
   it('debe invocar onFiltroEstadoChange cuando el usuario selecciona un estado', () => {
@@ -113,13 +113,13 @@ describe('AvisosFiltros Component', () => {
       <AvisosFiltros
         {...defaultProps}
         hayFiltrosActivos={true}
-        filtroDelegacion="Costa"
+        filtroCuadrante="Costa"
         filtroEstado="VERIFICADO"
       />
     );
 
     expect(screen.getByTestId('indicador-filtros-activos')).toBeTruthy();
-    expect(screen.getByText(/Polígono: Costa/i)).toBeTruthy();
+    expect(screen.getByText(/Cuadrante: Costa/i)).toBeTruthy();
     expect(screen.getByText(/Estado: Verificado/i)).toBeTruthy();
   });
 
@@ -129,7 +129,7 @@ describe('AvisosFiltros Component', () => {
       <AvisosFiltros
         {...defaultProps}
         hayFiltrosActivos={true}
-        filtroDelegacion="Sur"
+        filtroCuadrante="Sur"
         onLimpiarFiltros={onLimpiarFiltros}
       />
     );
@@ -142,20 +142,20 @@ describe('AvisosFiltros Component', () => {
   });
 
   it('debe permitir remover un filtro individualmente desde su chip activo', () => {
-    const onFiltroDelegacionChange = vi.fn();
+    const onFiltroCuadranteChange = vi.fn();
     render(
       <AvisosFiltros
         {...defaultProps}
         hayFiltrosActivos={true}
-        filtroDelegacion="Calle Calle"
-        onFiltroDelegacionChange={onFiltroDelegacionChange}
+        filtroCuadrante="Calle Calle"
+        onFiltroCuadranteChange={onFiltroCuadranteChange}
       />
     );
 
-    const btnQuitar = screen.getByTitle(/Quitar filtro de polígono/i);
+    const btnQuitar = screen.getByTitle(/Quitar filtro de cuadrante/i);
     fireEvent.click(btnQuitar);
 
-    expect(onFiltroDelegacionChange).toHaveBeenCalledWith('TODAS');
+    expect(onFiltroCuadranteChange).toHaveBeenCalledWith('TODAS');
   });
 });
 

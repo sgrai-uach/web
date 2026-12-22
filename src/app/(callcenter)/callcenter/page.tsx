@@ -28,8 +28,8 @@ function CallCenterContent() {
     setFiltroOrigen,
     filtroSemaforo,
     setFiltroSemaforo,
-    filtroDelegacion,
-    setFiltroDelegacion,
+    filtroCuadrante,
+    setFiltroCuadrante,
     filtroEstado,
     setFiltroEstado,
     hayFiltrosActivos,
@@ -56,8 +56,8 @@ function CallCenterContent() {
         onFiltroOrigenChange={setFiltroOrigen}
         filtroSemaforo={filtroSemaforo}
         onFiltroSemaforoChange={setFiltroSemaforo}
-        filtroDelegacion={filtroDelegacion}
-        onFiltroDelegacionChange={setFiltroDelegacion}
+        filtroCuadrante={filtroCuadrante}
+        onFiltroCuadranteChange={setFiltroCuadrante}
         filtroEstado={filtroEstado}
         onFiltroEstadoChange={setFiltroEstado}
         hayFiltrosActivos={hayFiltrosActivos}

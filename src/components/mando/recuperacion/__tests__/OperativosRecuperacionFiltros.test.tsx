@@ -18,7 +18,7 @@ vi.mock('@/services/eventosAtpService', () => ({
         fechaInicio: '2026-05-01T10:00:00.000Z',
         fechaTermino: '2026-05-03T18:00:00.000Z',
         estado: 'ACTIVO',
-        delegaciones: [],
+        cuadrantes: [],
         creadoPorId: '00000000-0000-4000-8000-000000000003',
         creadoEn: '2026-05-01T09:55:00.000Z',
         actualizadoEn: '2026-05-01T09:55:00.000Z',
@@ -29,8 +29,8 @@ vi.mock('@/services/eventosAtpService', () => ({
   }),
 }));
 
-const mockDelegaciones = [
-  { id: '30000000-0000-4000-8000-000000000001', codigo: 'DEL_NORTE', nombre: 'Polígono Norte' },
+const mockCuadrantes = [
+  { id: '30000000-0000-4000-8000-000000000001', codigo: 'CUA_NORTE', nombre: 'Cuadrante Norte' },
 ];
 
 describe('OperativosRecuperacionFiltros (HU-73)', () => {
@@ -56,10 +56,10 @@ describe('OperativosRecuperacionFiltros (HU-73)', () => {
         filtros={{
           ...FILTROS_RECUPERACION_INICIALES,
           estado: 'EN_EJECUCION',
-          delegacionId: '30000000-0000-4000-8000-000000000001',
+          cuadranteId: '30000000-0000-4000-8000-000000000001',
           eventoAtpId: '50000000-0000-4000-8000-000000000001',
         }}
-        delegaciones={mockDelegaciones}
+        cuadrantes={mockCuadrantes}
         onFiltrosChange={onFiltrosChange}
         onLimpiarFiltros={onLimpiarFiltros}
       />
@@ -67,7 +67,7 @@ describe('OperativosRecuperacionFiltros (HU-73)', () => {
 
     expect(screen.getByTestId('active-filter-chips')).toBeInTheDocument();
     expect(screen.getByText(/Estado: En Ejecución/i)).toBeInTheDocument();
-    expect(screen.getByText(/Polígono: Polígono Norte/i)).toBeInTheDocument();
+    expect(screen.getByText(/Cuadrante: Cuadrante Norte/i)).toBeInTheDocument();
     expect(
       within(screen.getByTestId('active-filter-chips')).getByText(
         /ATP-2026-0001 · Sistema Frontal Mayo 2026/i
@@ -87,7 +87,7 @@ describe('OperativosRecuperacionFiltros (HU-73)', () => {
     await renderFiltros(
       <OperativosRecuperacionFiltros
         filtros={FILTROS_RECUPERACION_INICIALES}
-        delegaciones={mockDelegaciones}
+        cuadrantes={mockCuadrantes}
         onFiltrosChange={onFiltrosChange}
         onLimpiarFiltros={vi.fn()}
       />
@@ -108,7 +108,7 @@ describe('OperativosRecuperacionFiltros (HU-73)', () => {
           fechaDesde: '2026-11-10',
           fechaHasta: '2026-11-24',
         }}
-        delegaciones={mockDelegaciones}
+        cuadrantes={mockCuadrantes}
         onFiltrosChange={vi.fn()}
         onLimpiarFiltros={vi.fn()}
       />

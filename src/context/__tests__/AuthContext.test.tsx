@@ -127,7 +127,7 @@ describe('AuthContext', () => {
         rolId: 'rol-1',
         rolNombre: 'Administrador',
         rolCodigo: 'ADMIN',
-        delegacionId: 'del-1',
+        cuadranteId: 'del-1',
         permisos: ['seguridad:roles:gestionar', 'recursos:crear'],
       },
     };
@@ -203,7 +203,7 @@ describe('AuthContext', () => {
         rolId: 'rol-2',
         rolNombre: 'Call Center',
         rolCodigo: 'CALL_CENTER',
-        delegacionId: 'del-1',
+        cuadranteId: 'del-1',
         permisos: ['incidentes:avisos:leer'],
       },
     });
@@ -269,7 +269,7 @@ describe('AuthContext', () => {
         rolId: 'rol-1',
         rolNombre: 'Administrador',
         rolCodigo: 'ADMIN',
-        delegacionId: 'del-1',
+        cuadranteId: 'del-1',
         permisos: ['seguridad:roles:gestionar', 'recursos:crear'],
       },
     };

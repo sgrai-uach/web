@@ -4,7 +4,7 @@ import RecursosFiltros from '../RecursosFiltros';
 
 vi.mock('@/hooks/useCatalogos', () => ({
   useCatalogos: () => ({
-    nombresDelegaciones: ['Norte', 'Sur', 'Costa', 'Calle Calle'],
+    nombresCuadrantes: ['Norte', 'Sur', 'Costa', 'Calle Calle'],
     resolverNombre: (id: string) => (id.includes('1') ? 'Norte' : undefined),
     cargando: false,
   }),
@@ -19,41 +19,41 @@ describe('RecursosFiltros', () => {
     vi.useRealTimers();
   });
 
-  it('debe renderizar controles de búsqueda, polígono con nombres y tipo de inventario', () => {
+  it('debe renderizar controles de búsqueda, cuadrante con nombres y tipo de inventario', () => {
     render(
       <RecursosFiltros
         busqueda=""
         onCambiarBusqueda={vi.fn()}
         onCambiarEstado={vi.fn()}
-        onCambiarDelegacion={vi.fn()}
+        onCambiarCuadrante={vi.fn()}
         onCambiarEsIndividual={vi.fn()}
         onLimpiarFiltros={vi.fn()}
       />
     );
 
     expect(screen.getByLabelText(/Buscar por nombre o descripción/i)).toBeDefined();
-    expect(screen.getByLabelText(/Polígono Territorial/i)).toBeDefined();
+    expect(screen.getByLabelText(/Cuadrante Territorial/i)).toBeDefined();
     expect(screen.getByRole('button', { name: /Vehículo \/ Maquinaria/i })).toBeDefined();
   });
 
-  it('debe emitir polígono por nombre humano al seleccionar una opción', () => {
-    const handleCambiarDelegacion = vi.fn();
+  it('debe emitir cuadrante por nombre humano al seleccionar una opción', () => {
+    const handleCambiarCuadrante = vi.fn();
 
     render(
       <RecursosFiltros
         busqueda=""
         onCambiarBusqueda={vi.fn()}
         onCambiarEstado={vi.fn()}
-        onCambiarDelegacion={handleCambiarDelegacion}
+        onCambiarCuadrante={handleCambiarCuadrante}
         onCambiarEsIndividual={vi.fn()}
         onLimpiarFiltros={vi.fn()}
       />
     );
 
-    const select = screen.getByLabelText(/Polígono Territorial/i);
+    const select = screen.getByLabelText(/Cuadrante Territorial/i);
     fireEvent.change(select, { target: { value: 'Norte' } });
 
-    expect(handleCambiarDelegacion).toHaveBeenCalledWith('Norte');
+    expect(handleCambiarCuadrante).toHaveBeenCalledWith('Norte');
   });
 
   it('debe emitir tipo individual al presionar la botonera segmentada', () => {
@@ -64,7 +64,7 @@ describe('RecursosFiltros', () => {
         busqueda=""
         onCambiarBusqueda={vi.fn()}
         onCambiarEstado={vi.fn()}
-        onCambiarDelegacion={vi.fn()}
+        onCambiarCuadrante={vi.fn()}
         onCambiarEsIndividual={handleCambiarEsIndividual}
         onLimpiarFiltros={vi.fn()}
       />
@@ -82,12 +82,12 @@ describe('RecursosFiltros', () => {
     render(
       <RecursosFiltros
         busqueda="Camioneta"
-        delegacionNombre="Costa"
+        cuadranteNombre="Costa"
         estado="DISPONIBLE"
         esIndividual={true}
         onCambiarBusqueda={vi.fn()}
         onCambiarEstado={vi.fn()}
-        onCambiarDelegacion={vi.fn()}
+        onCambiarCuadrante={vi.fn()}
         onCambiarEsIndividual={vi.fn()}
         onLimpiarFiltros={handleLimpiar}
       />

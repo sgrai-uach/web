@@ -21,7 +21,7 @@ function ReportesSenapredContenido() {
   const { usuario, cargando: cargandoAuth } = useAuth();
   const puedeExportarSenapred = usePuedeExportarSenapred();
 
-  const { delegaciones, cargando: cargandoDelegaciones } = useCatalogos();
+  const { cuadrantes, cargando: cargandoCuadrantes } = useCatalogos();
   const [eventosAtp, setEventosAtp] = useState<EventoAtpResumen[]>([]);
   const [cargandoAtp, setCargandoAtp] = useState(false);
   const [errorCatalogoAtp, setErrorCatalogoAtp] = useState<string | null>(null);
@@ -120,7 +120,7 @@ function ReportesSenapredContenido() {
       fechaHastaUrl: filtrosInicialesUrl.fechaHasta,
     });
   const formKey = `${fechaDesdeInicial}|${fechaHastaInicial}|${
-    filtrosInicialesUrl.delegacionId ?? ''
+    filtrosInicialesUrl.cuadranteId ?? ''
   }|${filtrosInicialesUrl.eventoAtpId ?? ''}`;
 
   return (
@@ -145,14 +145,14 @@ function ReportesSenapredContenido() {
 
       <FormularioInformeAlfa
         key={formKey}
-        delegaciones={delegaciones}
+        cuadrantes={cuadrantes}
         eventosAtp={eventosAtp}
-        cargandoCatalogos={cargandoDelegaciones || cargandoAtp}
+        cargandoCatalogos={cargandoCuadrantes || cargandoAtp}
         errorCatalogoAtp={errorCatalogoAtp}
         onReintentarCatalogoAtp={() => void cargarCatalogoAtp()}
         fechaDesdeInicial={fechaDesdeInicial}
         fechaHastaInicial={fechaHastaInicial}
-        delegacionIdInicial={filtrosInicialesUrl.delegacionId}
+        cuadranteIdInicial={filtrosInicialesUrl.cuadranteId}
         eventoAtpIdInicial={filtrosInicialesUrl.eventoAtpId}
       />
     </div>

@@ -69,10 +69,10 @@ describe('usePrevencionSocket (HU-30)', () => {
       codigo: 'PC-ANG-01',
       nombre: 'Sector Humedal Angachilla',
     },
-    delegacion: {
+    cuadrante: {
       id: 'del-1',
-      codigo: 'DEL_NORTE',
-      nombre: 'Polígono Municipal Norte',
+      codigo: 'CUA_NORTE',
+      nombre: 'Cuadrante Norte',
     },
     mision: {
       id: 'mis-123',

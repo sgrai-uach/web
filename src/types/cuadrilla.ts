@@ -13,7 +13,7 @@ export type EstadoCuadrilla =
 
 export interface CrearCuadrillaDTO {
   nombre: string;
-  delegacionId: string;
+  cuadranteId: string;
   usuarioDelegadoId: string;
 }
 
@@ -28,13 +28,13 @@ export interface ItemTrabajadorCuadrillaInput {
 
 export interface EditarCuadrillaDTO {
   nombre: string;
-  delegacionId: string;
+  cuadranteId: string;
   usuarioDelegadoId: string;
   recursos: ItemRecursoCuadrillaInput[];
   trabajadores: ItemTrabajadorCuadrillaInput[];
 }
 
-export interface DelegacionResumen {
+export interface CuadranteResumen {
   id: string;
   nombre: string;
   codigo?: string | null;
@@ -95,7 +95,7 @@ export interface CuadrillaItem {
   id: string;
   nombre: string;
   estado: EstadoCuadrilla;
-  delegacion: DelegacionResumen | null;
+  cuadrante: CuadranteResumen | null;
   delegado: DelegadoResumen | null;
   recursos: CuadrillaRecursoDetalle[];
   trabajadores: CuadrillaTrabajadorDetalle[];
@@ -166,7 +166,7 @@ export interface PersonalCandidatoDelegado {
   email: string;
   rolNombre: string;
   rolCodigo: string;
-  delegacionNombre?: string;
+  cuadranteNombre?: string;
   estadoOperativo?: string;
 }
 
@@ -177,7 +177,7 @@ export interface PersonalOperativoDisponible {
   rut?: string | null;
   cargo?: string | null;
   especialidad?: string | null;
-  delegacionNombre?: string | null;
+  cuadranteNombre?: string | null;
   estadoOperativo?: string;
   disponibleTerreno?: boolean;
 }
@@ -190,20 +190,20 @@ export interface RecursoInventarioDisponible {
   cantidadInventario: number;
   cantidadDisponible?: number;
   unidadMedida?: string;
-  delegacionNombre?: string;
+  cuadranteNombre?: string;
 }
 
 export interface FiltrosCuadrillasState {
   pagina: number;
   limite: number;
   busqueda?: string;
-  delegacionId?: string;
+  cuadranteId?: string;
   estado?: string;
 }
 
 export interface FormErrorCuadrilla {
   nombre?: string;
-  delegacionId?: string;
+  cuadranteId?: string;
   usuarioDelegadoId?: string;
   recursos?: string;
   trabajadores?: string;

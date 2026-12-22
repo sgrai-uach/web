@@ -50,9 +50,9 @@ describe('PuntoCriticoForm (HU-58: Creación de Puntos Críticos)', () => {
         roles: [],
         especialidades: [],
         cargos: [],
-        delegaciones: [
-          { id: '30000000-0000-4000-8000-000000000001', codigo: 'DEL_NORTE', nombre: 'Polígono Municipal Norte' },
-          { id: '30000000-0000-4000-8000-000000000002', codigo: 'DEL_SUR', nombre: 'Polígono Municipal Sur' },
+        cuadrantes: [
+          { id: '30000000-0000-4000-8000-000000000001', codigo: 'CUA_NORTE', nombre: 'Cuadrante Norte' },
+          { id: '30000000-0000-4000-8000-000000000002', codigo: 'CUA_SUR', nombre: 'Cuadrante Sur' },
         ],
       },
       cargando: false,
@@ -66,7 +66,7 @@ describe('PuntoCriticoForm (HU-58: Creación de Puntos Críticos)', () => {
     expect(screen.getByLabelText(/Nombre del Sector \/ Punto Crítico/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/Tipo de Amenaza \/ Riesgo/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/Prioridad Operativa/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/Polígono Territorial Asociada/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/Cuadrante Territorial Asociada/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/Latitud \(WGS84\)/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/Longitud \(WGS84\)/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/Radio Afectación \(Metros\)/i)).toBeInTheDocument();
@@ -123,8 +123,8 @@ describe('PuntoCriticoForm (HU-58: Creación de Puntos Críticos)', () => {
       latitud: -39.82512,
       longitud: -73.25143,
       radio_afectacion_metros: 120,
-      delegacion_id: '30000000-0000-4000-8000-000000000002',
-      delegacion_nombre: 'Polígono Sur',
+      cuadrante_id: '30000000-0000-4000-8000-000000000002',
+      cuadrante_nombre: 'Cuadrante Sur',
       activo: true,
       creado_por_id: '00000000-0000-4000-8000-000000000001',
       creado_por_nombre: 'Carlos Gómez (Administrador)',
@@ -145,7 +145,7 @@ describe('PuntoCriticoForm (HU-58: Creación de Puntos Críticos)', () => {
     fireEvent.change(screen.getByLabelText(/Prioridad Operativa/i), {
       target: { value: 'ALTA' },
     });
-    fireEvent.change(screen.getByLabelText(/Polígono Territorial Asociada/i), {
+    fireEvent.change(screen.getByLabelText(/Cuadrante Territorial Asociada/i), {
       target: { value: '30000000-0000-4000-8000-000000000002' },
     });
     fireEvent.change(screen.getByLabelText(/Radio Afectación \(Metros\)/i), {
@@ -162,7 +162,7 @@ describe('PuntoCriticoForm (HU-58: Creación de Puntos Críticos)', () => {
           tipo_riesgo: 'Remoción en Masa / Deslizamiento',
           nivel_prioridad: 'ALTA',
           radio_afectacion_metros: 120,
-          delegacion_id: '30000000-0000-4000-8000-000000000002',
+          cuadrante_id: '30000000-0000-4000-8000-000000000002',
           activo: true,
         }),
         expect.any(String)
@@ -201,17 +201,17 @@ describe('PuntoCriticoForm (HU-58: Creación de Puntos Críticos)', () => {
     );
   });
 
-  it('no debe exponer códigos técnicos como DEL_NORTE en el selector de polígono', () => {
+  it('no debe exponer códigos técnicos como CUA_NORTE en el selector de cuadrante', () => {
     render(<PuntoCriticoForm />);
 
-    const selectDelegacion = screen.getByLabelText(/Polígono Territorial Asociada/i);
-    expect(selectDelegacion).toBeInTheDocument();
+    const selectCuadrante = screen.getByLabelText(/Cuadrante Territorial Asociada/i);
+    expect(selectCuadrante).toBeInTheDocument();
     // Las opciones deben tener los nombres institucionales limpios
-    expect(screen.getByRole('option', { name: 'Polígono Municipal Norte' })).toBeInTheDocument();
-    expect(screen.getByRole('option', { name: 'Polígono Municipal Sur' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'Cuadrante Norte' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'Cuadrante Sur' })).toBeInTheDocument();
     // No deben contener los códigos técnicos entre paréntesis
-    expect(screen.queryByText(/DEL_NORTE/i)).not.toBeInTheDocument();
-    expect(screen.queryByText(/DEL_SUR/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/CUA_NORTE/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/CUA_SUR/i)).not.toBeInTheDocument();
   });
 
   it('debe destacar los campos inválidos y listar detalles cuando el servidor responde con errores de campos', async () => {
@@ -221,7 +221,7 @@ describe('PuntoCriticoForm (HU-58: Creación de Puntos Críticos)', () => {
         statusCode: 400,
         errors: [
           { campo: 'nombre', mensaje: 'El nombre ya está registrado en el catastro comunal.' },
-          { campo: 'delegacion_id', mensaje: 'La polígono territorial indicada no es válida.' },
+          { campo: 'cuadrante_id', mensaje: 'La cuadrante territorial indicada no es válida.' },
         ],
       })
     );
@@ -241,11 +241,11 @@ describe('PuntoCriticoForm (HU-58: Creación de Puntos Críticos)', () => {
 
     // Debe listar los campos con sus etiquetas legibles
     expect(screen.getByText(/Nombre del Sector \/ Punto Crítico:/i)).toBeInTheDocument();
-    expect(screen.getByText(/Polígono Territorial:/i)).toBeInTheDocument();
+    expect(screen.getByText(/Cuadrante Territorial:/i)).toBeInTheDocument();
 
     // Debe mostrar los mensajes específicos en el campo
     expect(screen.getAllByText(/El nombre ya está registrado en el catastro comunal/i).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/La polígono territorial indicada no es válida/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/La cuadrante territorial indicada no es válida/i).length).toBeGreaterThan(0);
 
     // El input correspondiente debe tener el estilo de borde de error
     const inputNombre = screen.getByLabelText(/Nombre del Sector \/ Punto Crítico/i);

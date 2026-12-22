@@ -4,6 +4,9 @@ import React, { useEffect, useRef } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import type { PuntoCriticoItem, PrioridadPuntoCritico } from '@/types/puntoCritico';
+import { useCuadrantesMapa } from '@/hooks/useCuadrantesMapa';
+import { renderizarCapaCuadrantesLeaflet } from '@/lib/maps/renderCuadrantesLayer';
+import CuadrantesMapOverlayControl from '@/components/maps/CuadrantesMapOverlayControl';
 
 interface PuntosCriticosMapaInnerProps {
   puntos: PuntoCriticoItem[];
@@ -28,6 +31,15 @@ export default function PuntosCriticosMapaInner({
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<L.Map | null>(null);
   const markersLayerRef = useRef<L.LayerGroup | null>(null);
+  const cuadrantesLayerRef = useRef<L.LayerGroup | null>(null);
+
+  const {
+    cuadrantes,
+    mostrarCuadrantes,
+    setMostrarCuadrantes,
+    modoDaltonismo,
+    setModoDaltonismo,
+  } = useCuadrantesMapa({ incluirConteoIncidentes: false });
 
   // Inicialización del mapa (solo una vez)
   useEffect(() => {
@@ -47,6 +59,9 @@ export default function PuntosCriticosMapaInner({
           '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contribuyentes',
       }).addTo(map);
 
+      const cuadrantesLayer = L.layerGroup().addTo(map);
+      cuadrantesLayerRef.current = cuadrantesLayer;
+
       const markersLayer = L.layerGroup().addTo(map);
       markersLayerRef.current = markersLayer;
       mapInstanceRef.current = map;
@@ -63,8 +78,23 @@ export default function PuntosCriticosMapaInner({
         mapInstanceRef.current = null;
       }
       markersLayerRef.current = null;
+      cuadrantesLayerRef.current = null;
     };
   }, []);
+
+  useEffect(() => {
+    const map = mapInstanceRef.current;
+    const layer = cuadrantesLayerRef.current;
+    if (!map || !layer) return;
+
+    renderizarCapaCuadrantesLeaflet(map, layer, cuadrantes, {
+      mostrarCuadrantes,
+      modoDaltonismo,
+      mostrarConteoIncidentes: false,
+      permitirClickEnMapa: false,
+      paneName: 'cuadrantesPane',
+    });
+  }, [cuadrantes, mostrarCuadrantes, modoDaltonismo]);
 
   // Actualización reactiva de marcadores en el mapa cuando la lista cambia
   useEffect(() => {
@@ -160,12 +190,12 @@ export default function PuntosCriticosMapaInner({
         popupDiv.appendChild(riesgoDiv);
       }
 
-      const delegacionDiv = document.createElement('div');
-      delegacionDiv.style.fontSize = '11px';
-      delegacionDiv.style.color = '#5F676E';
-      delegacionDiv.style.marginBottom = '8px';
-      delegacionDiv.textContent = `Polígono: ${punto.delegacion?.nombre || 'Central Comunal'}`;
-      popupDiv.appendChild(delegacionDiv);
+      const cuadranteDiv = document.createElement('div');
+      cuadranteDiv.style.fontSize = '11px';
+      cuadranteDiv.style.color = '#5F676E';
+      cuadranteDiv.style.marginBottom = '8px';
+      cuadranteDiv.textContent = `Cuadrante: ${punto.cuadrante?.nombre || 'Central Comunal'}`;
+      popupDiv.appendChild(cuadranteDiv);
 
       const actionsDiv = document.createElement('div');
       actionsDiv.style.display = 'flex';
@@ -231,6 +261,12 @@ export default function PuntosCriticosMapaInner({
           minHeight: '480px',
           backgroundColor: '#ECEFF3',
         }}
+      />
+      <CuadrantesMapOverlayControl
+        mostrarCuadrantes={mostrarCuadrantes}
+        onToggleCuadrantes={() => setMostrarCuadrantes((prev) => !prev)}
+        modoDaltonismo={modoDaltonismo}
+        onToggleDaltonismo={() => setModoDaltonismo((prev) => !prev)}
       />
     </div>
   );

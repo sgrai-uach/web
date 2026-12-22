@@ -11,7 +11,7 @@ import {
 import { validarRangoFechasSupervision } from '@/lib/utils/timeUtils';
 
 export interface FiltrosIncidentesSupervisor {
-  delegacionId: string;
+  cuadranteId: string;
   estado: EstadoIncidente | '';
   prioridad: PrioridadIncidente | '';
   tipoAfectacion: string;
@@ -22,7 +22,7 @@ export interface FiltrosIncidentesSupervisor {
 }
 
 export const FILTROS_SUPERVISOR_INICIALES: FiltrosIncidentesSupervisor = {
-  delegacionId: '',
+  cuadranteId: '',
   estado: '',
   prioridad: '',
   tipoAfectacion: '',
@@ -76,7 +76,7 @@ function leerEstadoInicialDesdeUrl(): {
   }
 
   const sp = new URLSearchParams(window.location.search);
-  const delegacionRaw = (sp.get('delegacionId') || '').trim();
+  const cuadranteRaw = (sp.get('cuadranteId') || '').trim();
   const estadoRaw = sp.get('estado') as EstadoIncidente | null;
   const prioridadRaw = sp.get('prioridad') as PrioridadIncidente | null;
   const eventoAtpRaw = (sp.get('eventoAtpId') || '').trim();
@@ -87,7 +87,7 @@ function leerEstadoInicialDesdeUrl(): {
 
   return {
     filtros: {
-      delegacionId: UUID_REGEX.test(delegacionRaw) ? delegacionRaw : '',
+      cuadranteId: UUID_REGEX.test(cuadranteRaw) ? cuadranteRaw : '',
       estado: estadoRaw && ESTADOS_VALIDOS.has(estadoRaw) ? estadoRaw : '',
       prioridad: prioridadRaw && PRIORIDADES_VALIDAS.has(prioridadRaw) ? prioridadRaw : '',
       tipoAfectacion: sp.get('tipoAfectacion') || '',
@@ -145,7 +145,7 @@ export function useIncidentesSupervisor({
     () =>
       filtrosExternos
         ? {
-            delegacionId: filtrosExternos.delegacionId,
+            cuadranteId: filtrosExternos.cuadranteId,
             estado: filtrosExternos.estado,
             prioridad: filtrosExternos.prioridad,
             tipoAfectacion: filtrosExternos.tipoAfectacion,
@@ -189,7 +189,7 @@ export function useIncidentesSupervisor({
 
     setOrDelete('page', page, 1);
     setOrDelete('limit', limit, LIMITE_POR_DEFECTO_SUPERVISOR);
-    setOrDelete('delegacionId', filtros.delegacionId);
+    setOrDelete('cuadranteId', filtros.cuadranteId);
     setOrDelete('estado', filtros.estado);
     setOrDelete('prioridad', filtros.prioridad);
     setOrDelete('tipoAfectacion', filtros.tipoAfectacion);
@@ -242,7 +242,7 @@ export function useIncidentesSupervisor({
           vista: 'supervision',
           page,
           limit,
-          delegacionId: filtros.delegacionId || undefined,
+          cuadranteId: filtros.cuadranteId || undefined,
           estado: filtros.estado || undefined,
           prioridad: filtros.prioridad || undefined,
           tipoAfectacion: filtros.tipoAfectacion || undefined,
@@ -318,7 +318,7 @@ export function useIncidentesSupervisor({
     enabled,
     page,
     limit,
-    filtros.delegacionId,
+    filtros.cuadranteId,
     filtros.estado,
     filtros.prioridad,
     filtros.tipoAfectacion,
@@ -361,7 +361,7 @@ export function useIncidentesSupervisor({
   }, []);
 
   const hayFiltrosActivos = Boolean(
-    filtros.delegacionId ||
+    filtros.cuadranteId ||
       filtros.estado ||
       filtros.prioridad ||
       filtros.tipoAfectacion ||

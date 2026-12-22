@@ -14,7 +14,7 @@ export interface IncidentesKpisContadores {
 export interface IncidentesKpisData {
   fecha: string;
   zonaHoraria: string;
-  delegacionId: string | null;
+  cuadranteId: string | null;
   total: number;
   contadores: IncidentesKpisContadores;
   actualizadoEn: string;
@@ -25,18 +25,18 @@ export interface IncidentesKpisResponse {
   data: IncidentesKpisData;
 }
 
-export interface DelegacionOpcion {
+export interface CuadranteOpcion {
   id: string;
   codigo: string;
   nombre: string;
 }
 
-/** Polígonos municipales de Valdivia (valores base para fallback o selección rápida) */
-export const DELEGACIONES_VALDIVIA_DEFAULT: DelegacionOpcion[] = [
-  { id: '30000000-0000-4000-8000-000000000001', codigo: 'DEL_NORTE', nombre: 'Polígono Norte' },
-  { id: '30000000-0000-4000-8000-000000000002', codigo: 'DEL_SUR', nombre: 'Polígono Sur' },
-  { id: '30000000-0000-4000-8000-000000000003', codigo: 'DEL_COSTA', nombre: 'Polígono Costa' },
-  { id: '30000000-0000-4000-8000-000000000004', codigo: 'DEL_CALLE_CALLE', nombre: 'Polígono Calle Calle' },
+/** Cuadrantes municipales de Valdivia (valores base para fallback o selección rápida) */
+export const CUADRANTES_VALDIVIA_DEFAULT: CuadranteOpcion[] = [
+  { id: '30000000-0000-4000-8000-000000000001', codigo: 'CUA_NORTE', nombre: 'Cuadrante Norte' },
+  { id: '30000000-0000-4000-8000-000000000002', codigo: 'CUA_SUR', nombre: 'Cuadrante Sur' },
+  { id: '30000000-0000-4000-8000-000000000003', codigo: 'CUA_COSTA', nombre: 'Cuadrante Costa' },
+  { id: '30000000-0000-4000-8000-000000000004', codigo: 'CUA_CALLE_CALLE', nombre: 'Cuadrante Calle Calle' },
 ];
 
 export type CategoriaKpiEstado =

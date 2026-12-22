@@ -7,31 +7,31 @@ import EmptyState from '@/components/common/EmptyState';
 import Button from '@/components/ui/Button';
 import { useContainerSize } from '@/hooks/useContainerSize';
 import {
-  abreviarNombreDelegacion,
+  abreviarNombreCuadrante,
   formatearDuracionMinutos,
   formatearEjeDuracion,
   pluralizar,
-  type TiempoDelegacionItem,
+  type TiempoCuadranteItem,
 } from '@/types/dashboard';
 import styles from './DashboardEstadistico.module.css';
 
-export interface TiemposDelegacionChartProps {
-  delegaciones: TiempoDelegacionItem[];
-  delegacionSeleccionadaId?: string;
-  onSeleccionarDelegacion?: (delegacionId: string) => void;
+export interface TiemposCuadranteChartProps {
+  cuadrantes: TiempoCuadranteItem[];
+  cuadranteSeleccionadaId?: string;
+  onSeleccionarCuadrante?: (cuadranteId: string) => void;
   onLimpiarFiltros?: () => void;
 }
 
-export const TiemposDelegacionChart: React.FC<TiemposDelegacionChartProps> = ({
-  delegaciones,
-  delegacionSeleccionadaId = '',
-  onSeleccionarDelegacion,
+export const TiemposCuadranteChart: React.FC<TiemposCuadranteChartProps> = ({
+  cuadrantes,
+  cuadranteSeleccionadaId = '',
+  onSeleccionarCuadrante,
   onLimpiarFiltros,
 }) => {
-  const [tooltipItem, setTooltipItem] = useState<TiempoDelegacionItem | null>(null);
+  const [tooltipItem, setTooltipItem] = useState<TiempoCuadranteItem | null>(null);
   const { ref: containerRef, size } = useContainerSize(540, 220);
 
-  if (delegaciones.length === 0) {
+  if (cuadrantes.length === 0) {
     return (
       <article className={styles.panelCard}>
         <div className={styles.panelHeader}>
@@ -39,7 +39,7 @@ export const TiemposDelegacionChart: React.FC<TiemposDelegacionChartProps> = ({
             <div className={styles.panelTitleRow}>
               <Clock size={18} color="var(--color-primary-teal, #1B6F7D)" aria-hidden="true" />
               <Heading as="h2" variant="h4" color="teal-dark" noMargin>
-                Tiempos Promedio por Polígono
+                Tiempos Promedio por Cuadrante
               </Heading>
             </div>
             <p className={styles.panelSubtitle}>
@@ -50,7 +50,7 @@ export const TiemposDelegacionChart: React.FC<TiemposDelegacionChartProps> = ({
         <EmptyState
           icon={<Inbox size={28} />}
           title="Sin métricas de tiempo"
-          description="No hay incidentes con misiones o cierres medibles para las delegaciones en este rango."
+          description="No hay incidentes con misiones o cierres medibles para las cuadrantes en este rango."
           action={
             onLimpiarFiltros ? (
               <Button variant="outline" size="sm" onClick={onLimpiarFiltros}>
@@ -64,7 +64,7 @@ export const TiemposDelegacionChart: React.FC<TiemposDelegacionChartProps> = ({
   }
 
   const maxMin = Math.max(
-    ...delegaciones.flatMap((d) => [
+    ...cuadrantes.flatMap((d) => [
       d.tiempoPromedioRespuestaMin ?? 0,
       d.tiempoPromedioResolucionMin ?? 0,
     ]),
@@ -79,12 +79,12 @@ export const TiemposDelegacionChart: React.FC<TiemposDelegacionChartProps> = ({
   const marginRight = 14;
   const plotHeight = Math.max(80, svgHeight - marginTop - marginBottom);
   const plotWidth = Math.max(120, svgWidth - marginLeft - marginRight);
-  const slotWidth = plotWidth / delegaciones.length;
+  const slotWidth = plotWidth / cuadrantes.length;
   const barWidth = Math.min(30, Math.max(14, slotWidth * 0.28));
 
-  const manejarToggleDelegacion = (delId: string | null) => {
-    if (!onSeleccionarDelegacion || !delId) return;
-    onSeleccionarDelegacion(delegacionSeleccionadaId === delId ? '' : delId);
+  const manejarToggleCuadrante = (delId: string | null) => {
+    if (!onSeleccionarCuadrante || !delId) return;
+    onSeleccionarCuadrante(cuadranteSeleccionadaId === delId ? '' : delId);
   };
 
   return (
@@ -94,7 +94,7 @@ export const TiemposDelegacionChart: React.FC<TiemposDelegacionChartProps> = ({
           <div className={styles.panelTitleRow}>
             <Clock size={18} color="var(--color-primary-teal, #1B6F7D)" aria-hidden="true" />
             <Heading as="h2" variant="h4" color="teal-dark" noMargin>
-              Tiempos Promedio por Polígono
+              Tiempos Promedio por Cuadrante
             </Heading>
           </div>
           <p className={styles.panelSubtitle}>
@@ -126,7 +126,7 @@ export const TiemposDelegacionChart: React.FC<TiemposDelegacionChartProps> = ({
         {tooltipItem && (
           <div className={styles.chartTooltip} role="status">
             <div className={styles.chartTooltipTitle}>
-              {tooltipItem.delegacionNombre} ({tooltipItem.totalIncidentes} casos)
+              {tooltipItem.cuadranteNombre} ({tooltipItem.totalIncidentes} casos)
             </div>
             <div>
               Respuesta: {formatearDuracionMinutos(tooltipItem.tiempoPromedioRespuestaMin)}
@@ -142,7 +142,7 @@ export const TiemposDelegacionChart: React.FC<TiemposDelegacionChartProps> = ({
             viewBox={`0 0 ${svgWidth} ${svgHeight}`}
             className={styles.chartSvg}
             role="img"
-            aria-label="Gráfico comparativo de tiempos promedio de respuesta y resolución por polígono"
+            aria-label="Gráfico comparativo de tiempos promedio de respuesta y resolución por cuadrante"
           >
             {[0, 0.5, 1].map((ratio) => {
               const y = marginTop + plotHeight * (1 - ratio);
@@ -170,7 +170,7 @@ export const TiemposDelegacionChart: React.FC<TiemposDelegacionChartProps> = ({
               );
             })}
 
-            {delegaciones.map((del, idx) => {
+            {cuadrantes.map((del, idx) => {
               const centerX = marginLeft + idx * slotWidth + slotWidth / 2;
               const respMin = del.tiempoPromedioRespuestaMin ?? 0;
               const resMin = del.tiempoPromedioResolucionMin ?? 0;
@@ -180,18 +180,18 @@ export const TiemposDelegacionChart: React.FC<TiemposDelegacionChartProps> = ({
 
               const xResp = centerX - barWidth - 3;
               const xRes = centerX + 3;
-              const nombreCorto = abreviarNombreDelegacion(del.delegacionNombre);
+              const nombreCorto = abreviarNombreCuadrante(del.cuadranteNombre);
               const esActiva =
-                Boolean(delegacionSeleccionadaId) &&
-                del.delegacionId === delegacionSeleccionadaId;
+                Boolean(cuadranteSeleccionadaId) &&
+                del.cuadranteId === cuadranteSeleccionadaId;
               const opacidad =
-                delegacionSeleccionadaId && !esActiva ? 0.4 : 1;
+                cuadranteSeleccionadaId && !esActiva ? 0.4 : 1;
 
-              const esInteractivo = Boolean(onSeleccionarDelegacion && del.delegacionId);
+              const esInteractivo = Boolean(onSeleccionarCuadrante && del.cuadranteId);
 
               return (
                 <g
-                  key={del.delegacionId ?? del.delegacionNombre}
+                  key={del.cuadranteId ?? del.cuadranteNombre}
                   tabIndex={0}
                   className={
                     esInteractivo ? styles.svgControlInteractivo : styles.svgControlEstatico
@@ -201,18 +201,18 @@ export const TiemposDelegacionChart: React.FC<TiemposDelegacionChartProps> = ({
                   aria-pressed={esInteractivo ? esActiva : undefined}
                   aria-label={
                     esInteractivo
-                      ? `${del.delegacionNombre}: ${pluralizar(del.totalIncidentes, 'incidente', 'incidentes')}. Activar para filtrar por polígono`
-                      : `${del.delegacionNombre}: ${pluralizar(del.totalIncidentes, 'incidente', 'incidentes')}`
+                      ? `${del.cuadranteNombre}: ${pluralizar(del.totalIncidentes, 'incidente', 'incidentes')}. Activar para filtrar por cuadrante`
+                      : `${del.cuadranteNombre}: ${pluralizar(del.totalIncidentes, 'incidente', 'incidentes')}`
                   }
                   onMouseEnter={() => setTooltipItem(del)}
                   onMouseLeave={() => setTooltipItem(null)}
                   onFocus={() => setTooltipItem(del)}
                   onBlur={() => setTooltipItem(null)}
-                  onClick={() => manejarToggleDelegacion(del.delegacionId)}
+                  onClick={() => manejarToggleCuadrante(del.cuadranteId)}
                   onKeyDown={(e) => {
                     if (esInteractivo && (e.key === 'Enter' || e.key === ' ')) {
                       e.preventDefault();
-                      manejarToggleDelegacion(del.delegacionId);
+                      manejarToggleCuadrante(del.cuadranteId);
                     }
                   }}
                 >
@@ -274,21 +274,21 @@ export const TiemposDelegacionChart: React.FC<TiemposDelegacionChartProps> = ({
         <table className={styles.tiemposResumenTabla}>
           <thead>
             <tr>
-              <th>Polígono</th>
+              <th>Cuadrante</th>
               <th>Casos</th>
               <th>Respuesta</th>
               <th>Resolución</th>
             </tr>
           </thead>
           <tbody>
-            {delegaciones.map((del) => {
+            {cuadrantes.map((del) => {
               const esActiva =
-                Boolean(delegacionSeleccionadaId) &&
-                del.delegacionId === delegacionSeleccionadaId;
-              const esClickeable = Boolean(onSeleccionarDelegacion && del.delegacionId);
+                Boolean(cuadranteSeleccionadaId) &&
+                del.cuadranteId === cuadranteSeleccionadaId;
+              const esClickeable = Boolean(onSeleccionarCuadrante && del.cuadranteId);
               return (
                 <tr
-                  key={del.delegacionId ?? del.delegacionNombre}
+                  key={del.cuadranteId ?? del.cuadranteNombre}
                   className={`${esClickeable ? styles.filaInteractiva : ''} ${
                     esActiva ? styles.filaActiva : ''
                   }`.trim()}
@@ -296,18 +296,18 @@ export const TiemposDelegacionChart: React.FC<TiemposDelegacionChartProps> = ({
                   role={esClickeable ? 'button' : undefined}
                   aria-pressed={esClickeable ? esActiva : undefined}
                   aria-label={
-                    esClickeable ? `Filtrar por ${del.delegacionNombre}` : undefined
+                    esClickeable ? `Filtrar por ${del.cuadranteNombre}` : undefined
                   }
-                  onClick={() => manejarToggleDelegacion(del.delegacionId)}
+                  onClick={() => manejarToggleCuadrante(del.cuadranteId)}
                   onKeyDown={(e) => {
                     if (esClickeable && (e.key === 'Enter' || e.key === ' ')) {
                       e.preventDefault();
-                      manejarToggleDelegacion(del.delegacionId);
+                      manejarToggleCuadrante(del.cuadranteId);
                     }
                   }}
                 >
-                  <td className={styles.celdaDelegacion} title={del.delegacionNombre}>
-                    {abreviarNombreDelegacion(del.delegacionNombre)}
+                  <td className={styles.celdaCuadrante} title={del.cuadranteNombre}>
+                    {abreviarNombreCuadrante(del.cuadranteNombre)}
                   </td>
                   <td>{del.totalIncidentes}</td>
                   <td>{formatearDuracionMinutos(del.tiempoPromedioRespuestaMin)}</td>
@@ -322,4 +322,4 @@ export const TiemposDelegacionChart: React.FC<TiemposDelegacionChartProps> = ({
   );
 };
 
-export default TiemposDelegacionChart;
+export default TiemposCuadranteChart;

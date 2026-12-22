@@ -61,7 +61,7 @@ describe('useRecuperacionSocket (HU-29)', () => {
     longitud: -73.2459,
     estado: 'PLANIFICADA',
     familiasAfectadas: 2,
-    delegacion: null,
+    cuadrante: null,
     mision: {
       id: 'mis-123',
       codigo: 'MIS-2026-0001',

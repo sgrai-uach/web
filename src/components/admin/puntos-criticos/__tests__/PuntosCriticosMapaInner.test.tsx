@@ -58,7 +58,7 @@ describe('PuntosCriticosMapaInner — Seguridad XSS y limpieza de ciclo de vida 
       estadoTexto: 'Activo',
       latitud: -39.82,
       longitud: -73.24,
-      delegacion: {
+      cuadrante: {
         id: 'del-1',
         nombre: '<img src=x onerror=alert(3)>Sur',
       },

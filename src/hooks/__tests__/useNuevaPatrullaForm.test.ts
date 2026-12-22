@@ -24,8 +24,8 @@ vi.mock('@/services/catalogosService', async (importOriginal) => {
       ...actual.catalogosService,
       getCatalogos: vi.fn().mockResolvedValue({
         roles: [],
-        delegaciones: [
-          { id: '30000000-0000-4000-8000-000000000001', nombre: 'Norte', codigo: 'DEL_NORTE' },
+        cuadrantes: [
+          { id: '30000000-0000-4000-8000-000000000001', nombre: 'Norte', codigo: 'CUA_NORTE' },
         ],
         especialidades: [],
         cargos: [],
@@ -119,7 +119,7 @@ describe('useNuevaPatrullaForm (HU-83: Alta de Patrullas Verificadoras)', () => 
     const { result } = await renderNuevaPatrullaHook();
 
     expect(result.current.formData.codigo).toBe('');
-    expect(result.current.formData.delegacionId).toBe('');
+    expect(result.current.formData.cuadranteId).toBe('');
     expect(result.current.formData.personalIds).toEqual([]);
     expect(result.current.isValid).toBe(false);
     expect(result.current.showConfirmModal).toBe(false);
@@ -136,14 +136,14 @@ describe('useNuevaPatrullaForm (HU-83: Alta de Patrullas Verificadoras)', () => 
     expect(result.current.formData.codigo).toBe('PV-NORTE-01');
   });
 
-  it('3. valida reactivamente campos obligatorios (código, polígono, al menos un integrante)', async () => {
+  it('3. valida reactivamente campos obligatorios (código, cuadrante, al menos un integrante)', async () => {
     const { result } = await renderNuevaPatrullaHook();
 
     expect(result.current.isValid).toBe(false);
 
     act(() => {
       result.current.handleCodigoChange('PV-NORTE-01');
-      result.current.handleDelegacionChange('30000000-0000-4000-8000-000000000001');
+      result.current.handleCuadranteChange('30000000-0000-4000-8000-000000000001');
     });
 
     // Aún falta el personal
@@ -157,7 +157,7 @@ describe('useNuevaPatrullaForm (HU-83: Alta de Patrullas Verificadoras)', () => 
       );
     });
 
-    // Con código, polígono y un integrante, el formulario es válido
+    // Con código, cuadrante y un integrante, el formulario es válido
     expect(result.current.isValid).toBe(true);
     expect(result.current.formData.usuarioLiderId).toBe('c1000000-0000-4000-8000-000000000001');
   });
@@ -203,7 +203,7 @@ describe('useNuevaPatrullaForm (HU-83: Alta de Patrullas Verificadoras)', () => 
     // Completar datos válidos
     act(() => {
       result.current.handleCodigoChange('PV-NORTE-01');
-      result.current.handleDelegacionChange('30000000-0000-4000-8000-000000000001');
+      result.current.handleCuadranteChange('30000000-0000-4000-8000-000000000001');
       result.current.handleTogglePersonal(
         'b1000000-0000-4000-8000-000000000001',
         'c1000000-0000-4000-8000-000000000001'
@@ -234,7 +234,7 @@ describe('useNuevaPatrullaForm (HU-83: Alta de Patrullas Verificadoras)', () => 
     act(() => {
       result.current.handleCodigoChange('PV-NORTE-01');
       result.current.handleNombreChange('Patrulla Rápida Norte 1');
-      result.current.handleDelegacionChange('30000000-0000-4000-8000-000000000001');
+      result.current.handleCuadranteChange('30000000-0000-4000-8000-000000000001');
       result.current.handleVehiculoChange('e1000000-0000-4000-8000-000000000002');
       result.current.handleTogglePersonal(
         'b1000000-0000-4000-8000-000000000001',
@@ -250,7 +250,7 @@ describe('useNuevaPatrullaForm (HU-83: Alta de Patrullas Verificadoras)', () => 
       expect.objectContaining({
         codigo: 'PV-NORTE-01',
         nombre: 'Patrulla Rápida Norte 1',
-        delegacionId: '30000000-0000-4000-8000-000000000001',
+        cuadranteId: '30000000-0000-4000-8000-000000000001',
         vehiculoId: 'e1000000-0000-4000-8000-000000000002',
         personalIds: ['b1000000-0000-4000-8000-000000000001'],
       }),
@@ -273,7 +273,7 @@ describe('useNuevaPatrullaForm (HU-83: Alta de Patrullas Verificadoras)', () => 
 
     act(() => {
       result.current.handleCodigoChange('PV-NORTE-01');
-      result.current.handleDelegacionChange('30000000-0000-4000-8000-000000000001');
+      result.current.handleCuadranteChange('30000000-0000-4000-8000-000000000001');
       result.current.handleTogglePersonal(
         'b1000000-0000-4000-8000-000000000001',
         'c1000000-0000-4000-8000-000000000001'
@@ -396,7 +396,7 @@ describe('useNuevaPatrullaForm (HU-83: Alta de Patrullas Verificadoras)', () => 
     expect(result.current.showConfirmModal).toBe(false);
     expect(result.current.clientFormError).toContain('campos obligatorios');
     expect(result.current.touched.codigo).toBe(true);
-    expect(result.current.touched.delegacionId).toBe(true);
+    expect(result.current.touched.cuadranteId).toBe(true);
     expect(result.current.touched.personalIds).toBe(true);
   });
 });

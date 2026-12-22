@@ -6,7 +6,7 @@ import { DashboardKpiGrid } from '../DashboardKpiGrid';
 import { DashboardSkeleton } from '../DashboardSkeleton';
 import { IncidentesMensualesChart } from '../IncidentesMensualesChart';
 import { IncidentesTipologiaChart } from '../IncidentesTipologiaChart';
-import { TiemposDelegacionChart } from '../TiemposDelegacionChart';
+import { TiemposCuadranteChart } from '../TiemposCuadranteChart';
 import { InventarioConsumoPanel } from '../InventarioConsumoPanel';
 import type { DashboardEstadisticasData } from '@/types/dashboard';
 
@@ -16,7 +16,7 @@ const DATOS_MOCK: DashboardEstadisticasData = {
     fechaDesde: '2026-10-01',
     fechaHasta: '2026-12-07',
     zonaHoraria: 'America/Santiago',
-    delegacionId: null,
+    cuadranteId: null,
     estado: null,
     eventoAtpId: null,
     busqueda: null,
@@ -47,10 +47,10 @@ const DATOS_MOCK: DashboardEstadisticasData = {
       EN_MANTENCION: 0,
       NO_DISPONIBLE: 0,
     },
-    consumoPorDelegacion: [
+    consumoPorCuadrante: [
       {
-        delegacionId: 'del-1',
-        delegacionNombre: 'Polígono Municipal Norte',
+        cuadranteId: 'del-1',
+        cuadranteNombre: 'Cuadrante Norte',
         totalRecursos: 6,
         unidadesInventario: 100,
         unidadesEnUso: 70,
@@ -64,8 +64,8 @@ const DATOS_MOCK: DashboardEstadisticasData = {
         id: 'rec-1',
         nombre: 'Sacos de Arena',
         esIndividual: false,
-        delegacionId: 'del-1',
-        delegacionNombre: 'Polígono Municipal Norte',
+        cuadranteId: 'del-1',
+        cuadranteNombre: 'Cuadrante Norte',
         cantidadInventario: 50,
         cantidadEnUso: 42,
         cantidadDisponible: 8,
@@ -114,11 +114,11 @@ const DATOS_MOCK: DashboardEstadisticasData = {
     { tipoIncidenteId: 't-1', tipologia: 'Inundación', total: 15, porcentaje: 60 },
     { tipoIncidenteId: 't-2', tipologia: 'Caída de árbol', total: 10, porcentaje: 40 },
   ],
-  tiemposPorDelegacion: [
+  tiemposPorCuadrante: [
     {
-      delegacionId: 'del-1',
-      delegacionCodigo: 'DEL_NORTE',
-      delegacionNombre: 'Polígono Municipal Norte',
+      cuadranteId: 'del-1',
+      cuadranteCodigo: 'CUA_NORTE',
+      cuadranteNombre: 'Cuadrante Norte',
       totalIncidentes: 15,
       incidentesConRespuesta: 14,
       incidentesResueltos: 10,
@@ -169,15 +169,15 @@ describe('Componentes visuales del Dashboard Estadístico (H45)', () => {
     expect(screen.getByText('Incidentes Mensuales por Tipología')).toBeInTheDocument();
   });
 
-  it('renderiza tipologías con resumen predominante y tiempos por polígono interactivos', () => {
-    const onSeleccionarDelegacion = vi.fn();
+  it('renderiza tipologías con resumen predominante y tiempos por cuadrante interactivos', () => {
+    const onSeleccionarCuadrante = vi.fn();
 
     render(
       <>
         <IncidentesTipologiaChart tipologias={DATOS_MOCK.incidentesPorTipologia} />
-        <TiemposDelegacionChart
-          delegaciones={DATOS_MOCK.tiemposPorDelegacion}
-          onSeleccionarDelegacion={onSeleccionarDelegacion}
+        <TiemposCuadranteChart
+          cuadrantes={DATOS_MOCK.tiemposPorCuadrante}
+          onSeleccionarCuadrante={onSeleccionarCuadrante}
         />
       </>
     );
@@ -185,15 +185,15 @@ describe('Componentes visuales del Dashboard Estadístico (H45)', () => {
     expect(screen.getByText(/Predominante:/i)).toBeInTheDocument();
     expect(screen.getByText('Inundación (60%)')).toBeInTheDocument();
 
-    // Abreviación de "Polígono Municipal Norte" -> "Norte"
+    // Abreviación de "Cuadrante Norte" -> "Norte"
     const celdasNorte = screen.getAllByText('Norte');
     expect(celdasNorte.length).toBeGreaterThan(0);
 
     fireEvent.click(celdasNorte[celdasNorte.length - 1]);
-    expect(onSeleccionarDelegacion).toHaveBeenCalledWith('del-1');
+    expect(onSeleccionarCuadrante).toHaveBeenCalledWith('del-1');
   });
 
-  it('renderiza InventarioConsumoPanel con pestañas Alertas / Por polígono sin BAJO_STOCK', () => {
+  it('renderiza InventarioConsumoPanel con pestañas Alertas / Por cuadrante sin BAJO_STOCK', () => {
     const { container } = render(
       <InventarioConsumoPanel inventario={DATOS_MOCK.inventario} />
     );
@@ -204,9 +204,9 @@ describe('Componentes visuales del Dashboard Estadístico (H45)', () => {
     expect(screen.getByText('8 / 10')).toBeInTheDocument();
     expect(screen.getByText('Bajo Stock')).toBeInTheDocument();
 
-    // Cambiar a vista Por polígono
-    fireEvent.click(screen.getByRole('button', { name: 'Por polígono' }));
-    expect(screen.getByText('Consumo de inventario por polígono')).toBeInTheDocument();
+    // Cambiar a vista Por cuadrante
+    fireEvent.click(screen.getByRole('button', { name: 'Por cuadrante' }));
+    expect(screen.getByText('Consumo de inventario por cuadrante')).toBeInTheDocument();
     expect(screen.getByText('70% (70/100 u.)')).toBeInTheDocument();
   });
 
@@ -216,7 +216,7 @@ describe('Componentes visuales del Dashboard Estadístico (H45)', () => {
       <>
         <IncidentesMensualesChart meses={[]} onLimpiarFiltros={onLimpiar} />
         <IncidentesTipologiaChart tipologias={[]} onLimpiarFiltros={onLimpiar} />
-        <TiemposDelegacionChart delegaciones={[]} onLimpiarFiltros={onLimpiar} />
+        <TiemposCuadranteChart cuadrantes={[]} onLimpiarFiltros={onLimpiar} />
       </>
     );
 
@@ -276,7 +276,7 @@ describe('Componentes visuales del Dashboard Estadístico (H45)', () => {
 
   it('BUG-H45-WEB-05: actualiza aria-label/cursor, evita ticks Y duplicados con maxTotal=1 y soporta teclado en SVG/tabla', () => {
     const onSeleccionarEstado = vi.fn();
-    const onSeleccionarDelegacion = vi.fn();
+    const onSeleccionarCuadrante = vi.fn();
 
     const mesUnitario = {
       mes: '2026-12',
@@ -300,9 +300,9 @@ describe('Componentes visuales del Dashboard Estadístico (H45)', () => {
           meses={[mesUnitario]}
           onSeleccionarEstado={onSeleccionarEstado}
         />
-        <TiemposDelegacionChart
-          delegaciones={DATOS_MOCK.tiemposPorDelegacion}
-          onSeleccionarDelegacion={onSeleccionarDelegacion}
+        <TiemposCuadranteChart
+          cuadrantes={DATOS_MOCK.tiemposPorCuadrante}
+          onSeleccionarCuadrante={onSeleccionarCuadrante}
         />
       </>
     );
@@ -336,11 +336,11 @@ describe('Componentes visuales del Dashboard Estadístico (H45)', () => {
     ).toBeInTheDocument();
     expect(container.querySelectorAll('rect[role="button"]').length).toBe(0);
 
-    // Activación por teclado en fila y grupo SVG de TiemposDelegacionChart
-    const filaDelegacion = screen.getByRole('button', {
-      name: /Filtrar por Polígono Municipal Norte/i,
+    // Activación por teclado en fila y grupo SVG de TiemposCuadranteChart
+    const filaCuadrante = screen.getByRole('button', {
+      name: /Filtrar por Cuadrante Norte/i,
     });
-    fireEvent.keyDown(filaDelegacion, { key: ' ' });
-    expect(onSeleccionarDelegacion).toHaveBeenCalledWith('del-1');
+    fireEvent.keyDown(filaCuadrante, { key: ' ' });
+    expect(onSeleccionarCuadrante).toHaveBeenCalledWith('del-1');
   });
 });

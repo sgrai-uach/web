@@ -83,7 +83,7 @@ export default function PuntosCriticosSkeleton({ filas = 5 }: PuntosCriticosSkel
             />
           </td>
 
-          {/* Polígono */}
+          {/* Cuadrante */}
           <td style={{ padding: '16px' }}>
             <div
               style={{

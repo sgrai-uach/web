@@ -376,7 +376,7 @@ describe('Servicio API Misiones - listar y obtenerDetalle (Contrato OpenAPI + JW
       estado: 'DESPACHADA',
       tipoMision: 'VERIFICACION',
       prioridad: 'ALTA',
-      delegacion: 'TODAS',
+      cuadrante: 'TODAS',
       page: 1,
       limit: 10,
     });
@@ -425,7 +425,7 @@ describe('Servicio API Misiones - listar y obtenerDetalle (Contrato OpenAPI + JW
       estado: 'COMPLETADA',
       tipoMision: 'TODOS',
       prioridad: '',
-      delegacion: 'TODAS',
+      cuadrante: 'TODAS',
       fechaDesde: '2026-11-01',
       fechaHasta: '2026-11-30',
       ordenarPor: 'fechaCierre',
@@ -465,7 +465,7 @@ describe('Servicio API Misiones - listar y obtenerDetalle (Contrato OpenAPI + JW
       estado: 'TODOS',
       tipoMision: 'TODOS',
       prioridad: '',
-      delegacion: 'TODAS',
+      cuadrante: 'TODAS',
       page: 1,
       limit: 10,
     });
@@ -534,7 +534,7 @@ describe('Servicio API Misiones - listar y obtenerDetalle (Contrato OpenAPI + JW
     expect(res.datos?.codigo).toBe('MIS-2026-0100');
   });
 
-  it('debe enviar delegacionId UUID, fechaDesde, fechaHasta, eventoAtpId y busqueda en misionesService.listar (H51)', async () => {
+  it('debe enviar cuadranteId UUID, fechaDesde, fechaHasta, eventoAtpId y busqueda en misionesService.listar (H51)', async () => {
     vi.mocked(apiClient.GET).mockResolvedValueOnce({
       data: {
         message: 'OK',
@@ -557,8 +557,8 @@ describe('Servicio API Misiones - listar y obtenerDetalle (Contrato OpenAPI + JW
       estado: 'EN_CURSO',
       tipoMision: 'TODOS',
       prioridad: '',
-      delegacion: 'TODAS',
-      delegacionId: '30000000-0000-4000-8000-000000000001',
+      cuadrante: 'TODAS',
+      cuadranteId: '30000000-0000-4000-8000-000000000001',
       fechaDesde: '2026-10-01',
       fechaHasta: '2026-10-31',
       eventoAtpId: '50000000-0000-4000-8000-000000000001',
@@ -571,7 +571,7 @@ describe('Servicio API Misiones - listar y obtenerDetalle (Contrato OpenAPI + JW
       expect.objectContaining({
         params: expect.objectContaining({
           query: expect.objectContaining({
-            delegacionId: '30000000-0000-4000-8000-000000000001',
+            cuadranteId: '30000000-0000-4000-8000-000000000001',
             estado: 'EN_CURSO',
             fechaDesde: '2026-10-01',
             fechaHasta: '2026-10-31',
@@ -782,7 +782,7 @@ describe('misionesService.listar — errores HTTP y parámetros vacíos (QA H24)
       estado: 'COMPLETADA',
       tipoMision: 'TODOS',
       prioridad: '',
-      delegacion: 'TODAS',
+      cuadrante: 'TODAS',
       fechaDesde: '2026-12-10',
       fechaHasta: '2026-12-01',
       page: 1,
@@ -807,7 +807,7 @@ describe('misionesService.listar — errores HTTP y parámetros vacíos (QA H24)
       estado: 'TODOS',
       tipoMision: 'TODOS',
       prioridad: '',
-      delegacion: 'TODAS',
+      cuadrante: 'TODAS',
       fechaDesde: '   ',
       fechaHasta: '',
       page: 1,

@@ -67,7 +67,7 @@ const respuestaExitosa: CerrarEventoPrevencionData = {
     latitud: -39.8456,
     longitud: -73.2389,
     puntoCritico: null,
-    delegacion: null,
+    cuadrante: null,
     mision: null,
     patrulla: null,
     recursos: [],

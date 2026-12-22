@@ -27,10 +27,10 @@ export const editarPatrullaSchema = z.object({
     .min(3, 'El nombre de la patrulla debe tener al menos 3 caracteres.')
     .max(100, 'El nombre no puede exceder 100 caracteres.')
     .optional(),
-  delegacionId: z
-    .string({ message: 'Debe seleccionar una polígono municipal base.' })
-    .min(1, 'Debe seleccionar una polígono municipal base.')
-    .uuid('Debe seleccionar una polígono municipal válida.'),
+  cuadranteId: z
+    .string({ message: 'Debe seleccionar un cuadrante municipal base.' })
+    .min(1, 'Debe seleccionar un cuadrante municipal base.')
+    .uuid('Debe seleccionar un cuadrante municipal válida.'),
   vehiculoId: z
     .string()
     .uuid('El vehículo seleccionado debe ser un UUID válido.')
@@ -48,7 +48,7 @@ export const editarPatrullaSchema = z.object({
 
 export interface EditarPatrullaFormState {
   nombre: string;
-  delegacionId: string;
+  cuadranteId: string;
   vehiculoId: string;
   personalIds: string[];
   usuarioLiderId: string;
@@ -63,7 +63,7 @@ export function useEditarPatrullaForm(
   // Inicializar estado a partir de los datos actuales de la patrulla
   const [formData, setFormData] = useState<EditarPatrullaFormState>(() => ({
     nombre: patrulla.nombre || '',
-    delegacionId: patrulla.delegacion?.id || '',
+    cuadranteId: patrulla.cuadrante?.id || '',
     vehiculoId: patrulla.vehiculo?.id || '',
     personalIds: patrulla.integrantes?.map((i) => i.id) || [],
     usuarioLiderId: patrulla.lider?.id || '',
@@ -72,7 +72,7 @@ export function useEditarPatrullaForm(
   const [touched, setTouched] = useState<Record<string, boolean>>({});
 
   // Catálogos y recursos auxiliares
-  const [delegaciones, setDelegaciones] = useState<CatalogoItem[]>([]);
+  const [cuadrantes, setCuadrantes] = useState<CatalogoItem[]>([]);
   const [vehiculosDisponibles, setVehiculosDisponibles] = useState<RecursoItem[]>([]);
   const [personalElegible, setPersonalElegible] = useState<EmpleadoUsuario[]>([]);
   const [patrullasRegistradas, setPatrullasRegistradas] = useState<PatrullaVerificadoraDTO[]>([]);
@@ -145,9 +145,9 @@ export function useEditarPatrullaForm(
           : Promise.resolve({ exito: false, data: [] }),
       ]);
 
-      // 1. Polígonos
-      if (catRes.status === 'fulfilled' && catRes.value.delegaciones) {
-        setDelegaciones(catRes.value.delegaciones);
+      // 1. Cuadrantes
+      if (catRes.status === 'fulfilled' && catRes.value.cuadrantes) {
+        setCuadrantes(catRes.value.cuadrantes);
       }
 
       // 2. Vehículos: Disponibles o Asignados (para posibilitar uso compartido), excluyendo inoperativos
@@ -178,11 +178,11 @@ export function useEditarPatrullaForm(
             descripcion: null,
             creadoPorId: '',
             detalles: (patrulla.vehiculo.detalles as unknown as RecursoItem['detalles']) || {},
-            delegacion: patrulla.delegacion
+            cuadrante: patrulla.cuadrante
               ? {
-                  id: patrulla.delegacion.id,
-                  nombre: patrulla.delegacion.nombre,
-                  codigo: patrulla.delegacion.codigo,
+                  id: patrulla.cuadrante.id,
+                  nombre: patrulla.cuadrante.nombre,
+                  codigo: patrulla.cuadrante.codigo,
                 }
               : null,
             creadoEn: '',
@@ -231,9 +231,9 @@ export function useEditarPatrullaForm(
               cargo: integrante.cargo || 'Evaluador de Terreno',
               estado_operativo: (integrante.estadoOperativo as EmpleadoUsuario['estado_operativo']) || 'en_patrulla',
               usuario_activo: true,
-              delegacion_id: patrulla.delegacion?.id || null,
-              delegacion_codigo: patrulla.delegacion?.codigo || null,
-              delegacion_nombre: patrulla.delegacion?.nombre || null,
+              cuadrante_id: patrulla.cuadrante?.id || null,
+              cuadrante_codigo: patrulla.cuadrante?.codigo || null,
+              cuadrante_nombre: patrulla.cuadrante?.nombre || null,
               fecha_ingreso: null,
               fecha_salida: null,
               es_personal: true,
@@ -277,7 +277,7 @@ export function useEditarPatrullaForm(
   const validationResult = useMemo(() => {
     const rawPayload = {
       nombre: formData.nombre.trim() !== '' ? formData.nombre.trim() : undefined,
-      delegacionId: formData.delegacionId,
+      cuadranteId: formData.cuadranteId,
       vehiculoId: formData.vehiculoId.trim() !== '' ? formData.vehiculoId : null,
       personalIds: formData.personalIds,
       usuarioLiderId: formData.usuarioLiderId.trim() !== '' ? formData.usuarioLiderId : null,
@@ -306,9 +306,9 @@ export function useEditarPatrullaForm(
     setServerError(null);
   }, []);
 
-  const handleDelegacionChange = useCallback((val: string) => {
-    setFormData((prev) => ({ ...prev, delegacionId: val }));
-    setTouched((prev) => ({ ...prev, delegacionId: true }));
+  const handleCuadranteChange = useCallback((val: string) => {
+    setFormData((prev) => ({ ...prev, cuadranteId: val }));
+    setTouched((prev) => ({ ...prev, cuadranteId: true }));
     setServerError(null);
   }, []);
 
@@ -390,7 +390,7 @@ export function useEditarPatrullaForm(
     if (e) e.preventDefault();
 
     setTouched({
-      delegacionId: true,
+      cuadranteId: true,
       personalIds: true,
     });
 
@@ -417,7 +417,7 @@ export function useEditarPatrullaForm(
 
     const payload: EditarPatrullaInputDTO = {
       nombre: formData.nombre.trim() !== '' ? formData.nombre.trim() : undefined,
-      delegacionId: formData.delegacionId,
+      cuadranteId: formData.cuadranteId,
       vehiculoId: formData.vehiculoId.trim() !== '' ? formData.vehiculoId : null,
       personalIds: formData.personalIds,
       usuarioLiderId: formData.usuarioLiderId.trim() !== '' ? formData.usuarioLiderId : null,
@@ -468,7 +468,7 @@ export function useEditarPatrullaForm(
   return {
     formData,
     touched,
-    delegaciones,
+    cuadrantes,
     vehiculosDisponibles,
     personalElegible,
     patrullasRegistradas,
@@ -488,7 +488,7 @@ export function useEditarPatrullaForm(
     mensajeBloqueo,
     recargarDatos: cargarCatalogos,
     handleNombreChange,
-    handleDelegacionChange,
+    handleCuadranteChange,
     handleVehiculoChange,
     handleTogglePersonal,
     handleLiderChange,

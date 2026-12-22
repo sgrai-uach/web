@@ -57,7 +57,7 @@ describe('useRecursos hook (H68 reactividad de stock)', () => {
     longitud: -73.24,
     descripcion: 'Sacos para contención',
     detalles: {},
-    delegacion: { id: 'del-1', codigo: 'NORTE', nombre: 'Norte' },
+    cuadrante: { id: 'del-1', codigo: 'NORTE', nombre: 'Norte' },
     creadoPorId: 'u-1',
     creadoEn: '2026-10-01T00:00:00Z',
     actualizadoEn: '2026-10-01T00:00:00Z',

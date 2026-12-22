@@ -12,7 +12,7 @@ export const FILTROS_MISIONES_DEFECTO: FiltrosMisiones = {
   estado: 'TODOS',
   tipoMision: 'TODOS',
   prioridad: '',
-  delegacion: 'TODAS',
+  cuadrante: 'TODAS',
   page: 1,
   limit: 10,
 };
@@ -63,8 +63,8 @@ export function useMisiones(
       estado: filtrosExternos.estado ?? '',
       tipoMision: filtrosExternos.tipoMision ?? '',
       prioridad: filtrosExternos.prioridad ?? '',
-      delegacion: filtrosExternos.delegacion ?? '',
-      delegacionId: filtrosExternos.delegacionId ?? '',
+      cuadrante: filtrosExternos.cuadrante ?? '',
+      cuadranteId: filtrosExternos.cuadranteId ?? '',
       fechaDesde: filtrosExternos.fechaDesde ?? '',
       fechaHasta: filtrosExternos.fechaHasta ?? '',
       eventoAtpId: filtrosExternos.eventoAtpId ?? '',
@@ -325,8 +325,8 @@ export function useMisiones(
         nuevos.estado !== prev.estado ||
         nuevos.tipoMision !== prev.tipoMision ||
         nuevos.prioridad !== prev.prioridad ||
-        nuevos.delegacion !== prev.delegacion ||
-        nuevos.delegacionId !== prev.delegacionId ||
+        nuevos.cuadrante !== prev.cuadrante ||
+        nuevos.cuadranteId !== prev.cuadranteId ||
         nuevos.fechaDesde !== prev.fechaDesde ||
         nuevos.fechaHasta !== prev.fechaHasta ||
         nuevos.eventoAtpId !== prev.eventoAtpId ||
@@ -371,8 +371,8 @@ export function useMisiones(
         !(filtrosInicialesOpcion?.estado === 'COMPLETADA' && filtrosEfectivos.estado === 'COMPLETADA')) ||
       filtrosEfectivos.tipoMision !== 'TODOS' ||
       Boolean(filtrosEfectivos.prioridad) ||
-      filtrosEfectivos.delegacion !== 'TODAS' ||
-      Boolean(filtrosEfectivos.delegacionId) ||
+      filtrosEfectivos.cuadrante !== 'TODAS' ||
+      Boolean(filtrosEfectivos.cuadranteId) ||
       Boolean(filtrosEfectivos.fechaDesde) ||
       Boolean(filtrosEfectivos.fechaHasta) ||
       Boolean(filtrosEfectivos.eventoAtpId)

@@ -56,7 +56,7 @@ const mockOperativoBase: OperativoRecuperacionDetalle = {
   longitud: -73.2459,
   estado: 'EN_EJECUCION',
   familiasAfectadas: 6,
-  delegacion: { id: '30000000-0000-4000-8000-000000000001', codigo: 'NORTE', nombre: 'Polígono Norte' },
+  cuadrante: { id: '30000000-0000-4000-8000-000000000001', codigo: 'NORTE', nombre: 'Cuadrante Norte' },
   creadoPor: { id: 'u1', nombre: 'Encargado Operaciones' },
   mision: {
     id: '60000000-0000-4000-8000-000000000001',

@@ -84,14 +84,14 @@ describe('Componente MisionDetalleModal (HU-17)', () => {
       estado: 'EN_ATENCION',
       prioridad: 'ALTA',
       requiereAsistenciaSocial: true,
-      delegacionNombre: 'Collico',
+      cuadranteNombre: 'Collico',
     },
     prevencion: null,
     cuadrilla: {
       id: 'c001',
       nombre: 'Cuadrilla Alfa 1',
       estado: 'EN_MISION',
-      delegacionNombre: 'Collico',
+      cuadranteNombre: 'Collico',
       delegado: {
         id: 'u002',
         nombre: 'Carlos Delegado',
@@ -520,7 +520,7 @@ describe('Componente MisionDetalleModal (HU-17)', () => {
         id: 'pat-1',
         nombre: 'papappap',
         estado: 'EN_VERIFICACION',
-        delegacionNombre: 'Calle Calle',
+        cuadranteNombre: 'Calle Calle',
         lider: {
           id: 'u-lider',
           nombre: 'Cristóbal Felipe Veas Huequemán',
@@ -540,7 +540,7 @@ describe('Componente MisionDetalleModal (HU-17)', () => {
         estado: 'VERIFICANDO',
         prioridad: 'MEDIA',
         requiereAsistenciaSocial: false,
-        delegacionNombre: 'Calle Calle',
+        cuadranteNombre: 'Calle Calle',
       },
       bitacoraTiempos: [
         {
@@ -1358,7 +1358,7 @@ describe('Componente MisionDetalleModal (HU-17)', () => {
         id: 'c001',
         nombre: 'Cuadrilla Alfa 1',
         estado: 'EN_MISION',
-        delegacionNombre: 'Collico',
+        cuadranteNombre: 'Collico',
         delegado: {
           id: 'u002',
           nombre: 'Carlos Delegado',
@@ -1794,7 +1794,7 @@ describe('Componente MisionDetalleModal (HU-17)', () => {
         id: 'pat-1',
         nombre: 'Patrulla Norte',
         estado: 'EN_VERIFICACION',
-        delegacionNombre: 'Las Ánimas',
+        cuadranteNombre: 'Las Ánimas',
         lider: {
           id: 'u-lider',
           nombre: 'Inspector Terreno',
@@ -1814,7 +1814,7 @@ describe('Componente MisionDetalleModal (HU-17)', () => {
         estado: 'VERIFICANDO',
         prioridad: 'ALTA',
         requiereAsistenciaSocial: false,
-        delegacionNombre: 'Las Ánimas',
+        cuadranteNombre: 'Las Ánimas',
       },
       bitacoraTiempos: [
         {
@@ -2445,7 +2445,7 @@ describe('Componente MisionDetalleModal (HU-17)', () => {
         id: 'pat-sur',
         nombre: 'Patrulla Sur',
         estado: 'EN_VERIFICACION',
-        delegacionNombre: 'Sur',
+        cuadranteNombre: 'Sur',
         lider: {
           id: 'u-lider-sur',
           nombre: 'Laura Gómez',
@@ -2711,7 +2711,7 @@ describe('Componente MisionDetalleModal (HU-17)', () => {
         id: '50000000-0000-4000-8000-000000000001',
         nombre: 'Cuadrilla Vías y Canales 1',
         estado: 'DISPONIBLE',
-        delegacionNombre: 'Norte',
+        cuadranteNombre: 'Norte',
         delegado: {
           id: 'd0000000-0000-4000-8000-000000000001',
           nombre: 'Andrés Morales',

@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render } from '@testing-library/react';
 import MapaOperativoMandoInner from '../MapaOperativoMandoInner';
 import type {
-  DelegacionLimiteItem,
+  CuadranteLimiteItem,
   IncidenteMapaItem,
   PuntoCriticoMapaItem,
   RecursoMapaItem,
@@ -114,7 +114,7 @@ describe('MapaOperativoMandoInner — Capas H49 y Modo Solo Lectura', () => {
         estado: 'VERIFICANDO',
         prioridad: 'ALTA',
         requiereAsistenciaSocial: true,
-        delegacion: { id: 'del-1', codigo: 'DEL_NORTE', nombre: 'Polígono Municipal Norte' },
+        cuadrante: { id: 'del-1', codigo: 'CUA_NORTE', nombre: 'Cuadrante Norte' },
         misionActiva: { id: 'mis-1', codigo: 'MIS-55', tipoMision: 'VERIFICACION', estado: 'EN_CURSO' },
         creadoEn: '2026-12-01T10:00:00Z',
         actualizadoEn: '2026-12-01T10:00:00Z',
@@ -131,7 +131,7 @@ describe('MapaOperativoMandoInner — Capas H49 y Modo Solo Lectura', () => {
         prioridad: 'CRITICA',
         latitud: -39.83,
         longitud: -73.23,
-        delegacion: { id: 'del-2', codigo: 'DEL_SUR', nombre: 'Polígono Municipal Sur' },
+        cuadrante: { id: 'del-2', codigo: 'CUA_SUR', nombre: 'Cuadrante Sur' },
         misionesPreventivasActivas: 2,
         creadoEn: '2026-10-01T00:00:00Z',
         actualizadoEn: null,
@@ -145,7 +145,7 @@ describe('MapaOperativoMandoInner — Capas H49 y Modo Solo Lectura', () => {
         prioridad: 'BAJA',
         latitud: -39.81,
         longitud: -73.25,
-        delegacion: null,
+        cuadrante: null,
         misionesPreventivasActivas: 0,
         creadoEn: '2026-10-01T00:00:00Z',
         actualizadoEn: null,
@@ -162,7 +162,7 @@ describe('MapaOperativoMandoInner — Capas H49 y Modo Solo Lectura', () => {
         detalles: { patente: 'GEN-10', marca: 'Honda' },
         latitud: -39.815,
         longitud: -73.246,
-        delegacion: { id: 'del-1', codigo: 'DEL_NORTE', nombre: 'Polígono Municipal Norte' },
+        cuadrante: { id: 'del-1', codigo: 'CUA_NORTE', nombre: 'Cuadrante Norte' },
         actualizadoEn: '2026-12-01T10:00:00Z',
       },
     ];
@@ -195,19 +195,19 @@ describe('MapaOperativoMandoInner — Capas H49 y Modo Solo Lectura', () => {
       },
     ];
 
-    const limites: DelegacionLimiteItem[] = [
+    const limites: CuadranteLimiteItem[] = [
       {
         id: 'del-null',
-        codigo: 'DEL_SUR',
-        nombre: 'Polígono Municipal Sur',
+        codigo: 'CUA_SUR',
+        nombre: 'Cuadrante Sur',
         direccion: null,
         descripcion: null,
         geometry: null,
       },
       {
         id: 'del-poly',
-        codigo: 'DEL_NORTE',
-        nombre: 'Polígono Municipal Norte',
+        codigo: 'CUA_NORTE',
+        nombre: 'Cuadrante Norte',
         direccion: 'Las Ánimas 450',
         descripcion: 'Cobertura norte',
         geometry: {
@@ -224,7 +224,7 @@ describe('MapaOperativoMandoInner — Capas H49 y Modo Solo Lectura', () => {
         puntosCriticos={puntosCriticos}
         recursos={recursos}
         unidadesTelemetria={unidades}
-        limitesDelegaciones={limites}
+        limitesCuadrantes={limites}
         onSelectIncidente={vi.fn()}
         onSelectCuadrilla={vi.fn()}
         centrarValdiviaSeq={1}
@@ -237,7 +237,7 @@ describe('MapaOperativoMandoInner — Capas H49 y Modo Solo Lectura', () => {
       expect(call[1]).toEqual(expect.objectContaining({ draggable: false }));
     }
 
-    // GeoJSON solo invocado para el polígono no nulo (manejo seguro de geometry: null)
+    // GeoJSON solo invocado para el cuadrante no nulo (manejo seguro de geometry: null)
     expect(geoJsonMock).toHaveBeenCalledTimes(1);
 
     // Simbología diferenciada de puntos críticos por prioridad y señal activa/persistida
@@ -260,7 +260,7 @@ describe('MapaOperativoMandoInner — Capas H49 y Modo Solo Lectura', () => {
     expect(popupsHtml.some((h) => h.includes('Última posición persistida'))).toBe(true);
     expect(popupsHtml.some((h) => h.includes('PC-CRIT-01') && h.includes('Misiones preventivas activas'))).toBe(true);
     expect(popupsHtml.some((h) => h.includes('Generador 10kVA') && h.includes('GEN-10'))).toBe(true);
-    expect(popupsHtml.some((h) => h.includes('Polígono Municipal Norte') && h.includes('DEL_NORTE'))).toBe(true);
+    expect(popupsHtml.some((h) => h.includes('Cuadrante Norte') && h.includes('CUA_NORTE'))).toBe(true);
 
     // Centrar en Valdivia (-39.8142, -73.2459)
     expect(flyToMock).toHaveBeenCalledWith([-39.8142, -73.2459], 13, expect.any(Object));
@@ -285,7 +285,7 @@ describe('MapaOperativoMandoInner — Capas H49 y Modo Solo Lectura', () => {
         prioridad: undefined as unknown as PuntoCriticoMapaItem['prioridad'],
         latitud: -39.812,
         longitud: -73.244,
-        delegacion: null,
+        cuadrante: null,
         misionesPreventivasActivas: 0,
         creadoEn: '2026-10-01T00:00:00Z',
         actualizadoEn: null,
@@ -302,16 +302,16 @@ describe('MapaOperativoMandoInner — Capas H49 y Modo Solo Lectura', () => {
         detalles: {},
         latitud: -39.813,
         longitud: -73.245,
-        delegacion: null,
+        cuadrante: null,
         actualizadoEn: '2026-12-01T10:00:00Z',
       },
     ];
 
-    const multiPolygonDelegacion: DelegacionLimiteItem[] = [
+    const multiPolygonCuadrante: CuadranteLimiteItem[] = [
       {
         id: 'del-mp',
-        codigo: 'DEL_COSTA',
-        nombre: 'Polígono Municipal Costa',
+        codigo: 'CUA_COSTA',
+        nombre: 'Cuadrante Costa',
         direccion: 'Niebla',
         descripcion: 'Zona costera',
         geometry: {
@@ -328,7 +328,7 @@ describe('MapaOperativoMandoInner — Capas H49 y Modo Solo Lectura', () => {
         readOnly
         puntosCriticos={puntosParciales}
         recursos={recursosParciales}
-        limitesDelegaciones={multiPolygonDelegacion}
+        limitesCuadrantes={multiPolygonCuadrante}
       />
     );
 

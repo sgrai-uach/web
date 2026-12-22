@@ -12,7 +12,7 @@ import type { EstadoConexionTelemetria } from '@/types/telemetria';
 
 export interface UseMapaEncargadoOptions {
   enabled?: boolean;
-  delegacionId?: string;
+  cuadranteId?: string;
 }
 
 export interface UseMapaEncargadoResult {
@@ -69,7 +69,7 @@ interface IncidenteActualizadoEvento {
  */
 export function useMapaEncargado({
   enabled = true,
-  delegacionId,
+  cuadranteId,
 }: UseMapaEncargadoOptions = {}): UseMapaEncargadoResult {
   const [incidentes, setIncidentes] = useState<IncidenteMapaFeature[]>([]);
   const [recursosTerreno, setRecursosTerreno] = useState<RecursoTerrenoMapaFeature[]>([]);
@@ -83,11 +83,11 @@ export function useMapaEncargado({
 
   const abortRef = useRef<AbortController | null>(null);
   const activoRef = useRef<boolean>(true);
-  const delegacionIdRef = useRef<string | undefined>(delegacionId);
+  const cuadranteIdRef = useRef<string | undefined>(cuadranteId);
 
   useEffect(() => {
-    delegacionIdRef.current = delegacionId;
-  }, [delegacionId]);
+    cuadranteIdRef.current = cuadranteId;
+  }, [cuadranteId]);
 
   const cargarDatos = useCallback(async () => {
     if (!enabled) {
@@ -103,13 +103,13 @@ export function useMapaEncargado({
     setCargando(true);
     setError(null);
 
-    const queryDelegacion = delegacionIdRef.current
-      ? { delegacionId: delegacionIdRef.current }
+    const queryCuadrante = cuadranteIdRef.current
+      ? { cuadranteId: cuadranteIdRef.current }
       : {};
 
     const [resIncidentes, resRecursos] = await Promise.all([
-      mapaService.obtenerIncidentesMapa(queryDelegacion, controller.signal),
-      mapaService.obtenerRecursosTerrenoMapa(queryDelegacion, controller.signal),
+      mapaService.obtenerIncidentesMapa(queryCuadrante, controller.signal),
+      mapaService.obtenerRecursosTerrenoMapa(queryCuadrante, controller.signal),
     ]);
 
     if (!activoRef.current || controller.signal.aborted) return;
@@ -153,7 +153,7 @@ export function useMapaEncargado({
       activoRef.current = false;
       abortRef.current?.abort();
     };
-  }, [cargarDatos, delegacionId]);
+  }, [cargarDatos, cuadranteId]);
 
   useEffect(() => {
     if (!enabled) {
@@ -241,7 +241,7 @@ export function useMapaEncargado({
         datos?.id &&
         typeof datos.latitud === 'number' &&
         typeof datos.longitud === 'number' &&
-        !delegacionIdRef.current
+        !cuadranteIdRef.current
       ) {
         const nuevoFeature: IncidenteMapaFeature = {
           type: 'Feature',
@@ -259,8 +259,8 @@ export function useMapaEncargado({
             estado: datos.estado ?? 'REPORTADO',
             direccionTexto: datos.direccion ?? '',
             requiereAsistenciaSocial: false,
-            delegacionId: null,
-            delegacionNombre: null,
+            cuadranteId: null,
+            cuadranteNombre: null,
             misionActivaId: null,
             creadoEn: datos.creadoEn ?? new Date().toISOString(),
           },
@@ -270,7 +270,7 @@ export function useMapaEncargado({
           return [nuevoFeature, ...prev];
         });
       }
-      // Refrescar desde API para obtener polígono/folio completos
+      // Refrescar desde API para obtener cuadrante/folio completos
       void cargarDatos();
     };
 

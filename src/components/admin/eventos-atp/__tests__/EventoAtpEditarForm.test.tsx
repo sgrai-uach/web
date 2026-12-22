@@ -31,16 +31,16 @@ vi.mock('@/components/ui/Toast', () => ({
   }),
 }));
 
-const delegaciones = [
+const cuadrantes = [
   {
     id: '30000000-0000-4000-8000-000000000001',
-    codigo: 'DEL_NORTE',
-    nombre: 'Polígono Municipal Norte',
+    codigo: 'CUA_NORTE',
+    nombre: 'Cuadrante Norte',
   },
   {
     id: '30000000-0000-4000-8000-000000000002',
-    codigo: 'DEL_SUR',
-    nombre: 'Polígono Municipal Sur',
+    codigo: 'CUA_SUR',
+    nombre: 'Cuadrante Sur',
   },
 ];
 
@@ -55,7 +55,7 @@ const evento: EventoAtpDetalleCompleto = {
   fechaInicio: '2026-05-01T10:00:00.000Z',
   fechaTermino: '2026-05-03T18:00:00.000Z',
   estado: 'ACTIVO',
-  delegaciones: [delegaciones[0]],
+  cuadrantes: [cuadrantes[0]],
   creadoPorId: '00000000-0000-4000-8000-000000000001',
   creadoEn: '2026-05-01T09:55:00.000Z',
   actualizadoEn: '2026-05-01T09:55:00.000Z',
@@ -78,7 +78,7 @@ const eventoActualizado: EventoAtpDetalle = {
   fechaInicio: evento.fechaInicio,
   fechaTermino: evento.fechaTermino,
   estado: 'ACTIVO',
-  delegaciones: evento.delegaciones,
+  cuadrantes: evento.cuadrantes,
   creadoPorId: evento.creadoPorId,
   creadoEn: evento.creadoEn,
   actualizadoEn: '2026-05-05T19:00:00.000Z',
@@ -93,7 +93,7 @@ describe('EventoAtpEditarForm (H64)', () => {
         roles: [],
         especialidades: [],
         cargos: [],
-        delegaciones,
+        cuadrantes,
       },
       cargando: false,
       error: null,
@@ -119,7 +119,7 @@ describe('EventoAtpEditarForm (H64)', () => {
       isoADatetimeLocal(evento.fechaTermino)
     );
     expect(
-      screen.getByLabelText(/Polígono Municipal Norte/i)
+      screen.getByLabelText(/Cuadrante Norte/i)
     ).toBeChecked();
   });
 

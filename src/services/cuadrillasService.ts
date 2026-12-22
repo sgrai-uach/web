@@ -21,7 +21,7 @@ import type {
   PersonalCandidatoDelegado,
   PersonalOperativoDisponible,
   RecursoInventarioDisponible,
-  DelegacionResumen,
+  CuadranteResumen,
   FiltrosCuadrillasState,
   MetaPaginacionCuadrillas,
   DesactivarCuadrillaData,
@@ -33,13 +33,13 @@ type HttpGetFn = <T>(url: string, init?: unknown) => Promise<{ data?: T; error?:
 export class CuadrillaServiceError extends Error {
   public status?: number;
   public codigo?: string;
-  public campo?: 'nombre' | 'delegacionId' | 'usuarioDelegadoId' | 'recursos' | 'trabajadores' | 'general';
+  public campo?: 'nombre' | 'cuadranteId' | 'usuarioDelegadoId' | 'recursos' | 'trabajadores' | 'general';
   public detalles?: Array<{ campo: string; mensaje: string }>;
 
   constructor(
     message: string,
     status?: number,
-    campo?: 'nombre' | 'delegacionId' | 'usuarioDelegadoId' | 'recursos' | 'trabajadores' | 'general',
+    campo?: 'nombre' | 'cuadranteId' | 'usuarioDelegadoId' | 'recursos' | 'trabajadores' | 'general',
     codigo?: string,
     detalles?: Array<{ campo: string; mensaje: string }>
   ) {
@@ -107,7 +107,7 @@ export const CANDIDATOS_DELEGADOS_FALLBACK: PersonalCandidatoDelegado[] = [
     email: 'andres.morales@valdivia.cl',
     rolNombre: 'Brigadista',
     rolCodigo: 'BRIGADISTA',
-    delegacionNombre: 'Norte',
+    cuadranteNombre: 'Norte',
     estadoOperativo: 'disponible',
   },
   {
@@ -117,7 +117,7 @@ export const CANDIDATOS_DELEGADOS_FALLBACK: PersonalCandidatoDelegado[] = [
     email: 'felipe.sandoval@valdivia.cl',
     rolNombre: 'Brigadista',
     rolCodigo: 'BRIGADISTA',
-    delegacionNombre: 'Calle Calle',
+    cuadranteNombre: 'Calle Calle',
     estadoOperativo: 'disponible',
   },
   {
@@ -127,7 +127,7 @@ export const CANDIDATOS_DELEGADOS_FALLBACK: PersonalCandidatoDelegado[] = [
     email: 'matias.oyarzun@valdivia.cl',
     rolNombre: 'Brigadista',
     rolCodigo: 'BRIGADISTA',
-    delegacionNombre: 'Costa',
+    cuadranteNombre: 'Costa',
     estadoOperativo: 'disponible',
   },
   {
@@ -137,7 +137,7 @@ export const CANDIDATOS_DELEGADOS_FALLBACK: PersonalCandidatoDelegado[] = [
     email: 'sebastian.alarcon@valdivia.cl',
     rolNombre: 'Brigadista',
     rolCodigo: 'BRIGADISTA',
-    delegacionNombre: 'Sur',
+    cuadranteNombre: 'Sur',
     estadoOperativo: 'disponible',
   },
 ];
@@ -150,9 +150,9 @@ export const CUADRILLAS_FALLBACK: CuadrillaItem[] = [
     id: '50000000-0000-4000-8000-000000000001',
     nombre: 'Cuadrilla Vías y Despeje Urbano',
     estado: 'DISPONIBLE',
-    delegacion: {
+    cuadrante: {
       id: '30000000-0000-4000-8000-000000000001',
-      nombre: 'Polígono Municipal Norte',
+      nombre: 'Cuadrante Norte',
     },
     delegado: {
       id: '00000000-0000-4000-8000-000000000005',
@@ -225,9 +225,9 @@ export const CUADRILLAS_FALLBACK: CuadrillaItem[] = [
     id: '50000000-0000-4000-8000-000000000002',
     nombre: 'Cuadrilla Mitigación Costera',
     estado: 'EN_MISION',
-    delegacion: {
+    cuadrante: {
       id: '30000000-0000-4000-8000-000000000003',
-      nombre: 'Polígono Municipal Costa',
+      nombre: 'Cuadrante Costa',
     },
     delegado: {
       id: '00000000-0000-4000-8000-000000000011',
@@ -292,9 +292,9 @@ export const CUADRILLAS_FALLBACK: CuadrillaItem[] = [
     id: '50000000-0000-4000-8000-000000000003',
     nombre: 'Cuadrilla Drenaje y Aguas Lluvias Sur',
     estado: 'DISPONIBLE',
-    delegacion: {
+    cuadrante: {
       id: '30000000-0000-4000-8000-000000000002',
-      nombre: 'Polígono Municipal Sur',
+      nombre: 'Cuadrante Sur',
     },
     delegado: {
       id: '00000000-0000-4000-8000-000000000012',
@@ -346,17 +346,17 @@ async function aplicarActualizacionFallback(
     );
   }
 
-  const delegacionItem = catalogosService.obtenerDelegacionPorId(payload.delegacionId);
-  const delegacionNombre =
-    delegacionItem?.nombre ||
-    catalogosService.resolverDelegacionNombre(payload.delegacionId) ||
-    item.delegacion?.nombre ||
-    'Sin polígono';
+  const cuadranteItem = catalogosService.obtenerCuadrantePorId(payload.cuadranteId);
+  const cuadranteNombre =
+    cuadranteItem?.nombre ||
+    catalogosService.resolverCuadranteNombre(payload.cuadranteId) ||
+    item.cuadrante?.nombre ||
+    'Sin cuadrante';
 
-  const delegacionObj: DelegacionResumen = {
-    id: delegacionItem?.id || payload.delegacionId,
-    nombre: delegacionNombre,
-    codigo: delegacionItem?.codigo || item.delegacion?.codigo,
+  const cuadranteObj: CuadranteResumen = {
+    id: cuadranteItem?.id || payload.cuadranteId,
+    nombre: cuadranteNombre,
+    codigo: cuadranteItem?.codigo || item.cuadrante?.codigo,
   };
 
   let delegadoObj = CANDIDATOS_DELEGADOS_FALLBACK.find((c) => c.id === payload.usuarioDelegadoId);
@@ -425,7 +425,7 @@ async function aplicarActualizacionFallback(
   const cuadrillaActualizada: CuadrillaDetalle = {
     ...item,
     nombre: payload.nombre.trim(),
-    delegacion: delegacionObj,
+    cuadrante: cuadranteObj,
     delegado: delegadoObj
       ? {
           id: delegadoObj.id,
@@ -456,7 +456,7 @@ export const cuadrillasService = {
         {
           body: {
             nombre: payload.nombre.trim(),
-            delegacionId: payload.delegacionId,
+            cuadranteId: payload.cuadranteId,
             usuarioDelegadoId: payload.usuarioDelegadoId,
           } as unknown as Parameters<typeof apiClient.POST>[1]['body'],
         } as unknown as Parameters<typeof apiClient.POST>[1]
@@ -493,7 +493,7 @@ export const cuadrillasService = {
       // 4. Recursos no encontrados (404 Not Found)
       if (response && response.status === 404) {
         throw new CuadrillaServiceError(
-          'La polígono municipal o el funcionario seleccionado no existen o fueron dados de baja.',
+          'La cuadrante municipal o el funcionario seleccionado no existen o fueron dados de baja.',
           404,
           'general',
           'RECURSO_NO_ENCONTRADO'
@@ -571,7 +571,7 @@ export const cuadrillasService = {
         email: string;
         rol_codigo?: string | null;
         rol_nombre?: string | null;
-        delegacion_nombre?: string | null;
+        cuadrante_nombre?: string | null;
         estado_operativo?: 'disponible' | 'en_mision' | 'en_patrulla' | 'descanso' | 'licencia' | 'inactivo';
         usuario_activo?: boolean;
         cargo?: string | null;
@@ -627,7 +627,7 @@ export const cuadrillasService = {
             email: emp.email,
             rolNombre: formatearNombreRol(emp.rol_codigo, emp.rol_nombre),
             rolCodigo: emp.rol_codigo || '',
-            delegacionNombre: emp.delegacion_nombre || undefined,
+            cuadranteNombre: emp.cuadrante_nombre || undefined,
             estadoOperativo: emp.estado_operativo || undefined,
           }));
       }
@@ -669,7 +669,7 @@ export const cuadrillasService = {
         {
           body: {
             nombre: payload.nombre.trim(),
-            delegacionId: payload.delegacionId,
+            cuadranteId: payload.cuadranteId,
             usuarioDelegadoId: payload.usuarioDelegadoId,
             recursos: payload.recursos || [],
             trabajadores: payload.trabajadores || [],
@@ -818,7 +818,7 @@ export const cuadrillasService = {
     const pagina = filtros?.pagina || 1;
     const limite = filtros?.limite || 10;
     const busqueda = filtros?.busqueda?.trim();
-    const delegacionId = filtros?.delegacionId;
+    const cuadranteId = filtros?.cuadranteId;
     const estado = filtros?.estado;
 
     // Mapeo de estados del filtro de UI al contrato de la API (HU-82)
@@ -841,7 +841,7 @@ export const cuadrillasService = {
               pagina,
               limite,
               q: busqueda || undefined,
-              delegacionId: delegacionId || undefined,
+              cuadranteId: cuadranteId || undefined,
               estado: estadoQuery,
               incluirInactivas,
             },
@@ -913,8 +913,8 @@ export const cuadrillasService = {
       );
     }
 
-    if (delegacionId) {
-      resultado = resultado.filter((c) => c.delegacion?.id === delegacionId);
+    if (cuadranteId) {
+      resultado = resultado.filter((c) => c.cuadrante?.id === cuadranteId);
     }
 
     if (estado) {
@@ -1034,7 +1034,7 @@ export const cuadrillasService = {
         rut: string;
         cargo?: string | null;
         especialidad?: string | null;
-        delegacion_nombre?: string | null;
+        cuadrante_nombre?: string | null;
         estado_operativo?: string | null;
         disponible_terreno?: boolean | null;
         usuario_activo?: boolean;
@@ -1069,7 +1069,7 @@ export const cuadrillasService = {
             rut: emp.rut,
             cargo: emp.cargo || 'Operario',
             especialidad: emp.especialidad || 'Labores Generales',
-            delegacionNombre: emp.delegacion_nombre ?? undefined,
+            cuadranteNombre: emp.cuadrante_nombre ?? undefined,
             estadoOperativo: emp.estado_operativo ?? undefined,
             disponibleTerreno: emp.disponible_terreno ?? undefined,
           }));
@@ -1086,7 +1086,7 @@ export const cuadrillasService = {
         rut: '16.222.333-4',
         cargo: 'Motosierrista',
         especialidad: 'Poda de Altura',
-        delegacionNombre: 'Norte',
+        cuadranteNombre: 'Norte',
         estadoOperativo: 'disponible',
         disponibleTerreno: true,
       },
@@ -1097,7 +1097,7 @@ export const cuadrillasService = {
         rut: '17.333.444-5',
         cargo: 'Operario',
         especialidad: 'Retiro de Escombros',
-        delegacionNombre: 'Norte',
+        cuadranteNombre: 'Norte',
         estadoOperativo: 'disponible',
         disponibleTerreno: true,
       },
@@ -1108,7 +1108,7 @@ export const cuadrillasService = {
         rut: '14.555.666-7',
         cargo: 'Conductor',
         especialidad: 'Maquinaria Pesada',
-        delegacionNombre: 'Costa',
+        cuadranteNombre: 'Costa',
         estadoOperativo: 'disponible',
         disponibleTerreno: true,
       },
@@ -1119,7 +1119,7 @@ export const cuadrillasService = {
         rut: '16.888.999-1',
         cargo: 'Operario de Motobomba',
         especialidad: 'Drenaje de Inundaciones',
-        delegacionNombre: 'Sur',
+        cuadranteNombre: 'Sur',
         estadoOperativo: 'disponible',
         disponibleTerreno: true,
       },
@@ -1130,7 +1130,7 @@ export const cuadrillasService = {
         rut: '18.444.555-8',
         cargo: 'Brigadista Auxiliar',
         especialidad: 'Despeje de Vías',
-        delegacionNombre: 'Calle Calle',
+        cuadranteNombre: 'Calle Calle',
         estadoOperativo: 'disponible',
         disponibleTerreno: true,
       },
@@ -1161,8 +1161,8 @@ export const cuadrillasService = {
         cantidadDisponible?: number;
         cantidadTotal?: number;
         unidadMedida?: string;
-        delegacionNombre?: string;
-        delegacion?: { nombre?: string };
+        cuadranteNombre?: string;
+        cuadrante?: { nombre?: string };
       }
 
       const { data, response } = await (apiClient.GET as unknown as HttpGetFn)<{ data?: RecursoRawApi[] }>(
@@ -1186,7 +1186,7 @@ export const cuadrillasService = {
           cantidadInventario: Number(r.cantidadDisponible ?? r.cantidadTotal ?? 1),
           cantidadDisponible: Number(r.cantidadDisponible ?? 1),
           unidadMedida: r.unidadMedida ? String(r.unidadMedida) : 'Unidad',
-          delegacionNombre: r.delegacionNombre ? String(r.delegacionNombre) : (r.delegacion as { nombre?: string } | undefined)?.nombre,
+          cuadranteNombre: r.cuadranteNombre ? String(r.cuadranteNombre) : (r.cuadrante as { nombre?: string } | undefined)?.nombre,
         }));
       }
     } catch {
@@ -1202,7 +1202,7 @@ export const cuadrillasService = {
         cantidadInventario: 1,
         cantidadDisponible: 1,
         unidadMedida: 'Unidad',
-        delegacionNombre: 'Norte',
+        cuadranteNombre: 'Norte',
       },
       {
         id: 'e1000000-0000-4000-8000-000000000002',
@@ -1212,7 +1212,7 @@ export const cuadrillasService = {
         cantidadInventario: 1,
         cantidadDisponible: 1,
         unidadMedida: 'Unidad',
-        delegacionNombre: 'Costa',
+        cuadranteNombre: 'Costa',
       },
       {
         id: 'e1000000-0000-4000-8000-000000000003',
@@ -1222,7 +1222,7 @@ export const cuadrillasService = {
         cantidadInventario: 10,
         cantidadDisponible: 6,
         unidadMedida: 'Unidad',
-        delegacionNombre: 'Norte',
+        cuadranteNombre: 'Norte',
       },
       {
         id: 'e1000000-0000-4000-8000-000000000004',
@@ -1232,7 +1232,7 @@ export const cuadrillasService = {
         cantidadInventario: 8,
         cantidadDisponible: 4,
         unidadMedida: 'Unidad',
-        delegacionNombre: 'Sur',
+        cuadranteNombre: 'Sur',
       },
       {
         id: 'e1000000-0000-4000-8000-000000000005',
@@ -1242,18 +1242,18 @@ export const cuadrillasService = {
         cantidadInventario: 1,
         cantidadDisponible: 1,
         unidadMedida: 'Unidad',
-        delegacionNombre: 'Calle Calle',
+        cuadranteNombre: 'Calle Calle',
       },
     ];
   },
 
   /**
-   * Obtiene las delegaciones municipales activas para el selector base.
+   * Obtiene las cuadrantes municipales activas para el selector base.
    */
-  async obtenerDelegaciones(): Promise<DelegacionResumen[]> {
+  async obtenerCuadrantes(): Promise<CuadranteResumen[]> {
     try {
       const catalogo = await catalogosService.getCatalogos();
-      return catalogo.delegaciones.map((d) => ({
+      return catalogo.cuadrantes.map((d) => ({
         id: d.id,
         nombre: d.nombre,
         codigo: d.codigo,

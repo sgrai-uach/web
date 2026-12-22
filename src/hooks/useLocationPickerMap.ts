@@ -1,6 +1,8 @@
 import { useEffect, useRef } from 'react';
-import type { Map as LeafletMap, Marker as LeafletMarker, LeafletMouseEvent, DivIcon as LeafletDivIcon } from 'leaflet';
+import type { Map as LeafletMap, Marker as LeafletMarker, LayerGroup as LeafletLayerGroup, LeafletMouseEvent, DivIcon as LeafletDivIcon } from 'leaflet';
 import { createValdiviaPinIcon } from '@/components/maps/valdiviaPinIcon';
+import { renderizarCapaCuadrantesLeaflet } from '@/lib/maps/renderCuadrantesLayer';
+import type { CuadranteLimiteItem } from '@/types/mapaIntegral';
 
 export interface UseLocationPickerMapParams {
   latitud?: number | string | null;
@@ -8,6 +10,9 @@ export interface UseLocationPickerMapParams {
   onChange?: ((coords: { latitud: number; longitud: number }) => void) | ((coords: { latitud: number; longitud: number } | null) => void);
   onUserSelectLocation?: (coords: { latitud: number; longitud: number }) => void;
   readOnly?: boolean;
+  cuadrantes?: CuadranteLimiteItem[];
+  mostrarCuadrantes?: boolean;
+  modoDaltonismo?: boolean;
 }
 
 function parseCoord(coord: number | string | null | undefined): number | null {
@@ -29,9 +34,13 @@ export function useLocationPickerMap({
   onChange,
   onUserSelectLocation,
   readOnly = false,
+  cuadrantes = [],
+  mostrarCuadrantes = true,
+  modoDaltonismo = false,
 }: UseLocationPickerMapParams) {
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<LeafletMap | null>(null);
+  const cuadrantesLayerRef = useRef<LeafletLayerGroup | null>(null);
   const markerRef = useRef<LeafletMarker | null>(null);
   const leafletModuleRef = useRef<typeof import('leaflet') | null>(null);
   const pinIconRef = useRef<LeafletDivIcon | null>(null);
@@ -74,6 +83,8 @@ export function useLocationPickerMap({
           maxZoom: 19,
         }).addTo(map);
 
+        cuadrantesLayerRef.current = L.layerGroup().addTo(map);
+
         if (hasCoords) {
           const marker = L.marker([numLat, numLng], { icon: pinIcon, draggable: !readOnly }).addTo(map);
           if (!readOnly) bindMarkerDrag(marker, notifyChange);
@@ -102,10 +113,26 @@ export function useLocationPickerMap({
       if (mapInstanceRef.current) {
         mapInstanceRef.current.remove();
         mapInstanceRef.current = null;
+        cuadrantesLayerRef.current = null;
         markerRef.current = null;
       }
     };
   }, [readOnly]);
+
+  useEffect(() => {
+    if (!mapInstanceRef.current || !cuadrantesLayerRef.current) return;
+    renderizarCapaCuadrantesLeaflet(
+      mapInstanceRef.current,
+      cuadrantesLayerRef.current,
+      cuadrantes,
+      {
+        mostrarCuadrantes,
+        modoDaltonismo,
+        mostrarConteoIncidentes: false,
+        permitirClickEnMapa: !readOnly,
+      }
+    );
+  }, [cuadrantes, mostrarCuadrantes, modoDaltonismo, readOnly]);
 
   useEffect(() => {
     const numLat = parseCoord(latitud);

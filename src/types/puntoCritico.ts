@@ -6,7 +6,7 @@ import type { paths } from '@/types/api-generated';
 
 export type PrioridadPuntoCritico = 'BAJA' | 'MEDIA' | 'ALTA' | 'CRITICA';
 
-export interface DelegacionResumen {
+export interface CuadranteResumen {
   id: string;
   codigo: string;
   nombre: string;
@@ -25,8 +25,8 @@ export type ListarPuntosCriticosResponse = NonNullable<
 export interface FiltrosPuntosCriticosState {
   pagina: number;
   limite: number;
-  delegacionId?: string;
-  delegacionNombre?: string;
+  cuadranteId?: string;
+  cuadranteNombre?: string;
   activo?: boolean;
   prioridad?: PrioridadPuntoCritico;
   busqueda?: string;
@@ -89,7 +89,7 @@ export interface PuntoCriticoDetalleResponse {
   estadoTexto: string;
   latitud: number;
   longitud: number;
-  delegacion: DelegacionResumen | null;
+  cuadrante: CuadranteResumen | null;
   creadoEn: string;
   actualizadoEn?: string | null;
   actualizadoPorId?: string | null;
@@ -100,7 +100,7 @@ export interface ActualizarPuntoCriticoDTO {
   descripcion?: string | null;
   tipoRiesgo?: string | null;
   prioridad: PrioridadPuntoCritico;
-  delegacionId?: string | null;
+  cuadranteId?: string | null;
   latitud: number;
   longitud: number;
 }
@@ -110,7 +110,7 @@ export interface PuntoCriticoEditFormState {
   descripcion: string;
   tipoRiesgo: string;
   prioridad: PrioridadPuntoCritico;
-  delegacionId: string;
+  cuadranteId: string;
   latitud: number | string;
   longitud: number | string;
 }
@@ -120,7 +120,7 @@ export interface PuntoCriticoFormErrors {
   descripcion?: string;
   tipoRiesgo?: string;
   prioridad?: string;
-  delegacionId?: string;
+  cuadranteId?: string;
   latitud?: string;
   longitud?: string;
   general?: string;

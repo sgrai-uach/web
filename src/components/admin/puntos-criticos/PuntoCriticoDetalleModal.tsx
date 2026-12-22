@@ -328,9 +328,9 @@ export default function PuntoCriticoDetalleModal({
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '13px' }}>
               <div>
-                <span style={{ color: 'var(--color-text-muted, #5F676E)', fontWeight: 600 }}>Polígono: </span>
+                <span style={{ color: 'var(--color-text-muted, #5F676E)', fontWeight: 600 }}>Cuadrante: </span>
                 <span style={{ fontWeight: 700, color: 'var(--color-charcoal, #3B3F45)' }}>
-                  {punto.delegacion?.nombre || 'Central Comunal'}
+                  {punto.cuadrante?.nombre || 'Central Comunal'}
                 </span>
               </div>
             </div>

@@ -3,7 +3,7 @@
 import React, { useMemo } from 'react';
 import { Users, UserCheck, Shield, AlertTriangle } from 'lucide-react';
 import type { EmpleadoUsuario } from '@/types/empleados';
-import { obtenerNombreDelegacion } from '@/lib/utils/delegacionUtils';
+import { obtenerNombreCuadrante } from '@/lib/utils/cuadranteUtils';
 import { formatearEstado } from '@/lib/utils/estadoUtils';
 import InlineNotice from '@/components/ui/InlineNotice';
 import styles from './PatrullaForm.module.css';
@@ -136,9 +136,9 @@ export const PatrullaDotacionSection: React.FC<PatrullaDotacionSectionProps> = (
                   ? 'En patrulla'
                   : formatearEstado(p.estado_operativo, 'Disponible');
 
-              const delegacionLimpia = obtenerNombreDelegacion(
-                p.delegacion_nombre || p.delegacion_codigo,
-                'Sin polígono'
+              const cuadranteLimpia = obtenerNombreCuadrante(
+                p.cuadrante_nombre || p.cuadrante_codigo,
+                'Sin cuadrante'
               );
 
               return (
@@ -178,7 +178,7 @@ export const PatrullaDotacionSection: React.FC<PatrullaDotacionSectionProps> = (
                         {p.nombres} {p.apellidos} {p.rut ? `(${p.rut})` : ''}
                       </span>
                       <span className={styles.personalMeta}>
-                        {p.cargo || 'Evaluador de Terreno'} &bull; Polígono: {delegacionLimpia} &bull; Estado:{' '}
+                        {p.cargo || 'Evaluador de Terreno'} &bull; Cuadrante: {cuadranteLimpia} &bull; Estado:{' '}
                         <span
                           style={{
                             fontWeight: 600,

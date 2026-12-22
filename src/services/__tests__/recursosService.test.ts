@@ -43,7 +43,7 @@ describe('recursosService (HU-8 y HU-9)', () => {
       modelo: 'Hilux',
       anio: 2023,
     },
-    delegacion: null,
+    cuadrante: null,
     creadoPorId: DEFAULT_ADMIN_USER_ID,
     creadoEn: '2026-09-29T10:00:00.000Z',
     actualizadoEn: '2026-09-29T10:00:00.000Z',

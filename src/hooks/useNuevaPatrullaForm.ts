@@ -31,11 +31,11 @@ export const nuevaPatrullaSchema = z.object({
       message: 'El nombre debe tener al menos 3 caracteres.',
     })
     .optional(),
-  delegacionId: z
-    .string({ message: 'Debe seleccionar una polígono municipal base.' })
+  cuadranteId: z
+    .string({ message: 'Debe seleccionar un cuadrante municipal base.' })
     .trim()
-    .min(1, 'Debe seleccionar una polígono municipal base.')
-    .uuid('Debe seleccionar una polígono municipal válida.'),
+    .min(1, 'Debe seleccionar un cuadrante municipal base.')
+    .uuid('Debe seleccionar un cuadrante municipal válida.'),
   vehiculoId: z
     .string()
     .uuid('El vehículo seleccionado debe ser un UUID válido.')
@@ -54,7 +54,7 @@ export const nuevaPatrullaSchema = z.object({
 export interface NuevaPatrullaFormState {
   codigo: string;
   nombre: string;
-  delegacionId: string;
+  cuadranteId: string;
   vehiculoId: string;
   personalIds: string[];
   usuarioLiderId: string;
@@ -63,7 +63,7 @@ export interface NuevaPatrullaFormState {
 export const initialPatrullaFormState: NuevaPatrullaFormState = {
   codigo: '',
   nombre: '',
-  delegacionId: '',
+  cuadranteId: '',
   vehiculoId: '',
   personalIds: [],
   usuarioLiderId: '',
@@ -75,7 +75,7 @@ export function useNuevaPatrullaForm() {
   const { usuarioActivo } = useSimulatedSession();
 
   // Estados de catálogos y datos para selectores
-  const [delegaciones, setDelegaciones] = useState<CatalogoItem[]>([]);
+  const [cuadrantes, setCuadrantes] = useState<CatalogoItem[]>([]);
   const [vehiculosDisponibles, setVehiculosDisponibles] = useState<RecursoItem[]>([]);
   const [personalElegible, setPersonalElegible] = useState<EmpleadoUsuario[]>([]);
   const [patrullasRegistradas, setPatrullasRegistradas] = useState<PatrullaVerificadoraDTO[]>([]);
@@ -136,9 +136,9 @@ export function useNuevaPatrullaForm() {
           : Promise.resolve({ exito: false, data: [] }),
       ]);
 
-      // 1. Polígonos
-      if (catRes.status === 'fulfilled' && catRes.value?.delegaciones) {
-        setDelegaciones(catRes.value.delegaciones);
+      // 1. Cuadrantes
+      if (catRes.status === 'fulfilled' && catRes.value?.cuadrantes) {
+        setCuadrantes(catRes.value.cuadrantes);
       }
 
       // 2. Vehículos institucionales (disponibles o asignados para posibilitar uso compartido)
@@ -165,7 +165,7 @@ export function useNuevaPatrullaForm() {
         setPatrullasRegistradas((patrullasRes.value as { data: PatrullaVerificadoraDTO[] }).data);
       }
     } catch {
-      setErrorCatalogos('Error al cargar datos auxiliares (delegaciones, vehículos o personal).');
+      setErrorCatalogos('Error al cargar datos auxiliares (cuadrantes, vehículos o personal).');
     } finally {
       setCargandoCatalogos(false);
     }
@@ -192,7 +192,7 @@ export function useNuevaPatrullaForm() {
     const rawPayload = {
       codigo: formData.codigo,
       nombre: formData.nombre.trim() !== '' ? formData.nombre.trim() : undefined,
-      delegacionId: formData.delegacionId,
+      cuadranteId: formData.cuadranteId,
       vehiculoId: formData.vehiculoId.trim() !== '' ? formData.vehiculoId : null,
       personalIds: formData.personalIds,
       usuarioLiderId: formData.usuarioLiderId.trim() !== '' ? formData.usuarioLiderId : null,
@@ -230,9 +230,9 @@ export function useNuevaPatrullaForm() {
     setClientFormError(null);
   }, []);
 
-  const handleDelegacionChange = useCallback((val: string) => {
-    setFormData((prev) => ({ ...prev, delegacionId: val }));
-    setTouched((prev) => ({ ...prev, delegacionId: true }));
+  const handleCuadranteChange = useCallback((val: string) => {
+    setFormData((prev) => ({ ...prev, cuadranteId: val }));
+    setTouched((prev) => ({ ...prev, cuadranteId: true }));
     setServerError(null);
     setClientFormError(null);
   }, []);
@@ -309,7 +309,7 @@ export function useNuevaPatrullaForm() {
     setTouched({
       codigo: true,
       nombre: true,
-      delegacionId: true,
+      cuadranteId: true,
       vehiculoId: true,
       personalIds: true,
       usuarioLiderId: true,
@@ -342,7 +342,7 @@ export function useNuevaPatrullaForm() {
     const payload: CrearPatrullaInputDTO = {
       codigo: formData.codigo.trim().toUpperCase(),
       nombre: formData.nombre.trim() !== '' ? formData.nombre.trim() : undefined,
-      delegacionId: formData.delegacionId,
+      cuadranteId: formData.cuadranteId,
       vehiculoId: formData.vehiculoId.trim() !== '' ? formData.vehiculoId : null,
       personalIds: formData.personalIds,
       usuarioLiderId: formData.usuarioLiderId.trim() !== '' ? formData.usuarioLiderId : null,
@@ -407,7 +407,7 @@ export function useNuevaPatrullaForm() {
   return {
     formData,
     touched,
-    delegaciones,
+    cuadrantes,
     vehiculosDisponibles,
     personalElegible,
     patrullasRegistradas,
@@ -426,7 +426,7 @@ export function useNuevaPatrullaForm() {
     recargarDatos: cargarDatos,
     handleCodigoChange,
     handleNombreChange,
-    handleDelegacionChange,
+    handleCuadranteChange,
     handleVehiculoChange,
     handleTogglePersonal,
     handleLiderChange,

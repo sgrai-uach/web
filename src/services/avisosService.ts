@@ -173,11 +173,11 @@ export async function listarAvisos(
     queryObj.estado = 'NO_VERIFICADO';
   }
 
-  if (params.delegacion && params.delegacion !== 'TODAS') {
-    queryObj.delegacion = params.delegacion;
-    const delId = catalogosService.resolverDelegacionId(params.delegacion);
+  if (params.cuadrante && params.cuadrante !== 'TODAS') {
+    queryObj.cuadrante = params.cuadrante;
+    const delId = catalogosService.resolverCuadranteId(params.cuadrante);
     if (delId) {
-      queryObj.delegacionId = delId;
+      queryObj.cuadranteId = delId;
     }
   }
 

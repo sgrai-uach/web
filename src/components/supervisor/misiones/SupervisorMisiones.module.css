@@ -168,7 +168,7 @@
   font-style: italic;
 }
 
-.delegacionCell {
+.cuadranteCell {
   white-space: nowrap;
   font-weight: 600;
   color: var(--color-primary-teal, #1b6f7d);

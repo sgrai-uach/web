@@ -36,7 +36,7 @@ vi.mock('@/lib/socket/client', () => ({
 
 vi.mock('@/hooks/useCatalogos', () => ({
   useCatalogos: () => ({
-    nombresDelegaciones: ['Norte', 'Sur', 'Costa', 'Calle Calle'],
+    nombresCuadrantes: ['Norte', 'Sur', 'Costa', 'Calle Calle'],
     cargando: false,
   }),
 }));
@@ -55,7 +55,7 @@ vi.mock('@/services/eventosAtpService', () => ({
         fechaInicio: '2026-05-01T10:00:00.000Z',
         fechaTermino: '2026-05-03T18:00:00.000Z',
         estado: 'ACTIVO',
-        delegaciones: [],
+        cuadrantes: [],
         creadoPorId: '00000000-0000-4000-8000-000000000003',
         creadoEn: '2026-05-01T09:55:00.000Z',
         actualizadoEn: '2026-05-01T09:55:00.000Z',
@@ -86,7 +86,7 @@ describe('KanbanFiltros', () => {
     vi.useRealTimers();
   });
 
-  it('debe renderizar búsqueda, polígono territorial por nombre, prioridad, tipo y botonera de estados', async () => {
+  it('debe renderizar búsqueda, cuadrante territorial por nombre, prioridad, tipo y botonera de estados', async () => {
     const onFiltrosChange = vi.fn();
     const onRecargar = vi.fn();
 
@@ -94,7 +94,7 @@ describe('KanbanFiltros', () => {
       <KanbanFiltros
         filtros={{
           busqueda: '',
-          delegacion: 'TODAS',
+          cuadrante: 'TODAS',
           estado: 'TODOS',
           prioridad: '',
           tipoAfectacion: '',
@@ -107,7 +107,7 @@ describe('KanbanFiltros', () => {
     );
 
     expect(screen.getByLabelText(/Buscar incidente/i)).toBeDefined();
-    expect(screen.getByLabelText(/Polígono Territorial/i)).toBeDefined();
+    expect(screen.getByLabelText(/Cuadrante Territorial/i)).toBeDefined();
     expect(screen.getByLabelText(/Nivel de Prioridad/i)).toBeDefined();
     expect(screen.getByLabelText(/Tipo de Afectación/i)).toBeDefined();
     expect(screen.getByRole('button', { name: /En Atención/i })).toBeDefined();
@@ -122,7 +122,7 @@ describe('KanbanFiltros', () => {
       <KanbanFiltros
         filtros={{
           busqueda: '',
-          delegacion: 'TODAS',
+          cuadrante: 'TODAS',
           estado: 'TODOS',
           prioridad: '',
           tipoAfectacion: '',
@@ -150,14 +150,14 @@ describe('KanbanFiltros', () => {
     );
   });
 
-  it('debe emitir polígono por nombre humano al seleccionar una opción', async () => {
+  it('debe emitir cuadrante por nombre humano al seleccionar una opción', async () => {
     const onFiltrosChange = vi.fn();
 
     await renderFiltros(
       <KanbanFiltros
         filtros={{
           busqueda: '',
-          delegacion: 'TODAS',
+          cuadrante: 'TODAS',
           estado: 'TODOS',
           prioridad: '',
           tipoAfectacion: '',
@@ -169,12 +169,12 @@ describe('KanbanFiltros', () => {
       />
     );
 
-    const selectDelegacion = screen.getByLabelText(/Polígono Territorial/i);
-    fireEvent.change(selectDelegacion, { target: { value: 'Norte' } });
+    const selectCuadrante = screen.getByLabelText(/Cuadrante Territorial/i);
+    fireEvent.change(selectCuadrante, { target: { value: 'Norte' } });
 
     expect(onFiltrosChange).toHaveBeenCalledWith(
       expect.objectContaining({
-        delegacion: 'Norte',
+        cuadrante: 'Norte',
       })
     );
   });
@@ -186,7 +186,7 @@ describe('KanbanFiltros', () => {
       <KanbanFiltros
         filtros={{
           busqueda: '',
-          delegacion: 'TODAS',
+          cuadrante: 'TODAS',
           estado: 'TODOS',
           prioridad: '',
           tipoAfectacion: '',
@@ -215,7 +215,7 @@ describe('KanbanFiltros', () => {
       <KanbanFiltros
         filtros={{
           busqueda: '',
-          delegacion: 'TODAS',
+          cuadrante: 'TODAS',
           estado: 'TODOS',
           prioridad: '',
           tipoAfectacion: '',
@@ -246,7 +246,7 @@ describe('KanbanFiltros', () => {
       <KanbanFiltros
         filtros={{
           busqueda: 'Picarte',
-          delegacion: 'Costa',
+          cuadrante: 'Costa',
           estado: 'EN_ATENCION',
           prioridad: 'ALTA',
           tipoAfectacion: 'Inundación',
@@ -278,7 +278,7 @@ describe('KanbanFiltros', () => {
       <KanbanFiltros
         filtros={{
           busqueda: 'Picarte',
-          delegacion: 'Costa',
+          cuadrante: 'Costa',
           estado: 'EN_ATENCION',
           prioridad: 'ALTA',
           tipoAfectacion: 'Inundación',
@@ -296,12 +296,12 @@ describe('KanbanFiltros', () => {
 
     expect(onFiltrosChange).toHaveBeenCalledWith({
       busqueda: '',
-      delegacion: 'TODAS',
+      cuadrante: 'TODAS',
       estado: 'TODOS',
       prioridad: '',
       tipoAfectacion: '',
       fuenteOrigen: '',
-      delegacionId: undefined,
+      cuadranteId: undefined,
       soloHoy: false,
     });
   });
@@ -311,7 +311,7 @@ describe('KanbanFiltros', () => {
       <KanbanFiltros
         filtros={{
           busqueda: '',
-          delegacion: 'TODAS',
+          cuadrante: 'TODAS',
           estado: 'TODOS',
           prioridad: '',
           tipoAfectacion: '',
@@ -344,7 +344,7 @@ describe('KanbanFiltros', () => {
       <KanbanFiltros
         filtros={{
           busqueda: '',
-          delegacion: 'TODAS',
+          cuadrante: 'TODAS',
           estado: 'TODOS',
           prioridad: '',
           tipoAfectacion: '',
@@ -371,7 +371,7 @@ describe('KanbanFiltros', () => {
       <KanbanFiltros
         filtros={{
           busqueda: '',
-          delegacion: 'TODAS',
+          cuadrante: 'TODAS',
           estado: 'TODOS',
           prioridad: '',
           tipoAfectacion: '',
@@ -405,7 +405,7 @@ describe('KanbanFiltros', () => {
       <KanbanFiltros
         filtros={{
           busqueda: '',
-          delegacion: 'TODAS',
+          cuadrante: 'TODAS',
           estado: 'TODOS',
           prioridad: '',
           tipoAfectacion: '',
@@ -449,7 +449,7 @@ describe('KanbanFiltros', () => {
         filtros={
           {
             busqueda: '',
-            delegacion: 'TODAS',
+            cuadrante: 'TODAS',
             estado: 'TODOS',
             prioridad: '',
             tipoAfectacion: '',

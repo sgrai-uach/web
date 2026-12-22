@@ -27,7 +27,7 @@ export default function RecursosPage() {
     limite: 10,
     busqueda: '',
     estado: undefined,
-    delegacionId: undefined,
+    cuadranteId: undefined,
     esIndividual: undefined,
   });
 
@@ -84,11 +84,11 @@ export default function RecursosPage() {
     setFiltros((prev) => ({ ...prev, estado, pagina: 1 }));
   }, []);
 
-  const handleCambiarDelegacion = useCallback((delegacion?: string) => {
+  const handleCambiarCuadrante = useCallback((cuadrante?: string) => {
     setFiltros((prev) => ({
       ...prev,
-      delegacionNombre: delegacion,
-      delegacionId: undefined,
+      cuadranteNombre: cuadrante,
+      cuadranteId: undefined,
       pagina: 1,
     }));
   }, []);
@@ -103,8 +103,8 @@ export default function RecursosPage() {
       limite: 10,
       busqueda: '',
       estado: undefined,
-      delegacionId: undefined,
-      delegacionNombre: undefined,
+      cuadranteId: undefined,
+      cuadranteNombre: undefined,
       esIndividual: undefined,
     });
   }, []);
@@ -120,7 +120,7 @@ export default function RecursosPage() {
   const esFiltroActivo =
     Boolean(filtros.busqueda && filtros.busqueda.trim() !== '') ||
     Boolean(filtros.estado) ||
-    Boolean(filtros.delegacionId) ||
+    Boolean(filtros.cuadranteId) ||
     filtros.esIndividual !== undefined;
 
   if (statusCode === 403) {
@@ -153,12 +153,12 @@ export default function RecursosPage() {
       <RecursosFiltros
         busqueda={filtros.busqueda || ''}
         estado={filtros.estado}
-        delegacionId={filtros.delegacionId}
-        delegacionNombre={filtros.delegacionNombre}
+        cuadranteId={filtros.cuadranteId}
+        cuadranteNombre={filtros.cuadranteNombre}
         esIndividual={filtros.esIndividual}
         onCambiarBusqueda={handleCambiarBusqueda}
         onCambiarEstado={handleCambiarEstado}
-        onCambiarDelegacion={handleCambiarDelegacion}
+        onCambiarCuadrante={handleCambiarCuadrante}
         onCambiarEsIndividual={handleCambiarEsIndividual}
         onLimpiarFiltros={handleLimpiarFiltros}
         contadoresTipo={{

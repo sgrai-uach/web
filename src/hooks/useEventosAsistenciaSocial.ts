@@ -100,7 +100,7 @@ export function useEventosAsistenciaSocial(
   const abortControllerRef = useRef<AbortController | null>(null);
   const recargaTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const { pagina, limite, busqueda, delegacionId, prioridad, estado, eventoAtpId } = filtros;
+  const { pagina, limite, busqueda, cuadranteId, prioridad, estado, eventoAtpId } = filtros;
 
   const commitData = useCallback(
     (
@@ -156,7 +156,7 @@ export function useEventosAsistenciaSocial(
 
       try {
         const response = await obtenerEventosAsistenciaSocial(
-          { pagina, limite, busqueda, delegacionId, prioridad, estado, eventoAtpId },
+          { pagina, limite, busqueda, cuadranteId, prioridad, estado, eventoAtpId },
           userId
         );
         if (controller.signal.aborted) return;
@@ -178,7 +178,7 @@ export function useEventosAsistenciaSocial(
         }
       }
     },
-    [pagina, limite, busqueda, delegacionId, prioridad, estado, eventoAtpId, userId, registrarConocidos]
+    [pagina, limite, busqueda, cuadranteId, prioridad, estado, eventoAtpId, userId, registrarConocidos]
   );
 
   const fetchDataRef = useRef(fetchData);
@@ -259,7 +259,7 @@ export function useEventosAsistenciaSocial(
       const coincideEstado = !estado || fusionado.estado === estado;
       const filtrosComplejos =
         Boolean(busqueda) ||
-        Boolean(delegacionId) ||
+        Boolean(cuadranteId) ||
         Boolean(prioridad) ||
         Boolean(eventoAtpId);
 
@@ -315,7 +315,7 @@ export function useEventosAsistenciaSocial(
       pagina,
       limite,
       busqueda,
-      delegacionId,
+      cuadranteId,
       prioridad,
       eventoAtpId,
       commitData,

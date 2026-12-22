@@ -36,7 +36,7 @@ const operativoBase: OperativoRecuperacionDetalle = {
   longitud: -73.2459,
   estado: 'EN_EJECUCION',
   familiasAfectadas: 5,
-  delegacion: { id: '30000000-0000-4000-8000-000000000001', codigo: 'SUR', nombre: 'Polígono Sur' },
+  cuadrante: { id: '30000000-0000-4000-8000-000000000001', codigo: 'SUR', nombre: 'Cuadrante Sur' },
   creadoPor: { id: '00000000-0000-4000-8000-000000000003', nombre: 'Encargado' },
   mision: {
     id: '60000000-0000-4000-8000-000000000001',

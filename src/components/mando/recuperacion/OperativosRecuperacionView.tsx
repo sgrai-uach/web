@@ -15,7 +15,7 @@ import { useOperativosRecuperacion } from '@/hooks/useOperativosRecuperacion';
 import { usePuedeEditarRecuperacion } from '@/hooks/usePuedeEditarRecuperacion';
 import { obtenerDetalleOperativoRecuperacion } from '@/services/recuperacionService';
 import type { OperativoRecuperacionDetalle } from '@/types/recuperacion';
-import type { DelegacionOpcion } from '@/types/incidentesKpis';
+import type { CuadranteOpcion } from '@/types/incidentesKpis';
 import { OperativosRecuperacionFiltros } from './OperativosRecuperacionFiltros';
 import { OperativosRecuperacionTabla } from './OperativosRecuperacionTabla';
 import { OperativoRecuperacionDrawer } from './OperativoRecuperacionDrawer';
@@ -23,13 +23,13 @@ import { ModalEditarOperativoRecuperacion } from './ModalEditarOperativoRecupera
 import styles from './OperativosRecuperacion.module.css';
 
 export interface OperativosRecuperacionViewProps {
-  delegaciones: DelegacionOpcion[];
+  cuadrantes: CuadranteOpcion[];
   onCrearRecuperacion?: () => void;
   refreshSignal?: number;
 }
 
 export const OperativosRecuperacionView: React.FC<OperativosRecuperacionViewProps> = ({
-  delegaciones,
+  cuadrantes,
   onCrearRecuperacion,
   refreshSignal = 0,
 }) => {
@@ -98,7 +98,7 @@ export const OperativosRecuperacionView: React.FC<OperativosRecuperacionViewProp
   };
 
   const hayFiltrosActivos = Boolean(
-    filtros.delegacionId ||
+    filtros.cuadranteId ||
       filtros.estado ||
       filtros.prioridad ||
       filtros.eventoAtpId ||
@@ -160,7 +160,7 @@ export const OperativosRecuperacionView: React.FC<OperativosRecuperacionViewProp
 
       <OperativosRecuperacionFiltros
         filtros={filtros}
-        delegaciones={delegaciones}
+        cuadrantes={cuadrantes}
         onFiltrosChange={setFiltros}
         onLimpiarFiltros={limpiarFiltros}
       />

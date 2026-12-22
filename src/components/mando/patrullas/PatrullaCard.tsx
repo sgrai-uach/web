@@ -18,7 +18,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import type { PatrullaVerificadoraDTO, EstadoPatrullaEnum } from '@/types/patrullas';
-import { obtenerNombreDelegacion } from '@/lib/utils/delegacionUtils';
+import { obtenerNombreCuadrante } from '@/lib/utils/cuadranteUtils';
 import styles from './PanelPatrullas.module.css';
 
 export interface PatrullaCardProps {
@@ -115,17 +115,17 @@ export const PatrullaCard: React.FC<PatrullaCardProps> = ({
 
       {/* Cuerpo con datos institucionales */}
       <div className={styles.patrullaCardBody}>
-        {/* Polígono */}
+        {/* Cuadrante */}
         <div className={styles.metaRow}>
           <MapPin size={15} className={styles.metaIcon} aria-hidden="true" />
           <div>
-            <span className={styles.metaLabel}>Polígono:</span>
+            <span className={styles.metaLabel}>Cuadrante:</span>
             <span>
-              {patrulla.delegacion?.nombre
-                ? patrulla.delegacion.nombre.startsWith('DEL_')
-                  ? obtenerNombreDelegacion(patrulla.delegacion.nombre)
-                  : patrulla.delegacion.nombre
-                : 'Sin polígono asignada'}
+              {patrulla.cuadrante?.nombre
+                ? patrulla.cuadrante.nombre.startsWith('DEL_')
+                  ? obtenerNombreCuadrante(patrulla.cuadrante.nombre)
+                  : patrulla.cuadrante.nombre
+                : 'Sin cuadrante asignado'}
             </span>
           </div>
         </div>

@@ -57,17 +57,17 @@ export function ModalDerivarAsistenciaSocial({
   };
 
   const elegibilidad = evaluarElegibilidadDerivacionSocial(incidente);
-  const delegacionNombre =
-    'delegacionNombre' in incidente && typeof incidente.delegacionNombre === 'string'
-      ? incidente.delegacionNombre
-      : 'delegacion' in incidente
-        ? incidente.delegacion?.nombre ?? null
+  const cuadranteNombre =
+    'cuadranteNombre' in incidente && typeof incidente.cuadranteNombre === 'string'
+      ? incidente.cuadranteNombre
+      : 'cuadrante' in incidente
+        ? incidente.cuadrante?.nombre ?? null
         : null;
-  const delegacionId =
-    'delegacionId' in incidente && typeof incidente.delegacionId === 'string'
-      ? incidente.delegacionId
-      : 'delegacion' in incidente
-        ? incidente.delegacion?.id ?? null
+  const cuadranteId =
+    'cuadranteId' in incidente && typeof incidente.cuadranteId === 'string'
+      ? incidente.cuadranteId
+      : 'cuadrante' in incidente
+        ? incidente.cuadrante?.id ?? null
         : null;
   const contactoNombre =
     'informante' in incidente ? incidente.informante?.nombre ?? null : null;
@@ -98,8 +98,8 @@ export function ModalDerivarAsistenciaSocial({
         usuarioId,
         {
           codigo: incidente.codigo,
-          delegacionId,
-          delegacionNombre,
+          cuadranteId,
+          cuadranteNombre,
           direccion: incidente.direccion,
           prioridad: incidente.prioridad,
           contactoNombre,
@@ -178,7 +178,7 @@ export function ModalDerivarAsistenciaSocial({
             <MapPin size={14} color="var(--color-primary-teal, #1B6F7D)" />
             <span>
               {incidente.direccion || 'Dirección registrada en incidente'}
-              {delegacionNombre ? ` (${delegacionNombre})` : ''}
+              {cuadranteNombre ? ` (${cuadranteNombre})` : ''}
             </span>
           </div>
           {(contactoNombre || contactoTelefono) && (

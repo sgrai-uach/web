@@ -41,8 +41,8 @@ export default function MapaIntegralSupervisorClient() {
     puntosCriticos,
     recursos,
     unidadesTerreno,
-    limitesDelegaciones,
-    delegacionesCatalogo,
+    limitesCuadrantes,
+    cuadrantesCatalogo,
     cargandoInicial,
     recargando,
     esForbidden,
@@ -53,7 +53,7 @@ export default function MapaIntegralSupervisorClient() {
     refrescarTodo,
   } = useMapaIntegralSupervisor({
     enabled: !cargandoSesion && tienePermiso && !errorRangoFechas,
-    delegacionId: filtrosAplicados.delegacionId || undefined,
+    cuadranteId: filtrosAplicados.cuadranteId || undefined,
     estado: filtrosAplicados.estado || undefined,
     fechaDesde: filtrosAplicados.fechaDesde || undefined,
     fechaHasta: filtrosAplicados.fechaHasta || undefined,
@@ -126,7 +126,7 @@ export default function MapaIntegralSupervisorClient() {
             <ConnectionStatusBadge connected={estadoConexion === 'en_vivo'} />
           </div>
         }
-        description="Visión geoespacial consolidada de incidentes activos, puntos críticos comunales, recursos individuales disponibles, unidades en terreno y límites de las cuatro Polígonos Municipales."
+        description="Visión geoespacial consolidada de incidentes activos, puntos críticos comunales, recursos individuales disponibles, unidades en terreno y límites de las cuatro Cuadrantes."
         actionSlot={
           ultimaActualizacion ? (
             <div className={styles.actionMeta}>
@@ -192,15 +192,15 @@ export default function MapaIntegralSupervisorClient() {
             incidentes={incidentes}
             puntosCriticos={puntosCriticos}
             recursos={recursos}
-            limitesDelegaciones={limitesDelegaciones}
+            limitesCuadrantes={limitesCuadrantes}
             unidadesTerrenoExternas={unidadesTerreno}
             estadoConexionExterna={estadoConexion}
             cargandoCapas={cargandoInicial}
             recargandoCapas={recargando}
             truncadoPorCapa={truncadoPorCapa}
             erroresPorCapa={erroresPorCapa}
-            delegacionesCatalogo={delegacionesCatalogo}
-            delegacionIdFiltro={filtrosAplicados.delegacionId}
+            cuadrantesCatalogo={cuadrantesCatalogo}
+            cuadranteIdFiltro={filtrosAplicados.cuadranteId}
             onRefrescar={() => {
               void refrescarTodo();
             }}

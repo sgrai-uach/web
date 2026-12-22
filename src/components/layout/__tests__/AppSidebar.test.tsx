@@ -60,7 +60,7 @@ describe('AppSidebar — Control de Acceso y Visibilidad RBAC en Portal de Gesti
         rolId: 'rol-admin',
         rolNombre: 'Administrador',
         rolCodigo: 'ADMIN',
-        delegacionId: null,
+        cuadranteId: null,
         permisos: [],
       },
     });
@@ -101,7 +101,7 @@ describe('AppSidebar — Control de Acceso y Visibilidad RBAC en Portal de Gesti
         rolId: 'rol-cc',
         rolNombre: 'Operador Call Center',
         rolCodigo: 'CALL_CENTER',
-        delegacionId: null,
+        cuadranteId: null,
         permisos: ['incidentes:avisos:leer'],
       },
     });
@@ -134,7 +134,7 @@ describe('AppSidebar — Control de Acceso y Visibilidad RBAC en Portal de Gesti
         rolId: 'rol-encargado',
         rolNombre: 'Encargado de Emergencias',
         rolCodigo: 'ENCARGADO',
-        delegacionId: null,
+        cuadranteId: null,
         permisos: ['incidentes:kanban', 'recursos:leer'],
       },
     });
@@ -167,7 +167,7 @@ describe('AppSidebar — Control de Acceso y Visibilidad RBAC en Portal de Gesti
         rolId: 'rol-supervisor',
         rolNombre: 'Supervisor',
         rolCodigo: 'SUPERVISOR',
-        delegacionId: null,
+        cuadranteId: null,
         permisos: ['incidentes:leer', 'recursos:leer'],
       },
     });
@@ -189,7 +189,7 @@ describe('AppSidebar — Control de Acceso y Visibilidad RBAC en Portal de Gesti
         rolId: 'rol-sup',
         rolNombre: 'Supervisor Estratégico',
         rolCodigo: 'SUPERVISOR',
-        delegacionId: null,
+        cuadranteId: null,
         permisos: ['misiones:leer', 'recursos:leer'],
       },
     });
@@ -208,7 +208,7 @@ describe('AppSidebar — Control de Acceso y Visibilidad RBAC en Portal de Gesti
         rolId: 'rol-basico',
         rolNombre: 'Funcionario Básico',
         rolCodigo: 'BASICO',
-        delegacionId: null,
+        cuadranteId: null,
         permisos: [],
       },
     });
@@ -234,7 +234,7 @@ describe('AppSidebar — Control de Acceso y Visibilidad RBAC en Portal de Gesti
         rolId: 'rol-sup',
         rolNombre: 'Supervisor Estratégico',
         rolCodigo: 'SUPERVISOR',
-        delegacionId: null,
+        cuadranteId: null,
         permisos: ['geolocalizacion:mapa:leer'],
       },
     });
@@ -259,7 +259,7 @@ describe('AppSidebar — Control de Acceso y Visibilidad RBAC en Portal de Gesti
     window.history.replaceState(
       {},
       '',
-      '/gestion/supervisor/incidentes?delegacionId=30000000-0000-4000-8000-000000000001&estado=EN_ATENCION&fechaDesde=2026-10-01&busqueda=Picarte'
+      '/gestion/supervisor/incidentes?cuadranteId=30000000-0000-4000-8000-000000000001&estado=EN_ATENCION&fechaDesde=2026-10-01&busqueda=Picarte'
     );
 
     renderSidebar({
@@ -271,7 +271,7 @@ describe('AppSidebar — Control de Acceso y Visibilidad RBAC en Portal de Gesti
         rolId: 'rol-sup',
         rolNombre: 'Supervisor',
         rolCodigo: 'SUPERVISOR',
-        delegacionId: null,
+        cuadranteId: null,
         permisos: ['misiones:leer'],
       },
     });
@@ -282,7 +282,7 @@ describe('AppSidebar — Control de Acceso y Visibilidad RBAC en Portal de Gesti
     expect(mockPush).toHaveBeenCalledTimes(1);
     const urlDestino = mockPush.mock.calls[0]?.[0] as string;
     expect(urlDestino).toContain('/gestion/supervisor/misiones?');
-    expect(urlDestino).toContain('delegacionId=30000000-0000-4000-8000-000000000001');
+    expect(urlDestino).toContain('cuadranteId=30000000-0000-4000-8000-000000000001');
     expect(urlDestino).toContain('fechaDesde=2026-10-01');
     expect(urlDestino).toContain('busqueda=Picarte');
     expect(urlDestino).not.toContain('estado=');
@@ -295,7 +295,7 @@ describe('AppSidebar — Control de Acceso y Visibilidad RBAC en Portal de Gesti
     window.history.replaceState(
       {},
       '',
-      '/gestion/supervisor/misiones?estado=EN_CURSO&delegacionId=30000000-0000-4000-8000-000000000001'
+      '/gestion/supervisor/misiones?estado=EN_CURSO&cuadranteId=30000000-0000-4000-8000-000000000001'
     );
 
     renderSidebar({
@@ -307,7 +307,7 @@ describe('AppSidebar — Control de Acceso y Visibilidad RBAC en Portal de Gesti
         rolId: 'rol-sup',
         rolNombre: 'Supervisor',
         rolCodigo: 'SUPERVISOR',
-        delegacionId: null,
+        cuadranteId: null,
         permisos: ['misiones:leer'],
       },
     });
@@ -324,7 +324,7 @@ describe('AppSidebar — Control de Acceso y Visibilidad RBAC en Portal de Gesti
     window.history.replaceState(
       {},
       '',
-      '/gestion/supervisor/misiones?delegacionId=30000000-0000-4000-8000-000000000001&estado=EN_CURSO&fechaDesde=2026-10-01&eventoAtpId=50000000-0000-4000-8000-000000000001&busqueda=Picarte'
+      '/gestion/supervisor/misiones?cuadranteId=30000000-0000-4000-8000-000000000001&estado=EN_CURSO&fechaDesde=2026-10-01&eventoAtpId=50000000-0000-4000-8000-000000000001&busqueda=Picarte'
     );
 
     renderSidebar({
@@ -336,7 +336,7 @@ describe('AppSidebar — Control de Acceso y Visibilidad RBAC en Portal de Gesti
         rolId: 'rol-sup',
         rolNombre: 'Supervisor',
         rolCodigo: 'SUPERVISOR',
-        delegacionId: null,
+        cuadranteId: null,
         permisos: ['misiones:leer', 'geolocalizacion:mapa:leer'],
       },
     });
@@ -347,7 +347,7 @@ describe('AppSidebar — Control de Acceso y Visibilidad RBAC en Portal de Gesti
     expect(mockPush).toHaveBeenCalledTimes(1);
     const urlDestino = mockPush.mock.calls[0]?.[0] as string;
     expect(urlDestino).toContain('/gestion/supervisor/mapa?');
-    expect(urlDestino).toContain('delegacionId=30000000-0000-4000-8000-000000000001');
+    expect(urlDestino).toContain('cuadranteId=30000000-0000-4000-8000-000000000001');
     expect(urlDestino).toContain('fechaDesde=2026-10-01');
     expect(urlDestino).toContain('eventoAtpId=50000000-0000-4000-8000-000000000001');
     expect(urlDestino).toContain('busqueda=Picarte');
@@ -361,7 +361,7 @@ describe('AppSidebar — Control de Acceso y Visibilidad RBAC en Portal de Gesti
     window.history.replaceState(
       {},
       '',
-      '/gestion/supervisor/misiones?delegacionId=30000000-0000-4000-8000-000000000001&fechaDesde=2026-10-01'
+      '/gestion/supervisor/misiones?cuadranteId=30000000-0000-4000-8000-000000000001&fechaDesde=2026-10-01'
     );
 
     renderSidebar({
@@ -373,7 +373,7 @@ describe('AppSidebar — Control de Acceso y Visibilidad RBAC en Portal de Gesti
         rolId: 'rol-sup',
         rolNombre: 'Supervisor Estratégico',
         rolCodigo: 'SUPERVISOR',
-        delegacionId: null,
+        cuadranteId: null,
         permisos: [
           'misiones:leer',
           'dashboard:estadisticas:leer',
@@ -393,7 +393,7 @@ describe('AppSidebar — Control de Acceso y Visibilidad RBAC en Portal de Gesti
     expect(mockPush).toHaveBeenCalledTimes(1);
     const urlDestino = mockPush.mock.calls[0]?.[0] as string;
     expect(urlDestino).toContain('/gestion/reportes?');
-    expect(urlDestino).toContain('delegacionId=30000000-0000-4000-8000-000000000001');
+    expect(urlDestino).toContain('cuadranteId=30000000-0000-4000-8000-000000000001');
     expect(urlDestino).toContain('fechaDesde=2026-10-01');
 
     window.history.replaceState({}, '', '/');
@@ -404,7 +404,7 @@ describe('AppSidebar — Control de Acceso y Visibilidad RBAC en Portal de Gesti
     window.history.replaceState(
       {},
       '',
-      '/gestion/dashboard?delegacionId=30000000-0000-4000-8000-000000000001&estado=EN_ATENCION&fechaDesde=2026-10-01&eventoAtpId=50000000-0000-4000-8000-000000000001&busqueda=Picarte'
+      '/gestion/dashboard?cuadranteId=30000000-0000-4000-8000-000000000001&estado=EN_ATENCION&fechaDesde=2026-10-01&eventoAtpId=50000000-0000-4000-8000-000000000001&busqueda=Picarte'
     );
 
     renderSidebar({
@@ -416,7 +416,7 @@ describe('AppSidebar — Control de Acceso y Visibilidad RBAC en Portal de Gesti
         rolId: 'rol-sup',
         rolNombre: 'Supervisor Estratégico',
         rolCodigo: 'SUPERVISOR',
-        delegacionId: null,
+        cuadranteId: null,
         permisos: [
           'dashboard:estadisticas:leer',
           'incidentes:leer',
@@ -432,7 +432,7 @@ describe('AppSidebar — Control de Acceso y Visibilidad RBAC en Portal de Gesti
     expect(mockPush).toHaveBeenCalledTimes(1);
     const urlDestino = mockPush.mock.calls[0]?.[0] as string;
     expect(urlDestino).toContain('/gestion/supervisor/incidentes?');
-    expect(urlDestino).toContain('delegacionId=30000000-0000-4000-8000-000000000001');
+    expect(urlDestino).toContain('cuadranteId=30000000-0000-4000-8000-000000000001');
     expect(urlDestino).toContain('fechaDesde=2026-10-01');
     expect(urlDestino).toContain('eventoAtpId=50000000-0000-4000-8000-000000000001');
     expect(urlDestino).toContain('busqueda=Picarte');
@@ -451,7 +451,7 @@ describe('AppSidebar — Control de Acceso y Visibilidad RBAC en Portal de Gesti
         rolId: 'rol-sup',
         rolNombre: 'Supervisor Estratégico',
         rolCodigo: 'SUPERVISOR',
-        delegacionId: null,
+        cuadranteId: null,
         permisos: ['reportes:senapred:exportar'],
       },
     });

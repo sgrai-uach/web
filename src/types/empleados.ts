@@ -38,9 +38,9 @@ export interface EmpleadoUsuario {
   rol_id: string;
   rol_codigo: string;
   rol_nombre: string;
-  delegacion_id: string | null;
-  delegacion_codigo: string | null;
-  delegacion_nombre: string | null;
+  cuadrante_id: string | null;
+  cuadrante_codigo: string | null;
+  cuadrante_nombre: string | null;
   es_personal: boolean;
   personal_id: string | null;
   especialidad: string | null;
@@ -54,7 +54,7 @@ export interface EmpleadoUsuario {
 
 export interface FiltrosPersonalParams {
   q?: string;
-  delegacion_id?: string;
+  cuadrante_id?: string;
   rol_id?: string;
   ordenar_por?: 'apellidos' | 'nombres' | 'rut' | string;
   orden?: 'asc' | 'desc';
@@ -67,7 +67,7 @@ export interface UpdatePersonalDTO {
   email: string;
   telefono: string;
   rol_id: string;
-  delegacion_id: string | null;
+  cuadrante_id: string | null;
   activo: boolean;
   fecha_ingreso: string | null;
   fecha_salida: string | null;
@@ -78,8 +78,8 @@ export interface UpdatePersonalDTO {
 export interface EmpleadosQueryParams {
   q?: string;
   busqueda?: string;
-  delegacion_id?: string;
-  delegacionNombre?: string;
+  cuadrante_id?: string;
+  cuadranteNombre?: string;
   rol_id?: string;
   rolNombre?: string;
   estado_operativo?: EstadoOperativo | string;
@@ -105,7 +105,7 @@ export interface ActualizarEmpleadoPayload {
   email: string;
   telefono: string;
   rol_id: string;
-  delegacion_id: string | null;
+  cuadrante_id: string | null;
   activo: boolean;
   fecha_ingreso: string | null;
   fecha_salida: string | null;
@@ -125,7 +125,7 @@ export interface RegistrarEmpleadoPayload {
   telefono: string;
   password: string;
   rol_id: string;
-  delegacion_id: string;
+  cuadrante_id: string;
   cargo?: string | null;
   especialidad?: string | null;
   estado_operativo?: EstadoOperativo;

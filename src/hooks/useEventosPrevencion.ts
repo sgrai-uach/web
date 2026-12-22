@@ -29,7 +29,7 @@ export function useEventosPrevencion(options: UseEventosPrevencionOptions = {}) 
 
   const [filtros, setFiltros] = useState<FiltrosEventosPrevencionState>({
     busqueda: initialFiltros?.busqueda ?? '',
-    delegacionId: initialFiltros?.delegacionId,
+    cuadranteId: initialFiltros?.cuadranteId,
     estado: initialFiltros?.estado,
     eventoAtpId: initialFiltros?.eventoAtpId,
     pagina: initialFiltros?.pagina ?? 1,
@@ -81,7 +81,7 @@ export function useEventosPrevencion(options: UseEventosPrevencionOptions = {}) 
         const respuesta = await listarEventosPrevencion({
           page: pag,
           limit: lim,
-          delegacionId: delId,
+          cuadranteId: delId,
           estado: est,
           busqueda: searchTerm.trim() ? searchTerm.trim() : undefined,
           eventoAtpId: atpId,
@@ -127,19 +127,19 @@ export function useEventosPrevencion(options: UseEventosPrevencionOptions = {}) 
     []
   );
 
-  const { pagina, limite, delegacionId, estado, eventoAtpId } = filtros;
+  const { pagina, limite, cuadranteId, estado, eventoAtpId } = filtros;
 
   useEffect(() => {
     if (!autoLoad) return;
 
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    cargarEventos(pagina, limite, delegacionId, estado, busquedaDebounced, eventoAtpId);
-  }, [autoLoad, cargarEventos, pagina, limite, delegacionId, estado, busquedaDebounced, eventoAtpId]);
+    cargarEventos(pagina, limite, cuadranteId, estado, busquedaDebounced, eventoAtpId);
+  }, [autoLoad, cargarEventos, pagina, limite, cuadranteId, estado, busquedaDebounced, eventoAtpId]);
 
   // Recarga manual
   const recargar = useCallback(async () => {
-    await cargarEventos(pagina, limite, delegacionId, estado, busquedaDebounced, eventoAtpId);
-  }, [cargarEventos, pagina, limite, delegacionId, estado, busquedaDebounced, eventoAtpId]);
+    await cargarEventos(pagina, limite, cuadranteId, estado, busquedaDebounced, eventoAtpId);
+  }, [cargarEventos, pagina, limite, cuadranteId, estado, busquedaDebounced, eventoAtpId]);
 
   // Soporte reactivo WebSocket
   usePrevencionSocket({
@@ -179,10 +179,10 @@ export function useEventosPrevencion(options: UseEventosPrevencionOptions = {}) 
     }));
   }, []);
 
-  const cambiarDelegacion = useCallback((delegacionId?: string) => {
+  const cambiarCuadrante = useCallback((cuadranteId?: string) => {
     setFiltros((prev) => ({
       ...prev,
-      delegacionId: delegacionId || undefined,
+      cuadranteId: cuadranteId || undefined,
       pagina: 1,
     }));
   }, []);
@@ -221,7 +221,7 @@ export function useEventosPrevencion(options: UseEventosPrevencionOptions = {}) 
   const limpiarFiltros = useCallback(() => {
     setFiltros({
       busqueda: '',
-      delegacionId: undefined,
+      cuadranteId: undefined,
       estado: undefined,
       eventoAtpId: undefined,
       pagina: 1,
@@ -232,7 +232,7 @@ export function useEventosPrevencion(options: UseEventosPrevencionOptions = {}) 
   const hayFiltrosActivos = useMemo(() => {
     return Boolean(
       filtros.busqueda.trim() ||
-        filtros.delegacionId ||
+        filtros.cuadranteId ||
         filtros.estado ||
         filtros.eventoAtpId ||
         filtros.pagina > 1
@@ -250,7 +250,7 @@ export function useEventosPrevencion(options: UseEventosPrevencionOptions = {}) 
     filtros,
     setFiltros,
     cambiarBusqueda,
-    cambiarDelegacion,
+    cambiarCuadrante,
     cambiarEstado,
     cambiarEventoAtp,
     cambiarPagina,

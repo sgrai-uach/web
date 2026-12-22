@@ -269,9 +269,9 @@ export default function AsistenciaSocialTabla({
                           <div style={{ fontWeight: 600, color: '#2B2B2B' }}>
                             {evento.direccionTexto}
                           </div>
-                          {evento.delegacionNombre && (
+                          {evento.cuadranteNombre && (
                             <div style={{ fontSize: '11px', color: '#5F676E' }}>
-                              {evento.delegacionNombre}
+                              {evento.cuadranteNombre}
                             </div>
                           )}
                           <div style={{ fontSize: '11px', color: '#888', fontFamily: 'monospace' }}>
@@ -534,7 +534,7 @@ export default function AsistenciaSocialTabla({
                 direccionTexto: eventoSeleccionado.direccionTexto,
                 latitud: eventoSeleccionado.latitud,
                 longitud: eventoSeleccionado.longitud,
-                delegacionNombre: eventoSeleccionado.delegacionNombre,
+                cuadranteNombre: eventoSeleccionado.cuadranteNombre,
                 incidenteId: eventoSeleccionado.incidenteId,
                 contactoNombre: eventoSeleccionado.contactoNombre,
                 contactoTelefono: eventoSeleccionado.contactoTelefono,

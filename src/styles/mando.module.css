@@ -498,7 +498,7 @@
   flex: 1 1 auto;
 }
 
-.cardDelegacion {
+.cardCuadrante {
   margin-left: auto;
   white-space: nowrap;
   font-size: 0.75rem;
@@ -974,7 +974,7 @@
   gap: var(--space-2, 8px);
 }
 
-.delegacionSelect {
+.cuadranteSelect {
   background-color: var(--color-bg-light, #ECEFF3);
   color: var(--color-text-dark, #2B2B2B);
   border: 1px solid var(--border-color-neutral-dark, #CCD2D9);
@@ -988,7 +988,7 @@
   height: 36px;
 }
 
-.delegacionSelect:focus {
+.cuadranteSelect:focus {
   border-color: var(--color-primary-teal, #1B6F7D);
 }
 

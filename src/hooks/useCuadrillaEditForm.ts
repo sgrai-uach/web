@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback, useMemo } from 'react';
 import { cuadrillasService, CuadrillaServiceError } from '@/services/cuadrillasService';
 import type {
   CuadrillaItem,
-  DelegacionResumen,
+  CuadranteResumen,
   PersonalCandidatoDelegado,
   PersonalOperativoDisponible,
   RecursoInventarioDisponible,
@@ -43,13 +43,13 @@ export function useCuadrillaEditForm({
 }: UseCuadrillaEditFormProps) {
   // Campos del formulario
   const [nombre, setNombre] = useState<string>('');
-  const [delegacionId, setDelegacionId] = useState<string>('');
+  const [cuadranteId, setCuadranteId] = useState<string>('');
   const [delegadoSeleccionado, setDelegadoSeleccionado] = useState<PersonalCandidatoDelegado | null>(null);
   const [recursosSeleccionados, setRecursosSeleccionados] = useState<RecursoSeleccionadoState[]>([]);
   const [trabajadoresSeleccionados, setTrabajadoresSeleccionados] = useState<TrabajadorSeleccionadoState[]>([]);
 
   // Catálogos auxiliares
-  const [delegaciones, setDelegaciones] = useState<DelegacionResumen[]>([]);
+  const [cuadrantes, setCuadrantes] = useState<CuadranteResumen[]>([]);
   const [candidatosDelegados, setCandidatosDelegados] = useState<PersonalCandidatoDelegado[]>([]);
   const [personalDisponible, setPersonalDisponible] = useState<PersonalOperativoDisponible[]>([]);
   const [recursosDisponibles, setRecursosDisponibles] = useState<RecursoInventarioDisponible[]>([]);
@@ -73,7 +73,7 @@ export function useCuadrillaEditForm({
         setErrorGeneral(null);
 
         const [delegs, delegados, personal, recursos] = await Promise.all([
-          cuadrillasService.obtenerDelegaciones(),
+          cuadrillasService.obtenerCuadrantes(),
           cuadrillasService.obtenerCandidatosDelegados(undefined, cuadrilla.id),
           cuadrillasService.obtenerPersonalOperativoDisponible(undefined, cuadrilla.id),
           cuadrillasService.obtenerRecursosDisponibles(),
@@ -81,14 +81,14 @@ export function useCuadrillaEditForm({
 
         if (!activo) return;
 
-        setDelegaciones(delegs);
+        setCuadrantes(delegs);
         setCandidatosDelegados(delegados);
         setPersonalDisponible(personal);
         setRecursosDisponibles(recursos);
 
         // Precargar datos de la cuadrilla
         setNombre(cuadrilla.nombre);
-        setDelegacionId(cuadrilla.delegacion?.id || '');
+        setCuadranteId(cuadrilla.cuadrante?.id || '');
 
         if (cuadrilla.delegado && cuadrilla.delegado.id) {
           setDelegadoSeleccionado({
@@ -98,7 +98,7 @@ export function useCuadrillaEditForm({
             email: cuadrilla.delegado.email || '',
             rolNombre: 'Delegado de Cuadrilla',
             rolCodigo: 'DELEGADO_CUADRILLA',
-            delegacionNombre: cuadrilla.delegacion?.nombre || undefined,
+            cuadranteNombre: cuadrilla.cuadrante?.nombre || undefined,
             estadoOperativo: 'disponible',
           });
         } else {
@@ -266,8 +266,8 @@ export function useCuadrillaEditForm({
       nuevosErrores.nombre = 'El nombre de la cuadrilla debe tener al menos 3 caracteres.';
     }
 
-    if (!delegacionId) {
-      nuevosErrores.delegacionId = 'Debe seleccionar una polígono municipal base.';
+    if (!cuadranteId) {
+      nuevosErrores.cuadranteId = 'Debe seleccionar un cuadrante municipal base.';
     }
 
     if (!delegadoSeleccionado) {
@@ -312,7 +312,7 @@ export function useCuadrillaEditForm({
 
       const cuadrillaActualizada = await cuadrillasService.actualizarCuadrilla(cuadrilla.id, {
         nombre: nombre.trim(),
-        delegacionId,
+        cuadranteId,
         usuarioDelegadoId: delegadoSeleccionado.id,
         recursos: payloadRecursos,
         trabajadores: payloadTrabajadores,
@@ -347,13 +347,13 @@ export function useCuadrillaEditForm({
   return {
     nombre,
     setNombre,
-    delegacionId,
-    setDelegacionId,
+    cuadranteId,
+    setCuadranteId,
     delegadoSeleccionado,
     setDelegadoSeleccionado: handleSetDelegadoSeleccionado,
     recursosSeleccionados,
     trabajadoresSeleccionados,
-    delegaciones,
+    cuadrantes,
     candidatosDelegados,
     personalDisponible,
     recursosDisponibles,

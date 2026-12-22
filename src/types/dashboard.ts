@@ -33,11 +33,11 @@ export type DashboardEstadisticasData = DashboardEstadisticasResponseBody['data'
 export type DashboardKpis = DashboardEstadisticasData['kpis'];
 export type ResumenInventarioDashboard = DashboardEstadisticasData['inventario'];
 export type AlertaBajoStockItem = ResumenInventarioDashboard['alertasBajoStock'][number];
-export type ConsumoInventarioDelegacionItem =
-  ResumenInventarioDashboard['consumoPorDelegacion'][number];
+export type ConsumoInventarioCuadranteItem =
+  ResumenInventarioDashboard['consumoPorCuadrante'][number];
 export type IncidenteMensualItem = DashboardEstadisticasData['incidentesMensuales'][number];
 export type IncidenteTipologiaItem = DashboardEstadisticasData['incidentesPorTipologia'][number];
-export type TiempoDelegacionItem = DashboardEstadisticasData['tiemposPorDelegacion'][number];
+export type TiempoCuadranteItem = DashboardEstadisticasData['tiemposPorCuadrante'][number];
 export type ConteoEstadosIncidente = DashboardEstadisticasData['incidentesPorEstado'];
 
 export type PeriodoDashboard = PeriodoDashboardEnum;
@@ -47,7 +47,7 @@ export const OPCIONES_PERIODO_DASHBOARD: readonly OpcionPeriodoDashboard[] =
 
 export interface FiltrosDashboardConsulta {
   periodo?: PeriodoDashboardEnum;
-  delegacionId?: string;
+  cuadranteId?: string;
   estado?: string;
   fechaDesde?: string;
   fechaHasta?: string;
@@ -200,14 +200,14 @@ export function formatearFechaCortaChile(fechaYmd: string): string {
 }
 
 /**
- * Abrevia el nombre oficial de una polígono territorial eliminando prefijos repetitivos.
+ * Abrevia el nombre oficial de un cuadrante territorial eliminando prefijos repetitivos.
  */
-export function abreviarNombreDelegacion(nombre: string | null | undefined): string {
+export function abreviarNombreCuadrante(nombre: string | null | undefined): string {
   const limpio = (nombre ?? '').trim();
   if (!limpio) {
-    return 'Sin polígono';
+    return 'Sin cuadrante';
   }
-  return limpio.replace(/^Polígono\s+(Municipal\s+)?/i, '') || limpio;
+  return limpio.replace(/^Cuadrante\s+(Municipal\s+)?/i, '') || limpio;
 }
 
 /**

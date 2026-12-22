@@ -205,8 +205,8 @@ export interface UsuarioPerfilSesion {
   rolId: string;
   rolNombre: string;
   rolCodigo: string;
-  delegacionId: string | null;
-  delegacionNombre?: string | null;
+  cuadranteId: string | null;
+  cuadranteNombre?: string | null;
   permisos: string[];
 }
 
@@ -229,7 +229,7 @@ export interface UsuarioActivoDetalle {
   email: string;
   activo: boolean;
   ultimoAcceso?: string | null;
-  delegacionId?: string | null;
+  cuadranteId?: string | null;
   rol: {
     id: string;
     nombre: string;
@@ -237,7 +237,7 @@ export interface UsuarioActivoDetalle {
     esAdmin?: boolean;
     permisos?: string[];
   };
-  delegacion?: {
+  cuadrante?: {
     id: string;
     nombre: string;
   } | null;

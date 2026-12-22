@@ -25,9 +25,9 @@ vi.mock('@/services/catalogosService', async (importOriginal) => {
       ...actual.catalogosService,
       getCatalogos: vi.fn().mockResolvedValue({
         roles: [],
-        delegaciones: [
-          { id: '30000000-0000-4000-8000-000000000001', nombre: 'Norte', codigo: 'DEL_NORTE' },
-          { id: '30000000-0000-4000-8000-000000000003', nombre: 'Costa', codigo: 'DEL_COSTA' },
+        cuadrantes: [
+          { id: '30000000-0000-4000-8000-000000000001', nombre: 'Norte', codigo: 'CUA_NORTE' },
+          { id: '30000000-0000-4000-8000-000000000003', nombre: 'Costa', codigo: 'CUA_COSTA' },
         ],
         especialidades: [],
         cargos: [],
@@ -87,10 +87,10 @@ describe('PatrullaEditarModal (HU-84: Modal de Edición)', () => {
     codigo: 'PV-COSTA-01',
     nombre: 'Patrulla Costa 01',
     estado: 'DISPONIBLE',
-    delegacion: {
+    cuadrante: {
       id: '30000000-0000-4000-8000-000000000003',
       nombre: 'Costa',
-      codigo: 'DEL_COSTA',
+      codigo: 'CUA_COSTA',
     },
     vehiculo: {
       id: 'e1000000-0000-4000-8000-000000000005',
@@ -211,7 +211,7 @@ describe('PatrullaEditarModal (HU-84: Modal de Edición)', () => {
         mockPatrulla.id,
         expect.objectContaining({
           nombre: 'Patrulla Costa Actualizada',
-          delegacionId: '30000000-0000-4000-8000-000000000003',
+          cuadranteId: '30000000-0000-4000-8000-000000000003',
         }),
         expect.any(String)
       );

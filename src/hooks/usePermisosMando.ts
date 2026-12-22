@@ -106,3 +106,10 @@ export function usePuedeLeerTelemetria(): boolean {
 export function usePuedeLeerIncidentesSupervisor(): boolean {
   return useTieneAlgunPermiso(['incidentes:leer', 'incidentes:kanban'], true);
 }
+
+/**
+ * Evalúa si el usuario activo puede derivar un incidente REPORTADO a su cuadrante territorial.
+ */
+export function usePuedeDerivarCuadrante(): boolean {
+  return useTieneAlgunPermiso(['incidentes:derivar_cuadrante'], true);
+}

@@ -31,7 +31,7 @@ import {
   type IncidenteDetalle,
   type IncidenteResumen,
 } from '@/services/incidentesService';
-import { normalizarNombreDelegacion } from '@/services/catalogosService';
+import { normalizarNombreCuadrante } from '@/services/catalogosService';
 import {
   obtenerVarianteChipDictamen,
   obtenerVarianteChipEstadoIncidente,
@@ -203,10 +203,10 @@ export const SupervisorIncidenteDrawer: React.FC<SupervisorIncidenteDrawerProps>
   const estadoActual = detalle?.estado || incidenteResumen.estado;
   const prioridadActual = detalle?.prioridad || incidenteResumen.prioridad;
   const tipoActual = detalle?.tipoAfectacion || incidenteResumen.tipoAfectacion;
-  const delegacionNombre = detalle?.delegacion?.nombre
-    ? normalizarNombreDelegacion(detalle.delegacion.nombre)
-    : incidenteResumen.delegacionNombre
-      ? normalizarNombreDelegacion(incidenteResumen.delegacionNombre)
+  const cuadranteNombre = detalle?.cuadrante?.nombre
+    ? normalizarNombreCuadrante(detalle.cuadrante.nombre)
+    : incidenteResumen.cuadranteNombre
+      ? normalizarNombreCuadrante(incidenteResumen.cuadranteNombre)
       : 'Sin asignar';
 
   const tiempoTranscurrido = calcularTiempoTranscurridoIncidente(
@@ -351,8 +351,8 @@ export const SupervisorIncidenteDrawer: React.FC<SupervisorIncidenteDrawerProps>
                     <span className={styles.dataValue}>{formatearTipologia(tipoActual)}</span>
                   </div>
                   <div className={styles.dataField}>
-                    <span className={styles.dataLabel}>Polígono territorial</span>
-                    <span className={styles.dataValue}>{delegacionNombre}</span>
+                    <span className={styles.dataLabel}>Cuadrante territorial</span>
+                    <span className={styles.dataValue}>{cuadranteNombre}</span>
                   </div>
                   <div className={styles.dataField}>
                     <span className={styles.dataLabel}>Canal de ingreso</span>
@@ -408,10 +408,10 @@ export const SupervisorIncidenteDrawer: React.FC<SupervisorIncidenteDrawerProps>
                     <span className={styles.dataValue}>{detalle.direccion || 'No especificada'}</span>
                   </div>
                   <div className={styles.dataField}>
-                    <span className={styles.dataLabel}>Polígono</span>
+                    <span className={styles.dataLabel}>Cuadrante</span>
                     <span className={styles.dataValue}>
-                      {delegacionNombre}
-                      {detalle.delegacion?.descripcion ? ` — ${detalle.delegacion.descripcion}` : ''}
+                      {cuadranteNombre}
+                      {detalle.cuadrante?.descripcion ? ` — ${detalle.cuadrante.descripcion}` : ''}
                     </span>
                   </div>
                   <div className={styles.dataField}>

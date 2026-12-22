@@ -33,30 +33,30 @@ import { MatrizAfectacionPersonas } from './MatrizAfectacionPersonas';
 import styles from './ReportesSenapred.module.css';
 
 export interface FormularioInformeAlfaProps {
-  delegaciones: CatalogoItem[];
+  cuadrantes: CatalogoItem[];
   eventosAtp: EventoAtpResumen[];
   cargandoCatalogos?: boolean;
   errorCatalogoAtp?: string | null;
   onReintentarCatalogoAtp?: () => void;
   fechaDesdeInicial?: string;
   fechaHastaInicial?: string;
-  delegacionIdInicial?: string;
+  cuadranteIdInicial?: string;
   eventoAtpIdInicial?: string;
 }
 
 export const FormularioInformeAlfa: React.FC<FormularioInformeAlfaProps> = ({
-  delegaciones,
+  cuadrantes,
   eventosAtp,
   cargandoCatalogos = false,
   errorCatalogoAtp = null,
   onReintentarCatalogoAtp,
   fechaDesdeInicial = '',
   fechaHastaInicial = '',
-  delegacionIdInicial = '',
+  cuadranteIdInicial = '',
   eventoAtpIdInicial = '',
 }) => {
   const [eventoAtpId, setEventoAtpId] = useState(eventoAtpIdInicial);
-  const [delegacionId, setDelegacionId] = useState(delegacionIdInicial);
+  const [cuadranteId, setCuadranteId] = useState(cuadranteIdInicial);
   const [fechaDesde, setFechaDesde] = useState(fechaDesdeInicial);
   const [fechaHasta, setFechaHasta] = useState(fechaHastaInicial);
   const [formato, setFormato] = useState<FormatoReporteSenapred>('pdf');
@@ -201,7 +201,7 @@ export const FormularioInformeAlfa: React.FC<FormularioInformeAlfaProps> = ({
 
       const res = await reportesService.obtenerBorradorInformeAlfa({
         eventoAtpId: atpId.trim(),
-        delegacionId: delId || undefined,
+        cuadranteId: delId || undefined,
         fechaDesde: desde || undefined,
         fechaHasta: hasta || undefined,
       });
@@ -228,16 +228,16 @@ export const FormularioInformeAlfa: React.FC<FormularioInformeAlfaProps> = ({
       return;
     }
     const timer = setTimeout(() => {
-      void cargarBorrador(eventoAtpId, delegacionId, fechaDesde, fechaHasta);
+      void cargarBorrador(eventoAtpId, cuadranteId, fechaDesde, fechaHasta);
     }, 0);
     return () => {
       clearTimeout(timer);
       requestIdRef.current += 1;
     };
-  }, [eventoAtpId, delegacionId, fechaDesde, fechaHasta, cargarBorrador]);
+  }, [eventoAtpId, cuadranteId, fechaDesde, fechaHasta, cargarBorrador]);
 
   const manejarRestablecer = () => {
-    setDelegacionId('');
+    setCuadranteId('');
     setFechaDesde('');
     setFechaHasta('');
     setFormato('pdf');
@@ -266,7 +266,7 @@ export const FormularioInformeAlfa: React.FC<FormularioInformeAlfaProps> = ({
       const res = await reportesService.emitirInformeAlfaSenapred({
         eventoAtpId: eventoAtpId.trim(),
         formato,
-        ...(delegacionId ? { delegacionId } : {}),
+        ...(cuadranteId ? { cuadranteId } : {}),
         ...(fechaDesde ? { fechaDesde } : {}),
         ...(fechaHasta ? { fechaHasta } : {}),
         numeroInforme: numeroInforme.trim(),
@@ -361,22 +361,22 @@ export const FormularioInformeAlfa: React.FC<FormularioInformeAlfaProps> = ({
               </div>
 
               <div className={styles.fieldGroup}>
-                <label htmlFor="senapred-delegacion" className={styles.label}>
-                  Polígono municipal (corte opcional)
+                <label htmlFor="senapred-cuadrante" className={styles.label}>
+                  Cuadrante municipal (corte opcional)
                 </label>
                 <select
-                  id="senapred-delegacion"
-                  name="delegacionId"
+                  id="senapred-cuadrante"
+                  name="cuadranteId"
                   className={styles.select}
-                  value={delegacionId}
+                  value={cuadranteId}
                   disabled={cargandoCatalogos || cargandoBorrador}
                   onChange={(e) => {
-                    setDelegacionId(e.target.value);
+                    setCuadranteId(e.target.value);
                     setResultado(null);
                   }}
                 >
-                  <option value="">Todas las delegaciones comunales</option>
-                  {delegaciones.map((del) => (
+                  <option value="">Todos los cuadrantes comunales</option>
+                  {cuadrantes.map((del) => (
                     <option key={del.id} value={del.id}>
                       {del.nombre}
                     </option>
@@ -478,7 +478,7 @@ export const FormularioInformeAlfa: React.FC<FormularioInformeAlfaProps> = ({
                   variant="outline"
                   size="sm"
                   disabled={cargandoBorrador}
-                  onClick={() => cargarBorrador(eventoAtpId, delegacionId, fechaDesde, fechaHasta)}
+                  onClick={() => cargarBorrador(eventoAtpId, cuadranteId, fechaDesde, fechaHasta)}
                   icon={<RefreshCw size={14} />}
                 >
                   {cargandoBorrador ? 'Consolidando datos SGRAI...' : 'Recargar borrador desde SGRAI'}
@@ -511,7 +511,7 @@ export const FormularioInformeAlfa: React.FC<FormularioInformeAlfaProps> = ({
                   size="sm"
                   disabled={cargandoBorrador}
                   onClick={() =>
-                    void cargarBorrador(eventoAtpId, delegacionId, fechaDesde, fechaHasta)
+                    void cargarBorrador(eventoAtpId, cuadranteId, fechaDesde, fechaHasta)
                   }
                   icon={<RefreshCw size={13} />}
                 >

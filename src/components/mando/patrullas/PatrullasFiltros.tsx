@@ -38,11 +38,11 @@ export const PatrullasFiltros: React.FC<PatrullasFiltrosProps> = ({
   onRefrescar,
   cargando,
 }) => {
-  const { nombresDelegaciones } = useCatalogos();
+  const { nombresCuadrantes } = useCatalogos();
 
-  const opcionesDelegacion = [
-    { valor: 'TODAS', etiqueta: 'Todas las delegaciones' },
-    ...nombresDelegaciones.map((nombre) => ({
+  const opcionesCuadrante = [
+    { valor: 'TODAS', etiqueta: 'Todos los cuadrantes' },
+    ...nombresCuadrantes.map((nombre) => ({
       valor: nombre,
       etiqueta: nombre,
     })),
@@ -60,13 +60,13 @@ export const PatrullasFiltros: React.FC<PatrullasFiltrosProps> = ({
     });
   }
 
-  if (filtros.delegacion && filtros.delegacion !== 'TODAS') {
+  if (filtros.cuadrante && filtros.cuadrante !== 'TODAS') {
     chipsActivos.push({
-      id: 'filtro-chip-delegacion',
-      etiqueta: 'Polígono',
-      valorVisible: filtros.delegacion,
-      esDelegacion: true,
-      onRemove: () => onFiltrosChange({ delegacion: 'TODAS', delegacionId: undefined }),
+      id: 'filtro-chip-cuadrante',
+      etiqueta: 'Cuadrante',
+      valorVisible: filtros.cuadrante,
+      esCuadrante: true,
+      onRemove: () => onFiltrosChange({ cuadrante: 'TODAS', cuadranteId: undefined }),
     });
   }
 
@@ -100,13 +100,13 @@ export const PatrullasFiltros: React.FC<PatrullasFiltrosProps> = ({
           onChange={(busqueda) => onFiltrosChange({ busqueda })}
         />
 
-        {/* Selector de Polígono Territorial */}
+        {/* Selector de Cuadrante Territorial */}
         <FilterSelect
-          id="filtro-patrulla-delegacion"
-          label="Polígono"
-          value={filtros.delegacion || 'TODAS'}
-          options={opcionesDelegacion}
-          onChange={(delegacion) => onFiltrosChange({ delegacion, delegacionId: undefined })}
+          id="filtro-patrulla-cuadrante"
+          label="Cuadrante"
+          value={filtros.cuadrante || 'TODAS'}
+          options={opcionesCuadrante}
+          onChange={(cuadrante) => onFiltrosChange({ cuadrante, cuadranteId: undefined })}
           disabled={cargando}
         />
 

@@ -18,10 +18,10 @@ const mockRecurso: RecursoItem = {
   longitud: -73.2459,
   descripcion: 'Motosierra para corte de ramas',
   detalles: {},
-  delegacion: {
+  cuadrante: {
     id: '30000000-0000-4000-8000-000000000001',
-    codigo: 'DEL_NORTE',
-    nombre: 'Polígono Norte',
+    codigo: 'CUA_NORTE',
+    nombre: 'Cuadrante Norte',
   },
   creadoPorId: '00000000-0000-4000-8000-000000000001',
   creadoEn: '2026-09-01T10:00:00Z',

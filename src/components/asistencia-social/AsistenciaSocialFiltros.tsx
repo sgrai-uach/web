@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useMemo } from 'react';
-import { DELEGACIONES_MUNICIPALES } from '@/hooks/usePuntosCriticos';
+import { useCatalogos } from '@/hooks/useCatalogos';
 import {
   FilterBar,
   FilterSearchInput,
@@ -20,7 +20,7 @@ import { useEventosAtpActivos } from '@/hooks/useEventosAtpActivos';
 interface AsistenciaSocialFiltrosProps {
   filtros: FiltrosEventosAsistenciaSocialState;
   onCambiarBusqueda: (busqueda: string) => void;
-  onCambiarDelegacion: (delegacionId?: string) => void;
+  onCambiarCuadrante: (cuadranteId?: string) => void;
   onCambiarPrioridad: (prioridad?: PrioridadEventoSocial) => void;
   onCambiarEstado: (estado?: EstadoEventoSocial) => void;
   onCambiarEventoAtp: (eventoAtpId?: string) => void;
@@ -46,12 +46,13 @@ const OPCIONES_ESTADO = [
 export default function AsistenciaSocialFiltros({
   filtros,
   onCambiarBusqueda,
-  onCambiarDelegacion,
+  onCambiarCuadrante,
   onCambiarPrioridad,
   onCambiarEstado,
   onCambiarEventoAtp,
   onLimpiarFiltros,
 }: AsistenciaSocialFiltrosProps) {
+  const { cuadrantes } = useCatalogos();
   // Catálogo de Eventos ATP vigentes sincronizado en vivo (H63 + H64).
   const { eventos: eventosAtp } = useEventosAtpActivos({
     onEliminado: (payload) => {
@@ -72,15 +73,15 @@ export default function AsistenciaSocialFiltros({
     [eventosAtp]
   );
 
-  const opcionesDelegacion = useMemo(
+  const opcionesCuadrante = useMemo(
     () => [
-      { valor: '', etiqueta: 'Todas las delegaciones' },
-      ...DELEGACIONES_MUNICIPALES.map((d) => ({
+      { valor: '', etiqueta: 'Todos los cuadrantes' },
+      ...cuadrantes.map((d) => ({
         valor: d.id,
         etiqueta: d.nombre,
       })),
     ],
-    []
+    [cuadrantes]
   );
 
   const chipsActivos = useMemo<ActiveChipItem[]>(() => {
@@ -95,13 +96,13 @@ export default function AsistenciaSocialFiltros({
       });
     }
 
-    if (filtros.delegacionId) {
-      const match = DELEGACIONES_MUNICIPALES.find((d) => d.id === filtros.delegacionId);
+    if (filtros.cuadranteId) {
+      const match = cuadrantes.find((d) => d.id === filtros.cuadranteId);
       chips.push({
-        id: 'delegacion',
-        etiqueta: 'Polígono',
-        valorVisible: match ? match.nombre : filtros.delegacionId,
-        onRemove: () => onCambiarDelegacion(undefined),
+        id: 'cuadrante',
+        etiqueta: 'Cuadrante',
+        valorVisible: match ? match.nombre : filtros.cuadranteId,
+        onRemove: () => onCambiarCuadrante(undefined),
       });
     }
 
@@ -140,7 +141,7 @@ export default function AsistenciaSocialFiltros({
     filtros,
     eventosAtp,
     onCambiarBusqueda,
-    onCambiarDelegacion,
+    onCambiarCuadrante,
     onCambiarPrioridad,
     onCambiarEstado,
     onCambiarEventoAtp,
@@ -162,11 +163,11 @@ export default function AsistenciaSocialFiltros({
         />
 
         <FilterSelect
-          id="filtro-delegacion-asistencia-social"
-          label="Polígono Territorial:"
-          value={filtros.delegacionId || ''}
-          options={opcionesDelegacion}
-          onChange={(val) => onCambiarDelegacion(val || undefined)}
+          id="filtro-cuadrante-asistencia-social"
+          label="Cuadrante Territorial:"
+          value={filtros.cuadranteId || ''}
+          options={opcionesCuadrante}
+          onChange={(val) => onCambiarCuadrante(val || undefined)}
         />
 
         <FilterSelect

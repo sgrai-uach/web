@@ -16,8 +16,8 @@ export interface EmpleadoFiltrosBarProps {
   setTermino?: (val: string) => void;
   cargando?: boolean;
   onFocusInput?: () => void;
-  delegacionFiltro: string;
-  setDelegacionFiltro: (val: string) => void;
+  cuadranteFiltro: string;
+  setCuadranteFiltro: (val: string) => void;
   rolFiltro: string;
   setRolFiltro: (val: string) => void;
   estadoFiltro?: EstadoFiltro;
@@ -34,7 +34,7 @@ export interface EmpleadoFiltrosBarProps {
   setOrdenarPor: (val: string) => void;
   orden: 'asc' | 'desc';
   setOrden: (val: 'asc' | 'desc') => void;
-  delegaciones: CatalogoItem[];
+  cuadrantes: CatalogoItem[];
   roles: CatalogoItem[];
   especialidades?: string[];
   onLimpiarFiltros?: () => void;
@@ -55,8 +55,8 @@ export default function EmpleadoFiltrosBar({
   setTermino,
   cargando = false,
   onFocusInput,
-  delegacionFiltro,
-  setDelegacionFiltro,
+  cuadranteFiltro,
+  setCuadranteFiltro,
   rolFiltro,
   setRolFiltro,
   estadoFiltro = 'todos',
@@ -73,7 +73,7 @@ export default function EmpleadoFiltrosBar({
   setOrdenarPor,
   orden,
   setOrden,
-  delegaciones,
+  cuadrantes,
   roles,
   especialidades = [],
   onLimpiarFiltros,
@@ -101,13 +101,13 @@ export default function EmpleadoFiltrosBar({
     });
   }
 
-  if (delegacionFiltro && delegacionFiltro.trim() !== '') {
+  if (cuadranteFiltro && cuadranteFiltro.trim() !== '') {
     chipsActivos.push({
-      id: 'delegacion',
-      etiqueta: 'Polígono',
-      valorVisible: delegacionFiltro,
-      onRemove: () => setDelegacionFiltro(''),
-      esDelegacion: true,
+      id: 'cuadrante',
+      etiqueta: 'Cuadrante',
+      valorVisible: cuadranteFiltro,
+      onRemove: () => setCuadranteFiltro(''),
+      esCuadrante: true,
     });
   }
 
@@ -221,17 +221,17 @@ export default function EmpleadoFiltrosBar({
         )}
 
         <div>
-          <label htmlFor="filtro-delegacion" style={labelStyle}>
-            Filtrar por Polígono
+          <label htmlFor="filtro-cuadrante" style={labelStyle}>
+            Filtrar por Cuadrante
           </label>
           <select
-            id="filtro-delegacion"
-            value={delegacionFiltro}
-            onChange={(e) => setDelegacionFiltro(e.target.value)}
+            id="filtro-cuadrante"
+            value={cuadranteFiltro}
+            onChange={(e) => setCuadranteFiltro(e.target.value)}
             style={selectStyle}
           >
-            <option value="">Todas las delegaciones</option>
-            {delegaciones.map((d) => (
+            <option value="">Todos los cuadrantes</option>
+            {cuadrantes.map((d) => (
               <option key={d.id} value={d.id}>
                 {d.nombre}
               </option>

@@ -75,7 +75,7 @@ export type ResultadoVinculacion = NonNullable<
 export type EntidadVinculadaResultado =
   ResultadoVinculacion['entidades']['incidentes'][number];
 
-export type DelegacionEventoAtp = EventoAtpDetalle['delegaciones'][number];
+export type CuadranteEventoAtp = EventoAtpDetalle['cuadrantes'][number];
 
 /* ==========================================================================
    H63 - Baja lógica de Eventos ATP
@@ -134,7 +134,7 @@ export type ActualizarEventoAtpResponse = ActualizarEventoAtp200;
 
 export type EventoAtpActualizadoPayload = ActualizarEventoAtp200['data'];
 
-export interface DelegacionEventoAtpOption {
+export interface CuadranteEventoAtpOption {
   id: string;
   codigo?: string;
   nombre: string;

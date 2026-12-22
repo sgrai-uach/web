@@ -13,7 +13,7 @@ export interface EventoAtpEditableFormData {
   nivelAlerta: NivelAlertaEventoAtp;
   fechaInicio: string;
   fechaTermino: string;
-  delegacionIds: string[];
+  cuadranteIds: string[];
 }
 
 export interface EventoAtpEditableFormErrors {
@@ -23,7 +23,7 @@ export interface EventoAtpEditableFormErrors {
   nivelAlerta?: string;
   fechaInicio?: string;
   fechaTermino?: string;
-  delegacionIds?: string;
+  cuadranteIds?: string;
   general?: string;
 }
 
@@ -128,10 +128,10 @@ export function validarDatosEventoAtpEditable(
       'La fecha y hora de término debe ser mayor o igual a la fecha y hora de inicio.';
   }
 
-  const delegacionesUnicas = new Set(datos.delegacionIds);
-  if (delegacionesUnicas.size !== datos.delegacionIds.length) {
-    errores.delegacionIds =
-      'No se puede repetir una misma polígono en el evento.';
+  const cuadrantesUnicas = new Set(datos.cuadranteIds);
+  if (cuadrantesUnicas.size !== datos.cuadranteIds.length) {
+    errores.cuadranteIds =
+      'No se puede repetir una misma cuadrante en el evento.';
   }
 
   return errores;
@@ -149,8 +149,8 @@ const ETIQUETAS_CAMPOS_ATP: Record<string, string> = {
   fecha_inicio: 'Fecha y hora de inicio',
   fechaTermino: 'Fecha y hora de término',
   fecha_termino: 'Fecha y hora de término',
-  delegacionIds: 'Polígonos afectadas',
-  delegacion_ids: 'Polígonos afectadas',
+  cuadranteIds: 'Cuadrantes afectadas',
+  cuadrante_ids: 'Cuadrantes afectadas',
   estado: 'Estado del evento',
 };
 

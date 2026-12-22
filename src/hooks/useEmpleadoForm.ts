@@ -18,7 +18,7 @@ export interface EmpleadoFormData {
   email: string;
   telefono: string;
   rolId: string;
-  delegacionId: string;
+  cuadranteId: string;
   activo: boolean;
   fechaIngreso: string;
   fechaSalida: string;
@@ -41,7 +41,7 @@ export function useEmpleadoForm({ usuario, onEmpleadoActualizado }: UseEmpleadoF
   const [email, setEmail] = useState(usuario.email);
   const [telefono, setTelefono] = useState(usuario.telefono || '');
   const [rolId, setRolId] = useState(usuario.rol_id);
-  const [delegacionId, setDelegacionId] = useState(usuario.delegacion_id || '');
+  const [cuadranteId, setCuadranteId] = useState(usuario.cuadrante_id || '');
   const [activo, setActivo] = useState(usuario.usuario_activo);
   const [fechaIngreso, setFechaIngreso] = useState(usuario.fecha_ingreso ? usuario.fecha_ingreso.slice(0, 10) : '');
   const [fechaSalida, setFechaSalida] = useState(usuario.fecha_salida ? usuario.fecha_salida.slice(0, 10) : '');
@@ -67,7 +67,7 @@ export function useEmpleadoForm({ usuario, onEmpleadoActualizado }: UseEmpleadoF
     setEmail(usuario.email);
     setTelefono(usuario.telefono || '');
     setRolId(usuario.rol_id);
-    setDelegacionId(usuario.delegacion_id || '');
+    setCuadranteId(usuario.cuadrante_id || '');
     setActivo(usuario.usuario_activo);
     setFechaIngreso(usuario.fecha_ingreso ? usuario.fecha_ingreso.slice(0, 10) : '');
     setFechaSalida(usuario.fecha_salida ? usuario.fecha_salida.slice(0, 10) : '');
@@ -93,7 +93,7 @@ export function useEmpleadoForm({ usuario, onEmpleadoActualizado }: UseEmpleadoF
     email,
     telefono,
     rolId,
-    delegacionId,
+    cuadranteId,
     activo,
     fechaIngreso,
     fechaSalida,
@@ -111,7 +111,7 @@ export function useEmpleadoForm({ usuario, onEmpleadoActualizado }: UseEmpleadoF
       case 'email': setEmail(value as string); break;
       case 'telefono': setTelefono(value as string); break;
       case 'rolId': setRolId(value as string); break;
-      case 'delegacionId': setDelegacionId(value as string); break;
+      case 'cuadranteId': setCuadranteId(value as string); break;
       case 'activo': setActivo(value as boolean); break;
       case 'fechaIngreso': setFechaIngreso(value as string); break;
       case 'fechaSalida': setFechaSalida(value as string); break;
@@ -136,7 +136,7 @@ export function useEmpleadoForm({ usuario, onEmpleadoActualizado }: UseEmpleadoF
         email,
         telefono: telefono.trim(),
         rol_id: rolId,
-        delegacion_id: delegacionId || null,
+        cuadrante_id: cuadranteId || null,
         activo,
         fecha_ingreso: fechaIngreso || null,
         fecha_salida: fechaSalida || null,
@@ -180,8 +180,8 @@ export function useEmpleadoForm({ usuario, onEmpleadoActualizado }: UseEmpleadoF
     setTelefono,
     rolId,
     setRolId,
-    delegacionId,
-    setDelegacionId,
+    cuadranteId,
+    setCuadranteId,
     activo,
     setActivo,
     fechaIngreso,

@@ -12,10 +12,10 @@ import type {
   PosicionUnidadActivaDTO,
 } from '@/types/telemetria';
 import type {
-  DelegacionLimiteItem,
+  CuadranteLimiteItem,
   IncidenteMapaItem,
   ListarIncidentesMapaQuery,
-  ListarLimitesDelegacionesQuery,
+  ListarLimitesCuadrantesQuery,
   ListarPuntosCriticosMapaQuery,
   ListarRecursosMapaQuery,
   MapaCapaMeta,
@@ -294,23 +294,26 @@ export const mapaIntegralService = {
   },
 
   /**
-   * Capa 5: Límites geográficos GeoJSON de las cuatro Polígonos Municipales.
+   * Capa 5: Límites geográficos GeoJSON de los Cuadrantes.
    * Preserva elementos con `geometry: null` para manejo seguro en la UI.
    */
-  async listarLimitesDelegaciones(
-    query: ListarLimitesDelegacionesQuery = {},
+  async listarLimitesCuadrantes(
+    query: ListarLimitesCuadrantesQuery = {},
     signal?: AbortSignal
-  ): Promise<ResultadoCapaMapa<DelegacionLimiteItem>> {
-    const queryLimpio = limpiarQueryMapa(query);
-    return ejecutarConsultaCapaMapa<DelegacionLimiteItem>(
+  ): Promise<ResultadoCapaMapa<CuadranteLimiteItem>> {
+    const queryLimpio = limpiarQueryMapa({
+      incluirConteoIncidentes: 'true' as const,
+      ...query,
+    });
+    return ejecutarConsultaCapaMapa<CuadranteLimiteItem>(
       () =>
-        apiClient.GET('/api/delegaciones/limites', {
+        apiClient.GET('/api/cuadrantes/limites', {
           params: { query: queryLimpio },
           signal,
         }),
       {
-        mensajeDefectoExito: 'Límites de delegaciones municipales obtenidos exitosamente.',
-        mensajeDefectoError: 'No fue posible cargar los límites de delegaciones.',
+        mensajeDefectoExito: 'Límites de cuadrantes municipales obtenidos exitosamente.',
+        mensajeDefectoError: 'No fue posible cargar los límites de cuadrantes.',
       }
     );
   },

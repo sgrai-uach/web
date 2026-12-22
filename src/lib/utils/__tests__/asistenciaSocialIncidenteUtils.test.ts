@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   mapearTipoAfectacionIncidenteASocial,
-  resolverDelegacionDesdeIncidente,
+  resolverCuadranteDesdeIncidente,
   clasificarYOrdenarIncidentesParaVinculacion,
   extraerContextoSocialDesdeIncidente,
   construirDetallesEvaluacionSocial,
@@ -10,7 +10,7 @@ import {
   extraerContactoPrincipalDesdeFamilias,
   evaluarElegibilidadDerivacionSocial,
 } from '../asistenciaSocialIncidenteUtils';
-import { DELEGACIONES_MUNICIPALES } from '@/hooks/usePuntosCriticos';
+import { CUADRANTES_MUNICIPALES } from '@/hooks/usePuntosCriticos';
 
 describe('asistenciaSocialIncidenteUtils', () => {
   it('mapea las tipologías de incidentes H37/H39 al enum de afectación social', () => {
@@ -25,18 +25,18 @@ describe('asistenciaSocialIncidenteUtils', () => {
     expect(mapearTipoAfectacionIncidenteASocial('Caída de árbol')).toBe('OTRO_EXCEPCIONAL');
   });
 
-  it('resuelve la polígono por UUID exacto o por nombre normalizado', () => {
+  it('resuelve el cuadrante por UUID exacto o por nombre normalizado', () => {
     expect(
-      resolverDelegacionDesdeIncidente(
+      resolverCuadranteDesdeIncidente(
         { id: '30000000-0000-4000-8000-000000000002', nombre: 'Cualquier' },
-        DELEGACIONES_MUNICIPALES
+        CUADRANTES_MUNICIPALES
       )
     ).toBe('30000000-0000-4000-8000-000000000002');
 
     expect(
-      resolverDelegacionDesdeIncidente(
-        { id: 'uuid-no-catalogo', nombre: 'Delegacion Municipal Costa' },
-        DELEGACIONES_MUNICIPALES
+      resolverCuadranteDesdeIncidente(
+        { id: 'uuid-no-catalogo', nombre: 'Cuadrante Municipal Costa' },
+        CUADRANTES_MUNICIPALES
       )
     ).toBe('30000000-0000-4000-8000-000000000003');
   });
@@ -73,9 +73,9 @@ describe('asistenciaSocialIncidenteUtils', () => {
           telefono: '+56912345678',
           rut: '12.345.678-9',
         },
-        delegacion: {
+        cuadrante: {
           id: 'deleg-desconocida',
-          nombre: 'Polígono Municipal Sur',
+          nombre: 'Cuadrante Sur',
         },
         reportesEvaluacionTerreno: [
           {
@@ -103,7 +103,7 @@ describe('asistenciaSocialIncidenteUtils', () => {
           },
         ],
       },
-      DELEGACIONES_MUNICIPALES
+      CUADRANTES_MUNICIPALES
     );
 
     expect(contexto.tipoAfectacion).toBe('VIVIENDA_ANEGADA');
@@ -116,7 +116,7 @@ describe('asistenciaSocialIncidenteUtils', () => {
     expect(contexto.descripcionSugerida).toBe(
       'Vivienda con anegamiento de dos hogares verificados en terreno.'
     );
-    expect(contexto.delegacionId).toBe('30000000-0000-4000-8000-000000000002');
+    expect(contexto.cuadranteId).toBe('30000000-0000-4000-8000-000000000002');
     expect(contexto.tieneCierrePatrulla).toBe(true);
     expect(contexto.dictamenCierre).toBe('REQUIERE_CUADRILLA');
     expect(contexto.requiereFibeVerificado).toBe(true);
@@ -142,7 +142,7 @@ describe('asistenciaSocialIncidenteUtils', () => {
           },
         ],
       },
-      DELEGACIONES_MUNICIPALES
+      CUADRANTES_MUNICIPALES
     );
 
     expect(contexto.esNoAbordable).toBe(true);
@@ -182,7 +182,7 @@ describe('asistenciaSocialIncidenteUtils', () => {
           },
         ],
       },
-      DELEGACIONES_MUNICIPALES
+      CUADRANTES_MUNICIPALES
     );
 
     expect(contexto.nivelCompromisoVivienda).toBe('MODERADO');

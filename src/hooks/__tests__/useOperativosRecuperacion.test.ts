@@ -20,7 +20,7 @@ const mockResponse: ListarOperativosRecuperacionApiResponse = {
       prioridad: 'ALTA',
       estado: 'EN_EJECUCION',
       familiasAfectadas: 3,
-      delegacion: null,
+      cuadrante: null,
       cantidadInsumosAsignados: 10,
       totalTiposInsumos: 1,
       recursosResumen: [],

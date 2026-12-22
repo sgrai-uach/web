@@ -72,7 +72,7 @@ export const ModalCrearEventoRecuperacion: React.FC<ModalCrearEventoRecuperacion
   const [contactoNombre, setContactoNombre] = useState('');
   const [contactoTelefono, setContactoTelefono] = useState('');
   const [familiasAfectadas, setFamiliasAfectadas] = useState<number>(0);
-  const [delegacionId, setDelegacionId] = useState<string>('');
+  const [cuadranteId, setCuadranteId] = useState<string>('');
   const [patrullaId, setPatrullaId] = useState<string>('');
   const [eventoAtpId, setEventoAtpId] = useState<string | null>(null);
   const [latitud, setLatitud] = useState<number>(-39.8142);
@@ -84,7 +84,7 @@ export const ModalCrearEventoRecuperacion: React.FC<ModalCrearEventoRecuperacion
   ]);
 
   // Catálogos, inventario y patrullas en tiempo real
-  const [delegaciones, setDelegaciones] = useState<CatalogoItem[]>([]);
+  const [cuadrantes, setCuadrantes] = useState<CatalogoItem[]>([]);
   const [inventario, setInventario] = useState<RecursoItem[]>([]);
   const [patrullasApi, setPatrullasApi] = useState<PatrullaVerificadoraItem[]>([]);
   const [errorPatrullas, setErrorPatrullas] = useState<string | null>(null);
@@ -150,7 +150,7 @@ export const ModalCrearEventoRecuperacion: React.FC<ModalCrearEventoRecuperacion
     void (async () => {
       try {
         const [resCatalogos, resRecursos, resPatrullas] = await Promise.all([
-          getCatalogos().catch(() => ({ delegaciones: [], roles: [], especialidades: [], cargos: [] })),
+          getCatalogos().catch(() => ({ cuadrantes: [], roles: [], especialidades: [], cargos: [] })),
           getRecursos({ pagina: 1, limite: 100 }, userId).catch(() => ({
             data: [],
             meta: { total: 0, pagina: 1, limite: 100, totalPaginas: 1 },
@@ -162,8 +162,8 @@ export const ModalCrearEventoRecuperacion: React.FC<ModalCrearEventoRecuperacion
 
         if (!activo) return;
 
-        if (resCatalogos?.delegaciones) {
-          setDelegaciones(resCatalogos.delegaciones);
+        if (resCatalogos?.cuadrantes) {
+          setCuadrantes(resCatalogos.cuadrantes);
         }
         if (resRecursos?.data) {
           setInventario(resRecursos.data);
@@ -174,8 +174,8 @@ export const ModalCrearEventoRecuperacion: React.FC<ModalCrearEventoRecuperacion
               id: p.id,
               nombre: p.nombre,
               estado: p.estado,
-              delegacionId: p.delegacion?.id ?? null,
-              delegacionNombre: p.delegacion?.nombre ?? null,
+              cuadranteId: p.cuadrante?.id ?? null,
+              cuadranteNombre: p.cuadrante?.nombre ?? null,
             }));
             setPatrullasApi(mapeadas);
 
@@ -366,7 +366,7 @@ export const ModalCrearEventoRecuperacion: React.FC<ModalCrearEventoRecuperacion
       contactoTelefono: contactoTelefono.trim() ? contactoTelefono.trim() : null,
       latitud,
       longitud,
-      delegacionId: delegacionId ? delegacionId : null,
+      cuadranteId: cuadranteId ? cuadranteId : null,
       patrullaId,
       familiasAfectadas: familiasAfectadas >= 0 ? familiasAfectadas : 0,
       recursos: recursosLimpios,
@@ -404,8 +404,8 @@ export const ModalCrearEventoRecuperacion: React.FC<ModalCrearEventoRecuperacion
                     id: p.id,
                     nombre: p.nombre,
                     estado: p.estado,
-                    delegacionId: p.delegacion?.id ?? null,
-                    delegacionNombre: p.delegacion?.nombre ?? null,
+                    cuadranteId: p.cuadrante?.id ?? null,
+                    cuadranteNombre: p.cuadrante?.nombre ?? null,
                   }))
                 );
               }
@@ -428,8 +428,8 @@ export const ModalCrearEventoRecuperacion: React.FC<ModalCrearEventoRecuperacion
                       id: p.id,
                       nombre: p.nombre,
                       estado: p.estado,
-                      delegacionId: p.delegacion?.id ?? null,
-                      delegacionNombre: p.delegacion?.nombre ?? null,
+                      cuadranteId: p.cuadrante?.id ?? null,
+                      cuadranteNombre: p.cuadrante?.nombre ?? null,
                     }))
                   );
                 }
@@ -568,14 +568,14 @@ export const ModalCrearEventoRecuperacion: React.FC<ModalCrearEventoRecuperacion
           />
 
           <Select
-            label="Polígono Territorial"
-            id="recuperacion-delegacion"
-            value={delegacionId}
-            onChange={(e) => setDelegacionId(e.target.value)}
+            label="Cuadrante Territorial"
+            id="recuperacion-cuadrante"
+            value={cuadranteId}
+            onChange={(e) => setCuadranteId(e.target.value)}
             disabled={isSubmitting}
           >
-            <option value="">Seleccione polígono (opcional)</option>
-            {delegaciones.map((d) => (
+            <option value="">Seleccione cuadrante (opcional)</option>
+            {cuadrantes.map((d) => (
               <option key={d.id} value={d.id}>
                 {d.nombre} ({d.codigo})
               </option>
@@ -699,7 +699,7 @@ export const ModalCrearEventoRecuperacion: React.FC<ModalCrearEventoRecuperacion
               return (
                 <option key={p.id} value={p.id} disabled={!esDisponible}>
                   {p.nombre} — {etiquetaEstado}
-                  {p.delegacionNombre ? ` — ${p.delegacionNombre}` : ''}
+                  {p.cuadranteNombre ? ` — ${p.cuadranteNombre}` : ''}
                 </option>
               );
             })}

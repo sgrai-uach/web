@@ -7,9 +7,9 @@ import apiClient from '@/lib/api/client';
 import type { components, paths } from '@/types/api-generated';
 import type {
   IncidentesKpisData,
-  DelegacionOpcion,
+  CuadranteOpcion,
 } from '@/types/incidentesKpis';
-import { DELEGACIONES_VALDIVIA_DEFAULT } from '@/types/incidentesKpis';
+import { CUADRANTES_VALDIVIA_DEFAULT } from '@/types/incidentesKpis';
 import type {
   AdjuntoEvidencia,
   DictamenAtencionTerreno,
@@ -119,7 +119,7 @@ export type ListarIncidentesQuery = NonNullable<
 
 export interface ObtenerKpisQuery {
   fecha?: string;
-  delegacionId?: string;
+  cuadranteId?: string;
 }
 
 export interface ResultadoKpisIncidentes {
@@ -207,7 +207,7 @@ export const incidentesService = {
       'prioridad',
       'tipoAfectacion',
       'busqueda',
-      'delegacionId',
+      'cuadranteId',
       'fuenteOrigen',
       'fecha',
       'fechaDesde',
@@ -424,8 +424,8 @@ export const incidentesService = {
       if (query.fecha && query.fecha.trim()) {
         queryParams.fecha = query.fecha.trim();
       }
-      if (query.delegacionId && query.delegacionId.trim()) {
-        queryParams.delegacionId = query.delegacionId.trim();
+      if (query.cuadranteId && query.cuadranteId.trim()) {
+        queryParams.cuadranteId = query.cuadranteId.trim();
       }
 
       const { data, error, response } = await apiClient.GET('/api/incidentes/kpis', {
@@ -611,13 +611,13 @@ export const incidentesService = {
   },
 
   /**
-   * Obtiene la lista de delegaciones desde el catálogo municipal con fallback.
+   * Obtiene la lista de cuadrantes desde el catálogo municipal con fallback.
    */
-  async obtenerDelegaciones(): Promise<DelegacionOpcion[]> {
+  async obtenerCuadrantes(): Promise<CuadranteOpcion[]> {
     try {
       const { data, response } = await apiClient.GET('/api/catalogos');
-      if (response?.ok && data?.data?.delegaciones && Array.isArray(data.data.delegaciones)) {
-        return data.data.delegaciones.map((d: { id: string; codigo: string; nombre: string }) => ({
+      if (response?.ok && data?.data?.cuadrantes && Array.isArray(data.data.cuadrantes)) {
+        return data.data.cuadrantes.map((d: { id: string; codigo: string; nombre: string }) => ({
           id: d.id,
           codigo: d.codigo,
           nombre: d.nombre,
@@ -626,7 +626,7 @@ export const incidentesService = {
     } catch {
       // Ignorar error y usar fallback
     }
-    return DELEGACIONES_VALDIVIA_DEFAULT;
+    return CUADRANTES_VALDIVIA_DEFAULT;
   },
 
   /**
@@ -645,6 +645,51 @@ export const incidentesService = {
     }
     return [];
   },
+
+  /**
+   * Deriva un incidente REPORTADO al cuadrante territorial correspondiente.
+   */
+  async derivarCuadrante(
+    incidenteId: string,
+    cuadranteId?: string
+  ): Promise<{ exito: boolean; mensaje: string; estado?: EstadoIncidente }> {
+    try {
+      const baseUrl = process.env.NEXT_PUBLIC_API_URL || '';
+      const response = await fetch(
+        `${baseUrl}/api/incidentes/${encodeURIComponent(incidenteId)}/derivar-cuadrante`,
+        {
+          method: 'POST',
+          credentials: 'include',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(cuadranteId ? { cuadranteId } : {}),
+        }
+      );
+      const body = (await response.json().catch(() => null)) as {
+        message?: string;
+        data?: { estado?: EstadoIncidente };
+      } | null;
+      if (!response.ok) {
+        return {
+          exito: false,
+          mensaje:
+            body?.message ||
+            'No fue posible derivar el incidente al cuadrante territorial.',
+        };
+      }
+      return {
+        exito: true,
+        mensaje: body?.message || 'Incidente derivado a cuadrante exitosamente.',
+        estado: body?.data?.estado ?? 'DERIVADO_CUADRANTE',
+      };
+    } catch {
+      return {
+        exito: false,
+        mensaje: 'Error de conexión al derivar el incidente al cuadrante.',
+      };
+    }
+  },
 };
 
 // Aliases para compatibilidad directa
@@ -652,5 +697,5 @@ export const listarIncidentes = incidentesService.listar;
 export const obtenerDetalleIncidente = incidentesService.obtenerDetalle;
 export const obtenerKpisIncidentes = incidentesService.obtenerKpis;
 export const resolverIncidente = incidentesService.resolverIncidente;
-export const obtenerDelegaciones = incidentesService.obtenerDelegaciones;
+export const obtenerCuadrantes = incidentesService.obtenerCuadrantes;
 export const obtenerTiposAfectacion = incidentesService.obtenerTiposAfectacion;

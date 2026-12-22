@@ -10,7 +10,7 @@ describe('CuadrillasTabla (H81)', () => {
       id: 'cuadrilla-1',
       nombre: 'Cuadrilla Vías y Despeje',
       estado: 'DISPONIBLE',
-      delegacion: { id: 'del-1', nombre: 'Norte' },
+      cuadrante: { id: 'del-1', nombre: 'Norte' },
       delegado: { id: 'u-1', nombre: 'Carlos Delegado', email: 'carlos@valdivia.cl', rut: '15.111.222-3' },
       recursos: [
         {
@@ -38,7 +38,7 @@ describe('CuadrillasTabla (H81)', () => {
       id: 'cuadrilla-2',
       nombre: 'Cuadrilla Costa en Terreno',
       estado: 'EN_MISION',
-      delegacion: { id: 'del-2', nombre: 'Costa' },
+      cuadrante: { id: 'del-2', nombre: 'Costa' },
       delegado: { id: 'u-3', nombre: 'Matías Oyarzún', email: 'matias@valdivia.cl', rut: '18.123.789-4' },
       recursos: [],
       trabajadores: [],
@@ -232,12 +232,12 @@ describe('CuadrillasTabla (H81)', () => {
     expect(screen.queryByRole('button', { name: /desactivar/i })).not.toBeInTheDocument();
   });
 
-  it('debe renderizar Sin polígono y Sin delegado asignado cuando delegacion y delegado son null', () => {
+  it('debe renderizar Sin cuadrante y Sin delegado asignado cuando cuadrante y delegado son null', () => {
     const cuadrillaSinRelaciones: CuadrillaItem = {
       ...mockCuadrillas[0],
       id: 'cuadrilla-null-rels',
-      nombre: 'Cuadrilla Sin Polígono',
-      delegacion: null,
+      nombre: 'Cuadrilla Sin Cuadrante',
+      cuadrante: null,
       delegado: null,
     };
 
@@ -251,8 +251,8 @@ describe('CuadrillasTabla (H81)', () => {
       />
     );
 
-    expect(screen.getByText('Cuadrilla Sin Polígono')).toBeDefined();
-    expect(screen.getByText('Sin polígono')).toBeDefined();
+    expect(screen.getByText('Cuadrilla Sin Cuadrante')).toBeDefined();
+    expect(screen.getByText('Sin cuadrante')).toBeDefined();
     expect(screen.getByText('Sin delegado asignado')).toBeDefined();
   });
 });

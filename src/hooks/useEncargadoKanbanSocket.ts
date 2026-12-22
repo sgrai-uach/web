@@ -112,7 +112,7 @@ export interface CuadrillaActualizadaPayload {
   id: string;
   nombre?: string;
   estado: string;
-  delegacionId?: string | null;
+  cuadranteId?: string | null;
 }
 
 export interface MisionHitoSocketPayload {
@@ -154,7 +154,7 @@ export interface RecursoActualizadoPayload {
   cantidadDisponible?: number;
   cantidadMinima?: number;
   esIndividual?: boolean;
-  delegacionId?: string | null;
+  cuadranteId?: string | null;
 }
 export interface NotificacionTrazabilidadPayload {
   notificacionId: string;
@@ -1252,11 +1252,11 @@ export function useEncargadoKanbanSocket({
         id,
         nombre: typeof raw?.nombre === 'string' ? raw.nombre : undefined,
         estado,
-        delegacionId:
-          typeof raw?.delegacionId === 'string'
-            ? raw.delegacionId
-            : typeof raw?.delegacion_id === 'string'
-              ? raw.delegacion_id
+        cuadranteId:
+          typeof raw?.cuadranteId === 'string'
+            ? raw.cuadranteId
+            : typeof raw?.cuadrante_id === 'string'
+              ? raw.cuadrante_id
               : null,
       };
 
@@ -1327,11 +1327,11 @@ export function useEncargadoKanbanSocket({
             : typeof raw?.es_individual === 'boolean'
               ? raw.es_individual
               : undefined,
-        delegacionId:
-          typeof raw?.delegacionId === 'string'
-            ? raw.delegacionId
-            : typeof raw?.delegacion_id === 'string'
-              ? raw.delegacion_id
+        cuadranteId:
+          typeof raw?.cuadranteId === 'string'
+            ? raw.cuadranteId
+            : typeof raw?.cuadrante_id === 'string'
+              ? raw.cuadrante_id
               : null,
       };
 

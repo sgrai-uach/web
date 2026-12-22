@@ -110,7 +110,7 @@ export default function NuevaCuadrillaClient() {
             lineHeight: 1.5,
           }}
         >
-          Definición de unidades pesadas de mitigación y despeje en la comuna de Valdivia. Cada cuadrilla queda asociada a una polígono municipal base y bajo el mando de un delegado responsable.
+          Definición de unidades pesadas de mitigación y despeje en la comuna de Valdivia. Cada cuadrilla queda asociada a un cuadrante municipal base y bajo el mando de un delegado responsable.
         </p>
       </div>
 

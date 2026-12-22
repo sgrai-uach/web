@@ -50,7 +50,7 @@ import AsistenciaSocialFiltros from '../AsistenciaSocialFiltros';
 const propsBase = {
   filtros: { pagina: 1, limite: 10, busqueda: '', estado: 'PENDIENTE' as const },
   onCambiarBusqueda: vi.fn(),
-  onCambiarDelegacion: vi.fn(),
+  onCambiarCuadrante: vi.fn(),
   onCambiarPrioridad: vi.fn(),
   onCambiarEstado: vi.fn(),
   onCambiarEventoAtp: vi.fn(),

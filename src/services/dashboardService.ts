@@ -28,8 +28,8 @@ export const dashboardService = {
     if (filtros.periodo) {
       query.periodo = filtros.periodo;
     }
-    if (filtros.delegacionId?.trim()) {
-      query.delegacionId = filtros.delegacionId.trim();
+    if (filtros.cuadranteId?.trim()) {
+      query.cuadranteId = filtros.cuadranteId.trim();
     }
     if (filtros.estado?.trim()) {
       query.estado = filtros.estado.trim() as DashboardEstadisticasQuery['estado'];

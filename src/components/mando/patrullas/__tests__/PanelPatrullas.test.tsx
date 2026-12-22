@@ -25,8 +25,8 @@ vi.mock('@/lib/socket/client', () => ({
 
 vi.mock('@/hooks/useCatalogos', () => ({
   useCatalogos: () => ({
-    nombresDelegaciones: ['Norte', 'Sur', 'Costa', 'Calle Calle'],
-    delegaciones: [],
+    nombresCuadrantes: ['Norte', 'Sur', 'Costa', 'Calle Calle'],
+    cuadrantes: [],
     cargando: false,
     resolverId: vi.fn(),
     resolverNombre: vi.fn(),
@@ -41,10 +41,10 @@ describe('Componente PanelPatrullasModal y PatrullaCard (HU-16: Visualizar Patru
       estado: 'EN_VERIFICACION',
       latitud: -39.86523,
       longitud: -73.39841,
-      delegacion: {
+      cuadrante: {
         id: '30000000-0000-4000-8000-000000000003',
         nombre: 'Costa',
-        codigo: 'DEL_COSTA',
+        codigo: 'CUA_COSTA',
       },
       lider: {
         id: '00000000-0000-4000-8000-000000000003',
@@ -79,10 +79,10 @@ describe('Componente PanelPatrullasModal y PatrullaCard (HU-16: Visualizar Patru
       id: 'f1000000-0000-4000-8000-000000000002',
       nombre: 'Patrulla Móvil Sur',
       estado: 'DISPONIBLE',
-      delegacion: {
+      cuadrante: {
         id: '30000000-0000-4000-8000-000000000002',
         nombre: 'Sur',
-        codigo: 'DEL_SUR',
+        codigo: 'CUA_SUR',
       },
       lider: {
         id: '00000000-0000-4000-8000-000000000004',
@@ -131,7 +131,7 @@ describe('Componente PanelPatrullasModal y PatrullaCard (HU-16: Visualizar Patru
     expect(screen.getByText('En Misión / Verificación:')).toBeInTheDocument();
   });
 
-  it('debe renderizar la tarjeta con datos de líder, polígono y badge canónico sin emojis', () => {
+  it('debe renderizar la tarjeta con datos de líder, cuadrante y badge canónico sin emojis', () => {
     render(
       <PatrullaCard
         patrulla={mockPatrullas[0]}

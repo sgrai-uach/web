@@ -4,35 +4,35 @@ import React from 'react';
 import { MapPin, Building2, CheckCircle2 } from 'lucide-react';
 import Button from '@/components/ui/Button';
 import Heading from '@/components/ui/Heading';
-import { obtenerNombreDelegacion } from '@/lib/utils/delegacionUtils';
-import type { DelegacionEventoAtpOption } from '@/types/eventoAtp';
+import { obtenerNombreCuadrante } from '@/lib/utils/cuadranteUtils';
+import type { CuadranteEventoAtpOption } from '@/types/eventoAtp';
 import styles from './EventoAtpForm.module.css';
 
 export interface EventoAtpAlcanceSectionProps {
-  delegaciones: DelegacionEventoAtpOption[];
-  delegacionIds: string[];
+  cuadrantes: CuadranteEventoAtpOption[];
+  cuadranteIds: string[];
   cargandoCatalogos?: boolean;
-  errorDelegacionIds?: string;
+  errorCuadranteIds?: string;
   todasSeleccionadas: boolean;
-  onToggleDelegacion: (delegacionId: string) => void;
+  onToggleCuadrante: (cuadranteId: string) => void;
   onSeleccionarTodas: () => void;
-  onLimpiarDelegaciones: () => void;
+  onLimpiarCuadrantes: () => void;
 }
 
 export default function EventoAtpAlcanceSection({
-  delegaciones,
-  delegacionIds,
+  cuadrantes,
+  cuadranteIds,
   cargandoCatalogos = false,
-  errorDelegacionIds,
+  errorCuadranteIds,
   todasSeleccionadas,
-  onToggleDelegacion,
+  onToggleCuadrante,
   onSeleccionarTodas,
-  onLimpiarDelegaciones,
+  onLimpiarCuadrantes,
 }: EventoAtpAlcanceSectionProps) {
-  const nombresSeleccionados = delegaciones
-    .filter((delegacion) => delegacionIds.includes(delegacion.id))
-    .map((delegacion) =>
-      obtenerNombreDelegacion(delegacion.nombre || delegacion.codigo, delegacion.nombre)
+  const nombresSeleccionados = cuadrantes
+    .filter((cuadrante) => cuadranteIds.includes(cuadrante.id))
+    .map((cuadrante) =>
+      obtenerNombreCuadrante(cuadrante.nombre || cuadrante.codigo, cuadrante.nombre)
     );
 
   return (
@@ -53,7 +53,7 @@ export default function EventoAtpAlcanceSection({
             </span>
           </Heading>
           <p className={styles.sectionHint}>
-            Seleccione una o varias delegaciones afectadas. Si no selecciona
+            Seleccione una o varias cuadrantes afectadas. Si no selecciona
             ninguna, el evento tendrá alcance comunal centralizado.
           </p>
         </div>
@@ -66,7 +66,7 @@ export default function EventoAtpAlcanceSection({
             variant="outline"
             size="sm"
             onClick={onSeleccionarTodas}
-            disabled={cargandoCatalogos || delegaciones.length === 0}
+            disabled={cargandoCatalogos || cuadrantes.length === 0}
           >
             Seleccionar todas
           </Button>
@@ -74,48 +74,48 @@ export default function EventoAtpAlcanceSection({
             type="button"
             variant="ghost"
             size="sm"
-            onClick={onLimpiarDelegaciones}
-            disabled={delegacionIds.length === 0}
+            onClick={onLimpiarCuadrantes}
+            disabled={cuadranteIds.length === 0}
           >
             Limpiar selección
           </Button>
         </div>
         <span className={styles.alcanceContador}>
-          {delegacionIds.length} de {delegaciones.length} delegaciones
+          {cuadranteIds.length} de {cuadrantes.length} cuadrantes
           seleccionadas
         </span>
       </div>
 
       {cargandoCatalogos ? (
         <p className={styles.sectionHint} role="status">
-          Cargando delegaciones municipales...
+          Cargando cuadrantes municipales...
         </p>
       ) : (
-        <div className={styles.delegaciones}>
-          {delegaciones.map((delegacion) => {
-            const seleccionada = delegacionIds.includes(delegacion.id);
-            const nombre = obtenerNombreDelegacion(
-              delegacion.nombre || delegacion.codigo,
-              delegacion.nombre
+        <div className={styles.cuadrantes}>
+          {cuadrantes.map((cuadrante) => {
+            const seleccionada = cuadranteIds.includes(cuadrante.id);
+            const nombre = obtenerNombreCuadrante(
+              cuadrante.nombre || cuadrante.codigo,
+              cuadrante.nombre
             );
             return (
               <label
-                key={delegacion.id}
-                className={`${styles.delegacionOpcion} ${
-                  seleccionada ? styles.delegacionOpcionSeleccionada : ''
+                key={cuadrante.id}
+                className={`${styles.cuadranteOpcion} ${
+                  seleccionada ? styles.cuadranteOpcionSeleccionada : ''
                 }`}
               >
                 <input
                   type="checkbox"
-                  value={delegacion.id}
+                  value={cuadrante.id}
                   checked={seleccionada}
-                  onChange={() => onToggleDelegacion(delegacion.id)}
+                  onChange={() => onToggleCuadrante(cuadrante.id)}
                 />
-                <span className={styles.delegacionTexto}>
-                  <span className={styles.delegacionNombre}>{nombre}</span>
-                  {delegacion.codigo && (
-                    <span className={styles.delegacionCodigo}>
-                      {delegacion.codigo}
+                <span className={styles.cuadranteTexto}>
+                  <span className={styles.cuadranteNombre}>{nombre}</span>
+                  {cuadrante.codigo && (
+                    <span className={styles.cuadranteCodigo}>
+                      {cuadrante.codigo}
                     </span>
                   )}
                 </span>
@@ -125,9 +125,9 @@ export default function EventoAtpAlcanceSection({
         </div>
       )}
 
-      {errorDelegacionIds && (
+      {errorCuadranteIds && (
         <p className={styles.errorGeneral} role="alert">
-          {errorDelegacionIds}
+          {errorCuadranteIds}
         </p>
       )}
 
@@ -154,7 +154,7 @@ export default function EventoAtpAlcanceSection({
           ) : (
             <>
               <strong>Alcance comunal centralizado:</strong> el evento no se
-              restringe a una polígono y aplica a todo el territorio de
+              restringe a un cuadrante y aplica a todo el territorio de
               Valdivia.
             </>
           )}

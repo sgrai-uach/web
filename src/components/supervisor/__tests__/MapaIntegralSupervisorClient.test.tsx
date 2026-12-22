@@ -24,16 +24,16 @@ vi.mock('next/navigation', () => ({
 
 vi.mock('@/hooks/useCatalogos', () => ({
   useCatalogos: () => ({
-    delegaciones: [
+    cuadrantes: [
       {
         id: '30000000-0000-4000-8000-000000000001',
-        codigo: 'DEL_NORTE',
-        nombre: 'Polígono Municipal Norte',
+        codigo: 'CUA_NORTE',
+        nombre: 'Cuadrante Norte',
       },
     ],
     resolverNombre: (id: string) =>
       id === '30000000-0000-4000-8000-000000000001'
-        ? 'Polígono Municipal Norte'
+        ? 'Cuadrante Norte'
         : undefined,
   }),
 }));
@@ -92,8 +92,8 @@ describe('MapaIntegralSupervisorClient — Control de Acceso RBAC (HU-49 CA-7)',
       puntosCriticos: [],
       recursos: [],
       unidadesTerreno: [],
-      limitesDelegaciones: [],
-      delegacionesCatalogo: [],
+      limitesCuadrantes: [],
+      cuadrantesCatalogo: [],
       cargandoInicial: false,
       recargando: false,
       esForbidden: false,
@@ -115,7 +115,7 @@ describe('MapaIntegralSupervisorClient — Control de Acceso RBAC (HU-49 CA-7)',
         rolId: 'rol-custom',
         rolNombre: 'Analista Externo',
         rolCodigo: 'ANALISTA_TERRITORIAL',
-        delegacionId: null,
+        cuadranteId: null,
         permisos: ['geolocalizacion:mapa:leer'],
       },
     });
@@ -148,7 +148,7 @@ describe('MapaIntegralSupervisorClient — Control de Acceso RBAC (HU-49 CA-7)',
         rolId: 'rol-sup',
         rolNombre: 'Supervisor Estratégico',
         rolCodigo: 'SUPERVISOR',
-        delegacionId: null,
+        cuadranteId: null,
         permisos: ['recursos:leer', 'misiones:leer'],
       },
     });
@@ -189,7 +189,7 @@ describe('MapaIntegralSupervisorClient — Control de Acceso RBAC (HU-49 CA-7)',
   it('BUG-H51-WEB-01: lee los 6 filtros H51 desde URLSearchParams, permite limpiar filtros y muestra EmptyState sin resultados', async () => {
     mockUseSearchParams.mockReturnValue(
       new URLSearchParams(
-        'delegacionId=30000000-0000-4000-8000-000000000001&estado=EN_ATENCION&fechaDesde=2026-10-01&fechaHasta=2026-10-31&eventoAtpId=50000000-0000-4000-8000-000000000001&busqueda=Picarte'
+        'cuadranteId=30000000-0000-4000-8000-000000000001&estado=EN_ATENCION&fechaDesde=2026-10-01&fechaHasta=2026-10-31&eventoAtpId=50000000-0000-4000-8000-000000000001&busqueda=Picarte'
       )
     );
 
@@ -202,7 +202,7 @@ describe('MapaIntegralSupervisorClient — Control de Acceso RBAC (HU-49 CA-7)',
         rolId: 'rol-sup',
         rolNombre: 'Supervisor Estratégico',
         rolCodigo: 'SUPERVISOR',
-        delegacionId: null,
+        cuadranteId: null,
         permisos: ['geolocalizacion:mapa:leer'],
       },
     });
@@ -221,7 +221,7 @@ describe('MapaIntegralSupervisorClient — Control de Acceso RBAC (HU-49 CA-7)',
 
     expect(mockUseMapaIntegralSupervisor).toHaveBeenCalledWith({
       enabled: true,
-      delegacionId: '30000000-0000-4000-8000-000000000001',
+      cuadranteId: '30000000-0000-4000-8000-000000000001',
       estado: 'EN_ATENCION',
       fechaDesde: '2026-10-01',
       fechaHasta: '2026-10-31',
@@ -249,7 +249,7 @@ describe('MapaIntegralSupervisorClient — Control de Acceso RBAC (HU-49 CA-7)',
         rolId: 'rol-sup',
         rolNombre: 'Supervisor Estratégico',
         rolCodigo: 'SUPERVISOR',
-        delegacionId: null,
+        cuadranteId: null,
         permisos: ['geolocalizacion:mapa:leer'],
       },
     });
@@ -288,14 +288,14 @@ describe('MapaIntegralSupervisorClient — Control de Acceso RBAC (HU-49 CA-7)',
           latitud: -39.81,
           longitud: -73.24,
           prioridadRiesgo: 'ALTA',
-          delegacionNombre: 'Norte',
+          cuadranteNombre: 'Norte',
           misionesActivas: 0,
         },
       ],
       recursos: [],
-      limitesDelegaciones: [],
+      limitesCuadrantes: [],
       unidadesTerreno: [],
-      delegacionesCatalogo: [],
+      cuadrantesCatalogo: [],
       estadoConexion: 'en_vivo',
       cargandoInicial: false,
       recargando: false,
@@ -314,7 +314,7 @@ describe('MapaIntegralSupervisorClient — Control de Acceso RBAC (HU-49 CA-7)',
         rolId: 'rol-sup',
         rolNombre: 'Supervisor Estratégico',
         rolCodigo: 'SUPERVISOR',
-        delegacionId: null,
+        cuadranteId: null,
         permisos: ['geolocalizacion:mapa:leer'],
       },
     });

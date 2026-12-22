@@ -6,7 +6,7 @@ import { listarAvisos } from '@/services/avisosService';
 import { getErrorMessage } from '@/lib/utils/errorUtils';
 import type {
   AvisoItem,
-  FiltroDelegacion,
+  FiltroCuadrante,
   FiltroEstado,
   FiltroOrigen,
   FiltroSemaforo,
@@ -15,7 +15,7 @@ import type {
   SocketAvisoNuevoPayload,
   SocketAvisoVerificadoPayload,
 } from '@/types/avisos';
-import { normalizarEstadoAviso, obtenerDelegacionAviso } from '@/types/avisos';
+import { normalizarEstadoAviso, obtenerCuadranteAviso } from '@/types/avisos';
 import { OPERADORES_PREDEFINIDOS } from '@/components/callcenter/AvisosHeader';
 import { formatearFuenteOrigen } from '@/lib/utils/estadoUtils';
 
@@ -53,14 +53,14 @@ export function useAvisos() {
       prioridadRaw === 'EN_TIEMPO' || prioridadRaw === 'PRECAUCION' || prioridadRaw === 'URGENTE'
         ? prioridadRaw
         : 'TODOS';
-    const delegacionRaw = searchParams?.get('delegacion');
-    const delegacion: FiltroDelegacion =
-      delegacionRaw === 'Norte' ||
-      delegacionRaw === 'Sur' ||
-      delegacionRaw === 'Costa' ||
-      delegacionRaw === 'Calle Calle' ||
-      delegacionRaw === 'Calle-Calle'
-        ? (delegacionRaw === 'Calle-Calle' ? 'Calle Calle' : (delegacionRaw as FiltroDelegacion))
+    const cuadranteRaw = searchParams?.get('cuadrante');
+    const cuadrante: FiltroCuadrante =
+      cuadranteRaw === 'Norte' ||
+      cuadranteRaw === 'Sur' ||
+      cuadranteRaw === 'Costa' ||
+      cuadranteRaw === 'Calle Calle' ||
+      cuadranteRaw === 'Calle-Calle'
+        ? (cuadranteRaw === 'Calle-Calle' ? 'Calle Calle' : (cuadranteRaw as FiltroCuadrante))
         : 'TODAS';
     const estadoRaw = searchParams?.get('estado')?.toUpperCase();
     const estado: FiltroEstado =
@@ -68,7 +68,7 @@ export function useAvisos() {
         ? (estadoRaw as FiltroEstado)
         : 'TODOS';
 
-    return { q, origen, prioridad, delegacion, estado };
+    return { q, origen, prioridad, cuadrante, estado };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -89,7 +89,7 @@ export function useAvisos() {
   const [busqueda, setBusqueda] = useState(initialParams.q);
   const [filtroOrigen, setFiltroOrigen] = useState<FiltroOrigen>(initialParams.origen);
   const [filtroSemaforo, setFiltroSemaforo] = useState<FiltroSemaforo>(initialParams.prioridad);
-  const [filtroDelegacion, setFiltroDelegacion] = useState<FiltroDelegacion>(initialParams.delegacion);
+  const [filtroCuadrante, setFiltroCuadrante] = useState<FiltroCuadrante>(initialParams.cuadrante);
   const [filtroEstado, setFiltroEstado] = useState<FiltroEstado>(initialParams.estado);
 
   // Sincronización de filtros con los Query Strings de la URL
@@ -106,14 +106,14 @@ export function useAvisos() {
     if (busqueda.trim()) params.set('q', busqueda.trim());
     if (filtroOrigen !== 'TODOS') params.set('origen', filtroOrigen);
     if (filtroSemaforo !== 'TODOS') params.set('prioridad', filtroSemaforo);
-    if (filtroDelegacion !== 'TODAS') params.set('delegacion', filtroDelegacion);
+    if (filtroCuadrante !== 'TODAS') params.set('cuadrante', filtroCuadrante);
     if (filtroEstado !== 'TODOS') params.set('estado', filtroEstado);
 
     const queryString = params.toString();
     const nuevaUrl = queryString ? `${pathname || '/callcenter'}?${queryString}` : (pathname || '/callcenter');
 
     window.history.replaceState(null, '', nuevaUrl);
-  }, [busqueda, filtroOrigen, filtroSemaforo, filtroDelegacion, filtroEstado, pathname]);
+  }, [busqueda, filtroOrigen, filtroSemaforo, filtroCuadrante, filtroEstado, pathname]);
 
   useEffect(() => {
     let activo = true;
@@ -125,7 +125,7 @@ export function useAvisos() {
           page: paginaActual,
           limit: limite,
           estado: estadoApi,
-          delegacion: filtroDelegacion !== 'TODAS' ? filtroDelegacion : undefined,
+          cuadrante: filtroCuadrante !== 'TODAS' ? filtroCuadrante : undefined,
         });
 
         if (activo) {
@@ -147,7 +147,7 @@ export function useAvisos() {
     return () => {
       activo = false;
     };
-  }, [paginaActual, limite, filtroEstado, filtroDelegacion, showError]);
+  }, [paginaActual, limite, filtroEstado, filtroCuadrante, showError]);
 
   const cargarAvisos = useCallback(
     async (silent = false) => {
@@ -158,7 +158,7 @@ export function useAvisos() {
           page: paginaActual,
           limit: limite,
           estado: estadoApi,
-          delegacion: filtroDelegacion !== 'TODAS' ? filtroDelegacion : undefined,
+          cuadrante: filtroCuadrante !== 'TODAS' ? filtroCuadrante : undefined,
         });
 
         setAvisos(respuesta.data || []);
@@ -172,7 +172,7 @@ export function useAvisos() {
         if (!silent) setCargando(false);
       }
     },
-    [paginaActual, limite, filtroEstado, filtroDelegacion, showError]
+    [paginaActual, limite, filtroEstado, filtroCuadrante, showError]
   );
 
   const handleRefrescarManual = useCallback(async () => {
@@ -327,10 +327,10 @@ export function useAvisos() {
         return false;
       }
 
-      // 4. Filtro por polígono territorial
-      if (filtroDelegacion !== 'TODAS') {
-        const delegacionAviso = obtenerDelegacionAviso(aviso);
-        if (!delegacionAviso || delegacionAviso.toLowerCase() !== filtroDelegacion.toLowerCase()) {
+      // 4. Filtro por cuadrante territorial
+      if (filtroCuadrante !== 'TODAS') {
+        const cuadranteAviso = obtenerCuadranteAviso(aviso);
+        if (!cuadranteAviso || cuadranteAviso.toLowerCase() !== filtroCuadrante.toLowerCase()) {
           return false;
         }
       }
@@ -345,7 +345,7 @@ export function useAvisos() {
 
       return true;
     });
-  }, [avisos, busqueda, filtroOrigen, filtroSemaforo, filtroDelegacion, filtroEstado]);
+  }, [avisos, busqueda, filtroOrigen, filtroSemaforo, filtroCuadrante, filtroEstado]);
 
   // Indicador si hay filtros activos más allá de los valores por defecto
   const hayFiltrosActivos = useMemo(() => {
@@ -353,17 +353,17 @@ export function useAvisos() {
       Boolean(busqueda.trim()) ||
       filtroOrigen !== 'TODOS' ||
       filtroSemaforo !== 'TODOS' ||
-      filtroDelegacion !== 'TODAS' ||
+      filtroCuadrante !== 'TODAS' ||
       filtroEstado !== 'TODOS'
     );
-  }, [busqueda, filtroOrigen, filtroSemaforo, filtroDelegacion, filtroEstado]);
+  }, [busqueda, filtroOrigen, filtroSemaforo, filtroCuadrante, filtroEstado]);
 
   // Restablecer todos los filtros a su estado original
   const limpiarFiltros = useCallback(() => {
     setBusqueda('');
     setFiltroOrigen('TODOS');
     setFiltroSemaforo('TODOS');
-    setFiltroDelegacion('TODAS');
+    setFiltroCuadrante('TODAS');
     setFiltroEstado('TODOS');
     setPaginaActual(1);
   }, []);
@@ -383,8 +383,8 @@ export function useAvisos() {
     setPaginaActual(1);
   }, []);
 
-  const handleSetFiltroDelegacion = useCallback((val: FiltroDelegacion) => {
-    setFiltroDelegacion(val);
+  const handleSetFiltroCuadrante = useCallback((val: FiltroCuadrante) => {
+    setFiltroCuadrante(val);
     setPaginaActual(1);
   }, []);
 
@@ -413,8 +413,8 @@ export function useAvisos() {
     setFiltroOrigen: handleSetFiltroOrigen,
     filtroSemaforo,
     setFiltroSemaforo: handleSetFiltroSemaforo,
-    filtroDelegacion,
-    setFiltroDelegacion: handleSetFiltroDelegacion,
+    filtroCuadrante,
+    setFiltroCuadrante: handleSetFiltroCuadrante,
     filtroEstado,
     setFiltroEstado: handleSetFiltroEstado,
     hayFiltrosActivos,

@@ -3,6 +3,8 @@
 import React from 'react';
 import 'leaflet/dist/leaflet.css';
 import { useLocationPickerMap } from '@/hooks/useLocationPickerMap';
+import { useCuadrantesMapa } from '@/hooks/useCuadrantesMapa';
+import CuadrantesMapOverlayControl from '@/components/maps/CuadrantesMapOverlayControl';
 import Button from '@/components/ui/Button';
 
 export interface LocationPickerMapProps {
@@ -25,6 +27,14 @@ export default function LocationPickerMap({
   ariaLabel = 'Mapa interactivo para selección de ubicación en Valdivia',
 }: LocationPickerMapProps) {
   const {
+    cuadrantes,
+    mostrarCuadrantes,
+    setMostrarCuadrantes,
+    modoDaltonismo,
+    setModoDaltonismo,
+  } = useCuadrantesMapa({ incluirConteoIncidentes: false });
+
+  const {
     mapContainerRef,
     hasCoords,
     numLat,
@@ -37,21 +47,35 @@ export default function LocationPickerMap({
     onChange,
     onUserSelectLocation,
     readOnly,
+    cuadrantes,
+    mostrarCuadrantes,
+    modoDaltonismo,
   });
 
   return (
     <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-      <div
-        ref={mapContainerRef}
-        style={{
-          width: '100%',
-          height,
-          border: '1px solid #3B3F45',
-          backgroundColor: '#ECEFF3',
-          zIndex: 1,
-        }}
-        aria-label={ariaLabel}
-      />
+      <div style={{ position: 'relative', width: '100%' }}>
+        <div
+          ref={mapContainerRef}
+          style={{
+            width: '100%',
+            height,
+            border: '1px solid #3B3F45',
+            backgroundColor: '#ECEFF3',
+            zIndex: 1,
+          }}
+          aria-label={ariaLabel}
+        />
+        {readOnly && (
+          <CuadrantesMapOverlayControl
+            compact
+            mostrarCuadrantes={mostrarCuadrantes}
+            onToggleCuadrantes={() => setMostrarCuadrantes((prev) => !prev)}
+            modoDaltonismo={modoDaltonismo}
+            onToggleDaltonismo={() => setModoDaltonismo((prev) => !prev)}
+          />
+        )}
+      </div>
 
       {!readOnly && (
         <div
@@ -71,7 +95,27 @@ export default function LocationPickerMap({
               : 'Haz clic en el mapa para marcar el punto exacto (opcional).'}
           </span>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+            <label style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', cursor: 'pointer' }}>
+              <input
+                type="checkbox"
+                checked={mostrarCuadrantes}
+                onChange={(e) => setMostrarCuadrantes(e.target.checked)}
+              />
+              <span>Cuadrantes</span>
+            </label>
+
+            {mostrarCuadrantes && (
+              <label style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', cursor: 'pointer' }}>
+                <input
+                  type="checkbox"
+                  checked={modoDaltonismo}
+                  onChange={(e) => setModoDaltonismo(e.target.checked)}
+                />
+                <span>Texturas</span>
+              </label>
+            )}
+
             <span style={{ fontSize: '12px', fontFamily: 'inherit' }}>
               GPS:{' '}
               {hasCoords && numLat !== null && numLng !== null ? (

@@ -186,7 +186,7 @@ export async function listarOperativosRecuperacion(
     const cleanQuery: ListarOperativosRecuperacionQuery = {};
     if (query.page !== undefined) cleanQuery.page = query.page;
     if (query.limit !== undefined) cleanQuery.limit = query.limit;
-    if (query.delegacionId) cleanQuery.delegacionId = query.delegacionId;
+    if (query.cuadranteId) cleanQuery.cuadranteId = query.cuadranteId;
     if (query.estado) cleanQuery.estado = query.estado;
     if (query.prioridad) cleanQuery.prioridad = query.prioridad;
     if (query.busqueda && query.busqueda.trim()) cleanQuery.busqueda = query.busqueda.trim();
@@ -338,7 +338,7 @@ export async function obtenerDetalleOperativoRecuperacion(
 export interface ListarEventosRecuperacionParams {
   pagina?: number;
   limite?: number;
-  delegacionId?: string;
+  cuadranteId?: string;
   estado?: 'PLANIFICADA' | 'EN_EJECUCION' | 'COMPLETADA' | 'CANCELADA';
   prioridad?: 'BAJA' | 'MEDIA' | 'ALTA' | 'CRITICA';
   busqueda?: string;
@@ -428,7 +428,7 @@ export async function listarEventosRecuperacion(
           longitud: ev.longitud ?? 0,
           estado: ev.estado,
           familiasAfectadas: ev.familiasAfectadas ?? 0,
-          delegacion: ev.delegacion ?? null,
+          cuadrante: ev.cuadrante ?? null,
           mision,
           misiones,
           patrulla,
@@ -536,7 +536,7 @@ export async function obtenerEventoRecuperacion(
         direccionTexto: raw.direccionTexto ?? null,
         contactoNombre: raw.contactoNombre ?? null,
         contactoTelefono: raw.contactoTelefono ?? null,
-        delegacion: raw.delegacion ?? null,
+        cuadrante: raw.cuadrante ?? null,
         familiasAfectadas: raw.familiasAfectadas ?? 0,
         mision: raw.mision ?? primeraMision,
         misiones,

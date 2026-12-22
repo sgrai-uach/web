@@ -2,7 +2,7 @@
 
 import React from 'react';
 import type { AvisoItem } from '@/types/avisos';
-import { normalizarEstadoAviso, obtenerDelegacionAviso } from '@/types/avisos';
+import { normalizarEstadoAviso, obtenerCuadranteAviso } from '@/types/avisos';
 import Button from '@/components/ui/Button';
 import { formatearTiempoEspera } from '@/lib/utils/timeUtils';
 
@@ -195,7 +195,7 @@ export default function AvisosTableRow({
   onSeleccionarAviso,
 }: AvisosTableRowProps) {
   const filaUrgente = aviso.minutosEnEspera > 30;
-  const delegacion = obtenerDelegacionAviso(aviso);
+  const cuadrante = obtenerCuadranteAviso(aviso);
 
   return (
     <tr
@@ -239,7 +239,7 @@ export default function AvisosTableRow({
         {aviso.descripcion}
       </td>
       <td style={{ padding: '0.875rem 1rem', fontSize: '0.8125rem' }}>
-        {delegacion ? (
+        {cuadrante ? (
           <div
             style={{
               fontWeight: 700,
@@ -251,11 +251,11 @@ export default function AvisosTableRow({
               fontSize: '0.75rem',
             }}
           >
-            Del. {delegacion}
+            Del. {cuadrante}
           </div>
         ) : (
           <div style={{ color: 'var(--color-text-muted, #5F676E)', fontSize: '0.75rem', marginBottom: '0.2rem' }}>
-            Sin polígono
+            Sin cuadrante
           </div>
         )}
         <div style={{ color: '#666', fontSize: '0.75rem' }}>

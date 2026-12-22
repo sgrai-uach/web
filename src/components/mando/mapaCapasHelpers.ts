@@ -6,7 +6,7 @@ import type {
 } from '@/types/evento-prevencion';
 import type { EventoRecuperacionResponse, DetalleEventoRecuperacionResponse } from '@/types/recuperacion';
 import type {
-  DelegacionLimiteItem,
+  CuadranteLimiteItem,
   IncidenteMapaItem,
   PuntoCriticoMapaItem,
   RecursoMapaItem,
@@ -158,13 +158,13 @@ export function esGeometriaPoligonoValida(
   );
 }
 
-export function obtenerEstiloPoligonoDelegacion(codigo?: string | null, index = 0) {
+export function obtenerEstiloPoligonoCuadrante(codigo?: string | null, index = 0) {
   const norm = (codigo || '').trim().toUpperCase();
   const paleta: Record<string, { color: string; fillColor: string }> = {
-    DEL_NORTE: { color: '#1B6F7D', fillColor: '#1B6F7D' },
-    DEL_SUR: { color: '#2E7D32', fillColor: '#2E7D32' },
-    DEL_COSTA: { color: '#14505A', fillColor: '#4FAE9B' },
-    DEL_CALLE_CALLE: { color: '#B45309', fillColor: '#D97706' },
+    CUA_NORTE: { color: '#1B6F7D', fillColor: '#1B6F7D' },
+    CUA_SUR: { color: '#2E7D32', fillColor: '#2E7D32' },
+    CUA_COSTA: { color: '#14505A', fillColor: '#4FAE9B' },
+    CUA_CALLE_CALLE: { color: '#B45309', fillColor: '#D97706' },
   };
   if (paleta[norm]) {
     return {
@@ -198,8 +198,8 @@ export function createIncidentePopupHtml(
   const incMapa = inc as Partial<IncidenteMapaItem>;
   const incResumen = inc as Partial<IncidenteResumen>;
 
-  const delegacionNombre =
-    incMapa.delegacion?.nombre || incResumen.delegacionNombre || null;
+  const cuadranteNombre =
+    incMapa.cuadrante?.nombre || incResumen.cuadranteNombre || null;
   const misionActiva = incMapa.misionActiva ?? null;
   const tipoPrincipal = incMapa.tipoIncidenteNombre
     ? `${incMapa.tipoIncidenteNombre} — ${inc.tipoAfectacion}`
@@ -252,10 +252,10 @@ export function createIncidentePopupHtml(
             : ''
         }
         ${
-          delegacionNombre
+          cuadranteNombre
             ? `<div class="${styles.popupRow}">
-                <span class="${styles.popupRowLabel}">Polígono:</span>
-                <strong class="${styles.popupRowValue}">${escapeHtml(delegacionNombre)}</strong>
+                <span class="${styles.popupRowLabel}">Cuadrante:</span>
+                <strong class="${styles.popupRowValue}">${escapeHtml(cuadranteNombre)}</strong>
               </div>`
             : ''
         }
@@ -318,8 +318,8 @@ export function createPuntoCriticoPopupHtml(
             : ''
         }
         <div class="${styles.popupRow}">
-          <span class="${styles.popupRowLabel}">Polígono:</span>
-          <strong class="${styles.popupRowValue}">${escapeHtml(punto.delegacion?.nombre || 'Sin polígono')}</strong>
+          <span class="${styles.popupRowLabel}">Cuadrante:</span>
+          <strong class="${styles.popupRowValue}">${escapeHtml(punto.cuadrante?.nombre || 'Sin cuadrante')}</strong>
         </div>
         <div class="${styles.popupRow}">
           <span class="${styles.popupRowLabel}">Misiones preventivas activas:</span>
@@ -372,8 +372,8 @@ export function createRecursoPopupHtml(
           <strong class="${styles.popupRowValue}">${recurso.esIndividual ? 'Activo individual' : 'Material'}</strong>
         </div>
         <div class="${styles.popupRow}">
-          <span class="${styles.popupRowLabel}">Polígono:</span>
-          <strong class="${styles.popupRowValue}">${escapeHtml(recurso.delegacion?.nombre || 'Central Comunal')}</strong>
+          <span class="${styles.popupRowLabel}">Cuadrante:</span>
+          <strong class="${styles.popupRowValue}">${escapeHtml(recurso.cuadrante?.nombre || 'Central Comunal')}</strong>
         </div>
         ${detallesEntries
           .map(
@@ -390,31 +390,31 @@ export function createRecursoPopupHtml(
   `;
 }
 
-export function createDelegacionPopupHtml(delegacion: DelegacionLimiteItem): string {
+export function createCuadrantePopupHtml(cuadrante: CuadranteLimiteItem): string {
   return `
     <div class="${styles.popupCard}">
       <div class="${styles.popupHeader}">
-        <strong class="${styles.popupCode}">${escapeHtml(delegacion.nombre)}</strong>
+        <strong class="${styles.popupCode}">${escapeHtml(cuadrante.nombre)}</strong>
         <span class="${styles.popupBadge} ${styles.popupBadgeInfo}">
-          ${escapeHtml(delegacion.codigo)}
+          ${escapeHtml(cuadrante.codigo)}
         </span>
       </div>
       ${
-        delegacion.descripcion
-          ? `<div class="${styles.popupMuted}">${escapeHtml(delegacion.descripcion)}</div>`
+        cuadrante.descripcion
+          ? `<div class="${styles.popupMuted}">${escapeHtml(cuadrante.descripcion)}</div>`
           : ''
       }
       ${
-        delegacion.direccion
+        cuadrante.direccion
           ? `<div class="${styles.popupRows}">
               <div class="${styles.popupRow}">
                 <span class="${styles.popupRowLabel}">Sede territorial:</span>
-                <strong class="${styles.popupRowValue}">${escapeHtml(delegacion.direccion)}</strong>
+                <strong class="${styles.popupRowValue}">${escapeHtml(cuadrante.direccion)}</strong>
               </div>
             </div>`
           : ''
       }
-      <div class="${styles.popupReadOnlyFooter}">Límite jurisdiccional de Polígono Municipal</div>
+      <div class="${styles.popupReadOnlyFooter}">Límite jurisdiccional de Cuadrante</div>
     </div>
   `;
 }

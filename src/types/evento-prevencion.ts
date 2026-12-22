@@ -21,7 +21,7 @@ export interface CrearEventoPrevencionPayload {
   sector?: string | null;
   direccionTexto?: string | null;
   prioridad?: PrioridadEventoPrevencion;
-  delegacionId: string;
+  cuadranteId: string;
   puntoCriticoId?: string | null;
   latitud: number;
   longitud: number;
@@ -125,7 +125,7 @@ export interface DetalleEventoPrevencionResponse {
   longitud: number;
   ubicacionGeoJson?: { type: string; coordinates: number[] } | null;
   puntoCritico: PuntoCriticoPrevencionDetalleDTO | null;
-  delegacion: DelegacionPrevencionDTO | null;
+  cuadrante: CuadrantePrevencionDTO | null;
   mision?: MisionPrevencionDetalleDTO | null;
   misiones: MisionPrevencionHistorialItem[];
   patrulla?: {
@@ -188,7 +188,7 @@ export interface PuntoCriticoPrevencionDetalleDTO {
   ubicacionGeoJson?: { type: string; coordinates: number[] } | null;
 }
 
-export interface DelegacionPrevencionDTO {
+export interface CuadrantePrevencionDTO {
   id: string;
   codigo: string;
   nombre: string;
@@ -223,7 +223,7 @@ export interface EventoPrevencionListItemDTO {
   latitud: number;
   longitud: number;
   ubicacionGeoJson?: { type: string; coordinates: number[] } | null;
-  delegacion: DelegacionPrevencionDTO | null;
+  cuadrante: CuadrantePrevencionDTO | null;
   puntoCritico: PuntoCriticoPrevencionDetalleDTO | null;
   patrulla: { id: string; nombre: string; estado: string } | null;
   cuadrilla: CuadrillaPrevencionResumenDTO | null;
@@ -264,7 +264,7 @@ export interface PaginacionMetaH34 {
 export interface ListarEventosPrevencionParams {
   page?: number;
   limit?: number;
-  delegacionId?: string;
+  cuadranteId?: string;
   estado?: EstadoEventoPrevencion;
   busqueda?: string;
   eventoAtpId?: string;
@@ -278,7 +278,7 @@ export interface ListarEventosPrevencionResponse {
 
 export interface FiltrosEventosPrevencionState {
   busqueda: string;
-  delegacionId?: string;
+  cuadranteId?: string;
   estado?: EstadoEventoPrevencion;
   eventoAtpId?: string;
   pagina: number;
@@ -297,7 +297,7 @@ export interface EventoPrevencionDTO {
   latitud: number;
   longitud: number;
   puntoCritico: PuntoCriticoPrevencionDTO | null;
-  delegacion: DelegacionPrevencionDTO | null;
+  cuadrante: CuadrantePrevencionDTO | null;
   mision: MisionPrevencionResumenDTO;
   patrulla: PatrullaPrevencionResumenDTO;
   recursos: RecursoAsignadoPrevencionDTO[];
@@ -318,8 +318,8 @@ export interface PatrullaVerificadoraItem {
   id: string;
   nombre: string;
   estado: 'DISPONIBLE' | 'EN_VERIFICACION' | 'EN_PREVENCION' | 'EN_RECUPERACION' | 'NO_DISPONIBLE';
-  delegacionId?: string | null;
-  delegacionNombre?: string | null;
+  cuadranteId?: string | null;
+  cuadranteNombre?: string | null;
 }
 
 /** Patrullas sembradas oficiales del sistema (sgrai-api) */
@@ -328,15 +328,15 @@ export const PATRULLAS_OFICIALES_SEED: PatrullaVerificadoraItem[] = [
     id: 'f1000000-0000-4000-8000-000000000002',
     nombre: 'Patrulla Rápida Centro-Sur',
     estado: 'DISPONIBLE',
-    delegacionId: '30000000-0000-4000-8000-000000000002',
-    delegacionNombre: 'Polígono Sur',
+    cuadranteId: '30000000-0000-4000-8000-000000000002',
+    cuadranteNombre: 'Cuadrante Sur',
   },
   {
     id: 'f1000000-0000-4000-8000-000000000001',
     nombre: 'Patrulla Rápida Costa-1',
     estado: 'EN_VERIFICACION',
-    delegacionId: '30000000-0000-4000-8000-000000000003',
-    delegacionNombre: 'Polígono Costa',
+    cuadranteId: '30000000-0000-4000-8000-000000000003',
+    cuadranteNombre: 'Cuadrante Costa',
   },
 ];
 

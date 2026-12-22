@@ -407,7 +407,7 @@ export interface CrearEventoAsistenciaSocialDTO {
   contactoNombre?: string | null;
   contactoTelefono?: string | null;
   contactoRut?: string | null;
-  delegacionId?: string | null;
+  cuadranteId?: string | null;
   incidenteId?: string | null;
   asistenteSocialId?: string | null;
   detallesEvaluacion?: DetallesEvaluacionSocialDTO | null;
@@ -431,8 +431,8 @@ export interface EventoAsistenciaSocialItem {
   contactoNombre: string | null;
   contactoTelefono: string | null;
   contactoRut: string | null;
-  delegacionId: string | null;
-  delegacionNombre: string | null;
+  cuadranteId: string | null;
+  cuadranteNombre: string | null;
   incidenteId: string | null;
   eventoAtpId: string | null;
   asistenteSocialId: string | null;
@@ -468,7 +468,7 @@ export interface FiltrosEventosAsistenciaSocialState {
   pagina: number;
   limite: number;
   busqueda?: string;
-  delegacionId?: string;
+  cuadranteId?: string;
   prioridad?: PrioridadEventoSocial;
   estado?: EstadoEventoSocial;
   incidenteId?: string;
@@ -596,7 +596,7 @@ export const crearEventoAsistenciaSocialSchema = z.object({
   contactoNombre: z.string().trim().nullable().optional(),
   contactoTelefono: z.string().trim().nullable().optional(),
   contactoRut: z.string().trim().nullable().optional(),
-  delegacionId: z.string().nullable().optional(),
+  cuadranteId: z.string().nullable().optional(),
   incidenteId: z.string().trim().nullable().optional(),
   asistenteSocialId: z.string().trim().nullable().optional(),
   detallesEvaluacion: detallesEvaluacionSocialSchema.nullable().optional(),

@@ -63,8 +63,8 @@ export default function RegistrarEmpleadoModal({
     setMostrarPassword,
     rolId,
     setRolId,
-    delegacionId,
-    setDelegacionId,
+    cuadranteId,
+    setCuadranteId,
     cargo,
     setCargo,
     especialidad,
@@ -258,7 +258,7 @@ export default function RegistrarEmpleadoModal({
         </section>
 
         {/* =========================================================================
-            BLOQUE 2: Asignación Institucional (Rol y Polígono)
+            BLOQUE 2: Asignación Institucional (Rol y Cuadrante)
             ========================================================================= */}
         <section
           style={{
@@ -307,21 +307,21 @@ export default function RegistrarEmpleadoModal({
 
             <div>
               <Select
-                id="registro-delegacion"
-                label="Polígono Territorial"
-                value={delegacionId}
-                onChange={(e) => setDelegacionId(e.target.value)}
-                error={errores.delegacion_id}
+                id="registro-cuadrante"
+                label="Cuadrante Territorial"
+                value={cuadranteId}
+                onChange={(e) => setCuadranteId(e.target.value)}
+                error={errores.cuadrante_id}
                 helperText="Asignación territorial obligatoria para todos los funcionarios."
                 requiredIndicator
                 disabled={guardando || cargandoCatalogos}
               >
                 <option value="">
                   {cargandoCatalogos
-                    ? 'Cargando delegaciones...'
-                    : 'Seleccione una polígono municipal...'}
+                    ? 'Cargando cuadrantes...'
+                    : 'Seleccione un cuadrante municipal...'}
                 </option>
-                {catalogos.delegaciones.map((d) => (
+                {catalogos.cuadrantes.map((d) => (
                   <option key={d.id} value={d.id}>
                     {d.nombre}
                   </option>

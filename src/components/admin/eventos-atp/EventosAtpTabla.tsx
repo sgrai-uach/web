@@ -62,17 +62,17 @@ export default function EventosAtpTabla({
             <th scope="col">Clasificación</th>
             <th scope="col">Vigencia</th>
             <th scope="col">Estado</th>
-            <th scope="col">Polígonos</th>
+            <th scope="col">Cuadrantes</th>
             <th scope="col">Entidades</th>
             <th scope="col">Acciones</th>
           </tr>
         </thead>
         <tbody>
           {eventos.map((evento) => {
-            const nombreDelegaciones =
-              evento.delegaciones.length > 0
-                ? evento.delegaciones
-                    .map((delegacion) => delegacion.nombre)
+            const nombreCuadrantes =
+              evento.cuadrantes.length > 0
+                ? evento.cuadrantes
+                    .map((cuadrante) => cuadrante.nombre)
                     .join(', ')
                 : 'Comunal centralizado';
 
@@ -137,15 +137,15 @@ export default function EventosAtpTabla({
                   </Chip>
                 </td>
                 <td
-                  data-label="Polígonos"
-                  data-col="delegaciones"
-                  className={styles.delegaciones}
+                  data-label="Cuadrantes"
+                  data-col="cuadrantes"
+                  className={styles.cuadrantes}
                 >
                   <span
-                    className={styles.delegacionesTexto}
-                    title={nombreDelegaciones}
+                    className={styles.cuadrantesTexto}
+                    title={nombreCuadrantes}
                   >
-                    {nombreDelegaciones}
+                    {nombreCuadrantes}
                   </span>
                 </td>
                 <td

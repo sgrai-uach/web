@@ -50,7 +50,7 @@ const NOMBRES_CAMPOS: Record<string, string> = {
   apellidos: 'Apellidos',
   password: 'Contraseña',
   rol_id: 'Rol',
-  delegacion_id: 'Polígono',
+  cuadrante_id: 'Cuadrante',
   fecha_ingreso: 'Fecha de Ingreso',
   fecha_salida: 'Fecha de Salida',
   especialidad: 'Especialidad',
@@ -61,7 +61,7 @@ const NOMBRES_CAMPOS: Record<string, string> = {
 
 export const empleadosService = {
   /**
-   * Obtiene los catálogos de roles, delegaciones, cargos y especialidades.
+   * Obtiene los catálogos de roles, cuadrantes, cargos y especialidades.
    */
   async getCatalogos(): Promise<CatalogosResponse> {
     try {
@@ -84,7 +84,7 @@ export const empleadosService = {
       const json = await res.json();
       return {
         roles: json.data?.roles || [],
-        delegaciones: json.data?.delegaciones || [],
+        cuadrantes: json.data?.cuadrantes || [],
         especialidades: json.data?.especialidades || [],
         cargos: json.data?.cargos || [],
       };
@@ -110,9 +110,9 @@ export const empleadosService = {
       const page = params.page ?? params.pagina;
       const limit = params.limit ?? params.limite;
 
-      let delId = params.delegacion_id;
-      if (!delId && params.delegacionNombre && params.delegacionNombre !== 'TODAS') {
-        delId = catalogosService.resolverDelegacionId(params.delegacionNombre);
+      let delId = params.cuadrante_id;
+      if (!delId && params.cuadranteNombre && params.cuadranteNombre !== 'TODAS') {
+        delId = catalogosService.resolverCuadranteId(params.cuadranteNombre);
       }
 
       const estOp = (params.estadoOperativo || params.estado_operativo) as string | undefined;
@@ -122,7 +122,7 @@ export const empleadosService = {
         ...(q?.trim() ? { busqueda: q.trim() } : {}),
         ...(page ? { page } : {}),
         ...(limit ? { limit } : {}),
-        ...(delId ? { delegacion_id: delId } : {}),
+        ...(delId ? { cuadrante_id: delId } : {}),
         ...(params.rol_id ? { rol_id: params.rol_id } : {}),
         ...(estOp && estOp !== 'TODOS'
           ? { estadoOperativo: estOp as ListarPersonalQuery['estadoOperativo'] }

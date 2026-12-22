@@ -34,13 +34,13 @@ export default function CuadrillaEditarModal({
   const {
     nombre,
     setNombre,
-    delegacionId,
-    setDelegacionId,
+    cuadranteId,
+    setCuadranteId,
     delegadoSeleccionado,
     setDelegadoSeleccionado,
     recursosSeleccionados,
     trabajadoresSeleccionados,
-    delegaciones,
+    cuadrantes,
     candidatosDelegados,
     personalDisponible,
     recursosDisponibles,
@@ -360,26 +360,26 @@ export default function CuadrillaEditarModal({
                 )}
               </div>
 
-              {/* Polígono base */}
+              {/* Cuadrante base */}
               <div>
                 <label
-                  htmlFor="cuadrilla-delegacion"
+                  htmlFor="cuadrilla-cuadrante"
                   style={{ display: 'block', fontSize: '13px', fontWeight: 600, marginBottom: '6px' }}
                 >
-                  Polígono Municipal Base <span style={{ color: 'var(--color-danger)' }}>*</span>
+                  Cuadrante Base <span style={{ color: 'var(--color-danger)' }}>*</span>
                 </label>
                 <select
-                  id="cuadrilla-delegacion"
-                  value={delegacionId}
+                  id="cuadrilla-cuadrante"
+                  value={cuadranteId}
                   disabled={estaEnMision || guardando}
-                  onChange={(e) => setDelegacionId(e.target.value)}
+                  onChange={(e) => setCuadranteId(e.target.value)}
                   style={{
                     width: '100%',
                     height: '38px',
                     padding: '8px 12px',
                     fontSize: '13px',
                     fontFamily: 'inherit',
-                    border: errores.delegacionId
+                    border: errores.cuadranteId
                       ? '1px solid var(--color-danger)'
                       : '1px solid var(--border-color-neutral-dark)',
                     borderRadius: '0px',
@@ -388,16 +388,16 @@ export default function CuadrillaEditarModal({
                     cursor: estaEnMision ? 'not-allowed' : 'pointer',
                   }}
                 >
-                  <option value="">Seleccione una polígono</option>
-                  {delegaciones.map((d) => (
+                  <option value="">Seleccione un cuadrante</option>
+                  {cuadrantes.map((d) => (
                     <option key={d.id} value={d.id}>
                       {d.nombre}
                     </option>
                   ))}
                 </select>
-                {errores.delegacionId && (
+                {errores.cuadranteId && (
                   <span style={{ fontSize: '11px', color: 'var(--color-danger)', marginTop: '4px', display: 'block' }}>
-                    {errores.delegacionId}
+                    {errores.cuadranteId}
                   </span>
                 )}
               </div>
@@ -549,7 +549,7 @@ export default function CuadrillaEditarModal({
                               {c.nombreCompleto}
                             </span>
                             <span style={{ fontSize: '11px', color: 'var(--color-text-muted)' }}>
-                              RUT: {c.rut} • {c.delegacionNombre || 'Sin polígono'}
+                              RUT: {c.rut} • {c.cuadranteNombre || 'Sin cuadrante'}
                             </span>
                           </div>
                           <span

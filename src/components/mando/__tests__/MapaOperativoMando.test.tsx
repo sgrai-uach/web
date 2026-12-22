@@ -24,9 +24,9 @@ vi.mock('@/services/asistentesSocialesService', () => ({
         nombreCompleto: 'María Pérez',
         email: 'mperez@valdivia.cl',
         telefono: '+56 9 1234 5678',
-        delegacionId: 'del-1',
-        delegacionCodigo: 'CENTRO',
-        delegacionNombre: 'Centro',
+        cuadranteId: 'del-1',
+        cuadranteCodigo: 'CENTRO',
+        cuadranteNombre: 'Centro',
         estadoOperativo: 'en_mision',
         casosFibeAsignados: 2,
       },
@@ -53,8 +53,8 @@ vi.mock('@/hooks/useMapaEncargado', () => ({
           estado: 'REPORTADO',
           direccionTexto: 'Calle Maipú 100',
           requiereAsistenciaSocial: true,
-          delegacionId: 'del-1',
-          delegacionNombre: 'Centro',
+          cuadranteId: 'del-1',
+          cuadranteNombre: 'Centro',
           misionActivaId: null,
           creadoEn: '2026-12-04T20:00:00Z',
         },
@@ -73,8 +73,8 @@ vi.mock('@/hooks/useMapaEncargado', () => ({
           nombre: 'Patrulla Alfa',
           codigo: 'PAT-01',
           estado: 'DISPONIBLE',
-          delegacionId: 'del-1',
-          delegacionNombre: 'Centro',
+          cuadranteId: 'del-1',
+          cuadranteNombre: 'Centro',
           misionActivaId: null,
           ultimaActualizacionUbicacion: '2026-12-04T21:00:00Z',
           ubicacionReciente: true,
@@ -92,8 +92,8 @@ vi.mock('@/hooks/useMapaEncargado', () => ({
           nombre: 'Asistente María',
           codigo: 'AS-02',
           estado: 'EN_MISION',
-          delegacionId: 'del-1',
-          delegacionNombre: 'Centro',
+          cuadranteId: 'del-1',
+          cuadranteNombre: 'Centro',
           misionActivaId: null,
           ultimaActualizacionUbicacion: '2026-12-04T19:00:00Z',
           ubicacionReciente: false,
@@ -127,16 +127,16 @@ describe('MapaOperativoMando y marcadores H19', () => {
     vi.clearAllMocks();
   });
 
-  it('renderiza y permite conmutar las 5 capas, filtrar polígono y centrar en Valdivia', () => {
-    const onDelegacionChange = vi.fn();
+  it('renderiza y permite conmutar las 5 capas, filtrar cuadrante y centrar en Valdivia', () => {
+    const onCuadranteChange = vi.fn();
 
     render(
       <MapaOperativoMando
         mapaEncargadoHabilitado={true}
         telemetriaHabilitada={false}
-        delegaciones={[{ id: 'del-1', codigo: 'CENTRO', nombre: 'Polígono Centro' }]}
-        delegacionId=""
-        onDelegacionChange={onDelegacionChange}
+        cuadrantes={[{ id: 'del-1', codigo: 'CENTRO', nombre: 'Cuadrante Centro' }]}
+        cuadranteId=""
+        onCuadranteChange={onCuadranteChange}
       />
     );
 
@@ -167,9 +167,9 @@ describe('MapaOperativoMando y marcadores H19', () => {
     const btnValdivia = screen.getByTestId('btn-centrar-valdivia');
     fireEvent.click(btnValdivia);
 
-    const selectDelegacion = screen.getByLabelText(/Filtrar mapa por polígono territorial/i);
-    fireEvent.change(selectDelegacion, { target: { value: 'del-1' } });
-    expect(onDelegacionChange).toHaveBeenCalledWith('del-1');
+    const selectCuadrante = screen.getByLabelText(/Filtrar mapa por cuadrante territorial/i);
+    fireEvent.change(selectCuadrante, { target: { value: 'del-1' } });
+    expect(onCuadranteChange).toHaveBeenCalledWith('del-1');
   });
 
   it('diferencia colores por prioridad y atenúa unidades sin señal reciente (> 30 min)', () => {
@@ -199,8 +199,8 @@ describe('MapaOperativoMando y marcadores H19', () => {
       estado: 'REPORTADO',
       direccionTexto: 'Av. Picarte 100',
       requiereAsistenciaSocial: false,
-      delegacionId: null,
-      delegacionNombre: null,
+      cuadranteId: null,
+      cuadranteNombre: null,
       misionActivaId: null,
       creadoEn: '2026-12-14T00:00:00Z',
     };
@@ -224,8 +224,8 @@ describe('MapaOperativoMando y marcadores H19', () => {
       nombre: 'Patrulla 1',
       codigo: 'PAT-01',
       estado: 'DISPONIBLE',
-      delegacionId: null,
-      delegacionNombre: null,
+      cuadranteId: null,
+      cuadranteNombre: null,
       misionActivaId: null,
       ultimaActualizacionUbicacion: '2026-12-14T00:00:00Z',
       ubicacionReciente: true,
@@ -249,8 +249,8 @@ describe('MapaOperativoMando y marcadores H19', () => {
         nombre: 'Patrulla Alfa',
         codigo: 'PAT-01',
         estado: 'DISPONIBLE',
-        delegacionId: 'del-1',
-        delegacionNombre: 'Centro',
+        cuadranteId: 'del-1',
+        cuadranteNombre: 'Centro',
         misionActivaId: null,
         ultimaActualizacionUbicacion: '2026-12-04T21:00:00Z',
         ubicacionReciente: true,
@@ -289,8 +289,8 @@ describe('MapaOperativoMando y marcadores H19', () => {
         nombre: 'María Pérez',
         codigo: 'AS-02',
         estado: 'EN_TERRENO',
-        delegacionId: 'del-1',
-        delegacionNombre: 'Centro',
+        cuadranteId: 'del-1',
+        cuadranteNombre: 'Centro',
         misionActivaId: null,
         ultimaActualizacionUbicacion: '2026-12-04T21:00:00Z',
         ubicacionReciente: true,
@@ -326,8 +326,8 @@ describe('MapaOperativoMando y marcadores H19', () => {
         estado: 'REPORTADO',
         direccionTexto: `Calle ${idx}`,
         requiereAsistenciaSocial: idx % 5 === 0,
-        delegacionId: null,
-        delegacionNombre: null,
+        cuadranteId: null,
+        cuadranteNombre: null,
         misionActivaId: null,
         creadoEn: '2026-12-14T00:00:00Z',
       },

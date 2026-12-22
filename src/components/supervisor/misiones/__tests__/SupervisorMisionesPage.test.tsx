@@ -38,13 +38,13 @@ vi.mock('next/navigation', () => ({
 
 vi.mock('@/hooks/useCatalogos', () => ({
   useCatalogos: () => ({
-    delegaciones: [
+    cuadrantes: [
       { id: '30000000-0000-4000-8000-000000000001', codigo: 'NORTE', nombre: 'Norte' },
       { id: '30000000-0000-4000-8000-000000000002', codigo: 'SUR', nombre: 'Sur' },
       { id: '30000000-0000-4000-8000-000000000003', codigo: 'COSTA', nombre: 'Costa' },
       { id: '30000000-0000-4000-8000-000000000004', codigo: 'CALLE_CALLE', nombre: 'Calle Calle' },
     ],
-    nombresDelegaciones: ['Norte', 'Sur', 'Costa', 'Calle Calle'],
+    nombresCuadrantes: ['Norte', 'Sur', 'Costa', 'Calle Calle'],
     resolverNombre: (id: string) => {
       const mapa: Record<string, string> = {
         '30000000-0000-4000-8000-000000000001': 'Norte',
@@ -104,7 +104,7 @@ function renderConUsuario(
     rolId: '20000000-0000-4000-8000-000000000010',
     rolNombre,
     rolCodigo,
-    delegacionId: null,
+    cuadranteId: null,
     permisos,
   };
 
@@ -166,7 +166,7 @@ describe('SupervisorMisionesPage (/gestion/supervisor/misiones - H48 + H51)', ()
           incidenteCodigo: 'INC-2026-001',
           incidenteTipoAfectacion: 'Anegamiento',
           patrullaNombre: 'Patrulla Norte 1',
-          delegacionNombre: 'Norte',
+          cuadranteNombre: 'Norte',
           fechaInicio: '2026-12-01T10:00:00.000Z',
           fechaCierre: null,
           creadoEn: '2026-12-01T09:30:00.000Z',
@@ -183,7 +183,7 @@ describe('SupervisorMisionesPage (/gestion/supervisor/misiones - H48 + H51)', ()
           incidenteId: 'inc-2',
           incidenteCodigo: 'INC-2026-002',
           cuadrillaNombre: 'Cuadrilla Sur 1',
-          delegacionNombre: 'Sur',
+          cuadranteNombre: 'Sur',
           fechaInicio: '2026-12-01T11:00:00.000Z',
           fechaCierre: '2026-12-01T15:00:00.000Z',
           creadoEn: '2026-12-01T10:30:00.000Z',
@@ -200,7 +200,7 @@ describe('SupervisorMisionesPage (/gestion/supervisor/misiones - H48 + H51)', ()
           eventoPrevencionCodigo: 'EPREV-2026-001',
           eventoPrevencionNombre: 'Canal Las Ánimas',
           patrullaNombre: 'Patrulla Costa 1',
-          delegacionNombre: 'Costa',
+          cuadranteNombre: 'Costa',
           fechaInicio: null,
           fechaCierre: null,
           creadoEn: '2026-12-02T08:00:00.000Z',
@@ -217,7 +217,7 @@ describe('SupervisorMisionesPage (/gestion/supervisor/misiones - H48 + H51)', ()
           recuperacionCodigo: 'REC-2026-001',
           recuperacionNombre: 'Reposición luminarias Collico',
           cuadrillaNombre: 'Cuadrilla Calle Calle',
-          delegacionNombre: 'Calle Calle',
+          cuadranteNombre: 'Calle Calle',
           fechaInicio: '2026-12-02T09:00:00.000Z',
           fechaCierre: '2026-12-02T12:00:00.000Z',
           creadoEn: '2026-12-02T08:30:00.000Z',
@@ -249,9 +249,9 @@ describe('SupervisorMisionesPage (/gestion/supervisor/misiones - H48 + H51)', ()
     ).toBeNull();
   });
 
-  it('inicializa filtros desde URLSearchParams compartidos y consulta misionesService con delegacionId, fechas, eventoAtpId y busqueda (H51)', async () => {
+  it('inicializa filtros desde URLSearchParams compartidos y consulta misionesService con cuadranteId, fechas, eventoAtpId y busqueda (H51)', async () => {
     currentSearchParams = new URLSearchParams(
-      'delegacionId=30000000-0000-4000-8000-000000000003&estado=CANCELADA&fechaDesde=2026-10-01&fechaHasta=2026-10-31&eventoAtpId=50000000-0000-4000-8000-000000000001&busqueda=Collico&tipoMision=RECUPERACION'
+      'cuadranteId=30000000-0000-4000-8000-000000000003&estado=CANCELADA&fechaDesde=2026-10-01&fechaHasta=2026-10-31&eventoAtpId=50000000-0000-4000-8000-000000000001&busqueda=Collico&tipoMision=RECUPERACION'
     );
 
     vi.mocked(misionesService.listar).mockResolvedValue({
@@ -266,7 +266,7 @@ describe('SupervisorMisionesPage (/gestion/supervisor/misiones - H48 + H51)', ()
     await waitFor(() => {
       expect(misionesService.listar).toHaveBeenCalledWith(
         expect.objectContaining({
-          delegacionId: '30000000-0000-4000-8000-000000000003',
+          cuadranteId: '30000000-0000-4000-8000-000000000003',
           estado: 'CANCELADA',
           tipoMision: 'RECUPERACION',
           fechaDesde: '2026-10-01',
@@ -452,7 +452,7 @@ describe('SupervisorMisionesPage (/gestion/supervisor/misiones - H48 + H51)', ()
           estado: 'ACTIVO',
           fechaInicio: '2026-12-01T00:00:00Z',
           fechaTermino: '2026-12-05T00:00:00Z',
-          delegaciones: [],
+          cuadrantes: [],
         },
       ],
       total: 1,
@@ -649,7 +649,7 @@ describe('SupervisorMisionesPage (/gestion/supervisor/misiones - H48 + H51)', ()
     expect(screen.queryByText('No hay misiones coincidentes')).toBeNull();
   });
 
-  it('BUG-H51-WEB-06: selecciona polígono, remueve chip individual y bloquea fetch con rango de fechas inválido', async () => {
+  it('BUG-H51-WEB-06: selecciona cuadrante, remueve chip individual y bloquea fetch con rango de fechas inválido', async () => {
     vi.mocked(misionesService.listar).mockResolvedValue({
       exito: true,
       data: [],
@@ -663,22 +663,22 @@ describe('SupervisorMisionesPage (/gestion/supervisor/misiones - H48 + H51)', ()
       expect(misionesService.listar).toHaveBeenCalled();
     });
 
-    fireEvent.change(screen.getByLabelText('Polígono Municipal:'), {
+    fireEvent.change(screen.getByLabelText('Cuadrante:'), {
       target: { value: '30000000-0000-4000-8000-000000000001' },
     });
 
     await waitFor(() => {
       expect(misionesService.listar).toHaveBeenLastCalledWith(
-        expect.objectContaining({ delegacionId: '30000000-0000-4000-8000-000000000001' }),
+        expect.objectContaining({ cuadranteId: '30000000-0000-4000-8000-000000000001' }),
         expect.any(String)
       );
     });
 
-    // Remover chip de polígono individualmente
-    fireEvent.click(screen.getByRole('button', { name: /Quitar filtro de polígono/i }));
+    // Remover chip de cuadrante individualmente
+    fireEvent.click(screen.getByRole('button', { name: /Quitar filtro de cuadrante/i }));
     await waitFor(() => {
       expect(misionesService.listar).toHaveBeenLastCalledWith(
-        expect.objectContaining({ delegacionId: undefined }),
+        expect.objectContaining({ cuadranteId: undefined }),
         expect.any(String)
       );
     });

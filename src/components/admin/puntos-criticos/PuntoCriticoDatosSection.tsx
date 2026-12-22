@@ -5,9 +5,9 @@ import { Tag, FileText } from 'lucide-react';
 import Heading from '@/components/ui/Heading';
 import { TIPOS_RIESGO_CANONICOS } from '@/types/puntoCritico';
 import type { PrioridadPuntoCritico } from '@/types/puntoCritico';
-import { obtenerNombreDelegacion } from '@/lib/utils/delegacionUtils';
+import { obtenerNombreCuadrante } from '@/lib/utils/cuadranteUtils';
 
-interface DelegacionOption {
+interface CuadranteOption {
   id: string;
   codigo?: string;
   nombre: string;
@@ -19,21 +19,21 @@ interface PuntoCriticoDatosSectionProps {
   tipoRiesgoSelect: string;
   otroTipoRiesgo: string;
   nivelPrioridad: PrioridadPuntoCritico;
-  delegacionId: string;
+  cuadranteId: string;
   activo: boolean;
-  delegaciones: DelegacionOption[];
+  cuadrantes: CuadranteOption[];
   cargandoCatalogos?: boolean;
   errorNombre?: string;
   errorTipoRiesgo?: string;
   errorPrioridad?: string;
-  errorDelegacion?: string;
+  errorCuadrante?: string;
   errorDescripcion?: string;
   onChangeNombre: (val: string) => void;
   onChangeDescripcion: (val: string) => void;
   onChangeTipoRiesgoSelect: (val: string) => void;
   onChangeOtroTipoRiesgo: (val: string) => void;
   onChangeNivelPrioridad: (val: PrioridadPuntoCritico) => void;
-  onChangeDelegacionId: (val: string) => void;
+  onChangeCuadranteId: (val: string) => void;
   onChangeActivo: (val: boolean) => void;
   onBlur: (field: string) => void;
 }
@@ -44,21 +44,21 @@ export default function PuntoCriticoDatosSection({
   tipoRiesgoSelect,
   otroTipoRiesgo,
   nivelPrioridad,
-  delegacionId,
+  cuadranteId,
   activo,
-  delegaciones,
+  cuadrantes,
   cargandoCatalogos = false,
   errorNombre,
   errorTipoRiesgo,
   errorPrioridad,
-  errorDelegacion,
+  errorCuadrante,
   errorDescripcion,
   onChangeNombre,
   onChangeDescripcion,
   onChangeTipoRiesgoSelect,
   onChangeOtroTipoRiesgo,
   onChangeNivelPrioridad,
-  onChangeDelegacionId,
+  onChangeCuadranteId,
   onChangeActivo,
   onBlur,
 }: PuntoCriticoDatosSectionProps) {
@@ -218,28 +218,28 @@ export default function PuntoCriticoDatosSection({
           )}
         </div>
 
-        {/* Polígono Territorial */}
+        {/* Cuadrante Territorial */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-          <label htmlFor="select-delegacion" style={labelStyle}>
-            Polígono Territorial Asociada
+          <label htmlFor="select-cuadrante" style={labelStyle}>
+            Cuadrante Territorial Asociada
           </label>
           <select
-            id="select-delegacion"
-            value={delegacionId}
-            onChange={(e) => onChangeDelegacionId(e.target.value)}
+            id="select-cuadrante"
+            value={cuadranteId}
+            onChange={(e) => onChangeCuadranteId(e.target.value)}
             disabled={cargandoCatalogos}
-            style={inputStyle(Boolean(errorDelegacion))}
+            style={inputStyle(Boolean(errorCuadrante))}
           >
-            <option value="">-- General Comunal / Sin Polígono --</option>
-            {delegaciones.map((d) => (
+            <option value="">-- General Comunal / Sin Cuadrante --</option>
+            {cuadrantes.map((d) => (
               <option key={d.id} value={d.id}>
-                {obtenerNombreDelegacion(d.nombre || d.codigo, d.nombre)}
+                {obtenerNombreCuadrante(d.nombre || d.codigo, d.nombre)}
               </option>
             ))}
           </select>
-          {errorDelegacion && (
+          {errorCuadrante && (
             <span style={{ fontSize: '12px', color: 'var(--color-danger, #D32F2F)', fontWeight: 600 }}>
-              {errorDelegacion}
+              {errorCuadrante}
             </span>
           )}
         </div>

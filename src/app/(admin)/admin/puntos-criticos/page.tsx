@@ -45,7 +45,7 @@ export default function PuntosCriticosPage() {
     pagina: 1,
     limite: 10,
     busqueda: '',
-    delegacionId: undefined,
+    cuadranteId: undefined,
     prioridad: undefined,
     activo: true,
   });
@@ -88,9 +88,9 @@ export default function PuntosCriticosPage() {
     setFiltros((prev) => ({ ...prev, busqueda, pagina: 1 }));
   }, []);
 
-  const handleCambiarDelegacion = useCallback(
-    (delegacionId?: string, delegacionNombre?: string) => {
-      setFiltros((prev) => ({ ...prev, delegacionId, delegacionNombre, pagina: 1 }));
+  const handleCambiarCuadrante = useCallback(
+    (cuadranteId?: string, cuadranteNombre?: string) => {
+      setFiltros((prev) => ({ ...prev, cuadranteId, cuadranteNombre, pagina: 1 }));
     },
     []
   );
@@ -107,7 +107,7 @@ export default function PuntosCriticosPage() {
       pagina: 1,
       limite: 10,
       busqueda: '',
-      delegacionId: undefined,
+      cuadranteId: undefined,
       prioridad: undefined,
       activo: true,
     });
@@ -176,7 +176,7 @@ export default function PuntosCriticosPage() {
 
   const esFiltroActivo =
     Boolean(filtros.busqueda && filtros.busqueda.trim() !== '') ||
-    Boolean(filtros.delegacionId) ||
+    Boolean(filtros.cuadranteId) ||
     Boolean(filtros.prioridad);
 
   const accesoDenegado =
@@ -210,11 +210,11 @@ export default function PuntosCriticosPage() {
 
       <PuntosCriticosFiltros
         busqueda={filtros.busqueda || ''}
-        delegacionId={filtros.delegacionId}
-        delegacionNombre={filtros.delegacionNombre}
+        cuadranteId={filtros.cuadranteId}
+        cuadranteNombre={filtros.cuadranteNombre}
         prioridad={filtros.prioridad}
         onCambiarBusqueda={handleCambiarBusqueda}
-        onCambiarDelegacion={handleCambiarDelegacion}
+        onCambiarCuadrante={handleCambiarCuadrante}
         onCambiarPrioridad={handleCambiarPrioridad}
         onLimpiarFiltros={handleLimpiarFiltros}
       />

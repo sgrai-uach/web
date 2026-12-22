@@ -13,11 +13,11 @@ import {
 
 interface PuntosCriticosFiltrosProps {
   busqueda: string;
-  delegacionId?: string;
-  delegacionNombre?: string;
+  cuadranteId?: string;
+  cuadranteNombre?: string;
   prioridad?: PrioridadPuntoCritico;
   onCambiarBusqueda: (busqueda: string) => void;
-  onCambiarDelegacion: (delegacionId?: string, delegacionNombre?: string) => void;
+  onCambiarCuadrante: (cuadranteId?: string, cuadranteNombre?: string) => void;
   onCambiarPrioridad: (prioridad?: PrioridadPuntoCritico) => void;
   onLimpiarFiltros: () => void;
 }
@@ -32,35 +32,35 @@ const OPCIONES_PRIORIDAD = [
 
 export default function PuntosCriticosFiltros({
   busqueda,
-  delegacionId,
-  delegacionNombre,
+  cuadranteId,
+  cuadranteNombre,
   prioridad,
   onCambiarBusqueda,
-  onCambiarDelegacion,
+  onCambiarCuadrante,
   onCambiarPrioridad,
   onLimpiarFiltros,
 }: PuntosCriticosFiltrosProps) {
-  const { nombresDelegaciones, resolverId, resolverNombre } = useCatalogos();
+  const { nombresCuadrantes, resolverId, resolverNombre } = useCatalogos();
 
-  // Nombre visible para la polígono seleccionada
-  const nombreDelegacionSeleccionada =
-    delegacionNombre ||
-    (delegacionId ? resolverNombre(delegacionId) || delegacionId : 'TODAS');
+  // Nombre visible para el cuadrante seleccionado
+  const nombreCuadranteSeleccionada =
+    cuadranteNombre ||
+    (cuadranteId ? resolverNombre(cuadranteId) || cuadranteId : 'TODAS');
 
-  const opcionesDelegacion = [
-    { valor: 'TODAS', etiqueta: 'Todas las delegaciones' },
-    ...nombresDelegaciones.map((n) => ({
+  const opcionesCuadrante = [
+    { valor: 'TODAS', etiqueta: 'Todos los cuadrantes' },
+    ...nombresCuadrantes.map((n) => ({
       valor: n,
       etiqueta: n,
     })),
   ];
 
-  const handleDelegacionChange = (valor: string) => {
+  const handleCuadranteChange = (valor: string) => {
     if (valor === 'TODAS' || !valor) {
-      onCambiarDelegacion(undefined, undefined);
+      onCambiarCuadrante(undefined, undefined);
     } else {
       const idResuelto = resolverId(valor);
-      onCambiarDelegacion(idResuelto, valor);
+      onCambiarCuadrante(idResuelto, valor);
     }
   };
 
@@ -76,13 +76,13 @@ export default function PuntosCriticosFiltros({
     });
   }
 
-  if (nombreDelegacionSeleccionada && nombreDelegacionSeleccionada !== 'TODAS') {
+  if (nombreCuadranteSeleccionada && nombreCuadranteSeleccionada !== 'TODAS') {
     chipsActivos.push({
-      id: 'delegacion',
-      etiqueta: 'Polígono',
-      valorVisible: nombreDelegacionSeleccionada,
-      onRemove: () => handleDelegacionChange('TODAS'),
-      esDelegacion: true,
+      id: 'cuadrante',
+      etiqueta: 'Cuadrante',
+      valorVisible: nombreCuadranteSeleccionada,
+      onRemove: () => handleCuadranteChange('TODAS'),
+      esCuadrante: true,
     });
   }
 
@@ -120,11 +120,11 @@ export default function PuntosCriticosFiltros({
         />
 
         <FilterSelect
-          id="filtro-delegacion-pc"
-          label="Polígono Territorial:"
-          value={nombreDelegacionSeleccionada}
-          options={opcionesDelegacion}
-          onChange={handleDelegacionChange}
+          id="filtro-cuadrante-pc"
+          label="Cuadrante Territorial:"
+          value={nombreCuadranteSeleccionada}
+          options={opcionesCuadrante}
+          onChange={handleCuadranteChange}
         />
 
         <FilterSelect

@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Activity, Database, RefreshCw, Server, Shield, Tags } from 'lucide-react';
+import { Activity, Database, Map, RefreshCw, Server, Shield, Tags } from 'lucide-react';
 import Heading from '@/components/ui/Heading';
 import Button from '@/components/ui/Button';
 import Chip from '@/components/ui/Chip';
@@ -195,6 +195,17 @@ export default function SistemaInfoPanel({
                 {info.resumen.tiposAfectacionActivos} / {info.resumen.tiposAfectacionTotales}
               </dd>
             </div>
+            {typeof info.resumen.cuadrantesActivos === 'number' && (
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <dt style={{ color: '#5F676E', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                  <Map size={14} aria-hidden="true" />
+                  Cuadrantes activos:
+                </dt>
+                <dd style={{ margin: 0, fontWeight: 700 }}>
+                  {info.resumen.cuadrantesActivos} / {info.resumen.cuadrantesTotales ?? info.resumen.cuadrantesActivos}
+                </dd>
+              </div>
+            )}
           </dl>
         </div>
       </div>

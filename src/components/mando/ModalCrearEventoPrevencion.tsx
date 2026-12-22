@@ -55,7 +55,7 @@ export const ModalCrearEventoPrevencion: React.FC<ModalCrearEventoPrevencionProp
   const [sector, setSector] = useState('');
   const [direccionTexto, setDireccionTexto] = useState('');
   const [prioridad, setPrioridad] = useState<PrioridadEventoPrevencion>('MEDIA');
-  const [delegacionId, setDelegacionId] = useState<string>('');
+  const [cuadranteId, setCuadranteId] = useState<string>('');
   const [puntoCriticoId, setPuntoCriticoId] = useState<string>('');
   const [eventoAtpId, setEventoAtpId] = useState<string | null>(null);
   const [esCompromisoCogrid, setEsCompromisoCogrid] = useState<boolean>(false);
@@ -63,7 +63,7 @@ export const ModalCrearEventoPrevencion: React.FC<ModalCrearEventoPrevencionProp
   const [longitud, setLongitud] = useState<number>(-73.2459);
 
   // Catálogos y puntos críticos
-  const [delegaciones, setDelegaciones] = useState<CatalogoItem[]>([]);
+  const [cuadrantes, setCuadrantes] = useState<CatalogoItem[]>([]);
   const [puntosCriticos, setPuntosCriticos] = useState<PuntoCriticoItem[]>([]);
 
   // Errores y estado de envío
@@ -100,7 +100,7 @@ export const ModalCrearEventoPrevencion: React.FC<ModalCrearEventoPrevencionProp
     void (async () => {
       try {
         const [resCatalogos, resPuntosCriticos] = await Promise.all([
-          getCatalogos().catch(() => ({ delegaciones: [], roles: [], especialidades: [], cargos: [] })),
+          getCatalogos().catch(() => ({ cuadrantes: [], roles: [], especialidades: [], cargos: [] })),
           getPuntosCriticos({ pagina: 1, limite: 100, activo: true }, userId).catch(() => ({
             data: [],
             meta: { total: 0, pagina: 1, limite: 100, totalPaginas: 1 },
@@ -109,9 +109,9 @@ export const ModalCrearEventoPrevencion: React.FC<ModalCrearEventoPrevencionProp
 
         if (!activo) return;
 
-        if (resCatalogos?.delegaciones && resCatalogos.delegaciones.length > 0) {
-          setDelegaciones(resCatalogos.delegaciones);
-          setDelegacionId((prev) => (prev ? prev : resCatalogos.delegaciones[0].id));
+        if (resCatalogos?.cuadrantes && resCatalogos.cuadrantes.length > 0) {
+          setCuadrantes(resCatalogos.cuadrantes);
+          setCuadranteId((prev) => (prev ? prev : resCatalogos.cuadrantes[0].id));
         }
         if (resPuntosCriticos?.data) {
           setPuntosCriticos(resPuntosCriticos.data);
@@ -142,20 +142,20 @@ export const ModalCrearEventoPrevencion: React.FC<ModalCrearEventoPrevencionProp
       setLatitud(pc.latitud);
       setLongitud(pc.longitud);
 
-      if (pc.delegacion?.id) {
-        setDelegacionId(pc.delegacion.id);
+      if (pc.cuadrante?.id) {
+        setCuadranteId(pc.cuadrante.id);
       }
 
       if (!sector) {
         setSector(pc.nombre);
       }
 
-      if (erroresCampos.latitud || erroresCampos.longitud || erroresCampos.delegacionId) {
+      if (erroresCampos.latitud || erroresCampos.longitud || erroresCampos.cuadranteId) {
         setErroresCampos((prev) => {
           const next = { ...prev };
           delete next.latitud;
           delete next.longitud;
-          delete next.delegacionId;
+          delete next.cuadranteId;
           return next;
         });
       }
@@ -194,8 +194,8 @@ export const ModalCrearEventoPrevencion: React.FC<ModalCrearEventoPrevencionProp
       nuevosErrores.descripcion = 'La descripción no puede exceder 1000 caracteres.';
     }
 
-    if (!delegacionId) {
-      nuevosErrores.delegacionId = 'Debe seleccionar la polígono territorial correspondiente.';
+    if (!cuadranteId) {
+      nuevosErrores.cuadranteId = 'Debe seleccionar el cuadrante territorial correspondiente.';
     }
 
     if (latitud < -90 || latitud > 90 || longitud < -180 || longitud > 180) {
@@ -223,7 +223,7 @@ export const ModalCrearEventoPrevencion: React.FC<ModalCrearEventoPrevencionProp
       sector: sector.trim() ? sector.trim() : null,
       direccionTexto: direccionTexto.trim() ? direccionTexto.trim() : null,
       prioridad,
-      delegacionId,
+      cuadranteId,
       puntoCriticoId: puntoCriticoId ? puntoCriticoId : null,
       latitud,
       longitud,
@@ -359,24 +359,24 @@ export const ModalCrearEventoPrevencion: React.FC<ModalCrearEventoPrevencionProp
           />
 
           <Select
-            label="Polígono Territorial Municipal"
-            id="prevencion-delegacion"
+            label="Cuadrante Territorial Municipal"
+            id="prevencion-cuadrante"
             requiredIndicator
-            value={delegacionId}
-            onChange={(e) => setDelegacionId(e.target.value)}
+            value={cuadranteId}
+            onChange={(e) => setCuadranteId(e.target.value)}
             disabled={isSubmitting}
-            error={erroresCampos.delegacionId}
+            error={erroresCampos.cuadranteId}
             options={
-              delegaciones.length > 0
-                ? delegaciones.map((d) => ({
+              cuadrantes.length > 0
+                ? cuadrantes.map((d) => ({
                     value: d.id,
                     label: d.nombre,
                   }))
                 : [
-                    { value: '30000000-0000-4000-8000-000000000001', label: 'Polígono Norte' },
-                    { value: '30000000-0000-4000-8000-000000000002', label: 'Polígono Sur' },
-                    { value: '30000000-0000-4000-8000-000000000003', label: 'Polígono Costa' },
-                    { value: '30000000-0000-4000-8000-000000000004', label: 'Polígono Calle Calle' },
+                    { value: '30000000-0000-4000-8000-000000000001', label: 'Cuadrante Norte' },
+                    { value: '30000000-0000-4000-8000-000000000002', label: 'Cuadrante Sur' },
+                    { value: '30000000-0000-4000-8000-000000000003', label: 'Cuadrante Costa' },
+                    { value: '30000000-0000-4000-8000-000000000004', label: 'Cuadrante Calle Calle' },
                   ]
             }
           />
@@ -438,7 +438,7 @@ export const ModalCrearEventoPrevencion: React.FC<ModalCrearEventoPrevencionProp
               { value: '', label: '-- Ninguno (Ingreso libre en mapa o coordenadas) --' },
               ...puntosCriticos.map((pc) => ({
                 value: pc.id,
-                label: `${pc.codigo} — ${pc.nombre} (${pc.delegacion?.nombre || 'Valdivia'})`,
+                label: `${pc.codigo} — ${pc.nombre} (${pc.cuadrante?.nombre || 'Valdivia'})`,
               })),
             ]}
           />

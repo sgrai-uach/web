@@ -18,7 +18,7 @@ import { removeAuthCookie } from '@/lib/utils/cookieUtils';
 import { limpiarAlmacenamientoNavegador } from '@/lib/api/client';
 import { refreshSocketAuth } from '@/lib/socket/client';
 import { clearTrazabilidadCache } from '@/lib/socket/trazabilidadStore';
-import { obtenerNombreDelegacion } from '@/lib/utils/delegacionUtils';
+import { obtenerNombreCuadrante } from '@/lib/utils/cuadranteUtils';
 import type {
   LoginRequest,
   UsuarioPerfilSesion,
@@ -63,10 +63,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const mapDetalleAUsuarioPerfil = useCallback(
     (detalle: UsuarioActivoDetalle): UsuarioPerfilSesion => {
-      const delegacionId = detalle.delegacionId || detalle.delegacion?.id || null;
-      const delegacionNombre =
-        detalle.delegacion?.nombre ||
-        (delegacionId ? obtenerNombreDelegacion(delegacionId) : null);
+      const cuadranteId = detalle.cuadranteId || detalle.cuadrante?.id || null;
+      const cuadranteNombre =
+        detalle.cuadrante?.nombre ||
+        (cuadranteId ? obtenerNombreCuadrante(cuadranteId) : null);
 
       return {
         id: detalle.id,
@@ -76,8 +76,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         rolId: detalle.rol?.id || '',
         rolNombre: detalle.rol?.nombre || '',
         rolCodigo: detalle.rol?.codigo || '',
-        delegacionId,
-        delegacionNombre,
+        cuadranteId,
+        cuadranteNombre,
         permisos: Array.isArray(detalle.permisos)
           ? detalle.permisos
           : detalle.rol?.permisos || [],

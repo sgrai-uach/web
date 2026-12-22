@@ -9,7 +9,7 @@ vi.mock('@/hooks/useCatalogos', () => ({
   useCatalogos: () => ({
     catalogos: {
       roles: [{ id: 'rol-1', nombre: 'Operador' }],
-      delegaciones: [{ id: 'del-1', nombre: 'Centro' }],
+      cuadrantes: [{ id: 'del-1', nombre: 'Centro' }],
       especialidades: [],
       cargos: [],
     },
@@ -29,9 +29,9 @@ const crearEmpleado = (overrides: Partial<EmpleadoUsuario> = {}): EmpleadoUsuari
   rol_id: 'rol-1',
   rol_codigo: 'OPERADOR',
   rol_nombre: 'Operador',
-  delegacion_id: 'del-1',
-  delegacion_codigo: 'DEL_CENTRO',
-  delegacion_nombre: 'Centro',
+  cuadrante_id: 'del-1',
+  cuadrante_codigo: 'DEL_CENTRO',
+  cuadrante_nombre: 'Centro',
   especialidad: null,
   cargo: null,
   estado_operativo: 'disponible',
@@ -100,7 +100,7 @@ describe('useEmpleados hook', () => {
     expect(parametros.incluirInactivos).toBe(false);
   });
 
-  it('H11: debe enviar el estado operativo y la polígono como filtros del servidor', async () => {
+  it('H11: debe enviar el estado operativo y el cuadrante como filtros del servidor', async () => {
     const spy = vi
       .spyOn(empleadosService, 'getEmpleadosPaginado')
       .mockResolvedValue({ data: [crearEmpleado()], meta: metaEstandar });
@@ -113,13 +113,13 @@ describe('useEmpleados hook', () => {
 
     act(() => {
       result.current.setEstadoOperativoFiltro('en_mision');
-      result.current.setDelegacionFiltro('del-1');
+      result.current.setCuadranteFiltro('del-1');
     });
 
     await waitFor(() => {
       const ultimo = spy.mock.calls.at(-1)?.[0] as Record<string, unknown>;
       expect(ultimo.estadoOperativo).toBe('en_mision');
-      expect(ultimo.delegacion_id).toBe('del-1');
+      expect(ultimo.cuadrante_id).toBe('del-1');
     });
   });
 

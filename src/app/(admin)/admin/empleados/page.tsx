@@ -64,8 +64,8 @@ export default function AdminEmpleadosPage() {
   const {
     termino,
     setTermino,
-    delegacionFiltro,
-    setDelegacionFiltro,
+    cuadranteFiltro,
+    setCuadranteFiltro,
     rolFiltro,
     setRolFiltro,
     estadoFiltro,
@@ -135,7 +135,7 @@ export default function AdminEmpleadosPage() {
       {/* Tarjeta de Título Institucional con acción de alta */}
       <PageTitleCard
         title="Gestión de Personal"
-        description="Búsqueda, auditoría y asignación de roles, delegaciones y especialidades para personal municipal y de terreno."
+        description="Búsqueda, auditoría y asignación de roles, cuadrantes y especialidades para personal municipal y de terreno."
         actionSlot={
           puedeRegistrar ? (
             <Button
@@ -155,8 +155,8 @@ export default function AdminEmpleadosPage() {
         <EmpleadoFiltros
           termino={termino}
           setTermino={setTermino}
-          delegacionFiltro={delegacionFiltro}
-          setDelegacionFiltro={setDelegacionFiltro}
+          cuadranteFiltro={cuadranteFiltro}
+          setCuadranteFiltro={setCuadranteFiltro}
           rolFiltro={rolFiltro}
           setRolFiltro={setRolFiltro}
           estadoFiltro={estadoFiltro}
@@ -173,7 +173,7 @@ export default function AdminEmpleadosPage() {
           setOrdenarPor={setOrdenarPor}
           orden={orden}
           setOrden={setOrden}
-          delegaciones={catalogos.delegaciones}
+          cuadrantes={catalogos.cuadrantes}
           roles={catalogos.roles}
           especialidades={catalogos.especialidades}
           cargando={cargando}

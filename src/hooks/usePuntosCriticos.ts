@@ -16,29 +16,29 @@ import {
 import { getErrorMessage } from '@/lib/utils/errorUtils';
 import { catalogosService } from '@/services/catalogosService';
 
-export const DELEGACIONES_MUNICIPALES = [
+export const CUADRANTES_MUNICIPALES = [
   {
     id: '30000000-0000-4000-8000-000000000001',
-    codigo: 'DEL_NORTE',
-    nombre: 'Polígono Municipal Norte',
+    codigo: 'CUA_NORTE',
+    nombre: 'Cuadrante Norte',
     descripcion: 'Las Ánimas, Cabo Blanco',
   },
   {
     id: '30000000-0000-4000-8000-000000000002',
-    codigo: 'DEL_SUR',
-    nombre: 'Polígono Municipal Sur',
+    codigo: 'CUA_SUR',
+    nombre: 'Cuadrante Sur',
     descripcion: 'Angachilla, Guacamayo',
   },
   {
     id: '30000000-0000-4000-8000-000000000003',
-    codigo: 'DEL_COSTA',
-    nombre: 'Polígono Municipal Costa',
+    codigo: 'CUA_COSTA',
+    nombre: 'Cuadrante Costa',
     descripcion: 'Niebla, Los Molinos, Corral',
   },
   {
     id: '30000000-0000-4000-8000-000000000004',
-    codigo: 'DEL_CALLE_CALLE',
-    nombre: 'Polígono Municipal Calle Calle',
+    codigo: 'CUA_CALLE_CALLE',
+    nombre: 'Cuadrante Calle Calle',
     descripcion: 'Collico, Corvi',
   },
 ];
@@ -82,13 +82,13 @@ export function usePuntosCriticos(
     setStatusCode(null);
 
     try {
-      let resolvedDelegacionId = filtros.delegacionId;
-      if (!resolvedDelegacionId && filtros.delegacionNombre && filtros.delegacionNombre !== 'TODAS') {
-        resolvedDelegacionId = catalogosService.resolverDelegacionId(filtros.delegacionNombre);
+      let resolvedCuadranteId = filtros.cuadranteId;
+      if (!resolvedCuadranteId && filtros.cuadranteNombre && filtros.cuadranteNombre !== 'TODAS') {
+        resolvedCuadranteId = catalogosService.resolverCuadranteId(filtros.cuadranteNombre);
       }
 
       const response = await getPuntosCriticos(
-        { ...filtros, delegacionId: resolvedDelegacionId },
+        { ...filtros, cuadranteId: resolvedCuadranteId },
         userId,
         controller.signal
       );

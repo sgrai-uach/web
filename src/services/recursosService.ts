@@ -77,7 +77,7 @@ export async function getRecursos(
         query: {
           pagina: filtros.pagina,
           limite: filtros.limite,
-          delegacionId: filtros.delegacionId,
+          cuadranteId: filtros.cuadranteId,
           estado: filtros.estado,
           esIndividual: filtros.esIndividual,
           busqueda: filtros.busqueda && filtros.busqueda.trim() !== '' ? filtros.busqueda.trim() : undefined,

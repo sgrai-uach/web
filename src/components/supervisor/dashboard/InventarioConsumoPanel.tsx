@@ -12,7 +12,7 @@ import {
   ORDEN_ESTADOS_RECURSO,
 } from '@/lib/constants/dashboardEnums';
 import {
-  abreviarNombreDelegacion,
+  abreviarNombreCuadrante,
   pluralizar,
   type ResumenInventarioDashboard,
 } from '@/types/dashboard';
@@ -54,7 +54,7 @@ export const InventarioConsumoPanel: React.FC<InventarioConsumoPanelProps> = ({
         <EmptyState
           icon={<Inbox size={28} />}
           title="Sin recursos coincidentes"
-          description="No hay recursos logísticos registrados para la polígono o búsqueda aplicada."
+          description="No hay recursos logísticos registrados para el cuadrante o búsqueda aplicada."
           action={
             onLimpiarFiltros ? (
               <Button variant="outline" size="sm" onClick={onLimpiarFiltros}>
@@ -125,12 +125,12 @@ export const InventarioConsumoPanel: React.FC<InventarioConsumoPanelProps> = ({
             <button
               type="button"
               className={`${styles.panelTabBtn} ${
-                modo === ModoPanelInventarioEnum.DELEGACION ? styles.panelTabActive : ''
+                modo === ModoPanelInventarioEnum.CUADRANTE ? styles.panelTabActive : ''
               }`}
-              aria-pressed={modo === ModoPanelInventarioEnum.DELEGACION}
-              onClick={() => setModo(ModoPanelInventarioEnum.DELEGACION)}
+              aria-pressed={modo === ModoPanelInventarioEnum.CUADRANTE}
+              onClick={() => setModo(ModoPanelInventarioEnum.CUADRANTE)}
             >
-              Por polígono
+              Por cuadrante
             </button>
           </div>
         </div>
@@ -217,7 +217,7 @@ export const InventarioConsumoPanel: React.FC<InventarioConsumoPanelProps> = ({
                 <thead>
                   <tr>
                     <th>Recurso</th>
-                    <th>Polígono</th>
+                    <th>Cuadrante</th>
                     <th>Disponible / Mín.</th>
                     <th>Uso</th>
                     <th>Estado</th>
@@ -233,10 +233,10 @@ export const InventarioConsumoPanel: React.FC<InventarioConsumoPanelProps> = ({
                         </div>
                       </td>
                       <td
-                        className={styles.celdaDelegacion}
-                        title={alerta.delegacionNombre || 'Sin polígono'}
+                        className={styles.celdaCuadrante}
+                        title={alerta.cuadranteNombre || 'Sin cuadrante'}
                       >
-                        {abreviarNombreDelegacion(alerta.delegacionNombre)}
+                        {abreviarNombreCuadrante(alerta.cuadranteNombre)}
                       </td>
                       <td>
                         {alerta.cantidadDisponible} / {alerta.cantidadMinima}
@@ -257,25 +257,25 @@ export const InventarioConsumoPanel: React.FC<InventarioConsumoPanelProps> = ({
       ) : (
         <>
           <div className={styles.subSectionTitle}>
-            <span>Consumo de inventario por polígono</span>
+            <span>Consumo de inventario por cuadrante</span>
           </div>
 
-          {inventario.consumoPorDelegacion.length === 0 ? (
-            <div className={styles.delegacionConsumoMeta}>
+          {inventario.consumoPorCuadrante.length === 0 ? (
+            <div className={styles.cuadranteConsumoMeta}>
               No hay desglose territorial disponible para los recursos filtrados.
             </div>
           ) : (
-            <div className={styles.delegacionConsumoList}>
-              {inventario.consumoPorDelegacion.map((item) => {
+            <div className={styles.cuadranteConsumoList}>
+              {inventario.consumoPorCuadrante.map((item) => {
                 const ancho = Math.min(100, Math.max(0, item.porcentajeConsumo));
                 return (
                   <div
-                    key={item.delegacionId ?? item.delegacionNombre}
-                    className={styles.delegacionConsumoItem}
+                    key={item.cuadranteId ?? item.cuadranteNombre}
+                    className={styles.cuadranteConsumoItem}
                   >
-                    <div className={styles.delegacionConsumoHeader}>
-                      <strong title={item.delegacionNombre}>
-                        {abreviarNombreDelegacion(item.delegacionNombre)}
+                    <div className={styles.cuadranteConsumoHeader}>
+                      <strong title={item.cuadranteNombre}>
+                        {abreviarNombreCuadrante(item.cuadranteNombre)}
                       </strong>
                       <span>
                         {item.porcentajeConsumo}% ({item.unidadesEnUso}/{item.unidadesInventario}{' '}
@@ -292,7 +292,7 @@ export const InventarioConsumoPanel: React.FC<InventarioConsumoPanelProps> = ({
                         }}
                       />
                     </div>
-                    <div className={styles.delegacionConsumoMeta}>
+                    <div className={styles.cuadranteConsumoMeta}>
                       {pluralizar(item.totalRecursos, 'recurso', 'recursos')} ·{' '}
                       {item.recursosBajoStock > 0
                         ? pluralizar(

@@ -153,13 +153,13 @@ export const misionesService = {
       query.orden = filtros.orden;
     }
 
-    // Priorizar UUID canónico de polígono (H51) y preservar traducción por nombre para Encargado
-    if (filtros.delegacionId?.trim()) {
-      query.delegacionId = filtros.delegacionId.trim();
-    } else if (filtros.delegacion && filtros.delegacion !== 'TODAS') {
-      const delegacionId = catalogosService.resolverDelegacionId(filtros.delegacion);
-      if (delegacionId) {
-        query.delegacionId = delegacionId;
+    // Priorizar UUID canónico de cuadrante (H51) y preservar traducción por nombre para Encargado
+    if (filtros.cuadranteId?.trim()) {
+      query.cuadranteId = filtros.cuadranteId.trim();
+    } else if (filtros.cuadrante && filtros.cuadrante !== 'TODAS') {
+      const cuadranteId = catalogosService.resolverCuadranteId(filtros.cuadrante);
+      if (cuadranteId) {
+        query.cuadranteId = cuadranteId;
       }
     }
 

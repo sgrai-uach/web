@@ -64,7 +64,7 @@ describe('HeaderUserWidget', () => {
         rolId: 'rol-1',
         rolNombre: 'Administrador',
         rolCodigo: 'ADMIN',
-        delegacionId: 'del-1',
+        cuadranteId: 'del-1',
         permisos: [],
       },
     });
@@ -86,7 +86,7 @@ describe('HeaderUserWidget', () => {
         rolId: 'rol-1',
         rolNombre: 'Administrador',
         rolCodigo: 'ADMIN',
-        delegacionId: null,
+        cuadranteId: null,
         permisos: [],
       },
       logout: mockLogout,

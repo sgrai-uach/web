@@ -6,14 +6,14 @@ import type {
   PuntoCriticoEditFormState,
   PuntoCriticoFormErrors,
   ActualizarPuntoCriticoDTO,
-  DelegacionResumen,
+  CuadranteResumen,
 } from '@/types/puntoCritico';
 import {
   actualizarPuntoCritico,
   getPuntoCriticoById,
   PuntoCriticoServiceError,
 } from '@/services/puntosCriticosService';
-import { DELEGACIONES_MUNICIPALES } from '@/hooks/usePuntosCriticos';
+import { CUADRANTES_MUNICIPALES } from '@/hooks/usePuntosCriticos';
 import { getErrorMessage } from '@/lib/utils/errorUtils';
 
 export const VALDIVIA_CENTRO_LAT = -39.81422;
@@ -37,7 +37,7 @@ export function usePuntoCriticoEditForm({
     descripcion: puntoInicial?.descripcion || '',
     tipoRiesgo: puntoInicial?.tipoRiesgo || '',
     prioridad: puntoInicial?.prioridad || 'MEDIA',
-    delegacionId: puntoInicial?.delegacion?.id || '',
+    cuadranteId: puntoInicial?.cuadrante?.id || '',
     latitud: puntoInicial?.latitud ?? VALDIVIA_CENTRO_LAT,
     longitud: puntoInicial?.longitud ?? VALDIVIA_CENTRO_LNG,
   }));
@@ -47,13 +47,13 @@ export function usePuntoCriticoEditForm({
     longitud: puntoInicial?.longitud ?? VALDIVIA_CENTRO_LNG,
   }));
 
-  const [delegaciones, setDelegaciones] = useState<DelegacionResumen[]>(DELEGACIONES_MUNICIPALES);
+  const [cuadrantes, setCuadrantes] = useState<CuadranteResumen[]>(CUADRANTES_MUNICIPALES);
   const [clientErrors, setClientErrors] = useState<PuntoCriticoFormErrors>({});
   const [serverError, setServerError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [cargandoDetalle, setCargandoDetalle] = useState<boolean>(false);
 
-  // Cargar lista de delegaciones desde /api/catalogos con fallback
+  // Cargar lista de cuadrantes desde /api/catalogos con fallback
   useEffect(() => {
     let activo = true;
 
@@ -62,12 +62,12 @@ export function usePuntoCriticoEditForm({
         const res = await fetch('/api/catalogos', { credentials: 'include' });
         if (res.ok) {
           const json = await res.json();
-          if (activo && json.data?.delegaciones && Array.isArray(json.data.delegaciones)) {
-            setDelegaciones(json.data.delegaciones);
+          if (activo && json.data?.cuadrantes && Array.isArray(json.data.cuadrantes)) {
+            setCuadrantes(json.data.cuadrantes);
           }
         }
       } catch {
-        // En caso de fallo de red o endpoint ausente, se conserva DELEGACIONES_MUNICIPALES
+        // En caso de fallo de red o endpoint ausente, se conserva CUADRANTES_MUNICIPALES
       }
     }
 
@@ -101,7 +101,7 @@ export function usePuntoCriticoEditForm({
           descripcion: detalle.descripcion || '',
           tipoRiesgo: detalle.tipoRiesgo || '',
           prioridad: detalle.prioridad || 'MEDIA',
-          delegacionId: detalle.delegacion?.id || '',
+          cuadranteId: detalle.cuadrante?.id || '',
           latitud: detalle.latitud,
           longitud: detalle.longitud,
         });
@@ -115,7 +115,7 @@ export function usePuntoCriticoEditForm({
           descripcion: puntoInicial.descripcion || '',
           tipoRiesgo: puntoInicial.tipoRiesgo || '',
           prioridad: puntoInicial.prioridad || 'MEDIA',
-          delegacionId: puntoInicial.delegacion?.id || '',
+          cuadranteId: puntoInicial.cuadrante?.id || '',
           latitud: lat,
           longitud: lng,
         });
@@ -253,7 +253,7 @@ export function usePuntoCriticoEditForm({
         descripcion: formData.descripcion.trim() ? formData.descripcion.trim() : null,
         tipoRiesgo: formData.tipoRiesgo.trim() ? formData.tipoRiesgo.trim() : null,
         prioridad: formData.prioridad,
-        delegacionId: formData.delegacionId ? formData.delegacionId : null,
+        cuadranteId: formData.cuadranteId ? formData.cuadranteId : null,
         latitud: parseFloat(lat.toFixed(6)),
         longitud: parseFloat(lng.toFixed(6)),
       };
@@ -277,7 +277,7 @@ export function usePuntoCriticoEditForm({
           estadoTexto: respuesta.estadoTexto,
           latitud: respuesta.latitud,
           longitud: respuesta.longitud,
-          delegacion: respuesta.delegacion,
+          cuadrante: respuesta.cuadrante,
           creadoEn: respuesta.creadoEn,
         };
 
@@ -309,7 +309,7 @@ export function usePuntoCriticoEditForm({
   return {
     formData,
     initialCoords,
-    delegaciones,
+    cuadrantes,
     clientErrors,
     serverError,
     isSubmitting,

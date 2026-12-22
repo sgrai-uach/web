@@ -218,9 +218,9 @@ export const PatrullaDesactivarModal: React.FC<PatrullaDesactivarModalProps> = (
             </div>
 
             <div className={styles.resumenRow}>
-              <span className={styles.resumenLabel}>Polígono:</span>
+              <span className={styles.resumenLabel}>Cuadrante:</span>
               <span className={styles.resumenValue}>
-                {patrulla.delegacion?.nombre || 'Sin polígono asignada'}
+                {patrulla.cuadrante?.nombre || 'Sin cuadrante asignado'}
               </span>
             </div>
 

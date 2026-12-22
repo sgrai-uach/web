@@ -29,6 +29,7 @@ interface KanbanFiltrosProps {
 const OPCIONES_ESTADO = [
   { valor: 'TODOS', etiqueta: 'Todas las columnas' },
   { valor: 'REPORTADO', etiqueta: 'Reportado' },
+  { valor: 'DERIVADO_CUADRANTE', etiqueta: 'Derivado a Cuadrante' },
   { valor: 'VERIFICANDO', etiqueta: 'Verificando' },
   { valor: 'EN_ATENCION', etiqueta: 'En Atención' },
   { valor: 'RESUELTO', etiqueta: 'Resuelto' },
@@ -61,7 +62,7 @@ export const KanbanFiltros: React.FC<KanbanFiltrosProps> = ({
   onLimpiarFiltros,
   contadoresPorEstado,
 }) => {
-  const { nombresDelegaciones } = useCatalogos();
+  const { nombresCuadrantes } = useCatalogos();
   // Catálogo de Eventos ATP vigentes sincronizado en vivo (H63 + H64).
   const { eventos: eventosAtp } = useEventosAtpActivos({
     onEliminado: (payload) => {
@@ -124,10 +125,10 @@ export const KanbanFiltros: React.FC<KanbanFiltrosProps> = ({
     });
   };
 
-  const handleDelegacionChange = (delegacion: string) => {
+  const handleCuadranteChange = (cuadrante: string) => {
     onFiltrosChange({
       ...filtros,
-      delegacion,
+      cuadrante,
     });
   };
 
@@ -165,21 +166,21 @@ export const KanbanFiltros: React.FC<KanbanFiltrosProps> = ({
     } else {
       onFiltrosChange({
         busqueda: '',
-        delegacion: 'TODAS',
+        cuadrante: 'TODAS',
         estado: 'TODOS',
         prioridad: '',
         tipoAfectacion: '',
         fuenteOrigen: '',
-        delegacionId: undefined,
+        cuadranteId: undefined,
         soloHoy: false,
         eventoAtpId: undefined,
       });
     }
   };
 
-  const opcionesDelegacion = [
-    { valor: 'TODAS', etiqueta: 'Todas las delegaciones' },
-    ...nombresDelegaciones.map((nombre) => ({
+  const opcionesCuadrante = [
+    { valor: 'TODAS', etiqueta: 'Todos los cuadrantes' },
+    ...nombresCuadrantes.map((nombre) => ({
       valor: nombre,
       etiqueta: nombre,
     })),
@@ -197,13 +198,13 @@ export const KanbanFiltros: React.FC<KanbanFiltrosProps> = ({
     });
   }
 
-  if (filtros.delegacion && filtros.delegacion !== 'TODAS') {
+  if (filtros.cuadrante && filtros.cuadrante !== 'TODAS') {
     chipsActivos.push({
-      id: 'delegacion',
-      etiqueta: 'Polígono',
-      valorVisible: filtros.delegacion,
-      onRemove: () => handleDelegacionChange('TODAS'),
-      esDelegacion: true,
+      id: 'cuadrante',
+      etiqueta: 'Cuadrante',
+      valorVisible: filtros.cuadrante,
+      onRemove: () => handleCuadranteChange('TODAS'),
+      esCuadrante: true,
     });
   }
 
@@ -294,11 +295,11 @@ export const KanbanFiltros: React.FC<KanbanFiltrosProps> = ({
         />
 
         <FilterSelect
-          id="filtro-incidente-delegacion"
-          label="Polígono Territorial:"
-          value={filtros.delegacion || 'TODAS'}
-          options={opcionesDelegacion}
-          onChange={handleDelegacionChange}
+          id="filtro-incidente-cuadrante"
+          label="Cuadrante Territorial:"
+          value={filtros.cuadrante || 'TODAS'}
+          options={opcionesCuadrante}
+          onChange={handleCuadranteChange}
         />
 
         <FilterSelect

@@ -50,7 +50,7 @@ export default function AsistentesSocialesClient({
 
   // Inicializar estado a partir de URLSearchParams
   const initialBusqueda = searchParams.get('q') || '';
-  const initialDelegacion = searchParams.get('delegacionId') || undefined;
+  const initialCuadrante = searchParams.get('cuadranteId') || undefined;
   const initialEstado = (searchParams.get('estadoOperativo') as EstadoOperativoPersonal) || undefined;
   const initialPage = parseInt(searchParams.get('page') || '1', 10);
 
@@ -58,7 +58,7 @@ export default function AsistentesSocialesClient({
     pagina: Number.isNaN(initialPage) ? 1 : initialPage,
     limite: 20,
     busqueda: initialBusqueda,
-    delegacionId: initialDelegacion,
+    cuadranteId: initialCuadrante,
     estadoOperativo: initialEstado,
   });
 
@@ -76,8 +76,8 @@ export default function AsistentesSocialesClient({
     if (filtros.busqueda && filtros.busqueda.trim() !== '') {
       params.set('q', filtros.busqueda.trim());
     }
-    if (filtros.delegacionId) {
-      params.set('delegacionId', filtros.delegacionId);
+    if (filtros.cuadranteId) {
+      params.set('cuadranteId', filtros.cuadranteId);
     }
     if (filtros.estadoOperativo) {
       params.set('estadoOperativo', filtros.estadoOperativo);
@@ -98,8 +98,8 @@ export default function AsistentesSocialesClient({
     setFiltros((prev) => ({ ...prev, busqueda, pagina: 1 }));
   }, []);
 
-  const handleCambiarDelegacion = useCallback((delegacionId?: string) => {
-    setFiltros((prev) => ({ ...prev, delegacionId, pagina: 1 }));
+  const handleCambiarCuadrante = useCallback((cuadranteId?: string) => {
+    setFiltros((prev) => ({ ...prev, cuadranteId, pagina: 1 }));
   }, []);
 
   const handleCambiarEstadoOperativo = useCallback((estadoOperativo?: EstadoOperativoPersonal) => {
@@ -111,7 +111,7 @@ export default function AsistentesSocialesClient({
       pagina: 1,
       limite: 20,
       busqueda: '',
-      delegacionId: undefined,
+      cuadranteId: undefined,
       estadoOperativo: undefined,
     });
   }, []);
@@ -135,7 +135,7 @@ export default function AsistentesSocialesClient({
 
   const tieneFiltrosActivos =
     Boolean(filtros.busqueda) ||
-    Boolean(filtros.delegacionId) ||
+    Boolean(filtros.cuadranteId) ||
     Boolean(filtros.estadoOperativo);
 
   return (
@@ -150,7 +150,7 @@ export default function AsistentesSocialesClient({
       <AsistentesSocialesFiltros
         filtros={filtros}
         onCambiarBusqueda={handleCambiarBusqueda}
-        onCambiarDelegacion={handleCambiarDelegacion}
+        onCambiarCuadrante={handleCambiarCuadrante}
         onCambiarEstadoOperativo={handleCambiarEstadoOperativo}
         onLimpiarFiltros={handleLimpiarFiltros}
       />
@@ -166,7 +166,7 @@ export default function AsistentesSocialesClient({
           }
           description={
             tieneFiltrosActivos
-              ? 'Intente modificar los criterios de búsqueda, polígono territorial o estado operativo para encontrar personal disponible.'
+              ? 'Intente modificar los criterios de búsqueda, cuadrante territorial o estado operativo para encontrar personal disponible.'
               : 'Actualmente no se registran funcionarios con el rol de Asistente Social en el sistema.'
           }
           action={

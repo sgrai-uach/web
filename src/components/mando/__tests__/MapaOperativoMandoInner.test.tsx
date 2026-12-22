@@ -178,7 +178,7 @@ describe('MapaOperativoMandoInner — Sanitización XSS en popups (BUG-INT-28)',
       longitud: -73.2459,
       estado: 'PLANIFICADA',
       familiasAfectadas: 3,
-      delegacion: null,
+      cuadrante: null,
       mision: {
         id: 'mis-rec-1',
         codigo: 'MIS-REC-1',
@@ -234,7 +234,7 @@ describe('MapaOperativoMandoInner — Capa de Telemetría GPS en Tiempo Real (HU
     tipoUnidad: 'PATRULLA',
     nombreUnidad: 'Patrulla Costanera 1',
     codigoUnidad: 'PAT-01',
-    delegacionNombre: 'Costa',
+    cuadranteNombre: 'Costa',
     misionCodigo: 'MIS-2026-0042',
     lat: -39.81422,
     lng: -73.24589,
@@ -364,7 +364,7 @@ describe('MapaOperativoMandoInner — Capa de Telemetría GPS en Tiempo Real (HU
       unidadId: 'cuad-xss',
       tipoUnidad: 'CUADRILLA',
       nombreUnidad: '<script>alert("xss")</script>Cuadrilla Norte',
-      delegacionNombre: '<img src=x onerror=alert(1)>Norte',
+      cuadranteNombre: '<img src=x onerror=alert(1)>Norte',
     };
 
     render(

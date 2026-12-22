@@ -47,7 +47,7 @@ vi.mock('@/services/mapaIntegralService', () => ({
     listarPuntosCriticosMapa: vi.fn(),
     listarRecursosMapa: vi.fn(),
     listarUnidadesEnTerrenoMapa: vi.fn(),
-    listarLimitesDelegaciones: vi.fn(),
+    listarLimitesCuadrantes: vi.fn(),
   },
 }));
 
@@ -100,20 +100,20 @@ describe('useMapaIntegralSupervisor (HU-49)', () => {
           codigo: 'PAT-01',
           nombre: 'Patrulla Central',
           estado: 'EN_VERIFICACION',
-          delegacion: null,
+          cuadrante: null,
           misionActiva: null,
         },
       ],
       meta: { total: 1, devueltos: 1, limite: 2000, truncado: false },
       mensaje: 'OK',
     });
-    svcMock.listarLimitesDelegaciones.mockResolvedValue({
+    svcMock.listarLimitesCuadrantes.mockResolvedValue({
       exito: true,
       data: [
         {
           id: '30000000-0000-4000-8000-000000000001',
-          codigo: 'DEL_NORTE',
-          nombre: 'Polígono Municipal Norte',
+          codigo: 'CUA_NORTE',
+          nombre: 'Cuadrante Norte',
           direccion: null,
           descripcion: null,
           geometry: null,
@@ -139,7 +139,7 @@ describe('useMapaIntegralSupervisor (HU-49)', () => {
     expect(svcMock.listarPuntosCriticosMapa).toHaveBeenCalledTimes(1);
     expect(svcMock.listarRecursosMapa).toHaveBeenCalledTimes(1);
     expect(svcMock.listarUnidadesEnTerrenoMapa).toHaveBeenCalledTimes(1);
-    expect(svcMock.listarLimitesDelegaciones).toHaveBeenCalledTimes(1);
+    expect(svcMock.listarLimitesCuadrantes).toHaveBeenCalledTimes(1);
 
     expect(mockSocket.emit).toHaveBeenCalledWith('join', 'mapa', expect.any(Function));
     expect(mockSocket.emit).toHaveBeenCalledWith('join', 'supervisor');
@@ -212,7 +212,7 @@ describe('useMapaIntegralSupervisor (HU-49)', () => {
     svcMock.listarPuntosCriticosMapa.mockResolvedValueOnce(resp403);
     svcMock.listarRecursosMapa.mockResolvedValueOnce(resp403);
     svcMock.listarUnidadesEnTerrenoMapa.mockResolvedValueOnce(resp403);
-    svcMock.listarLimitesDelegaciones.mockResolvedValueOnce(resp403);
+    svcMock.listarLimitesCuadrantes.mockResolvedValueOnce(resp403);
 
     const { result: res403, unmount: unmount403 } = renderHook(() =>
       useMapaIntegralSupervisor({ enabled: true })
@@ -233,7 +233,7 @@ describe('useMapaIntegralSupervisor (HU-49)', () => {
     unmount403();
   });
 
-  it('BUG-H49-WEB-01: reacciona a incidente:creado, mision:rechazada y cuadrilla:desactivada, protege contra telemetria:inactiva concurrente y descarta refrescos de delegacion obsoleta', async () => {
+  it('BUG-H49-WEB-01: reacciona a incidente:creado, mision:rechazada y cuadrilla:desactivada, protege contra telemetria:inactiva concurrente y descarta refrescos de cuadrante obsoleta', async () => {
     let resolveInFlightUnidades!: (val: {
       exito: true;
       data: Array<{
@@ -247,7 +247,7 @@ describe('useMapaIntegralSupervisor (HU-49)', () => {
         codigo: string;
         nombre: string;
         estado: string;
-        delegacion: null;
+        cuadrante: null;
         misionActiva: null;
       }>;
       meta: { total: number; devueltos: number; limite: number; truncado: boolean };
@@ -262,9 +262,9 @@ describe('useMapaIntegralSupervisor (HU-49)', () => {
     );
 
     const { result, rerender, unmount } = renderHook(
-      ({ delegacionId }: { delegacionId?: string }) =>
-        useMapaIntegralSupervisor({ enabled: true, delegacionId }),
-      { initialProps: { delegacionId: '30000000-0000-4000-8000-000000000001' } }
+      ({ cuadranteId }: { cuadranteId?: string }) =>
+        useMapaIntegralSupervisor({ enabled: true, cuadranteId }),
+      { initialProps: { cuadranteId: '30000000-0000-4000-8000-000000000001' } }
     );
 
     // Esperar a que queueMicrotask dispare cargarTodasLasCapas(true) dejando la consulta REST en vuelo
@@ -297,7 +297,7 @@ describe('useMapaIntegralSupervisor (HU-49)', () => {
             codigo: 'PAT-RACE',
             nombre: 'Patrulla Carrera',
             estado: 'EN_VERIFICACION',
-            delegacion: null,
+            cuadrante: null,
             misionActiva: null,
           },
         ],
@@ -328,7 +328,7 @@ describe('useMapaIntegralSupervisor (HU-49)', () => {
     expect(svcMock.listarIncidentesMapa.mock.calls.length).toBeGreaterThan(llamadasIncAntes);
     expect(svcMock.listarUnidadesEnTerrenoMapa.mock.calls.length).toBeGreaterThan(llamadasUniAntes);
 
-    // Cambio de polígono mientras hay un refresco individual lento en vuelo
+    // Cambio de cuadrante mientras hay un refresco individual lento en vuelo
     let resolveStaleIncidentes!: (val: {
       exito: true;
       data: Array<{
@@ -344,7 +344,7 @@ describe('useMapaIntegralSupervisor (HU-49)', () => {
         estado: 'REPORTADO';
         prioridad: 'ALTA';
         requiereAsistenciaSocial: false;
-        delegacion: null;
+        cuadrante: null;
         misionActiva: null;
         creadoEn: string;
         actualizadoEn: string;
@@ -364,8 +364,8 @@ describe('useMapaIntegralSupervisor (HU-49)', () => {
       vi.advanceTimersByTime(400);
     });
 
-    // Cambiamos a otra polígono y entregamos datos válidos de la nueva polígono
-    rerender({ delegacionId: '30000000-0000-4000-8000-000000000002' });
+    // Cambiamos a otra cuadrante y entregamos datos válidos de la nueva cuadrante
+    rerender({ cuadranteId: '30000000-0000-4000-8000-000000000002' });
     await flushAsync();
 
     await act(async () => {
@@ -385,7 +385,7 @@ describe('useMapaIntegralSupervisor (HU-49)', () => {
             estado: 'REPORTADO',
             prioridad: 'ALTA',
             requiereAsistenciaSocial: false,
-            delegacion: null,
+            cuadrante: null,
             misionActiva: null,
             creadoEn: '2026-12-01T12:00:00.000Z',
             actualizadoEn: '2026-12-01T12:00:00.000Z',
@@ -397,7 +397,7 @@ describe('useMapaIntegralSupervisor (HU-49)', () => {
       await Promise.resolve();
     });
 
-    // La respuesta tardía de polígono 1 NO debe sobrescribir la polígono 2 actual
+    // La respuesta tardía de cuadrante 1 NO debe sobrescribir el cuadrante 2 actual
     expect(result.current.incidentes).toEqual([]);
     unmount();
   });
@@ -432,7 +432,7 @@ describe('useMapaIntegralSupervisor (HU-49)', () => {
     svcMock.listarPuntosCriticosMapa.mockResolvedValueOnce(resp401);
     svcMock.listarRecursosMapa.mockResolvedValueOnce(resp401);
     svcMock.listarUnidadesEnTerrenoMapa.mockResolvedValueOnce(resp401);
-    svcMock.listarLimitesDelegaciones.mockResolvedValueOnce(resp401);
+    svcMock.listarLimitesCuadrantes.mockResolvedValueOnce(resp401);
 
     const { result: res401, unmount: unmount401 } = renderHook(() =>
       useMapaIntegralSupervisor({ enabled: true })
@@ -448,7 +448,7 @@ describe('useMapaIntegralSupervisor (HU-49)', () => {
   it('BUG-H51-WEB-01: envía los 6 filtros H51 a listarIncidentesMapa y recarga solo la capa incidentes al cambiar filtros exclusivos', async () => {
     const { rerender, unmount } = renderHook(
       (props: {
-        delegacionId?: string;
+        cuadranteId?: string;
         estado?: string;
         fechaDesde?: string;
         fechaHasta?: string;
@@ -457,7 +457,7 @@ describe('useMapaIntegralSupervisor (HU-49)', () => {
       }) => useMapaIntegralSupervisor({ enabled: true, ...props }),
       {
         initialProps: {
-          delegacionId: '30000000-0000-4000-8000-000000000001',
+          cuadranteId: '30000000-0000-4000-8000-000000000001',
           estado: 'EN_ATENCION',
           fechaDesde: '2026-10-01',
           fechaHasta: '2026-10-31',
@@ -471,7 +471,7 @@ describe('useMapaIntegralSupervisor (HU-49)', () => {
 
     expect(svcMock.listarIncidentesMapa).toHaveBeenCalledWith(
       {
-        delegacionId: '30000000-0000-4000-8000-000000000001',
+        cuadranteId: '30000000-0000-4000-8000-000000000001',
         estado: 'EN_ATENCION',
         fechaDesde: '2026-10-01',
         fechaHasta: '2026-10-31',
@@ -481,7 +481,7 @@ describe('useMapaIntegralSupervisor (HU-49)', () => {
       expect.any(AbortSignal)
     );
     expect(svcMock.listarPuntosCriticosMapa).toHaveBeenCalledWith(
-      { delegacionId: '30000000-0000-4000-8000-000000000001' },
+      { cuadranteId: '30000000-0000-4000-8000-000000000001' },
       expect.any(AbortSignal)
     );
 
@@ -489,7 +489,7 @@ describe('useMapaIntegralSupervisor (HU-49)', () => {
     const llamadasIncAntes = svcMock.listarIncidentesMapa.mock.calls.length;
 
     rerender({
-      delegacionId: '30000000-0000-4000-8000-000000000001',
+      cuadranteId: '30000000-0000-4000-8000-000000000001',
       estado: 'VERIFICANDO',
       fechaDesde: '2026-10-01',
       fechaHasta: '2026-10-31',
@@ -502,7 +502,7 @@ describe('useMapaIntegralSupervisor (HU-49)', () => {
     expect(svcMock.listarIncidentesMapa).toHaveBeenCalledTimes(llamadasIncAntes + 1);
     expect(svcMock.listarIncidentesMapa).toHaveBeenLastCalledWith(
       {
-        delegacionId: '30000000-0000-4000-8000-000000000001',
+        cuadranteId: '30000000-0000-4000-8000-000000000001',
         estado: 'VERIFICANDO',
         fechaDesde: '2026-10-01',
         fechaHasta: '2026-10-31',
@@ -515,16 +515,16 @@ describe('useMapaIntegralSupervisor (HU-49)', () => {
     unmount();
   });
 
-  it('BUG-H51-WEB-08: al cambiar simultáneamente delegacionId y filtros exclusivos de incidentes no dispara petición duplicada a listarIncidentesMapa', async () => {
+  it('BUG-H51-WEB-08: al cambiar simultáneamente cuadranteId y filtros exclusivos de incidentes no dispara petición duplicada a listarIncidentesMapa', async () => {
     const { rerender, unmount } = renderHook(
       (props: {
-        delegacionId?: string;
+        cuadranteId?: string;
         estado?: string;
         busqueda?: string;
       }) => useMapaIntegralSupervisor({ enabled: true, ...props }),
       {
         initialProps: {
-          delegacionId: '30000000-0000-4000-8000-000000000001',
+          cuadranteId: '30000000-0000-4000-8000-000000000001',
           estado: 'EN_ATENCION',
           busqueda: 'Picarte',
         },
@@ -535,9 +535,9 @@ describe('useMapaIntegralSupervisor (HU-49)', () => {
     const llamadasIniciales = svcMock.listarIncidentesMapa.mock.calls.length;
     expect(llamadasIniciales).toBe(1);
 
-    // Simular Limpiar Filtros (cambia delegacionId y filtros de incidentes en el mismo render)
+    // Simular Limpiar Filtros (cambia cuadranteId y filtros de incidentes en el mismo render)
     rerender({
-      delegacionId: undefined,
+      cuadranteId: undefined,
       estado: undefined,
       busqueda: undefined,
     });

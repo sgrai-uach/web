@@ -10,7 +10,7 @@ vi.mock('@/hooks/useCatalogos', () => ({
   useCatalogos: () => ({
     catalogos: {
       roles: [{ id: 'rol-1', codigo: 'ADMIN', nombre: 'Administrador' }],
-      delegaciones: [{ id: 'del-1', codigo: 'NORTE', nombre: 'Polígono Norte' }],
+      cuadrantes: [{ id: 'del-1', codigo: 'NORTE', nombre: 'Cuadrante Norte' }],
       especialidades: ['Motosierrista'],
       cargos: ['Conductor'],
     },
@@ -30,8 +30,8 @@ const mockEmpleado: EmpleadoUsuario = {
   direccion: 'Valdivia',
   rol_id: 'rol-1',
   rol_nombre: 'Administrador',
-  delegacion_id: 'del-1',
-  delegacion_nombre: 'Polígono Norte',
+  cuadrante_id: 'del-1',
+  cuadrante_nombre: 'Cuadrante Norte',
   especialidad: 'Motosierrista',
   cargo: 'Conductor',
   usuario_activo: true,

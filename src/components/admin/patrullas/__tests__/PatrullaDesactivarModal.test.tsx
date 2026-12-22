@@ -21,10 +21,10 @@ describe('PatrullaDesactivarModal (HU-85: Desactivar Patrulla Verificadora)', ()
     codigo: 'PV-COSTA-01',
     nombre: 'Patrulla Rápida Costa 01',
     estado: 'DISPONIBLE',
-    delegacion: {
+    cuadrante: {
       id: '30000000-0000-4000-8000-000000000003',
       nombre: 'Costa',
-      codigo: 'DEL_COSTA',
+      codigo: 'CUA_COSTA',
     },
     vehiculo: {
       id: 'v1000000-0000-4000-8000-000000000001',

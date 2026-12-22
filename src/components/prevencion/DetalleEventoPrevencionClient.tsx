@@ -656,8 +656,8 @@ export const DetalleEventoPrevencionClient: React.FC<DetalleEventoPrevencionClie
               <span className={styles.infoValue}>{evento.sector || 'No especificado'}</span>
             </div>
             <div className={styles.infoItem}>
-              <span className={styles.infoLabel}>Polígono Municipal</span>
-              <span className={styles.infoValue}>{evento.delegacion?.nombre || 'Central Valdivia'}</span>
+              <span className={styles.infoLabel}>Cuadrante</span>
+              <span className={styles.infoValue}>{evento.cuadrante?.nombre || 'Central Valdivia'}</span>
             </div>
             <div className={styles.infoItem}>
               <span className={styles.infoLabel}>Dirección de Referencia</span>
@@ -749,10 +749,10 @@ export const DetalleEventoPrevencionClient: React.FC<DetalleEventoPrevencionClie
                 >
                   <option value="">-- Seleccionar Patrulla Verificadora --</option>
                   {patrullasDisponibles.map((p) => {
-                    const nombreDelegacion = p.delegacion?.nombre || 'Valdivia';
+                    const nombreCuadrante = p.cuadrante?.nombre || 'Valdivia';
                     return (
                       <option key={p.id} value={p.id}>
-                        {p.nombre} ({nombreDelegacion})
+                        {p.nombre} ({nombreCuadrante})
                       </option>
                     );
                   })}

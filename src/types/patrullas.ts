@@ -11,7 +11,7 @@ export type EstadoPatrullaEnum =
   | 'EN_MISION'
   | 'NO_DISPONIBLE';
 
-export interface PatrullaDelegacionDTO {
+export interface PatrullaCuadranteDTO {
   id: string;
   nombre: string;
   codigo: string;
@@ -67,7 +67,7 @@ export interface PatrullaVerificadoraDTO {
   latitud?: number | null;
   longitud?: number | null;
   ultimaActualizacionUbicacion?: string | null;
-  delegacion?: PatrullaDelegacionDTO | null;
+  cuadrante?: PatrullaCuadranteDTO | null;
   vehiculo?: VehiculoPatrullaDTO | null;
   lider?: PatrullaLiderDTO | null;
   integrantes?: PatrullaIntegranteDTO[];
@@ -79,8 +79,8 @@ export interface PatrullaVerificadoraDTO {
 export interface FiltrosPatrullas {
   page?: number;
   limit?: number;
-  delegacionId?: string;
-  delegacion?: string; // Nombre legible institucional: 'TODAS' | 'Norte' | 'Sur' | 'Costa' | 'Calle Calle'
+  cuadranteId?: string;
+  cuadrante?: string; // Nombre legible institucional: 'TODAS' | 'Norte' | 'Sur' | 'Costa' | 'Calle Calle'
   estado?: EstadoPatrullaEnum | 'TODOS';
   busqueda?: string;
 }
@@ -113,7 +113,7 @@ export interface PatrullaActualizadaSocketPayload {
   patrullaId: string;
   nombre: string;
   estado: EstadoPatrullaEnum;
-  delegacionId?: string | null;
+  cuadranteId?: string | null;
   usuarioLiderId?: string | null;
   misionActivaId?: string | null;
   incidenteId?: string | null;
@@ -133,7 +133,7 @@ export interface MisionAsignadaSocketPayload {
 export interface CrearPatrullaInputDTO {
   codigo: string;
   nombre?: string;
-  delegacionId: string;
+  cuadranteId: string;
   vehiculoId?: string | null;
   personalIds: string[];
   usuarioLiderId?: string | null;
@@ -159,7 +159,7 @@ export interface PatrullaCreadaSocketPayload {
   codigo: string;
   nombre: string;
   estado: EstadoPatrullaEnum;
-  delegacionId: string;
+  cuadranteId: string;
   vehiculoId?: string | null;
   usuarioLiderId?: string | null;
   creadoEn: string;
@@ -167,7 +167,7 @@ export interface PatrullaCreadaSocketPayload {
 
 export interface EditarPatrullaInputDTO {
   nombre?: string;
-  delegacionId: string;
+  cuadranteId: string;
   vehiculoId?: string | null;
   personalIds: string[];
   usuarioLiderId?: string | null;

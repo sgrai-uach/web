@@ -42,8 +42,30 @@ describe('ConfiguracionSistemaPage', () => {
       totalPermisos: 44,
       tiposAfectacionActivos: 11,
       tiposAfectacionTotales: 12,
+      cuadrantesActivos: 4,
+      cuadrantesTotales: 4,
     },
   };
+
+  const mockCuadrantes = [
+    {
+      id: '30000000-0000-4000-8000-000000000001',
+      codigo: 'CUA_NORTE',
+      nombre: 'Cuadrante Norte',
+      descripcion: 'Las Ánimas, Cabo Blanco',
+      color: '#0072B2',
+      textura: 'DIAGONAL_DER' as const,
+      activo: true,
+      coordenadas: [
+        { latitud: -39.8, longitud: -73.25 },
+        { latitud: -39.8, longitud: -73.22 },
+        { latitud: -39.82, longitud: -73.22 },
+        { latitud: -39.82, longitud: -73.25 },
+      ],
+      totalReferencias: 2,
+      creadoEn: '2026-12-21T11:00:00.000Z',
+    },
+  ];
 
   const mockTipos = [
     {
@@ -59,6 +81,7 @@ describe('ConfiguracionSistemaPage', () => {
     vi.restoreAllMocks();
     vi.spyOn(sistemaService, 'obtenerInfoSistema').mockResolvedValue(mockInfo);
     vi.spyOn(sistemaService, 'listarTiposAfectacionConfig').mockResolvedValue(mockTipos);
+    vi.spyOn(sistemaService, 'listarCuadrantesConfig').mockResolvedValue(mockCuadrantes);
   });
 
   it('muestra acceso denegado si no tiene permiso sistema:configuracion:leer', async () => {
@@ -89,6 +112,12 @@ describe('ConfiguracionSistemaPage', () => {
       expect(screen.getByText('Inundación')).toBeInTheDocument();
     });
     expect(screen.queryByRole('button', { name: /Nuevo Tipo de Afectación/i })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('tab', { name: /Cuadrantes/i }));
+    await waitFor(() => {
+      expect(screen.getByText('Cuadrante Norte')).toBeInTheDocument();
+    });
+    expect(screen.queryByRole('button', { name: /Nuevo Cuadrante/i })).not.toBeInTheDocument();
   });
 
   it('permite crear un tipo de afectación si tiene permiso sistema:configuracion:editar', async () => {

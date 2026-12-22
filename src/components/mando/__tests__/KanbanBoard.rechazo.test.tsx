@@ -71,7 +71,7 @@ vi.mock('@/hooks/useIncidentesKanban', () => ({
       esForbidden: false,
       filtros: {
         busqueda: '',
-        delegacion: 'TODAS',
+        cuadrante: 'TODAS',
         estado: 'TODOS',
         prioridad: '',
         tipoAfectacion: '',
@@ -98,9 +98,9 @@ vi.mock('@/hooks/useIncidentesKpis', () => ({
   useIncidentesKpis: () => ({
     kpis: null,
     cargando: false,
-    delegacionId: '',
-    setDelegacionId: vi.fn(),
-    delegaciones: [],
+    cuadranteId: '',
+    setCuadranteId: vi.fn(),
+    cuadrantes: [],
     refrescarKpis: vi.fn(),
     conectado: true,
   }),
@@ -185,7 +185,7 @@ describe('KanbanBoard — Reacción a rechazo de cuadrilla y liberación en mapa
     id: 'cuad-1',
     nombre: 'Cuadrilla Vías 1',
     estado: 'EN_MISION',
-    delegacion: { id: 'del-1', nombre: 'Norte' },
+    cuadrante: { id: 'del-1', nombre: 'Norte' },
     delegado: { id: 'u-del', nombre: 'Juan', email: 'juan@valdivia.cl' },
     recursos: [],
     trabajadores: [],
@@ -246,7 +246,7 @@ describe('KanbanBoard — Reacción a rechazo de cuadrilla y liberación en mapa
         id: 'cuad-1',
         nombre: 'Cuadrilla Vías 1',
         estado: 'DISPONIBLE',
-        delegacionId: 'del-1',
+        cuadranteId: 'del-1',
       });
     });
 

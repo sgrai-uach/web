@@ -37,9 +37,9 @@ vi.mock('@/hooks/useIncidentesKpis', () => ({
   useIncidentesKpis: () => ({
     kpis: null,
     cargando: false,
-    delegacionId: '',
-    setDelegacionId: vi.fn(),
-    delegaciones: [],
+    cuadranteId: '',
+    setCuadranteId: vi.fn(),
+    cuadrantes: [],
     refrescarKpis: vi.fn(),
     conectado: true,
   }),
@@ -55,7 +55,7 @@ vi.mock('@/hooks/useRecuperacionSocket', () => ({
 
 vi.mock('@/hooks/useCatalogos', () => ({
   useCatalogos: () => ({
-    nombresDelegaciones: ['Norte', 'Sur', 'Costa', 'Calle Calle'],
+    nombresCuadrantes: ['Norte', 'Sur', 'Costa', 'Calle Calle'],
     cargando: false,
   }),
 }));
@@ -66,10 +66,10 @@ vi.mock('@/services/catalogosService', async (importOriginal) => {
     ...actual,
     catalogosService: {
       ...actual.catalogosService,
-      resolverDelegacionId: vi.fn().mockReturnValue(undefined),
+      resolverCuadranteId: vi.fn().mockReturnValue(undefined),
       getCatalogos: vi.fn().mockResolvedValue({
         roles: [],
-        delegaciones: [],
+        cuadrantes: [],
         especialidades: [],
         cargos: [],
       }),
@@ -126,7 +126,7 @@ describe('KanbanBoard - Tiempo real H78 en Centro de Mando', () => {
     latitud: -39.8456,
     longitud: -73.2389,
     ubicacionGeoJson: null,
-    delegacion: { id: 'del-1', codigo: 'SUR', nombre: 'Sur' },
+    cuadrante: { id: 'del-1', codigo: 'SUR', nombre: 'Sur' },
     puntoCritico: null,
     patrulla: { id: 'pat-1', nombre: 'Patrulla Sur', estado: 'EN_PREVENCION' },
     cuadrilla: null,

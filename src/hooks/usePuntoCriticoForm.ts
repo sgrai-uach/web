@@ -3,7 +3,7 @@
 import { useState, useCallback, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { useCatalogos } from '@/hooks/useCatalogos';
-import { DELEGACIONES_MUNICIPALES } from '@/hooks/usePuntosCriticos';
+import { CUADRANTES_MUNICIPALES } from '@/hooks/usePuntosCriticos';
 import { crearPuntoCritico, PuntoCriticoServiceError } from '@/services/puntosCriticosService';
 import { useToast } from '@/components/ui/Toast';
 import { useSimulatedSession } from '@/context/SimulatedSessionContext';
@@ -20,7 +20,7 @@ export interface PuntoCriticoFormData {
   tipoRiesgoSelect: string;
   otroTipoRiesgo: string;
   nivelPrioridad: PrioridadPuntoCritico;
-  delegacionId: string;
+  cuadranteId: string;
   lat: number | string;
   lng: number | string;
   radioMetros: number | string;
@@ -43,7 +43,7 @@ const INITIAL_FORM_DATA: PuntoCriticoFormData = {
   tipoRiesgoSelect: 'Inundación',
   otroTipoRiesgo: '',
   nivelPrioridad: 'MEDIA',
-  delegacionId: '',
+  cuadranteId: '',
   lat: -39.81422,
   lng: -73.24589,
   radioMetros: 50,
@@ -73,13 +73,13 @@ export function usePuntoCriticoForm() {
   const [serverFieldErrors, setServerFieldErrors] = useState<ApiFieldError[]>([]);
   const [createdPunto, setCreatedPunto] = useState<PuntoCriticoDetalle | null>(null);
 
-  // Polígonos: dinámicas si están disponibles, con fallback local garantizado
-  const delegaciones = useMemo(() => {
-    if (catalogos?.delegaciones && catalogos.delegaciones.length > 0) {
-      return catalogos.delegaciones;
+  // Cuadrantes: dinámicas si están disponibles, con fallback local garantizado
+  const cuadrantes = useMemo(() => {
+    if (catalogos?.cuadrantes && catalogos.cuadrantes.length > 0) {
+      return catalogos.cuadrantes;
     }
-    return DELEGACIONES_MUNICIPALES;
-  }, [catalogos?.delegaciones]);
+    return CUADRANTES_MUNICIPALES;
+  }, [catalogos?.cuadrantes]);
 
   const tipoRiesgoFinal = useMemo(() => {
     if (formData.tipoRiesgoSelect === 'Otro') {
@@ -141,8 +141,8 @@ export function usePuntoCriticoForm() {
     if (map.tipoRiesgo && !map.tipo_riesgo) map.tipo_riesgo = map.tipoRiesgo;
     if (map.nivel_prioridad && !map.prioridad) map.prioridad = map.nivel_prioridad;
     if (map.prioridad && !map.nivel_prioridad) map.nivel_prioridad = map.prioridad;
-    if (map.delegacion_id && !map.delegacionId) map.delegacionId = map.delegacion_id;
-    if (map.delegacionId && !map.delegacion_id) map.delegacion_id = map.delegacionId;
+    if (map.cuadrante_id && !map.cuadranteId) map.cuadranteId = map.cuadrante_id;
+    if (map.cuadranteId && !map.cuadrante_id) map.cuadrante_id = map.cuadranteId;
     if (map.radio_afectacion_metros && !map.radioMetros) map.radioMetros = map.radio_afectacion_metros;
     if (map.radioMetros && !map.radio_afectacion_metros) map.radio_afectacion_metros = map.radioMetros;
 
@@ -228,7 +228,7 @@ export function usePuntoCriticoForm() {
             typeof formData.radioMetros === 'number'
               ? formData.radioMetros
               : parseInt(String(formData.radioMetros), 10) || 50,
-          delegacion_id: formData.delegacionId.trim() ? formData.delegacionId.trim() : null,
+          cuadrante_id: formData.cuadranteId.trim() ? formData.cuadranteId.trim() : null,
           activo: formData.activo,
         } as unknown as CrearPuntoCriticoInput;
 
@@ -280,7 +280,7 @@ export function usePuntoCriticoForm() {
     isSubmitting,
     serverError,
     createdPunto,
-    delegaciones,
+    cuadrantes,
     cargandoCatalogos,
     handleFieldChange,
     handleBlur,

@@ -24,7 +24,7 @@ import { BarraFiltrosSupervisor } from '@/components/supervisor/BarraFiltrosSupe
 import { DashboardKpiGrid } from '@/components/supervisor/dashboard/DashboardKpiGrid';
 import { IncidentesMensualesChart } from '@/components/supervisor/dashboard/IncidentesMensualesChart';
 import { IncidentesTipologiaChart } from '@/components/supervisor/dashboard/IncidentesTipologiaChart';
-import { TiemposDelegacionChart } from '@/components/supervisor/dashboard/TiemposDelegacionChart';
+import { TiemposCuadranteChart } from '@/components/supervisor/dashboard/TiemposCuadranteChart';
 import { InventarioConsumoPanel } from '@/components/supervisor/dashboard/InventarioConsumoPanel';
 import { DashboardSkeleton } from '@/components/supervisor/dashboard/DashboardSkeleton';
 import { OPCIONES_ESTADO_INCIDENTES_SUPERVISOR } from '@/types/supervisorFiltros';
@@ -91,7 +91,7 @@ function DashboardEstadisticoContenido() {
 
     return {
       ...rangoDefecto,
-      delegacionId: filtrosAplicados.delegacionId || undefined,
+      cuadranteId: filtrosAplicados.cuadranteId || undefined,
       estado: filtrosAplicados.estado || undefined,
       fechaDesde: filtrosAplicados.fechaDesde || undefined,
       fechaHasta: filtrosAplicados.fechaHasta || undefined,
@@ -195,7 +195,7 @@ function DashboardEstadisticoContenido() {
             Solo lectura
           </Chip>
         }
-        description="Monitoreo analítico de consumo de inventario municipal, evolución mensual de incidentes por tipología/estado y tiempos promedio de respuesta por polígono."
+        description="Monitoreo analítico de consumo de inventario municipal, evolución mensual de incidentes por tipología/estado y tiempos promedio de respuesta por cuadrante."
         actionSlot={
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
             <Button
@@ -324,11 +324,11 @@ function DashboardEstadisticoContenido() {
               onLimpiarFiltros={manejarLimpiarFiltros}
             />
 
-            <TiemposDelegacionChart
-              delegaciones={estadisticas.tiemposPorDelegacion}
-              delegacionSeleccionadaId={filtrosAplicados.delegacionId}
-              onSeleccionarDelegacion={(nuevaDelegacionId) =>
-                actualizarFiltro('delegacionId', nuevaDelegacionId)
+            <TiemposCuadranteChart
+              cuadrantes={estadisticas.tiemposPorCuadrante}
+              cuadranteSeleccionadaId={filtrosAplicados.cuadranteId}
+              onSeleccionarCuadrante={(nuevaCuadranteId) =>
+                actualizarFiltro('cuadranteId', nuevaCuadranteId)
               }
               onLimpiarFiltros={manejarLimpiarFiltros}
             />

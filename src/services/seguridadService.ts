@@ -198,7 +198,7 @@ export const PERMISOS_DEFAULT_SISTEMA: PermisoCatalogoItem[] = [
     codigo: 'personal:gestionar',
     nombre: 'Administración de Cuentas y Personal',
     descripcion:
-      'Permite modificar roles, delegaciones, cargos y especialidades de funcionarios.',
+      'Permite modificar roles, cuadrantes, cargos y especialidades de funcionarios.',
     modulo: 'Gestión de Personal',
   },
   {
@@ -230,7 +230,7 @@ export const PERMISOS_DEFAULT_SISTEMA: PermisoCatalogoItem[] = [
     codigo: 'eventos_atp:editar',
     nombre: 'Edición y Cierre de Eventos ATP',
     descripcion:
-      'Permite editar los datos, el nivel de alerta, las delegaciones y decretar el cierre oficial de un Evento ATP.',
+      'Permite editar los datos, el nivel de alerta, las cuadrantes y decretar el cierre oficial de un Evento ATP.',
     modulo: 'Eventos ATP',
   },
   {

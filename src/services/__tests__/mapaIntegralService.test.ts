@@ -34,7 +34,7 @@ describe('mapaIntegralService (HU-49)', () => {
               estado: 'VERIFICANDO',
               prioridad: 'ALTA',
               requiereAsistenciaSocial: false,
-              delegacion: { id: 'del-1', codigo: 'DEL_NORTE', nombre: 'Polígono Municipal Norte' },
+              cuadrante: { id: 'del-1', codigo: 'CUA_NORTE', nombre: 'Cuadrante Norte' },
               misionActiva: { id: 'mis-1', codigo: 'MIS-1', tipoMision: 'VERIFICACION', estado: 'EN_CURSO' },
               creadoEn: '2026-12-01T10:00:00Z',
               actualizadoEn: '2026-12-01T10:05:00Z',
@@ -57,7 +57,7 @@ describe('mapaIntegralService (HU-49)', () => {
               prioridad: 'CRITICA',
               latitud: -39.84,
               longitud: -73.23,
-              delegacion: null,
+              cuadrante: null,
               misionesPreventivasActivas: 2,
               creadoEn: '2026-10-01T10:00:00Z',
               actualizadoEn: null,
@@ -80,7 +80,7 @@ describe('mapaIntegralService (HU-49)', () => {
               detalles: { patente: 'ABCD-12' },
               latitud: -39.81,
               longitud: -73.25,
-              delegacion: null,
+              cuadrante: null,
               actualizadoEn: '2026-12-01T10:00:00Z',
             },
           ],
@@ -103,7 +103,7 @@ describe('mapaIntegralService (HU-49)', () => {
               codigo: 'PAT-01',
               nombre: 'Patrulla Norte',
               estado: 'EN_VERIFICACION',
-              delegacion: null,
+              cuadrante: null,
               misionActiva: null,
             },
           ],
@@ -117,8 +117,8 @@ describe('mapaIntegralService (HU-49)', () => {
           data: [
             {
               id: 'del-1',
-              codigo: 'DEL_NORTE',
-              nombre: 'Polígono Municipal Norte',
+              codigo: 'CUA_NORTE',
+              nombre: 'Cuadrante Norte',
               direccion: null,
               descripcion: null,
               geometry: null,
@@ -129,11 +129,11 @@ describe('mapaIntegralService (HU-49)', () => {
         response: new Response(null, { status: 200 }),
       } as never);
 
-    const resInc = await mapaIntegralService.listarIncidentesMapa({ delegacionId: 'del-1' });
+    const resInc = await mapaIntegralService.listarIncidentesMapa({ cuadranteId: 'del-1' });
     const resPc = await mapaIntegralService.listarPuntosCriticosMapa();
     const resRec = await mapaIntegralService.listarRecursosMapa();
-    const resUni = await mapaIntegralService.listarUnidadesEnTerrenoMapa({ delegacionId: 'del-1' });
-    const resDel = await mapaIntegralService.listarLimitesDelegaciones();
+    const resUni = await mapaIntegralService.listarUnidadesEnTerrenoMapa({ cuadranteId: 'del-1' });
+    const resDel = await mapaIntegralService.listarLimitesCuadrantes();
 
     expect(resInc.exito).toBe(true);
     expect(resInc.meta?.truncado).toBe(true);
@@ -145,7 +145,7 @@ describe('mapaIntegralService (HU-49)', () => {
     expect(getMock).toHaveBeenCalledWith(
       '/api/geolocalizacion/posiciones',
       expect.objectContaining({
-        params: { query: { delegacionId: 'del-1', incluirUltimaPersistida: true } },
+        params: { query: { cuadranteId: 'del-1', incluirUltimaPersistida: true } },
       })
     );
     expect(resDel.exito).toBe(true);
@@ -158,7 +158,7 @@ describe('mapaIntegralService (HU-49)', () => {
       response: new Response(null, { status: 403 }),
     } as never);
 
-    const res403 = await mapaIntegralService.listarLimitesDelegaciones();
+    const res403 = await mapaIntegralService.listarLimitesCuadrantes();
     expect(res403.exito).toBe(false);
     expect(res403.esForbidden).toBe(true);
     expect(res403.codigoError).toBe(403);
@@ -188,7 +188,7 @@ describe('mapaIntegralService (HU-49)', () => {
     } as never);
 
     await mapaIntegralService.listarIncidentesMapa({
-      delegacionId: '  ',
+      cuadranteId: '  ',
       estado: 'EN_ATENCION',
       fechaDesde: '2026-10-01',
       fechaHasta: '',

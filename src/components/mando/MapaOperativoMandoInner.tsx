@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import type { IncidenteResumen } from '@/services/incidentesService';
@@ -20,7 +20,7 @@ import type { CoordenadaHitoMapa } from '@/types/misiones';
 import {
   VALDIVIA_CENTER,
   VALDIVIA_DEFAULT_ZOOM,
-  type DelegacionLimiteItem,
+  type CuadranteLimiteItem,
   type IncidenteMapaItem,
   type PuntoCriticoMapaItem,
   type RecursoMapaItem,
@@ -43,7 +43,6 @@ import {
   obtenerEstiloCirculoPrecision,
 } from './mapaTelemetriaHelpers';
 import {
-  createDelegacionPopupHtml,
   createHitoMisionPinSvg,
   createIncidentePinSvg,
   createIncidentePopupHtml,
@@ -55,9 +54,8 @@ import {
   createRecuperacionPopupHtml,
   createRecursoPinSvg,
   createRecursoPopupHtml,
-  esGeometriaPoligonoValida,
-  obtenerEstiloPoligonoDelegacion,
 } from './mapaCapasHelpers';
+import { renderizarCapaCuadrantesLeaflet } from '@/lib/maps/renderCuadrantesLayer';
 import styles from './MapaOperativoMando.module.css';
 
 export interface SolicitudCentrarUnidad {
@@ -83,7 +81,7 @@ export interface MapaOperativoMandoInnerProps {
   recursosTerrenoMapa?: RecursoTerrenoMapaFeature[];
   puntosCriticos?: PuntoCriticoMapaItem[];
   recursos?: RecursoMapaItem[];
-  limitesDelegaciones?: DelegacionLimiteItem[];
+  limitesCuadrantes?: CuadranteLimiteItem[];
   eventosPrevencion?: (
     | EventoPrevencionDTO
     | EventoPrevencionListItemDTO
@@ -107,7 +105,8 @@ export interface MapaOperativoMandoInnerProps {
   mostrarPuntosCriticos?: boolean;
   mostrarRecursos?: boolean;
   mostrarTelemetria?: boolean;
-  mostrarDelegaciones?: boolean;
+  mostrarCuadrantes?: boolean;
+  modoDaltonismo?: boolean;
   mostrarPrevenciones?: boolean;
   mostrarRecuperaciones?: boolean;
   mostrarPrecisionTodas?: boolean;
@@ -145,7 +144,7 @@ export default function MapaOperativoMandoInner({
   recursosTerrenoMapa,
   puntosCriticos = [],
   recursos = [],
-  limitesDelegaciones = [],
+  limitesCuadrantes = [],
   eventosPrevencion = [],
   eventosRecuperacion = [],
   cuadrillas = [],
@@ -164,7 +163,8 @@ export default function MapaOperativoMandoInner({
   mostrarPuntosCriticos = true,
   mostrarRecursos = true,
   mostrarTelemetria = true,
-  mostrarDelegaciones = true,
+  mostrarCuadrantes = true,
+  modoDaltonismo = false,
   mostrarPrevenciones = true,
   mostrarRecuperaciones = true,
   mostrarPrecisionTodas = false,
@@ -179,7 +179,7 @@ export default function MapaOperativoMandoInner({
 }: MapaOperativoMandoInnerProps) {
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<L.Map | null>(null);
-  const delegacionesLayerRef = useRef<L.LayerGroup | null>(null);
+  const cuadrantesLayerRef = useRef<L.LayerGroup | null>(null);
   const markersLayerRef = useRef<L.LayerGroup | null>(null);
   const recursosTerrenoLayerRef = useRef<L.LayerGroup | null>(null);
   const focusLayerRef = useRef<L.LayerGroup | null>(null);
@@ -229,14 +229,14 @@ export default function MapaOperativoMandoInner({
     }).addTo(map);
 
     if (typeof map.createPane === 'function') {
-      const paneDelegaciones = map.createPane('delegacionesPane');
-      if (paneDelegaciones) {
-        paneDelegaciones.style.zIndex = '350';
+      const paneCuadrantes = map.createPane('cuadrantesPane');
+      if (paneCuadrantes) {
+        paneCuadrantes.style.zIndex = '350';
       }
     }
 
-    const delegacionesLayer = L.layerGroup().addTo(map);
-    delegacionesLayerRef.current = delegacionesLayer;
+    const cuadrantesLayer = L.layerGroup().addTo(map);
+    cuadrantesLayerRef.current = cuadrantesLayer;
 
     const markersLayer = L.layerGroup().addTo(map);
     markersLayerRef.current = markersLayer;
@@ -272,7 +272,7 @@ export default function MapaOperativoMandoInner({
       circlesMap.clear();
       map.remove();
       mapInstanceRef.current = null;
-      delegacionesLayerRef.current = null;
+      cuadrantesLayerRef.current = null;
       markersLayerRef.current = null;
       recursosTerrenoLayerRef.current = null;
       focusLayerRef.current = null;
@@ -282,60 +282,80 @@ export default function MapaOperativoMandoInner({
     };
   }, []);
 
-  // Capa 5: Límites geográficos de las cuatro Polígonos Municipales (GeoJSON)
-  useEffect(() => {
-    const layer = delegacionesLayerRef.current;
-    if (!layer) return;
+  const conteoIncidentesPorCuadrante = useMemo(() => {
+    if (limitesCuadrantes.length === 0) return undefined;
+    if (incidentesMapa === undefined && incidentes.length === 0) return undefined;
 
-    layer.clearLayers();
-
-    if (!mostrarDelegaciones || limitesDelegaciones.length === 0 || typeof L.geoJSON !== 'function') {
-      return;
+    const conteo: Record<string, number> = {};
+    const porNombre = new Map<string, string>();
+    for (const c of limitesCuadrantes) {
+      conteo[c.id] = 0;
+      porNombre.set(c.nombre.trim().toLowerCase(), c.id);
     }
 
-    limitesDelegaciones.forEach((delegacion, index) => {
-      const geom = delegacion.geometry;
-      if (!esGeometriaPoligonoValida(geom)) {
-        return;
+    if (incidentesMapa !== undefined) {
+      for (const feat of incidentesMapa) {
+        if (soloFibe && !feat.properties.requiereAsistenciaSocial) continue;
+        const props = feat.properties as unknown as {
+          cuadranteId?: string | null;
+          cuadranteNombre?: string | null;
+        };
+        const cid =
+          (props.cuadranteId && conteo[props.cuadranteId] !== undefined
+            ? props.cuadranteId
+            : undefined) ??
+          (props.cuadranteNombre
+            ? porNombre.get(props.cuadranteNombre.trim().toLowerCase())
+            : undefined);
+        if (cid) {
+          conteo[cid] = (conteo[cid] ?? 0) + 1;
+        }
       }
+      return conteo;
+    }
 
-      const estiloBase = obtenerEstiloPoligonoDelegacion(delegacion.codigo, index);
-      const feature: GeoJSON.Feature<GeoJSON.Polygon | GeoJSON.MultiPolygon> = {
-        type: 'Feature',
-        properties: {
-          id: delegacion.id,
-          codigo: delegacion.codigo,
-          nombre: delegacion.nombre,
-        },
-        geometry: geom,
+    for (const inc of incidentes) {
+      const item = inc as unknown as {
+        cuadranteId?: string | null;
+        cuadrante?: { id?: string; nombre?: string } | null;
+        cuadranteNombre?: string | null;
       };
-
-      try {
-        const geoLayer = L.geoJSON(feature, {
-          pane: mapInstanceRef.current?.getPane?.('delegacionesPane')
-            ? 'delegacionesPane'
-            : undefined,
-          style: () => estiloBase,
-          onEachFeature: (_feat, polyLayer) => {
-            polyLayer.bindPopup(createDelegacionPopupHtml(delegacion));
-            polyLayer.on('mouseover', () => {
-              if ('setStyle' in polyLayer && typeof polyLayer.setStyle === 'function') {
-                polyLayer.setStyle({ ...estiloBase, fillOpacity: 0.18, weight: 2.5 });
-              }
-            });
-            polyLayer.on('mouseout', () => {
-              if ('setStyle' in polyLayer && typeof polyLayer.setStyle === 'function') {
-                polyLayer.setStyle(estiloBase);
-              }
-            });
-          },
-        });
-        geoLayer.addTo(layer);
-      } catch {
-        // Ignorar geometría inválida sin interrumpir las demás capas
+      const cid =
+        (item.cuadrante?.id && conteo[item.cuadrante.id] !== undefined
+          ? item.cuadrante.id
+          : undefined) ??
+        (item.cuadranteId && conteo[item.cuadranteId] !== undefined
+          ? item.cuadranteId
+          : undefined) ??
+        (item.cuadrante?.nombre
+          ? porNombre.get(item.cuadrante.nombre.trim().toLowerCase())
+          : undefined) ??
+        (item.cuadranteNombre
+          ? porNombre.get(item.cuadranteNombre.trim().toLowerCase())
+          : undefined);
+      if (cid) {
+        conteo[cid] = (conteo[cid] ?? 0) + 1;
       }
+    }
+    return conteo;
+  }, [limitesCuadrantes, incidentesMapa, incidentes, soloFibe]);
+
+  // Capa 5: Límites geográficos de los Cuadrantes (GeoJSON + patrones de daltonismo)
+  useEffect(() => {
+    const map = mapInstanceRef.current;
+    const layer = cuadrantesLayerRef.current;
+    if (!map || !layer) return;
+
+    renderizarCapaCuadrantesLeaflet(map, layer, limitesCuadrantes, {
+      mostrarCuadrantes,
+      modoDaltonismo,
+      mostrarConteoIncidentes: true,
+      conteoIncidentesPorCuadrante,
+      permitirClickEnMapa: false,
+      paneName: 'cuadrantesPane',
+      leafletInstance: L,
     });
-  }, [limitesDelegaciones, mostrarDelegaciones]);
+  }, [limitesCuadrantes, mostrarCuadrantes, modoDaltonismo, conteoIncidentesPorCuadrante]);
 
   // Capas puntuales: Incidentes, Puntos Críticos, Recursos y Eventos operativos (H19)
   useEffect(() => {

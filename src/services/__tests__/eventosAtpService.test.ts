@@ -21,7 +21,7 @@ const payload: CrearEventoAtpInput = {
   nivelAlerta: 'AMARILLA',
   fechaInicio: '2026-05-01T10:00',
   fechaTermino: '2026-05-03T18:00',
-  delegacionIds: ['30000000-0000-4000-8000-000000000001'],
+  cuadranteIds: ['30000000-0000-4000-8000-000000000001'],
 };
 
 const evento: EventoAtpDetalle = {
@@ -34,11 +34,11 @@ const evento: EventoAtpDetalle = {
   fechaInicio: '2026-05-01T10:00:00.000Z',
   fechaTermino: '2026-05-03T18:00:00.000Z',
   estado: 'ACTIVO',
-  delegaciones: [
+  cuadrantes: [
     {
       id: '30000000-0000-4000-8000-000000000001',
-      codigo: 'DEL_NORTE',
-      nombre: 'Polígono Municipal Norte',
+      codigo: 'CUA_NORTE',
+      nombre: 'Cuadrante Norte',
     },
   ],
   creadoPorId: '00000000-0000-4000-8000-000000000001',
@@ -193,7 +193,7 @@ describe('eventosAtpService (H60) - listado, detalle y vinculación', () => {
     fechaInicio: '2026-05-01T10:00:00.000Z',
     fechaTermino: '2026-05-03T18:00:00.000Z',
     estado: 'ACTIVO' as const,
-    delegaciones: [],
+    cuadrantes: [],
     creadoPorId: '00000000-0000-4000-8000-000000000003',
     creadoEn: '2026-05-01T09:55:00.000Z',
     actualizadoEn: '2026-05-01T09:55:00.000Z',

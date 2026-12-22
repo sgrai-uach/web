@@ -25,7 +25,7 @@ export interface CrearEventoRecuperacionInput {
   contactoTelefono?: string | null;
   latitud: number;
   longitud: number;
-  delegacionId?: string | null;
+  cuadranteId?: string | null;
   patrullaId: string;
   familiasAfectadas?: number;
   recursos: ItemRecursoSolicitado[];
@@ -70,7 +70,7 @@ export interface EventoRecuperacionResponse {
   longitud: number;
   estado: EstadoRecuperacion;
   familiasAfectadas: number;
-  delegacion?: {
+  cuadrante?: {
     id: string;
     codigo: string;
     nombre: string;
@@ -111,8 +111,8 @@ export interface PatrullaVerificadoraItem {
   id: string;
   nombre: string;
   estado: EstadoPatrullaEnum;
-  delegacionId?: string | null;
-  delegacionNombre?: string | null;
+  cuadranteId?: string | null;
+  cuadranteNombre?: string | null;
 }
 
 /** Patrullas sembradas oficiales del sistema (sgrai-api) */
@@ -121,15 +121,15 @@ export const PATRULLAS_OFICIALES_SEED: PatrullaVerificadoraItem[] = [
     id: 'f1000000-0000-4000-8000-000000000002',
     nombre: 'Patrulla Rápida Centro-Sur',
     estado: 'DISPONIBLE',
-    delegacionId: '30000000-0000-4000-8000-000000000002',
-    delegacionNombre: 'Polígono Sur',
+    cuadranteId: '30000000-0000-4000-8000-000000000002',
+    cuadranteNombre: 'Cuadrante Sur',
   },
   {
     id: 'f1000000-0000-4000-8000-000000000001',
     nombre: 'Patrulla Rápida Costa-1',
     estado: 'EN_VERIFICACION',
-    delegacionId: '30000000-0000-4000-8000-000000000003',
-    delegacionNombre: 'Polígono Costa',
+    cuadranteId: '30000000-0000-4000-8000-000000000003',
+    cuadranteNombre: 'Cuadrante Costa',
   },
 ];
 
@@ -258,7 +258,7 @@ export interface DetalleEventoRecuperacionResponse {
   longitud: number;
   estado: EstadoRecuperacion;
   familiasAfectadas: number;
-  delegacion?: {
+  cuadrante?: {
     id: string;
     codigo: string;
     nombre: string;

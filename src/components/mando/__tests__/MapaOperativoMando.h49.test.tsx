@@ -4,7 +4,7 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { MapaOperativoMando } from '../MapaOperativoMando';
 import type { MapaOperativoMandoInnerProps } from '../MapaOperativoMandoInner';
 import type {
-  DelegacionLimiteItem,
+  CuadranteLimiteItem,
   IncidenteMapaItem,
   PuntoCriticoMapaItem,
   RecursoMapaItem,
@@ -27,7 +27,7 @@ vi.mock('next/dynamic', () => ({
           data-mostrar-puntos-criticos={String(Boolean(props.mostrarPuntosCriticos))}
           data-mostrar-recursos={String(Boolean(props.mostrarRecursos))}
           data-mostrar-telemetria={String(Boolean(props.mostrarTelemetria))}
-          data-mostrar-delegaciones={String(Boolean(props.mostrarDelegaciones))}
+          data-mostrar-cuadrantes={String(Boolean(props.mostrarCuadrantes))}
           data-centrar-valdivia-seq={String(props.centrarValdiviaSeq ?? 0)}
         />
       );
@@ -51,7 +51,7 @@ describe('MapaOperativoMando — Vista Integral Solo Lectura (HU-49)', () => {
       estado: 'EN_ATENCION',
       prioridad: 'ALTA',
       requiereAsistenciaSocial: false,
-      delegacion: { id: 'del-1', codigo: 'DEL_NORTE', nombre: 'Polígono Municipal Norte' },
+      cuadrante: { id: 'del-1', codigo: 'CUA_NORTE', nombre: 'Cuadrante Norte' },
       misionActiva: null,
       creadoEn: '2026-12-01T10:00:00Z',
       actualizadoEn: '2026-12-01T10:00:00Z',
@@ -68,7 +68,7 @@ describe('MapaOperativoMando — Vista Integral Solo Lectura (HU-49)', () => {
       prioridad: 'CRITICA',
       latitud: -39.84,
       longitud: -73.23,
-      delegacion: null,
+      cuadrante: null,
       misionesPreventivasActivas: 1,
       creadoEn: '2026-10-01T10:00:00Z',
       actualizadoEn: null,
@@ -85,7 +85,7 @@ describe('MapaOperativoMando — Vista Integral Solo Lectura (HU-49)', () => {
       detalles: { patente: 'MB-01' },
       latitud: -39.81,
       longitud: -73.25,
-      delegacion: null,
+      cuadrante: null,
       actualizadoEn: '2026-12-01T10:00:00Z',
     },
   ];
@@ -102,7 +102,7 @@ describe('MapaOperativoMando — Vista Integral Solo Lectura (HU-49)', () => {
       codigo: 'PAT-01',
       nombre: 'Patrulla 1',
       estado: 'EN_VERIFICACION',
-      delegacion: null,
+      cuadrante: null,
       misionActiva: null,
     },
     {
@@ -116,16 +116,16 @@ describe('MapaOperativoMando — Vista Integral Solo Lectura (HU-49)', () => {
       codigo: null,
       nombre: 'Cuadrilla Sur',
       estado: 'EN_MISION',
-      delegacion: null,
+      cuadrante: null,
       misionActiva: null,
     },
   ];
 
-  const limitesDelegaciones: DelegacionLimiteItem[] = [
+  const limitesCuadrantes: CuadranteLimiteItem[] = [
     {
       id: 'del-1',
-      codigo: 'DEL_NORTE',
-      nombre: 'Polígono Municipal Norte',
+      codigo: 'CUA_NORTE',
+      nombre: 'Cuadrante Norte',
       direccion: 'Las Ánimas',
       descripcion: 'Sector norte',
       geometry: null,
@@ -142,7 +142,7 @@ describe('MapaOperativoMando — Vista Integral Solo Lectura (HU-49)', () => {
     const onCrearRecuperacion = vi.fn();
     const onSelectIncidente = vi.fn();
     const onSelectCuadrilla = vi.fn();
-    const onCambiarDelegacionFiltro = vi.fn();
+    const onCambiarCuadranteFiltro = vi.fn();
 
     render(
       <MapaOperativoMando
@@ -152,12 +152,12 @@ describe('MapaOperativoMando — Vista Integral Solo Lectura (HU-49)', () => {
         incidentes={incidentes}
         puntosCriticos={puntosCriticos}
         recursos={recursos}
-        limitesDelegaciones={limitesDelegaciones}
+        limitesCuadrantes={limitesCuadrantes}
         unidadesTerrenoExternas={unidadesTerreno}
         estadoConexionExterna="en_vivo"
-        delegacionesCatalogo={[{ id: 'del-1', codigo: 'DEL_NORTE', nombre: 'Polígono Municipal Norte' }]}
-        delegacionIdFiltro=""
-        onCambiarDelegacionFiltro={onCambiarDelegacionFiltro}
+        cuadrantesCatalogo={[{ id: 'del-1', codigo: 'CUA_NORTE', nombre: 'Cuadrante Norte' }]}
+        cuadranteIdFiltro=""
+        onCambiarCuadranteFiltro={onCambiarCuadranteFiltro}
         onCrearPrevencion={onCrearPrevencion}
         onCrearRecuperacion={onCrearRecuperacion}
         onSelectIncidente={onSelectIncidente}
@@ -178,7 +178,7 @@ describe('MapaOperativoMando — Vista Integral Solo Lectura (HU-49)', () => {
     const chkPuntos = screen.getByLabelText(/Puntos críticos \(1\)/i);
     const chkRecursos = screen.getByLabelText(/Recursos logísticos \(1\)/i);
     const chkUnidades = screen.getByLabelText(/Patrullas y cuadrillas \(2\)/i);
-    const chkLimites = screen.getByLabelText(/Límites delegaciones \(0\/1\)/i);
+    const chkLimites = screen.getByLabelText(/Límites cuadrantes \(0\/1\)/i);
 
     fireEvent.click(chkIncidentes);
     fireEvent.click(chkPuntos);
@@ -190,18 +190,18 @@ describe('MapaOperativoMando — Vista Integral Solo Lectura (HU-49)', () => {
     expect(mapa).toHaveAttribute('data-mostrar-incidentes', 'false');
     expect(mapa).toHaveAttribute('data-mostrar-puntos-criticos', 'false');
     expect(mapa).toHaveAttribute('data-mostrar-recursos', 'false');
-    expect(mapa).toHaveAttribute('data-mostrar-delegaciones', 'false');
+    expect(mapa).toHaveAttribute('data-mostrar-cuadrantes', 'false');
     expect(mapa).toHaveAttribute('data-mostrar-telemetria', 'false');
 
     // Centrar en Valdivia
     fireEvent.click(screen.getByTestId('btn-centrar-valdivia'));
     expect(mapa).toHaveAttribute('data-centrar-valdivia-seq', '1');
 
-    // Filtro de polígono
-    fireEvent.change(screen.getByLabelText(/Filtrar capas del mapa por Polígono Municipal/i), {
+    // Filtro de cuadrante
+    fireEvent.change(screen.getByLabelText(/Filtrar capas del mapa por Cuadrante/i), {
       target: { value: 'del-1' },
     });
-    expect(onCambiarDelegacionFiltro).toHaveBeenCalledWith('del-1');
+    expect(onCambiarCuadranteFiltro).toHaveBeenCalledWith('del-1');
   });
 
   it('muestra estado de carga, aviso de truncamiento (tope 2000), aviso de límites nulos contextual, error parcial y botón Actualizar', () => {
@@ -212,10 +212,10 @@ describe('MapaOperativoMando — Vista Integral Solo Lectura (HU-49)', () => {
         readOnly
         modoIntegral
         telemetriaHabilitada
-        limitesDelegaciones={limitesDelegaciones}
+        limitesCuadrantes={limitesCuadrantes}
         unidadesTerrenoExternas={unidadesTerreno}
         estadoConexionExterna="en_vivo"
-        delegacionIdFiltro="del-1"
+        cuadranteIdFiltro="del-1"
         onRefrescar={onRefrescar}
         cargandoCapas={true}
         truncadoPorCapa={{
@@ -240,10 +240,10 @@ describe('MapaOperativoMando — Vista Integral Solo Lectura (HU-49)', () => {
         readOnly
         modoIntegral
         telemetriaHabilitada
-        limitesDelegaciones={limitesDelegaciones}
+        limitesCuadrantes={limitesCuadrantes}
         unidadesTerrenoExternas={unidadesTerreno}
         estadoConexionExterna="en_vivo"
-        delegacionIdFiltro="del-1"
+        cuadranteIdFiltro="del-1"
         onRefrescar={onRefrescar}
         cargandoCapas={false}
         truncadoPorCapa={{
@@ -256,7 +256,7 @@ describe('MapaOperativoMando — Vista Integral Solo Lectura (HU-49)', () => {
     );
 
     expect(screen.getByTestId('avisos-mapa-integral')).toHaveTextContent(
-      /La Polígono Municipal seleccionada aún no cuenta con un polígono territorial oficial/i
+      /El Cuadrante seleccionado aún no cuenta con un cuadrante territorial oficial/i
     );
     expect(screen.getByTestId('avisos-mapa-integral')).toHaveTextContent(
       /Recursos individuales: Servicio temporalmente no disponible/i
@@ -269,10 +269,10 @@ describe('MapaOperativoMando — Vista Integral Solo Lectura (HU-49)', () => {
     fireEvent.click(screen.getByRole('button', { name: /Patrullas \(1\)/i }));
     expect(innerPropsCapture.current?.unidadesTelemetria).toHaveLength(1);
 
-    // Al ocultar límites de delegaciones, desaparece el aviso de delegaciones nulos
-    fireEvent.click(screen.getByLabelText(/Límites delegaciones \(0\/1\)/i));
+    // Al ocultar límites de cuadrantes, desaparece el aviso de cuadrantes nulos
+    fireEvent.click(screen.getByLabelText(/Límites cuadrantes \(0\/1\)/i));
     expect(screen.getByTestId('avisos-mapa-integral')).not.toHaveTextContent(
-      /polígono territorial oficial/i
+      /cuadrante territorial oficial/i
     );
 
     // Verificar ausencia de style="...background-color..." en indicadores H49 (BUG-H49-WEB-04)

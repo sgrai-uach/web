@@ -26,7 +26,7 @@ describe('dashboardService (H45)', () => {
         fechaDesde: '2026-10-01',
         fechaHasta: '2026-12-07',
         zonaHoraria: 'America/Santiago',
-        delegacionId: '30000000-0000-4000-8000-000000000001',
+        cuadranteId: '30000000-0000-4000-8000-000000000001',
         estado: null,
         eventoAtpId: null,
         busqueda: 'inundacion',
@@ -57,7 +57,7 @@ describe('dashboardService (H45)', () => {
           EN_MANTENCION: 0,
           NO_DISPONIBLE: 0,
         },
-        consumoPorDelegacion: [],
+        consumoPorCuadrante: [],
         alertasBajoStock: [],
       },
       incidentesMensuales: [],
@@ -69,7 +69,7 @@ describe('dashboardService (H45)', () => {
         NO_ABORDABLE: 0,
       },
       incidentesPorTipologia: [],
-      tiemposPorDelegacion: [],
+      tiemposPorCuadrante: [],
       actualizadoEn: '2026-12-07T18:00:00.000Z',
     };
 
@@ -82,7 +82,7 @@ describe('dashboardService (H45)', () => {
     const res = await dashboardService.obtenerEstadisticas(
       {
         periodo: 'trimestre',
-        delegacionId: '30000000-0000-4000-8000-000000000001',
+        cuadranteId: '30000000-0000-4000-8000-000000000001',
         busqueda: '  inundacion  ',
       },
       'usr-sup'
@@ -94,7 +94,7 @@ describe('dashboardService (H45)', () => {
       params: {
         query: {
           periodo: 'trimestre',
-          delegacionId: '30000000-0000-4000-8000-000000000001',
+          cuadranteId: '30000000-0000-4000-8000-000000000001',
           busqueda: 'inundacion',
         },
       },

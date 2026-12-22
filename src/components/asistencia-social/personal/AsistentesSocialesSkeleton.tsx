@@ -39,7 +39,7 @@ export default function AsistentesSocialesSkeleton({ filas = 5 }: AsistentesSoci
             />
           </td>
 
-          {/* Polígono */}
+          {/* Cuadrante */}
           <td style={{ padding: 'var(--space-4, 16px)' }}>
             <div
               style={{

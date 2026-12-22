@@ -18,7 +18,7 @@ import type {
 export const FILTROS_PATRULLAS_DEFECTO: FiltrosPatrullas = {
   busqueda: '',
   estado: 'TODOS',
-  delegacion: 'TODAS',
+  cuadrante: 'TODAS',
   page: 1,
   limit: 20,
 };
@@ -390,8 +390,8 @@ export function usePatrullas({
     return Boolean(
       (filtros.busqueda && filtros.busqueda.trim() !== '') ||
         (filtros.estado && filtros.estado !== 'TODOS') ||
-        (filtros.delegacion && filtros.delegacion !== 'TODAS') ||
-        filtros.delegacionId
+        (filtros.cuadrante && filtros.cuadrante !== 'TODAS') ||
+        filtros.cuadranteId
     );
   }, [filtros]);
 

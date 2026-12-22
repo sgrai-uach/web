@@ -23,12 +23,12 @@ vi.mock('@/services/prevencionService', () => ({
 
 vi.mock('@/services/catalogosService', () => ({
   getCatalogos: vi.fn().mockResolvedValue({
-    delegaciones: [
+    cuadrantes: [
       { id: 'del-1', codigo: 'NORTE', nombre: 'Norte' },
       { id: 'del-2', codigo: 'SUR', nombre: 'Sur' },
     ],
   }),
-  DELEGACIONES_FALLBACK: [
+  CUADRANTES_FALLBACK: [
     { id: 'del-1', codigo: 'NORTE', nombre: 'Norte' },
     { id: 'del-2', codigo: 'SUR', nombre: 'Sur' },
   ],
@@ -112,7 +112,7 @@ describe('EventosPrevencionView (HU-76 / HU-77)', () => {
       () => new Promise(() => {})
     );
     vi.mocked(catalogosService.getCatalogos).mockResolvedValue({
-      delegaciones: [
+      cuadrantes: [
         { id: 'del-1', codigo: 'NORTE', nombre: 'Norte' },
         { id: 'del-2', codigo: 'SUR', nombre: 'Sur' },
       ],
@@ -134,7 +134,7 @@ describe('EventosPrevencionView (HU-76 / HU-77)', () => {
         latitud: -39.81,
         longitud: -73.24,
         ubicacionGeoJson: null,
-        delegacion: { id: 'del-1', codigo: 'CALLE', nombre: 'Calle Calle' },
+        cuadrante: { id: 'del-1', codigo: 'CALLE', nombre: 'Calle Calle' },
         puntoCritico: null,
         patrulla: { id: 'pat-1', nombre: 'Patrulla Centro-Sur', estado: 'EN_PREVENCION' },
         cuadrilla: null,

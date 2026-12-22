@@ -40,8 +40,8 @@ export default function EmpleadoFormulario({
     setTelefono,
     rolId,
     setRolId,
-    delegacionId,
-    setDelegacionId,
+    cuadranteId,
+    setCuadranteId,
     activo,
     setActivo,
     fechaIngreso,
@@ -110,8 +110,8 @@ export default function EmpleadoFormulario({
       <EmpleadoCuentaRolSection
         rolId={rolId}
         setRolId={setRolId}
-        delegacionId={delegacionId}
-        setDelegacionId={setDelegacionId}
+        cuadranteId={cuadranteId}
+        setCuadranteId={setCuadranteId}
         fechaIngreso={fechaIngreso}
         setFechaIngreso={setFechaIngreso}
         activo={activo}
@@ -119,7 +119,7 @@ export default function EmpleadoFormulario({
         fechaSalida={fechaSalida}
         setFechaSalida={setFechaSalida}
         roles={catalogos.roles}
-        delegaciones={catalogos.delegaciones}
+        cuadrantes={catalogos.cuadrantes}
       />
 
       <EmpleadoDisponibilidadSection

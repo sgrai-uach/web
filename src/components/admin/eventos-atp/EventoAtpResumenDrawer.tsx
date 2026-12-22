@@ -151,9 +151,9 @@ export default function EventoAtpResumenDrawer({
     error?.eventoId === evento.id ? error.mensaje : null;
   const datos = resumenActual ? { ...resumenActual, ...evento } : evento;
   const estaCargando = cargando || (!resumenActual && !errorActual);
-  const delegaciones =
-    datos.delegaciones.length > 0
-      ? datos.delegaciones.map((delegacion) => delegacion.nombre).join(', ')
+  const cuadrantes =
+    datos.cuadrantes.length > 0
+      ? datos.cuadrantes.map((cuadrante) => cuadrante.nombre).join(', ')
       : 'Comunal centralizado';
   const contadores = resumenActual?.contadores;
 
@@ -247,8 +247,8 @@ export default function EventoAtpResumenDrawer({
               </div>
 
               <div className={styles.infoFieldFull}>
-                <span className={styles.label}>Polígonos afectadas</span>
-                <span className={styles.value}>{delegaciones}</span>
+                <span className={styles.label}>Cuadrantes afectadas</span>
+                <span className={styles.value}>{cuadrantes}</span>
               </div>
 
               <div className={styles.infoFieldFull}>

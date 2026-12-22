@@ -9,7 +9,7 @@ import type { EmpleadoUsuario } from '@/types/empleados';
 
 const mockCatalogos = {
   roles: [{ id: 'rol-1', codigo: 'ADMIN', nombre: 'Administrador' }],
-  delegaciones: [{ id: 'del-1', codigo: 'NORTE', nombre: 'Polígono Norte' }],
+  cuadrantes: [{ id: 'del-1', codigo: 'NORTE', nombre: 'Cuadrante Norte' }],
   especialidades: [],
   cargos: [],
 };
@@ -27,8 +27,8 @@ const createMockAuth = (
     rolId: 'rol-1',
     rolNombre,
     rolCodigo,
-    delegacionId: 'del-1',
-    delegacionNombre: 'Polígono Norte',
+    cuadranteId: 'del-1',
+    cuadranteNombre: 'Cuadrante Norte',
     permisos,
   },
   token: 'mock-jwt-token',
@@ -109,9 +109,9 @@ describe('AdminEmpleadosPage', () => {
       rol_id: 'rol-1',
       rol_codigo: 'ADMIN',
       rol_nombre: 'Administrador',
-      delegacion_id: 'del-1',
-      delegacion_codigo: 'NORTE',
-      delegacion_nombre: 'Polígono Norte',
+      cuadrante_id: 'del-1',
+      cuadrante_codigo: 'NORTE',
+      cuadrante_nombre: 'Cuadrante Norte',
       es_personal: false,
       personal_id: null,
       especialidad: null,
@@ -161,7 +161,7 @@ describe('AdminEmpleadosPage', () => {
     fireEvent.change(screen.getByLabelText(/rol institucional/i), {
       target: { value: 'rol-1' },
     });
-    fireEvent.change(screen.getByLabelText(/polígono territorial/i), {
+    fireEvent.change(screen.getByLabelText(/cuadrante territorial/i), {
       target: { value: 'del-1' },
     });
     fireEvent.change(screen.getByLabelText(/contraseña inicial/i), {

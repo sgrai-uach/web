@@ -162,8 +162,8 @@ export default function PuntoCriticoEliminarModal({
 
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
               <Building2 size={13} style={{ color: 'var(--color-primary-teal, #1B6F7D)' }} aria-hidden="true" />
-              <span style={{ color: 'var(--color-text-muted, #5F676E)' }}>Polígono: </span>
-              <strong style={{ color: 'var(--color-charcoal, #3B3F45)' }}>{punto.delegacion?.nombre || 'Central Comunal'}</strong>
+              <span style={{ color: 'var(--color-text-muted, #5F676E)' }}>Cuadrante: </span>
+              <strong style={{ color: 'var(--color-charcoal, #3B3F45)' }}>{punto.cuadrante?.nombre || 'Central Comunal'}</strong>
             </div>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>

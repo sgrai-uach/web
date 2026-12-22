@@ -9,8 +9,8 @@ import { inputStyle, labelStyle } from './empleadoStyles';
 interface EmpleadoCuentaRolSectionProps {
   rolId: string;
   setRolId: (val: string) => void;
-  delegacionId: string;
-  setDelegacionId: (val: string) => void;
+  cuadranteId: string;
+  setCuadranteId: (val: string) => void;
   fechaIngreso: string;
   setFechaIngreso: (val: string) => void;
   activo: boolean;
@@ -18,14 +18,14 @@ interface EmpleadoCuentaRolSectionProps {
   fechaSalida: string;
   setFechaSalida: (val: string) => void;
   roles: CatalogoItem[];
-  delegaciones: CatalogoItem[];
+  cuadrantes: CatalogoItem[];
 }
 
 export default function EmpleadoCuentaRolSection({
   rolId,
   setRolId,
-  delegacionId,
-  setDelegacionId,
+  cuadranteId,
+  setCuadranteId,
   fechaIngreso,
   setFechaIngreso,
   activo,
@@ -33,7 +33,7 @@ export default function EmpleadoCuentaRolSection({
   fechaSalida,
   setFechaSalida,
   roles,
-  delegaciones,
+  cuadrantes,
 }: EmpleadoCuentaRolSectionProps) {
   const handleActivoChange = (checked: boolean) => {
     setActivo(checked);
@@ -60,10 +60,10 @@ export default function EmpleadoCuentaRolSection({
         </div>
 
         <div>
-          <label htmlFor="form-delegacion" style={labelStyle}>Polígono Asignada</label>
-          <select id="form-delegacion" value={delegacionId} onChange={(e) => setDelegacionId(e.target.value)} style={inputStyle}>
-            <option value="">-- Sin Polígono --</option>
-            {delegaciones.map((d) => (
+          <label htmlFor="form-cuadrante" style={labelStyle}>Cuadrante Asignada</label>
+          <select id="form-cuadrante" value={cuadranteId} onChange={(e) => setCuadranteId(e.target.value)} style={inputStyle}>
+            <option value="">-- Sin Cuadrante --</option>
+            {cuadrantes.map((d) => (
               <option key={d.id} value={d.id}>{d.nombre} ({d.codigo})</option>
             ))}
           </select>

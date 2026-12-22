@@ -53,7 +53,7 @@ export interface DatosFichaAsistenciaSocial {
   direccionTexto: string;
   latitud?: number | string | null;
   longitud?: number | string | null;
-  delegacionNombre?: string | null;
+  cuadranteNombre?: string | null;
   incidenteId?: string | null;
   incidenteCodigo?: string | null;
   contactoNombre?: string | null;
@@ -813,10 +813,10 @@ export default function EventoAsistenciaSocialDetalleModal({
               </div>
             </div>
 
-            {datos.delegacionNombre && (
+            {datos.cuadranteNombre && (
               <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px', color: 'var(--color-charcoal, #3B3F45)' }}>
                 <Building2 size={15} color="var(--color-primary-teal, #1B6F7D)" />
-                <span><strong>Polígono Territorial:</strong> {datos.delegacionNombre}</span>
+                <span><strong>Cuadrante Territorial:</strong> {datos.cuadranteNombre}</span>
               </div>
             )}
 

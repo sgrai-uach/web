@@ -248,7 +248,7 @@ export default function RecursoEliminarModal({
 
             <div style={{ fontSize: '12px', color: 'var(--color-text-muted, #5F676E)' }}>
               <span>
-                <strong>Procedencia:</strong> {recurso.delegacion ? recurso.delegacion.nombre : 'Reserva Central'}
+                <strong>Procedencia:</strong> {recurso.cuadrante ? recurso.cuadrante.nombre : 'Reserva Central'}
               </span>
             </div>
           </div>

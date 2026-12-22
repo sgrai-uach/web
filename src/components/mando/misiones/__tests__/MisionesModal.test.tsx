@@ -39,7 +39,7 @@ vi.mock('@/lib/socket/client', () => {
 
 vi.mock('@/hooks/useCatalogos', () => ({
   useCatalogos: () => ({
-    nombresDelegaciones: ['Norte', 'Sur', 'Costa', 'Calle Calle'],
+    nombresCuadrantes: ['Norte', 'Sur', 'Costa', 'Calle Calle'],
     cargando: false,
   }),
 }));
@@ -57,7 +57,7 @@ vi.mock('@/services/misionesService', () => ({
           tipoMision: 'VERIFICACION',
           estado: 'EN_CURSO',
           prioridad: 'ALTA',
-          delegacionNombre: 'Norte',
+          cuadranteNombre: 'Norte',
           cuadrillaNombre: 'Cuadrilla Alpha',
           creadoEn: '2026-10-04T12:00:00Z',
         },
@@ -123,7 +123,7 @@ describe('MisionesModal y MisionesFiltros', () => {
           estado: 'TODOS',
           tipoMision: 'TODOS',
           prioridad: '',
-          delegacion: 'TODAS',
+          cuadrante: 'TODAS',
           page: 1,
           limit: 10,
         }}
@@ -139,10 +139,10 @@ describe('MisionesModal y MisionesFiltros', () => {
     fireEvent.click(btnDespachadas);
     expect(handleFiltrosChange).toHaveBeenCalledWith({ estado: 'DESPACHADA' });
 
-    // Filtrar por polígono con nombre
-    const selectDelegacion = screen.getByLabelText(/Polígono Territorial/i);
-    fireEvent.change(selectDelegacion, { target: { value: 'Costa' } });
-    expect(handleFiltrosChange).toHaveBeenCalledWith({ delegacion: 'Costa' });
+    // Filtrar por cuadrante con nombre
+    const selectCuadrante = screen.getByLabelText(/Cuadrante Territorial/i);
+    fireEvent.change(selectCuadrante, { target: { value: 'Costa' } });
+    expect(handleFiltrosChange).toHaveBeenCalledWith({ cuadrante: 'Costa' });
   });
 
   it('BUG-H35-WEB-07: renderiza etiqueta de trazabilidad en MisionesTabla y reacciona al store sin emojis ni esquinas redondeadas', async () => {
@@ -155,7 +155,7 @@ describe('MisionesModal y MisionesFiltros', () => {
         tipoMision: 'VERIFICACION',
         estado: 'DESPACHADA',
         prioridad: 'ALTA',
-        delegacionNombre: 'Norte',
+        cuadranteNombre: 'Norte',
         cuadrillaNombre: null,
         patrullaNombre: 'Patrulla Alfa',
         incidenteId: 'inc-777',
@@ -206,7 +206,7 @@ describe('MisionesModal y MisionesFiltros', () => {
         tipoMision: 'ATENCION_CUADRILLA',
         estado: 'EN_CURSO',
         prioridad: 'ALTA',
-        delegacionNombre: 'Sur',
+        cuadranteNombre: 'Sur',
         cuadrillaNombre: 'Cuadrilla Sur',
         patrullaNombre: null,
         incidenteId: 'inc-888',
@@ -252,7 +252,7 @@ describe('MisionesModal y MisionesFiltros', () => {
         tipoMision: 'ATENCION_CUADRILLA',
         estado: 'DESPACHADA',
         prioridad: 'ALTA',
-        delegacionNombre: 'Norte',
+        cuadranteNombre: 'Norte',
         cuadrillaNombre: 'Cuadrilla Norte 1',
         creadoEn: '2026-11-17T21:00:00.000Z',
       },
@@ -296,7 +296,7 @@ describe('MisionesModal y MisionesFiltros', () => {
           fechaInicio: '2026-05-01T10:00:00.000Z',
           fechaTermino: '2026-05-03T18:00:00.000Z',
           estado: 'ACTIVO',
-          delegaciones: [],
+          cuadrantes: [],
           creadoPorId: '00000000-0000-4000-8000-000000000003',
           creadoEn: '2026-05-01T09:55:00.000Z',
           actualizadoEn: '2026-05-01T09:55:00.000Z',
@@ -314,7 +314,7 @@ describe('MisionesModal y MisionesFiltros', () => {
           estado: 'TODOS',
           tipoMision: 'TODOS',
           prioridad: '',
-          delegacion: 'TODAS',
+          cuadrante: 'TODAS',
           page: 1,
           limit: 10,
         }}
@@ -347,7 +347,7 @@ describe('MisionesModal y MisionesFiltros', () => {
           estado: 'TODOS',
           tipoMision: 'TODOS',
           prioridad: '',
-          delegacion: 'TODAS',
+          cuadrante: 'TODAS',
           eventoAtpId: '50000000-0000-4000-8000-000000000001',
           page: 1,
           limit: 10,
@@ -382,7 +382,7 @@ describe('MisionesModal y MisionesFiltros', () => {
           estado: 'TODOS',
           tipoMision: 'TODOS',
           prioridad: '',
-          delegacion: 'TODAS',
+          cuadrante: 'TODAS',
           page: 1,
           limit: 10,
         }}
@@ -441,7 +441,7 @@ describe('MisionesModal y MisionesFiltros', () => {
           fechaInicio: '2026-05-01T10:00:00.000Z',
           fechaTermino: '2026-05-03T18:00:00.000Z',
           estado: 'ACTIVO',
-          delegaciones: [],
+          cuadrantes: [],
           creadoPorId: '00000000-0000-4000-8000-000000000003',
           creadoEn: '2026-05-01T09:55:00.000Z',
           actualizadoEn: '2026-05-01T09:55:00.000Z',
@@ -459,7 +459,7 @@ describe('MisionesModal y MisionesFiltros', () => {
             estado: 'TODOS',
             tipoMision: 'TODOS',
             prioridad: '',
-            delegacion: 'TODAS',
+            cuadrante: 'TODAS',
             page: 1,
             limit: 10,
             eventoAtpId: '50000000-0000-4000-8000-000000000001',

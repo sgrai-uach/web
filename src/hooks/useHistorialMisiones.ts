@@ -13,7 +13,7 @@ export const FILTROS_HISTORIAL_MISIONES_DEFECTO: Partial<FiltrosMisiones> = {
   estado: 'COMPLETADA',
   tipoMision: 'TODOS',
   prioridad: '',
-  delegacion: 'TODAS',
+  cuadrante: 'TODAS',
   fechaDesde: '',
   fechaHasta: '',
   ordenarPor: 'fechaCierre',

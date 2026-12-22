@@ -90,7 +90,7 @@ describe('SimulatedSessionContext (fail-closed derivado de AuthContext)', () => 
       nombre: 'Operador Call Center',
       email: 'callcenter@valdivia.cl',
       activo: true,
-      delegacionId: null,
+      cuadranteId: null,
       rol: {
         id: '20000000-0000-4000-8000-000000000002',
         nombre: 'Call Center',

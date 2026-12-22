@@ -169,14 +169,14 @@ export interface FiltrosBorradorInformeAlfa {
   eventoAtpId: string;
   fechaDesde?: string;
   fechaHasta?: string;
-  delegacionId?: string;
+  cuadranteId?: string;
 }
 
 export interface FiltrosExportacionSenapred {
   eventoAtpId: string;
   fechaDesde?: string;
   fechaHasta?: string;
-  delegacionId?: string;
+  cuadranteId?: string;
   formato: FormatoReporteSenapred;
 }
 

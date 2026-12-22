@@ -24,9 +24,9 @@ describe('asistentesSocialesService', () => {
           rol_id: 'rol-1',
           rol_codigo: 'ASISTENTE_SOCIAL',
           rol_nombre: 'Asistente Social',
-          delegacion_id: '30000000-0000-4000-8000-000000000001',
-          delegacion_codigo: 'COSTA',
-          delegacion_nombre: 'Polígono Municipal Costa',
+          cuadrante_id: '30000000-0000-4000-8000-000000000001',
+          cuadrante_codigo: 'COSTA',
+          cuadrante_nombre: 'Cuadrante Costa',
           personal_id: 'pers-1',
           estado_operativo: 'disponible',
           casos_fibe_asignados: 2,
@@ -49,7 +49,7 @@ describe('asistentesSocialesService', () => {
     const respuesta = await obtenerAsistentesSociales({
       pagina: 1,
       limite: 20,
-      delegacionId: '30000000-0000-4000-8000-000000000001',
+      cuadranteId: '30000000-0000-4000-8000-000000000001',
       estadoOperativo: 'disponible',
     });
 
@@ -59,7 +59,7 @@ describe('asistentesSocialesService', () => {
         params: expect.objectContaining({
           query: expect.objectContaining({
             rolCodigo: 'ASISTENTE_SOCIAL',
-            delegacion_id: '30000000-0000-4000-8000-000000000001',
+            cuadrante_id: '30000000-0000-4000-8000-000000000001',
             estadoOperativo: 'disponible',
             page: 1,
             limit: 20,

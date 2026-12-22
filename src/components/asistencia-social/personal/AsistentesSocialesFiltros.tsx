@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useMemo } from 'react';
-import { DELEGACIONES_MUNICIPALES } from '@/hooks/usePuntosCriticos';
+import { useCatalogos } from '@/hooks/useCatalogos';
 import {
   FilterBar,
   FilterSearchInput,
@@ -17,7 +17,7 @@ import type {
 interface AsistentesSocialesFiltrosProps {
   filtros: FiltrosAsistentesSocialesState;
   onCambiarBusqueda: (busqueda: string) => void;
-  onCambiarDelegacion: (delegacionId?: string) => void;
+  onCambiarCuadrante: (cuadranteId?: string) => void;
   onCambiarEstadoOperativo: (estado?: EstadoOperativoPersonal) => void;
   onLimpiarFiltros: () => void;
 }
@@ -34,19 +34,20 @@ const OPCIONES_ESTADO_OPERATIVO = [
 export default function AsistentesSocialesFiltros({
   filtros,
   onCambiarBusqueda,
-  onCambiarDelegacion,
+  onCambiarCuadrante,
   onCambiarEstadoOperativo,
   onLimpiarFiltros,
 }: AsistentesSocialesFiltrosProps) {
-  const opcionesDelegacion = useMemo(
+  const { cuadrantes } = useCatalogos();
+  const opcionesCuadrante = useMemo(
     () => [
-      { valor: '', etiqueta: 'Todas las delegaciones' },
-      ...DELEGACIONES_MUNICIPALES.map((d) => ({
+      { valor: '', etiqueta: 'Todos los cuadrantes' },
+      ...cuadrantes.map((d) => ({
         valor: d.id,
         etiqueta: d.nombre,
       })),
     ],
-    []
+    [cuadrantes]
   );
 
   const chipsActivos = useMemo<ActiveChipItem[]>(() => {
@@ -61,13 +62,13 @@ export default function AsistentesSocialesFiltros({
       });
     }
 
-    if (filtros.delegacionId) {
-      const match = DELEGACIONES_MUNICIPALES.find((d) => d.id === filtros.delegacionId);
+    if (filtros.cuadranteId) {
+      const match = cuadrantes.find((d) => d.id === filtros.cuadranteId);
       chips.push({
-        id: 'delegacion',
-        etiqueta: 'Polígono',
-        valorVisible: match ? match.nombre : filtros.delegacionId,
-        onRemove: () => onCambiarDelegacion(undefined),
+        id: 'cuadrante',
+        etiqueta: 'Cuadrante',
+        valorVisible: match ? match.nombre : filtros.cuadranteId,
+        onRemove: () => onCambiarCuadrante(undefined),
       });
     }
 
@@ -82,7 +83,7 @@ export default function AsistentesSocialesFiltros({
     }
 
     return chips;
-  }, [filtros, onCambiarBusqueda, onCambiarDelegacion, onCambiarEstadoOperativo]);
+  }, [filtros, onCambiarBusqueda, onCambiarCuadrante, onCambiarEstadoOperativo]);
 
   return (
     <FilterBar
@@ -107,11 +108,11 @@ export default function AsistentesSocialesFiltros({
         />
 
         <FilterSelect
-          id="filtro-delegacion-asistentes-sociales"
-          label="Polígono Territorial:"
-          value={filtros.delegacionId || ''}
-          options={opcionesDelegacion}
-          onChange={(val) => onCambiarDelegacion(val || undefined)}
+          id="filtro-cuadrante-asistentes-sociales"
+          label="Cuadrante Territorial:"
+          value={filtros.cuadranteId || ''}
+          options={opcionesCuadrante}
+          onChange={(val) => onCambiarCuadrante(val || undefined)}
         />
 
         <FilterSelect

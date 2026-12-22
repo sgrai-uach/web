@@ -4,13 +4,13 @@ import React from 'react';
 import { useAuth } from '@/context/AuthContext';
 import Heading from '@/components/ui/Heading';
 import { UserCheck } from 'lucide-react';
-import { obtenerNombreDelegacion } from '@/lib/utils/delegacionUtils';
+import { obtenerNombreCuadrante } from '@/lib/utils/cuadranteUtils';
 
 export default function GestionWelcomeBanner() {
   const { usuario } = useAuth();
 
-  const nombreDelegacion =
-    usuario?.delegacionNombre || obtenerNombreDelegacion(usuario?.delegacionId);
+  const nombreCuadrante =
+    usuario?.cuadranteNombre || obtenerNombreCuadrante(usuario?.cuadranteId);
 
   return (
     <div
@@ -63,9 +63,9 @@ export default function GestionWelcomeBanner() {
             <span>Rol: {usuario?.rolNombre || 'Operador'}</span>
           </div>
 
-          {nombreDelegacion && (
+          {nombreCuadrante && (
             <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--color-sage, #A9CBA4)' }}>
-              {nombreDelegacion}
+              {nombreCuadrante}
             </span>
           )}
         </div>

@@ -107,9 +107,9 @@ export const MisionContextoSection: React.FC<MisionContextoSectionProps> = ({
             </div>
 
             <div className={styles.dataItem}>
-              <span className={styles.dataLabel}>Polígono Municipal</span>
+              <span className={styles.dataLabel}>Cuadrante</span>
               <span className={styles.dataValue}>
-                {incidente.delegacionNombre || 'Sin polígono asignada'}
+                {incidente.cuadranteNombre || 'Sin cuadrante asignado'}
               </span>
             </div>
 
@@ -146,9 +146,9 @@ export const MisionContextoSection: React.FC<MisionContextoSectionProps> = ({
             </div>
 
             <div className={styles.dataItem}>
-              <span className={styles.dataLabel}>Polígono</span>
+              <span className={styles.dataLabel}>Cuadrante</span>
               <span className={styles.dataValue}>
-                {prevencion.delegacionNombre || 'Sin polígono'}
+                {prevencion.cuadranteNombre || 'Sin cuadrante'}
               </span>
             </div>
 

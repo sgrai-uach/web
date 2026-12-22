@@ -71,7 +71,7 @@ export default function CuadrillaDesactivarModal({
           <strong style={{ color: 'var(--color-primary-teal-dark, #14505A)' }}>
             «{cuadrilla.nombre}»
           </strong>{' '}
-          (Polígono: {cuadrilla.delegacion?.nombre || 'Sin polígono'})?
+          (Cuadrante: {cuadrilla.cuadrante?.nombre || 'Sin cuadrante'})?
         </p>
 
         {estaEnMision ? (

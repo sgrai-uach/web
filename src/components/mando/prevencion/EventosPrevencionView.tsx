@@ -8,7 +8,7 @@ import Button from '@/components/ui/Button';
 import InlineNotice from '@/components/ui/InlineNotice';
 import { useEstadoSesionEventoAtp } from '@/hooks/usePermisoEventoAtp';
 import { usePuedeLeerPrevencion, usePuedeEditarPrevencion } from '@/hooks/usePuedeEditarPrevencion';
-import { getCatalogos, DELEGACIONES_FALLBACK } from '@/services/catalogosService';
+import { getCatalogos, CUADRANTES_FALLBACK } from '@/services/catalogosService';
 import type { CatalogoItem } from '@/types/catalogos';
 import type {
   FiltrosEventosPrevencionState,
@@ -52,24 +52,24 @@ export const EventosPrevencionView: React.FC<EventosPrevencionViewProps> = ({
 
   const [eventoAEditar, setEventoAEditar] = useState<EventoPrevencionListItemDTO | null>(null);
 
-  // Polígonos para el selector
-  const [delegaciones, setDelegaciones] = useState<CatalogoItem[]>(DELEGACIONES_FALLBACK);
+  // Cuadrantes para el selector
+  const [cuadrantes, setCuadrantes] = useState<CatalogoItem[]>(CUADRANTES_FALLBACK);
 
   useEffect(() => {
     if (cargandoSesion || !puedeLeer) return;
 
     let activo = true;
-    async function cargarDelegaciones() {
+    async function cargarCuadrantes() {
       try {
         const cat = await getCatalogos();
-        if (activo && cat.delegaciones && cat.delegaciones.length > 0) {
-          setDelegaciones(cat.delegaciones);
+        if (activo && cat.cuadrantes && cat.cuadrantes.length > 0) {
+          setCuadrantes(cat.cuadrantes);
         }
       } catch {
         // Mantiene fallback si falla
       }
     }
-    cargarDelegaciones();
+    cargarCuadrantes();
     return () => {
       activo = false;
     };
@@ -80,8 +80,8 @@ export const EventosPrevencionView: React.FC<EventosPrevencionViewProps> = ({
     const pageUrl = parseInt(searchParams?.get('page') || '1', 10);
     const limitUrl = parseInt(searchParams?.get('limit') || '20', 10);
     const busquedaUrl = searchParams?.get('q') || '';
-    const rawDelegacion = searchParams?.get('delegacionId') || undefined;
-    const delegacionUrl = rawDelegacion && UUID_REGEX.test(rawDelegacion) ? rawDelegacion : undefined;
+    const rawCuadrante = searchParams?.get('cuadranteId') || undefined;
+    const cuadranteUrl = rawCuadrante && UUID_REGEX.test(rawCuadrante) ? rawCuadrante : undefined;
     const rawEstado = searchParams?.get('estado') as EstadoEventoPrevencion;
     const estadoUrl = rawEstado && ESTADOS_VALIDOS.includes(rawEstado) ? rawEstado : undefined;
     const rawEventoAtp = searchParams?.get('eventoAtpId') || undefined;
@@ -91,7 +91,7 @@ export const EventosPrevencionView: React.FC<EventosPrevencionViewProps> = ({
       pagina: Number.isNaN(pageUrl) || pageUrl < 1 ? 1 : pageUrl,
       limite: Number.isNaN(limitUrl) || limitUrl < 1 ? 20 : Math.min(limitUrl, 100),
       busqueda: busquedaUrl,
-      delegacionId: delegacionUrl,
+      cuadranteId: cuadranteUrl,
       estado: estadoUrl,
       eventoAtpId: eventoAtpUrl,
     };
@@ -107,7 +107,7 @@ export const EventosPrevencionView: React.FC<EventosPrevencionViewProps> = ({
     setEventoSeleccionado,
     filtros,
     cambiarBusqueda,
-    cambiarDelegacion,
+    cambiarCuadrante,
     cambiarEstado,
     cambiarEventoAtp,
     cambiarPagina,
@@ -143,10 +143,10 @@ export const EventosPrevencionView: React.FC<EventosPrevencionViewProps> = ({
       params.delete('q');
     }
 
-    if (filtros.delegacionId) {
-      params.set('delegacionId', filtros.delegacionId);
+    if (filtros.cuadranteId) {
+      params.set('cuadranteId', filtros.cuadranteId);
     } else {
-      params.delete('delegacionId');
+      params.delete('cuadranteId');
     }
 
     if (filtros.estado) {
@@ -246,12 +246,12 @@ export const EventosPrevencionView: React.FC<EventosPrevencionViewProps> = ({
       {/* Barra de Filtros H34 */}
       <EventosPrevencionFiltros
         busqueda={filtros.busqueda}
-        delegacionId={filtros.delegacionId}
+        cuadranteId={filtros.cuadranteId}
         estado={filtros.estado}
         eventoAtpId={filtros.eventoAtpId}
-        delegaciones={delegaciones}
+        cuadrantes={cuadrantes}
         onBusquedaChange={cambiarBusqueda}
-        onDelegacionChange={cambiarDelegacion}
+        onCuadranteChange={cambiarCuadrante}
         onEstadoChange={cambiarEstado}
         onEventoAtpChange={cambiarEventoAtp}
         onLimpiar={limpiarFiltros}

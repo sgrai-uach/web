@@ -5,7 +5,7 @@ import { usePathname } from 'next/navigation';
 import { LogOut, LogIn } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import Button from '@/components/ui/Button';
-import { obtenerNombreDelegacion } from '@/lib/utils/delegacionUtils';
+import { obtenerNombreCuadrante } from '@/lib/utils/cuadranteUtils';
 import styles from './HeaderUserWidget.module.css';
 
 const emptySubscribe = () => () => {};
@@ -62,9 +62,9 @@ export default function HeaderUserWidget() {
         </div>
         <div className={styles.userRoleRow}>
           <span className={styles.userRoleBadge}>{usuario.rolNombre}</span>
-          {(usuario.delegacionNombre || usuario.delegacionId) && (
+          {(usuario.cuadranteNombre || usuario.cuadranteId) && (
             <span className={styles.userDelegation}>
-              &bull; {usuario.delegacionNombre || obtenerNombreDelegacion(usuario.delegacionId)}
+              &bull; {usuario.cuadranteNombre || obtenerNombreCuadrante(usuario.cuadranteId)}
             </span>
           )}
         </div>

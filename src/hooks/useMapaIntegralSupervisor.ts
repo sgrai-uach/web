@@ -9,8 +9,8 @@ import {
   type ResultadoCapaMapa,
 } from '@/services/mapaIntegralService';
 import {
-  DELEGACIONES_VALDIVIA_DEFAULT,
-  type DelegacionOpcion,
+  CUADRANTES_VALDIVIA_DEFAULT,
+  type CuadranteOpcion,
 } from '@/types/incidentesKpis';
 import {
   construirClaveUnidadTelemetria,
@@ -20,7 +20,7 @@ import {
 } from '@/types/telemetria';
 import type {
   CapaMapaIntegralId,
-  DelegacionLimiteItem,
+  CuadranteLimiteItem,
   ErroresPorCapa,
   IncidenteMapaItem,
   ListarIncidentesMapaQuery,
@@ -58,8 +58,8 @@ function esErrorAutenticacionSocket(mensaje?: string | null): boolean {
 export interface UseMapaIntegralSupervisorOptions {
   /** Debe ser true solo cuando el usuario cuenta con el permiso `geolocalizacion:mapa:leer`. */
   enabled?: boolean;
-  /** Filtro opcional por UUID de Polígono Municipal aplicado a las 5 capas. */
-  delegacionId?: string;
+  /** Filtro opcional por UUID de Cuadrante aplicado a las 5 capas. */
+  cuadranteId?: string;
   /** Filtro opcional de estado de incidentes activos (H51). */
   estado?: string;
   /** Inicio inclusivo del rango de fechas para incidentes en mapa (YYYY-MM-DD, H51). */
@@ -77,8 +77,8 @@ export interface UseMapaIntegralSupervisorResult {
   puntosCriticos: PuntoCriticoMapaItem[];
   recursos: RecursoMapaItem[];
   unidadesTerreno: PosicionUnidadActivaDTO[];
-  limitesDelegaciones: DelegacionLimiteItem[];
-  delegacionesCatalogo: DelegacionOpcion[];
+  limitesCuadrantes: CuadranteLimiteItem[];
+  cuadrantesCatalogo: CuadranteOpcion[];
   cargandoInicial: boolean;
   recargando: boolean;
   esForbidden: boolean;
@@ -97,7 +97,7 @@ export interface UseMapaIntegralSupervisorResult {
  */
 export function useMapaIntegralSupervisor({
   enabled = true,
-  delegacionId,
+  cuadranteId,
   estado,
   fechaDesde,
   fechaHasta,
@@ -108,9 +108,9 @@ export function useMapaIntegralSupervisor({
   const [puntosCriticos, setPuntosCriticos] = useState<PuntoCriticoMapaItem[]>([]);
   const [recursos, setRecursos] = useState<RecursoMapaItem[]>([]);
   const [unidadesTerreno, setUnidadesTerreno] = useState<PosicionUnidadActivaDTO[]>([]);
-  const [limitesDelegaciones, setLimitesDelegaciones] = useState<DelegacionLimiteItem[]>([]);
-  const [delegacionesCatalogo, setDelegacionesCatalogo] = useState<DelegacionOpcion[]>(
-    DELEGACIONES_VALDIVIA_DEFAULT
+  const [limitesCuadrantes, setLimitesCuadrantes] = useState<CuadranteLimiteItem[]>([]);
+  const [cuadrantesCatalogo, setCuadrantesCatalogo] = useState<CuadranteOpcion[]>(
+    CUADRANTES_VALDIVIA_DEFAULT
   );
 
   const [cargandoInicial, setCargandoInicial] = useState<boolean>(enabled);
@@ -133,7 +133,7 @@ export function useMapaIntegralSupervisor({
   const abandonarSalasRef = useRef<(() => void) | null>(null);
   const cargaInicialCompletadaRef = useRef<boolean>(false);
 
-  const delegacionQuery = delegacionId?.trim() ? delegacionId.trim() : undefined;
+  const cuadranteQuery = cuadranteId?.trim() ? cuadranteId.trim() : undefined;
   const estadoQuery = estado?.trim() ? estado.trim() : undefined;
   const fechaDesdeQuery = fechaDesde?.trim() ? fechaDesde.trim() : undefined;
   const fechaHastaQuery = fechaHasta?.trim() ? fechaHasta.trim() : undefined;
@@ -142,7 +142,7 @@ export function useMapaIntegralSupervisor({
 
   const filtroIncidentes = useMemo<ListarIncidentesMapaQuery>(() => {
     const query: ListarIncidentesMapaQuery = {};
-    if (delegacionQuery) query.delegacionId = delegacionQuery;
+    if (cuadranteQuery) query.cuadranteId = cuadranteQuery;
     if (estadoQuery) query.estado = estadoQuery as ListarIncidentesMapaQuery['estado'];
     if (fechaDesdeQuery) query.fechaDesde = fechaDesdeQuery;
     if (fechaHastaQuery) query.fechaHasta = fechaHastaQuery;
@@ -150,7 +150,7 @@ export function useMapaIntegralSupervisor({
     if (busquedaQuery) query.busqueda = busquedaQuery;
     return query;
   }, [
-    delegacionQuery,
+    cuadranteQuery,
     estadoQuery,
     fechaDesdeQuery,
     fechaHastaQuery,
@@ -173,7 +173,7 @@ export function useMapaIntegralSupervisor({
   const claveFiltrosIncidentes = useMemo(
     () =>
       JSON.stringify({
-        delegacionId: delegacionQuery ?? '',
+        cuadranteId: cuadranteQuery ?? '',
         estado: estadoQuery ?? '',
         fechaDesde: fechaDesdeQuery ?? '',
         fechaHasta: fechaHastaQuery ?? '',
@@ -181,7 +181,7 @@ export function useMapaIntegralSupervisor({
         busqueda: busquedaQuery ?? '',
       }),
     [
-      delegacionQuery,
+      cuadranteQuery,
       estadoQuery,
       fechaDesdeQuery,
       fechaHastaQuery,
@@ -190,18 +190,18 @@ export function useMapaIntegralSupervisor({
     ]
   );
 
-  const delegacionActivaRef = useRef<string | undefined>(delegacionQuery);
+  const cuadranteActivaRef = useRef<string | undefined>(cuadranteQuery);
   const filtroIncidentesRef = useRef<ListarIncidentesMapaQuery>(filtroIncidentes);
   const claveFiltrosIncidentesRef = useRef<string>(claveFiltrosIncidentes);
   const claveSoloIncidentesRef = useRef<string>(claveSoloIncidentes);
   const ultimoFiltroSoloIncidentesRef = useRef<string>(claveSoloIncidentes);
 
   useEffect(() => {
-    delegacionActivaRef.current = delegacionQuery;
+    cuadranteActivaRef.current = cuadranteQuery;
     filtroIncidentesRef.current = filtroIncidentes;
     claveFiltrosIncidentesRef.current = claveFiltrosIncidentes;
     claveSoloIncidentesRef.current = claveSoloIncidentes;
-  }, [delegacionQuery, filtroIncidentes, claveFiltrosIncidentes, claveSoloIncidentes]);
+  }, [cuadranteQuery, filtroIncidentes, claveFiltrosIncidentes, claveSoloIncidentes]);
 
   const abortarConsultasCapas = useCallback(() => {
     for (const controller of abortCapaRef.current.values()) {
@@ -234,7 +234,7 @@ export function useMapaIntegralSupervisor({
       setPuntosCriticos([]);
       setRecursos([]);
       setUnidadesTerreno([]);
-      setLimitesDelegaciones([]);
+      setLimitesCuadrantes([]);
       setTruncadoPorCapa({});
       abandonarSalasRef.current?.();
       abandonarSalasRef.current = null;
@@ -323,11 +323,11 @@ export function useMapaIntegralSupervisor({
       const controller = new AbortController();
       abortCapaRef.current.set(capaId, controller);
 
-      const delegacionEnCurso = delegacionQuery;
-      const filtroBase = delegacionEnCurso ? { delegacionId: delegacionEnCurso } : {};
+      const cuadranteEnCurso = cuadranteQuery;
+      const filtroBase = cuadranteEnCurso ? { cuadranteId: cuadranteEnCurso } : {};
       const filtroIncEnCurso = filtroIncidentesOverride ?? filtroIncidentesRef.current;
       const claveIncEnCurso = JSON.stringify({
-        delegacionId: filtroIncEnCurso.delegacionId ?? '',
+        cuadranteId: filtroIncEnCurso.cuadranteId ?? '',
         estado: filtroIncEnCurso.estado ?? '',
         fechaDesde: filtroIncEnCurso.fechaDesde ?? '',
         fechaHasta: filtroIncEnCurso.fechaHasta ?? '',
@@ -363,7 +363,7 @@ export function useMapaIntegralSupervisor({
           if (
             !activoRef.current ||
             controller.signal.aborted ||
-            delegacionActivaRef.current !== delegacionEnCurso
+            cuadranteActivaRef.current !== cuadranteEnCurso
           ) {
             return;
           }
@@ -376,7 +376,7 @@ export function useMapaIntegralSupervisor({
           if (
             !activoRef.current ||
             controller.signal.aborted ||
-            delegacionActivaRef.current !== delegacionEnCurso
+            cuadranteActivaRef.current !== cuadranteEnCurso
           ) {
             return;
           }
@@ -392,15 +392,15 @@ export function useMapaIntegralSupervisor({
           if (
             !activoRef.current ||
             controller.signal.aborted ||
-            delegacionActivaRef.current !== delegacionEnCurso
+            cuadranteActivaRef.current !== cuadranteEnCurso
           ) {
             return;
           }
           aplicarResultadoCapa('unidadesTerreno', r, setUnidadesTerreno, inicioConsultaMs);
           break;
         }
-        case 'delegaciones': {
-          const r = await mapaIntegralService.listarLimitesDelegaciones(
+        case 'cuadrantes': {
+          const r = await mapaIntegralService.listarLimitesCuadrantes(
             filtroBase,
             controller.signal
           );
@@ -408,13 +408,13 @@ export function useMapaIntegralSupervisor({
           if (
             !activoRef.current ||
             controller.signal.aborted ||
-            delegacionActivaRef.current !== delegacionEnCurso
+            cuadranteActivaRef.current !== cuadranteEnCurso
           ) {
             return;
           }
-          aplicarResultadoCapa('delegaciones', r, setLimitesDelegaciones, inicioConsultaMs);
-          if (r.exito && !delegacionEnCurso && r.data.length > 0) {
-            setDelegacionesCatalogo(
+          aplicarResultadoCapa('cuadrantes', r, setLimitesCuadrantes, inicioConsultaMs);
+          if (r.exito && !cuadranteEnCurso && r.data.length > 0) {
+            setCuadrantesCatalogo(
               r.data.map((d) => ({ id: d.id, codigo: d.codigo, nombre: d.nombre }))
             );
           }
@@ -428,11 +428,11 @@ export function useMapaIntegralSupervisor({
 
       if (res.esNoAutorizado) {
         revocarSuscripcionPorSinPermiso(false);
-      } else if (res.esForbidden && capaId === 'delegaciones') {
+      } else if (res.esForbidden && capaId === 'cuadrantes') {
         revocarSuscripcionPorSinPermiso(true);
       }
     },
-    [enabled, delegacionQuery, aplicarResultadoCapa, revocarSuscripcionPorSinPermiso]
+    [enabled, cuadranteQuery, aplicarResultadoCapa, revocarSuscripcionPorSinPermiso]
   );
 
   const cargarTodasLasCapas = useCallback(
@@ -459,11 +459,11 @@ export function useMapaIntegralSupervisor({
         setRecargando(true);
       }
 
-      const delegacionEnCurso = delegacionQuery;
-      const filtroBase = delegacionEnCurso ? { delegacionId: delegacionEnCurso } : {};
+      const cuadranteEnCurso = cuadranteQuery;
+      const filtroBase = cuadranteEnCurso ? { cuadranteId: cuadranteEnCurso } : {};
       const filtroIncEnCurso = filtroIncidentesOverride ?? filtroIncidentesRef.current;
       const claveIncEnCurso = JSON.stringify({
-        delegacionId: filtroIncEnCurso.delegacionId ?? '',
+        cuadranteId: filtroIncEnCurso.cuadranteId ?? '',
         estado: filtroIncEnCurso.estado ?? '',
         fechaDesde: filtroIncEnCurso.fechaDesde ?? '',
         fechaHasta: filtroIncEnCurso.fechaHasta ?? '',
@@ -477,13 +477,13 @@ export function useMapaIntegralSupervisor({
         mapaIntegralService.listarPuntosCriticosMapa(filtroBase, controller.signal),
         mapaIntegralService.listarRecursosMapa(filtroBase, controller.signal),
         mapaIntegralService.listarUnidadesEnTerrenoMapa(filtroBase, controller.signal),
-        mapaIntegralService.listarLimitesDelegaciones(filtroBase, controller.signal),
+        mapaIntegralService.listarLimitesCuadrantes(filtroBase, controller.signal),
       ]);
 
       if (
         !activoRef.current ||
         controller.signal.aborted ||
-        delegacionActivaRef.current !== delegacionEnCurso
+        cuadranteActivaRef.current !== cuadranteEnCurso
       ) {
         return;
       }
@@ -523,10 +523,10 @@ export function useMapaIntegralSupervisor({
       aplicarResultadoCapa('puntosCriticos', resPc, setPuntosCriticos, inicioConsultaMs);
       aplicarResultadoCapa('recursos', resRec, setRecursos, inicioConsultaMs);
       aplicarResultadoCapa('unidadesTerreno', resUni, setUnidadesTerreno, inicioConsultaMs);
-      aplicarResultadoCapa('delegaciones', resDel, setLimitesDelegaciones, inicioConsultaMs);
+      aplicarResultadoCapa('cuadrantes', resDel, setLimitesCuadrantes, inicioConsultaMs);
 
-      if (resDel.exito && !delegacionEnCurso && resDel.data.length > 0) {
-        setDelegacionesCatalogo(
+      if (resDel.exito && !cuadranteEnCurso && resDel.data.length > 0) {
+        setCuadrantesCatalogo(
           resDel.data.map((d) => ({ id: d.id, codigo: d.codigo, nombre: d.nombre }))
         );
       }
@@ -541,7 +541,7 @@ export function useMapaIntegralSupervisor({
     },
     [
       enabled,
-      delegacionQuery,
+      cuadranteQuery,
       aplicarResultadoCapa,
       abortarConsultasCapas,
       revocarSuscripcionPorSinPermiso,
@@ -571,7 +571,7 @@ export function useMapaIntegralSupervisor({
     [enabled, cargarCapaIndividual]
   );
 
-  // Hidratación inicial y ante cambio de polígono
+  // Hidratación inicial y ante cambio de cuadrante
   useEffect(() => {
     activoRef.current = true;
 
@@ -748,12 +748,12 @@ export function useMapaIntegralSupervisor({
         );
 
         if (idx === -1) {
-          if (delegacionQuery) {
-            // Si hay filtro de polígono activo, verificar contra el backend antes de agregar
-            if (payload.delegacion?.id && payload.delegacion.id !== delegacionQuery) {
+          if (cuadranteQuery) {
+            // Si hay filtro de cuadrante activo, verificar contra el backend antes de agregar
+            if (payload.cuadrante?.id && payload.cuadrante.id !== cuadranteQuery) {
               return prev;
             }
-            if (!payload.delegacion?.id) {
+            if (!payload.cuadrante?.id) {
               requiereHidratarMetadatos = true;
               return prev;
             }
@@ -783,7 +783,7 @@ export function useMapaIntegralSupervisor({
           codigo: payload.codigo ?? actual.codigo,
           nombre: payload.nombre ?? actual.nombre,
           estado: payload.estado ?? actual.estado,
-          delegacion: payload.delegacion ?? actual.delegacion,
+          cuadrante: payload.cuadrante ?? actual.cuadrante,
           misionActiva: payload.misionActiva ?? actual.misionActiva,
         };
         return next;
@@ -909,7 +909,7 @@ export function useMapaIntegralSupervisor({
 
       liberarSalasLocales();
     };
-  }, [enabled, delegacionQuery, cargarTodasLasCapas, programarRefrescoCapa]);
+  }, [enabled, cuadranteQuery, cargarTodasLasCapas, programarRefrescoCapa]);
 
   const refrescarTodo = useCallback(async () => {
     await cargarTodasLasCapas(false);
@@ -920,8 +920,8 @@ export function useMapaIntegralSupervisor({
     puntosCriticos,
     recursos,
     unidadesTerreno,
-    limitesDelegaciones,
-    delegacionesCatalogo,
+    limitesCuadrantes,
+    cuadrantesCatalogo,
     cargandoInicial,
     recargando,
     esForbidden,

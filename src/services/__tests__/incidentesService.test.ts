@@ -39,7 +39,7 @@ describe('Servicio API Incidentes (Encargado)', () => {
             requiereAsistenciaSocial: false,
             fuenteOrigen: 'CHATBOT',
             informanteNombre: 'Juan Pérez',
-            delegacionNombre: 'Sur',
+            cuadranteNombre: 'Sur',
             totalMisiones: 0,
             creadoEn: '2026-09-22T10:00:00.000Z',
             actualizadoEn: '2026-09-22T10:00:00.000Z',
@@ -77,7 +77,7 @@ describe('Servicio API Incidentes (Encargado)', () => {
       expect(res.paginacion?.total).toBe(1);
     });
 
-    it('debe propagar delegacionId, fechaDesde, fechaHasta, eventoAtpId y busqueda en listarIncidentes (H51)', async () => {
+    it('debe propagar cuadranteId, fechaDesde, fechaHasta, eventoAtpId y busqueda en listarIncidentes (H51)', async () => {
       vi.mocked(apiClient.GET).mockResolvedValueOnce({
         data: {
           message: 'OK',
@@ -96,7 +96,7 @@ describe('Servicio API Incidentes (Encargado)', () => {
       });
 
       const res = await listarIncidentes({
-        delegacionId: '30000000-0000-4000-8000-000000000001',
+        cuadranteId: '30000000-0000-4000-8000-000000000001',
         estado: 'EN_ATENCION',
         fechaDesde: '2026-10-01',
         fechaHasta: '2026-10-31',
@@ -110,7 +110,7 @@ describe('Servicio API Incidentes (Encargado)', () => {
         expect.objectContaining({
           params: {
             query: {
-              delegacionId: '30000000-0000-4000-8000-000000000001',
+              cuadranteId: '30000000-0000-4000-8000-000000000001',
               estado: 'EN_ATENCION',
               fechaDesde: '2026-10-01',
               fechaHasta: '2026-10-31',
@@ -147,7 +147,7 @@ describe('Servicio API Incidentes (Encargado)', () => {
       });
 
       const res = await listarIncidentes({
-        delegacionId: '',
+        cuadranteId: '',
         fechaDesde: '  ',
         fechaHasta: '',
         eventoAtpId: '',
@@ -207,7 +207,7 @@ describe('Servicio API Incidentes (Encargado)', () => {
             nombre: 'María González',
             telefono: '+56998877665',
           },
-          delegacion: {
+          cuadrante: {
             id: '30000000-0000-4000-8000-000000000003',
             nombre: 'Costa',
             descripcion: 'Sector costero',
@@ -294,7 +294,7 @@ describe('Servicio API Incidentes (Encargado)', () => {
         data: {
           fecha: '2026-11-16',
           zonaHoraria: 'America/Santiago' as const,
-          delegacionId: '30000000-0000-4000-8000-000000000001',
+          cuadranteId: '30000000-0000-4000-8000-000000000001',
           total: 12,
           contadores: {
             reportado: 3,
@@ -315,7 +315,7 @@ describe('Servicio API Incidentes (Encargado)', () => {
 
       const res = await obtenerKpisIncidentes({
         fecha: '2026-11-16',
-        delegacionId: '30000000-0000-4000-8000-000000000001',
+        cuadranteId: '30000000-0000-4000-8000-000000000001',
       });
 
       expect(apiClient.GET).toHaveBeenCalledWith(
@@ -324,7 +324,7 @@ describe('Servicio API Incidentes (Encargado)', () => {
           params: {
             query: {
               fecha: '2026-11-16',
-              delegacionId: '30000000-0000-4000-8000-000000000001',
+              cuadranteId: '30000000-0000-4000-8000-000000000001',
             },
           },
         })

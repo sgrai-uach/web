@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, act, waitFor } from '@testing-library/react';
 import { useIncidentesKpis } from '../useIncidentesKpis';
-import { obtenerKpisIncidentes, obtenerDelegaciones } from '@/services/incidentesService';
+import { obtenerKpisIncidentes, obtenerCuadrantes } from '@/services/incidentesService';
 import { getSocket } from '@/lib/socket/client';
 
 // Mock del servicio de incidentes
@@ -9,7 +9,7 @@ vi.mock('@/services/incidentesService', () => {
   return {
     DEFAULT_ENCARGADO_ID: '00000000-0000-4000-8000-000000000003',
     obtenerKpisIncidentes: vi.fn(),
-    obtenerDelegaciones: vi.fn(),
+    obtenerCuadrantes: vi.fn(),
   };
 });
 
@@ -53,7 +53,7 @@ describe('useIncidentesKpis', () => {
   const mockDatosKpis = {
     fecha: '2026-10-03',
     zonaHoraria: 'America/Santiago',
-    delegacionId: null,
+    cuadranteId: null,
     total: 25,
     contadores: {
       reportado: 5,
@@ -77,8 +77,8 @@ describe('useIncidentesKpis', () => {
       mensaje: 'KPIs obtenidos exitosamente',
     });
 
-    vi.mocked(obtenerDelegaciones).mockResolvedValue([
-      { id: 'del-1', codigo: 'NORTE', nombre: 'Polígono Norte' },
+    vi.mocked(obtenerCuadrantes).mockResolvedValue([
+      { id: 'del-1', codigo: 'NORTE', nombre: 'Cuadrante Norte' },
     ]);
   });
 
@@ -89,7 +89,7 @@ describe('useIncidentesKpis', () => {
 
     await waitFor(() => {
       expect(obtenerKpisIncidentes).toHaveBeenCalledWith(
-        { fecha: undefined, delegacionId: undefined },
+        { fecha: undefined, cuadranteId: undefined },
         '00000000-0000-4000-8000-000000000003'
       );
     });
@@ -184,7 +184,7 @@ describe('useIncidentesKpis', () => {
     });
   });
 
-  it('debe consultar con delegacionId cuando se actualiza el selector de polígono', async () => {
+  it('debe consultar con cuadranteId cuando se actualiza el selector de cuadrante', async () => {
     const { result } = renderHook(() => useIncidentesKpis());
 
     await waitFor(() => {
@@ -192,12 +192,12 @@ describe('useIncidentesKpis', () => {
     });
 
     act(() => {
-      result.current.setDelegacionId('del-sur');
+      result.current.setCuadranteId('del-sur');
     });
 
     await waitFor(() => {
       expect(obtenerKpisIncidentes).toHaveBeenLastCalledWith(
-        { fecha: undefined, delegacionId: 'del-sur' },
+        { fecha: undefined, cuadranteId: 'del-sur' },
         '00000000-0000-4000-8000-000000000003'
       );
     });

@@ -7,7 +7,7 @@ import { AlertCircle, Plus } from 'lucide-react';
 import type {
   CuadrillaItem,
   FiltrosCuadrillasState,
-  DelegacionResumen,
+  CuadranteResumen,
 } from '@/types/cuadrilla';
 import { useCuadrillas } from '@/hooks/useCuadrillas';
 import { cuadrillasService } from '@/services/cuadrillasService';
@@ -48,8 +48,8 @@ export default function CuadrillasAdminClient() {
   const [cuadrillaDetalle, setCuadrillaDetalle] = useState<CuadrillaItem | null>(null);
   const [desactivando, setDesactivando] = useState<boolean>(false);
 
-  // Polígonos para selector de filtro
-  const [delegaciones, setDelegaciones] = useState<DelegacionResumen[]>([]);
+  // Cuadrantes para selector de filtro
+  const [cuadrantes, setCuadrantes] = useState<CuadranteResumen[]>([]);
 
   // Filtros de listado (inicializados desde la URL para respetar el contrato H34)
   const [filtros, setFiltros] = useState<FiltrosCuadrillasState>(() => {
@@ -58,7 +58,7 @@ export default function CuadrillasAdminClient() {
       pagina: Number.isNaN(paginaUrl) || paginaUrl < 1 ? 1 : paginaUrl,
       limite: 10,
       busqueda: searchParams?.get('q') || '',
-      delegacionId: searchParams?.get('delegacionId') || undefined,
+      cuadranteId: searchParams?.get('cuadranteId') || undefined,
       estado: searchParams?.get('estado') || undefined,
     };
   });
@@ -87,8 +87,8 @@ export default function CuadrillasAdminClient() {
     if (filtros.busqueda && filtros.busqueda.trim() !== '') {
       params.set('q', filtros.busqueda.trim());
     }
-    if (filtros.delegacionId) {
-      params.set('delegacionId', filtros.delegacionId);
+    if (filtros.cuadranteId) {
+      params.set('cuadranteId', filtros.cuadranteId);
     }
     if (filtros.estado) {
       params.set('estado', filtros.estado);
@@ -102,12 +102,12 @@ export default function CuadrillasAdminClient() {
     window.history.replaceState(null, '', queryString ? `${rutaActual}?${queryString}` : rutaActual);
   }, [filtros, pathname]);
 
-  // Carga de delegaciones
+  // Carga de cuadrantes
   useEffect(() => {
     if (!puedeLeer) return;
     let activo = true;
-    cuadrillasService.obtenerDelegaciones().then((res) => {
-      if (activo) setDelegaciones(res);
+    cuadrillasService.obtenerCuadrantes().then((res) => {
+      if (activo) setCuadrantes(res);
     });
     return () => {
       activo = false;
@@ -118,8 +118,8 @@ export default function CuadrillasAdminClient() {
     setFiltros((prev) => ({ ...prev, busqueda, pagina: 1 }));
   }, []);
 
-  const handleDelegacionChange = useCallback((delegacionId?: string) => {
-    setFiltros((prev) => ({ ...prev, delegacionId, pagina: 1 }));
+  const handleCuadranteChange = useCallback((cuadranteId?: string) => {
+    setFiltros((prev) => ({ ...prev, cuadranteId, pagina: 1 }));
   }, []);
 
   const handleEstadoChange = useCallback((estado?: string) => {
@@ -131,7 +131,7 @@ export default function CuadrillasAdminClient() {
       pagina: 1,
       limite: 10,
       busqueda: '',
-      delegacionId: undefined,
+      cuadranteId: undefined,
       estado: undefined,
     });
   }, []);
@@ -151,7 +151,7 @@ export default function CuadrillasAdminClient() {
   );
 
   const tieneFiltrosActivos = Boolean(
-    filtros.busqueda?.trim() || filtros.delegacionId || filtros.estado
+    filtros.busqueda?.trim() || filtros.cuadranteId || filtros.estado
   );
 
   const handleConfirmarDesactivar = useCallback(async () => {
@@ -283,11 +283,11 @@ export default function CuadrillasAdminClient() {
       {/* Filtros */}
       <CuadrillasFiltros
         busqueda={filtros.busqueda || ''}
-        delegacionId={filtros.delegacionId}
+        cuadranteId={filtros.cuadranteId}
         estado={filtros.estado}
-        delegaciones={delegaciones}
+        cuadrantes={cuadrantes}
         onBusquedaChange={handleBusquedaChange}
-        onDelegacionChange={handleDelegacionChange}
+        onCuadranteChange={handleCuadranteChange}
         onEstadoChange={handleEstadoChange}
         onLimpiar={handleLimpiarFiltros}
       />

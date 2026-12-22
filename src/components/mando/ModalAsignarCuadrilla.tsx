@@ -571,7 +571,7 @@ export const ModalAsignarCuadrilla: React.FC<ModalAsignarCuadrillaProps> = ({
                   const totalIntegrantes = calcularTotalIntegrantesCuadrilla(cuad);
                   return (
                     <option key={cuad.id} value={cuad.id}>
-                      {cuad.nombre} ({cuad.delegacion?.nombre || 'Valdivia'} -{' '}
+                      {cuad.nombre} ({cuad.cuadrante?.nombre || 'Valdivia'} -{' '}
                       {totalIntegrantes} {totalIntegrantes === 1 ? 'integrante' : 'integrantes'})
                     </option>
                   );

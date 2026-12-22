@@ -24,7 +24,7 @@ vi.mock('@/hooks/useCuadrillas', () => ({
 
 vi.mock('@/services/cuadrillasService', () => ({
   cuadrillasService: {
-    obtenerDelegaciones: vi.fn().mockResolvedValue([]),
+    obtenerCuadrantes: vi.fn().mockResolvedValue([]),
     desactivarCuadrilla: vi.fn(),
   },
 }));

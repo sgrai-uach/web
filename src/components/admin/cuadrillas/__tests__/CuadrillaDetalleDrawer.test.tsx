@@ -38,7 +38,7 @@ const mockCuadrillaDisponible: CuadrillaItem = {
   id: 'c-100',
   nombre: 'Cuadrilla Vías y Despeje Urbano',
   estado: 'DISPONIBLE',
-  delegacion: { id: 'd-1', nombre: 'Polígono Norte' },
+  cuadrante: { id: 'd-1', nombre: 'Cuadrante Norte' },
   delegado: {
     id: 'u-1',
     nombre: 'Carlos Delegado',
@@ -83,7 +83,7 @@ const mockCuadrillaEnMision: CuadrillaItem = {
   id: 'c-200',
   nombre: 'Cuadrilla Mitigación Costera',
   estado: 'EN_MISION',
-  delegacion: { id: 'd-2', nombre: 'Polígono Costa' },
+  cuadrante: { id: 'd-2', nombre: 'Cuadrante Costa' },
   delegado: {
     id: 'u-3',
     nombre: 'Matías Oyarzún Vera',
@@ -188,7 +188,7 @@ describe('CuadrillaDetalleDrawer (HU-22 & H80)', () => {
 
     // Esperar a que se resuelva la consulta
     expect(await screen.findByText('Cuadrilla Vías y Despeje Urbano')).toBeInTheDocument();
-    expect(screen.getByText('Polígono Polígono Norte')).toBeInTheDocument();
+    expect(screen.getByText('Cuadrante Cuadrante Norte')).toBeInTheDocument();
     expect(screen.getByTestId('cuadrilla-badge-disponible')).toHaveTextContent('DISPONIBLE');
 
     // Delegado a cargo

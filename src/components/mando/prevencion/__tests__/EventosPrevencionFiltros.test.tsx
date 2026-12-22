@@ -18,7 +18,7 @@ vi.mock('@/services/eventosAtpService', () => ({
         fechaInicio: '2026-05-01T10:00:00.000Z',
         fechaTermino: '2026-05-03T18:00:00.000Z',
         estado: 'ACTIVO',
-        delegaciones: [],
+        cuadrantes: [],
         creadoPorId: '00000000-0000-4000-8000-000000000003',
         creadoEn: '2026-05-01T09:55:00.000Z',
         actualizadoEn: '2026-05-01T09:55:00.000Z',
@@ -30,7 +30,7 @@ vi.mock('@/services/eventosAtpService', () => ({
 }));
 
 describe('EventosPrevencionFiltros (HU-76)', () => {
-  const mockDelegaciones: CatalogoItem[] = [
+  const mockCuadrantes: CatalogoItem[] = [
     { id: 'del-1', codigo: 'NORTE', nombre: 'Norte' },
     { id: 'del-2', codigo: 'SUR', nombre: 'Sur' },
   ];
@@ -48,13 +48,13 @@ describe('EventosPrevencionFiltros (HU-76)', () => {
     vi.clearAllMocks();
   });
 
-  it('debe renderizar inputs de búsqueda, selector de polígono, selector ATP y selector de estados', async () => {
+  it('debe renderizar inputs de búsqueda, selector de cuadrante, selector ATP y selector de estados', async () => {
     const { container } = await renderFiltros(
       <EventosPrevencionFiltros
         busqueda=""
-        delegaciones={mockDelegaciones}
+        cuadrantes={mockCuadrantes}
         onBusquedaChange={vi.fn()}
-        onDelegacionChange={vi.fn()}
+        onCuadranteChange={vi.fn()}
         onEstadoChange={vi.fn()}
         onLimpiar={vi.fn()}
       />
@@ -62,7 +62,7 @@ describe('EventosPrevencionFiltros (HU-76)', () => {
 
     expect(container.firstChild).not.toHaveClass('undefined');
     expect(screen.getByPlaceholderText(/Buscar por código, sector o punto crítico/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/Filtrar por polígono municipal/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/Filtrar por cuadrante municipal/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/Filtrar por estado del evento preventivo/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/Evento ATP/i)).toBeInTheDocument();
   });
@@ -72,9 +72,9 @@ describe('EventosPrevencionFiltros (HU-76)', () => {
     await renderFiltros(
       <EventosPrevencionFiltros
         busqueda="collico"
-        delegaciones={mockDelegaciones}
+        cuadrantes={mockCuadrantes}
         onBusquedaChange={onBusquedaChange}
-        onDelegacionChange={vi.fn()}
+        onCuadranteChange={vi.fn()}
         onEstadoChange={vi.fn()}
         onLimpiar={vi.fn()}
       />
@@ -86,23 +86,23 @@ describe('EventosPrevencionFiltros (HU-76)', () => {
     expect(onBusquedaChange).toHaveBeenCalledWith('angachilla');
   });
 
-  it('debe disparar onDelegacionChange al seleccionar una polígono', async () => {
-    const onDelegacionChange = vi.fn();
+  it('debe disparar onCuadranteChange al seleccionar un cuadrante', async () => {
+    const onCuadranteChange = vi.fn();
     await renderFiltros(
       <EventosPrevencionFiltros
         busqueda=""
-        delegaciones={mockDelegaciones}
+        cuadrantes={mockCuadrantes}
         onBusquedaChange={vi.fn()}
-        onDelegacionChange={onDelegacionChange}
+        onCuadranteChange={onCuadranteChange}
         onEstadoChange={vi.fn()}
         onLimpiar={vi.fn()}
       />
     );
 
-    const select = screen.getByLabelText(/Filtrar por polígono municipal/i);
+    const select = screen.getByLabelText(/Filtrar por cuadrante municipal/i);
     fireEvent.change(select, { target: { value: 'del-2' } });
 
-    expect(onDelegacionChange).toHaveBeenCalledWith('del-2');
+    expect(onCuadranteChange).toHaveBeenCalledWith('del-2');
   });
 
   it('debe disparar onEstadoChange con EN_EJECUCION al seleccionar En Ejecución', async () => {
@@ -110,9 +110,9 @@ describe('EventosPrevencionFiltros (HU-76)', () => {
     await renderFiltros(
       <EventosPrevencionFiltros
         busqueda=""
-        delegaciones={mockDelegaciones}
+        cuadrantes={mockCuadrantes}
         onBusquedaChange={vi.fn()}
-        onDelegacionChange={vi.fn()}
+        onCuadranteChange={vi.fn()}
         onEstadoChange={onEstadoChange}
         onLimpiar={vi.fn()}
       />
@@ -130,12 +130,12 @@ describe('EventosPrevencionFiltros (HU-76)', () => {
     await renderFiltros(
       <EventosPrevencionFiltros
         busqueda="sumidero"
-        delegacionId="del-1"
+        cuadranteId="del-1"
         estado="EN_EJECUCION"
         eventoAtpId="50000000-0000-4000-8000-000000000001"
-        delegaciones={mockDelegaciones}
+        cuadrantes={mockCuadrantes}
         onBusquedaChange={vi.fn()}
-        onDelegacionChange={vi.fn()}
+        onCuadranteChange={vi.fn()}
         onEstadoChange={vi.fn()}
         onEventoAtpChange={onEventoAtpChange}
         onLimpiar={onLimpiar}
@@ -144,7 +144,7 @@ describe('EventosPrevencionFiltros (HU-76)', () => {
     );
 
     expect(screen.getByText(/Filtros activos:/i)).toBeInTheDocument();
-    expect(screen.getByText(/Polígono: Norte/i)).toBeInTheDocument();
+    expect(screen.getByText(/Cuadrante: Norte/i)).toBeInTheDocument();
     expect(screen.getByText(/Estado: En Ejecución/i)).toBeInTheDocument();
     expect(
       screen.getByText(/Evento ATP: ATP-2026-0001 · Sistema Frontal Mayo 2026/i)
@@ -165,9 +165,9 @@ describe('EventosPrevencionFiltros (HU-76)', () => {
     await renderFiltros(
       <EventosPrevencionFiltros
         busqueda=""
-        delegaciones={mockDelegaciones}
+        cuadrantes={mockCuadrantes}
         onBusquedaChange={vi.fn()}
-        onDelegacionChange={vi.fn()}
+        onCuadranteChange={vi.fn()}
         onEstadoChange={vi.fn()}
         onEventoAtpChange={onEventoAtpChange}
         onLimpiar={vi.fn()}
@@ -189,9 +189,9 @@ describe('EventosPrevencionFiltros (HU-76)', () => {
     await renderFiltros(
       <EventosPrevencionFiltros
         busqueda=""
-        delegaciones={mockDelegaciones}
+        cuadrantes={mockCuadrantes}
         onBusquedaChange={vi.fn()}
-        onDelegacionChange={vi.fn()}
+        onCuadranteChange={vi.fn()}
         onEstadoChange={vi.fn()}
         onLimpiar={vi.fn()}
         onCrearNuevo={onCrearNuevo}

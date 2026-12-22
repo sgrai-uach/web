@@ -8,8 +8,8 @@ import EmpleadoFiltrosBar from './EmpleadoFiltrosBar';
 export interface EmpleadoFiltrosProps {
   termino?: string;
   setTermino?: (val: string) => void;
-  delegacionFiltro: string;
-  setDelegacionFiltro: (val: string) => void;
+  cuadranteFiltro: string;
+  setCuadranteFiltro: (val: string) => void;
   rolFiltro: string;
   setRolFiltro: (val: string) => void;
   estadoFiltro?: EstadoFiltro;
@@ -26,7 +26,7 @@ export interface EmpleadoFiltrosProps {
   setOrdenarPor: (val: string) => void;
   orden: 'asc' | 'desc';
   setOrden: (val: 'asc' | 'desc') => void;
-  delegaciones: CatalogoItem[];
+  cuadrantes: CatalogoItem[];
   roles: CatalogoItem[];
   especialidades?: string[];
   cargando?: boolean;

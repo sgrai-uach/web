@@ -22,10 +22,10 @@ const mockRecurso: RecursoItem = {
     patente: 'ABCD12',
     marca: 'Caterpillar',
   },
-  delegacion: {
+  cuadrante: {
     id: '30000000-0000-4000-8000-000000000001',
-    codigo: 'DEL_NORTE',
-    nombre: 'Polígono Municipal Norte',
+    codigo: 'CUA_NORTE',
+    nombre: 'Cuadrante Norte',
   },
   creadoPorId: '00000000-0000-4000-8000-000000000001',
   creadoEn: '2026-09-01T10:00:00Z',
@@ -76,7 +76,7 @@ describe('RecursoEliminarModal', () => {
 
     expect(screen.getByText('Confirmar Baja de Recurso')).toBeDefined();
     expect(screen.getByText('Retroexcavadora CAT 420F')).toBeDefined();
-    expect(screen.getByText(/Polígono Municipal Norte/)).toBeDefined();
+    expect(screen.getByText(/Cuadrante Norte/)).toBeDefined();
     expect(screen.getByText(/El recurso se retirará del inventario activo/)).toBeDefined();
     expect(screen.getByText(/SENAPRED/)).toBeDefined();
   });

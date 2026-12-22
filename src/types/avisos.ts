@@ -176,11 +176,11 @@ export function normalizarListaTiposIncidentes(lista: unknown[]): TipoIncidenteO
 
 export type FiltroOrigen = 'TODOS' | 'WEB' | 'CHATBOT' | 'TELEFONO';
 export type FiltroSemaforo = 'TODOS' | 'EN_TIEMPO' | 'PRECAUCION' | 'URGENTE';
-export type FiltroDelegacion = 'TODAS' | 'Norte' | 'Sur' | 'Costa' | 'Calle Calle';
+export type FiltroCuadrante = 'TODAS' | 'Norte' | 'Sur' | 'Costa' | 'Calle Calle';
 export type FiltroEstado = 'TODOS' | 'PENDIENTE' | 'VERIFICADO' | 'RECHAZADO';
 
-export const DELEGACIONES_OPCIONES: { valor: FiltroDelegacion; etiqueta: string }[] = [
-  { valor: 'TODAS', etiqueta: 'Todas las delegaciones' },
+export const CUADRANTES_OPCIONES: { valor: FiltroCuadrante; etiqueta: string }[] = [
+  { valor: 'TODAS', etiqueta: 'Todos los cuadrantes' },
   { valor: 'Norte', etiqueta: 'Norte' },
   { valor: 'Sur', etiqueta: 'Sur' },
   { valor: 'Costa', etiqueta: 'Costa' },
@@ -204,20 +204,20 @@ export interface FiltrosAvisosState {
   page: number;
   limit: number;
   estado?: 'NO_VERIFICADO' | 'PENDIENTE_VERIFICACION' | 'VERIFICADO' | 'DESCARTADO' | 'TODOS';
-  delegacion?: FiltroDelegacion;
+  cuadrante?: FiltroCuadrante;
 }
 
 /**
- * Resuelve la polígono de un aviso considerando tanto datos provenientes del backend
- * (ej. delegacionNombre, delegacion) como inferencia por dirección en caso de registros legacy.
+ * Resuelve el cuadrante de un aviso considerando tanto datos provenientes del backend
+ * (ej. cuadranteNombre, cuadrante) como inferencia por dirección en caso de registros legacy.
  */
-export function obtenerDelegacionAviso(aviso: AvisoItem): string | null {
+export function obtenerCuadranteAviso(aviso: AvisoItem): string | null {
   const obj = aviso as Record<string, unknown>;
-  if (typeof obj.delegacionNombre === 'string' && obj.delegacionNombre.trim()) {
-    return normalizarNombreDelegacion(obj.delegacionNombre);
+  if (typeof obj.cuadranteNombre === 'string' && obj.cuadranteNombre.trim()) {
+    return normalizarNombreCuadrante(obj.cuadranteNombre);
   }
-  if (typeof obj.delegacion === 'string' && obj.delegacion.trim()) {
-    return normalizarNombreDelegacion(obj.delegacion);
+  if (typeof obj.cuadrante === 'string' && obj.cuadrante.trim()) {
+    return normalizarNombreCuadrante(obj.cuadrante);
   }
 
   // Fallback heurístico por dirección o descripción para Valdivia
@@ -264,7 +264,7 @@ export function obtenerDelegacionAviso(aviso: AvisoItem): string | null {
   return null;
 }
 
-function normalizarNombreDelegacion(nombre: string): string {
+function normalizarNombreCuadrante(nombre: string): string {
   const n = nombre.trim();
   if (/calle[\s_-]*calle/i.test(n)) return 'Calle Calle';
   if (/norte/i.test(n)) return 'Norte';

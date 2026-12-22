@@ -61,7 +61,7 @@ const mockDetalle: OperativoRecuperacionDetalle = {
   longitud: -73.2,
   estado: 'EN_EJECUCION',
   familiasAfectadas: 3,
-  delegacion: { id: 'd1', codigo: 'DEL_NORTE', nombre: 'Polígono Norte' },
+  cuadrante: { id: 'd1', codigo: 'CUA_NORTE', nombre: 'Cuadrante Norte' },
   creadoPor: { id: 'u1', nombre: 'Juan Pérez' },
   mision: {
     id: 'm1',
@@ -147,7 +147,7 @@ describe('OperativoRecuperacionDrawer (HU-73)', () => {
           fechaInicio: '2026-05-01T10:00:00.000Z',
           fechaTermino: '2026-05-03T18:00:00.000Z',
           estado: 'ACTIVO',
-          delegaciones: [],
+          cuadrantes: [],
           creadoPorId: '00000000-0000-4000-8000-000000000003',
           creadoEn: '2026-05-01T09:55:00.000Z',
           actualizadoEn: '2026-05-01T09:55:00.000Z',

@@ -11,7 +11,7 @@ describe('cuadrillasService (H79)', () => {
 
   const mockPayload: CrearCuadrillaDTO = {
     nombre: 'Cuadrilla Vías y Calles',
-    delegacionId: '30000000-0000-4000-8000-000000000001',
+    cuadranteId: '30000000-0000-4000-8000-000000000001',
     usuarioDelegadoId: '00000000-0000-4000-8000-000000000005',
   };
 
@@ -23,9 +23,9 @@ describe('cuadrillasService (H79)', () => {
           id: '50000000-0000-4000-8000-000000000001',
           nombre: 'Cuadrilla Vías y Calles',
           estado: 'DISPONIBLE',
-          delegacion: {
+          cuadrante: {
             id: '30000000-0000-4000-8000-000000000001',
-            nombre: 'Polígono Municipal Calle Calle',
+            nombre: 'Cuadrante Calle Calle',
           },
           delegado: {
             id: '00000000-0000-4000-8000-000000000005',
@@ -105,21 +105,21 @@ describe('cuadrillasService (H79)', () => {
     });
   });
 
-  describe('obtenerDelegaciones', () => {
-    it('debe retornar la lista de delegaciones desde catalogosService', async () => {
+  describe('obtenerCuadrantes', () => {
+    it('debe retornar la lista de cuadrantes desde catalogosService', async () => {
       vi.spyOn(catalogosService, 'getCatalogos').mockResolvedValueOnce({
         roles: [],
-        delegaciones: [
-          { id: 'del-1', nombre: 'Norte', codigo: 'DEL_NORTE' },
-          { id: 'del-2', nombre: 'Sur', codigo: 'DEL_SUR' },
+        cuadrantes: [
+          { id: 'del-1', nombre: 'Norte', codigo: 'CUA_NORTE' },
+          { id: 'del-2', nombre: 'Sur', codigo: 'CUA_SUR' },
         ],
         cargos: [],
         especialidades: [],
       });
 
-      const delegaciones = await cuadrillasService.obtenerDelegaciones();
-      expect(delegaciones).toHaveLength(2);
-      expect(delegaciones[0].nombre).toBe('Norte');
+      const cuadrantes = await cuadrillasService.obtenerCuadrantes();
+      expect(cuadrantes).toHaveLength(2);
+      expect(cuadrantes[0].nombre).toBe('Norte');
     });
   });
 
@@ -139,9 +139,9 @@ describe('cuadrillasService (H79)', () => {
               rol_id: 'r-1',
               rol_codigo: 'BRIGADISTA',
               rol_nombre: 'Brigadista',
-              delegacion_id: 'd-1',
-              delegacion_codigo: 'DEL_NORTE',
-              delegacion_nombre: 'Norte',
+              cuadrante_id: 'd-1',
+              cuadrante_codigo: 'CUA_NORTE',
+              cuadrante_nombre: 'Norte',
               es_personal: true,
               personal_id: 'p-1',
               especialidad: 'Mantenimiento',
@@ -160,9 +160,9 @@ describe('cuadrillasService (H79)', () => {
               rol_id: 'r-2',
               rol_codigo: 'OPERARIO',
               rol_nombre: 'Operario',
-              delegacion_id: null,
-              delegacion_codigo: null,
-              delegacion_nombre: null,
+              cuadrante_id: null,
+              cuadrante_codigo: null,
+              cuadrante_nombre: null,
               es_personal: true,
               personal_id: 'p-2',
             },
@@ -189,9 +189,9 @@ describe('cuadrillasService (H79)', () => {
               rol_id: 'r-4',
               rol_codigo: 'DELEGADO_CUADRILLA', // delegado ya constituido: admitido
               rol_nombre: 'Delegado de Cuadrilla',
-              delegacion_id: 'd-1',
-              delegacion_codigo: 'DEL_NORTE',
-              delegacion_nombre: 'Norte',
+              cuadrante_id: 'd-1',
+              cuadrante_codigo: 'CUA_NORTE',
+              cuadrante_nombre: 'Norte',
               es_personal: true,
               personal_id: 'p-4',
               especialidad: 'Mando de cuadrilla',
@@ -250,7 +250,7 @@ describe('cuadrillasService (H79)', () => {
   describe('actualizarCuadrilla (H81)', () => {
     const mockEditPayload = {
       nombre: 'Cuadrilla Vías y Despeje Urbano Modificada',
-      delegacionId: '30000000-0000-4000-8000-000000000001',
+      cuadranteId: '30000000-0000-4000-8000-000000000001',
       usuarioDelegadoId: '00000000-0000-4000-8000-000000000005',
       recursos: [
         {
@@ -272,9 +272,9 @@ describe('cuadrillasService (H79)', () => {
           id: '50000000-0000-4000-8000-000000000001',
           nombre: 'Cuadrilla Vías y Despeje Urbano Modificada',
           estado: 'DISPONIBLE',
-          delegacion: {
+          cuadrante: {
             id: '30000000-0000-4000-8000-000000000001',
-            nombre: 'Polígono Municipal Norte',
+            nombre: 'Cuadrante Norte',
           },
           delegado: {
             id: '00000000-0000-4000-8000-000000000005',
@@ -443,7 +443,7 @@ describe('cuadrillasService (H79)', () => {
             id: 'c-1',
             nombre: 'Cuadrilla Test',
             estado: 'DISPONIBLE',
-            delegacion: { id: 'd-1', nombre: 'Norte' },
+            cuadrante: { id: 'd-1', nombre: 'Norte' },
             delegado: { id: 'u-1', nombre: 'Juan', email: 'juan@valdivia.cl' },
             recursos: [],
             trabajadores: [],
@@ -509,7 +509,7 @@ describe('cuadrillasService (H79)', () => {
               id: 'c-1',
               nombre: 'Cuadrilla Test',
               estado: 'DISPONIBLE',
-              delegacion: { id: 'd-1', nombre: 'Norte' },
+              cuadrante: { id: 'd-1', nombre: 'Norte' },
               delegado: { id: 'u-1', nombre: 'Juan', email: 'juan@valdivia.cl' },
               recursos: [],
               trabajadores: [],
@@ -710,7 +710,7 @@ describe('cuadrillasService (H79)', () => {
           id: 'c-100',
           nombre: 'Cuadrilla Emergencia Central',
           estado: 'EN_MISION',
-          delegacion: { id: 'd-1', nombre: 'Polígono Norte', codigo: 'DEL_NORTE' },
+          cuadrante: { id: 'd-1', nombre: 'Cuadrante Norte', codigo: 'CUA_NORTE' },
           delegado: {
             id: 'u-1',
             nombre: 'Carlos Gómez',

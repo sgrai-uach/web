@@ -438,20 +438,20 @@ export const OperativoRecuperacionDrawer: React.FC<OperativoRecuperacionDrawerPr
                 )}
               </section>
 
-              {/* Bloque 2: Polígono y Misión asignada */}
+              {/* Bloque 2: Cuadrante y Misión asignada */}
               <section className={styles.section}>
                 <div className={styles.sectionTitleRow}>
                   <MapPin size={16} />
                   <Heading as="h3" variant="h4" color="teal">
-                    Polígono y Misión asignada
+                    Cuadrante y Misión asignada
                   </Heading>
                 </div>
 
                 <div className={styles.infoGrid}>
                   <div className={styles.infoItem}>
-                    <span className={styles.infoLabel}>Polígono Municipal</span>
+                    <span className={styles.infoLabel}>Cuadrante</span>
                     <span className={styles.infoValue}>
-                      {detalle.delegacion?.nombre || 'Sin polígono asignada'}
+                      {detalle.cuadrante?.nombre || 'Sin cuadrante asignado'}
                     </span>
                   </div>
                   <div className={styles.infoItem}>

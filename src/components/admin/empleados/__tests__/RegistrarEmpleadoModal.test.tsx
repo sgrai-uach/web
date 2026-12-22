@@ -24,10 +24,10 @@ const mockCatalogos: CatalogosResponse = {
       nombre: 'Operador Call Center',
     },
   ],
-  delegaciones: [
-    { id: 'del-norte', codigo: 'NORTE', nombre: 'Polígono Norte' },
-    { id: 'del-sur', codigo: 'SUR', nombre: 'Polígono Sur' },
-    { id: 'del-costa', codigo: 'COSTA', nombre: 'Polígono Costa' },
+  cuadrantes: [
+    { id: 'del-norte', codigo: 'NORTE', nombre: 'Cuadrante Norte' },
+    { id: 'del-sur', codigo: 'SUR', nombre: 'Cuadrante Sur' },
+    { id: 'del-costa', codigo: 'COSTA', nombre: 'Cuadrante Costa' },
   ],
   especialidades: ['Motosierrista', 'Conductor', 'Rescate'],
   cargos: ['Delegado de Cuadrilla', 'Verificador', 'Brigadista'],
@@ -198,7 +198,7 @@ describe('RegistrarEmpleadoModal', () => {
         screen.getByText('Debe seleccionar un rol institucional')
       ).toBeDefined();
       expect(
-        screen.getByText('Debe seleccionar una polígono municipal')
+        screen.getByText('Debe seleccionar un cuadrante municipal')
       ).toBeDefined();
       expect(
         screen.getByText('La contraseña inicial es obligatoria')
@@ -220,9 +220,9 @@ describe('RegistrarEmpleadoModal', () => {
       rol_id: 'rol-patrulla',
       rol_codigo: 'PATRULLA_VERIFICADORA',
       rol_nombre: 'Patrulla Verificadora',
-      delegacion_id: 'del-costa',
-      delegacion_codigo: 'COSTA',
-      delegacion_nombre: 'Polígono Costa',
+      cuadrante_id: 'del-costa',
+      cuadrante_codigo: 'COSTA',
+      cuadrante_nombre: 'Cuadrante Costa',
       es_personal: true,
       personal_id: 'per-123',
       especialidad: 'Conductor',
@@ -267,7 +267,7 @@ describe('RegistrarEmpleadoModal', () => {
     fireEvent.change(screen.getByLabelText(/rol institucional/i), {
       target: { value: 'rol-patrulla' },
     });
-    fireEvent.change(screen.getByLabelText(/polígono territorial/i), {
+    fireEvent.change(screen.getByLabelText(/cuadrante territorial/i), {
       target: { value: 'del-costa' },
     });
     fireEvent.change(screen.getByLabelText(/contraseña inicial/i), {
@@ -330,7 +330,7 @@ describe('RegistrarEmpleadoModal', () => {
     fireEvent.change(screen.getByLabelText(/rol institucional/i), {
       target: { value: 'rol-admin' },
     });
-    fireEvent.change(screen.getByLabelText(/polígono territorial/i), {
+    fireEvent.change(screen.getByLabelText(/cuadrante territorial/i), {
       target: { value: 'del-costa' },
     });
     fireEvent.change(screen.getByLabelText(/contraseña inicial/i), {

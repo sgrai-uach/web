@@ -4,7 +4,7 @@ import React from 'react';
 import Button from '@/components/ui/Button';
 import { RotateCw } from 'lucide-react';
 import type {
-  FiltroDelegacion,
+  FiltroCuadrante,
   FiltroEstado,
   FiltroOrigen,
   FiltroSemaforo,
@@ -26,8 +26,8 @@ interface AvisosFiltrosProps {
   onFiltroOrigenChange: (val: FiltroOrigen) => void;
   filtroSemaforo: FiltroSemaforo;
   onFiltroSemaforoChange: (val: FiltroSemaforo) => void;
-  filtroDelegacion: FiltroDelegacion;
-  onFiltroDelegacionChange: (val: FiltroDelegacion) => void;
+  filtroCuadrante: FiltroCuadrante;
+  onFiltroCuadranteChange: (val: FiltroCuadrante) => void;
   filtroEstado: FiltroEstado;
   onFiltroEstadoChange: (val: FiltroEstado) => void;
   hayFiltrosActivos: boolean;
@@ -43,8 +43,8 @@ export default function AvisosFiltros({
   onFiltroOrigenChange,
   filtroSemaforo,
   onFiltroSemaforoChange,
-  filtroDelegacion,
-  onFiltroDelegacionChange,
+  filtroCuadrante,
+  onFiltroCuadranteChange,
   filtroEstado,
   onFiltroEstadoChange,
   hayFiltrosActivos,
@@ -52,11 +52,11 @@ export default function AvisosFiltros({
   onRefrescar,
   cargando,
 }: AvisosFiltrosProps) {
-  const { nombresDelegaciones } = useCatalogos();
+  const { nombresCuadrantes } = useCatalogos();
 
-  const delegacionesOpciones = [
-    { valor: 'TODAS', etiqueta: 'Todas las delegaciones' },
-    ...nombresDelegaciones.map((n) => ({
+  const cuadrantesOpciones = [
+    { valor: 'TODAS', etiqueta: 'Todos los cuadrantes' },
+    ...nombresCuadrantes.map((n) => ({
       valor: n,
       etiqueta: n,
     })),
@@ -93,13 +93,13 @@ export default function AvisosFiltros({
     });
   }
 
-  if (filtroDelegacion !== 'TODAS') {
+  if (filtroCuadrante !== 'TODAS') {
     chipsActivos.push({
-      id: 'delegacion',
-      etiqueta: 'Polígono',
-      valorVisible: filtroDelegacion,
-      onRemove: () => onFiltroDelegacionChange('TODAS'),
-      esDelegacion: true,
+      id: 'cuadrante',
+      etiqueta: 'Cuadrante',
+      valorVisible: filtroCuadrante,
+      onRemove: () => onFiltroCuadranteChange('TODAS'),
+      esCuadrante: true,
     });
   }
 
@@ -187,11 +187,11 @@ export default function AvisosFiltros({
         />
 
         <FilterSelect
-          id="filtro-delegacion"
-          label="Polígono Territorial:"
-          value={filtroDelegacion}
-          options={delegacionesOpciones}
-          onChange={(val) => onFiltroDelegacionChange(val as FiltroDelegacion)}
+          id="filtro-cuadrante"
+          label="Cuadrante Territorial:"
+          value={filtroCuadrante}
+          options={cuadrantesOpciones}
+          onChange={(val) => onFiltroCuadranteChange(val as FiltroCuadrante)}
         />
 
         <FilterSelect

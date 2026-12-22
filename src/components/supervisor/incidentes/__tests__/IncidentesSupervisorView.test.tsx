@@ -117,10 +117,10 @@ vi.mock('@/services/catalogosService', async () => {
 
 const AHORA_FIJO_MS = Date.parse('2026-11-10T18:00:00.000Z');
 
-const DELEGACIONES_MOCK = [
-  { id: '30000000-0000-4000-8000-000000000001', codigo: 'DEL_NORTE', nombre: 'Norte' },
-  { id: '30000000-0000-4000-8000-000000000002', codigo: 'DEL_SUR', nombre: 'Sur' },
-  { id: '30000000-0000-4000-8000-000000000003', codigo: 'DEL_COSTA', nombre: 'Costa' },
+const CUADRANTES_MOCK = [
+  { id: '30000000-0000-4000-8000-000000000001', codigo: 'CUA_NORTE', nombre: 'Norte' },
+  { id: '30000000-0000-4000-8000-000000000002', codigo: 'CUA_SUR', nombre: 'Sur' },
+  { id: '30000000-0000-4000-8000-000000000003', codigo: 'CUA_COSTA', nombre: 'Costa' },
 ];
 
 const INCIDENTE_ACTIVO: IncidenteResumen = {
@@ -137,7 +137,7 @@ const INCIDENTE_ACTIVO: IncidenteResumen = {
   requiereAsistenciaSocial: false,
   fuenteOrigen: 'LLAMADA_TELEFONICA',
   informanteNombre: 'Juan Pérez',
-  delegacionNombre: 'Sur',
+  cuadranteNombre: 'Sur',
   totalMisiones: 2,
   creadoEn: '2026-11-10T15:30:00.000Z', // 2 h 30 min antes de AHORA_FIJO_MS
   actualizadoEn: '2026-11-10T16:00:00.000Z',
@@ -159,7 +159,7 @@ const INCIDENTE_RESUELTO: IncidenteResumen = {
   requiereAsistenciaSocial: false,
   fuenteOrigen: 'WEB',
   informanteNombre: 'María González',
-  delegacionNombre: 'Costa',
+  cuadranteNombre: 'Costa',
   totalMisiones: 1,
   creadoEn: '2026-11-08T10:00:00.000Z',
   actualizadoEn: '2026-11-08T14:00:00.000Z',
@@ -181,7 +181,7 @@ const INCIDENTE_HISTORICO_CERRADO: IncidenteResumen = {
   requiereAsistenciaSocial: false,
   fuenteOrigen: 'CHATBOT',
   informanteNombre: 'Pedro Soto',
-  delegacionNombre: 'Norte',
+  cuadranteNombre: 'Norte',
   totalMisiones: 1,
   creadoEn: '2026-11-07T09:00:00.000Z',
   actualizadoEn: '2026-11-07T09:50:00.000Z', // 50 min usando actualizadoEn como fallback
@@ -210,7 +210,7 @@ const DETALLE_RESUELTO_MOCK: IncidenteDetalle = {
     nombre: 'María González',
     telefono: '+56 9 **** 3344',
   },
-  delegacion: {
+  cuadrante: {
     id: '30000000-0000-4000-8000-000000000003',
     nombre: 'Costa',
     descripcion: 'Sector costero e Isla Teja',
@@ -358,7 +358,7 @@ function createSupervisorAuth(
     rolId: 'rol-supervisor',
     rolNombre: 'Supervisor Estratégico',
     rolCodigo,
-    delegacionId: null,
+    cuadranteId: null,
     permisos,
   };
 
@@ -390,7 +390,7 @@ describe('H47 — IncidentesSupervisorView (Listado Comunal de Incidentes Solo L
 
     vi.mocked(catalogosService.getCatalogos).mockResolvedValue({
       roles: [],
-      delegaciones: DELEGACIONES_MOCK,
+      cuadrantes: CUADRANTES_MOCK,
       especialidades: [],
       cargos: [],
     });
@@ -451,7 +451,7 @@ describe('H47 — IncidentesSupervisorView (Listado Comunal de Incidentes Solo L
       'Código / Folio',
       'Tipología',
       'Prioridad',
-      'Polígono territorial',
+      'Cuadrante territorial',
       'Estado canónico',
       'Fecha y hora de creación',
       'Tiempo transcurrido',
@@ -506,7 +506,7 @@ describe('H47 — IncidentesSupervisorView (Listado Comunal de Incidentes Solo L
     window.history.replaceState(
       null,
       '',
-      '/gestion/supervisor/incidentes?page=2&estado=RESUELTO&prioridad=ALTA&delegacionId=30000000-0000-4000-8000-000000000003'
+      '/gestion/supervisor/incidentes?page=2&estado=RESUELTO&prioridad=ALTA&cuadranteId=30000000-0000-4000-8000-000000000003'
     );
 
     renderView();
@@ -518,7 +518,7 @@ describe('H47 — IncidentesSupervisorView (Listado Comunal de Incidentes Solo L
           page: 2,
           estado: 'RESUELTO',
           prioridad: 'ALTA',
-          delegacionId: '30000000-0000-4000-8000-000000000003',
+          cuadranteId: '30000000-0000-4000-8000-000000000003',
         })
       );
     });
@@ -717,7 +717,7 @@ describe('H47 — IncidentesSupervisorView (Listado Comunal de Incidentes Solo L
       'Código / Folio',
       'Tipología',
       'Prioridad',
-      'Polígono territorial',
+      'Cuadrante territorial',
       'Estado canónico',
       'Fecha y hora de creación',
       'Tiempo transcurrido',
@@ -752,11 +752,11 @@ describe('H47 — IncidentesSupervisorView (Listado Comunal de Incidentes Solo L
     });
   });
 
-  it('BUG-H47-WEB-04: sanea delegacionId no UUID y limit no soportado en URL y sincroniza ante evento popstate', async () => {
+  it('BUG-H47-WEB-04: sanea cuadranteId no UUID y limit no soportado en URL y sincroniza ante evento popstate', async () => {
     window.history.replaceState(
       null,
       '',
-      '/gestion/supervisor/incidentes?delegacionId=invalido&limit=15&page=1'
+      '/gestion/supervisor/incidentes?cuadranteId=invalido&limit=15&page=1'
     );
 
     renderView();
@@ -767,7 +767,7 @@ describe('H47 — IncidentesSupervisorView (Listado Comunal de Incidentes Solo L
           vista: 'supervision',
           page: 1,
           limit: 20,
-          delegacionId: undefined,
+          cuadranteId: undefined,
         })
       );
     });

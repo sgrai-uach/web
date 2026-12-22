@@ -21,7 +21,7 @@ import { cuadrillasService, CuadrillaServiceError } from '@/services/cuadrillasS
 import { getSocket } from '@/lib/socket/client';
 import type {
   CuadrillaCreada,
-  DelegacionResumen,
+  CuadranteResumen,
   PersonalCandidatoDelegado,
   FormErrorCuadrilla,
 } from '@/types/cuadrilla';
@@ -38,11 +38,11 @@ export default function CuadrillaForm({ onSuccess, onCancel }: CuadrillaFormProp
 
   // Estados del formulario
   const [nombre, setNombre] = useState('');
-  const [delegacionId, setDelegacionId] = useState('');
+  const [cuadranteId, setCuadranteId] = useState('');
   const [delegadoSeleccionado, setDelegadoSeleccionado] = useState<PersonalCandidatoDelegado | null>(null);
 
   // Estados de catálogos y delegados
-  const [delegaciones, setDelegaciones] = useState<DelegacionResumen[]>([]);
+  const [cuadrantes, setCuadrantes] = useState<CuadranteResumen[]>([]);
   const [candidatos, setCandidatos] = useState<PersonalCandidatoDelegado[]>([]);
   const [cargandoCatalogos, setCargandoCatalogos] = useState(true);
 
@@ -56,27 +56,27 @@ export default function CuadrillaForm({ onSuccess, onCancel }: CuadrillaFormProp
   const [errores, setErrores] = useState<FormErrorCuadrilla>({});
   const [cuadrillaCreada, setCuadrillaCreada] = useState<CuadrillaCreada | null>(null);
 
-  // Carga inicial de delegaciones y funcionarios de terreno
+  // Carga inicial de cuadrantes y funcionarios de terreno
   useEffect(() => {
     let activo = true;
 
     async function cargarDatosIniciales() {
       try {
         setCargandoCatalogos(true);
-        const [listaDelegaciones, listaCandidatos] = await Promise.all([
-          cuadrillasService.obtenerDelegaciones(),
+        const [listaCuadrantes, listaCandidatos] = await Promise.all([
+          cuadrillasService.obtenerCuadrantes(),
           cuadrillasService.obtenerCandidatosDelegados(),
         ]);
 
         if (activo) {
-          setDelegaciones(listaDelegaciones);
+          setCuadrantes(listaCuadrantes);
           setCandidatos(listaCandidatos);
         }
       } catch {
         if (activo) {
           setErrores((prev) => ({
             ...prev,
-            general: 'No fue posible cargar las delegaciones o el personal disponible. Recargue la página.',
+            general: 'No fue posible cargar las cuadrantes o el personal disponible. Recargue la página.',
           }));
         }
       } finally {
@@ -166,7 +166,7 @@ export default function CuadrillaForm({ onSuccess, onCancel }: CuadrillaFormProp
         c.nombreCompleto.toLowerCase().includes(q) ||
         c.rut.toLowerCase().includes(q) ||
         c.rolNombre.toLowerCase().includes(q) ||
-        (c.delegacionNombre && c.delegacionNombre.toLowerCase().includes(q))
+        (c.cuadranteNombre && c.cuadranteNombre.toLowerCase().includes(q))
     );
   }, [candidatos, busquedaDelegado]);
 
@@ -191,8 +191,8 @@ export default function CuadrillaForm({ onSuccess, onCancel }: CuadrillaFormProp
       nuevosErrores.nombre = 'El nombre no puede exceder los 100 caracteres.';
     }
 
-    if (!delegacionId) {
-      nuevosErrores.delegacionId = 'Debe seleccionar una polígono municipal base.';
+    if (!cuadranteId) {
+      nuevosErrores.cuadranteId = 'Debe seleccionar un cuadrante municipal base.';
     }
 
     if (!delegadoSeleccionado) {
@@ -217,7 +217,7 @@ export default function CuadrillaForm({ onSuccess, onCancel }: CuadrillaFormProp
     try {
       const creada = await cuadrillasService.crearCuadrilla({
         nombre: nombre.trim(),
-        delegacionId,
+        cuadranteId,
         usuarioDelegadoId: delegadoSeleccionado.id,
       });
 
@@ -247,7 +247,7 @@ export default function CuadrillaForm({ onSuccess, onCancel }: CuadrillaFormProp
   // Limpiar para crear otra cuadrilla
   const handleReiniciarFormulario = () => {
     setNombre('');
-    setDelegacionId('');
+    setCuadranteId('');
     setDelegadoSeleccionado(null);
     setBusquedaDelegado('');
     setErrores({});
@@ -291,9 +291,9 @@ export default function CuadrillaForm({ onSuccess, onCancel }: CuadrillaFormProp
                 </td>
               </tr>
               <tr className={styles.summaryRow}>
-                <td className={styles.summaryLabel}>Polígono Municipal Base</td>
+                <td className={styles.summaryLabel}>Cuadrante Base</td>
                 <td className={styles.summaryValue}>
-                  {cuadrillaCreada.delegacion?.nombre || 'Polígono Municipal'}
+                  {cuadrillaCreada.cuadrante?.nombre || 'Cuadrante'}
                 </td>
               </tr>
               <tr className={styles.summaryRow}>
@@ -393,28 +393,28 @@ export default function CuadrillaForm({ onSuccess, onCancel }: CuadrillaFormProp
             </span>
           </div>
 
-          {/* 2. Polígono Base */}
+          {/* 2. Cuadrante Base */}
           <div className={styles.fieldGroup}>
-            <label htmlFor="delegacion-base" className={styles.label}>
-              Polígono Municipal Base <span className={styles.requiredAsterisk}>*</span>
+            <label htmlFor="cuadrante-base" className={styles.label}>
+              Cuadrante Base <span className={styles.requiredAsterisk}>*</span>
             </label>
             <Select
-              id="delegacion-base"
-              name="delegacionId"
-              value={delegacionId}
+              id="cuadrante-base"
+              name="cuadranteId"
+              value={cuadranteId}
               onChange={(e) => {
-                setDelegacionId(e.target.value);
-                if (errores.delegacionId) {
-                  setErrores((prev) => ({ ...prev, delegacionId: undefined }));
+                setCuadranteId(e.target.value);
+                if (errores.cuadranteId) {
+                  setErrores((prev) => ({ ...prev, cuadranteId: undefined }));
                 }
               }}
-              error={errores.delegacionId}
+              error={errores.cuadranteId}
               disabled={cargandoCatalogos}
             >
               <option value="">
-                {cargandoCatalogos ? 'Cargando delegaciones...' : '-- Seleccione una polígono territorial --'}
+                {cargandoCatalogos ? 'Cargando cuadrantes...' : '-- Seleccione un cuadrante territorial --'}
               </option>
-              {delegaciones.map((del) => (
+              {cuadrantes.map((del) => (
                 <option key={del.id} value={del.id}>
                   {del.nombre}
                 </option>
@@ -439,7 +439,7 @@ export default function CuadrillaForm({ onSuccess, onCancel }: CuadrillaFormProp
                   </span>
                   <span className={styles.selectedMeta}>
                     RUT: {delegadoSeleccionado.rut} — Cargo actual: {delegadoSeleccionado.rolNombre}
-                    {delegadoSeleccionado.delegacionNombre && ` (${delegadoSeleccionado.delegacionNombre})`}
+                    {delegadoSeleccionado.cuadranteNombre && ` (${delegadoSeleccionado.cuadranteNombre})`}
                   </span>
                 </div>
                 <button
@@ -515,7 +515,7 @@ export default function CuadrillaForm({ onSuccess, onCancel }: CuadrillaFormProp
                           </span>
                           <span className={styles.dropdownItemMeta}>
                             RUT: {candidato.rut} • Rol: {candidato.rolNombre}
-                            {candidato.delegacionNombre && ` • Polígono: ${candidato.delegacionNombre}`}
+                            {candidato.cuadranteNombre && ` • Cuadrante: ${candidato.cuadranteNombre}`}
                           </span>
                         </li>
                       ))

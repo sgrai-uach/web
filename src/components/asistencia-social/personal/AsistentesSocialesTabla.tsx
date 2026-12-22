@@ -64,7 +64,7 @@ export default function AsistentesSocialesTabla({
           <thead className={styles.thead}>
             <tr>
               <th className={styles.th}>Nombre y Apellidos</th>
-              <th className={styles.th}>Polígono Municipal</th>
+              <th className={styles.th}>Cuadrante</th>
               <th className={styles.th}>Teléfono Institucional</th>
               <th className={styles.th}>Estado Operativo</th>
               <th className={styles.thCenter}>Casos FIBE Asignados</th>
@@ -98,11 +98,11 @@ export default function AsistentesSocialesTabla({
                       </div>
                     </td>
 
-                    {/* Polígono Municipal */}
+                    {/* Cuadrante */}
                     <td className={styles.td}>
-                      <div className={styles.delegacionCell}>
+                      <div className={styles.cuadranteCell}>
                         <MapPin size={15} style={{ color: 'var(--color-primary-teal, #1B6F7D)', flexShrink: 0 }} />
-                        <span>{asistente.delegacionNombre || 'Sin polígono asignada'}</span>
+                        <span>{asistente.cuadranteNombre || 'Sin cuadrante asignado'}</span>
                       </div>
                     </td>
 

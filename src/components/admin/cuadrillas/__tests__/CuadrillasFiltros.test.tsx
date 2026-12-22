@@ -2,32 +2,32 @@ import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import CuadrillasFiltros from '../CuadrillasFiltros';
-import type { DelegacionResumen } from '@/types/cuadrilla';
+import type { CuadranteResumen } from '@/types/cuadrilla';
 
 describe('CuadrillasFiltros (H80)', () => {
-  const delegacionesMock: DelegacionResumen[] = [
-    { id: 'del-1', nombre: 'Polígono Norte' },
-    { id: 'del-2', nombre: 'Polígono Calle Calle' },
+  const cuadrantesMock: CuadranteResumen[] = [
+    { id: 'del-1', nombre: 'Cuadrante Norte' },
+    { id: 'del-2', nombre: 'Cuadrante Calle Calle' },
   ];
 
-  it('caso 1: debe renderizar campo de búsqueda, select de polígono y select de estado', () => {
+  it('caso 1: debe renderizar campo de búsqueda, select de cuadrante y select de estado', () => {
     render(
       <CuadrillasFiltros
         busqueda=""
-        delegaciones={delegacionesMock}
+        cuadrantes={cuadrantesMock}
         onBusquedaChange={vi.fn()}
-        onDelegacionChange={vi.fn()}
+        onCuadranteChange={vi.fn()}
         onEstadoChange={vi.fn()}
         onLimpiar={vi.fn()}
       />
     );
 
     expect(screen.getByPlaceholderText('Buscar por cuadrilla o delegado...')).toBeDefined();
-    expect(screen.getByLabelText('Filtrar por polígono municipal')).toBeDefined();
+    expect(screen.getByLabelText('Filtrar por cuadrante municipal')).toBeDefined();
     expect(screen.getByLabelText('Filtrar por estado operativo')).toBeDefined();
-    expect(screen.getByText('Todas las delegaciones')).toBeDefined();
-    expect(screen.getByText('Polígono Norte')).toBeDefined();
-    expect(screen.getByText('Polígono Calle Calle')).toBeDefined();
+    expect(screen.getByText('Todos los cuadrantes')).toBeDefined();
+    expect(screen.getByText('Cuadrante Norte')).toBeDefined();
+    expect(screen.getByText('Cuadrante Calle Calle')).toBeDefined();
     expect(screen.getByText('Solo Activas')).toBeDefined();
     expect(screen.getByText('Inactivas (Dadas de baja)')).toBeDefined();
     expect(screen.getByText('Todas las cuadrillas')).toBeDefined();
@@ -38,9 +38,9 @@ describe('CuadrillasFiltros (H80)', () => {
     render(
       <CuadrillasFiltros
         busqueda=""
-        delegaciones={delegacionesMock}
+        cuadrantes={cuadrantesMock}
         onBusquedaChange={onBusquedaChange}
-        onDelegacionChange={vi.fn()}
+        onCuadranteChange={vi.fn()}
         onEstadoChange={vi.fn()}
         onLimpiar={vi.fn()}
       />
@@ -56,9 +56,9 @@ describe('CuadrillasFiltros (H80)', () => {
     const { rerender } = render(
       <CuadrillasFiltros
         busqueda=""
-        delegaciones={delegacionesMock}
+        cuadrantes={cuadrantesMock}
         onBusquedaChange={vi.fn()}
-        onDelegacionChange={vi.fn()}
+        onCuadranteChange={vi.fn()}
         onEstadoChange={vi.fn()}
         onLimpiar={vi.fn()}
       />
@@ -70,23 +70,23 @@ describe('CuadrillasFiltros (H80)', () => {
     rerender(
       <CuadrillasFiltros
         busqueda="Despeje"
-        delegaciones={delegacionesMock}
+        cuadrantes={cuadrantesMock}
         onBusquedaChange={vi.fn()}
-        onDelegacionChange={vi.fn()}
+        onCuadranteChange={vi.fn()}
         onEstadoChange={vi.fn()}
         onLimpiar={vi.fn()}
       />
     );
     expect(screen.getByText('Limpiar filtros')).toBeDefined();
 
-    // Con polígono seleccionada
+    // Con cuadrante seleccionado
     rerender(
       <CuadrillasFiltros
         busqueda=""
-        delegacionId="del-1"
-        delegaciones={delegacionesMock}
+        cuadranteId="del-1"
+        cuadrantes={cuadrantesMock}
         onBusquedaChange={vi.fn()}
-        onDelegacionChange={vi.fn()}
+        onCuadranteChange={vi.fn()}
         onEstadoChange={vi.fn()}
         onLimpiar={vi.fn()}
       />
@@ -98,9 +98,9 @@ describe('CuadrillasFiltros (H80)', () => {
       <CuadrillasFiltros
         busqueda=""
         estado="DISPONIBLE"
-        delegaciones={delegacionesMock}
+        cuadrantes={cuadrantesMock}
         onBusquedaChange={vi.fn()}
-        onDelegacionChange={vi.fn()}
+        onCuadranteChange={vi.fn()}
         onEstadoChange={vi.fn()}
         onLimpiar={vi.fn()}
       />
@@ -113,9 +113,9 @@ describe('CuadrillasFiltros (H80)', () => {
     render(
       <CuadrillasFiltros
         busqueda="Texto activo"
-        delegaciones={delegacionesMock}
+        cuadrantes={cuadrantesMock}
         onBusquedaChange={vi.fn()}
-        onDelegacionChange={vi.fn()}
+        onCuadranteChange={vi.fn()}
         onEstadoChange={vi.fn()}
         onLimpiar={onLimpiar}
       />
@@ -127,38 +127,38 @@ describe('CuadrillasFiltros (H80)', () => {
     expect(onLimpiar).toHaveBeenCalledTimes(1);
   });
 
-  it('caso 5: cambiar polígono invoca onDelegacionChange con el id seleccionado o undefined', () => {
-    const onDelegacionChange = vi.fn();
+  it('caso 5: cambiar cuadrante invoca onCuadranteChange con el id seleccionado o undefined', () => {
+    const onCuadranteChange = vi.fn();
     const { rerender } = render(
       <CuadrillasFiltros
         busqueda=""
-        delegaciones={delegacionesMock}
+        cuadrantes={cuadrantesMock}
         onBusquedaChange={vi.fn()}
-        onDelegacionChange={onDelegacionChange}
+        onCuadranteChange={onCuadranteChange}
         onEstadoChange={vi.fn()}
         onLimpiar={vi.fn()}
       />
     );
 
-    const selectDelegacion = screen.getByLabelText('Filtrar por polígono municipal');
-    fireEvent.change(selectDelegacion, { target: { value: 'del-2' } });
+    const selectCuadrante = screen.getByLabelText('Filtrar por cuadrante municipal');
+    fireEvent.change(selectCuadrante, { target: { value: 'del-2' } });
 
-    expect(onDelegacionChange).toHaveBeenCalledWith('del-2');
+    expect(onCuadranteChange).toHaveBeenCalledWith('del-2');
 
-    // Cambiar a "Todas las delegaciones" (value = "")
+    // Cambiar a "Todos los cuadrantes" (value = "")
     rerender(
       <CuadrillasFiltros
         busqueda=""
-        delegacionId="del-2"
-        delegaciones={delegacionesMock}
+        cuadranteId="del-2"
+        cuadrantes={cuadrantesMock}
         onBusquedaChange={vi.fn()}
-        onDelegacionChange={onDelegacionChange}
+        onCuadranteChange={onCuadranteChange}
         onEstadoChange={vi.fn()}
         onLimpiar={vi.fn()}
       />
     );
-    fireEvent.change(selectDelegacion, { target: { value: '' } });
-    expect(onDelegacionChange).toHaveBeenCalledWith(undefined);
+    fireEvent.change(selectCuadrante, { target: { value: '' } });
+    expect(onCuadranteChange).toHaveBeenCalledWith(undefined);
   });
 });
 

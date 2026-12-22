@@ -3,6 +3,9 @@
 import React, { useEffect, useRef } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+import { useCuadrantesMapa } from '@/hooks/useCuadrantesMapa';
+import { renderizarCapaCuadrantesLeaflet } from '@/lib/maps/renderCuadrantesLayer';
+import CuadrantesMapOverlayControl from '@/components/maps/CuadrantesMapOverlayControl';
 
 interface IncidenteMiniMapaProps {
   latitud: number;
@@ -40,6 +43,15 @@ export default function IncidenteMiniMapa({
 }: IncidenteMiniMapaProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
+  const cuadrantesLayerRef = useRef<L.LayerGroup | null>(null);
+
+  const {
+    cuadrantes,
+    mostrarCuadrantes,
+    setMostrarCuadrantes,
+    modoDaltonismo,
+    setModoDaltonismo,
+  } = useCuadrantesMapa({ incluirConteoIncidentes: false });
 
   useEffect(() => {
     if (!containerRef.current) return;
@@ -55,6 +67,11 @@ export default function IncidenteMiniMapa({
       attribution: '&copy; OpenStreetMap',
       maxZoom: 19,
     }).addTo(map);
+
+    if (typeof L.layerGroup === 'function') {
+      const cuadrantesLayer = L.layerGroup().addTo(map);
+      cuadrantesLayerRef.current = cuadrantesLayer;
+    }
 
     const icon = L.divIcon({
       html: createPinSvg(prioridad),
@@ -88,21 +105,42 @@ export default function IncidenteMiniMapa({
       clearTimeout(timer);
       map.remove();
       mapRef.current = null;
+      cuadrantesLayerRef.current = null;
     };
   }, [latitud, longitud, direccion, codigo, prioridad]);
 
+  useEffect(() => {
+    const map = mapRef.current;
+    const layer = cuadrantesLayerRef.current;
+    if (!map || !layer) return;
+
+    renderizarCapaCuadrantesLeaflet(map, layer, cuadrantes, {
+      mostrarCuadrantes,
+      modoDaltonismo,
+      mostrarConteoIncidentes: false,
+    });
+  }, [cuadrantes, mostrarCuadrantes, modoDaltonismo]);
+
   return (
-    <div
-      ref={containerRef}
-      data-testid="incidente-mini-mapa-leaflet"
-      style={{
-        width: '100%',
-        height: '220px',
-        borderRadius: 'var(--radius-none, 0px)',
-        border: '1px solid #CBD5E1',
-        overflow: 'hidden',
-      }}
-    />
+    <div style={{ position: 'relative', width: '100%' }}>
+      <CuadrantesMapOverlayControl
+        compact
+        mostrarCuadrantes={mostrarCuadrantes}
+        onToggleCuadrantes={() => setMostrarCuadrantes((prev) => !prev)}
+        modoDaltonismo={modoDaltonismo}
+        onToggleDaltonismo={() => setModoDaltonismo((prev) => !prev)}
+      />
+      <div
+        ref={containerRef}
+        data-testid="incidente-mini-mapa-leaflet"
+        style={{
+          width: '100%',
+          height: '220px',
+          borderRadius: 'var(--radius-none, 0px)',
+          border: '1px solid #CBD5E1',
+          overflow: 'hidden',
+        }}
+      />
+    </div>
   );
 }
-

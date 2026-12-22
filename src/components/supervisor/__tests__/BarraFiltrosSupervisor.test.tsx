@@ -10,7 +10,7 @@ import {
 
 vi.mock('@/hooks/useCatalogos', () => ({
   useCatalogos: () => ({
-    delegaciones: [
+    cuadrantes: [
       { id: '30000000-0000-4000-8000-000000000001', codigo: 'NORTE', nombre: 'Norte' },
       { id: '30000000-0000-4000-8000-000000000002', codigo: 'SUR', nombre: 'Sur' },
     ],
@@ -52,7 +52,7 @@ describe('BarraFiltrosSupervisor (H51)', () => {
     );
 
     expect(screen.getByLabelText(/Búsqueda libre/i)).toBeInTheDocument();
-    expect(screen.getByRole('combobox', { name: /Polígono Municipal/i })).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: /Cuadrante/i })).toBeInTheDocument();
     expect(screen.getByRole('combobox', { name: /Estado de la entidad/i })).toBeInTheDocument();
     expect(screen.getByLabelText(/Fecha desde/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/Fecha hasta/i)).toBeInTheDocument();
@@ -75,7 +75,7 @@ describe('BarraFiltrosSupervisor (H51)', () => {
       <BarraFiltrosSupervisor
         vista="incidentes"
         filtros={{
-          delegacionId: '30000000-0000-4000-8000-000000000001',
+          cuadranteId: '30000000-0000-4000-8000-000000000001',
           estado: 'EN_CURSO',
           fechaDesde: '2026-10-15',
           fechaHasta: '2026-10-01',

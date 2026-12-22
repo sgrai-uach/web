@@ -67,8 +67,8 @@ export const HistorialMisionesView: React.FC<HistorialMisionesViewProps> = ({
   const hayFiltrosActivos = Boolean(
     filtros.busqueda.trim() ||
       (filtros.tipoMision && filtros.tipoMision !== 'TODOS') ||
-      filtros.delegacionId ||
-      (filtros.delegacion && filtros.delegacion !== 'TODAS') ||
+      filtros.cuadranteId ||
+      (filtros.cuadrante && filtros.cuadrante !== 'TODAS') ||
       filtros.fechaDesde ||
       filtros.fechaHasta
   );

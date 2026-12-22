@@ -71,7 +71,7 @@ export default function NuevoEventoAtpPage() {
       <PageTitleCard
         title="Crear Evento de Alerta Temprana Preventiva"
         badge="Evento ATP"
-        description="Registre el marco oficial del fenómeno, su nivel de alerta y las delegaciones afectadas. El evento se activará inmediatamente y notificará a los equipos operativos y al mapa comunal."
+        description="Registre el marco oficial del fenómeno, su nivel de alerta y las cuadrantes afectadas. El evento se activará inmediatamente y notificará a los equipos operativos y al mapa comunal."
       />
 
       <EventoAtpForm />

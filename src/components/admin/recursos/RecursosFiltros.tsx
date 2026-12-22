@@ -15,12 +15,12 @@ import {
 interface RecursosFiltrosProps {
   busqueda: string;
   estado?: EstadoRecurso;
-  delegacionId?: string;
-  delegacionNombre?: string;
+  cuadranteId?: string;
+  cuadranteNombre?: string;
   esIndividual?: boolean;
   onCambiarBusqueda: (busqueda: string) => void;
   onCambiarEstado: (estado?: EstadoRecurso) => void;
-  onCambiarDelegacion: (delegacion?: string) => void;
+  onCambiarCuadrante: (cuadrante?: string) => void;
   onCambiarEsIndividual: (esIndividual?: boolean) => void;
   onLimpiarFiltros: () => void;
   contadoresTipo?: { total?: number; individual?: number; granel?: number };
@@ -44,17 +44,17 @@ const OPCIONES_TIPO_INVENTARIO = [
 export default function RecursosFiltros({
   busqueda,
   estado,
-  delegacionId,
-  delegacionNombre,
+  cuadranteId,
+  cuadranteNombre,
   esIndividual,
   onCambiarBusqueda,
   onCambiarEstado,
-  onCambiarDelegacion,
+  onCambiarCuadrante,
   onCambiarEsIndividual,
   onLimpiarFiltros,
   contadoresTipo,
 }: RecursosFiltrosProps) {
-  const { nombresDelegaciones, resolverNombre } = useCatalogos();
+  const { nombresCuadrantes, resolverNombre } = useCatalogos();
 
   const opcionesTipoConContador = React.useMemo(() => {
     return OPCIONES_TIPO_INVENTARIO.map((opt) => {
@@ -71,14 +71,14 @@ export default function RecursosFiltros({
     });
   }, [contadoresTipo]);
 
-  // Nombre efectivo de la polígono (resuelve si vino por Id o por Nombre)
-  const delegacionActual =
-    delegacionNombre ||
-    (delegacionId ? resolverNombre(delegacionId) || '' : '');
+  // Nombre efectivo de el cuadrante (resuelve si vino por Id o por Nombre)
+  const cuadranteActual =
+    cuadranteNombre ||
+    (cuadranteId ? resolverNombre(cuadranteId) || '' : '');
 
-  const opcionesDelegacion = [
-    { valor: '', etiqueta: 'Todas las delegaciones' },
-    ...nombresDelegaciones.map((nombre) => ({
+  const opcionesCuadrante = [
+    { valor: '', etiqueta: 'Todos los cuadrantes' },
+    ...nombresCuadrantes.map((nombre) => ({
       valor: nombre,
       etiqueta: nombre,
     })),
@@ -109,13 +109,13 @@ export default function RecursosFiltros({
     });
   }
 
-  if (delegacionActual) {
+  if (cuadranteActual) {
     chipsActivos.push({
-      id: 'delegacion',
-      etiqueta: 'Polígono',
-      valorVisible: delegacionActual,
-      onRemove: () => onCambiarDelegacion(undefined),
-      esDelegacion: true,
+      id: 'cuadrante',
+      etiqueta: 'Cuadrante',
+      valorVisible: cuadranteActual,
+      onRemove: () => onCambiarCuadrante(undefined),
+      esCuadrante: true,
     });
   }
 
@@ -174,11 +174,11 @@ export default function RecursosFiltros({
         />
 
         <FilterSelect
-          id="filtro-delegacion"
-          label="Polígono Territorial:"
-          value={delegacionActual}
-          options={opcionesDelegacion}
-          onChange={(val) => onCambiarDelegacion(val || undefined)}
+          id="filtro-cuadrante"
+          label="Cuadrante Territorial:"
+          value={cuadranteActual}
+          options={opcionesCuadrante}
+          onChange={(val) => onCambiarCuadrante(val || undefined)}
         />
 
         <FilterSelect

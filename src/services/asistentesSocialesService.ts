@@ -30,9 +30,9 @@ export const ASISTENTES_SOCIALES_MOCK: AsistenteSocialItem[] = [
     nombreCompleto: 'Camila Valenzuela Castro',
     email: 'cvalenzuela@valdivia.cl',
     telefono: '+56 9 8765 4321',
-    delegacionId: '30000000-0000-4000-8000-000000000001',
-    delegacionCodigo: 'COSTA',
-    delegacionNombre: 'Polígono Municipal Costa',
+    cuadranteId: '30000000-0000-4000-8000-000000000001',
+    cuadranteCodigo: 'COSTA',
+    cuadranteNombre: 'Cuadrante Costa',
     personalId: '60000000-0000-4000-8000-000000000001',
     estadoOperativo: 'disponible',
     casosFibeAsignados: 0,
@@ -45,9 +45,9 @@ export const ASISTENTES_SOCIALES_MOCK: AsistenteSocialItem[] = [
     nombreCompleto: 'Rodrigo Sepúlveda Muñoz',
     email: 'rsepulveda@valdivia.cl',
     telefono: '+56 9 9876 5432',
-    delegacionId: '30000000-0000-4000-8000-000000000002',
-    delegacionCodigo: 'SUR',
-    delegacionNombre: 'Polígono Municipal Sur',
+    cuadranteId: '30000000-0000-4000-8000-000000000002',
+    cuadranteCodigo: 'SUR',
+    cuadranteNombre: 'Cuadrante Sur',
     personalId: '60000000-0000-4000-8000-000000000002',
     estadoOperativo: 'en_mision',
     casosFibeAsignados: 3,
@@ -60,9 +60,9 @@ export const ASISTENTES_SOCIALES_MOCK: AsistenteSocialItem[] = [
     nombreCompleto: 'Javiera Morales Peña',
     email: 'jmorales@valdivia.cl',
     telefono: '+56 9 7654 3210',
-    delegacionId: '30000000-0000-4000-8000-000000000003',
-    delegacionCodigo: 'NORTE',
-    delegacionNombre: 'Polígono Municipal Norte',
+    cuadranteId: '30000000-0000-4000-8000-000000000003',
+    cuadranteCodigo: 'NORTE',
+    cuadranteNombre: 'Cuadrante Norte',
     personalId: '60000000-0000-4000-8000-000000000003',
     estadoOperativo: 'en_mision',
     casosFibeAsignados: 1,
@@ -75,9 +75,9 @@ export const ASISTENTES_SOCIALES_MOCK: AsistenteSocialItem[] = [
     nombreCompleto: 'Matías Almonacid Vargas',
     email: 'malmonacid@valdivia.cl',
     telefono: '+56 9 6543 2109',
-    delegacionId: '30000000-0000-4000-8000-000000000004',
-    delegacionCodigo: 'CALLE_CALLE',
-    delegacionNombre: 'Polígono Municipal Calle Calle',
+    cuadranteId: '30000000-0000-4000-8000-000000000004',
+    cuadranteCodigo: 'CALLE_CALLE',
+    cuadranteNombre: 'Cuadrante Calle Calle',
     personalId: '60000000-0000-4000-8000-000000000004',
     estadoOperativo: 'disponible',
     casosFibeAsignados: 0,
@@ -90,9 +90,9 @@ export const ASISTENTES_SOCIALES_MOCK: AsistenteSocialItem[] = [
     nombreCompleto: 'Beatriz Cárdenas Soto',
     email: 'bcardenas@valdivia.cl',
     telefono: '+56 9 5432 1098',
-    delegacionId: '30000000-0000-4000-8000-000000000001',
-    delegacionCodigo: 'COSTA',
-    delegacionNombre: 'Polígono Municipal Costa',
+    cuadranteId: '30000000-0000-4000-8000-000000000001',
+    cuadranteCodigo: 'COSTA',
+    cuadranteNombre: 'Cuadrante Costa',
     personalId: '60000000-0000-4000-8000-000000000005',
     estadoOperativo: 'descanso',
     casosFibeAsignados: 0,
@@ -105,9 +105,9 @@ export const ASISTENTES_SOCIALES_MOCK: AsistenteSocialItem[] = [
     nombreCompleto: 'Gonzalo Fuenzalida Rivas',
     email: 'gfuenzalida@valdivia.cl',
     telefono: '+56 9 4321 0987',
-    delegacionId: '30000000-0000-4000-8000-000000000002',
-    delegacionCodigo: 'SUR',
-    delegacionNombre: 'Polígono Municipal Sur',
+    cuadranteId: '30000000-0000-4000-8000-000000000002',
+    cuadranteCodigo: 'SUR',
+    cuadranteNombre: 'Cuadrante Sur',
     personalId: '60000000-0000-4000-8000-000000000006',
     estadoOperativo: 'licencia',
     casosFibeAsignados: 0,
@@ -120,9 +120,9 @@ export const ASISTENTES_SOCIALES_MOCK: AsistenteSocialItem[] = [
     nombreCompleto: 'Pamela Ruiz Henríquez',
     email: 'pruiz@valdivia.cl',
     telefono: '+56 9 3210 9876',
-    delegacionId: '30000000-0000-4000-8000-000000000003',
-    delegacionCodigo: 'NORTE',
-    delegacionNombre: 'Polígono Municipal Norte',
+    cuadranteId: '30000000-0000-4000-8000-000000000003',
+    cuadranteCodigo: 'NORTE',
+    cuadranteNombre: 'Cuadrante Norte',
     personalId: '60000000-0000-4000-8000-000000000007',
     estadoOperativo: 'inactivo',
     casosFibeAsignados: 0,
@@ -141,9 +141,9 @@ export async function obtenerAsistentesSociales(
     limit: filtros.limite || 20,
   };
 
-  if (filtros.delegacionId) {
-    queryParams.delegacion_id = filtros.delegacionId;
-    queryParams.delegacionId = filtros.delegacionId;
+  if (filtros.cuadranteId) {
+    queryParams.cuadrante_id = filtros.cuadranteId;
+    queryParams.cuadranteId = filtros.cuadranteId;
   }
 
   if (filtros.estadoOperativo) {
@@ -161,8 +161,8 @@ export async function obtenerAsistentesSociales(
         header: {} as { authorization: string },
         query: queryParams as unknown as {
           rolCodigo: string;
-          delegacion_id?: string;
-          delegacionId?: string;
+          cuadrante_id?: string;
+          cuadranteId?: string;
           estadoOperativo?: EstadoOperativoPersonal;
           estado_operativo?: EstadoOperativoPersonal;
           page?: number;
@@ -198,9 +198,9 @@ export async function obtenerAsistentesSociales(
       nombreCompleto: `${item.nombres} ${item.apellidos}`.trim(),
       email: item.email,
       telefono: item.telefono ?? null,
-      delegacionId: item.delegacion_id ?? null,
-      delegacionCodigo: item.delegacion_codigo ?? null,
-      delegacionNombre: item.delegacion_nombre ?? null,
+      cuadranteId: item.cuadrante_id ?? null,
+      cuadranteCodigo: item.cuadrante_codigo ?? null,
+      cuadranteNombre: item.cuadrante_nombre ?? null,
       personalId: item.personal_id ?? null,
       estadoOperativo: (item.estado_operativo as EstadoOperativoPersonal) || 'disponible',
       casosFibeAsignados: item.casos_fibe_asignados ?? 0,
@@ -232,8 +232,8 @@ export async function obtenerAsistentesSociales(
 function filtrarMock(filtros: FiltrosAsistentesSocialesState): RespuestaAsistentesSociales {
   let resultado = [...ASISTENTES_SOCIALES_MOCK];
 
-  if (filtros.delegacionId) {
-    resultado = resultado.filter((a) => a.delegacionId === filtros.delegacionId);
+  if (filtros.cuadranteId) {
+    resultado = resultado.filter((a) => a.cuadranteId === filtros.cuadranteId);
   }
 
   if (filtros.estadoOperativo) {

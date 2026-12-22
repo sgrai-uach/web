@@ -1,8 +1,9 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { Server, Tags } from 'lucide-react';
+import { Map, Server, Tags } from 'lucide-react';
 import AccesoDenegadoState from '@/components/admin/roles-permisos/AccesoDenegadoState';
+import CuadrantesPanel from '@/components/admin/configuracion/CuadrantesPanel';
 import SistemaInfoPanel from '@/components/admin/configuracion/SistemaInfoPanel';
 import TiposAfectacionPanel from '@/components/admin/configuracion/TiposAfectacionPanel';
 import { Breadcrumbs } from '@/components/common/Breadcrumbs';
@@ -12,20 +13,27 @@ import { useToast } from '@/components/ui/Toast';
 import { useAuth } from '@/context/AuthContext';
 import { getErrorMessage } from '@/lib/utils/errorUtils';
 import {
+  actualizarCuadrante,
   actualizarTipoAfectacion,
+  crearCuadrante,
   crearTipoAfectacion,
+  eliminarCuadrante,
   eliminarTipoAfectacion,
+  listarCuadrantesConfig,
   listarTiposAfectacionConfig,
   obtenerInfoSistema,
 } from '@/services/sistemaService';
 import type {
+  ActualizarCuadrantePayload,
   ActualizarTipoAfectacionPayload,
+  CrearCuadrantePayload,
   CrearTipoAfectacionPayload,
+  CuadranteConfigItem,
   SistemaInfo,
   TipoAfectacionConfigItem,
 } from '@/types/sistema';
 
-type TabConfiguracion = 'INFO' | 'TIPOS_AFECTACION';
+type TabConfiguracion = 'INFO' | 'TIPOS_AFECTACION' | 'CUADRANTES';
 
 export default function ConfiguracionSistemaPage() {
   const { usuario, tienePermiso } = useAuth();
@@ -34,6 +42,7 @@ export default function ConfiguracionSistemaPage() {
   const [tabActiva, setTabActiva] = useState<TabConfiguracion>('INFO');
   const [infoSistema, setInfoSistema] = useState<SistemaInfo | null>(null);
   const [tiposAfectacion, setTiposAfectacion] = useState<TipoAfectacionConfigItem[]>([]);
+  const [cuadrantes, setCuadrantes] = useState<CuadranteConfigItem[]>([]);
   const [cargando, setCargando] = useState(true);
 
   const esAdmin = usuario?.rolNombre?.trim().toLowerCase() === 'administrador';
@@ -50,12 +59,14 @@ export default function ConfiguracionSistemaPage() {
     }
     setCargando(true);
     try {
-      const [info, tipos] = await Promise.all([
+      const [info, tipos, listaCuadrantes] = await Promise.all([
         obtenerInfoSistema(),
         listarTiposAfectacionConfig(),
+        listarCuadrantesConfig(),
       ]);
       setInfoSistema(info);
       setTiposAfectacion(tipos);
+      setCuadrantes(listaCuadrantes);
     } catch (err: unknown) {
       showError(getErrorMessage(err), 'Error al cargar configuración');
     } finally {
@@ -68,11 +79,16 @@ export default function ConfiguracionSistemaPage() {
       return;
     }
     let activo = true;
-    Promise.all([obtenerInfoSistema(), listarTiposAfectacionConfig()])
-      .then(([info, tipos]) => {
+    Promise.all([
+      obtenerInfoSistema(),
+      listarTiposAfectacionConfig(),
+      listarCuadrantesConfig(),
+    ])
+      .then(([info, tipos, listaCuadrantes]) => {
         if (!activo) return;
         setInfoSistema(info);
         setTiposAfectacion(tipos);
+        setCuadrantes(listaCuadrantes);
       })
       .catch((err: unknown) => {
         if (!activo) return;
@@ -126,6 +142,45 @@ export default function ConfiguracionSistemaPage() {
     }
   };
 
+  const handleCrearCuadrante = async (payload: CrearCuadrantePayload): Promise<boolean> => {
+    try {
+      const res = await crearCuadrante(payload);
+      showSuccess(res.message, 'Cuadrante Creado');
+      await cargarDatos();
+      return true;
+    } catch (err: unknown) {
+      showError(getErrorMessage(err), 'No se pudo crear el cuadrante');
+      return false;
+    }
+  };
+
+  const handleActualizarCuadrante = async (
+    id: string,
+    payload: ActualizarCuadrantePayload
+  ): Promise<boolean> => {
+    try {
+      const res = await actualizarCuadrante(id, payload);
+      showSuccess(res.message, 'Cuadrante Actualizado');
+      await cargarDatos();
+      return true;
+    } catch (err: unknown) {
+      showError(getErrorMessage(err), 'No se pudo actualizar el cuadrante');
+      return false;
+    }
+  };
+
+  const handleEliminarCuadrante = async (id: string): Promise<boolean> => {
+    try {
+      const res = await eliminarCuadrante(id);
+      showSuccess(res.message, 'Cuadrante Eliminado');
+      await cargarDatos();
+      return true;
+    } catch (err: unknown) {
+      showError(getErrorMessage(err), 'No se pudo eliminar el cuadrante');
+      return false;
+    }
+  };
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6, 24px)' }}>
       <Breadcrumbs
@@ -137,7 +192,7 @@ export default function ConfiguracionSistemaPage() {
 
       <PageTitleCard
         title="Configuración del Sistema"
-        description="Información técnica operativa, estado de servicios y administración del catálogo de tipos de afectación."
+        description="Información técnica operativa, administración del catálogo de tipos de afectación y delimitación territorial de cuadrantes."
       />
 
       {!puedeLeer ? (
@@ -151,6 +206,7 @@ export default function ConfiguracionSistemaPage() {
             style={{
               display: 'flex',
               gap: '0.5rem',
+              flexWrap: 'wrap',
               borderBottom: '2px solid #DFE3E8',
               paddingBottom: '0.5rem',
             }}
@@ -178,6 +234,17 @@ export default function ConfiguracionSistemaPage() {
               <Tags size={15} aria-hidden="true" />
               Tipos de Afectación
             </Button>
+            <Button
+              type="button"
+              role="tab"
+              aria-selected={tabActiva === 'CUADRANTES'}
+              variant={tabActiva === 'CUADRANTES' ? 'primary' : 'outline'}
+              size="sm"
+              onClick={() => setTabActiva('CUADRANTES')}
+            >
+              <Map size={15} aria-hidden="true" />
+              Cuadrantes ({cuadrantes.length})
+            </Button>
           </div>
 
           {tabActiva === 'INFO' ? (
@@ -186,7 +253,7 @@ export default function ConfiguracionSistemaPage() {
               cargando={cargando}
               onRefrescar={cargarDatos}
             />
-          ) : (
+          ) : tabActiva === 'TIPOS_AFECTACION' ? (
             <TiposAfectacionPanel
               tipos={tiposAfectacion}
               cargando={cargando}
@@ -194,6 +261,15 @@ export default function ConfiguracionSistemaPage() {
               onCrear={handleCrearTipo}
               onActualizar={handleActualizarTipo}
               onEliminar={handleEliminarTipo}
+            />
+          ) : (
+            <CuadrantesPanel
+              cuadrantes={cuadrantes}
+              cargando={cargando}
+              puedeEditar={puedeEditar}
+              onCrear={handleCrearCuadrante}
+              onActualizar={handleActualizarCuadrante}
+              onEliminar={handleEliminarCuadrante}
             />
           )}
         </>

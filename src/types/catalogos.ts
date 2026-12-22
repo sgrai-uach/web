@@ -1,16 +1,18 @@
 /**
- * Tipos para catálogos de referencia (roles, delegaciones, etc.)
+ * Tipos para catálogos de referencia (roles, cuadrantes, etc.)
  */
 
 export interface CatalogoItem {
   id: string;
   codigo: string;
   nombre: string;
+  color?: string;
+  textura?: string;
 }
 
 export interface CatalogosResponse {
   roles: CatalogoItem[];
-  delegaciones: CatalogoItem[];
+  cuadrantes: CatalogoItem[];
   especialidades: string[];
   cargos: string[];
 }

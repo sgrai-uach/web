@@ -82,19 +82,19 @@ describe('ModalCrearEventoPrevencion (HU-30)', () => {
       estadoTexto: 'Activo',
       latitud: -39.8456,
       longitud: -73.2389,
-      delegacion: {
+      cuadrante: {
         id: 'del-sur-id',
-        codigo: 'DEL_SUR',
-        nombre: 'Polígono Municipal Sur',
+        codigo: 'CUA_SUR',
+        nombre: 'Cuadrante Sur',
       },
       creadoEn: '2026-06-15T12:00:00.000Z',
     },
   ];
 
   const mockCatalogos = {
-    delegaciones: [
-      { id: 'del-norte-id', codigo: 'DEL_NORTE', nombre: 'Polígono Norte' },
-      { id: 'del-sur-id', codigo: 'DEL_SUR', nombre: 'Polígono Sur' },
+    cuadrantes: [
+      { id: 'del-norte-id', codigo: 'CUA_NORTE', nombre: 'Cuadrante Norte' },
+      { id: 'del-sur-id', codigo: 'CUA_SUR', nombre: 'Cuadrante Sur' },
     ],
     roles: [],
     especialidades: [],
@@ -134,10 +134,10 @@ describe('ModalCrearEventoPrevencion (HU-30)', () => {
       codigo: 'PC-ANG-01',
       nombre: 'Sector Humedal Angachilla - Pasaje Los Robles',
     },
-    delegacion: {
+    cuadrante: {
       id: 'del-sur-id',
-      codigo: 'DEL_SUR',
-      nombre: 'Polígono Municipal Sur',
+      codigo: 'CUA_SUR',
+      nombre: 'Cuadrante Sur',
     },
     mision: {
       id: 'mis-1',
@@ -179,7 +179,7 @@ describe('ModalCrearEventoPrevencion (HU-30)', () => {
     expect(screen.getByLabelText(/Título \/ Nombre de la Labor Preventiva/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/Instrucciones Tácticas y Detalle de Mitigación/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/Prioridad Operativa/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/Polígono Territorial Municipal/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/Cuadrante Territorial Municipal/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/Punto Crítico Preexistente/i)).toBeInTheDocument();
     expect(screen.getByTestId('mock-location-picker')).toBeInTheDocument();
 
@@ -202,7 +202,7 @@ describe('ModalCrearEventoPrevencion (HU-30)', () => {
     });
   });
 
-  it('debe autocompletar coordenadas y polígono al seleccionar un Punto Crítico del catálogo', async () => {
+  it('debe autocompletar coordenadas y cuadrante al seleccionar un Punto Crítico del catálogo', async () => {
     render(<ModalCrearEventoPrevencion isOpen={true} onClose={onClose} onSuccess={onSuccess} />);
 
     await waitFor(() => {
@@ -215,8 +215,8 @@ describe('ModalCrearEventoPrevencion (HU-30)', () => {
     await waitFor(() => {
       expect(screen.getByText(/Punto Crítico Vinculado: PC-ANG-01/i)).toBeInTheDocument();
       expect(screen.getByText(/Mock Leaflet Map: -39.8456, -73.2389/i)).toBeInTheDocument();
-      const selectDelegacion = screen.getByLabelText(/Polígono Territorial Municipal/i) as HTMLSelectElement;
-      expect(selectDelegacion.value).toBe('del-sur-id');
+      const selectCuadrante = screen.getByLabelText(/Cuadrante Territorial Municipal/i) as HTMLSelectElement;
+      expect(selectCuadrante.value).toBe('del-sur-id');
     });
   });
 

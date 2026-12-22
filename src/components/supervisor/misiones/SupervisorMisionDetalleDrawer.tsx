@@ -334,9 +334,9 @@ export const SupervisorMisionDetalleDrawer: React.FC<
                       </div>
                     )}
                     <div className={styles.recItem}>
-                      <span className={styles.recLabel}>Polígono</span>
+                      <span className={styles.recLabel}>Cuadrante</span>
                       <span className={styles.recValor}>
-                        {mision.eventoPrevencion.delegacionNombre || 'Sin polígono'}
+                        {mision.eventoPrevencion.cuadranteNombre || 'Sin cuadrante'}
                       </span>
                     </div>
                     <div className={styles.recItem}>

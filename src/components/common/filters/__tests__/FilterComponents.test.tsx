@@ -98,15 +98,15 @@ describe('Componentes de Filtrado Híbridos Reutilizables', () => {
     it('debe emitir el valor seleccionado y trabajar con nombres legibles', () => {
       const handleChange = vi.fn();
       const options = [
-        { valor: 'TODAS', etiqueta: 'Todas las delegaciones' },
+        { valor: 'TODAS', etiqueta: 'Todos los cuadrantes' },
         { valor: 'Norte', etiqueta: 'Norte' },
         { valor: 'Sur', etiqueta: 'Sur' },
       ];
 
       render(
         <FilterSelect
-          id="select-delegacion"
-          label="Polígono Territorial"
+          id="select-cuadrante"
+          label="Cuadrante Territorial"
           value="Norte"
           options={options}
           onChange={handleChange}
@@ -187,11 +187,11 @@ describe('Componentes de Filtrado Híbridos Reutilizables', () => {
 
       const chips = [
         {
-          id: 'delegacion',
-          etiqueta: 'Polígono',
+          id: 'cuadrante',
+          etiqueta: 'Cuadrante',
           valorVisible: 'Norte',
           onRemove: handleRemove,
-          esDelegacion: true,
+          esCuadrante: true,
         },
       ];
 
@@ -201,7 +201,7 @@ describe('Componentes de Filtrado Híbridos Reutilizables', () => {
 
       expect(screen.getByText(/Norte/)).toBeDefined();
 
-      const removeBtn = screen.getByLabelText(/quitar filtro.*polígono/i);
+      const removeBtn = screen.getByLabelText(/quitar filtro.*cuadrante/i);
       fireEvent.click(removeBtn);
       expect(handleRemove).toHaveBeenCalled();
 

@@ -6,7 +6,7 @@ import type { IncidentesKpisData } from '@/types/incidentesKpis';
 const mockKpis: IncidentesKpisData = {
   fecha: '2026-10-03',
   zonaHoraria: 'America/Santiago',
-  delegacionId: null,
+  cuadranteId: null,
   total: 40,
   contadores: {
     reportado: 8,
@@ -18,24 +18,24 @@ const mockKpis: IncidentesKpisData = {
   actualizadoEn: '2026-10-03T17:30:00.000Z',
 };
 
-const mockDelegaciones = [
-  { id: 'del-1', codigo: 'NORTE', nombre: 'Polígono Norte' },
-  { id: 'del-2', codigo: 'SUR', nombre: 'Polígono Sur' },
+const mockCuadrantes = [
+  { id: 'del-1', codigo: 'NORTE', nombre: 'Cuadrante Norte' },
+  { id: 'del-2', codigo: 'SUR', nombre: 'Cuadrante Sur' },
 ];
 
 describe('IncidentesKpiCards', () => {
   it('debe renderizar el título de panorama del día y los 5 contadores de estado', () => {
     const onSelectEstado = vi.fn();
-    const onDelegacionChange = vi.fn();
+    const onCuadranteChange = vi.fn();
     const onRefrescar = vi.fn();
 
     render(
       <IncidentesKpiCards
         kpis={mockKpis}
         cargando={false}
-        delegacionId=""
-        onDelegacionChange={onDelegacionChange}
-        delegaciones={mockDelegaciones}
+        cuadranteId=""
+        onCuadranteChange={onCuadranteChange}
+        cuadrantes={mockCuadrantes}
         onRefrescar={onRefrescar}
         estadoSeleccionado={null}
         onSelectEstado={onSelectEstado}
@@ -73,9 +73,9 @@ describe('IncidentesKpiCards', () => {
       <IncidentesKpiCards
         kpis={mockKpis}
         cargando={false}
-        delegacionId=""
-        onDelegacionChange={vi.fn()}
-        delegaciones={mockDelegaciones}
+        cuadranteId=""
+        onCuadranteChange={vi.fn()}
+        cuadrantes={mockCuadrantes}
         onRefrescar={vi.fn()}
         estadoSeleccionado={null}
         onSelectEstado={onSelectEstado}
@@ -94,9 +94,9 @@ describe('IncidentesKpiCards', () => {
       <IncidentesKpiCards
         kpis={mockKpis}
         cargando={false}
-        delegacionId=""
-        onDelegacionChange={vi.fn()}
-        delegaciones={mockDelegaciones}
+        cuadranteId=""
+        onCuadranteChange={vi.fn()}
+        cuadrantes={mockCuadrantes}
         onRefrescar={vi.fn()}
         estadoSeleccionado="EN_ATENCION"
         onSelectEstado={vi.fn()}
@@ -107,16 +107,16 @@ describe('IncidentesKpiCards', () => {
     expect(screen.getByText('Enfocado')).toBeDefined();
   });
 
-  it('debe emitir onDelegacionChange al seleccionar una polígono', () => {
-    const onDelegacionChange = vi.fn();
+  it('debe emitir onCuadranteChange al seleccionar un cuadrante', () => {
+    const onCuadranteChange = vi.fn();
 
     render(
       <IncidentesKpiCards
         kpis={mockKpis}
         cargando={false}
-        delegacionId=""
-        onDelegacionChange={onDelegacionChange}
-        delegaciones={mockDelegaciones}
+        cuadranteId=""
+        onCuadranteChange={onCuadranteChange}
+        cuadrantes={mockCuadrantes}
         onRefrescar={vi.fn()}
         estadoSeleccionado={null}
         onSelectEstado={vi.fn()}
@@ -124,10 +124,10 @@ describe('IncidentesKpiCards', () => {
       />
     );
 
-    const select = screen.getByRole('combobox', { name: /Filtrar KPIs por polígono territorial/i });
+    const select = screen.getByRole('combobox', { name: /Filtrar KPIs por cuadrante territorial/i });
     fireEvent.change(select, { target: { value: 'del-1' } });
 
-    expect(onDelegacionChange).toHaveBeenCalledWith('del-1');
+    expect(onCuadranteChange).toHaveBeenCalledWith('del-1');
   });
 
   it('debe emitir onRefrescar al hacer clic en el botón de actualización', () => {
@@ -137,9 +137,9 @@ describe('IncidentesKpiCards', () => {
       <IncidentesKpiCards
         kpis={mockKpis}
         cargando={false}
-        delegacionId=""
-        onDelegacionChange={vi.fn()}
-        delegaciones={mockDelegaciones}
+        cuadranteId=""
+        onCuadranteChange={vi.fn()}
+        cuadrantes={mockCuadrantes}
         onRefrescar={onRefrescar}
         estadoSeleccionado={null}
         onSelectEstado={vi.fn()}

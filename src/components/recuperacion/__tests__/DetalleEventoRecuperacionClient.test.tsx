@@ -89,10 +89,10 @@ describe('DetalleEventoRecuperacionClient (HU-32)', () => {
     longitud: -73.2459,
     estado: 'PLANIFICADA',
     familiasAfectadas: 6,
-    delegacion: {
+    cuadrante: {
       id: 'del-1',
       codigo: 'DEL-SUR',
-      nombre: 'Polígono Sur',
+      nombre: 'Cuadrante Sur',
     },
     misiones: [
       {
@@ -134,13 +134,13 @@ describe('DetalleEventoRecuperacionClient (HU-32)', () => {
       id: 'pat-disponible-1',
       nombre: 'Patrulla Centro-Sur',
       estado: 'DISPONIBLE' as const,
-      delegacionNombre: 'Polígono Sur',
+      cuadranteNombre: 'Cuadrante Sur',
     },
     {
       id: 'pat-ocupada-2',
       nombre: 'Patrulla Costa-1',
       estado: 'EN_VERIFICACION' as const,
-      delegacionNombre: 'Polígono Costa',
+      cuadranteNombre: 'Cuadrante Costa',
     },
   ];
 
@@ -197,7 +197,7 @@ describe('DetalleEventoRecuperacionClient (HU-32)', () => {
       expect(screen.getByText('REC-2026-0001')).toBeInTheDocument();
       expect(screen.getByText('Operativo Afectación Collico')).toBeInTheDocument();
       expect(screen.getByText('Collico')).toBeInTheDocument();
-      expect(screen.getByText('Polígono Sur')).toBeInTheDocument();
+      expect(screen.getByText('Cuadrante Sur')).toBeInTheDocument();
       expect(screen.getByText('6 familias')).toBeInTheDocument();
       expect(screen.getByText('Prioridad ALTA')).toBeInTheDocument();
     });

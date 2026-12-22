@@ -44,17 +44,17 @@ export const HistorialMisionesFiltros: React.FC<HistorialMisionesFiltrosProps> =
   onRefrescar,
   cargando,
 }) => {
-  const { delegaciones } = useCatalogos();
+  const { cuadrantes } = useCatalogos();
 
-  const opcionesDelegacion = useMemo(
+  const opcionesCuadrante = useMemo(
     () => [
-      { valor: '', etiqueta: 'Todas las delegaciones' },
-      ...delegaciones.map((delegacion) => ({
-        valor: delegacion.id,
-        etiqueta: delegacion.nombre,
+      { valor: '', etiqueta: 'Todos los cuadrantes' },
+      ...cuadrantes.map((cuadrante) => ({
+        valor: cuadrante.id,
+        etiqueta: cuadrante.nombre,
       })),
     ],
-    [delegaciones]
+    [cuadrantes]
   );
 
   const chipsActivos = useMemo<ActiveChipItem[]>(() => {
@@ -81,15 +81,15 @@ export const HistorialMisionesFiltros: React.FC<HistorialMisionesFiltrosProps> =
       });
     }
 
-    if (filtros.delegacionId) {
+    if (filtros.cuadranteId) {
       const nombre =
-        delegaciones.find((delegacion) => delegacion.id === filtros.delegacionId)?.nombre ||
-        filtros.delegacionId;
+        cuadrantes.find((cuadrante) => cuadrante.id === filtros.cuadranteId)?.nombre ||
+        filtros.cuadranteId;
       chips.push({
-        id: 'delegacionId',
-        etiqueta: 'Polígono',
+        id: 'cuadranteId',
+        etiqueta: 'Cuadrante',
         valorVisible: nombre,
-        onRemove: () => onFiltrosChange({ delegacion: 'TODAS', delegacionId: undefined }),
+        onRemove: () => onFiltrosChange({ cuadrante: 'TODAS', cuadranteId: undefined }),
       });
     }
 
@@ -112,7 +112,7 @@ export const HistorialMisionesFiltros: React.FC<HistorialMisionesFiltrosProps> =
     }
 
     return chips;
-  }, [filtros, delegaciones, onFiltrosChange, onFechaChange]);
+  }, [filtros, cuadrantes, onFiltrosChange, onFechaChange]);
 
   return (
     <FilterBar
@@ -157,14 +157,14 @@ export const HistorialMisionesFiltros: React.FC<HistorialMisionesFiltrosProps> =
         />
 
         <FilterSelect
-          id="historial-misiones-delegacion"
-          label="Polígono:"
-          value={filtros.delegacionId || ''}
-          options={opcionesDelegacion}
+          id="historial-misiones-cuadrante"
+          label="Cuadrante:"
+          value={filtros.cuadranteId || ''}
+          options={opcionesCuadrante}
           onChange={(valor) =>
             onFiltrosChange({
-              delegacion: 'TODAS',
-              delegacionId: valor || undefined,
+              cuadrante: 'TODAS',
+              cuadranteId: valor || undefined,
             })
           }
         />

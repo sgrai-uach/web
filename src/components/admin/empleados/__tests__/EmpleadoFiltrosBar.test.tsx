@@ -9,9 +9,9 @@ describe('EmpleadoFiltrosBar', () => {
     { id: 'rol-3', codigo: 'ROL_ADMIN', nombre: 'Administrador' },
   ];
 
-  const delegaciones = [
-    { id: 'del-1', codigo: 'DEL_NORTE', nombre: 'Norte' },
-    { id: 'del-2', codigo: 'DEL_SUR', nombre: 'Sur' },
+  const cuadrantes = [
+    { id: 'del-1', codigo: 'CUA_NORTE', nombre: 'Norte' },
+    { id: 'del-2', codigo: 'CUA_SUR', nombre: 'Sur' },
   ];
 
   it('debe renderizar botonera rápida para Patrullas y Asistentes Sociales', () => {
@@ -19,15 +19,15 @@ describe('EmpleadoFiltrosBar', () => {
 
     render(
       <EmpleadoFiltrosBar
-        delegacionFiltro=""
-        setDelegacionFiltro={vi.fn()}
+        cuadranteFiltro=""
+        setCuadranteFiltro={vi.fn()}
         rolFiltro=""
         setRolFiltro={handleSetRol}
         ordenarPor="apellidos"
         setOrdenarPor={vi.fn()}
         orden="asc"
         setOrden={vi.fn()}
-        delegaciones={delegaciones}
+        cuadrantes={cuadrantes}
         roles={roles}
       />
     );
@@ -42,28 +42,28 @@ describe('EmpleadoFiltrosBar', () => {
     expect(handleSetRol).toHaveBeenCalledWith('rol-1');
   });
 
-  it('debe emitir la polígono por UUID al cambiar el selector (H11)', () => {
-    const handleSetDelegacion = vi.fn();
+  it('debe emitir el cuadrante por UUID al cambiar el selector (H11)', () => {
+    const handleSetCuadrante = vi.fn();
 
     render(
       <EmpleadoFiltrosBar
-        delegacionFiltro=""
-        setDelegacionFiltro={handleSetDelegacion}
+        cuadranteFiltro=""
+        setCuadranteFiltro={handleSetCuadrante}
         rolFiltro=""
         setRolFiltro={vi.fn()}
         ordenarPor="apellidos"
         setOrdenarPor={vi.fn()}
         orden="asc"
         setOrden={vi.fn()}
-        delegaciones={delegaciones}
+        cuadrantes={cuadrantes}
         roles={roles}
       />
     );
 
-    const selectDelegacion = screen.getByLabelText(/Filtrar por Polígono/i);
-    fireEvent.change(selectDelegacion, { target: { value: 'del-1' } });
+    const selectCuadrante = screen.getByLabelText(/Filtrar por Cuadrante/i);
+    fireEvent.change(selectCuadrante, { target: { value: 'del-1' } });
 
-    expect(handleSetDelegacion).toHaveBeenCalledWith('del-1');
+    expect(handleSetCuadrante).toHaveBeenCalledWith('del-1');
   });
 
   it('H11: debe ofrecer el filtro de estado operativo y el toggle de inactivos', () => {
@@ -72,8 +72,8 @@ describe('EmpleadoFiltrosBar', () => {
 
     render(
       <EmpleadoFiltrosBar
-        delegacionFiltro=""
-        setDelegacionFiltro={vi.fn()}
+        cuadranteFiltro=""
+        setCuadranteFiltro={vi.fn()}
         rolFiltro=""
         setRolFiltro={vi.fn()}
         estadoOperativoFiltro=""
@@ -84,7 +84,7 @@ describe('EmpleadoFiltrosBar', () => {
         setOrdenarPor={vi.fn()}
         orden="asc"
         setOrden={vi.fn()}
-        delegaciones={delegaciones}
+        cuadrantes={cuadrantes}
         roles={roles}
       />
     );
@@ -103,15 +103,15 @@ describe('EmpleadoFiltrosBar', () => {
 
     render(
       <EmpleadoFiltrosBar
-        delegacionFiltro="Norte"
-        setDelegacionFiltro={vi.fn()}
+        cuadranteFiltro="Norte"
+        setCuadranteFiltro={vi.fn()}
         rolFiltro="rol-1"
         setRolFiltro={vi.fn()}
         ordenarPor="apellidos"
         setOrdenarPor={vi.fn()}
         orden="asc"
         setOrden={vi.fn()}
-        delegaciones={delegaciones}
+        cuadrantes={cuadrantes}
         roles={roles}
         onLimpiarFiltros={handleLimpiar}
       />
@@ -130,15 +130,15 @@ describe('EmpleadoFiltrosBar', () => {
       <EmpleadoFiltrosBar
         termino=""
         setTermino={handleSetTermino}
-        delegacionFiltro=""
-        setDelegacionFiltro={vi.fn()}
+        cuadranteFiltro=""
+        setCuadranteFiltro={vi.fn()}
         rolFiltro=""
         setRolFiltro={vi.fn()}
         ordenarPor="apellidos"
         setOrdenarPor={vi.fn()}
         orden="asc"
         setOrden={vi.fn()}
-        delegaciones={delegaciones}
+        cuadrantes={cuadrantes}
         roles={roles}
       />
     );
@@ -153,15 +153,15 @@ describe('EmpleadoFiltrosBar', () => {
 
   it('debe renderizar chips individuales y permitir removerlos con el botón [x]', () => {
     const handleSetTermino = vi.fn();
-    const handleSetDelegacion = vi.fn();
+    const handleSetCuadrante = vi.fn();
     const handleSetEstado = vi.fn();
 
     render(
       <EmpleadoFiltrosBar
         termino="Pérez"
         setTermino={handleSetTermino}
-        delegacionFiltro="Norte"
-        setDelegacionFiltro={handleSetDelegacion}
+        cuadranteFiltro="Norte"
+        setCuadranteFiltro={handleSetCuadrante}
         rolFiltro=""
         setRolFiltro={vi.fn()}
         estadoFiltro="inactivo"
@@ -170,14 +170,14 @@ describe('EmpleadoFiltrosBar', () => {
         setOrdenarPor={vi.fn()}
         orden="asc"
         setOrden={vi.fn()}
-        delegaciones={delegaciones}
+        cuadrantes={cuadrantes}
         roles={roles}
       />
     );
 
     // Debe mostrar los chips activos
     expect(screen.getByText(/Búsqueda: "Pérez"/i)).toBeDefined();
-    expect(screen.getByText(/Polígono: Norte/i)).toBeDefined();
+    expect(screen.getByText(/Cuadrante: Norte/i)).toBeDefined();
     expect(screen.getByText(/Estado: Inactivos \(Baja\)/i)).toBeDefined();
 
     // Al pulsar quitar en el chip de búsqueda
@@ -185,10 +185,10 @@ describe('EmpleadoFiltrosBar', () => {
     fireEvent.click(btnQuitarBusqueda);
     expect(handleSetTermino).toHaveBeenCalledWith('');
 
-    // Al pulsar quitar en el chip de polígono
-    const btnQuitarDelegacion = screen.getByRole('button', { name: /Quitar filtro de polígono/i });
-    fireEvent.click(btnQuitarDelegacion);
-    expect(handleSetDelegacion).toHaveBeenCalledWith('');
+    // Al pulsar quitar en el chip de cuadrante
+    const btnQuitarCuadrante = screen.getByRole('button', { name: /Quitar filtro de cuadrante/i });
+    fireEvent.click(btnQuitarCuadrante);
+    expect(handleSetCuadrante).toHaveBeenCalledWith('');
 
     // Al pulsar quitar en el chip de estado
     const btnQuitarEstado = screen.getByRole('button', { name: /Quitar filtro de estado/i });

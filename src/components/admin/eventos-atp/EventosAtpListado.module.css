@@ -203,12 +203,12 @@
   color: var(--color-text-muted, #5f676e);
 }
 
-.delegaciones {
+.cuadrantes {
   font-size: var(--font-size-xs, 12px);
   color: var(--color-text-muted, #5f676e);
 }
 
-.delegacionesTexto {
+.cuadrantesTexto {
   display: -webkit-box;
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
@@ -336,7 +336,7 @@
   }
 
   .table td[data-col='evento'],
-  .table td[data-col='delegaciones'],
+  .table td[data-col='cuadrantes'],
   .table td[data-col='acciones'] {
     grid-column: 1 / -1;
   }
@@ -366,7 +366,7 @@
     align-items: baseline;
   }
 
-  .delegacionesTexto {
+  .cuadrantesTexto {
     -webkit-line-clamp: unset;
     overflow: visible;
   }
@@ -382,7 +382,7 @@
   }
 
   .table td[data-col='evento'],
-  .table td[data-col='delegaciones'],
+  .table td[data-col='cuadrantes'],
   .table td[data-col='acciones'] {
     grid-column: 1;
   }

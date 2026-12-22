@@ -245,7 +245,7 @@ export function createRecursoTerrenoPopupHtml(
       <div style="font-size: 11px; font-weight: 700; color: #14505A; margin-bottom: 2px;">${escapeHtml(tipoLabel)}</div>
       <div style="font-weight: 700; font-size: 13px; margin-bottom: 4px;">${escapeHtml(unidad.nombre)}</div>
       <div style="color: #5F676E; margin-bottom: 4px;">Estado: <strong>${escapeHtml(formatearEstado(unidad.estado))}</strong></div>
-      ${unidad.delegacionNombre ? `<div style="color: #5F676E; margin-bottom: 4px;">Polígono: ${escapeHtml(unidad.delegacionNombre)}</div>` : ''}
+      ${unidad.cuadranteNombre ? `<div style="color: #5F676E; margin-bottom: 4px;">Cuadrante: ${escapeHtml(unidad.cuadranteNombre)}</div>` : ''}
       <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 8px; flex-wrap: wrap;">
         ${vigenciaBadge}
         <span style="color: #5F676E; font-size: 11px;">${escapeHtml(tiempoRel)}</span>

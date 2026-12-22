@@ -27,7 +27,8 @@ import Heading from '@/components/ui/Heading';
 import { useToast } from '@/components/ui/Toast';
 import { useSimulatedSession } from '@/context/SimulatedSessionContext';
 import { AuthContext } from '@/context/AuthContext';
-import { DELEGACIONES_MUNICIPALES } from '@/hooks/usePuntosCriticos';
+import { CUADRANTES_MUNICIPALES } from '@/hooks/usePuntosCriticos';
+import { useCatalogos } from '@/hooks/useCatalogos';
 import {
   TIPOS_AFECTACION_SOCIAL,
   NIVELES_COMPROMISO_VIVIENDA,
@@ -103,6 +104,9 @@ export default function EventoAsistenciaSocialForm({
   const effectiveUserId = auth?.usuario?.id || usuarioActivo.id;
 
   // Estados del formulario — todos inician sin selección previa por defecto
+  const { cuadrantes: cuadrantesCatalogo } = useCatalogos();
+  const cuadrantesDisponibles =
+    cuadrantesCatalogo.length > 0 ? cuadrantesCatalogo : CUADRANTES_MUNICIPALES;
   const [descripcion, setDescripcion] = useState('');
   const [tipoAfectacion, setTipoAfectacion] = useState<TipoAfectacionSocial | ''>('');
   const [prioridad, setPrioridad] = useState<PrioridadEventoSocial | ''>('');
@@ -159,7 +163,7 @@ export default function EventoAsistenciaSocialForm({
 
   // Ubicación y sincronización bidireccional mapa-dirección
   const [direccionTexto, setDireccionTexto] = useState('');
-  const [delegacionId, setDelegacionId] = useState('');
+  const [cuadranteId, setCuadranteId] = useState('');
   const [latitud, setLatitud] = useState<number | string>('');
   const [longitud, setLongitud] = useState<number | string>('');
   const [geocodificandoMapa, setGeocodificandoMapa] = useState(false);
@@ -283,7 +287,7 @@ export default function EventoAsistenciaSocialForm({
         if (resDetalle?.exito && 'datos' in resDetalle && resDetalle.datos) {
           const ctx = extraerContextoSocialDesdeIncidente(
             resDetalle.datos as IncidenteDetalleCompatible,
-            DELEGACIONES_MUNICIPALES
+            CUADRANTES_MUNICIPALES
           );
           setContextoIncidenteH39(ctx);
           setTipoAfectacion(ctx.tipoAfectacion);
@@ -306,8 +310,8 @@ export default function EventoAsistenciaSocialForm({
           if (ctx.longitud !== null) {
             setLongitud(ctx.longitud);
           }
-          if (ctx.delegacionId) {
-            setDelegacionId(ctx.delegacionId);
+          if (ctx.cuadranteId) {
+            setCuadranteId(ctx.cuadranteId);
           }
           if (ctx.contactoNombre) {
             setContactoNombre(ctx.contactoNombre);
@@ -545,7 +549,7 @@ export default function EventoAsistenciaSocialForm({
       contactoNombre: contactoNombreFinal,
       contactoTelefono: contactoTelefonoFinal,
       contactoRut: contactoRutFinal,
-      delegacionId: delegacionId || null,
+      cuadranteId: cuadranteId || null,
       incidenteId: incidenteId.trim() || null,
       asistenteSocialId: asistenteSocialId.trim() || null,
       detallesEvaluacion,
@@ -581,7 +585,7 @@ export default function EventoAsistenciaSocialForm({
         contactoNombre: contactoNombreFinal,
         contactoTelefono: contactoTelefonoFinal,
         contactoRut: contactoRutFinal,
-        delegacionId: delegacionId || null,
+        cuadranteId: cuadranteId || null,
         incidenteId: incidenteId.trim() || null,
         asistenteSocialId: asistenteSocialId.trim() || null,
         detallesEvaluacion,
@@ -1159,12 +1163,12 @@ export default function EventoAsistenciaSocialForm({
 
           <div>
             <Select
-              label="Polígono Territorial"
-              value={delegacionId}
-              onChange={(e) => setDelegacionId(e.target.value)}
+              label="Cuadrante Territorial"
+              value={cuadranteId}
+              onChange={(e) => setCuadranteId(e.target.value)}
               options={[
-                { value: '', label: 'Seleccionar polígono (opcional)' },
-                ...DELEGACIONES_MUNICIPALES.map((d) => ({
+                { value: '', label: 'Seleccionar cuadrante (opcional)' },
+                ...cuadrantesDisponibles.map((d) => ({
                   value: d.id,
                   label: d.nombre,
                 })),
@@ -1341,7 +1345,7 @@ export default function EventoAsistenciaSocialForm({
             ...profesionalesDisponibles.map((asistente) => ({
               value: asistente.usuarioId,
               label: `${asistente.nombreCompleto}${
-                asistente.delegacionNombre ? ` — ${asistente.delegacionNombre}` : ''
+                asistente.cuadranteNombre ? ` — ${asistente.cuadranteNombre}` : ''
               } (${asistente.casosFibeAsignados} FIBE activas)`,
             })),
           ]}
@@ -1458,8 +1462,8 @@ export default function EventoAsistenciaSocialForm({
           direccionTexto,
           latitud: latitud !== '' ? latitud : null,
           longitud: longitud !== '' ? longitud : null,
-          delegacionNombre:
-            DELEGACIONES_MUNICIPALES.find((d) => d.id === delegacionId)?.nombre || null,
+          cuadranteNombre:
+            CUADRANTES_MUNICIPALES.find((d) => d.id === cuadranteId)?.nombre || null,
           incidenteId: incidenteId || null,
           incidenteCodigo:
             incidentesDisponibles.find((i) => i.id === incidenteId)?.codigo || null,

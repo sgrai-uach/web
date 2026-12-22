@@ -46,7 +46,7 @@ describe('Hook usePatrullas (HU-16: Patrullas en Tiempo Real)', () => {
       id: 'p-1',
       nombre: 'Patrulla Rápida Costa-1',
       estado: 'DISPONIBLE',
-      delegacion: { id: 'd-1', nombre: 'Costa', codigo: 'DEL_COSTA' },
+      cuadrante: { id: 'd-1', nombre: 'Costa', codigo: 'CUA_COSTA' },
       lider: { id: 'u-1', nombre: 'Líder Uno', email: 'lider1@valdivia.cl', rut: '11111111-1' },
       integrantes: [],
       misionActiva: null,
@@ -56,7 +56,7 @@ describe('Hook usePatrullas (HU-16: Patrullas en Tiempo Real)', () => {
       id: 'p-2',
       nombre: 'Patrulla Centro-Sur',
       estado: 'EN_VERIFICACION',
-      delegacion: { id: 'd-2', nombre: 'Sur', codigo: 'DEL_SUR' },
+      cuadrante: { id: 'd-2', nombre: 'Sur', codigo: 'CUA_SUR' },
       lider: { id: 'u-2', nombre: 'Líder Dos', email: 'lider2@valdivia.cl', rut: '22222222-2' },
       integrantes: [],
       misionActiva: {

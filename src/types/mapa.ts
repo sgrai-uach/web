@@ -26,8 +26,8 @@ export interface IncidenteMapaProperties {
   estado: string;
   direccionTexto: string;
   requiereAsistenciaSocial: boolean;
-  delegacionId: string | null;
-  delegacionNombre: string | null;
+  cuadranteId: string | null;
+  cuadranteNombre: string | null;
   misionActivaId: string | null;
   creadoEn: string;
 }

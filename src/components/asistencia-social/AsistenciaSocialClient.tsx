@@ -62,7 +62,7 @@ export default function AsistenciaSocialClient({
     pagina: 1,
     limite: 10,
     busqueda: '',
-    delegacionId: undefined,
+    cuadranteId: undefined,
     prioridad: undefined,
     estado: estadoInicial,
   }));
@@ -107,8 +107,8 @@ export default function AsistenciaSocialClient({
     setFiltros((prev) => ({ ...prev, busqueda, pagina: 1 }));
   }, []);
 
-  const handleCambiarDelegacion = useCallback((delegacionId?: string) => {
-    setFiltros((prev) => ({ ...prev, delegacionId, pagina: 1 }));
+  const handleCambiarCuadrante = useCallback((cuadranteId?: string) => {
+    setFiltros((prev) => ({ ...prev, cuadranteId, pagina: 1 }));
   }, []);
 
   const handleCambiarPrioridad = useCallback((prioridad?: PrioridadEventoSocial) => {
@@ -128,7 +128,7 @@ export default function AsistenciaSocialClient({
       pagina: 1,
       limite: 10,
       busqueda: '',
-      delegacionId: undefined,
+      cuadranteId: undefined,
       prioridad: undefined,
       estado: undefined,
       eventoAtpId: undefined,
@@ -170,7 +170,7 @@ export default function AsistenciaSocialClient({
 
   const tieneFiltrosActivos =
     Boolean(filtros.busqueda) ||
-    Boolean(filtros.delegacionId) ||
+    Boolean(filtros.cuadranteId) ||
     Boolean(filtros.prioridad) ||
     Boolean(filtros.eventoAtpId) ||
     Boolean(filtros.estado);
@@ -188,7 +188,7 @@ export default function AsistenciaSocialClient({
       <AsistenciaSocialFiltros
         filtros={filtros}
         onCambiarBusqueda={handleCambiarBusqueda}
-        onCambiarDelegacion={handleCambiarDelegacion}
+        onCambiarCuadrante={handleCambiarCuadrante}
         onCambiarPrioridad={handleCambiarPrioridad}
         onCambiarEstado={handleCambiarEstado}
         onCambiarEventoAtp={handleCambiarEventoAtp}

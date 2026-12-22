@@ -8,9 +8,9 @@ import type { MisionItem } from '@/types/misiones';
 
 vi.mock('@/hooks/useCatalogos', () => ({
   useCatalogos: () => ({
-    delegaciones: [
-      { id: '30000000-0000-4000-8000-000000000001', codigo: 'NORTE', nombre: 'Polígono Norte' },
-      { id: '30000000-0000-4000-8000-000000000002', codigo: 'SUR', nombre: 'Polígono Sur' },
+    cuadrantes: [
+      { id: '30000000-0000-4000-8000-000000000001', codigo: 'NORTE', nombre: 'Cuadrante Norte' },
+      { id: '30000000-0000-4000-8000-000000000002', codigo: 'SUR', nombre: 'Cuadrante Sur' },
     ],
   }),
 }));
@@ -176,18 +176,18 @@ describe('HistorialMisionesView (H24)', () => {
     expect(screen.queryByRole('navigation')).not.toBeInTheDocument();
   });
 
-  it('envía el filtro de polígono por UUID y muestra un único botón Actualizar', () => {
+  it('envía el filtro de cuadrante por UUID y muestra un único botón Actualizar', () => {
     const setFiltros = vi.fn();
     mockHook({ setFiltros });
 
     render(<HistorialMisionesView onSelectMision={vi.fn()} />);
 
-    fireEvent.change(screen.getByLabelText(/Polígono:/i), {
+    fireEvent.change(screen.getByLabelText(/Cuadrante:/i), {
       target: { value: '30000000-0000-4000-8000-000000000002' },
     });
     expect(setFiltros).toHaveBeenCalledWith({
-      delegacion: 'TODAS',
-      delegacionId: '30000000-0000-4000-8000-000000000002',
+      cuadrante: 'TODAS',
+      cuadranteId: '30000000-0000-4000-8000-000000000002',
     });
     expect(screen.getAllByRole('button', { name: /Actualizar/i })).toHaveLength(1);
   });

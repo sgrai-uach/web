@@ -92,7 +92,7 @@ export function enriquecerUnidadesTelemetria(
         nombreUnidad:
           patrulla?.nombre || pos.nombre || patrulla?.codigo || pos.codigo || `Patrulla #${idCorto}`,
         codigoUnidad: patrulla?.codigo ?? pos.codigo ?? null,
-        delegacionNombre: patrulla?.delegacion?.nombre ?? pos.delegacion?.nombre ?? null,
+        cuadranteNombre: patrulla?.cuadrante?.nombre ?? pos.cuadrante?.nombre ?? null,
         misionCodigo: patrulla?.misionActiva?.codigo ?? pos.misionActiva?.codigo ?? null,
         misionTipo: pos.misionActiva?.tipoMision ?? null,
         misionEstado: pos.misionActiva?.estado ?? null,
@@ -107,7 +107,7 @@ export function enriquecerUnidadesTelemetria(
       senalActiva,
       nombreUnidad: cuadrilla?.nombre || pos.nombre || pos.codigo || `Cuadrilla #${idCorto}`,
       codigoUnidad: pos.codigo ?? null,
-      delegacionNombre: cuadrilla?.delegacion?.nombre ?? pos.delegacion?.nombre ?? null,
+      cuadranteNombre: cuadrilla?.cuadrante?.nombre ?? pos.cuadrante?.nombre ?? null,
       misionCodigo: cuadrilla?.misionActiva?.codigo ?? pos.misionActiva?.codigo ?? null,
       misionTipo: pos.misionActiva?.tipoMision ?? null,
       misionEstado: pos.misionActiva?.estado ?? null,
@@ -287,9 +287,9 @@ export function createUnidadTelemetriaPopupHtml(
   }
 
   const metadatosOperativos: string[] = [];
-  if (unidad.delegacionNombre) {
+  if (unidad.cuadranteNombre) {
     metadatosOperativos.push(
-      `<span><strong>Polígono:</strong> ${escapeHtml(unidad.delegacionNombre)}</span>`
+      `<span><strong>Cuadrante:</strong> ${escapeHtml(unidad.cuadranteNombre)}</span>`
     );
   }
   if (unidad.misionCodigo) {

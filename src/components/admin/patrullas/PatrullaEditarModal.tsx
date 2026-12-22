@@ -16,10 +16,10 @@ import {
 import Button from '@/components/ui/Button';
 import Heading from '@/components/ui/Heading';
 import InlineNotice from '@/components/ui/InlineNotice';
-import { obtenerNombreDelegacion } from '@/lib/utils/delegacionUtils';
+import { obtenerNombreCuadrante } from '@/lib/utils/cuadranteUtils';
 import { traducirNombreCampo } from '@/lib/utils/errorUtils';
 import { useEditarPatrullaForm } from '@/hooks/useEditarPatrullaForm';
-import PatrullaDelegacionSection from './PatrullaDelegacionSection';
+import PatrullaCuadranteSection from './PatrullaCuadranteSection';
 import PatrullaVehiculoSection from './PatrullaVehiculoSection';
 import PatrullaDotacionSection from './PatrullaDotacionSection';
 import type { PatrullaVerificadoraDTO } from '@/types/patrullas';
@@ -65,7 +65,7 @@ const PatrullaEditarModalInner: React.FC<PatrullaEditarModalInnerProps> = ({
   const {
     formData,
     touched,
-    delegaciones,
+    cuadrantes,
     vehiculosDisponibles,
     personalElegible,
     mapaPatrullasPorPersonal,
@@ -82,7 +82,7 @@ const PatrullaEditarModalInner: React.FC<PatrullaEditarModalInnerProps> = ({
     mensajeBloqueo,
     recargarDatos,
     handleNombreChange,
-    handleDelegacionChange,
+    handleCuadranteChange,
     handleVehiculoChange,
     handleTogglePersonal,
     handleLiderChange,
@@ -146,7 +146,7 @@ const PatrullaEditarModalInner: React.FC<PatrullaEditarModalInnerProps> = ({
     setModalConfirmarAbierto(true);
   };
 
-  const delegacionSeleccionada = delegaciones.find((d) => d.id === formData.delegacionId);
+  const cuadranteSeleccionada = cuadrantes.find((d) => d.id === formData.cuadranteId);
   const vehiculoSeleccionado = vehiculosDisponibles.find((v) => v.id === formData.vehiculoId);
   const liderSeleccionado = personalElegible.find((p) => p.usuario_id === formData.usuarioLiderId);
 
@@ -316,14 +316,14 @@ const PatrullaEditarModalInner: React.FC<PatrullaEditarModalInnerProps> = ({
               </div>
             </section>
 
-            {/* SECCIÓN 2: Polígono Municipal Base */}
-            <PatrullaDelegacionSection
-              delegacionId={formData.delegacionId}
-              delegaciones={delegaciones}
+            {/* SECCIÓN 2: Cuadrante Base */}
+            <PatrullaCuadranteSection
+              cuadranteId={formData.cuadranteId}
+              cuadrantes={cuadrantes}
               cargando={cargandoCatalogos || estaBloqueada}
-              errorDelegacion={touched.delegacionId ? clientErrors.delegacionId : undefined}
-              onChangeDelegacion={handleDelegacionChange}
-              onBlurDelegacion={() => handleBlur('delegacionId')}
+              errorCuadrante={touched.cuadranteId ? clientErrors.cuadranteId : undefined}
+              onChangeCuadrante={handleCuadranteChange}
+              onBlurCuadrante={() => handleBlur('cuadranteId')}
             />
 
             {/* SECCIÓN 3: Vehículo Institucional Asignado */}
@@ -431,15 +431,15 @@ const PatrullaEditarModalInner: React.FC<PatrullaEditarModalInnerProps> = ({
                   <div className={styles.confirmRow}>
                     <span className={styles.confirmRowLabel}>
                       <MapPin size={15} color="var(--color-primary-teal, #1B6F7D)" aria-hidden="true" />
-                      Polígono Base:
+                      Cuadrante Base:
                     </span>
                     <span className={styles.confirmRowValue}>
-                      {delegacionSeleccionada
-                        ? obtenerNombreDelegacion(
-                            delegacionSeleccionada.nombre || delegacionSeleccionada.id,
-                            delegacionSeleccionada.nombre
+                      {cuadranteSeleccionada
+                        ? obtenerNombreCuadrante(
+                            cuadranteSeleccionada.nombre || cuadranteSeleccionada.id,
+                            cuadranteSeleccionada.nombre
                           )
-                        : 'Polígono no seleccionada'}
+                        : 'Cuadrante no seleccionada'}
                     </span>
                   </div>
 

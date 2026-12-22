@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState, useMemo, useCallback } from 'react';
 import {
+  incidentesService,
   obtenerDetalleIncidente,
   type IncidenteDetalle,
   type ReporteEvaluacionTerreno,
@@ -25,7 +26,10 @@ import ModalDerivarAsistenciaSocial from './ModalDerivarAsistenciaSocial';
 import { useOptionalAuth } from '@/context/AuthContext';
 import { useOptionalToast } from '@/components/ui/Toast';
 import { usePuedeAsignarMision } from '@/hooks/usePuedeAsignarMision';
-import { usePuedeResolverIncidente } from '@/hooks/usePermisosMando';
+import {
+  usePuedeDerivarCuadrante,
+  usePuedeResolverIncidente,
+} from '@/hooks/usePermisosMando';
 import { usePuedeDerivarAsistenciaSocial } from '@/hooks/usePuedeDerivarAsistenciaSocial';
 import { evaluarElegibilidadDerivacionSocial } from '@/lib/utils/asistenciaSocialIncidenteUtils';
 import {
@@ -112,8 +116,10 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
   const [modalAsignarPatrullaAbierto, setModalAsignarPatrullaAbierto] = useState<boolean>(false);
   const [modalResolverAbierto, setModalResolverAbierto] = useState<boolean>(false);
   const [modalDerivarSocialAbierto, setModalDerivarSocialAbierto] = useState<boolean>(false);
+  const [derivandoCuadrante, setDerivandoCuadrante] = useState<boolean>(false);
   const puedeAsignar = usePuedeAsignarMision();
   const puedeResolverPorPermiso = usePuedeResolverIncidente();
+  const puedeDerivarCuadrante = usePuedeDerivarCuadrante();
   const puedeDerivarSocial = usePuedeDerivarAsistenciaSocial();
   const detalleRef = useRef<IncidenteDetalle | null>(null);
   const solicitudDetalleSeqRef = useRef<number>(0);
@@ -1329,6 +1335,51 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
               <span style={{ fontSize: '0.75rem', color: 'var(--color-text-muted, #5F676E)' }}>
                 Cierre: {new Date(detalle.fechaCierre).toLocaleString('es-CL')}
               </span>
+            </div>
+          )}
+
+          {/* Acción rápida de derivación a cuadrante territorial para incidentes REPORTADO */}
+          {detalle && detalle.estado === 'REPORTADO' && puedeDerivarCuadrante && (
+            <div
+              data-testid="barra-derivar-cuadrante"
+              style={{
+                backgroundColor: 'var(--color-bg-light, #ECEFF3)',
+                padding: 'var(--space-2, 8px) var(--space-4, 16px)',
+                borderBottom: '1px solid var(--border-color-neutral, #DFE3E8)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                flexWrap: 'wrap',
+                gap: '8px',
+              }}
+            >
+              <span style={{ fontSize: '0.8125rem', color: 'var(--color-text-dark, #2B2B2B)' }}>
+                Incidente pendiente de revisión territorial. Puedes derivarlo al cuadrante asignado.
+              </span>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={derivandoCuadrante}
+                onClick={async () => {
+                  if (!detalle) return;
+                  setDerivandoCuadrante(true);
+                  const res = await incidentesService.derivarCuadrante(
+                    detalle.id,
+                    detalle.cuadrante?.id
+                  );
+                  setDerivandoCuadrante(false);
+                  if (res.exito) {
+                    toast?.showSuccess(res.mensaje, 'Derivación a Cuadrante');
+                    cargarDetalle(true);
+                    onIncidenteActualizado?.(detalle.id, 'DERIVADO_CUADRANTE');
+                  } else {
+                    toast?.showError(res.mensaje, 'Error al derivar');
+                  }
+                }}
+              >
+                {derivandoCuadrante ? 'Derivando...' : 'Derivar a Cuadrante'}
+              </Button>
             </div>
           )}
 

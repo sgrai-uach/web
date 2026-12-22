@@ -69,9 +69,9 @@ vi.mock('@/hooks/useIncidentesKpis', () => ({
   useIncidentesKpis: () => ({
     kpis: null,
     cargando: false,
-    delegacionId: '',
-    setDelegacionId: vi.fn(),
-    delegaciones: [],
+    cuadranteId: '',
+    setCuadranteId: vi.fn(),
+    cuadrantes: [],
     refrescarKpis: mockRefrescarKpis,
     conectado: true,
   }),
@@ -87,7 +87,7 @@ vi.mock('@/hooks/useRecuperacionSocket', () => ({
 
 vi.mock('@/hooks/useCatalogos', () => ({
   useCatalogos: () => ({
-    nombresDelegaciones: ['Norte', 'Sur', 'Costa', 'Calle Calle'],
+    nombresCuadrantes: ['Norte', 'Sur', 'Costa', 'Calle Calle'],
     cargando: false,
   }),
 }));
@@ -98,10 +98,10 @@ vi.mock('@/services/catalogosService', async (importOriginal) => {
     ...actual,
     catalogosService: {
       ...actual.catalogosService,
-      resolverDelegacionId: vi.fn().mockReturnValue(undefined),
+      resolverCuadranteId: vi.fn().mockReturnValue(undefined),
       getCatalogos: vi.fn().mockResolvedValue({
         roles: [],
-        delegaciones: [],
+        cuadrantes: [],
         especialidades: [],
         cargos: [],
       }),
@@ -149,7 +149,7 @@ describe('KanbanBoard - HU-40 Aceptación de Misión por Cuadrilla', () => {
     requiereAsistenciaSocial: false,
     fuenteOrigen: 'WEB',
     informanteNombre: 'María',
-    delegacionNombre: 'Norte',
+    cuadranteNombre: 'Norte',
     totalMisiones: 2,
     verificado: true,
     tieneMisionDespachada: true,

@@ -25,7 +25,7 @@ import {
   getTipoUnidadPorMision,
 } from '@/lib/socket/trazabilidadStore';
 import { TrazabilidadLecturaBox } from './TrazabilidadLecturaBox';
-import { obtenerNombreDelegacion } from '@/lib/utils/delegacionUtils';
+import { obtenerNombreCuadrante } from '@/lib/utils/cuadranteUtils';
 import {
   debeMostrarChipRequiereCuadrilla,
   formatearEstadoTerreno,
@@ -454,8 +454,8 @@ export const IncidenteCard: React.FC<IncidenteCardProps> = ({
           )}
         </div>
 
-        <span className={styles.cardDelegacion}>
-          {obtenerNombreDelegacion(incidente.delegacionNombre, 'Sin polígono')}
+        <span className={styles.cardCuadrante}>
+          {obtenerNombreCuadrante(incidente.cuadranteNombre, 'Sin cuadrante')}
         </span>
       </div>
 

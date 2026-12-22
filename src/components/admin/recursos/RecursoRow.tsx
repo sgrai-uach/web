@@ -3,7 +3,7 @@
 import React from 'react';
 import { Truck, Package, Pencil, Trash2 } from 'lucide-react';
 import type { RecursoItem } from '@/types/recurso';
-import { obtenerNombreDelegacion } from '@/lib/utils/delegacionUtils';
+import { obtenerNombreCuadrante } from '@/lib/utils/cuadranteUtils';
 import BadgeEstado from './BadgeEstado';
 import Button from '@/components/ui/Button';
 
@@ -101,8 +101,8 @@ export default function RecursoRow({
 
       {/* Procedencia Territorial */}
       <td style={{ padding: '14px 16px', verticalAlign: 'middle' }}>
-        <span style={{ fontSize: '13px', fontWeight: 600, color: recurso.delegacion ? 'var(--color-charcoal-dark)' : 'var(--color-charcoal)' }}>
-          {recurso.delegacion ? obtenerNombreDelegacion(recurso.delegacion.nombre || recurso.delegacion.id, 'Reserva Central') : 'Reserva Central'}
+        <span style={{ fontSize: '13px', fontWeight: 600, color: recurso.cuadrante ? 'var(--color-charcoal-dark)' : 'var(--color-charcoal)' }}>
+          {recurso.cuadrante ? obtenerNombreCuadrante(recurso.cuadrante.nombre || recurso.cuadrante.id, 'Reserva Central') : 'Reserva Central'}
         </span>
       </td>
 

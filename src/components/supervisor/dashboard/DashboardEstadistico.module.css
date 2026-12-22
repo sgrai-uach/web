@@ -487,7 +487,7 @@
   font-weight: var(--font-weight-bold, 700);
 }
 
-/* Tabla resumen compacta de tiempos por delegación */
+/* Tabla resumen compacta de tiempos por cuadrante */
 .tiemposResumenTabla {
   width: 100%;
   border-collapse: collapse;
@@ -523,7 +523,7 @@
   font-weight: var(--font-weight-semibold, 600);
 }
 
-.celdaDelegacion {
+.celdaCuadrante {
   white-space: nowrap;
   font-weight: var(--font-weight-semibold, 600);
 }
@@ -534,19 +534,19 @@
   margin-top: 2px;
 }
 
-.delegacionConsumoList {
+.cuadranteConsumoList {
   display: flex;
   flex-direction: column;
   gap: var(--space-3, 12px);
 }
 
-.delegacionConsumoItem {
+.cuadranteConsumoItem {
   display: flex;
   flex-direction: column;
   gap: 4px;
 }
 
-.delegacionConsumoHeader {
+.cuadranteConsumoHeader {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -554,7 +554,7 @@
   font-size: var(--font-size-sm, 0.8125rem);
 }
 
-.delegacionConsumoMeta {
+.cuadranteConsumoMeta {
   font-size: var(--font-size-xs, 0.75rem);
   color: var(--color-text-muted, #5f676e);
 }

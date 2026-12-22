@@ -36,8 +36,8 @@ describe('mapaService y utilidades GeoJSON (H19)', () => {
           estado: 'REPORTADO',
           direccionTexto: 'Av. Picarte 123',
           requiereAsistenciaSocial: true,
-          delegacionId: 'del-1',
-          delegacionNombre: 'Centro',
+          cuadranteId: 'del-1',
+          cuadranteNombre: 'Centro',
           misionActivaId: null,
           creadoEn: '2026-12-04T20:00:00Z',
         },
@@ -55,13 +55,13 @@ describe('mapaService y utilidades GeoJSON (H19)', () => {
     });
 
     const res = await mapaService.obtenerIncidentesMapa({
-      delegacionId: 'del-1',
+      cuadranteId: 'del-1',
       requiereAsistenciaSocial: true,
     });
 
     expect(apiClient.GET).toHaveBeenCalledWith('/api/incidentes/mapa', {
       params: {
-        query: { delegacionId: 'del-1', requiereAsistenciaSocial: true },
+        query: { cuadranteId: 'del-1', requiereAsistenciaSocial: true },
       },
       signal: undefined,
     });
@@ -97,8 +97,8 @@ describe('mapaService y utilidades GeoJSON (H19)', () => {
           nombre: 'Asistente Social Norte',
           codigo: 'AS-01',
           estado: 'ACTIVO',
-          delegacionId: 'del-1',
-          delegacionNombre: 'Norte',
+          cuadranteId: 'del-1',
+          cuadranteNombre: 'Norte',
           misionActivaId: null,
           ultimaActualizacionUbicacion: '2026-12-04T20:10:00Z',
           ubicacionReciente: true,

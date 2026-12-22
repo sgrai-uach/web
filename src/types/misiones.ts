@@ -301,8 +301,8 @@ export interface FiltrosMisiones {
   estado: string; // 'TODOS' o EstadoMision
   tipoMision: string; // 'TODOS' o TipoMision
   prioridad: string; // '' o PrioridadMision
-  delegacion: string; // 'TODAS', 'Norte', 'Sur', 'Costa', 'Calle Calle' (nombre legible en UI)
-  delegacionId?: string; // UUID canónico de polígono (H51)
+  cuadrante: string; // 'TODAS', 'Norte', 'Sur', 'Costa', 'Calle Calle' (nombre legible en UI)
+  cuadranteId?: string; // UUID canónico de cuadrante (H51)
   /** Inicio inclusivo del rango de fechas (YYYY-MM-DD). Usa fecha_cierre en historial H24 y creado_en en listados activos. */
   fechaDesde?: string;
   /** Fin inclusivo del rango de fechas (YYYY-MM-DD). Usa fecha_cierre en historial H24 y creado_en en listados activos. */

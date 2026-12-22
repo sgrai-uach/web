@@ -2,7 +2,7 @@
 
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { useCatalogos } from '@/hooks/useCatalogos';
-import { DELEGACIONES_MUNICIPALES } from '@/hooks/usePuntosCriticos';
+import { CUADRANTES_MUNICIPALES } from '@/hooks/usePuntosCriticos';
 import { useToast } from '@/components/ui/Toast';
 import {
   crearEventoAtp,
@@ -11,7 +11,7 @@ import {
 import type { ApiFieldError } from '@/types/common';
 import type {
   CrearEventoAtpInput,
-  DelegacionEventoAtpOption,
+  CuadranteEventoAtpOption,
   EventoAtpDetalle,
   NivelAlertaEventoAtp,
   TipoAmenazaEventoAtp,
@@ -25,7 +25,7 @@ export interface EventoAtpFormData {
   nivelAlerta: NivelAlertaEventoAtp;
   fechaInicio: string;
   fechaTermino: string;
-  delegacionIds: string[];
+  cuadranteIds: string[];
 }
 
 export interface EventoAtpFormErrors {
@@ -36,7 +36,7 @@ export interface EventoAtpFormErrors {
   nivelAlerta?: string;
   fechaInicio?: string;
   fechaTermino?: string;
-  delegacionIds?: string;
+  cuadranteIds?: string;
   general?: string;
 }
 
@@ -48,7 +48,7 @@ const INITIAL_FORM_DATA: EventoAtpFormData = {
   nivelAlerta: 'VERDE',
   fechaInicio: '',
   fechaTermino: '',
-  delegacionIds: [],
+  cuadranteIds: [],
 };
 
 /**
@@ -67,8 +67,8 @@ const ETIQUETAS_CAMPOS_ATP: Record<string, string> = {
   fecha_inicio: 'Fecha y hora de inicio',
   fechaTermino: 'Fecha y hora de término',
   fecha_termino: 'Fecha y hora de término',
-  delegacionIds: 'Polígonos afectadas',
-  delegacion_ids: 'Polígonos afectadas',
+  cuadranteIds: 'Cuadrantes afectadas',
+  cuadrante_ids: 'Cuadrantes afectadas',
 };
 
 /**
@@ -141,12 +141,12 @@ export function useEventoAtpForm() {
     null
   );
 
-  const delegaciones = useMemo<DelegacionEventoAtpOption[]>(() => {
-    if (catalogos?.delegaciones && catalogos.delegaciones.length > 0) {
-      return catalogos.delegaciones;
+  const cuadrantes = useMemo<CuadranteEventoAtpOption[]>(() => {
+    if (catalogos?.cuadrantes && catalogos.cuadrantes.length > 0) {
+      return catalogos.cuadrantes;
     }
-    return DELEGACIONES_MUNICIPALES;
-  }, [catalogos?.delegaciones]);
+    return CUADRANTES_MUNICIPALES;
+  }, [catalogos?.cuadrantes]);
 
   const clientErrors = useMemo<EventoAtpFormErrors>(() => {
     const errs: EventoAtpFormErrors = {};
@@ -216,10 +216,10 @@ export function useEventoAtpForm() {
   }, [serverFieldErrors]);
 
   const isValid = Object.keys(clientErrors).length === 0;
-  const totalDelegaciones = delegaciones.length;
+  const totalCuadrantes = cuadrantes.length;
   const todasSeleccionadas =
-    totalDelegaciones > 0 &&
-    formData.delegacionIds.length === totalDelegaciones;
+    totalCuadrantes > 0 &&
+    formData.cuadranteIds.length === totalCuadrantes;
 
   const handleFieldChange = useCallback(
     <K extends keyof EventoAtpFormData>(
@@ -237,31 +237,31 @@ export function useEventoAtpForm() {
     setTouched((prev) => ({ ...prev, [field]: true }));
   }, []);
 
-  const toggleDelegacion = useCallback((delegacionId: string) => {
+  const toggleCuadrante = useCallback((cuadranteId: string) => {
     setFormData((prev) => {
-      const seleccionada = prev.delegacionIds.includes(delegacionId);
+      const seleccionada = prev.cuadranteIds.includes(cuadranteId);
       return {
         ...prev,
-        delegacionIds: seleccionada
-          ? prev.delegacionIds.filter((id) => id !== delegacionId)
-          : [...prev.delegacionIds, delegacionId],
+        cuadranteIds: seleccionada
+          ? prev.cuadranteIds.filter((id) => id !== cuadranteId)
+          : [...prev.cuadranteIds, cuadranteId],
       };
     });
     setServerError(null);
     setServerFieldErrors([]);
   }, []);
 
-  const seleccionarTodasDelegaciones = useCallback(() => {
+  const seleccionarTodasCuadrantes = useCallback(() => {
     setFormData((prev) => ({
       ...prev,
-      delegacionIds: delegaciones.map((delegacion) => delegacion.id),
+      cuadranteIds: cuadrantes.map((cuadrante) => cuadrante.id),
     }));
     setServerError(null);
     setServerFieldErrors([]);
-  }, [delegaciones]);
+  }, [cuadrantes]);
 
-  const limpiarDelegaciones = useCallback(() => {
-    setFormData((prev) => ({ ...prev, delegacionIds: [] }));
+  const limpiarCuadrantes = useCallback(() => {
+    setFormData((prev) => ({ ...prev, cuadranteIds: [] }));
     setServerError(null);
     setServerFieldErrors([]);
   }, []);
@@ -317,7 +317,7 @@ export function useEventoAtpForm() {
           nivelAlerta: formData.nivelAlerta,
           fechaInicio: aISOConZonaHoraria(formData.fechaInicio),
           fechaTermino: aISOConZonaHoraria(formData.fechaTermino),
-          delegacionIds: formData.delegacionIds,
+          cuadranteIds: formData.cuadranteIds,
         };
 
         const nuevoEvento = await crearEventoAtp(payload);
@@ -360,14 +360,14 @@ export function useEventoAtpForm() {
     isSubmitting,
     serverError,
     createdEvento,
-    delegaciones,
+    cuadrantes,
     cargandoCatalogos,
     todasSeleccionadas,
     handleFieldChange,
     handleBlur,
-    toggleDelegacion,
-    seleccionarTodasDelegaciones,
-    limpiarDelegaciones,
+    toggleCuadrante,
+    seleccionarTodasCuadrantes,
+    limpiarCuadrantes,
     handleReset,
     handleSubmit,
   };

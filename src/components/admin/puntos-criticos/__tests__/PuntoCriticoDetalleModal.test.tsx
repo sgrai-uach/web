@@ -16,10 +16,10 @@ const mockPunto: PuntoCriticoItem = {
   estadoTexto: 'Activo',
   latitud: -39.8456,
   longitud: -73.2389,
-  delegacion: {
+  cuadrante: {
     id: '30000000-0000-4000-8000-000000000002',
-    codigo: 'DEL_SUR',
-    nombre: 'Polígono Municipal Sur',
+    codigo: 'CUA_SUR',
+    nombre: 'Cuadrante Sur',
   },
   creadoEn: '2026-06-15T12:00:00.000Z',
 };
@@ -45,8 +45,8 @@ describe('PuntoCriticoDetalleModal', () => {
     ).toBeInTheDocument();
     expect(screen.getByText('Inundación y anegamiento')).toBeInTheDocument();
     expect(screen.getByText('Prioridad Alta')).toBeInTheDocument();
-    expect(screen.getByText('Polígono Municipal Sur')).toBeInTheDocument();
-    expect(screen.queryByText('DEL_SUR')).toBeNull();
+    expect(screen.getByText('Cuadrante Sur')).toBeInTheDocument();
+    expect(screen.queryByText('CUA_SUR')).toBeNull();
     expect(screen.getByText('-39.8456')).toBeInTheDocument();
     expect(screen.getByText('-73.2389')).toBeInTheDocument();
   });

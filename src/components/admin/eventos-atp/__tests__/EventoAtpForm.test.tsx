@@ -21,26 +21,26 @@ vi.mock('@/components/ui/Toast', () => ({
   }),
 }));
 
-const delegaciones = [
+const cuadrantes = [
   {
     id: '30000000-0000-4000-8000-000000000001',
-    codigo: 'DEL_NORTE',
-    nombre: 'Polígono Municipal Norte',
+    codigo: 'CUA_NORTE',
+    nombre: 'Cuadrante Norte',
   },
   {
     id: '30000000-0000-4000-8000-000000000002',
-    codigo: 'DEL_SUR',
-    nombre: 'Polígono Municipal Sur',
+    codigo: 'CUA_SUR',
+    nombre: 'Cuadrante Sur',
   },
   {
     id: '30000000-0000-4000-8000-000000000003',
-    codigo: 'DEL_COSTA',
-    nombre: 'Polígono Municipal Costa',
+    codigo: 'CUA_COSTA',
+    nombre: 'Cuadrante Costa',
   },
   {
     id: '30000000-0000-4000-8000-000000000004',
-    codigo: 'DEL_CALLE_CALLE',
-    nombre: 'Polígono Municipal Calle Calle',
+    codigo: 'CUA_CALLE_CALLE',
+    nombre: 'Cuadrante Calle Calle',
   },
 ];
 
@@ -55,7 +55,7 @@ const eventoGuardado: EventoAtpDetalle = {
   fechaInicio: '2026-05-01T10:00:00.000Z',
   fechaTermino: '2026-05-03T18:00:00.000Z',
   estado: 'ACTIVO',
-  delegaciones: [delegaciones[0]],
+  cuadrantes: [cuadrantes[0]],
   creadoPorId: '00000000-0000-4000-8000-000000000001',
   creadoEn: '2026-05-01T09:55:00.000Z',
   actualizadoEn: '2026-05-01T09:55:00.000Z',
@@ -92,14 +92,14 @@ describe('EventoAtpForm (H61: Creación de Evento ATP)', () => {
         roles: [],
         especialidades: [],
         cargos: [],
-        delegaciones,
+        cuadrantes,
       },
       cargando: false,
       error: null,
     } as unknown as ReturnType<typeof useCatalogosModule.useCatalogos>);
   });
 
-  it('debe renderizar todos los campos y las cuatro delegaciones', () => {
+  it('debe renderizar todos los campos y los cuadrantes', () => {
     render(<EventoAtpForm />);
 
     expect(screen.getByLabelText(/Código identificador/i)).toBeInTheDocument();
@@ -115,16 +115,16 @@ describe('EventoAtpForm (H61: Creación de Evento ATP)', () => {
     ).toBeInTheDocument();
 
     expect(
-      screen.getByLabelText(/Polígono Municipal Norte/i)
+      screen.getByLabelText(/Cuadrante Norte/i)
     ).toBeInTheDocument();
     expect(
-      screen.getByLabelText(/Polígono Municipal Sur/i)
+      screen.getByLabelText(/Cuadrante Sur/i)
     ).toBeInTheDocument();
     expect(
-      screen.getByLabelText(/Polígono Municipal Costa/i)
+      screen.getByLabelText(/Cuadrante Costa/i)
     ).toBeInTheDocument();
     expect(
-      screen.getByLabelText(/Polígono Municipal Calle Calle/i)
+      screen.getByLabelText(/Cuadrante Calle Calle/i)
     ).toBeInTheDocument();
 
     expect(
@@ -242,7 +242,7 @@ describe('EventoAtpForm (H61: Creación de Evento ATP)', () => {
     });
   });
 
-  it('debe permitir seleccionar todas las delegaciones', async () => {
+  it('debe permitir seleccionar todos los cuadrantes', async () => {
     vi.spyOn(eventosAtpService, 'crearEventoAtp').mockResolvedValueOnce(
       eventoGuardado
     );
@@ -260,16 +260,16 @@ describe('EventoAtpForm (H61: Creación de Evento ATP)', () => {
     await waitFor(() => {
       expect(eventosAtpService.crearEventoAtp).toHaveBeenCalledWith(
         expect.objectContaining({
-          delegacionIds: delegaciones.map((delegacion) => delegacion.id),
+          cuadranteIds: cuadrantes.map((cuadrante) => cuadrante.id),
         })
       );
     });
   });
 
-  it('debe enviar alcance comunal centralizado cuando no se seleccionan delegaciones', async () => {
+  it('debe enviar alcance comunal centralizado cuando no se seleccionan cuadrantes', async () => {
     vi.spyOn(eventosAtpService, 'crearEventoAtp').mockResolvedValueOnce({
       ...eventoGuardado,
-      delegaciones: [],
+      cuadrantes: [],
     });
 
     render(<EventoAtpForm />);
@@ -284,7 +284,7 @@ describe('EventoAtpForm (H61: Creación de Evento ATP)', () => {
 
     await waitFor(() => {
       expect(eventosAtpService.crearEventoAtp).toHaveBeenCalledWith(
-        expect.objectContaining({ delegacionIds: [] })
+        expect.objectContaining({ cuadranteIds: [] })
       );
     });
 
@@ -303,7 +303,7 @@ describe('EventoAtpForm (H61: Creación de Evento ATP)', () => {
     });
     completarCamposObligatorios();
     fireEvent.click(screen.getByLabelText(/Alerta Amarilla/i));
-    fireEvent.click(screen.getByLabelText(/Polígono Municipal Norte/i));
+    fireEvent.click(screen.getByLabelText(/Cuadrante Norte/i));
     fireEvent.click(
       screen.getByRole('button', { name: /Guardar Evento ATP/i })
     );
@@ -318,7 +318,7 @@ describe('EventoAtpForm (H61: Creación de Evento ATP)', () => {
         nivelAlerta: 'AMARILLA',
         fechaInicio: FECHA_INICIO_ISO,
         fechaTermino: FECHA_TERMINO_ISO,
-        delegacionIds: [delegaciones[0].id],
+        cuadranteIds: [cuadrantes[0].id],
       });
     });
 

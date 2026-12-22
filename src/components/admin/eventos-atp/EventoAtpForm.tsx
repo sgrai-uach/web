@@ -43,14 +43,14 @@ export default function EventoAtpForm() {
     isSubmitting,
     serverError,
     createdEvento,
-    delegaciones,
+    cuadrantes,
     cargandoCatalogos,
     todasSeleccionadas,
     handleFieldChange,
     handleBlur,
-    toggleDelegacion,
-    seleccionarTodasDelegaciones,
-    limpiarDelegaciones,
+    toggleCuadrante,
+    seleccionarTodasCuadrantes,
+    limpiarCuadrantes,
     handleReset,
     handleSubmit,
   } = useEventoAtpForm();
@@ -80,8 +80,8 @@ export default function EventoAtpForm() {
     (touched.fechaTermino ? clientErrors.fechaTermino : undefined) ||
     serverFieldErrorMap.fechaTermino ||
     serverFieldErrorMap.fecha_termino;
-  const errorDelegacionIds =
-    serverFieldErrorMap.delegacionIds || serverFieldErrorMap.delegacion_ids;
+  const errorCuadranteIds =
+    serverFieldErrorMap.cuadranteIds || serverFieldErrorMap.cuadrante_ids;
 
   if (createdEvento) {
     return (
@@ -148,9 +148,9 @@ export default function EventoAtpForm() {
           <div className={styles.successMetaItem}>
             <span className={styles.successMetaLabel}>Alcance territorial</span>
             <span className={styles.successMetaValue}>
-              {createdEvento.delegaciones.length > 0
-                ? createdEvento.delegaciones
-                    .map((delegacion) => delegacion.nombre)
+              {createdEvento.cuadrantes.length > 0
+                ? createdEvento.cuadrantes
+                    .map((cuadrante) => cuadrante.nombre)
                     .join(', ')
                 : 'Comunal centralizado'}
             </span>
@@ -246,14 +246,14 @@ export default function EventoAtpForm() {
       />
 
       <EventoAtpAlcanceSection
-        delegaciones={delegaciones}
-        delegacionIds={formData.delegacionIds}
+        cuadrantes={cuadrantes}
+        cuadranteIds={formData.cuadranteIds}
         cargandoCatalogos={cargandoCatalogos}
-        errorDelegacionIds={errorDelegacionIds}
+        errorCuadranteIds={errorCuadranteIds}
         todasSeleccionadas={todasSeleccionadas}
-        onToggleDelegacion={toggleDelegacion}
-        onSeleccionarTodas={seleccionarTodasDelegaciones}
-        onLimpiarDelegaciones={limpiarDelegaciones}
+        onToggleCuadrante={toggleCuadrante}
+        onSeleccionarTodas={seleccionarTodasCuadrantes}
+        onLimpiarCuadrantes={limpiarCuadrantes}
       />
 
       <div className={styles.actions}>

@@ -26,7 +26,7 @@ export default function PuntoCriticoForm() {
     isSubmitting,
     serverError,
     createdPunto,
-    delegaciones,
+    cuadrantes,
     cargandoCatalogos,
     handleFieldChange,
     handleBlur,
@@ -42,7 +42,7 @@ export default function PuntoCriticoForm() {
     serverFieldErrorMap.tipoRiesgo ||
     serverFieldErrorMap.tipo_riesgo;
   const errorPrioridad = serverFieldErrorMap.prioridad || serverFieldErrorMap.nivel_prioridad;
-  const errorDelegacion = serverFieldErrorMap.delegacionId || serverFieldErrorMap.delegacion_id;
+  const errorCuadrante = serverFieldErrorMap.cuadranteId || serverFieldErrorMap.cuadrante_id;
   const errorDescripcion = serverFieldErrorMap.descripcion;
   const errorLat = (touched.lat ? clientErrors.lat : undefined) || serverFieldErrorMap.lat || serverFieldErrorMap.latitud;
   const errorLng = (touched.lng ? clientErrors.lng : undefined) || serverFieldErrorMap.lng || serverFieldErrorMap.longitud;
@@ -143,21 +143,21 @@ export default function PuntoCriticoForm() {
         tipoRiesgoSelect={formData.tipoRiesgoSelect}
         otroTipoRiesgo={formData.otroTipoRiesgo}
         nivelPrioridad={formData.nivelPrioridad}
-        delegacionId={formData.delegacionId}
+        cuadranteId={formData.cuadranteId}
         activo={formData.activo}
-        delegaciones={delegaciones}
+        cuadrantes={cuadrantes}
         cargandoCatalogos={cargandoCatalogos}
         errorNombre={errorNombre}
         errorTipoRiesgo={errorTipoRiesgo}
         errorPrioridad={errorPrioridad}
-        errorDelegacion={errorDelegacion}
+        errorCuadrante={errorCuadrante}
         errorDescripcion={errorDescripcion}
         onChangeNombre={(val) => handleFieldChange('nombre', val)}
         onChangeDescripcion={(val) => handleFieldChange('descripcion', val)}
         onChangeTipoRiesgoSelect={(val) => handleFieldChange('tipoRiesgoSelect', val)}
         onChangeOtroTipoRiesgo={(val) => handleFieldChange('otroTipoRiesgo', val)}
         onChangeNivelPrioridad={(val) => handleFieldChange('nivelPrioridad', val)}
-        onChangeDelegacionId={(val) => handleFieldChange('delegacionId', val)}
+        onChangeCuadranteId={(val) => handleFieldChange('cuadranteId', val)}
         onChangeActivo={(val) => handleFieldChange('activo', val)}
         onBlur={handleBlur}
       />

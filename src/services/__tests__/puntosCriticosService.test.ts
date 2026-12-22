@@ -29,7 +29,7 @@ describe('puntosCriticosService', () => {
     expect(res.meta.total).toBe(1);
   });
 
-  it('debe filtrar datos mock por prioridad y polígono', () => {
+  it('debe filtrar datos mock por prioridad y cuadrante', () => {
     const res = filtrarPuntosCriticosMock({
       pagina: 1,
       limite: 10,
@@ -79,7 +79,7 @@ describe('puntosCriticosService', () => {
           query: {
             pagina: 1,
             limite: 10,
-            delegacionId: undefined,
+            cuadranteId: undefined,
             activo: undefined,
             prioridad: 'ALTA',
             busqueda: 'Angachilla',
@@ -119,7 +119,7 @@ describe('puntosCriticosService', () => {
       lat: -39.82512,
       lng: -73.25143,
       radio_afectacion_metros: 100,
-      delegacion_id: '30000000-0000-4000-8000-000000000002',
+      cuadrante_id: '30000000-0000-4000-8000-000000000002',
       activo: true,
     };
 
@@ -133,8 +133,8 @@ describe('puntosCriticosService', () => {
       latitud: payload.lat,
       longitud: payload.lng,
       radio_afectacion_metros: 100,
-      delegacion_id: payload.delegacion_id ?? null,
-      delegacion_nombre: 'Polígono Sur',
+      cuadrante_id: payload.cuadrante_id ?? null,
+      cuadrante_nombre: 'Cuadrante Sur',
       activo: true,
       creado_por_id: '00000000-0000-4000-8000-000000000001',
       creado_por_nombre: 'Administrador',

@@ -3,24 +3,24 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import {
   obtenerKpisIncidentes,
-  obtenerDelegaciones,
+  obtenerCuadrantes,
   DEFAULT_ENCARGADO_ID,
 } from '@/services/incidentesService';
-import type { IncidentesKpisData, DelegacionOpcion } from '@/types/incidentesKpis';
-import { DELEGACIONES_VALDIVIA_DEFAULT } from '@/types/incidentesKpis';
+import type { IncidentesKpisData, CuadranteOpcion } from '@/types/incidentesKpis';
+import { CUADRANTES_VALDIVIA_DEFAULT } from '@/types/incidentesKpis';
 import { getSocket } from '@/lib/socket/client';
 import { suscribirSalasSocket } from '@/lib/socket/roomManager';
 import { useSimulatedSession } from '@/context/SimulatedSessionContext';
 
 export interface UseIncidentesKpisOptions {
-  initialDelegacionId?: string;
+  initialCuadranteId?: string;
   fecha?: string;
   userId?: string;
   enabled?: boolean;
 }
 
 export function useIncidentesKpis(options: UseIncidentesKpisOptions = {}) {
-  const { initialDelegacionId = '', fecha, userId: propUserId, enabled = true } = options;
+  const { initialCuadranteId = '', fecha, userId: propUserId, enabled = true } = options;
 
   let sessionUserId: string | undefined;
   try {
@@ -36,17 +36,17 @@ export function useIncidentesKpis(options: UseIncidentesKpisOptions = {}) {
   const [cargando, setCargando] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const [esForbidden, setEsForbidden] = useState<boolean>(false);
-  const [delegacionId, setDelegacionId] = useState<string>(initialDelegacionId);
-  const [delegaciones, setDelegaciones] = useState<DelegacionOpcion[]>(DELEGACIONES_VALDIVIA_DEFAULT);
+  const [cuadranteId, setCuadranteId] = useState<string>(initialCuadranteId);
+  const [cuadrantes, setCuadrantes] = useState<CuadranteOpcion[]>(CUADRANTES_VALDIVIA_DEFAULT);
   const [conectado, setConectado] = useState<boolean>(false);
   const [ultimoRefresco, setUltimoRefresco] = useState<Date | null>(null);
 
-  // Cargar lista de delegaciones desde catálogo municipal
+  // Cargar lista de cuadrantes desde catálogo municipal
   useEffect(() => {
     let activo = true;
-    obtenerDelegaciones().then((lista) => {
+    obtenerCuadrantes().then((lista) => {
       if (activo && lista && lista.length > 0) {
-        setDelegaciones(lista);
+        setCuadrantes(lista);
       }
     });
     return () => {
@@ -67,7 +67,7 @@ export function useIncidentesKpis(options: UseIncidentesKpisOptions = {}) {
         const res = await obtenerKpisIncidentes(
           {
             fecha: fecha || undefined,
-            delegacionId: delegacionId.trim() ? delegacionId.trim() : undefined,
+            cuadranteId: cuadranteId.trim() ? cuadranteId.trim() : undefined,
           },
           userId
         );
@@ -93,10 +93,10 @@ export function useIncidentesKpis(options: UseIncidentesKpisOptions = {}) {
         setCargando(false);
       }
     },
-    [enabled, fecha, delegacionId, userId]
+    [enabled, fecha, cuadranteId, userId]
   );
 
-  // Consulta inicial y ante cambios de delegacionId o fecha
+  // Consulta inicial y ante cambios de cuadranteId o fecha
   useEffect(() => {
     const timer = setTimeout(() => {
       refrescarKpis(false);
@@ -168,9 +168,9 @@ export function useIncidentesKpis(options: UseIncidentesKpisOptions = {}) {
     cargando,
     error,
     esForbidden,
-    delegacionId,
-    setDelegacionId,
-    delegaciones,
+    cuadranteId,
+    setCuadranteId,
+    cuadrantes,
     refrescarKpis,
     conectado,
     ultimoRefresco,

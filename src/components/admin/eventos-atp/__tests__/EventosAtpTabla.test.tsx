@@ -15,11 +15,11 @@ const eventoBase: EventoAtpResumen = {
   fechaInicio: '2026-05-01T10:00:00.000Z',
   fechaTermino: '2026-05-03T18:00:00.000Z',
   estado: 'ACTIVO',
-  delegaciones: [
+  cuadrantes: [
     {
       id: '30000000-0000-4000-8000-000000000001',
-      codigo: 'DEL_NORTE',
-      nombre: 'Polígono Municipal Norte',
+      codigo: 'CUA_NORTE',
+      nombre: 'Cuadrante Norte',
     },
   ],
   creadoPorId: '00000000-0000-4000-8000-000000000001',
@@ -42,14 +42,14 @@ describe('EventosAtpTabla (H62)', () => {
     expect(screen.getByText('Sistema Frontal Mayo 2026')).toBeInTheDocument();
     expect(screen.getByText(/Meteorológica/i)).toBeInTheDocument();
     expect(screen.getByText('Alerta Roja')).toBeInTheDocument();
-    expect(screen.getByText('Polígono Municipal Norte')).toBeInTheDocument();
+    expect(screen.getByText('Cuadrante Norte')).toBeInTheDocument();
     expect(screen.getByText('14')).toBeInTheDocument();
   });
 
-  it('muestra alcance comunal cuando no hay delegaciones', () => {
+  it('muestra alcance comunal cuando no hay cuadrantes', () => {
     render(
       <EventosAtpTabla
-        eventos={[{ ...eventoBase, delegaciones: [] }]}
+        eventos={[{ ...eventoBase, cuadrantes: [] }]}
         basePath="/admin/eventos-atp"
         onSeleccionar={vi.fn()}
       />

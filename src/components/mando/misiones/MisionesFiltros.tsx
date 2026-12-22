@@ -57,7 +57,7 @@ export const MisionesFiltros: React.FC<MisionesFiltrosProps> = ({
   onRefrescar,
   cargando,
 }) => {
-  const { nombresDelegaciones } = useCatalogos();
+  const { nombresCuadrantes } = useCatalogos();
   // Catálogo de Eventos ATP vigentes sincronizado en vivo (H63 + H64).
   const { eventos: eventosAtp } = useEventosAtpActivos({
     onEliminado: (payload) => {
@@ -75,9 +75,9 @@ export const MisionesFiltros: React.FC<MisionesFiltrosProps> = ({
     })),
   ];
 
-  const opcionesDelegacion = [
-    { valor: 'TODAS', etiqueta: 'Todas las delegaciones' },
-    ...nombresDelegaciones.map((nombre) => ({
+  const opcionesCuadrante = [
+    { valor: 'TODAS', etiqueta: 'Todos los cuadrantes' },
+    ...nombresCuadrantes.map((nombre) => ({
       valor: nombre,
       etiqueta: nombre,
     })),
@@ -115,13 +115,13 @@ export const MisionesFiltros: React.FC<MisionesFiltrosProps> = ({
     });
   }
 
-  if (filtros.delegacion && filtros.delegacion !== 'TODAS') {
+  if (filtros.cuadrante && filtros.cuadrante !== 'TODAS') {
     chipsActivos.push({
-      id: 'delegacion',
-      etiqueta: 'Polígono',
-      valorVisible: filtros.delegacion,
-      onRemove: () => onFiltrosChange({ delegacion: 'TODAS' }),
-      esDelegacion: true,
+      id: 'cuadrante',
+      etiqueta: 'Cuadrante',
+      valorVisible: filtros.cuadrante,
+      onRemove: () => onFiltrosChange({ cuadrante: 'TODAS' }),
+      esCuadrante: true,
     });
   }
 
@@ -184,11 +184,11 @@ export const MisionesFiltros: React.FC<MisionesFiltrosProps> = ({
         />
 
         <FilterSelect
-          id="filtro-mision-delegacion"
-          label="Polígono Territorial:"
-          value={filtros.delegacion || 'TODAS'}
-          options={opcionesDelegacion}
-          onChange={(val) => onFiltrosChange({ delegacion: val })}
+          id="filtro-mision-cuadrante"
+          label="Cuadrante Territorial:"
+          value={filtros.cuadrante || 'TODAS'}
+          options={opcionesCuadrante}
+          onChange={(val) => onFiltrosChange({ cuadrante: val })}
         />
 
         <FilterSelect

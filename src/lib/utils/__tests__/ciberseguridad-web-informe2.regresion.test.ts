@@ -56,7 +56,7 @@ describe('Regresión Ciberseguridad web/ (Informe PCG 2)', () => {
             rolId: '20000000-0000-4000-8000-000000000001',
             rolNombre: 'Administrador',
             rolCodigo: 'ADMIN',
-            delegacionId: null,
+            cuadranteId: null,
             permisos: ['seguridad:roles:leer'],
           },
         },

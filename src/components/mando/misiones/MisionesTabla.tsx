@@ -122,7 +122,7 @@ export const MisionesTabla: React.FC<MisionesTablaProps> = ({
             <th style={{ padding: '10px 12px', fontWeight: 700 }}>Misión y Detalle</th>
             <th style={{ padding: '10px 12px', fontWeight: 700 }}>Tipo</th>
             <th style={{ padding: '10px 12px', fontWeight: 700 }}>Prioridad</th>
-            <th style={{ padding: '10px 12px', fontWeight: 700 }}>Polígono</th>
+            <th style={{ padding: '10px 12px', fontWeight: 700 }}>Cuadrante</th>
             <th style={{ padding: '10px 12px', fontWeight: 700 }}>Equipo Asignado</th>
             <th style={{ padding: '10px 12px', fontWeight: 700 }}>Estado</th>
             {onSelectMision && (
@@ -204,9 +204,9 @@ export const MisionesTabla: React.FC<MisionesTablaProps> = ({
                   </span>
                 </td>
 
-                {/* Polígono Territorial */}
+                {/* Cuadrante Territorial */}
                 <td style={{ padding: '10px 12px', whiteSpace: 'nowrap', fontWeight: 600, color: 'var(--color-primary-teal, #1B6F7D)' }}>
-                  {mision.delegacionNombre || 'Sin asignar'}
+                  {mision.cuadranteNombre || 'Sin asignar'}
                 </td>
 
                 {/* Equipo asignado */}

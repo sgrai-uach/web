@@ -43,6 +43,7 @@ import type {
 
 export const ESTADOS_KANBAN: EstadoIncidente[] = [
   'REPORTADO',
+  'DERIVADO_CUADRANTE',
   'VERIFICANDO',
   'EN_ATENCION',
   'RESUELTO',
@@ -59,12 +60,12 @@ import {
 
 export interface FiltrosKanban {
   busqueda: string;
-  delegacion: string; // Nombre: 'TODAS', 'Norte', 'Sur', 'Costa', 'Calle Calle'
+  cuadrante: string; // Nombre: 'TODAS', 'Norte', 'Sur', 'Costa', 'Calle Calle'
   estado: string; // 'TODOS' o EstadoIncidente
   prioridad: PrioridadIncidente | '';
   tipoAfectacion: string;
   fuenteOrigen: string; // '', 'CHATBOT', 'LLAMADA_TELEFONICA', 'FUNCIONARIO_TERRENO', 'WEB'
-  delegacionId?: string;
+  cuadranteId?: string;
   soloHoy?: boolean;
   eventoAtpId?: string;
 }
@@ -195,6 +196,7 @@ export function useIncidentesKanban(options?: UseIncidentesKanbanOptions | strin
 
   const [columnas, setColumnas] = useState<Record<EstadoIncidente, IncidenteResumen[]>>({
     REPORTADO: [],
+    DERIVADO_CUADRANTE: [],
     VERIFICANDO: [],
     EN_ATENCION: [],
     RESUELTO: [],
@@ -212,6 +214,7 @@ export function useIncidentesKanban(options?: UseIncidentesKanbanOptions | strin
     Record<EstadoIncidente, PaginacionMeta | null>
   >({
     REPORTADO: null,
+    DERIVADO_CUADRANTE: null,
     VERIFICANDO: null,
     EN_ATENCION: null,
     RESUELTO: null,
@@ -220,6 +223,7 @@ export function useIncidentesKanban(options?: UseIncidentesKanbanOptions | strin
 
   const [cargandoColumna, setCargandoColumna] = useState<Record<EstadoIncidente, boolean>>({
     REPORTADO: false,
+    DERIVADO_CUADRANTE: false,
     VERIFICANDO: false,
     EN_ATENCION: false,
     RESUELTO: false,
@@ -228,7 +232,7 @@ export function useIncidentesKanban(options?: UseIncidentesKanbanOptions | strin
 
   const [filtros, setFiltros] = useState<FiltrosKanban>({
     busqueda: '',
-    delegacion: 'TODAS',
+    cuadrante: 'TODAS',
     estado: 'TODOS',
     prioridad: '',
     tipoAfectacion: '',
@@ -281,9 +285,9 @@ export function useIncidentesKanban(options?: UseIncidentesKanbanOptions | strin
       }
 
       try {
-        const delegacionIdResuelta =
-          filtros.delegacionId?.trim() ||
-          catalogosService.resolverDelegacionId(filtros.delegacion) ||
+        const cuadranteIdResuelta =
+          filtros.cuadranteId?.trim() ||
+          catalogosService.resolverCuadranteId(filtros.cuadrante) ||
           undefined;
 
         const columnasAConsultar = filtros.estado && filtros.estado !== 'TODOS'
@@ -296,7 +300,7 @@ export function useIncidentesKanban(options?: UseIncidentesKanbanOptions | strin
               page: 1,
               limit: 20,
               estado,
-              delegacionId: delegacionIdResuelta,
+              cuadranteId: cuadranteIdResuelta,
               fuenteOrigen: (filtros.fuenteOrigen as ListarIncidentesQuery['fuenteOrigen']) || undefined,
               prioridad: filtros.prioridad || undefined,
               tipoAfectacion: filtros.tipoAfectacion || undefined,
@@ -333,6 +337,7 @@ export function useIncidentesKanban(options?: UseIncidentesKanbanOptions | strin
 
         const nuevasColumnas: Record<EstadoIncidente, IncidenteResumen[]> = {
           REPORTADO: [],
+          DERIVADO_CUADRANTE: [],
           VERIFICANDO: [],
           EN_ATENCION: [],
           RESUELTO: [],
@@ -341,6 +346,7 @@ export function useIncidentesKanban(options?: UseIncidentesKanbanOptions | strin
 
         const nuevasPaginaciones: Record<EstadoIncidente, PaginacionMeta | null> = {
           REPORTADO: null,
+          DERIVADO_CUADRANTE: null,
           VERIFICANDO: null,
           EN_ATENCION: null,
           RESUELTO: null,
@@ -468,9 +474,9 @@ export function useIncidentesKanban(options?: UseIncidentesKanbanOptions | strin
       setCargandoColumna((prev) => ({ ...prev, [estado]: true }));
 
       try {
-        const delegacionIdResuelta =
-          filtros.delegacionId?.trim() ||
-          catalogosService.resolverDelegacionId(filtros.delegacion) ||
+        const cuadranteIdResuelta =
+          filtros.cuadranteId?.trim() ||
+          catalogosService.resolverCuadranteId(filtros.cuadrante) ||
           undefined;
 
         const res = await listarIncidentes(
@@ -478,7 +484,7 @@ export function useIncidentesKanban(options?: UseIncidentesKanbanOptions | strin
             page: meta.pagina + 1,
             limit: meta.limite,
             estado,
-            delegacionId: delegacionIdResuelta,
+            cuadranteId: cuadranteIdResuelta,
             fuenteOrigen: (filtros.fuenteOrigen as ListarIncidentesQuery['fuenteOrigen']) || undefined,
             prioridad: filtros.prioridad || undefined,
             tipoAfectacion: filtros.tipoAfectacion || undefined,
@@ -509,12 +515,12 @@ export function useIncidentesKanban(options?: UseIncidentesKanbanOptions | strin
   const limpiarFiltros = useCallback(() => {
     setFiltros({
       busqueda: '',
-      delegacion: 'TODAS',
+      cuadrante: 'TODAS',
       estado: 'TODOS',
       prioridad: '',
       tipoAfectacion: '',
       fuenteOrigen: '',
-      delegacionId: undefined,
+      cuadranteId: undefined,
       soloHoy: false,
     });
   }, []);
@@ -548,7 +554,7 @@ export function useIncidentesKanban(options?: UseIncidentesKanbanOptions | strin
         requiereAsistenciaSocial: false,
         fuenteOrigen: 'CHATBOT',
         informanteNombre: null,
-        delegacionNombre: null,
+        cuadranteNombre: null,
         totalMisiones: 0,
         eventoAtpId: null,
         verificado: false,

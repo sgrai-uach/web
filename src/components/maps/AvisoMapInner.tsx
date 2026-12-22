@@ -3,6 +3,9 @@
 import React, { useEffect, useRef } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+import { useCuadrantesMapa } from '@/hooks/useCuadrantesMapa';
+import { renderizarCapaCuadrantesLeaflet } from '@/lib/maps/renderCuadrantesLayer';
+import CuadrantesMapOverlayControl from './CuadrantesMapOverlayControl';
 
 interface AvisoMapInnerProps {
   latitud: number;
@@ -19,11 +22,19 @@ export default function AvisoMapInner({
 }: AvisoMapInnerProps) {
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<L.Map | null>(null);
+  const cuadrantesLayerRef = useRef<L.LayerGroup | null>(null);
+
+  const {
+    cuadrantes,
+    mostrarCuadrantes,
+    setMostrarCuadrantes,
+    modoDaltonismo,
+    setModoDaltonismo,
+  } = useCuadrantesMapa({ incluirConteoIncidentes: false });
 
   useEffect(() => {
     if (!mapContainerRef.current) return;
 
-    // Si ya existe instancia, removerla antes de crear una nueva
     if (mapInstanceRef.current) {
       mapInstanceRef.current.remove();
       mapInstanceRef.current = null;
@@ -32,7 +43,6 @@ export default function AvisoMapInner({
     const lat = Number(latitud);
     const lng = Number(longitud);
 
-    // Inicializar mapa centrado en coordenadas
     const map = L.map(mapContainerRef.current, {
       center: [lat, lng],
       zoom: 16,
@@ -41,14 +51,17 @@ export default function AvisoMapInner({
     });
     mapInstanceRef.current = map;
 
-    // Capa base OpenStreetMap
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
       attribution:
         '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors',
     }).addTo(map);
 
-    // Marcador SVG personalizado plano (sin problemas de rutas estáticas de Leaflet)
+    if (typeof L.layerGroup === 'function') {
+      const cuadrantesLayer = L.layerGroup().addTo(map);
+      cuadrantesLayerRef.current = cuadrantesLayer;
+    }
+
     const customPinSvg = `
       <svg width="34" height="46" viewBox="0 0 34 46" fill="none" xmlns="http://www.w3.org/2000/svg">
         <path d="M17 0C7.61116 0 0 7.61116 0 17C0 29.75 17 46 17 46C17 46 34 29.75 34 17C34 7.61116 26.3888 0 17 0Z" fill="#1B6F7D"/>
@@ -95,7 +108,6 @@ export default function AvisoMapInner({
     const marker = L.marker([lat, lng], { icon: pinIcon }).addTo(map);
     marker.bindPopup(popupContent).openPopup();
 
-    // Redimensionar después de un pequeño retraso por animaciones de modal/drawer
     const resizeTimeout = setTimeout(() => {
       map.invalidateSize();
     }, 250);
@@ -104,11 +116,30 @@ export default function AvisoMapInner({
       clearTimeout(resizeTimeout);
       map.remove();
       mapInstanceRef.current = null;
+      cuadrantesLayerRef.current = null;
     };
   }, [latitud, longitud, titulo, direccion]);
 
+  useEffect(() => {
+    const map = mapInstanceRef.current;
+    const layer = cuadrantesLayerRef.current;
+    if (!map || !layer) return;
+
+    renderizarCapaCuadrantesLeaflet(map, layer, cuadrantes, {
+      mostrarCuadrantes,
+      modoDaltonismo,
+      mostrarConteoIncidentes: false,
+    });
+  }, [cuadrantes, mostrarCuadrantes, modoDaltonismo]);
+
   return (
     <div style={{ position: 'relative', width: '100%', height: '100%' }}>
+      <CuadrantesMapOverlayControl
+        mostrarCuadrantes={mostrarCuadrantes}
+        onToggleCuadrantes={() => setMostrarCuadrantes((prev) => !prev)}
+        modoDaltonismo={modoDaltonismo}
+        onToggleDaltonismo={() => setModoDaltonismo((prev) => !prev)}
+      />
       <div
         ref={mapContainerRef}
         style={{

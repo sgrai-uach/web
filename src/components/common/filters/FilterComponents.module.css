@@ -349,7 +349,7 @@
   border-radius: 0;
 }
 
-.chipTagDelegacion {
+.chipTagCuadrante {
   border-color: var(--color-primary-teal, #1B6F7D);
   color: var(--color-primary-teal, #1B6F7D);
   font-weight: 700;

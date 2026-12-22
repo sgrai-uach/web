@@ -12,7 +12,7 @@ import {
   MapPin,
   Radio,
 } from 'lucide-react';
-import type { IncidentesKpisData, DelegacionOpcion } from '@/types/incidentesKpis';
+import type { IncidentesKpisData, CuadranteOpcion } from '@/types/incidentesKpis';
 import type { EstadoIncidente } from '@/services/incidentesService';
 import Button from '@/components/ui/Button';
 import styles from '@/styles/mando.module.css';
@@ -20,9 +20,9 @@ import styles from '@/styles/mando.module.css';
 interface IncidentesKpiCardsProps {
   kpis: IncidentesKpisData | null;
   cargando: boolean;
-  delegacionId: string;
-  onDelegacionChange: (delegacionId: string) => void;
-  delegaciones: DelegacionOpcion[];
+  cuadranteId: string;
+  onCuadranteChange: (cuadranteId: string) => void;
+  cuadrantes: CuadranteOpcion[];
   onRefrescar: () => void;
   estadoSeleccionado: EstadoIncidente | null;
   onSelectEstado: (estado: EstadoIncidente) => void;
@@ -106,9 +106,9 @@ function formatearFechaChile(fechaStr?: string): string {
 export const IncidentesKpiCards: React.FC<IncidentesKpiCardsProps> = ({
   kpis,
   cargando,
-  delegacionId,
-  onDelegacionChange,
-  delegaciones,
+  cuadranteId,
+  onCuadranteChange,
+  cuadrantes,
   onRefrescar,
   estadoSeleccionado,
   onSelectEstado,
@@ -155,14 +155,14 @@ export const IncidentesKpiCards: React.FC<IncidentesKpiCardsProps> = ({
           <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
             <MapPin size={15} color="var(--color-primary-teal, #1B6F7D)" />
             <select
-              id="kpis-selector-delegacion"
-              aria-label="Filtrar KPIs por polígono territorial"
-              value={delegacionId}
-              onChange={(e) => onDelegacionChange(e.target.value)}
-              className={styles.delegacionSelect}
+              id="kpis-selector-cuadrante"
+              aria-label="Filtrar KPIs por cuadrante territorial"
+              value={cuadranteId}
+              onChange={(e) => onCuadranteChange(e.target.value)}
+              className={styles.cuadranteSelect}
             >
               <option value="">Toda la Comuna (Valdivia)</option>
-              {delegaciones.map((d) => (
+              {cuadrantes.map((d) => (
                 <option key={d.id} value={d.id}>
                   {d.nombre}
                 </option>

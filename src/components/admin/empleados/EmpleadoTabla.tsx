@@ -71,7 +71,7 @@ export default function EmpleadoTabla({
               <th style={{ padding: '0.75rem 0.875rem' }}>Correo</th>
               <th style={{ padding: '0.75rem 0.875rem', width: '130px' }}>Teléfono</th>
               <th style={{ padding: '0.75rem 0.875rem', width: '170px' }}>Rol / Cargo</th>
-              <th style={{ padding: '0.75rem 0.875rem', width: '160px' }}>Polígono</th>
+              <th style={{ padding: '0.75rem 0.875rem', width: '160px' }}>Cuadrante</th>
               <th style={{ padding: '0.75rem 0.875rem', width: '150px' }}>Estado Operativo</th>
               <th style={{ padding: '0.75rem 0.5rem', textAlign: 'center', width: '84px' }}>Acciones</th>
             </tr>
@@ -234,12 +234,12 @@ export default function EmpleadoTabla({
                       )}
                     </td>
 
-                    {/* Polígono */}
+                    {/* Cuadrante */}
                     <td style={{ padding: '0.875rem 1rem' }}>
                       <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
                         <MapPin size={13} style={{ color: '#E06D53' }} />
                         <span style={{ fontSize: '0.8125rem', color: '#334155' }}>
-                          {usr.delegacion_nombre || 'Sin polígono'}
+                          {usr.cuadrante_nombre || 'Sin cuadrante'}
                         </span>
                       </div>
                     </td>

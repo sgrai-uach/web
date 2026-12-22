@@ -21,9 +21,9 @@ vi.mock('@/components/ui/Toast', () => ({
   }),
 }));
 
-const mockDelegaciones = [
-  { id: '30000000-0000-4000-8000-000000000003', codigo: 'DEL_COSTA', nombre: 'Polígono de la Costa' },
-  { id: '30000000-0000-4000-8000-000000000002', codigo: 'DEL_SUR', nombre: 'Polígono Sur' },
+const mockCuadrantes = [
+  { id: '30000000-0000-4000-8000-000000000003', codigo: 'CUA_COSTA', nombre: 'Cuadrante de la Costa' },
+  { id: '30000000-0000-4000-8000-000000000002', codigo: 'CUA_SUR', nombre: 'Cuadrante Sur' },
 ];
 
 const mockListado: ListarOperativosRecuperacionApiResponse = {
@@ -41,10 +41,10 @@ const mockListado: ListarOperativosRecuperacionApiResponse = {
       creadoEn: '2026-11-14T15:00:00.000Z',
       actualizadoEn: '2026-11-14T15:30:00.000Z',
       fechaCierre: null,
-      delegacion: {
+      cuadrante: {
         id: '30000000-0000-4000-8000-000000000003',
-        codigo: 'DEL_COSTA',
-        nombre: 'Polígono de la Costa',
+        codigo: 'CUA_COSTA',
+        nombre: 'Cuadrante de la Costa',
       },
       cantidadInsumosAsignados: 130,
       totalTiposInsumos: 2,
@@ -83,10 +83,10 @@ const mockDetalle: OperativoRecuperacionDetalle = {
   fechaCierre: null,
   observacionesCierre: null,
   creadoPor: { id: 'u1', nombre: 'Juan Pérez' },
-  delegacion: {
+  cuadrante: {
     id: '30000000-0000-4000-8000-000000000003',
-    codigo: 'DEL_COSTA',
-    nombre: 'Polígono de la Costa',
+    codigo: 'CUA_COSTA',
+    nombre: 'Cuadrante de la Costa',
   },
   recursos: [
     {
@@ -136,14 +136,14 @@ describe('OperativosRecuperacionView (HU-73)', () => {
     const onCrear = vi.fn();
     render(
       <OperativosRecuperacionView
-        delegaciones={mockDelegaciones}
+        cuadrantes={mockCuadrantes}
         onCrearRecuperacion={onCrear}
       />
     );
 
     expect(await screen.findByText('REC-2026-0001')).toBeInTheDocument();
     expect(screen.getByText('Entrega de Materiales y Remoción')).toBeInTheDocument();
-    expect(screen.getAllByText('Polígono de la Costa').length).toBeGreaterThanOrEqual(2);
+    expect(screen.getAllByText('Cuadrante de la Costa').length).toBeGreaterThanOrEqual(2);
     expect(screen.getByText('130 unidades')).toBeInTheDocument();
 
     const btnNuevo = screen.getByRole('button', { name: /Nuevo Operativo de Recuperación/i });
@@ -166,7 +166,7 @@ describe('OperativosRecuperacionView (HU-73)', () => {
       new recuperacionService.RecuperacionServiceError('Sin permiso', { statusCode: 403 })
     );
 
-    render(<OperativosRecuperacionView delegaciones={mockDelegaciones} />);
+    render(<OperativosRecuperacionView cuadrantes={mockCuadrantes} />);
 
     expect(await screen.findByText(/Acceso Restringido/i)).toBeInTheDocument();
     expect(screen.getByText(/recuperacion:leer/i)).toBeInTheDocument();
@@ -178,7 +178,7 @@ describe('OperativosRecuperacionView (HU-73)', () => {
       .mockRejectedValueOnce(new Error('Error interno 500'))
       .mockResolvedValueOnce(mockListado);
 
-    render(<OperativosRecuperacionView delegaciones={mockDelegaciones} />);
+    render(<OperativosRecuperacionView cuadrantes={mockCuadrantes} />);
 
     expect(await screen.findByText('Error interno 500')).toBeInTheDocument();
     expect(screen.queryByText(/No se encontraron operativos/i)).not.toBeInTheDocument();
@@ -208,7 +208,7 @@ describe('OperativosRecuperacionView (HU-73)', () => {
       },
     });
 
-    render(<OperativosRecuperacionView delegaciones={mockDelegaciones} />);
+    render(<OperativosRecuperacionView cuadrantes={mockCuadrantes} />);
 
     expect(
       await screen.findByText(/No se encontraron operativos de recuperación/i)
@@ -223,7 +223,7 @@ describe('OperativosRecuperacionView (HU-73)', () => {
       mockDetalle
     );
 
-    render(<OperativosRecuperacionView delegaciones={mockDelegaciones} />);
+    render(<OperativosRecuperacionView cuadrantes={mockCuadrantes} />);
     await screen.findByText('REC-2026-0001');
 
     const btnEditarTabla = screen.getByRole('button', { name: /editar rec-2026-0001/i });
@@ -256,7 +256,7 @@ describe('OperativosRecuperacionView (HU-73)', () => {
           fechaInicio: '2026-05-01T10:00:00.000Z',
           fechaTermino: '2026-05-03T18:00:00.000Z',
           estado: 'ACTIVO',
-          delegaciones: [],
+          cuadrantes: [],
           creadoPorId: '00000000-0000-4000-8000-000000000003',
           creadoEn: '2026-05-01T09:55:00.000Z',
           actualizadoEn: '2026-05-01T09:55:00.000Z',
@@ -280,7 +280,7 @@ describe('OperativosRecuperacionView (HU-73)', () => {
         },
       });
 
-    render(<OperativosRecuperacionView delegaciones={mockDelegaciones} />);
+    render(<OperativosRecuperacionView cuadrantes={mockCuadrantes} />);
 
     expect(
       await screen.findByText(/No se encontraron operativos de recuperación/i)
@@ -321,7 +321,7 @@ describe('OperativosRecuperacionView (HU-73)', () => {
       .spyOn(usePuedeCerrarHook, 'usePuedeCerrarRecuperacion')
       .mockReturnValue(true);
 
-    const { unmount } = render(<OperativosRecuperacionView delegaciones={mockDelegaciones} />);
+    const { unmount } = render(<OperativosRecuperacionView cuadrantes={mockCuadrantes} />);
 
     fireEvent.click(await screen.findByText('REC-2026-0001'));
     expect(
@@ -331,7 +331,7 @@ describe('OperativosRecuperacionView (HU-73)', () => {
 
     permisoSpy.mockReturnValue(false);
     const { unmount: unmountSinPermiso } = render(
-      <OperativosRecuperacionView delegaciones={mockDelegaciones} />
+      <OperativosRecuperacionView cuadrantes={mockCuadrantes} />
     );
     fireEvent.click(await screen.findByText('REC-2026-0001'));
     await screen.findByText('Planchas de Zinc');
@@ -358,7 +358,7 @@ describe('OperativosRecuperacionView (HU-73)', () => {
       ],
     });
 
-    render(<OperativosRecuperacionView delegaciones={mockDelegaciones} />);
+    render(<OperativosRecuperacionView cuadrantes={mockCuadrantes} />);
     fireEvent.click(await screen.findByText('REC-2026-0001'));
     expect(
       await screen.findByText(/Operativo cerrado correctamente/i)
@@ -378,7 +378,7 @@ describe('OperativosRecuperacionView (HU-73)', () => {
     );
     vi.spyOn(usePuedeCerrarHook, 'usePuedeCerrarRecuperacion').mockReturnValue(true);
 
-    render(<OperativosRecuperacionView delegaciones={mockDelegaciones} />);
+    render(<OperativosRecuperacionView cuadrantes={mockCuadrantes} />);
 
     fireEvent.click(await screen.findByText('REC-2026-0001'));
     fireEvent.click(await screen.findByRole('button', { name: /Declarar Concluido/i }));

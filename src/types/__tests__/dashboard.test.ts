@@ -3,7 +3,7 @@ import {
   EstadoIncidenteEnum,
   EstadoRecursoEnum,
   PeriodoDashboardEnum,
-  abreviarNombreDelegacion,
+  abreviarNombreCuadrante,
   calcularRangoPresetDashboard,
   detectarPresetDesdeFechas,
   formatearDuracionMinutos,
@@ -61,7 +61,7 @@ describe('types/dashboard utilidades y enums (H45)', () => {
     );
   });
 
-  it('formatea duraciones, fechas cortas, delegaciones y pluralizaciones en lenguaje humano', () => {
+  it('formatea duraciones, fechas cortas, cuadrantes y pluralizaciones en lenguaje humano', () => {
     expect(formatearDuracionMinutos(null)).toBe('Sin datos');
     expect(formatearDuracionMinutos(24.6)).toBe('25 min');
     expect(formatearDuracionMinutos(186)).toBe('3 h 06 min');
@@ -72,9 +72,9 @@ describe('types/dashboard utilidades y enums (H45)', () => {
     expect(formatearEjeDuracion(160)).toBe('2 h 40 m');
 
     expect(formatearFechaCortaChile('2026-12-01')).toBe('1 dic 2026');
-    expect(abreviarNombreDelegacion('Polígono Municipal Calle Calle')).toBe('Calle Calle');
-    expect(abreviarNombreDelegacion('Polígono Norte')).toBe('Norte');
-    expect(abreviarNombreDelegacion(null)).toBe('Sin polígono');
+    expect(abreviarNombreCuadrante('Cuadrante Calle Calle')).toBe('Calle Calle');
+    expect(abreviarNombreCuadrante('Cuadrante Norte')).toBe('Norte');
+    expect(abreviarNombreCuadrante(null)).toBe('Sin cuadrante');
 
     expect(pluralizar(1, 'activo', 'activos')).toBe('1 activo');
     expect(pluralizar(4, 'activo', 'activos')).toBe('4 activos');

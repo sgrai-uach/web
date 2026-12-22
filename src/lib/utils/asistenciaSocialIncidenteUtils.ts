@@ -83,7 +83,7 @@ export interface IncidenteDetalleCompatible {
     nombre?: string | null;
     telefono?: string | null;
   } | null;
-  delegacion?: {
+  cuadrante?: {
     id?: string | null;
     nombre?: string | null;
   } | null;
@@ -102,7 +102,7 @@ export interface ContextoSocialDesdeIncidente {
   direccionTexto: string;
   latitud: number | null;
   longitud: number | null;
-  delegacionId: string | null;
+  cuadranteId: string | null;
   contactoNombre: string;
   contactoTelefono: string;
   contactoRut: string;
@@ -184,26 +184,26 @@ export function mapearTipoAfectacionIncidenteASocial(
 }
 
 /**
- * Resuelve el UUID de polígono comparando primero por ID exacto y luego por nombre normalizado.
+ * Resuelve el UUID de cuadrante comparando primero por ID exacto y luego por nombre normalizado.
  */
-export function resolverDelegacionDesdeIncidente(
-  delegacion: { id?: string | null; nombre?: string | null } | null | undefined,
+export function resolverCuadranteDesdeIncidente(
+  cuadrante: { id?: string | null; nombre?: string | null } | null | undefined,
   catalogo: Array<{ id: string; nombre: string }>
 ): string | null {
-  if (!delegacion) return null;
+  if (!cuadrante) return null;
 
-  if (delegacion.id) {
-    const matchId = catalogo.find((d) => d.id === delegacion.id);
+  if (cuadrante.id) {
+    const matchId = catalogo.find((d) => d.id === cuadrante.id);
     if (matchId) return matchId.id;
   }
 
-  if (delegacion.nombre) {
+  if (cuadrante.nombre) {
     const limpiarPrefijo = (txt: string) =>
       normalizarTextoComparacion(txt)
-        .replace(/\b(delegacion|poligono|municipal)\b/g, '')
+        .replace(/\b(cuadrante|cuadrante|municipal)\b/g, '')
         .replace(/\s+/g, ' ')
         .trim();
-    const nombreNorm = limpiarPrefijo(delegacion.nombre);
+    const nombreNorm = limpiarPrefijo(cuadrante.nombre);
     if (nombreNorm) {
       const matchNombre = catalogo.find((d) => {
         const catNorm = limpiarPrefijo(d.nombre);
@@ -217,7 +217,7 @@ export function resolverDelegacionDesdeIncidente(
     }
   }
 
-  return delegacion.id ?? null;
+  return cuadrante.id ?? null;
 }
 
 /**
@@ -792,7 +792,7 @@ export function normalizarDetallesEvaluacionSocial(
  */
 export function extraerContextoSocialDesdeIncidente(
   detalle: IncidenteDetalleCompatible,
-  catalogoDelegaciones: Array<{ id: string; nombre: string }>
+  catalogoCuadrantes: Array<{ id: string; nombre: string }>
 ): ContextoSocialDesdeIncidente {
   const reportes = Array.isArray(detalle.reportesEvaluacionTerreno)
     ? [...detalle.reportesEvaluacionTerreno]
@@ -955,7 +955,7 @@ export function extraerContextoSocialDesdeIncidente(
       typeof detalle.longitud === 'number' && !Number.isNaN(detalle.longitud)
         ? detalle.longitud
         : null,
-    delegacionId: resolverDelegacionDesdeIncidente(detalle.delegacion, catalogoDelegaciones),
+    cuadranteId: resolverCuadranteDesdeIncidente(detalle.cuadrante, catalogoCuadrantes),
     contactoNombre,
     contactoTelefono,
     contactoRut,

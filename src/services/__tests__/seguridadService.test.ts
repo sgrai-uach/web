@@ -265,7 +265,7 @@ describe('Servicio de Seguridad (Roles y Permisos)', () => {
             rolId: 'rol-admin',
             rolNombre: 'Administrador',
             rolCodigo: 'ADMIN',
-            delegacionId: 'del-1',
+            cuadranteId: 'del-1',
             permisos: ['seguridad:roles:leer', 'recursos:crear'],
           },
         },

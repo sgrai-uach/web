@@ -18,7 +18,7 @@ describe('EventosPrevencionTabla (HU-76)', () => {
       latitud: -39.81,
       longitud: -73.24,
       ubicacionGeoJson: null,
-      delegacion: { id: 'del-1', codigo: 'CALLE', nombre: 'Calle Calle' },
+      cuadrante: { id: 'del-1', codigo: 'CALLE', nombre: 'Calle Calle' },
       puntoCritico: {
         id: 'pc-1',
         codigo: 'PC-COL-01',
@@ -56,7 +56,7 @@ describe('EventosPrevencionTabla (HU-76)', () => {
       latitud: -39.85,
       longitud: -73.35,
       ubicacionGeoJson: null,
-      delegacion: { id: 'del-2', codigo: 'COSTA', nombre: 'Costa' },
+      cuadrante: { id: 'del-2', codigo: 'COSTA', nombre: 'Costa' },
       puntoCritico: null,
       patrulla: null,
       cuadrilla: { id: 'cua-1', nombre: 'Cuadrilla Costa', estado: 'EN_MISION' },

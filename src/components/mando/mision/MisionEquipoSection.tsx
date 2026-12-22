@@ -55,9 +55,9 @@ export const MisionEquipoSection: React.FC<MisionEquipoSectionProps> = ({
               </div>
 
               <div className={styles.dataItem}>
-                <span className={styles.dataLabel}>Polígono</span>
+                <span className={styles.dataLabel}>Cuadrante</span>
                 <span className={styles.dataValue}>
-                  {cuadrilla.delegacionNombre || 'Sin polígono'}
+                  {cuadrilla.cuadranteNombre || 'Sin cuadrante'}
                 </span>
               </div>
 
@@ -149,9 +149,9 @@ export const MisionEquipoSection: React.FC<MisionEquipoSectionProps> = ({
             </div>
 
             <div className={styles.dataItem}>
-              <span className={styles.dataLabel}>Polígono</span>
+              <span className={styles.dataLabel}>Cuadrante</span>
               <span className={styles.dataValue}>
-                {patrulla.delegacionNombre || 'Sin polígono'}
+                {patrulla.cuadranteNombre || 'Sin cuadrante'}
               </span>
             </div>
 

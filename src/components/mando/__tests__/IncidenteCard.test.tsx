@@ -17,7 +17,7 @@ const mockIncidente: IncidenteResumen = {
   requiereAsistenciaSocial: true,
   fuenteOrigen: 'CHATBOT',
   informanteNombre: 'Vecino Ejemplo',
-  delegacionNombre: 'Isla Teja',
+  cuadranteNombre: 'Isla Teja',
   totalMisiones: 2,
   creadoEn: '2026-09-22T10:00:00Z',
   actualizadoEn: '2026-09-22T10:00:00Z',

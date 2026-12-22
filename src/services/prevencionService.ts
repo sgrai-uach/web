@@ -125,7 +125,7 @@ export async function crearEventoPrevencion(
       sector: payload.sector,
       direccionTexto: payload.direccionTexto,
       prioridad: payload.prioridad,
-      delegacionId: payload.delegacionId,
+      cuadranteId: payload.cuadranteId,
       puntoCriticoId: payload.puntoCriticoId,
       latitud: payload.latitud,
       longitud: payload.longitud,
@@ -218,7 +218,7 @@ export async function crearEventoPrevencion(
 
     if (status === 404) {
       throw new PrevencionServiceError(
-        mensajeError || 'La patrulla verificadora, polígono o recurso indicado no fue encontrado.',
+        mensajeError || 'La patrulla verificadora, cuadrante o recurso indicado no fue encontrado.',
         {
           statusCode: 404,
           apiDetails: errorData,
@@ -258,7 +258,7 @@ export async function listarEventosPrevencion(
         query: {
           page: params?.page,
           limit: params?.limit,
-          delegacionId: params?.delegacionId,
+          cuadranteId: params?.cuadranteId,
           estado: params?.estado,
           busqueda: params?.busqueda,
           eventoAtpId: params?.eventoAtpId,
@@ -582,7 +582,7 @@ export async function obtenerEventoPrevencion(
               ubicacionGeoJson: normalizarGeoJson(raw.puntoCritico.ubicacionGeoJson),
             }
           : null,
-        delegacion: raw.delegacion ?? null,
+        cuadrante: raw.cuadrante ?? null,
         mision: primeraMision
           ? {
               id: primeraMision.id,

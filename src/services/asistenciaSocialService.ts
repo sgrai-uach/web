@@ -27,8 +27,8 @@ export interface ContextoIncidenteDerivacion {
   longitud?: number | null;
   personasAfectadas?: number | null;
   prioridad?: PrioridadEventoSocial | string | null;
-  delegacionId?: string | null;
-  delegacionNombre?: string | null;
+  cuadranteId?: string | null;
+  cuadranteNombre?: string | null;
   contactoNombre?: string | null;
   contactoTelefono?: string | null;
   contactoRut?: string | null;
@@ -49,8 +49,8 @@ function normalizarEventoSocial(
     contacto_nombre?: string | null;
     contacto_telefono?: string | null;
     contacto_rut?: string | null;
-    delegacion_id?: string | null;
-    delegacion_nombre?: string | null;
+    cuadrante_id?: string | null;
+    cuadrante_nombre?: string | null;
     incidente_id?: string | null;
     asistente_social_id?: string | null;
     asistente_social_nombre?: string | null;
@@ -87,9 +87,9 @@ function normalizarEventoSocial(
     contactoTelefono:
       item.contactoTelefono !== undefined ? item.contactoTelefono : (item.contacto_telefono ?? null),
     contactoRut: item.contactoRut !== undefined ? item.contactoRut : (item.contacto_rut ?? null),
-    delegacionId: item.delegacionId !== undefined ? item.delegacionId : (item.delegacion_id ?? null),
-    delegacionNombre:
-      item.delegacionNombre !== undefined ? item.delegacionNombre : (item.delegacion_nombre ?? null),
+    cuadranteId: item.cuadranteId !== undefined ? item.cuadranteId : (item.cuadrante_id ?? null),
+    cuadranteNombre:
+      item.cuadranteNombre !== undefined ? item.cuadranteNombre : (item.cuadrante_nombre ?? null),
     incidenteId: item.incidenteId !== undefined ? item.incidenteId : (item.incidente_id ?? null),
     eventoAtpId: item.eventoAtpId ?? null,
     asistenteSocialId:
@@ -164,8 +164,8 @@ export const EVENTOS_ASISTENCIA_SOCIAL_MOCK: EventoAsistenciaSocialItem[] = [
     contactoNombre: 'María González',
     contactoTelefono: '+56912345678',
     contactoRut: '12.345.678-9',
-    delegacionId: '30000000-0000-4000-8000-000000000001',
-    delegacionNombre: 'Polígono Municipal Costa',
+    cuadranteId: '30000000-0000-4000-8000-000000000001',
+    cuadranteNombre: 'Cuadrante Costa',
     incidenteId: null,
     eventoAtpId: null,
     asistenteSocialId: null,
@@ -216,8 +216,8 @@ export const EVENTOS_ASISTENCIA_SOCIAL_MOCK: EventoAsistenciaSocialItem[] = [
     contactoNombre: 'Juan Carlos Pérez',
     contactoTelefono: '+56987654321',
     contactoRut: '8.765.432-1',
-    delegacionId: '30000000-0000-4000-8000-000000000002',
-    delegacionNombre: 'Polígono Municipal Sur',
+    cuadranteId: '30000000-0000-4000-8000-000000000002',
+    cuadranteNombre: 'Cuadrante Sur',
     incidenteId: null,
     eventoAtpId: null,
     asistenteSocialId: null,
@@ -246,8 +246,8 @@ export function filtrarEventosMock(
     filtrados = filtrados.filter((e) => e.estado === filtros.estado);
   }
 
-  if (filtros.delegacionId) {
-    filtrados = filtrados.filter((e) => e.delegacionId === filtros.delegacionId);
+  if (filtros.cuadranteId) {
+    filtrados = filtrados.filter((e) => e.cuadranteId === filtros.cuadranteId);
   }
 
   if (filtros.prioridad) {
@@ -307,7 +307,7 @@ export async function crearEventoAsistenciaSocial(
     contactoNombre: payload.contactoNombre?.trim() || null,
     contactoTelefono: payload.contactoTelefono?.trim() || null,
     contactoRut: payload.contactoRut?.trim() || null,
-    delegacionId: payload.delegacionId || null,
+    cuadranteId: payload.cuadranteId || null,
     incidenteId: payload.incidenteId ? payload.incidenteId.trim() : null,
     asistenteSocialId: payload.asistenteSocialId ? payload.asistenteSocialId.trim() : null,
     detallesEvaluacion: payload.detallesEvaluacion ?? null,
@@ -399,8 +399,8 @@ export async function crearEventoAsistenciaSocial(
         contactoNombre: body.contactoNombre,
         contactoTelefono: body.contactoTelefono,
         contactoRut: body.contactoRut,
-        delegacionId: body.delegacionId,
-        delegacionNombre: body.delegacionId ? 'Polígono Municipal' : null,
+        cuadranteId: body.cuadranteId,
+        cuadranteNombre: body.cuadranteId ? 'Cuadrante' : null,
         incidenteId: body.incidenteId ?? null,
         eventoAtpId: body.eventoAtpId ?? null,
         asistenteSocialId: body.asistenteSocialId ?? null,
@@ -522,7 +522,7 @@ export async function obtenerEventosAsistenciaSocial(
     pagina: number;
     limite: number;
     estado?: EstadoEventoSocial;
-    delegacionId?: string;
+    cuadranteId?: string;
     prioridad?: PrioridadEventoSocial;
     busqueda?: string;
     incidenteId?: string;
@@ -533,7 +533,7 @@ export async function obtenerEventosAsistenciaSocial(
   };
 
   if (filtros.estado) queryParams.estado = filtros.estado;
-  if (filtros.delegacionId) queryParams.delegacionId = filtros.delegacionId;
+  if (filtros.cuadranteId) queryParams.cuadranteId = filtros.cuadranteId;
   if (filtros.prioridad) queryParams.prioridad = filtros.prioridad;
   if (filtros.busqueda) queryParams.busqueda = filtros.busqueda;
   if (filtros.incidenteId) queryParams.incidenteId = filtros.incidenteId;
@@ -884,8 +884,8 @@ export async function derivarIncidenteAAsistenciaSocial(
         contactoNombre: contextoIncidente?.contactoNombre ?? null,
         contactoTelefono: contextoIncidente?.contactoTelefono ?? null,
         contactoRut: contextoIncidente?.contactoRut ?? null,
-        delegacionId: contextoIncidente?.delegacionId ?? null,
-        delegacionNombre: contextoIncidente?.delegacionNombre ?? null,
+        cuadranteId: contextoIncidente?.cuadranteId ?? null,
+        cuadranteNombre: contextoIncidente?.cuadranteNombre ?? null,
         incidenteId,
         eventoAtpId: null,
         asistenteSocialId: body.asistenteSocialId,

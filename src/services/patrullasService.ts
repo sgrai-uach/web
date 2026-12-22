@@ -52,13 +52,13 @@ export const patrullasService = {
       searchParams.set('estado', filtros.estado);
     }
 
-    // Resolver delegacionId: si viene directo o si viene por nombre canónico
-    if (filtros.delegacionId) {
-      searchParams.set('delegacionId', filtros.delegacionId);
-    } else if (filtros.delegacion && filtros.delegacion !== 'TODAS' && filtros.delegacion !== 'TODOS') {
-      const resolvedId = catalogosService.resolverDelegacionId(filtros.delegacion);
+    // Resolver cuadranteId: si viene directo o si viene por nombre canónico
+    if (filtros.cuadranteId) {
+      searchParams.set('cuadranteId', filtros.cuadranteId);
+    } else if (filtros.cuadrante && filtros.cuadrante !== 'TODAS' && filtros.cuadrante !== 'TODOS') {
+      const resolvedId = catalogosService.resolverCuadranteId(filtros.cuadrante);
       if (resolvedId) {
-        searchParams.set('delegacionId', resolvedId);
+        searchParams.set('cuadranteId', resolvedId);
       }
     }
 
@@ -259,7 +259,7 @@ export const patrullasService = {
 
   /**
    * Modifica los datos de una patrulla verificadora registrada (PUT /api/patrullas/{id}).
-   * Permite reasignar polígono base, vehículo o personal operativo asociado.
+   * Permite reasignar cuadrante base, vehículo o personal operativo asociado.
    * Requiere permiso 'recursos:editar'.
    */
   async editar(

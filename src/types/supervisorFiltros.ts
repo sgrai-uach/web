@@ -4,7 +4,7 @@
  */
 
 export interface FiltrosSupervisorState {
-  delegacionId: string;
+  cuadranteId: string;
   estado: string;
   fechaDesde: string;
   fechaHasta: string;
@@ -20,7 +20,7 @@ export interface OpcionEstadoSupervisor {
 }
 
 export const FILTROS_SUPERVISOR_VACIOS: FiltrosSupervisorState = {
-  delegacionId: '',
+  cuadranteId: '',
   estado: '',
   fechaDesde: '',
   fechaHasta: '',
@@ -29,7 +29,7 @@ export const FILTROS_SUPERVISOR_VACIOS: FiltrosSupervisorState = {
 };
 
 export const CLAVES_FILTROS_SUPERVISOR = [
-  'delegacionId',
+  'cuadranteId',
   'estado',
   'fechaDesde',
   'fechaHasta',
@@ -38,7 +38,7 @@ export const CLAVES_FILTROS_SUPERVISOR = [
 ] as const;
 
 export const CLAVES_FILTROS_SUPERVISOR_TRANSVERSALES = [
-  'delegacionId',
+  'cuadranteId',
   'fechaDesde',
   'fechaHasta',
   'eventoAtpId',
@@ -159,7 +159,7 @@ export function parsearFiltrosSupervisorDesdeSearchParams(
       ? new URLSearchParams(origen.startsWith('?') ? origen.slice(1) : origen)
       : origen;
 
-  const delegacionRaw = (sp.get('delegacionId') || '').trim();
+  const cuadranteRaw = (sp.get('cuadranteId') || '').trim();
   const eventoAtpRaw = (sp.get('eventoAtpId') || '').trim();
   const estadoRaw = (sp.get('estado') || '').trim().toUpperCase();
   const fechaDesdeRaw = (sp.get('fechaDesde') || '').trim();
@@ -178,7 +178,7 @@ export function parsearFiltrosSupervisorDesdeSearchParams(
       : '';
 
   return {
-    delegacionId: UUID_REGEX.test(delegacionRaw) ? delegacionRaw : '',
+    cuadranteId: UUID_REGEX.test(cuadranteRaw) ? cuadranteRaw : '',
     estado: estadoValido,
     fechaDesde: esFechaCalendarioIsoValida(fechaDesdeRaw) ? fechaDesdeRaw : '',
     fechaHasta: esFechaCalendarioIsoValida(fechaHastaRaw) ? fechaHastaRaw : '',
@@ -230,7 +230,7 @@ export interface ConstruirUrlSupervisorOpciones {
 
 /**
  * Construye una URL destino dentro del módulo de Supervisión preservando los filtros
- * transversales activos (delegacionId, fechaDesde, fechaHasta, eventoAtpId, busqueda).
+ * transversales activos (cuadranteId, fechaDesde, fechaHasta, eventoAtpId, busqueda).
  * Por defecto omite `estado` al cambiar de entidad (ej. Misiones -> Incidentes).
  */
 export function construirUrlSupervisorConFiltros(
@@ -266,7 +266,7 @@ export function contarFiltrosSupervisorActivos(
   opciones?: { incluirEstado?: boolean }
 ): number {
   let total = 0;
-  if (filtros.delegacionId.trim()) total += 1;
+  if (filtros.cuadranteId.trim()) total += 1;
   if (opciones?.incluirEstado !== false && filtros.estado.trim()) total += 1;
   if (filtros.fechaDesde.trim() || filtros.fechaHasta.trim()) total += 1;
   if (filtros.eventoAtpId.trim()) total += 1;

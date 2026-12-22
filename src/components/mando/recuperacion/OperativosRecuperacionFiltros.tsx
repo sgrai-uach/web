@@ -11,7 +11,7 @@ import {
 } from '@/components/common/filters';
 import Button from '@/components/ui/Button';
 import { SelectorEventoAtp } from '@/components/eventos-atp/SelectorEventoAtp';
-import type { DelegacionOpcion } from '@/types/incidentesKpis';
+import type { CuadranteOpcion } from '@/types/incidentesKpis';
 import type { EventoAtpResumen } from '@/types/eventoAtp';
 import type { FiltrosOperativosRecuperacion } from '@/hooks/useOperativosRecuperacion';
 import type { EstadoRecuperacion, PrioridadRecuperacion } from '@/types/recuperacion';
@@ -25,7 +25,7 @@ import styles from './OperativosRecuperacion.module.css';
 
 export interface OperativosRecuperacionFiltrosProps {
   filtros: FiltrosOperativosRecuperacion;
-  delegaciones: DelegacionOpcion[];
+  cuadrantes: CuadranteOpcion[];
   onFiltrosChange: (
     updater:
       | FiltrosOperativosRecuperacion
@@ -36,7 +36,7 @@ export interface OperativosRecuperacionFiltrosProps {
 
 export const OperativosRecuperacionFiltros: React.FC<OperativosRecuperacionFiltrosProps> = ({
   filtros,
-  delegaciones,
+  cuadrantes,
   onFiltrosChange,
   onLimpiarFiltros,
 }) => {
@@ -54,16 +54,16 @@ export const OperativosRecuperacionFiltros: React.FC<OperativosRecuperacionFiltr
       });
     }
 
-    if (filtros.delegacionId) {
+    if (filtros.cuadranteId) {
       const delNombre =
-        delegaciones.find((d) => d.id === filtros.delegacionId)?.nombre ||
-        filtros.delegacionId;
+        cuadrantes.find((d) => d.id === filtros.cuadranteId)?.nombre ||
+        filtros.cuadranteId;
       chips.push({
-        id: 'delegacion',
-        etiqueta: 'Polígono',
+        id: 'cuadrante',
+        etiqueta: 'Cuadrante',
         valorVisible: delNombre,
-        esDelegacion: true,
-        onRemove: () => onFiltrosChange((prev) => ({ ...prev, delegacionId: '' })),
+        esCuadrante: true,
+        onRemove: () => onFiltrosChange((prev) => ({ ...prev, cuadranteId: '' })),
       });
     }
 
@@ -117,7 +117,7 @@ export const OperativosRecuperacionFiltros: React.FC<OperativosRecuperacionFiltr
     }
 
     return chips;
-  }, [filtros, delegaciones, eventosAtp, onFiltrosChange]);
+  }, [filtros, cuadrantes, eventosAtp, onFiltrosChange]);
 
   return (
     <>
@@ -165,16 +165,16 @@ export const OperativosRecuperacionFiltros: React.FC<OperativosRecuperacionFiltr
           </div>
 
           <FilterSelect
-            id="recuperacion-delegacion"
-            label="Polígono:"
-            value={filtros.delegacionId}
-            ariaLabel="Filtrar por polígono municipal"
+            id="recuperacion-cuadrante"
+            label="Cuadrante:"
+            value={filtros.cuadranteId}
+            ariaLabel="Filtrar por cuadrante municipal"
             options={[
-              { valor: '', etiqueta: 'Todas las delegaciones' },
-              ...delegaciones.map((d) => ({ valor: d.id, etiqueta: d.nombre })),
+              { valor: '', etiqueta: 'Todos los cuadrantes' },
+              ...cuadrantes.map((d) => ({ valor: d.id, etiqueta: d.nombre })),
             ]}
             onChange={(nuevoValor) =>
-              onFiltrosChange((prev) => ({ ...prev, delegacionId: nuevoValor }))
+              onFiltrosChange((prev) => ({ ...prev, cuadranteId: nuevoValor }))
             }
           />
 

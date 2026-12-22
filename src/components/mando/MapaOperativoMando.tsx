@@ -19,12 +19,12 @@ import type {
   FiltroTipoUnidadMapa,
   PosicionUnidadActivaDTO,
 } from '@/types/telemetria';
-import type { DelegacionOpcion } from '@/types/incidentesKpis';
+import type { CuadranteOpcion } from '@/types/incidentesKpis';
 import {
   CAPAS_MAPA_INTEGRAL_DEFAULT,
   type CapaMapaIntegralId,
   type CapasVisiblesMapaIntegral,
-  type DelegacionLimiteItem,
+  type CuadranteLimiteItem,
   type ErroresPorCapa,
   type IncidenteMapaItem,
   type PuntoCriticoMapaItem,
@@ -40,6 +40,7 @@ import {
 } from '@/hooks/usePermisosMando';
 import { useMapaTelemetria } from '@/hooks/useMapaTelemetria';
 import { useMapaEncargado } from '@/hooks/useMapaEncargado';
+import { useCuadrantesMapa } from '@/hooks/useCuadrantesMapa';
 import { enriquecerUnidadesTelemetria } from './mapaTelemetriaHelpers';
 import { esGeometriaPoligonoValida } from './mapaCapasHelpers';
 import type {
@@ -88,18 +89,18 @@ const ETIQUETAS_CAPAS_TRUNCADAS: Record<CapaMapaIntegralId, string> = {
   puntosCriticos: 'Puntos críticos',
   recursos: 'Recursos individuales',
   unidadesTerreno: 'Unidades en terreno',
-  delegaciones: 'Límites de delegaciones',
+  cuadrantes: 'Límites de cuadrantes',
 };
 
 export interface MapaOperativoMandoProps {
   /** Modo solo lectura para Supervisor (HU-49): oculta y bloquea acciones de despacho y edición. */
   readOnly?: boolean;
-  /** Activa el modo integral de 5 capas (Incidentes, Puntos Críticos, Recursos, Unidades, Polígonos). */
+  /** Activa el modo integral de 5 capas (Incidentes, Puntos Críticos, Recursos, Unidades, Cuadrantes). */
   modoIntegral?: boolean;
   incidentes?: (IncidenteResumen | IncidenteMapaItem)[];
   puntosCriticos?: PuntoCriticoMapaItem[];
   recursos?: RecursoMapaItem[];
-  limitesDelegaciones?: DelegacionLimiteItem[];
+  limitesCuadrantes?: CuadranteLimiteItem[];
   eventosRecuperacion?: (EventoRecuperacionResponse | DetalleEventoRecuperacionResponse)[];
   eventosPrevencion?: (EventoPrevencionDTO | EventoPrevencionListItemDTO | DetalleEventoPrevencionResponse)[];
   cuadrillas?: CuadrillaItem[];
@@ -116,13 +117,13 @@ export interface MapaOperativoMandoProps {
   recargandoCapas?: boolean;
   truncadoPorCapa?: TruncamientoPorCapa;
   erroresPorCapa?: ErroresPorCapa;
-  delegacionesCatalogo?: DelegacionOpcion[];
-  delegacionIdFiltro?: string;
-  onCambiarDelegacionFiltro?: (delegacionId: string) => void;
+  cuadrantesCatalogo?: CuadranteOpcion[];
+  cuadranteIdFiltro?: string;
+  onCambiarCuadranteFiltro?: (cuadranteId: string) => void;
   /** Props H19 (Centro de Mando) */
-  delegaciones?: CatalogoItem[];
-  delegacionId?: string;
-  onDelegacionChange?: (delegacionId: string) => void;
+  cuadrantes?: CatalogoItem[];
+  cuadranteId?: string;
+  onCuadranteChange?: (cuadranteId: string) => void;
   mapaEncargadoHabilitado?: boolean;
   puedeAsignarPatrulla?: boolean;
   onAsignarPatrullaIncidente?: (incidenteId: string, feature?: IncidenteMapaFeature) => void;
@@ -152,7 +153,7 @@ export const MapaOperativoMando: React.FC<MapaOperativoMandoProps> = ({
   incidentes = [],
   puntosCriticos = [],
   recursos = [],
-  limitesDelegaciones = [],
+  limitesCuadrantes = [],
   eventosRecuperacion = [],
   eventosPrevencion = [],
   cuadrillas = [],
@@ -167,12 +168,12 @@ export const MapaOperativoMando: React.FC<MapaOperativoMandoProps> = ({
   recargandoCapas = false,
   truncadoPorCapa,
   erroresPorCapa,
-  delegacionesCatalogo = [],
-  delegacionIdFiltro = '',
-  onCambiarDelegacionFiltro,
-  delegaciones = [],
-  delegacionId: delegacionIdProp,
-  onDelegacionChange,
+  cuadrantesCatalogo = [],
+  cuadranteIdFiltro = '',
+  onCambiarCuadranteFiltro,
+  cuadrantes = [],
+  cuadranteId: cuadranteIdProp,
+  onCuadranteChange,
   mapaEncargadoHabilitado,
   puedeAsignarPatrulla = true,
   onAsignarPatrullaIncidente,
@@ -189,10 +190,12 @@ export const MapaOperativoMando: React.FC<MapaOperativoMandoProps> = ({
   const [mostrarAsistentesSociales, setMostrarAsistentesSociales] = useState(true);
   const [mostrarPrevenciones, setMostrarPrevenciones] = useState(true);
   const [mostrarRecuperaciones, setMostrarRecuperaciones] = useState(true);
+  const [mostrarCuadrantesH19, setMostrarCuadrantesH19] = useState(true);
+  const [modoDaltonismo, setModoDaltonismo] = useState(false);
 
-  const [delegacionLocal, setDelegacionLocal] = useState<string>(delegacionIdProp ?? '');
-  const delegacionActiva =
-    delegacionIdProp !== undefined ? delegacionIdProp : delegacionLocal;
+  const [cuadranteLocal, setCuadranteLocal] = useState<string>(cuadranteIdProp ?? '');
+  const cuadranteActiva =
+    cuadranteIdProp !== undefined ? cuadranteIdProp : cuadranteLocal;
   const [centrarCoordsSolicitud, setCentrarCoordsSolicitud] =
     useState<SolicitudCentrarCoords | null>(null);
   const [unidadTerrenoSeleccionada, setUnidadTerrenoSeleccionada] =
@@ -224,7 +227,13 @@ export const MapaOperativoMando: React.FC<MapaOperativoMandoProps> = ({
     refrescar: refrescarMapaEncargado,
   } = useMapaEncargado({
     enabled: !modoIntegral && puedeVerMapaEncargado,
-    delegacionId: delegacionActiva || undefined,
+    cuadranteId: cuadranteActiva || undefined,
+  });
+
+  const { cuadrantes: cuadrantesH19 } = useCuadrantesMapa({
+    enabled: !modoIntegral,
+    cuadranteId: cuadranteActiva || undefined,
+    incluirConteoIncidentes: true,
   });
 
   const usaTelemetriaExterna = unidadesTerrenoExternas !== undefined;
@@ -266,38 +275,38 @@ export const MapaOperativoMando: React.FC<MapaOperativoMandoProps> = ({
     [posicionesActivas, patrullas, cuadrillas]
   );
 
-  // Filtrar unidades de telemetría por polígono activa cuando corresponde (BUG-H19-WEB-05)
+  // Filtrar unidades de telemetría por cuadrante activa cuando corresponde (BUG-H19-WEB-05)
   const unidadesEnriquecidas = useMemo(() => {
-    if (!delegacionActiva || modoIntegral) return unidadesEnriquecidasBase;
-    const delegacionSel = delegaciones.find((d) => d.id === delegacionActiva);
+    if (!cuadranteActiva || modoIntegral) return unidadesEnriquecidasBase;
+    const cuadranteSel = cuadrantes.find((d) => d.id === cuadranteActiva);
     return unidadesEnriquecidasBase.filter((u) => {
       if (u.tipoUnidad === 'PATRULLA') {
         const pat = patrullas.find((p) => p.id === u.unidadId);
-        if (pat?.delegacion?.id) return pat.delegacion.id === delegacionActiva;
+        if (pat?.cuadrante?.id) return pat.cuadrante.id === cuadranteActiva;
       } else if (u.tipoUnidad === 'CUADRILLA') {
         const cuad = cuadrillas.find((c) => c.id === u.unidadId);
-        if (cuad?.delegacion?.id) return cuad.delegacion.id === delegacionActiva;
+        if (cuad?.cuadrante?.id) return cuad.cuadrante.id === cuadranteActiva;
       }
-      if (delegacionSel && u.delegacionNombre) {
-        return u.delegacionNombre === delegacionSel.nombre;
+      if (cuadranteSel && u.cuadranteNombre) {
+        return u.cuadranteNombre === cuadranteSel.nombre;
       }
       return true;
     });
-  }, [unidadesEnriquecidasBase, delegacionActiva, modoIntegral, delegaciones, patrullas, cuadrillas]);
+  }, [unidadesEnriquecidasBase, cuadranteActiva, modoIntegral, cuadrantes, patrullas, cuadrillas]);
 
   const eventosPrevencionFiltrados = useMemo(() => {
-    if (!delegacionActiva || modoIntegral) return eventosPrevencion;
+    if (!cuadranteActiva || modoIntegral) return eventosPrevencion;
     return eventosPrevencion.filter(
-      (p) => !p.delegacion?.id || p.delegacion.id === delegacionActiva
+      (p) => !p.cuadrante?.id || p.cuadrante.id === cuadranteActiva
     );
-  }, [eventosPrevencion, delegacionActiva, modoIntegral]);
+  }, [eventosPrevencion, cuadranteActiva, modoIntegral]);
 
   const eventosRecuperacionFiltrados = useMemo(() => {
-    if (!delegacionActiva || modoIntegral) return eventosRecuperacion;
+    if (!cuadranteActiva || modoIntegral) return eventosRecuperacion;
     return eventosRecuperacion.filter(
-      (r) => !r.delegacion?.id || r.delegacion.id === delegacionActiva
+      (r) => !r.cuadrante?.id || r.cuadrante.id === cuadranteActiva
     );
-  }, [eventosRecuperacion, delegacionActiva, modoIntegral]);
+  }, [eventosRecuperacion, cuadranteActiva, modoIntegral]);
 
   const eventosPrevencionGeorrefCount = useMemo(
     () =>
@@ -366,15 +375,15 @@ export const MapaOperativoMando: React.FC<MapaOperativoMandoProps> = ({
       : contadoresGeoJson.incidentes
     : incidentes.length;
 
-  const handleCambioDelegacionH19 = useCallback(
+  const handleCambioCuadranteH19 = useCallback(
     (valor: string) => {
-      if (onDelegacionChange) {
-        onDelegacionChange(valor);
+      if (onCuadranteChange) {
+        onCuadranteChange(valor);
       } else {
-        setDelegacionLocal(valor);
+        setCuadranteLocal(valor);
       }
     },
-    [onDelegacionChange]
+    [onCuadranteChange]
   );
 
   const handleCentrarUnidadTerreno = useCallback((unidad: RecursoTerrenoMapaFeature) => {
@@ -457,9 +466,9 @@ export const MapaOperativoMando: React.FC<MapaOperativoMandoProps> = ({
     !sinPermisoTelemetria &&
     (!modoIntegral || capasIntegrales.unidadesTerreno);
 
-  const delegacionesConGeometria = useMemo(
-    () => limitesDelegaciones.filter((d) => esGeometriaPoligonoValida(d.geometry)),
-    [limitesDelegaciones]
+  const cuadrantesConGeometria = useMemo(
+    () => limitesCuadrantes.filter((d) => esGeometriaPoligonoValida(d.geometry)),
+    [limitesCuadrantes]
   );
 
   const capasTruncadas = useMemo(() => {
@@ -478,9 +487,9 @@ export const MapaOperativoMando: React.FC<MapaOperativoMandoProps> = ({
   const sinCartografiaLimites =
     modoIntegral &&
     !cargandoCapas &&
-    capasIntegrales.delegaciones &&
-    limitesDelegaciones.length > 0 &&
-    delegacionesConGeometria.length === 0;
+    capasIntegrales.cuadrantes &&
+    limitesCuadrantes.length > 0 &&
+    cuadrantesConGeometria.length === 0;
 
   return (
     <div className={styles.wrapper} data-readonly={readOnly ? 'true' : 'false'}>
@@ -582,37 +591,52 @@ export const MapaOperativoMando: React.FC<MapaOperativoMandoProps> = ({
 
               <label
                 className={`${styles.layerToggle} ${
-                  capasIntegrales.delegaciones ? styles.layerToggleActive : ''
+                  capasIntegrales.cuadrantes ? styles.layerToggleActive : ''
                 }`}
               >
                 <input
                   type="checkbox"
-                  checked={capasIntegrales.delegaciones}
-                  onChange={() => toggleCapaIntegral('delegaciones')}
+                  checked={capasIntegrales.cuadrantes}
+                  onChange={() => toggleCapaIntegral('cuadrantes')}
                 />
                 <span className={styles.layerSwatchPolygon} aria-hidden="true" />
                 <MapIcon size={13} aria-hidden="true" />
-                <span>Límites delegaciones ({delegacionesConGeometria.length}/{limitesDelegaciones.length})</span>
+                <span>Límites cuadrantes ({cuadrantesConGeometria.length}/{limitesCuadrantes.length})</span>
               </label>
+
+              {capasIntegrales.cuadrantes && (
+                <label
+                  className={`${styles.layerToggle} ${
+                    modoDaltonismo ? styles.layerToggleActive : ''
+                  }`}
+                >
+                  <input
+                    type="checkbox"
+                    checked={modoDaltonismo}
+                    onChange={(e) => setModoDaltonismo(e.target.checked)}
+                  />
+                  <span>Texturas (daltonismo)</span>
+                </label>
+              )}
             </div>
           </div>
 
           <div className={styles.actionsGroup}>
-            {onCambiarDelegacionFiltro && (
-              <div className={styles.delegacionFilterGroup}>
-                <label htmlFor="filtro-delegacion-mapa" className={styles.delegacionFilterLabel}>
+            {onCambiarCuadranteFiltro && (
+              <div className={styles.cuadranteFilterGroup}>
+                <label htmlFor="filtro-cuadrante-mapa" className={styles.cuadranteFilterLabel}>
                   <Filter size={13} aria-hidden="true" />
-                  <span>Polígono:</span>
+                  <span>Cuadrante:</span>
                 </label>
                 <select
-                  id="filtro-delegacion-mapa"
-                  aria-label="Filtrar capas del mapa por Polígono Municipal"
-                  className={styles.delegacionSelect}
-                  value={delegacionIdFiltro}
-                  onChange={(e) => onCambiarDelegacionFiltro(e.target.value)}
+                  id="filtro-cuadrante-mapa"
+                  aria-label="Filtrar capas del mapa por Cuadrante"
+                  className={styles.cuadranteSelect}
+                  value={cuadranteIdFiltro}
+                  onChange={(e) => onCambiarCuadranteFiltro(e.target.value)}
                 >
-                  <option value="">Todas las delegaciones</option>
-                  {delegacionesCatalogo.map((del) => (
+                  <option value="">Todos los cuadrantes</option>
+                  {cuadrantesCatalogo.map((del) => (
                     <option key={del.id} value={del.id}>
                       {del.nombre}
                     </option>
@@ -694,15 +718,15 @@ export const MapaOperativoMando: React.FC<MapaOperativoMandoProps> = ({
         <div className={styles.controlsBar} aria-label="Controles territoriales del mapa">
           <div className={styles.controlsLeft}>
             <label className={styles.filterField}>
-              <span>Polígono:</span>
+              <span>Cuadrante:</span>
               <select
-                aria-label="Filtrar mapa por polígono territorial"
+                aria-label="Filtrar mapa por cuadrante territorial"
                 className={styles.selectInput}
-                value={delegacionActiva}
-                onChange={(e) => handleCambioDelegacionH19(e.target.value)}
+                value={cuadranteActiva}
+                onChange={(e) => handleCambioCuadranteH19(e.target.value)}
               >
-                <option value="">Todas las delegaciones</option>
-                {delegaciones.map((del) => (
+                <option value="">Todos los cuadrantes</option>
+                {cuadrantes.map((del) => (
                   <option key={del.id} value={del.id}>
                     {del.nombre}
                   </option>
@@ -1008,6 +1032,27 @@ export const MapaOperativoMando: React.FC<MapaOperativoMandoProps> = ({
                 <span>Eventos de Recuperación ({eventosRecuperacionGeorrefCount})</span>
               </label>
             )}
+
+            <label className={styles.layerToggle}>
+              <input
+                type="checkbox"
+                checked={mostrarCuadrantesH19}
+                onChange={(e) => setMostrarCuadrantesH19(e.target.checked)}
+              />
+              <MapIcon size={14} color="#1B6F7D" aria-hidden="true" />
+              <span>Cuadrantes ({cuadrantesH19.length})</span>
+            </label>
+
+            {mostrarCuadrantesH19 && (
+              <label className={styles.layerToggle}>
+                <input
+                  type="checkbox"
+                  checked={modoDaltonismo}
+                  onChange={(e) => setModoDaltonismo(e.target.checked)}
+                />
+                <span>Texturas (daltonismo)</span>
+              </label>
+            )}
           </div>
         </div>
       )}
@@ -1063,15 +1108,15 @@ export const MapaOperativoMando: React.FC<MapaOperativoMandoProps> = ({
                     `${ETIQUETAS_CAPAS_TRUNCADAS[capa]}: mostrando ${meta.devueltos} de ${meta.total} registros (límite ${meta.limite})`
                 )
                 .join(' · ')}
-              . Puede acotar la vista seleccionando una Polígono Municipal.
+              . Puede acotar la vista seleccionando una Cuadrante.
             </InlineNotice>
           )}
 
           {sinCartografiaLimites && (
             <InlineNotice variant="info">
-              {delegacionIdFiltro
-                ? 'La Polígono Municipal seleccionada aún no cuenta con un polígono territorial oficial cargado en este entorno; se omite el trazado sin afectar las demás capas.'
-                : 'Las 4 Polígonos Municipales aún no cuentan con delegaciones territoriales oficiales cargados en este entorno; se omiten los trazados sin afectar las demás capas.'}
+              {cuadranteIdFiltro
+                ? 'El Cuadrante seleccionado aún no cuenta con un cuadrante territorial oficial cargado en este entorno; se omite el trazado sin afectar las demás capas.'
+                : 'Los Cuadrantes aún no cuentan con cuadrantes territoriales oficiales cargados en este entorno; se omiten los trazados sin afectar las demás capas.'}
             </InlineNotice>
           )}
 
@@ -1111,7 +1156,7 @@ export const MapaOperativoMando: React.FC<MapaOperativoMandoProps> = ({
           recursosTerrenoMapa={!modoIntegral ? recursosTerrenoGeoJson : undefined}
           puntosCriticos={modoIntegral ? puntosCriticos : []}
           recursos={modoIntegral ? recursos : []}
-          limitesDelegaciones={modoIntegral ? limitesDelegaciones : []}
+          limitesCuadrantes={modoIntegral ? limitesCuadrantes : cuadrantesH19}
           eventosPrevencion={modoIntegral ? [] : eventosPrevencionFiltrados}
           eventosRecuperacion={modoIntegral ? [] : eventosRecuperacionFiltrados}
           cuadrillas={cuadrillas}
@@ -1130,7 +1175,8 @@ export const MapaOperativoMando: React.FC<MapaOperativoMandoProps> = ({
           mostrarPuntosCriticos={modoIntegral ? capasIntegrales.puntosCriticos : false}
           mostrarRecursos={modoIntegral ? capasIntegrales.recursos : false}
           mostrarTelemetria={modoIntegral ? capasIntegrales.unidadesTerreno : true}
-          mostrarDelegaciones={modoIntegral ? capasIntegrales.delegaciones : false}
+          mostrarCuadrantes={modoIntegral ? capasIntegrales.cuadrantes : mostrarCuadrantesH19}
+          modoDaltonismo={modoDaltonismo}
           mostrarPrevenciones={modoIntegral ? false : mostrarPrevenciones}
           mostrarRecuperaciones={modoIntegral ? false : mostrarRecuperaciones}
           mostrarPrecisionTodas={mostrarPrecisionTodas}

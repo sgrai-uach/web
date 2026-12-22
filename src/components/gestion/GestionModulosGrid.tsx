@@ -85,7 +85,7 @@ const MODULOS_SISTEMA: ModuloConfig[] = [
     id: 'recursos',
     titulo: 'Inventario Logístico',
     descripcion:
-      'Control de equipamiento, motobombas, vehículos de emergencia, generadores y dotación de recursos asignados por polígono.',
+      'Control de equipamiento, motobombas, vehículos de emergencia, generadores y dotación de recursos asignados por cuadrante.',
     href: '/gestion/admin/recursos',
     icon: Boxes,
     requiredPermissions: ['recursos:leer', 'recursos:crear'],
@@ -110,7 +110,7 @@ const MODULOS_SISTEMA: ModuloConfig[] = [
     id: 'empleados',
     titulo: 'Gestión de Personal',
     descripcion:
-      'Administración del personal municipal, asignación de cargos, cuadrillas operativas, delegaciones y especialidades técnicas.',
+      'Administración del personal municipal, asignación de cargos, cuadrillas operativas, cuadrantes y especialidades técnicas.',
     href: '/gestion/admin/empleados',
     icon: Users,
     requiredPermissions: [
@@ -217,7 +217,7 @@ const MODULOS_SISTEMA: ModuloConfig[] = [
     id: 'supervisor-mapa',
     titulo: 'Mapa Integral Comunal',
     descripcion:
-      'Vista cartográfica integral de solo lectura con incidentes activos, puntos críticos, recursos disponibles, unidades en terreno y límites delegacionales.',
+      'Vista cartográfica integral de solo lectura con incidentes activos, puntos críticos, recursos disponibles, unidades en terreno y límites cuadranteales.',
     href: RUTA_MAPA_SUPERVISOR,
     icon: Map,
     requiredPermissions: ['geolocalizacion:mapa:leer'],

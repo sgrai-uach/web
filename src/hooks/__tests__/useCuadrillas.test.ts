@@ -53,7 +53,7 @@ describe('useCuadrillas hook (H80)', () => {
     id: 'cuadrilla-1',
     nombre: 'Cuadrilla Vías y Calles',
     estado: 'DISPONIBLE',
-    delegacion: { id: 'del-1', nombre: 'Norte' },
+    cuadrante: { id: 'del-1', nombre: 'Norte' },
     delegado: { id: 'u-1', nombre: 'Carlos Delegado', email: 'carlos@valdivia.cl', rut: '15.111.222-3' },
     recursos: [],
     trabajadores: [],
@@ -66,7 +66,7 @@ describe('useCuadrillas hook (H80)', () => {
     id: 'cuadrilla-2',
     nombre: 'Cuadrilla Costa',
     estado: 'EN_MISION',
-    delegacion: { id: 'del-2', nombre: 'Costa' },
+    cuadrante: { id: 'del-2', nombre: 'Costa' },
     delegado: { id: 'u-2', nombre: 'Matías Oyarzún', email: 'matias@valdivia.cl', rut: '18.123.789-4' },
     recursos: [],
     trabajadores: [],
@@ -111,7 +111,7 @@ describe('useCuadrillas hook (H80)', () => {
     expect(result.current.error).toBeNull();
   });
 
-  it('caso 2: re-dispara fetch cuando cambia filtros.delegacionId', async () => {
+  it('caso 2: re-dispara fetch cuando cambia filtros.cuadranteId', async () => {
     vi.mocked(cuadrillasService.obtenerCuadrillas).mockResolvedValue(respuestaMock);
 
     let filters: FiltrosCuadrillasState = { pagina: 1, limite: 10 };
@@ -123,8 +123,8 @@ describe('useCuadrillas hook (H80)', () => {
 
     expect(cuadrillasService.obtenerCuadrillas).toHaveBeenCalledTimes(1);
 
-    // Cambiar filtro delegacionId
-    filters = { pagina: 1, limite: 10, delegacionId: 'del-2' };
+    // Cambiar filtro cuadranteId
+    filters = { pagina: 1, limite: 10, cuadranteId: 'del-2' };
     rerender();
 
     await waitFor(() => {
@@ -132,7 +132,7 @@ describe('useCuadrillas hook (H80)', () => {
     });
 
     expect(cuadrillasService.obtenerCuadrillas).toHaveBeenLastCalledWith(
-      expect.objectContaining({ delegacionId: 'del-2' })
+      expect.objectContaining({ cuadranteId: 'del-2' })
     );
   });
 

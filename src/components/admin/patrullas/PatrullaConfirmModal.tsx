@@ -4,7 +4,7 @@ import React, { useMemo } from 'react';
 import { ShieldCheck, X, AlertTriangle } from 'lucide-react';
 import Button from '@/components/ui/Button';
 import Heading from '@/components/ui/Heading';
-import { obtenerNombreDelegacion } from '@/lib/utils/delegacionUtils';
+import { obtenerNombreCuadrante } from '@/lib/utils/cuadranteUtils';
 import type { CatalogoItem } from '@/types/catalogos';
 import type { RecursoItem } from '@/types/recurso';
 import type { EmpleadoUsuario } from '@/types/empleados';
@@ -16,7 +16,7 @@ interface PatrullaConfirmModalProps {
   isOpen: boolean;
   isSubmitting: boolean;
   formData: NuevaPatrullaFormState;
-  delegaciones: CatalogoItem[];
+  cuadrantes: CatalogoItem[];
   vehiculos: RecursoItem[];
   personal: EmpleadoUsuario[];
   mapaPatrullasPorVehiculo?: Record<string, PatrullaResumenAsignacion[]>;
@@ -29,7 +29,7 @@ export const PatrullaConfirmModal: React.FC<PatrullaConfirmModalProps> = ({
   isOpen,
   isSubmitting,
   formData,
-  delegaciones,
+  cuadrantes,
   vehiculos,
   personal,
   mapaPatrullasPorVehiculo = {},
@@ -37,7 +37,7 @@ export const PatrullaConfirmModal: React.FC<PatrullaConfirmModalProps> = ({
   onClose,
   onConfirm,
 }) => {
-  const delegacionSeleccionada = delegaciones.find((d) => d.id === formData.delegacionId);
+  const cuadranteSeleccionada = cuadrantes.find((d) => d.id === formData.cuadranteId);
   const vehiculoSeleccionado = vehiculos.find((v) => v.id === formData.vehiculoId);
   const liderSeleccionado = personal.find((p) => p.usuario_id === formData.usuarioLiderId);
   const nombreDisplay = formData.nombre.trim() || formData.codigo.trim().toUpperCase();
@@ -127,12 +127,12 @@ export const PatrullaConfirmModal: React.FC<PatrullaConfirmModalProps> = ({
             </div>
 
             <div className={styles.resumenItem}>
-              <span className={styles.resumenLabel}>Polígono Territorial:</span>
+              <span className={styles.resumenLabel}>Cuadrante Territorial:</span>
               <span className={styles.resumenValue}>
-                {delegacionSeleccionada
-                  ? obtenerNombreDelegacion(
-                      delegacionSeleccionada.nombre || delegacionSeleccionada.id,
-                      delegacionSeleccionada.nombre
+                {cuadranteSeleccionada
+                  ? obtenerNombreCuadrante(
+                      cuadranteSeleccionada.nombre || cuadranteSeleccionada.id,
+                      cuadranteSeleccionada.nombre
                     )
                   : 'No especificada'}
               </span>

@@ -195,7 +195,7 @@ export type EstadoRecurso =
   | 'BAJO_STOCK'
   | 'NO_DISPONIBLE';
 
-export interface DelegacionResumen {
+export interface CuadranteResumen {
   id: string;
   codigo: string;
   nombre: string;
@@ -246,7 +246,7 @@ export interface RecursoItem {
   longitud: number;
   descripcion: string | null;
   detalles: DetallesRecursoTecnico;
-  delegacion: DelegacionResumen | null;
+  cuadrante: CuadranteResumen | null;
   creadoPorId: string;
   creadoEn: string;
   actualizadoEn: string;
@@ -265,8 +265,8 @@ export interface ListarRecursosResponse {
 export interface FiltrosRecursosState {
   pagina: number;
   limite: number;
-  delegacionId?: string;
-  delegacionNombre?: string;
+  cuadranteId?: string;
+  cuadranteNombre?: string;
   estado?: EstadoRecurso;
   esIndividual?: boolean;
   busqueda?: string;

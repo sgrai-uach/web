@@ -33,7 +33,7 @@ export enum ModoGraficoMensualEnum {
 
 export enum ModoPanelInventarioEnum {
   ALERTAS = 'alertas',
-  DELEGACION = 'delegacion',
+  CUADRANTE = 'cuadrante',
 }
 
 export interface ConfigSerieEstado<T extends string> {

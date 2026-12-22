@@ -98,7 +98,7 @@ export const IncidentesSupervisorView: React.FC<IncidentesSupervisorViewProps> =
 
   const filtrosExternos = useMemo(
     () => ({
-      delegacionId: filtrosAplicados.delegacionId,
+      cuadranteId: filtrosAplicados.cuadranteId,
       estado: (filtrosAplicados.estado || '') as EstadoIncidente | '',
       prioridad,
       tipoAfectacion,

@@ -4,80 +4,98 @@ import { useState, useEffect, useCallback } from 'react';
 import type { CatalogosResponse } from '@/types/catalogos';
 import {
   catalogosService,
-  DELEGACIONES_FALLBACK,
-  NOMBRES_DELEGACIONES_ESTANDAR,
-  normalizarNombreDelegacion,
+  CUADRANTES_FALLBACK,
+  NOMBRES_CUADRANTES_ESTANDAR,
+  normalizarNombreCuadrante,
+  suscribirActualizacionCatalogos,
 } from '@/services/catalogosService';
+import { getSocket } from '@/lib/socket/client';
 import { getErrorMessage } from '@/lib/utils/errorUtils';
 
 const CATALOGOS_INICIALES: CatalogosResponse = {
   roles: [],
-  delegaciones: DELEGACIONES_FALLBACK,
+  cuadrantes: CUADRANTES_FALLBACK,
   especialidades: [],
   cargos: [],
 };
 
-/**
- * Custom Hook para cargar y gestionar los catálogos del sistema con helpers de resolución.
- * Conforme a docs/architecture/architecture.md y ADR-004.
- */
 export function useCatalogos() {
   const [catalogos, setCatalogos] = useState<CatalogosResponse>(CATALOGOS_INICIALES);
   const [cargando, setCargando] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
 
+  const cargar = useCallback(async (forzar = false) => {
+    setCargando(true);
+    setError(null);
+    try {
+      const datos = await catalogosService.getCatalogos(forzar);
+      setCatalogos(datos);
+    } catch (err: unknown) {
+      setError(getErrorMessage(err, 'Error al cargar los catálogos'));
+    } finally {
+      setCargando(false);
+    }
+  }, []);
+
   useEffect(() => {
     let montado = true;
 
-    async function cargar() {
-      setCargando(true);
-      setError(null);
-      try {
-        const datos = await catalogosService.getCatalogos();
-        if (montado) {
-          setCatalogos(datos);
-        }
-      } catch (err: unknown) {
-        if (montado) {
-          setError(getErrorMessage(err, 'Error al cargar los catálogos'));
-        }
-      } finally {
-        if (montado) {
-          setCargando(false);
-        }
-      }
-    }
+    catalogosService
+      .getCatalogos()
+      .then((datos) => {
+        if (montado) setCatalogos(datos);
+      })
+      .catch((err: unknown) => {
+        if (montado) setError(getErrorMessage(err, 'Error al cargar los catálogos'));
+      })
+      .finally(() => {
+        if (montado) setCargando(false);
+      });
 
-    cargar();
+    const unsubLocal = suscribirActualizacionCatalogos(() => {
+      if (montado) {
+        void cargar(true);
+      }
+    });
+
+    const socket = getSocket();
+    const onCuadrantesActualizados = () => {
+      if (montado) {
+        void cargar(true);
+      }
+    };
+    socket.on('cuadrantes:actualizados', onCuadrantesActualizados);
 
     return () => {
       montado = false;
+      unsubLocal();
+      socket.off('cuadrantes:actualizados', onCuadrantesActualizados);
     };
-  }, []);
+  }, [cargar]);
 
   const resolverId = useCallback(
-    (nombreDelegacion: string): string | undefined => {
-      return catalogosService.resolverDelegacionId(nombreDelegacion, catalogos.delegaciones);
+    (nombreCuadrante: string): string | undefined => {
+      return catalogosService.resolverCuadranteId(nombreCuadrante, catalogos.cuadrantes);
     },
-    [catalogos.delegaciones]
+    [catalogos.cuadrantes]
   );
 
   const resolverNombre = useCallback(
-    (idDelegacion: string): string | undefined => {
-      return catalogosService.resolverDelegacionNombre(idDelegacion, catalogos.delegaciones);
+    (idCuadrante: string): string | undefined => {
+      return catalogosService.resolverCuadranteNombre(idCuadrante, catalogos.cuadrantes);
     },
-    [catalogos.delegaciones]
+    [catalogos.cuadrantes]
   );
 
-  // Lista de nombres únicos de delegaciones para alimentar los dropdowns
-  const nombresDelegaciones = catalogos.delegaciones.length > 0
-    ? Array.from(new Set(catalogos.delegaciones.map((d) => d.nombre)))
-    : Array.from(NOMBRES_DELEGACIONES_ESTANDAR);
+  const nombresCuadrantes =
+    catalogos.cuadrantes.length > 0
+      ? Array.from(new Set(catalogos.cuadrantes.map((d) => d.nombre)))
+      : Array.from(NOMBRES_CUADRANTES_ESTANDAR);
 
   return {
     catalogos,
-    delegaciones: catalogos.delegaciones,
-    nombresDelegaciones,
+    cuadrantes: catalogos.cuadrantes,
+    nombresCuadrantes,
     roles: catalogos.roles,
     especialidades: catalogos.especialidades,
     cargos: catalogos.cargos,
@@ -85,6 +103,7 @@ export function useCatalogos() {
     error,
     resolverId,
     resolverNombre,
-    normalizarNombreDelegacion,
+    normalizarNombreCuadrante,
+    recargarCatalogos: () => cargar(true),
   };
 }

@@ -63,7 +63,7 @@ export const BarraFiltrosSupervisor: React.FC<BarraFiltrosSupervisorProps> = ({
   debounceBusquedaMs = 0,
   expandirSenal = 0,
 }) => {
-  const { delegaciones, resolverNombre } = useCatalogos();
+  const { cuadrantes, resolverNombre } = useCatalogos();
   const [eventosAtp, setEventosAtp] = useState<EventoAtpResumen[]>([]);
   const [cargandoEventosAtp, setCargandoEventosAtp] = useState<boolean>(true);
 
@@ -91,11 +91,11 @@ export const BarraFiltrosSupervisor: React.FC<BarraFiltrosSupervisorProps> = ({
     };
   }, []);
 
-  const opcionesDelegacion = [
-    { valor: '', etiqueta: 'Todas las delegaciones' },
-    ...delegaciones.map((delegacion) => ({
-      valor: delegacion.id,
-      etiqueta: delegacion.nombre,
+  const opcionesCuadrante = [
+    { valor: '', etiqueta: 'Todos los cuadrantes' },
+    ...cuadrantes.map((cuadrante) => ({
+      valor: cuadrante.id,
+      etiqueta: cuadrante.nombre,
     })),
   ];
 
@@ -134,15 +134,15 @@ export const BarraFiltrosSupervisor: React.FC<BarraFiltrosSupervisorProps> = ({
     });
   }
 
-  if (filtros.delegacionId) {
-    const nombreDelegacion =
-      resolverNombre(filtros.delegacionId) || filtros.delegacionId;
+  if (filtros.cuadranteId) {
+    const nombreCuadrante =
+      resolverNombre(filtros.cuadranteId) || filtros.cuadranteId;
     chipsActivos.push({
-      id: 'delegacionId',
-      etiqueta: 'Polígono',
-      valorVisible: nombreDelegacion,
-      esDelegacion: true,
-      onRemove: () => onCambioFiltro('delegacionId', ''),
+      id: 'cuadranteId',
+      etiqueta: 'Cuadrante',
+      valorVisible: nombreCuadrante,
+      esCuadrante: true,
+      onRemove: () => onCambioFiltro('cuadranteId', ''),
     });
   }
 
@@ -251,12 +251,12 @@ export const BarraFiltrosSupervisor: React.FC<BarraFiltrosSupervisorProps> = ({
         </div>
 
         <FilterSelect
-          id={`supervisor-${vista}-delegacion`}
-          label="Polígono Municipal:"
-          value={filtros.delegacionId}
-          onChange={(valor) => onCambioFiltro('delegacionId', valor)}
-          options={opcionesDelegacion}
-          ariaLabel="Polígono Municipal"
+          id={`supervisor-${vista}-cuadrante`}
+          label="Cuadrante:"
+          value={filtros.cuadranteId}
+          onChange={(valor) => onCambioFiltro('cuadranteId', valor)}
+          options={opcionesCuadrante}
+          ariaLabel="Cuadrante"
         />
 
         {mostrarEstado && (

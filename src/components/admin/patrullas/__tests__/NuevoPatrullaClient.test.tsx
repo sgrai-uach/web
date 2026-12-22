@@ -26,9 +26,9 @@ vi.mock('@/services/catalogosService', async (importOriginal) => {
       ...actual.catalogosService,
       getCatalogos: vi.fn().mockResolvedValue({
         roles: [],
-        delegaciones: [
-          { id: '30000000-0000-4000-8000-000000000001', nombre: 'Norte', codigo: 'DEL_NORTE' },
-          { id: '30000000-0000-4000-8000-000000000002', nombre: 'Sur', codigo: 'DEL_SUR' },
+        cuadrantes: [
+          { id: '30000000-0000-4000-8000-000000000001', nombre: 'Norte', codigo: 'CUA_NORTE' },
+          { id: '30000000-0000-4000-8000-000000000002', nombre: 'Sur', codigo: 'CUA_SUR' },
         ],
         especialidades: [],
         cargos: [],
@@ -64,7 +64,7 @@ vi.mock('@/services/empleadosService', () => ({
           rut: '12.345.678-9',
           rol_codigo: 'PATRULLA_VERIFICADORA',
           usuario_activo: true,
-          delegacion_nombre: 'Norte',
+          cuadrante_nombre: 'Norte',
           cargo: 'Evaluador Táctico',
           estado_operativo: 'disponible',
         },
@@ -131,11 +131,11 @@ describe('NuevoPatrullaClient y PatrullaForm (HU-83: Alta de Patrullas Verificad
 
     expect(screen.getByText(/Registrar Nueva Patrulla Verificadora/i)).toBeInTheDocument();
     expect(screen.getByText(/Identificación de la Patrulla/i)).toBeInTheDocument();
-    expect(screen.getByText(/Polígono Municipal Base/i)).toBeInTheDocument();
+    expect(screen.getByText(/Cuadrante Base/i)).toBeInTheDocument();
     expect(screen.getByText(/Vehículo Institucional Asignado/i)).toBeInTheDocument();
     expect(screen.getByText(/Dotación y Personal Asignado/i)).toBeInTheDocument();
 
-    // Comprobar que cargue la polígono y el personal en los selectores
+    // Comprobar que cargue el cuadrante y el personal en los selectores
     await waitFor(() => {
       expect(screen.getByText(/Carlos Muñoz/i)).toBeInTheDocument();
     });
@@ -147,10 +147,10 @@ describe('NuevoPatrullaClient y PatrullaForm (HU-83: Alta de Patrullas Verificad
     const submitBtn = screen.getByRole('button', { name: /Guardar Patrulla/i });
     fireEvent.click(submitBtn);
 
-    // Debe mostrar error de código y de polígono
+    // Debe mostrar error de código y de cuadrante
     await waitFor(() => {
       expect(screen.getByText(/El código identificador debe tener al menos 3 caracteres/i)).toBeInTheDocument();
-      expect(screen.getByText(/Debe seleccionar una polígono municipal base/i)).toBeInTheDocument();
+      expect(screen.getByText(/Debe seleccionar un cuadrante municipal base/i)).toBeInTheDocument();
     });
   });
 
@@ -177,9 +177,9 @@ describe('NuevoPatrullaClient y PatrullaForm (HU-83: Alta de Patrullas Verificad
     const codigoInput = screen.getByLabelText(/Código Identificador/i);
     fireEvent.change(codigoInput, { target: { value: 'PV-NORTE-01' } });
 
-    // 2. Seleccionar Polígono
-    const delegacionSelect = screen.getByLabelText(/Polígono Base/i);
-    fireEvent.change(delegacionSelect, {
+    // 2. Seleccionar Cuadrante
+    const cuadranteSelect = screen.getByLabelText(/Cuadrante Base/i);
+    fireEvent.change(cuadranteSelect, {
       target: { value: '30000000-0000-4000-8000-000000000001' },
     });
 
@@ -208,7 +208,7 @@ describe('NuevoPatrullaClient y PatrullaForm (HU-83: Alta de Patrullas Verificad
     expect(patrullasServiceModule.patrullasService.crear).toHaveBeenCalledWith(
       expect.objectContaining({
         codigo: 'PV-NORTE-01',
-        delegacionId: '30000000-0000-4000-8000-000000000001',
+        cuadranteId: '30000000-0000-4000-8000-000000000001',
         personalIds: ['b1000000-0000-4000-8000-000000000001'],
       }),
       '00000000-0000-4000-8000-000000000001'

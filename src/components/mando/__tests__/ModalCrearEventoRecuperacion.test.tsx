@@ -26,7 +26,7 @@ vi.mock('@/components/maps/LocationPickerMap', () => ({
 
 vi.mock('@/services/catalogosService', () => ({
   getCatalogos: vi.fn().mockResolvedValue({
-    delegaciones: [{ id: 'del-1', codigo: 'DEL-SUR', nombre: 'Polígono Sur' }],
+    cuadrantes: [{ id: 'del-1', codigo: 'DEL-SUR', nombre: 'Cuadrante Sur' }],
     roles: [],
     especialidades: [],
     cargos: [],
@@ -43,13 +43,13 @@ vi.mock('@/services/patrullasService', () => ({
           id: 'f1000000-0000-4000-8000-000000000002',
           nombre: 'Patrulla Rápida Centro-Sur',
           estado: 'DISPONIBLE',
-          delegacion: { id: '30000000-0000-4000-8000-000000000002', codigo: 'DEL-SUR', nombre: 'Polígono Sur' },
+          cuadrante: { id: '30000000-0000-4000-8000-000000000002', codigo: 'DEL-SUR', nombre: 'Cuadrante Sur' },
         },
         {
           id: 'f1000000-0000-4000-8000-000000000001',
           nombre: 'Patrulla Rápida Costa-1',
           estado: 'EN_VERIFICACION',
-          delegacion: { id: '30000000-0000-4000-8000-000000000003', codigo: 'DEL-COSTA', nombre: 'Polígono Costa' },
+          cuadrante: { id: '30000000-0000-4000-8000-000000000003', codigo: 'DEL-COSTA', nombre: 'Cuadrante Costa' },
         },
       ],
       meta: { total: 2, page: 1, limit: 100, totalPages: 1, hasNext: false, hasPrev: false },
@@ -88,13 +88,13 @@ vi.mock('@/services/patrullasService', () => ({
           id: 'f1000000-0000-4000-8000-000000000002',
           nombre: 'Patrulla Rápida Centro-Sur',
           estado: 'DISPONIBLE',
-          delegacion: { id: '30000000-0000-4000-8000-000000000002', codigo: 'SUR', nombre: 'Polígono Sur' },
+          cuadrante: { id: '30000000-0000-4000-8000-000000000002', codigo: 'SUR', nombre: 'Cuadrante Sur' },
         },
         {
           id: 'f1000000-0000-4000-8000-000000000001',
           nombre: 'Patrulla Rápida Costa-1',
           estado: 'EN_VERIFICACION',
-          delegacion: { id: '30000000-0000-4000-8000-000000000003', codigo: 'COSTA', nombre: 'Polígono Costa' },
+          cuadrante: { id: '30000000-0000-4000-8000-000000000003', codigo: 'COSTA', nombre: 'Cuadrante Costa' },
         },
       ],
       meta: { total: 2, page: 1, limit: 100, totalPages: 1, hasNext: false, hasPrev: false },
@@ -157,7 +157,7 @@ describe('ModalCrearEventoRecuperacion (HU-29)', () => {
     longitud: -73.2459,
     estado: 'PLANIFICADA',
     familiasAfectadas: 4,
-    delegacion: null,
+    cuadrante: null,
     mision: {
       id: 'mis-1',
       codigo: 'MIS-2026-0001',
@@ -371,7 +371,7 @@ describe('ModalCrearEventoRecuperacion (HU-29)', () => {
           id: 'pat-ocupada-1',
           nombre: 'Patrulla Ocupada Norte',
           estado: 'EN_RECUPERACION',
-          delegacion: { id: 'del-norte', codigo: 'NORTE', nombre: 'Polígono Norte' },
+          cuadrante: { id: 'del-norte', codigo: 'NORTE', nombre: 'Cuadrante Norte' },
         } as never,
       ],
       meta: { total: 1, page: 1, limit: 100, totalPages: 1, hasNext: false, hasPrev: false },

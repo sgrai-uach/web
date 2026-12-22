@@ -7,7 +7,7 @@
 import type { components, paths } from '@/types/api-generated';
 
 export type MapaCapaMeta = components['schemas']['MapaCapaMeta'];
-export type DelegacionResumenMapa = components['schemas']['DelegacionResumenMapa'];
+export type CuadranteResumenMapa = components['schemas']['CuadranteResumenMapa'];
 export type MisionActivaMapa = components['schemas']['MisionActivaMapa'];
 
 type IncidentesMapaGetOp = paths['/api/incidentes/mapa']['get'];
@@ -36,21 +36,21 @@ export type ListarRecursosMapaResponse = components['schemas']['ListarRecursosMa
 export type RecursoMapaItem = components['schemas']['RecursoMapaItem'];
 export type EstadoRecursoMapa = RecursoMapaItem['estado'];
 
-type DelegacionesLimitesGetOp = paths['/api/delegaciones/limites']['get'];
-export type ListarLimitesDelegacionesQuery = NonNullable<
-  DelegacionesLimitesGetOp['parameters']['query']
+type CuadrantesLimitesGetOp = paths['/api/cuadrantes/limites']['get'];
+export type ListarLimitesCuadrantesQuery = NonNullable<
+  CuadrantesLimitesGetOp['parameters']['query']
 >;
-export type ListarLimitesDelegacionesResponse =
-  components['schemas']['ListarLimitesDelegacionesResponse'];
-export type DelegacionLimiteItem = components['schemas']['DelegacionLimiteItem'];
-export type DelegacionLimiteGeometry = NonNullable<DelegacionLimiteItem['geometry']>;
+export type ListarLimitesCuadrantesResponse =
+  components['schemas']['ListarLimitesCuadrantesResponse'];
+export type CuadranteLimiteItem = components['schemas']['CuadranteLimiteItem'];
+export type CuadranteLimiteGeometry = NonNullable<CuadranteLimiteItem['geometry']>;
 
 export type CapaMapaIntegralId =
   | 'incidentes'
   | 'puntosCriticos'
   | 'recursos'
   | 'unidadesTerreno'
-  | 'delegaciones';
+  | 'cuadrantes';
 
 export type CapasVisiblesMapaIntegral = Record<CapaMapaIntegralId, boolean>;
 
@@ -63,7 +63,7 @@ export const CAPAS_MAPA_INTEGRAL_DEFAULT: CapasVisiblesMapaIntegral = {
   puntosCriticos: true,
   recursos: true,
   unidadesTerreno: true,
-  delegaciones: true,
+  cuadrantes: true,
 };
 
 export const VALDIVIA_CENTER: [number, number] = [-39.8142, -73.2459];

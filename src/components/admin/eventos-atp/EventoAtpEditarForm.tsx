@@ -52,14 +52,14 @@ export default function EventoAtpEditarForm({
     modalCierreAbierto,
     fechaTerminoReal,
     errorFechaTerminoReal,
-    delegaciones,
+    cuadrantes,
     cargandoCatalogos,
     todasSeleccionadas,
     handleFieldChange,
     handleBlur,
-    toggleDelegacion,
-    seleccionarTodasDelegaciones,
-    limpiarDelegaciones,
+    toggleCuadrante,
+    seleccionarTodasCuadrantes,
+    limpiarCuadrantes,
     handleEstadoChange,
     handleFechaTerminoRealChange,
     handleSubmit,
@@ -89,8 +89,8 @@ export default function EventoAtpEditarForm({
     (touched.fechaTermino ? clientErrors.fechaTermino : undefined) ||
     serverFieldErrorMap.fechaTermino ||
     serverFieldErrorMap.fecha_termino;
-  const errorDelegacionIds =
-    serverFieldErrorMap.delegacionIds || serverFieldErrorMap.delegacion_ids;
+  const errorCuadranteIds =
+    serverFieldErrorMap.cuadranteIds || serverFieldErrorMap.cuadrante_ids;
 
   const opcionesEstado = [
     {
@@ -202,14 +202,14 @@ export default function EventoAtpEditarForm({
           />
 
           <EventoAtpAlcanceSection
-            delegaciones={delegaciones}
-            delegacionIds={formData.delegacionIds}
+            cuadrantes={cuadrantes}
+            cuadranteIds={formData.cuadranteIds}
             cargandoCatalogos={cargandoCatalogos}
-            errorDelegacionIds={errorDelegacionIds}
+            errorCuadranteIds={errorCuadranteIds}
             todasSeleccionadas={todasSeleccionadas}
-            onToggleDelegacion={toggleDelegacion}
-            onSeleccionarTodas={seleccionarTodasDelegaciones}
-            onLimpiarDelegaciones={limpiarDelegaciones}
+            onToggleCuadrante={toggleCuadrante}
+            onSeleccionarTodas={seleccionarTodasCuadrantes}
+            onLimpiarCuadrantes={limpiarCuadrantes}
           />
 
           <section className={styles.section}>

@@ -42,7 +42,7 @@ describe('recuperacionService (HU-29)', () => {
     contactoTelefono: '+56987654321',
     latitud: -39.8142,
     longitud: -73.2459,
-    delegacionId: '30000000-0000-4000-8000-000000000001',
+    cuadranteId: '30000000-0000-4000-8000-000000000001',
     patrullaId: 'f1000000-0000-4000-8000-000000000002',
     familiasAfectadas: 3,
     recursos: [
@@ -67,10 +67,10 @@ describe('recuperacionService (HU-29)', () => {
     longitud: -73.2459,
     estado: 'PLANIFICADA',
     familiasAfectadas: 3,
-    delegacion: {
+    cuadrante: {
       id: '30000000-0000-4000-8000-000000000001',
       codigo: 'DEL-SUR',
-      nombre: 'Polígono Municipal Sur',
+      nombre: 'Cuadrante Sur',
     },
     mision: {
       id: '6b45c230-2b3c-4d5e-9f0a-1234567890bc',
@@ -230,10 +230,10 @@ describe('recuperacionService (HU-29)', () => {
       longitud: -73.2459,
       estado: 'PLANIFICADA',
       familiasAfectadas: 3,
-      delegacion: {
+      cuadrante: {
         id: '30000000-0000-4000-8000-000000000001',
         codigo: 'DEL-SUR',
-        nombre: 'Polígono Sur',
+        nombre: 'Cuadrante Sur',
       },
       misiones: [
         {
@@ -432,7 +432,7 @@ describe('recuperacionService (HU-29)', () => {
         longitud: -73.2459,
         estado: 'PLANIFICADA' as const,
         familiasAfectadas: 4,
-        delegacion: { id: 'del-01', codigo: 'DEL-SUR', nombre: 'Polígono Sur' },
+        cuadrante: { id: 'del-01', codigo: 'DEL-SUR', nombre: 'Cuadrante Sur' },
         mision: {
           id: 'mis-001',
           codigo: 'MIS-2026-0042',
@@ -543,7 +543,7 @@ describe('recuperacionService (HU-73)', () => {
           creadoEn: '2026-11-14T02:00:00.000Z',
           actualizadoEn: '2026-11-14T02:30:00.000Z',
           fechaCierre: null,
-          delegacion: { id: 'a0000000-0000-4000-8000-000000000001', codigo: 'COSTA', nombre: 'Polígono de la Costa' },
+          cuadrante: { id: 'a0000000-0000-4000-8000-000000000001', codigo: 'COSTA', nombre: 'Cuadrante de la Costa' },
           cantidadInsumosAsignados: 130,
           totalTiposInsumos: 2,
           recursosResumen: [{ recursoId: 'r-1', nombre: 'Planchas de Zinc', cantidadAsignada: 120 }],
@@ -648,7 +648,7 @@ describe('recuperacionService (HU-73)', () => {
       fechaCierre: null,
       observacionesCierre: null,
       creadoPor: { id: 'u1', nombre: 'Juan Pérez' },
-      delegacion: { id: 'd1', codigo: 'COSTA', nombre: 'Polígono de la Costa' },
+      cuadrante: { id: 'd1', codigo: 'COSTA', nombre: 'Cuadrante de la Costa' },
       recursos: [],
       cantidadInsumosAsignados: 0,
       totalTiposInsumos: 0,
@@ -712,7 +712,7 @@ describe('recuperacionService (HU-74: editarOperativoRecuperacion)', () => {
         longitud: -73.2459,
         estado: 'EN_EJECUCION',
         familiasAfectadas: 4,
-        delegacion: null,
+        cuadrante: null,
         mision: {
           id: 'm1',
           codigo: 'MIS-2026-0001',
@@ -854,7 +854,7 @@ describe('recuperacionService (HU-75: cerrarOperativoRecuperacion)', () => {
           longitud: -73.2459,
           estado: 'COMPLETADA',
           familiasAfectadas: 4,
-          delegacion: null,
+          cuadrante: null,
           mision: {
             id: 'm1',
             codigo: 'MIS-2026-0001',

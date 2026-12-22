@@ -18,12 +18,12 @@ vi.mock('next/navigation', () => ({
 
 vi.mock('@/hooks/useCatalogos', () => ({
   useCatalogos: () => ({
-    delegaciones: [
-      { id: '30000000-0000-4000-8000-000000000001', nombre: 'Polígono Norte' },
-      { id: '30000000-0000-4000-8000-000000000002', nombre: 'Polígono Sur' },
+    cuadrantes: [
+      { id: '30000000-0000-4000-8000-000000000001', nombre: 'Cuadrante Norte' },
+      { id: '30000000-0000-4000-8000-000000000002', nombre: 'Cuadrante Sur' },
     ],
     resolverNombre: (id: string) =>
-      id === '30000000-0000-4000-8000-000000000001' ? 'Polígono Norte' : id,
+      id === '30000000-0000-4000-8000-000000000001' ? 'Cuadrante Norte' : id,
   }),
 }));
 
@@ -45,7 +45,7 @@ const DATOS_BASE: DashboardEstadisticasData = {
     fechaDesde: '2026-12-01',
     fechaHasta: '2026-12-07',
     zonaHoraria: 'America/Santiago',
-    delegacionId: null,
+    cuadranteId: null,
     estado: null,
     eventoAtpId: null,
     busqueda: null,
@@ -76,14 +76,14 @@ const DATOS_BASE: DashboardEstadisticasData = {
       EN_MANTENCION: 0,
       NO_DISPONIBLE: 0,
     },
-    consumoPorDelegacion: [],
+    consumoPorCuadrante: [],
     alertasBajoStock: [
       {
         id: 'rec-1',
         nombre: 'Generador 5kW',
         esIndividual: true,
-        delegacionId: '30000000-0000-4000-8000-000000000001',
-        delegacionNombre: 'Polígono Norte',
+        cuadranteId: '30000000-0000-4000-8000-000000000001',
+        cuadranteNombre: 'Cuadrante Norte',
         cantidadInventario: 4,
         cantidadEnUso: 3,
         cantidadDisponible: 1,
@@ -118,11 +118,11 @@ const DATOS_BASE: DashboardEstadisticasData = {
   incidentesPorTipologia: [
     { tipoIncidenteId: 't-1', tipologia: 'Inundación', total: 12, porcentaje: 66.7 },
   ],
-  tiemposPorDelegacion: [
+  tiemposPorCuadrante: [
     {
-      delegacionId: '30000000-0000-4000-8000-000000000001',
-      delegacionCodigo: 'DEL_NORTE',
-      delegacionNombre: 'Polígono Norte',
+      cuadranteId: '30000000-0000-4000-8000-000000000001',
+      cuadranteCodigo: 'CUA_NORTE',
+      cuadranteNombre: 'Cuadrante Norte',
       totalIncidentes: 18,
       incidentesConRespuesta: 17,
       incidentesResueltos: 12,
@@ -147,7 +147,7 @@ function crearAuthValue(
       rolId: 'rol-sup',
       rolNombre: 'Supervisor Estratégico',
       rolCodigo,
-      delegacionId: null,
+      cuadranteId: null,
       permisos,
     },
     token: 'jwt-test',
@@ -305,7 +305,7 @@ describe('SupervisorDashboardPage (/gestion/dashboard — H45)', () => {
         },
         incidentesMensuales: [],
         incidentesPorTipologia: [],
-        tiemposPorDelegacion: [],
+        tiemposPorCuadrante: [],
       },
       mensaje: 'OK',
     });
@@ -447,7 +447,7 @@ describe('SupervisorDashboardPage (/gestion/dashboard — H45)', () => {
     expect(mockObtenerEstadisticas).toHaveBeenCalledTimes(1);
   });
 
-  it('BUG-H45-WEB-06: aplica cross-filtering integrado al seleccionar estado y polígono', async () => {
+  it('BUG-H45-WEB-06: aplica cross-filtering integrado al seleccionar estado y cuadrante', async () => {
     mockObtenerEstadisticas.mockResolvedValue({
       exito: true,
       datos: DATOS_BASE,
@@ -464,17 +464,17 @@ describe('SupervisorDashboardPage (/gestion/dashboard — H45)', () => {
     expect(mockReplace.mock.calls.at(-1)?.[0]).toContain('estado=RESUELTO');
 
     const filaNorte = screen.getByRole('button', {
-      name: /Filtrar por Polígono Norte/i,
+      name: /Filtrar por Cuadrante Norte/i,
     });
     fireEvent.keyDown(filaNorte, { key: 'Enter' });
     expect(mockReplace.mock.calls.at(-1)?.[0]).toContain(
-      'delegacionId=30000000-0000-4000-8000-000000000001'
+      'cuadranteId=30000000-0000-4000-8000-000000000001'
     );
   });
 
   it('muestra botón Exportar Informe ALFA preservando filtros para SUPERVISOR con permiso y ADMIN sin permiso en array (BUG-H46-WEB-02, BUG-H46-WEB-05, BUG-H46-WEB-08)', async () => {
     currentSearchParams = new URLSearchParams(
-      'fechaDesde=2026-10-01&fechaHasta=2026-10-31&delegacionId=30000000-0000-4000-8000-000000000001'
+      'fechaDesde=2026-10-01&fechaHasta=2026-10-31&cuadranteId=30000000-0000-4000-8000-000000000001'
     );
     mockObtenerEstadisticas.mockResolvedValue({
       exito: true,
@@ -503,7 +503,7 @@ describe('SupervisorDashboardPage (/gestion/dashboard — H45)', () => {
       .getAttribute('href');
     expect(hrefSup).toContain('/gestion/reportes');
     expect(hrefSup).toContain('fechaDesde=2026-10-01');
-    expect(hrefSup).toContain('delegacionId=30000000-0000-4000-8000-000000000001');
+    expect(hrefSup).toContain('cuadranteId=30000000-0000-4000-8000-000000000001');
     unmountSup();
 
     // 3. ADMIN sin reportes:senapred:exportar en array -> también ve el botón
@@ -518,7 +518,7 @@ describe('SupervisorDashboardPage (/gestion/dashboard — H45)', () => {
             rolId: '20000000-0000-4000-8000-000000000001',
             rolNombre: 'Administrador',
             rolCodigo: 'ADMIN',
-            delegacionId: null,
+            cuadranteId: null,
             permisos: ['dashboard:estadisticas:leer'],
           },
           token: 'jwt-admin',

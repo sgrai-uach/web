@@ -50,8 +50,8 @@ export interface UnidadTelemetriaEnriquecida extends PosicionUnidadActivaDTO {
   nombreUnidad: string;
   /** Código institucional (ej. PAT-01) si está disponible */
   codigoUnidad?: string | null;
-  /** Polígono territorial asociada si está disponible */
-  delegacionNombre?: string | null;
+  /** Cuadrante territorial asociada si está disponible */
+  cuadranteNombre?: string | null;
   /** Código de misión activa si está disponible */
   misionCodigo?: string | null;
   /** Tipo de misión activa si está disponible */

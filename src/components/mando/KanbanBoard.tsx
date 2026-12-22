@@ -100,6 +100,7 @@ import styles from '@/styles/mando.module.css';
 
 const TITULOS_COLUMNAS = {
   REPORTADO: 'Reportado',
+  DERIVADO_CUADRANTE: 'Derivado a Cuadrante',
   VERIFICANDO: 'En Verificación',
   EN_ATENCION: 'En Atención',
   RESUELTO: 'Resuelto',
@@ -153,7 +154,7 @@ export const KanbanBoard: React.FC = () => {
         [
           'page',
           'limit',
-          'delegacionId',
+          'cuadranteId',
           'estado',
           'prioridad',
           'busqueda',
@@ -1201,9 +1202,9 @@ export const KanbanBoard: React.FC = () => {
   const {
     kpis,
     cargando: cargandoKpis,
-    delegacionId,
-    setDelegacionId,
-    delegaciones,
+    cuadranteId,
+    setCuadranteId,
+    cuadrantes,
     refrescarKpis,
     conectado: conectadoKpis,
   } = useIncidentesKpis({ userId, enabled: puedeVerKanban });
@@ -1327,7 +1328,7 @@ export const KanbanBoard: React.FC = () => {
               latitud: rawEv?.latitud ?? item.latitud,
               longitud: rawEv?.longitud ?? item.longitud,
               ubicacionGeoJson: 'ubicacionGeoJson' in item ? (item.ubicacionGeoJson ?? null) : null,
-              delegacion: item.delegacion,
+              cuadrante: item.cuadrante,
               puntoCritico: item.puntoCritico
                 ? {
                   ...item.puntoCritico,
@@ -1529,12 +1530,12 @@ export const KanbanBoard: React.FC = () => {
     return Object.values(columnas).flat();
   }, [columnas]);
 
-  // Manejo de cambio de polígono sincronizado entre KPIs y Kanban
-  const handleDelegacionChange = (nuevaDelegacionId: string) => {
-    setDelegacionId(nuevaDelegacionId);
+  // Manejo de cambio de cuadrante sincronizado entre KPIs y Kanban
+  const handleCuadranteChange = (nuevaCuadranteId: string) => {
+    setCuadranteId(nuevaCuadranteId);
     setFiltros({
       ...filtros,
-      delegacionId: nuevaDelegacionId || undefined,
+      cuadranteId: nuevaCuadranteId || undefined,
     });
   };
 
@@ -1645,9 +1646,9 @@ export const KanbanBoard: React.FC = () => {
                 <IncidentesKpiCards
                   kpis={kpis}
                   cargando={cargandoKpis}
-                  delegacionId={delegacionId}
-                  onDelegacionChange={handleDelegacionChange}
-                  delegaciones={delegaciones}
+                  cuadranteId={cuadranteId}
+                  onCuadranteChange={handleCuadranteChange}
+                  cuadrantes={cuadrantes}
                   onRefrescar={handleRefrescoCompleto}
                   estadoSeleccionado={estadoEnfocado}
                   onSelectEstado={handleSelectEstado}
@@ -1769,7 +1770,7 @@ export const KanbanBoard: React.FC = () => {
           {vistaActiva === 'recuperacion' ? (
             <main style={{ marginTop: 'var(--space-4, 16px)' }}>
               <OperativosRecuperacionView
-                delegaciones={delegaciones}
+                cuadrantes={cuadrantes}
                 refreshSignal={recuperacionRefreshSignal}
                 onCrearRecuperacion={
                   puedeCrearEventoAtp ? () => setModalRecuperacionAbierto(true) : undefined
@@ -1808,9 +1809,9 @@ export const KanbanBoard: React.FC = () => {
                   cuadrillas={cuadrillasOperativas}
                   puntoEnfocado={puntoEnfocadoMapa}
                   patrullas={patrullasOperativas}
-                  delegaciones={delegaciones}
-                  delegacionId={delegacionId}
-                  onDelegacionChange={handleDelegacionChange}
+                  cuadrantes={cuadrantes}
+                  cuadranteId={cuadranteId}
+                  onCuadranteChange={handleCuadranteChange}
                   puedeAsignarPatrulla={puedeAsignar}
                   coordenadaCentrarSolicitud={hitoMapaCentrar}
                   onLimpiarCoordenadaCentrada={() => setHitoMapaCentrar(null)}
@@ -1839,7 +1840,7 @@ export const KanbanBoard: React.FC = () => {
                         estado: p.estado as IncidenteResumen['estado'],
                         creadoEn: p.creadoEn,
                         actualizadoEn: p.creadoEn,
-                        delegacionNombre: p.delegacionNombre ?? null,
+                        cuadranteNombre: p.cuadranteNombre ?? null,
                         informanteNombre: null,
                         totalMisiones: p.misionActivaId ? 1 : 0,
                         cuadrillaAceptada: false,
@@ -1857,7 +1858,7 @@ export const KanbanBoard: React.FC = () => {
                       const d = detalle.datos;
                       setIncidenteParaAsignar({
                         ...d,
-                        delegacionNombre: d.delegacion?.nombre ?? null,
+                        cuadranteNombre: d.cuadrante?.nombre ?? null,
                         informanteNombre: d.informante?.nombre ?? null,
                         totalMisiones: d.misiones?.length ?? 0,
                         cuadrillaAceptada: false,

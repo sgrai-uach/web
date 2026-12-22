@@ -10,7 +10,7 @@ describe('CuadrillaEditarModal (H81)', () => {
     id: '50000000-0000-4000-8000-000000000001',
     nombre: 'Cuadrilla Vías y Despeje Urbano',
     estado: 'DISPONIBLE',
-    delegacion: { id: 'del-1', nombre: 'Polígono Norte' },
+    cuadrante: { id: 'del-1', nombre: 'Cuadrante Norte' },
     delegado: {
       id: 'del-user-1',
       nombre: 'Carlos Delegado',
@@ -50,9 +50,9 @@ describe('CuadrillaEditarModal (H81)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
 
-    vi.spyOn(cuadrillasService, 'obtenerDelegaciones').mockResolvedValue([
-      { id: 'del-1', nombre: 'Polígono Norte' },
-      { id: 'del-2', nombre: 'Polígono Sur' },
+    vi.spyOn(cuadrillasService, 'obtenerCuadrantes').mockResolvedValue([
+      { id: 'del-1', nombre: 'Cuadrante Norte' },
+      { id: 'del-2', nombre: 'Cuadrante Sur' },
     ]);
 
     vi.spyOn(cuadrillasService, 'obtenerCandidatosDelegados').mockResolvedValue([
@@ -160,7 +160,7 @@ describe('CuadrillaEditarModal (H81)', () => {
         mockCuadrillaDisponible.id,
         expect.objectContaining({
           nombre: 'Cuadrilla Vías Modificada',
-          delegacionId: 'del-1',
+          cuadranteId: 'del-1',
           usuarioDelegadoId: 'del-user-1',
         })
       );
@@ -311,7 +311,7 @@ describe('CuadrillaEditarModal (H81)', () => {
 
   it('BUG-H81-WEB-05: debe mostrar indicador de carga y deshabilitar botón Guardar mientras cargan catálogos', async () => {
     // Simular promesa pendiente
-    vi.spyOn(cuadrillasService, 'obtenerDelegaciones').mockImplementationOnce(
+    vi.spyOn(cuadrillasService, 'obtenerCuadrantes').mockImplementationOnce(
       () => new Promise(() => {}) // never resolves
     );
 
