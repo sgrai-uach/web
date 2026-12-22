@@ -472,7 +472,7 @@ export const IncidenteCard: React.FC<IncidenteCardProps> = ({
         />
       )}
 
-      {incidente.estado === 'REPORTADO' &&
+      {incidente.estado === 'DERIVADO_CUADRANTE' &&
         (incidente.tieneMisionDespachada ||
           (!incidente.tieneMisionEnCurso && onAsignarPatrulla && puedeAsignarPatrulla)) && (
         <div style={{ marginTop: '0.625rem', paddingTop: '0.5rem', borderTop: '1px solid var(--border-color-neutral, #DFE3E8)' }}>

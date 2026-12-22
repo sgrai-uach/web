@@ -84,6 +84,33 @@ export function useAvisos() {
     OPERADORES_PREDEFINIDOS[0]
   );
   const [avisoSeleccionado, setAvisoSeleccionado] = useState<AvisoItem | null>(null);
+  const avisosProcesadosLocalmenteRef = useRef<Map<string, number>>(new Map());
+
+  const registrarAccionLocalAviso = useCallback((avisoId: string) => {
+    const ahora = Date.now();
+    // Limpiar entradas expiradas (> 15 s)
+    for (const [id, ts] of avisosProcesadosLocalmenteRef.current.entries()) {
+      if (ahora - ts > 15000) {
+        avisosProcesadosLocalmenteRef.current.delete(id);
+      }
+    }
+    avisosProcesadosLocalmenteRef.current.set(avisoId, ahora);
+  }, []);
+
+  const desregistrarAccionLocalAviso = useCallback((avisoId: string) => {
+    avisosProcesadosLocalmenteRef.current.delete(avisoId);
+  }, []);
+
+  const esAccionLocalReciente = useCallback((avisoId: string) => {
+    const ts = avisosProcesadosLocalmenteRef.current.get(avisoId);
+    if (!ts) return false;
+    if (Date.now() - ts > 15000) {
+      avisosProcesadosLocalmenteRef.current.delete(avisoId);
+      return false;
+    }
+    avisosProcesadosLocalmenteRef.current.delete(avisoId);
+    return true;
+  }, []);
 
   // Estados locales de filtrado
   const [busqueda, setBusqueda] = useState(initialParams.q);
@@ -219,6 +246,13 @@ export function useAvisos() {
       setAvisos((prev) => prev.filter((a) => a.id !== payload.avisoId));
       setTotalItems((prev) => Math.max(0, prev - 1));
 
+      if (esAccionLocalReciente(payload.avisoId)) {
+        if (avisoSeleccionado?.id === payload.avisoId) {
+          setAvisoSeleccionado(null);
+        }
+        return;
+      }
+
       if (avisoSeleccionado?.id === payload.avisoId) {
         setAvisoSeleccionado(null);
         showWarning(
@@ -240,13 +274,20 @@ export function useAvisos() {
         );
       }
     },
-    [avisoSeleccionado, showInfo, showWarning]
+    [avisoSeleccionado, esAccionLocalReciente, showInfo, showWarning]
   );
 
   const handleAvisoDescartado = useCallback(
     (payload: SocketAvisoDescartadoPayload) => {
       setAvisos((prev) => prev.filter((a) => a.id !== payload.avisoId));
       setTotalItems((prev) => Math.max(0, prev - 1));
+
+      if (esAccionLocalReciente(payload.avisoId)) {
+        if (avisoSeleccionado?.id === payload.avisoId) {
+          setAvisoSeleccionado(null);
+        }
+        return;
+      }
 
       if (avisoSeleccionado?.id === payload.avisoId) {
         setAvisoSeleccionado(null);
@@ -260,7 +301,7 @@ export function useAvisos() {
         );
       }
     },
-    [avisoSeleccionado, showWarning]
+    [avisoSeleccionado, esAccionLocalReciente, showWarning]
   );
 
   const { isConnected } = useCallCenterSocket({
@@ -423,5 +464,7 @@ export function useAvisos() {
     handleRefrescarManual,
     isConnected,
     metricas,
+    registrarAccionLocalAviso,
+    desregistrarAccionLocalAviso,
   };
 }

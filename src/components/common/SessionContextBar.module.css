@@ -1,7 +1,7 @@
 .container {
   background-color: var(--color-white, #FFFFFF);
   border: 1px solid var(--border-color-neutral, #DFE3E8);
-  border-left: var(--stripe-width, 4px) solid var(--stripe-color, var(--color-primary-teal, #1B6F7D));
+  border-left: var(--stripe-width, 4px) solid var(--stripe-color, var(--color-primary-teal, #2D5E6E));
   padding: 10px 16px;
   display: flex;
   align-items: center;
@@ -22,11 +22,11 @@
 
 .title {
   font-weight: 700;
-  color: var(--color-primary-teal-dark, #14505A);
+  color: var(--color-primary-teal-dark, #1F4552);
 }
 
 .description {
-  color: var(--color-charcoal, #3B3F45);
+  color: var(--color-charcoal, #3B3C43);
 }
 
 .rightGroup {
@@ -44,7 +44,7 @@
 
 .sessionLabel {
   font-weight: 600;
-  color: var(--color-charcoal, #3B3F45);
+  color: var(--color-charcoal, #3B3C43);
   font-size: var(--font-size-sm, 13px);
 }
 
@@ -60,6 +60,6 @@
 }
 
 .select:focus-visible {
-  outline: 2px solid var(--color-accent-mint, #4FAE9B);
+  outline: 2px solid var(--color-accent-mint, #2E7D6B);
   outline-offset: 1px;
 }

@@ -7,13 +7,13 @@
 .sectionTitle {
   font-size: var(--font-size-md, 1rem);
   font-weight: 700;
-  color: var(--color-primary-teal, #1B6F7D);
+  color: var(--color-primary-teal, #2D5E6E);
   margin-top: var(--space-2, 8px);
   margin-bottom: var(--space-1, 4px);
   display: flex;
   align-items: center;
   gap: var(--space-2, 8px);
-  border-bottom: 2px solid var(--color-primary-teal, #1B6F7D);
+  border-bottom: 2px solid var(--color-primary-teal, #2D5E6E);
   padding-bottom: 4px;
 }
 
@@ -56,7 +56,7 @@
   align-items: center;
   gap: 6px;
   font-weight: 700;
-  color: var(--color-primary-teal-dark, #14505A);
+  color: var(--color-primary-teal-dark, #1F4552);
   font-size: 12px;
 }
 
@@ -70,7 +70,7 @@
 
 .recursosTable th {
   background-color: var(--color-bg-light, #ECEFF3);
-  color: var(--color-charcoal, #3B3F45);
+  color: var(--color-charcoal, #3B3C43);
   font-weight: 700;
   padding: 8px 10px;
   text-align: left;
@@ -89,7 +89,7 @@
   font-size: 11px;
   font-weight: 600;
   background-color: var(--color-bg-light, #ECEFF3);
-  color: var(--color-charcoal, #3B3F45);
+  color: var(--color-charcoal, #3B3C43);
   border: 1px solid var(--border-color-neutral-dark, #CCD2D9);
 }
 

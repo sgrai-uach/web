@@ -3,6 +3,7 @@
 import React from 'react';
 import Heading from '@/components/ui/Heading';
 import Input from '@/components/ui/Input';
+import { formatearRutEnVivo } from '@/lib/validations/rut';
 
 interface EmpleadoDatosBasicosSectionProps {
   rut: string;
@@ -48,7 +49,7 @@ export default function EmpleadoDatosBasicosSection({
           type="text"
           required
           value={rut}
-          onChange={(e) => setRut(e.target.value)}
+          onChange={(e) => setRut(formatearRutEnVivo(e.target.value))}
           placeholder="Ej. 12.345.678-5"
         />
 

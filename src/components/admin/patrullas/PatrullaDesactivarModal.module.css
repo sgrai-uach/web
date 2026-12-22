@@ -14,7 +14,6 @@
   background-color: var(--color-white, #FFFFFF);
   width: 100%;
   max-width: 520px;
-  box-shadow: var(--shadow-md, 0 4px 12px rgba(0, 0, 0, 0.15));
   border: 1px solid var(--border-color-neutral, #DFE3E8);
   border-radius: var(--radius-none, 0px);
   z-index: var(--z-modal, 2010);
@@ -36,13 +35,13 @@
 }
 
 .modalHeader {
-  background-color: var(--color-primary-teal-dark, #14505A);
+  background-color: var(--color-primary-teal-dark, #1F4552);
   color: var(--color-white, #FFFFFF);
   padding: 16px 20px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  border-bottom: 2px solid var(--color-primary-teal, #1B6F7D);
+  border-bottom: 2px solid var(--color-primary-teal, #2D5E6E);
 }
 
 .headerTitleWrapper {
@@ -136,7 +135,7 @@
 
 .resumenLabel {
   font-weight: 600;
-  color: var(--color-charcoal, #3B3F45);
+  color: var(--color-charcoal, #3B3C43);
   white-space: nowrap;
 }
 
@@ -147,11 +146,11 @@
 }
 
 .liberacionBox {
-  border: 1px dashed var(--color-primary-teal, #1B6F7D);
+  border: 1px dashed var(--color-primary-teal, #2D5E6E);
   background-color: var(--color-info-bg, #E0F2F1);
   padding: 12px 14px;
   font-size: 13px;
-  color: var(--color-primary-teal-dark, #14505A);
+  color: var(--color-primary-teal-dark, #1F4552);
 }
 
 .liberacionHeader {

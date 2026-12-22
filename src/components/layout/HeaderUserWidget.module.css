@@ -38,8 +38,8 @@
 }
 
 .userRoleBadge {
-  background-color: var(--color-accent-mint, #4FAE9B);
-  color: var(--color-charcoal-dark, #24272B);
+  background-color: var(--color-accent-mint, #2E7D6B);
+  color: var(--color-charcoal-dark, #24252A);
   font-size: 10px;
   font-weight: 800;
   text-transform: uppercase;
@@ -49,7 +49,7 @@
 }
 
 .userDelegation {
-  color: var(--color-sage, #A9CBA4);
+  color: var(--color-sage, #A0D0AD);
   font-weight: 500;
 }
 

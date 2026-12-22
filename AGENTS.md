@@ -43,12 +43,13 @@ Este archivo define el contexto arquitectónico, el sistema de diseño instituci
 
 Toda interfaz debe seguir la identidad visual institucional (ver [../docs/diseno/design-system-web.md](../docs/diseno/design-system-web.md) y [../docs/diseno/components-web.md](../docs/diseno/components-web.md)):
 
-- **Paleta principal:**
-  - `--color-primary-teal: #1B6F7D` · `--color-primary-teal-dark: #14505A` · `--color-accent-mint: #4FAE9B` · `--color-sage: #A9CBA4`
-  - `--color-charcoal: #3B3F45` · `--color-charcoal-dark: #24272B` · `--color-bg-light: #ECEFF3` · `--color-white: #FFFFFF`
+- **Paleta principal (Manual de Marca 2021 + WCAG AA/AAA):**
+  - `--color-primary-teal: #2D5E6E` · `--color-primary-teal-dark: #1F4552` · `--color-accent-mint: #2E7D6B` · `--color-sage: #A0D0AD` (`--color-brand-green`) · `--color-brand-coral: #F39772`
+  - `--color-charcoal: #3B3C43` · `--color-charcoal-dark: #24252A` · `--color-bg-light: #ECEFF3` · `--color-white: #FFFFFF`
   - `--color-text-dark: #2B2B2B` · `--color-text-light: #FFFFFF` · `--color-text-muted: #5F676E`
-- **Estados semánticos:** `--color-danger` (`#D32F2F` / `#FFEBEE`), `--color-success` (`#2E7D32` / `#E8F5E9`), `--color-warning` (`#E65100` / `#FFF3E0`), `--color-info` (`#1B6F7D` / `#E0F2F1`).
-- **Tipografía:** **Noto Sans** vía `next/font/local` (`--font-noto-sans`). **Prohibido `next/font/google`.**
+- **Estados semánticos:** `--color-danger` (`#D32F2F` / `#FFEBEE`), `--color-success` (`#2E7D32` / `#E8F5E9`), `--color-warning` (`#E65100` / `#FFF3E0`), `--color-info` (`#2D5E6E` / `#E0F2F1`).
+- **Tipografía:** **Plus Jakarta Sans** (encabezados) y **Noto Sans** (cuerpo/tablas) vía `next/font/local` (`--font-plus-jakarta-sans`, `--font-noto-sans`). **Prohibido `next/font/google`.**
+- **Marca Oficial:** Usar siempre `<MunicipalBrand />` (`public/branding/`) y respetar favicons/iconos unificados (`#3B3C43` + logo blanco).
 - **Geometría plana estricta:** `--radius-none: 0px` en botones, tarjetas, modales, inputs y chips (única excepción: `--radius-round: 9999px` en dots de estado en línea). Sin sombras pronunciadas ni degradados.
 - **Iconografía:** Exclusivamente **`lucide-react`**. **Estrictamente prohibido el uso de emojis** en la UI.
 - **Navegación:** Los enlaces de `AppSidebar` nunca deben subrayarse (`text-decoration: none !important`); el acceso al portal principal vive al pie de la barra lateral con el ícono `Home`.
@@ -89,6 +90,8 @@ Queda prohibido crear encabezados, botones o chips con estilos ad-hoc sueltos. U
 - Sin módulo de albergues ni DIDECO; vulnerabilidad social gestionada vía Ficha FIBE.
 - Cierre de sesión seguro (H27) en `HeaderUserWidget`.
 - En Gestión de Roles, el botón eliminar aparece para todo rol **excepto Administrador** (si el usuario posee `seguridad:roles:eliminar`).
+- **Prohibido exponer enums crudos en la UI:** Todo estado, prioridad, origen o código interno debe transformarse con formateadores legibles (`formatearEstado`, `formatearFuenteOrigen`, `formatearPrioridad`, etc.) antes de mostrarse al usuario.
+- **Formato de RUT en inputs y textos de ayuda:** Formatear en vivo con puntos y guion (`formatearRutEnVivo`) manteniendo envío canónico sin puntos (`XXXXXXXX-Y`), y usar únicamente ejemplos estándar (`12.345.678-5`, nunca `1-9`).
 
 ---
 

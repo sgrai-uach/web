@@ -6,7 +6,11 @@ import Input from '@/components/ui/Input';
 import Button from '@/components/ui/Button';
 import InlineNotice from '@/components/ui/InlineNotice';
 import { solicitarRecuperacionContrasena } from '@/services/seguridadService';
-import { validarRutChileno, normalizarRut } from '@/lib/validations/rut';
+import {
+  validarRutChileno,
+  normalizarRut,
+  formatearIdentificadorLoginEnVivo,
+} from '@/lib/validations/rut';
 import styles from './RecuperarContrasenaForm.module.css';
 
 export default function RecuperarContrasenaForm() {
@@ -119,11 +123,11 @@ export default function RecuperarContrasenaForm() {
             id="identificador"
             label="Identificador"
             placeholder="Correo o RUT"
-            helperText="Si ingresa su RUT, incluya guion y dígito verificador (ej: 12.345.678-5 o 1-9)."
+            helperText="Si ingresa su RUT, incluya guion y dígito verificador (ej: 12.345.678-5)."
             leftIcon={<User size={18} />}
             value={identificador}
             onChange={(e) => {
-              setIdentificador(e.target.value);
+              setIdentificador(formatearIdentificadorLoginEnVivo(e.target.value));
               if (errorIdentificador) setErrorIdentificador(null);
             }}
             error={errorIdentificador || undefined}

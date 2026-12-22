@@ -147,7 +147,7 @@ describe('CuadrillaForm (H79)', () => {
     await waitFor(() => {
       expect(screen.getByText(/Cuadrilla Operativa Registrada Exitosamente/i)).toBeDefined();
       expect(screen.getByText('Cuadrilla Vías y Calles')).toBeDefined();
-      expect(screen.getByText('DISPONIBLE')).toBeDefined();
+      expect(screen.getByText('Disponible')).toBeDefined();
     });
 
     expect(mockOnSuccess).toHaveBeenCalledWith(

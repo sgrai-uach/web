@@ -33,14 +33,14 @@
 
 /* --- Cabecera del Modal --- */
 .modalHeader {
-  background-color: var(--color-primary-teal-dark, #14505A);
+  background-color: var(--color-primary-teal-dark, #1F4552);
   color: var(--color-white, #FFFFFF);
   padding: var(--space-4, 16px) var(--space-6, 24px);
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--space-4, 16px);
-  border-bottom: 2px solid var(--color-primary-teal, #1B6F7D);
+  border-bottom: 2px solid var(--color-primary-teal, #2D5E6E);
   flex-shrink: 0;
 }
 
@@ -60,7 +60,7 @@
 
 .codigoBadge {
   background-color: var(--color-white, #FFFFFF);
-  color: var(--color-primary-teal-dark, #14505A);
+  color: var(--color-primary-teal-dark, #1F4552);
   padding: 3px 8px;
   font-size: var(--font-size-xs, 12px);
   font-weight: 800;
@@ -92,7 +92,7 @@
   flex-wrap: wrap;
   gap: var(--space-3, 12px);
   font-size: var(--font-size-sm, 13px);
-  color: var(--color-sage, #A9CBA4);
+  color: var(--color-sage, #A0D0AD);
 }
 
 .headerCloseBtn {
@@ -128,14 +128,14 @@
 
 .estadoPlanificada {
   background-color: var(--color-bg-light, #ECEFF3);
-  color: var(--color-charcoal, #3B3F45);
+  color: var(--color-charcoal, #3B3C43);
   border: 1px solid var(--border-color-neutral-dark, #CCD2D9);
 }
 
 .estadoDespachada {
   background-color: var(--color-info-bg, #E0F2F1);
-  color: var(--color-primary-teal, #1B6F7D);
-  border: 1px solid var(--color-primary-teal, #1B6F7D);
+  color: var(--color-primary-teal, #2D5E6E);
+  border: 1px solid var(--color-primary-teal, #2D5E6E);
 }
 
 .estadoEnCurso {
@@ -188,7 +188,7 @@
 }
 
 .prioridadBaja {
-  background-color: var(--color-primary-teal, #1B6F7D);
+  background-color: var(--color-primary-teal, #2D5E6E);
   color: var(--color-white, #FFFFFF);
 }
 
@@ -220,7 +220,7 @@
 }
 
 .modalBody::-webkit-scrollbar-thumb:hover {
-  background: var(--color-primary-teal, #1B6F7D);
+  background: var(--color-primary-teal, #2D5E6E);
 }
 
 /* Banner de Alerta / Rechazo */
@@ -373,7 +373,7 @@
 }
 
 .recursosTable th {
-  background-color: var(--color-charcoal, #3B3F45);
+  background-color: var(--color-charcoal, #3B3C43);
   color: var(--color-white, #FFFFFF);
   padding: 8px 12px;
   font-weight: 700;
@@ -425,9 +425,9 @@
   top: 4px;
   width: 12px;
   height: 12px;
-  background-color: var(--color-primary-teal, #1B6F7D);
+  background-color: var(--color-primary-teal, #2D5E6E);
   border: 2px solid var(--color-white, #FFFFFF);
-  box-shadow: 0 0 0 1px var(--color-primary-teal, #1B6F7D);
+  box-shadow: 0 0 0 1px var(--color-primary-teal, #2D5E6E);
 }
 
 .timelineDotIcon {
@@ -439,9 +439,9 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background-color: var(--color-accent-mint, #4FAE9B);
+  background-color: var(--color-accent-mint, #2E7D6B);
   color: var(--color-white, #FFFFFF);
-  border: 1px solid var(--color-primary-teal-dark, #14505A);
+  border: 1px solid var(--color-primary-teal-dark, #1F4552);
   border-radius: var(--radius-none, 0px);
 }
 
@@ -452,7 +452,7 @@
 
 .timelineItemLlegada {
   background-color: var(--color-info-bg, #E0F2F1);
-  border-left: 3px solid var(--color-accent-mint, #4FAE9B);
+  border-left: 3px solid var(--color-accent-mint, #2E7D6B);
   padding: var(--space-2, 8px) var(--space-3, 12px);
 }
 
@@ -475,7 +475,7 @@
 .timelineCoords {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: var(--font-size-xs, 12px);
-  color: var(--color-primary-teal-dark, #14505A);
+  color: var(--color-primary-teal-dark, #1F4552);
   background-color: var(--color-white, #FFFFFF);
   border: 1px solid var(--border-color-neutral, #DFE3E8);
   padding: 2px 6px;
@@ -491,7 +491,7 @@
 .timelineHito {
   font-weight: 700;
   font-size: var(--font-size-base, 14px);
-  color: var(--color-primary-teal-dark, #14505A);
+  color: var(--color-primary-teal-dark, #1F4552);
 }
 
 .timelineDate {
@@ -514,7 +514,7 @@
 /* Tarjetas de Reportes de Terreno */
 .reporteCard {
   border: 1px solid var(--border-color-neutral, #DFE3E8);
-  border-left: 4px solid var(--color-accent-mint, #4FAE9B);
+  border-left: 4px solid var(--color-accent-mint, #2E7D6B);
   background-color: var(--color-white, #FFFFFF);
   border-radius: var(--radius-none, 0px);
   flex-shrink: 0;
@@ -523,7 +523,7 @@
 }
 
 .reporteCard:hover {
-  border-color: var(--color-primary-teal, #1B6F7D);
+  border-color: var(--color-primary-teal, #2D5E6E);
 }
 
 .reporteHeaderTrigger {
@@ -563,7 +563,7 @@
 }
 
 .reporteHeaderTrigger:focus-visible {
-  outline: 2px solid var(--color-primary-teal, #1B6F7D);
+  outline: 2px solid var(--color-primary-teal, #2D5E6E);
   outline-offset: -2px;
 }
 
@@ -571,7 +571,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: var(--color-primary-teal, #1B6F7D);
+  color: var(--color-primary-teal, #2D5E6E);
   transition: transform 0.2s ease;
   flex-shrink: 0;
 }
@@ -617,7 +617,7 @@
 
 .evaluadorNombre {
   font-weight: 700;
-  color: var(--color-charcoal-dark, #24272B);
+  color: var(--color-charcoal-dark, #24252A);
 }
 
 .evaluadorRut {
@@ -635,7 +635,7 @@
 
 .badgeTerreno {
   background-color: var(--color-bg-light, #ECEFF3);
-  color: var(--color-charcoal, #3B3F45);
+  color: var(--color-charcoal, #3B3C43);
   font-size: var(--font-size-xs, 12px);
   font-weight: 700;
   padding: 2px 6px;
@@ -688,7 +688,7 @@
 }
 
 .miniaturaCard:hover {
-  border-color: var(--color-primary-teal, #1B6F7D);
+  border-color: var(--color-primary-teal, #2D5E6E);
   background-color: #E2E8F0;
 }
 
@@ -733,7 +733,7 @@
   position: absolute;
   bottom: 4px;
   right: 4px;
-  background-color: var(--color-charcoal, #3B3F45);
+  background-color: var(--color-charcoal, #3B3C43);
   color: var(--color-text-light, #FFFFFF);
   font-size: 10px;
   font-weight: 700;
@@ -831,7 +831,7 @@
 .emptyStateTitle {
   font-size: var(--font-size-base, 14px);
   font-weight: 700;
-  color: var(--color-charcoal, #3B3F45);
+  color: var(--color-charcoal, #3B3C43);
   margin: 0;
 }
 

@@ -16,7 +16,11 @@ import {
   User,
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
-import { validarRutChileno, normalizarRut } from '@/lib/validations/rut';
+import {
+  validarRutChileno,
+  normalizarRut,
+  formatearIdentificadorLoginEnVivo,
+} from '@/lib/validations/rut';
 import { esReturnUrlSeguro } from '@/lib/utils/jwtVerifyEdge';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
@@ -209,11 +213,11 @@ export default function LoginForm() {
           id="identificador"
           label="Identificador"
           placeholder="Correo o RUT"
-          helperText="Si ingresa su RUT, incluya guion y dígito verificador (ej: 12.345.678-5 o 1-9)."
+          helperText="Si ingresa su RUT, incluya guion y dígito verificador (ej: 12.345.678-5)."
           leftIcon={<User size={18} />}
           value={identificador}
           onChange={(e) => {
-            setIdentificador(e.target.value);
+            setIdentificador(formatearIdentificadorLoginEnVivo(e.target.value));
             if (errorIdentificador) setErrorIdentificador(null);
           }}
           error={errorIdentificador || undefined}

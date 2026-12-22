@@ -228,7 +228,7 @@ export default function DetalleEventoAtpPage() {
 
       if (estadoAnterior && payload.estado !== estadoAnterior) {
         toast.showWarning(
-          `El Evento ATP ${payload.codigo} cambió a estado ${payload.estado}.`,
+          `El Evento ATP ${payload.codigo} cambió a estado ${ESTADO_EVENTO_ATP_LABEL[payload.estado] || payload.estado}.`,
           'Evento ATP actualizado'
         );
       }
@@ -436,7 +436,7 @@ export default function DetalleEventoAtpPage() {
       {mensaje && <InlineNotice variant="success">{mensaje}</InlineNotice>}
       {detalle && !esAtpActivo && (
         <InlineNotice variant="warning">
-          El Evento ATP está {detalle.estado} y no admite nuevas vinculaciones. Solo es
+          El Evento ATP está {ESTADO_EVENTO_ATP_LABEL[detalle.estado] || detalle.estado} y no admite nuevas vinculaciones. Solo es
           posible desvincular entidades existentes.
         </InlineNotice>
       )}

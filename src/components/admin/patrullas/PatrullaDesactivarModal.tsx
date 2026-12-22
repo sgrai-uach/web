@@ -11,6 +11,7 @@ import Button from '@/components/ui/Button';
 import Heading from '@/components/ui/Heading';
 import InlineNotice from '@/components/ui/InlineNotice';
 import { patrullasService } from '@/services/patrullasService';
+import { formatearEstado } from '@/lib/utils/estadoUtils';
 import type { PatrullaVerificadoraDTO } from '@/types/patrullas';
 import styles from './PatrullaDesactivarModal.module.css';
 
@@ -188,7 +189,7 @@ export const PatrullaDesactivarModal: React.FC<PatrullaDesactivarModalProps> = (
               <AlertTriangle size={18} color="var(--color-warning, #E65100)" aria-hidden="true" />
               <div>
                 <strong>Acción Bloqueada por Estado Operativo:</strong> La patrulla se encuentra
-                actualmente en estado <em>{patrulla.estado}</em>
+                actualmente en estado <em>{formatearEstado(patrulla.estado)}</em>
                 {patrulla.misionActiva?.codigo
                   ? ` atendiendo la misión ${patrulla.misionActiva.codigo}`
                   : ''}

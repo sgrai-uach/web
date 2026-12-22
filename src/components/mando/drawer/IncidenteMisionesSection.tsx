@@ -172,7 +172,7 @@ export const IncidenteMisionesSection: React.FC<IncidenteMisionesSectionProps> =
   );
 
   const mostrarBotonDespacho =
-    (incidenteEstado === 'REPORTADO' || permitirMultiplesDespachos) &&
+    (incidenteEstado === 'DERIVADO_CUADRANTE' || permitirMultiplesDespachos) &&
     (permitirMultiplesDespachos || !tieneVerificacionActiva) &&
     incidenteEstado !== 'COMPLETADA' &&
     incidenteEstado !== 'CANCELADA' &&
@@ -1162,7 +1162,7 @@ export const IncidenteMisionesSection: React.FC<IncidenteMisionesSectionProps> =
 
       {(mostrarBotonDespacho ||
         (tieneMisionDespachada &&
-          incidenteEstado === 'REPORTADO' &&
+          incidenteEstado === 'DERIVADO_CUADRANTE' &&
           Boolean(onAsignarPatrulla) &&
           puedeAsignar)) && (
         <div

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useRef, useEffect } from 'react';
+import { formatearEstado } from '@/lib/utils/estadoUtils';
 import { formatearRutVisual } from '@/lib/validations/rut';
 import {
   X,
@@ -286,7 +287,7 @@ export default function CuadrillaEditarModal({
             >
               <AlertTriangle size={20} style={{ flexShrink: 0, marginTop: '2px' }} />
               <div>
-                <strong>Modificación Bloqueada (409 Conflict):</strong> La cuadrilla se encuentra actualmente en misión activa en terreno ({cuadrilla.estado}). Para preservar la integridad de las faenas operativas, no se permite modificar su dotación hasta que sea liberada.
+                <strong>Modificación Bloqueada (409 Conflict):</strong> La cuadrilla se encuentra actualmente en misión activa en terreno ({formatearEstado(cuadrilla.estado)}). Para preservar la integridad de las faenas operativas, no se permite modificar su dotación hasta que sea liberada.
               </div>
             </div>
           )}

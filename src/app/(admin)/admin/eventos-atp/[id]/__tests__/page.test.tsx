@@ -838,7 +838,7 @@ describe('DetalleEventoAtpPage (H60)', () => {
       expect(mockObtenerEventoAtp).toHaveBeenCalledTimes(2);
     });
     expect(mockShowWarning).toHaveBeenCalledWith(
-      expect.stringContaining('FINALIZADO'),
+      expect.stringContaining('Finalizado'),
       'Evento ATP actualizado'
     );
     await waitFor(() => {

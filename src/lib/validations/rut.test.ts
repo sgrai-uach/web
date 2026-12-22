@@ -5,6 +5,8 @@ import {
   normalizarRut,
   formatearRut,
   formatearRutVisual,
+  formatearRutEnVivo,
+  formatearIdentificadorLoginEnVivo,
 } from './rut';
 
 describe('validarRutChileno', () => {
@@ -84,5 +86,13 @@ describe('normalizarRut / formatearRut / formatearRutVisual', () => {
     expect(formatearRutVisual('12.***.***-5')).toBe('12.***.***-5');
     expect(formatearRutVisual('***-9')).toBe('***-9');
     expect(formatearRutVisual(null)).toBe('');
+  });
+
+  it('formatearRutEnVivo y formatearIdentificadorLoginEnVivo formatean RUTs sin alterar correos', () => {
+    expect(formatearRutEnVivo('123456785')).toBe('12.345.678-5');
+    expect(formatearRutEnVivo('12345678k')).toBe('12.345.678-K');
+    expect(formatearIdentificadorLoginEnVivo('123456785')).toBe('12.345.678-5');
+    expect(formatearIdentificadorLoginEnVivo('juan@valdivia.cl')).toBe('juan@valdivia.cl');
+    expect(formatearIdentificadorLoginEnVivo('karen@valdivia.cl')).toBe('karen@valdivia.cl');
   });
 });

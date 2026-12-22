@@ -382,18 +382,18 @@ describe('Componente IncidenteDetalleDrawer e integración HU-17', () => {
     expect(screen.queryByRole('button', { name: /Despachar Cuadrilla Operativa/i })).toBeNull();
   });
 
-  it('muestra el botón "Despachar Patrulla Verificadora" cuando el incidente está en estado REPORTADO y abre el modal', async () => {
-    const mockIncidenteReportado: IncidenteDetalle = {
+  it('muestra el botón "Despachar Patrulla Verificadora" cuando el incidente está en estado DERIVADO_CUADRANTE y abre el modal', async () => {
+    const mockIncidenteDerivado: IncidenteDetalle = {
       ...mockDetalleIncidente,
       id: 'inc-reportado-1',
       codigo: 'INC-2026-9999',
-      estado: 'REPORTADO',
+      estado: 'DERIVADO_CUADRANTE',
       misiones: [],
     };
 
     vi.spyOn(incidentesService, 'obtenerDetalleIncidente').mockResolvedValueOnce({
       exito: true,
-      datos: mockIncidenteReportado,
+      datos: mockIncidenteDerivado,
       mensaje: 'OK',
     });
 

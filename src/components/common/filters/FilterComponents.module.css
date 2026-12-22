@@ -28,7 +28,7 @@
 .filterHeaderTitle {
   font-size: 13px;
   font-weight: 700;
-  color: var(--color-primary-teal-dark, #14505A);
+  color: var(--color-primary-teal-dark, #1F4552);
   text-transform: uppercase;
   letter-spacing: 0.4px;
   display: inline-flex;
@@ -45,7 +45,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  color: var(--color-primary-teal-dark, #14505A);
+  color: var(--color-primary-teal-dark, #1F4552);
   font-family: inherit;
   font-size: 13px;
   font-weight: 700;
@@ -56,19 +56,19 @@
 }
 
 .titleToggleBtn:hover {
-  color: var(--color-primary-teal, #1B6F7D);
+  color: var(--color-primary-teal, #2D5E6E);
 }
 
 .chevronInline {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: var(--color-primary-teal, #1B6F7D);
+  color: var(--color-primary-teal, #2D5E6E);
   transition: color 0.15s ease;
 }
 
 .titleToggleBtn:hover .chevronInline {
-  color: var(--color-primary-teal-dark, #14505A);
+  color: var(--color-primary-teal-dark, #1F4552);
 }
 
 .srOnly {
@@ -84,7 +84,7 @@
 }
 
 .activeBadge {
-  background-color: var(--color-accent-mint, #4FAE9B);
+  background-color: var(--color-accent-mint, #2E7D6B);
   color: #FFFFFF;
   font-size: 11px;
   font-weight: 700;
@@ -110,7 +110,7 @@
   padding: 6px 12px;
   font-size: 12px;
   font-weight: 600;
-  color: var(--color-charcoal, #3B3F45);
+  color: var(--color-charcoal, #3B3C43);
   cursor: pointer;
   border-radius: 0;
   transition: all 0.15s ease;
@@ -118,8 +118,8 @@
 
 .toggleCollapseBtn:hover {
   background-color: var(--color-bg-light, #ECEFF3);
-  color: var(--color-primary-teal-dark, #14505A);
-  border-color: var(--color-primary-teal, #1B6F7D);
+  color: var(--color-primary-teal-dark, #1F4552);
+  border-color: var(--color-primary-teal, #2D5E6E);
 }
 
 .filterBody {
@@ -185,7 +185,7 @@
 .filterLabel {
   font-size: 13px;
   font-weight: 600;
-  color: var(--color-charcoal, #3B3F45);
+  color: var(--color-charcoal, #3B3C43);
   letter-spacing: 0.1px;
   min-height: 18px;
   display: flex;
@@ -209,8 +209,8 @@
 
 .filterInput:focus,
 .filterSelect:focus {
-  border-color: var(--color-primary-teal, #1B6F7D);
-  box-shadow: 0 0 0 1px var(--color-primary-teal, #1B6F7D);
+  border-color: var(--color-primary-teal, #2D5E6E);
+  box-shadow: 0 0 0 1px var(--color-primary-teal, #2D5E6E);
 }
 
 .searchWrapper {
@@ -260,7 +260,7 @@
 .segmentedBtn {
   border: none;
   background-color: transparent;
-  color: var(--color-charcoal, #3B3F45);
+  color: var(--color-charcoal, #3B3C43);
   font-size: 12px;
   font-weight: 600;
   padding: 0 12px;
@@ -282,7 +282,7 @@
 }
 
 .segmentedBtnActive {
-  background-color: var(--color-accent-mint, #4FAE9B);
+  background-color: var(--color-accent-mint, #2E7D6B);
   color: #FFFFFF;
 }
 
@@ -297,7 +297,7 @@
   font-size: 11px;
   font-weight: 700;
   background-color: var(--color-bg-light, #ECEFF3);
-  color: var(--color-charcoal, #3B3F45);
+  color: var(--color-charcoal, #3B3C43);
   border-radius: 0;
   box-sizing: border-box;
 }
@@ -331,7 +331,7 @@
   gap: 4px;
   font-size: 12px;
   font-weight: 700;
-  color: var(--color-primary-teal-dark, #14505A);
+  color: var(--color-primary-teal-dark, #1F4552);
   text-transform: uppercase;
   letter-spacing: 0.4px;
 }
@@ -350,8 +350,8 @@
 }
 
 .chipTagCuadrante {
-  border-color: var(--color-primary-teal, #1B6F7D);
-  color: var(--color-primary-teal, #1B6F7D);
+  border-color: var(--color-primary-teal, #2D5E6E);
+  color: var(--color-primary-teal, #2D5E6E);
   font-weight: 700;
 }
 
@@ -374,7 +374,7 @@
   background-color: var(--color-white, #FFFFFF);
   border: 1px solid var(--border-color-neutral-dark, #CCD2D9);
   cursor: pointer;
-  color: var(--color-charcoal, #3B3F45);
+  color: var(--color-charcoal, #3B3C43);
   text-decoration: none;
   display: inline-flex;
   align-items: center;
@@ -423,8 +423,8 @@
 
 .comboboxTrigger:focus,
 .comboboxTriggerOpen {
-  border-color: var(--color-primary-teal, #1B6F7D);
-  box-shadow: 0 0 0 1px var(--color-primary-teal, #1B6F7D);
+  border-color: var(--color-primary-teal, #2D5E6E);
+  box-shadow: 0 0 0 1px var(--color-primary-teal, #2D5E6E);
 }
 
 .comboboxTrigger:disabled {
@@ -451,7 +451,7 @@
 .comboboxChevronOpen {
   display: inline-flex;
   align-items: center;
-  color: var(--color-primary-teal, #1B6F7D);
+  color: var(--color-primary-teal, #2D5E6E);
   margin-left: 6px;
   transform: rotate(180deg);
   transition: transform 0.15s ease;
@@ -466,7 +466,6 @@
   background-color: var(--color-white, #FFFFFF);
   border: 1px solid var(--border-color-neutral-dark, #CCD2D9);
   border-radius: 0;
-  box-shadow: var(--shadow-md, 0 4px 12px rgba(0, 0, 0, 0.08));
   display: flex;
   flex-direction: column;
   min-width: 180px;
@@ -517,7 +516,7 @@
 }
 
 .comboboxOptionSelected {
-  color: var(--color-primary-teal, #1B6F7D);
+  color: var(--color-primary-teal, #2D5E6E);
   font-weight: 600;
   background-color: var(--color-info-bg, #E0F2F1);
 }

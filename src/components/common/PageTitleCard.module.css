@@ -1,13 +1,12 @@
 .card {
   background-color: var(--color-white, #FFFFFF);
   padding: var(--space-6, 24px);
-  border-left: var(--stripe-width, 4px) solid var(--stripe-color, var(--color-primary-teal, #1B6F7D));
+  border-left: var(--stripe-width, 4px) solid var(--stripe-color, var(--color-primary-teal, #2D5E6E));
   display: flex;
   justify-content: space-between;
   align-items: center;
   flex-wrap: wrap;
   gap: var(--space-4, 16px);
-  box-shadow: var(--shadow-sm, 0 1px 3px rgba(0, 0, 0, 0.08));
   border-radius: var(--radius-none, 0px);
 }
 
@@ -28,7 +27,7 @@
 
 .badge {
   background-color: var(--color-bg-light, #ECEFF3);
-  color: var(--color-primary-teal-dark, #14505A);
+  color: var(--color-primary-teal-dark, #1F4552);
   padding: 4px 10px;
   font-size: var(--font-size-xs, 12px);
   font-weight: 700;
@@ -40,7 +39,7 @@
 .description {
   margin: 0;
   font-size: var(--font-size-base, 14px);
-  color: var(--color-charcoal, #3B3F45);
+  color: var(--color-charcoal, #3B3C43);
   line-height: 1.5;
 }
 

@@ -2,6 +2,7 @@ import React from 'react';
 import Heading from '@/components/ui/Heading';
 import Button from '@/components/ui/Button';
 import AppFooter from '@/components/layout/AppFooter';
+import MunicipalBrand from '@/components/common/MunicipalBrand';
 import {
   Phone,
   Users,
@@ -39,13 +40,18 @@ export default function Home() {
       {/* Header Institucional */}
       <header className={styles.heroHeader}>
         <div className={styles.heroInner}>
-          <Heading as="h1" variant="display" color="white" noMargin className={styles.heroTitle}>
-            SGRAI Valdivia
-          </Heading>
-          <p className={styles.heroDescription}>
-            Sistema de Gestión de Recursos para Atención de Incidentes de la Ilustre Municipalidad
-            de Valdivia. Seleccione el portal correspondiente para continuar.
-          </p>
+          <div className={styles.heroTextGroup}>
+            <Heading as="h1" variant="display" color="white" noMargin className={styles.heroTitle}>
+              SGRAI Valdivia
+            </Heading>
+            <p className={styles.heroDescription}>
+              Sistema de Gestión de Recursos para Atención de Incidentes de la Ilustre Municipalidad
+              de Valdivia. Seleccione el portal correspondiente para continuar.
+            </p>
+          </div>
+          <div className={styles.heroBrandBox}>
+            <MunicipalBrand variant="slogan-white" size="lg" />
+          </div>
         </div>
       </header>
 
@@ -83,24 +89,21 @@ export default function Home() {
                 <div className={styles.featureItem}>
                   <Bot
                     size={16}
-                    color="var(--color-primary-teal, #1B6F7D)"
-                    className={styles.featureIcon}
+                    className={`${styles.featureIcon} ${styles.featureIconTeal}`}
                   />
                   <span>Reporte asistido mediante Chatbot</span>
                 </div>
                 <div className={styles.featureItem}>
                   <Search
                     size={16}
-                    color="var(--color-primary-teal, #1B6F7D)"
-                    className={styles.featureIcon}
+                    className={`${styles.featureIcon} ${styles.featureIconTeal}`}
                   />
                   <span>Consulta de estado por código de seguimiento</span>
                 </div>
                 <div className={styles.featureItem}>
                   <PhoneCall
                     size={16}
-                    color="var(--color-primary-teal, #1B6F7D)"
-                    className={styles.featureIcon}
+                    className={`${styles.featureIcon} ${styles.featureIconTeal}`}
                   />
                   <span>Acceso directo a central telefónica {EMERGENCY_PHONE}</span>
                 </div>
@@ -145,24 +148,21 @@ export default function Home() {
                 <div className={styles.featureItem}>
                   <MapPin
                     size={16}
-                    color="var(--color-primary-teal-dark, #14505A)"
-                    className={styles.featureIcon}
+                    className={`${styles.featureIcon} ${styles.featureIconTealDark}`}
                   />
                   <span>Centro de Mando y Despacho Táctico</span>
                 </div>
                 <div className={styles.featureItem}>
                   <PhoneCall
                     size={16}
-                    color="var(--color-primary-teal-dark, #14505A)"
-                    className={styles.featureIcon}
+                    className={`${styles.featureIcon} ${styles.featureIconTealDark}`}
                   />
                   <span>Bandeja de Call Center y Verificación</span>
                 </div>
                 <div className={styles.featureItem}>
                   <Boxes
                     size={16}
-                    color="var(--color-primary-teal-dark, #14505A)"
-                    className={styles.featureIcon}
+                    className={`${styles.featureIcon} ${styles.featureIconTealDark}`}
                   />
                   <span>Inventario Logístico, Personal y Seguridad RBAC</span>
                 </div>
@@ -207,24 +207,21 @@ export default function Home() {
                 <div className={styles.featureItem}>
                   <CheckSquare
                     size={16}
-                    color="var(--color-primary-teal, #1B6F7D)"
-                    className={styles.featureIcon}
+                    className={`${styles.featureIcon} ${styles.featureIconTeal}`}
                   />
                   <span>Verificación y triage primario de incidentes en terreno</span>
                 </div>
                 <div className={styles.featureItem}>
                   <HardHat
                     size={16}
-                    color="var(--color-primary-teal, #1B6F7D)"
-                    className={styles.featureIcon}
+                    className={`${styles.featureIcon} ${styles.featureIconTeal}`}
                   />
                   <span>Ejecución de faenas pesadas, evidencia y cierre técnico</span>
                 </div>
                 <div className={styles.featureItem}>
                   <Navigation
                     size={16}
-                    color="var(--color-primary-teal, #1B6F7D)"
-                    className={styles.featureIcon}
+                    className={`${styles.featureIcon} ${styles.featureIconTeal}`}
                   />
                   <span>Posicionamiento GPS y cola de sincronización offline</span>
                 </div>

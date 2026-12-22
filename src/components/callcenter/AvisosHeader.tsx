@@ -63,7 +63,7 @@ export default function AvisosHeader({
       <PageTitleCard
         title="Bandeja de Avisos"
         badge={
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+          <div className={styles.titleBadgeGroup}>
             <span>{`${metricas.total} ${metricas.total === 1 ? 'aviso' : 'avisos'}`}</span>
             <ConnectionStatusBadge connected={socketConnected} />
           </div>

@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useState, useCallback, useEffect, useRef } from 'react';
-import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { AlertCircle, Plus } from 'lucide-react';
 import type {
@@ -13,8 +12,9 @@ import { useCuadrillas } from '@/hooks/useCuadrillas';
 import { cuadrillasService } from '@/services/cuadrillasService';
 import { useToast } from '@/components/ui/Toast';
 import { useSimulatedSession } from '@/context/SimulatedSessionContext';
-import Heading from '@/components/ui/Heading';
 import Button from '@/components/ui/Button';
+import { Breadcrumbs } from '@/components/common/Breadcrumbs';
+import PageTitleCard from '@/components/common/PageTitleCard';
 import Pagination from '@/components/common/Pagination';
 import CuadrillasFiltros from '@/components/admin/cuadrillas/CuadrillasFiltros';
 import CuadrillasTabla from '@/components/admin/cuadrillas/CuadrillasTabla';
@@ -222,63 +222,29 @@ export default function CuadrillasAdminClient() {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-      {/* Miga de Pan (Breadcrumb) */}
-      <nav
-        aria-label="Breadcrumb"
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: '8px',
-          fontSize: '13px',
-          color: 'var(--color-charcoal)',
-        }}
-      >
-        <Link href="/gestion" style={{ color: 'var(--color-primary-teal)', fontWeight: 500, textDecoration: 'none' }}>
-          Inicio
-        </Link>
-        <span>&rsaquo;</span>
-        <span style={{ color: 'var(--color-charcoal)' }}>Administración</span>
-        <span>&rsaquo;</span>
-        <span style={{ fontWeight: 600, color: 'var(--color-primary-teal-dark)' }}>Cuadrillas Operativas</span>
-      </nav>
+      <Breadcrumbs
+        items={[
+          { label: 'Inicio', href: '/gestion' },
+          { label: 'Administración' },
+          { label: 'Cuadrillas Operativas' },
+        ]}
+      />
 
-      {/* Cabecera Principal */}
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          backgroundColor: 'var(--color-white)',
-          padding: '24px',
-          borderLeft: '5px solid var(--color-primary-teal)',
-          borderBottom: '1px solid var(--color-bg-light)',
-          flexWrap: 'wrap',
-          gap: '16px',
-        }}
-      >
-        <div>
-          <Heading as="h1" variant="h1" color="teal-dark" noMargin>
-            Cuadrillas Operativas
-          </Heading>
-          <p
-            style={{
-              margin: '8px 0 0 0',
-              fontSize: '14px',
-              color: 'var(--color-charcoal)',
-            }}
-          >
-            Gestión y dotación de unidades pesadas para despeje, vialidad y mitigación ante emergencias comunales.
-          </p>
-        </div>
-
-        {puedeCrear && (
-          <Link href="/gestion/admin/cuadrillas/nuevo" style={{ textDecoration: 'none' }}>
-            <Button variant="primary" icon={<Plus size={16} />}>
+      <PageTitleCard
+        title="Cuadrillas Operativas"
+        description="Gestión y dotación de unidades pesadas para despeje, vialidad y mitigación ante emergencias comunales."
+        actionSlot={
+          puedeCrear ? (
+            <Button
+              href="/gestion/admin/cuadrillas/nuevo"
+              variant="primary"
+              icon={<Plus size={16} />}
+            >
               Registrar Nueva Cuadrilla
             </Button>
-          </Link>
-        )}
-      </div>
+          ) : undefined
+        }
+      />
 
       {/* Filtros */}
       <CuadrillasFiltros

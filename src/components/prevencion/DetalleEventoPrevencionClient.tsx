@@ -624,13 +624,15 @@ export const DetalleEventoPrevencionClient: React.FC<DetalleEventoPrevencionClie
                 <div className={styles.infoItem}>
                   <span className={styles.infoLabel}>Tipo de Riesgo</span>
                   <span className={styles.infoValue}>
-                    {evento.puntoCritico.tipoRiesgo || 'No especificado'}
+                    {evento.puntoCritico.tipoRiesgo
+                      ? formatearEstado(evento.puntoCritico.tipoRiesgo)
+                      : 'No especificado'}
                   </span>
                 </div>
                 <div className={styles.infoItem}>
                   <span className={styles.infoLabel}>Prioridad del Punto</span>
                   <span className={styles.infoValue}>
-                    {evento.puntoCritico.prioridad || 'Media'}
+                    {formatearPrioridad(evento.puntoCritico.prioridad, 'Media')}
                   </span>
                 </div>
               </div>

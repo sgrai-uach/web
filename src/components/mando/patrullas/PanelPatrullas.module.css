@@ -27,19 +27,18 @@
   flex-direction: column;
   border-radius: var(--radius-none, 0px);
   border: 1px solid var(--border-color-neutral-dark, #CCD2D9);
-  box-shadow: var(--shadow-lg, 0 8px 24px rgba(0, 0, 0, 0.12));
   z-index: var(--z-modal, 2010);
   overflow: hidden;
 }
 
 .modalHeader {
   padding: var(--space-4, 16px) var(--space-5, 20px);
-  background-color: var(--color-primary-teal-dark, #14505A);
+  background-color: var(--color-primary-teal-dark, #1F4552);
   color: var(--color-text-light, #FFFFFF);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  border-bottom: 2px solid var(--color-accent-mint, #4FAE9B);
+  border-bottom: 2px solid var(--color-accent-mint, #2E7D6B);
 }
 
 .modalHeaderTitle {
@@ -65,7 +64,7 @@
   justify-content: space-between;
   background-color: var(--color-white, #FFFFFF);
   border: 1px solid var(--border-color-neutral, #DFE3E8);
-  border-left: var(--stripe-width, 4px) solid var(--color-primary-teal, #1B6F7D);
+  border-left: var(--stripe-width, 4px) solid var(--color-primary-teal, #2D5E6E);
   padding: var(--space-3, 12px) var(--space-4, 16px);
   flex-wrap: wrap;
   gap: var(--space-3, 12px);
@@ -100,7 +99,7 @@
 
 .dotacionValorMision {
   background-color: var(--color-info-bg, #E0F2F1);
-  color: var(--color-primary-teal, #1B6F7D);
+  color: var(--color-primary-teal, #2D5E6E);
 }
 
 .dotacionValorNoDisponible {
@@ -126,7 +125,7 @@
 }
 
 .patrullaCard:hover {
-  border-color: var(--color-primary-teal, #1B6F7D);
+  border-color: var(--color-primary-teal, #2D5E6E);
 }
 
 .patrullaCardHeader {
@@ -142,7 +141,7 @@
 .patrullaCardTitle {
   font-size: var(--font-size-md, 16px);
   font-weight: var(--font-weight-bold, 700);
-  color: var(--color-primary-teal-dark, #14505A);
+  color: var(--color-primary-teal-dark, #1F4552);
   margin: 0;
   display: flex;
   align-items: center;
@@ -166,14 +165,14 @@
 }
 
 .metaIcon {
-  color: var(--color-primary-teal, #1B6F7D);
+  color: var(--color-primary-teal, #2D5E6E);
   flex-shrink: 0;
   margin-top: 2px;
 }
 
 .metaLabel {
   font-weight: var(--font-weight-semibold, 600);
-  color: var(--color-charcoal, #3B3F45);
+  color: var(--color-charcoal, #3B3C43);
   margin-right: 4px;
 }
 
@@ -206,7 +205,7 @@
 
 .badgeEN_VERIFICACION {
   background-color: var(--color-info-bg, #E0F2F1);
-  color: var(--color-primary-teal, #1B6F7D);
+  color: var(--color-primary-teal, #2D5E6E);
   border-color: var(--color-info-border, #B2DFDB);
 }
 
@@ -218,14 +217,14 @@
 
 .badgeEN_RECUPERACION {
   background-color: var(--color-bg-light, #ECEFF3);
-  color: var(--color-charcoal, #3B3F45);
+  color: var(--color-charcoal, #3B3C43);
   border-color: var(--border-color-neutral-dark, #CCD2D9);
 }
 
 .badgeEN_MISION {
   background-color: var(--color-info-bg, #E0F2F1);
-  color: var(--color-primary-teal-dark, #14505A);
-  border-color: var(--color-primary-teal, #1B6F7D);
+  color: var(--color-primary-teal-dark, #1F4552);
+  border-color: var(--color-primary-teal, #2D5E6E);
 }
 
 .badgeNO_DISPONIBLE {
@@ -238,7 +237,7 @@
 .misionActivaBox {
   background-color: #F0F9F8;
   border: 1px solid #B2DFDB;
-  border-left: var(--stripe-width, 4px) solid var(--color-primary-teal, #1B6F7D);
+  border-left: var(--stripe-width, 4px) solid var(--color-primary-teal, #2D5E6E);
   padding: var(--space-3, 12px);
   display: flex;
   flex-direction: column;
@@ -252,7 +251,7 @@
   justify-content: space-between;
   font-size: var(--font-size-xs, 12px);
   font-weight: var(--font-weight-bold, 700);
-  color: var(--color-primary-teal-dark, #14505A);
+  color: var(--color-primary-teal-dark, #1F4552);
   text-transform: uppercase;
   letter-spacing: var(--letter-spacing-wide, 0.5px);
 }
@@ -278,7 +277,7 @@
   gap: 4px;
   font-size: var(--font-size-xs, 12px);
   font-weight: var(--font-weight-bold, 700);
-  color: var(--color-primary-teal, #1B6F7D);
+  color: var(--color-primary-teal, #2D5E6E);
   text-decoration: none;
   background-color: var(--color-white, #FFFFFF);
   border: 1px solid var(--border-color-neutral-dark, #CCD2D9);
@@ -289,9 +288,9 @@
 
 .linkMision:hover,
 .linkIncidente:hover {
-  background-color: var(--color-primary-teal, #1B6F7D);
+  background-color: var(--color-primary-teal, #2D5E6E);
   color: #FFFFFF;
-  border-color: var(--color-primary-teal, #1B6F7D);
+  border-color: var(--color-primary-teal, #2D5E6E);
 }
 
 /* --- Bloque de Integrantes --- */
@@ -365,7 +364,7 @@
 
 .btnCardActionSecondary {
   background-color: var(--color-bg-light, #ECEFF3);
-  color: var(--color-charcoal, #3B3F45);
+  color: var(--color-charcoal, #3B3C43);
   border-color: var(--border-color-neutral-dark, #CCD2D9);
 }
 
@@ -375,12 +374,12 @@
 }
 
 .btnCardActionPrimary {
-  background-color: var(--color-primary-teal, #1B6F7D);
+  background-color: var(--color-primary-teal, #2D5E6E);
   color: #FFFFFF;
 }
 
 .btnCardActionPrimary:hover:not(:disabled) {
-  background-color: var(--color-primary-teal-dark, #14505A);
+  background-color: var(--color-primary-teal-dark, #1F4552);
 }
 
 .btnCardActionDanger {

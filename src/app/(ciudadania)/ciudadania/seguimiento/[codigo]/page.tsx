@@ -10,7 +10,7 @@ interface PageProps {
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { codigo } = await params;
   return {
-    title: `Seguimiento de Reporte #${codigo} — Portal Ciudadano | SGRAI Valdivia`,
+    title: `Seguimiento de Reporte #${codigo} — Portal Ciudadano | Municipalidad de Valdivia`,
     description: `Consulta en tiempo real del estado de atención del reporte #${codigo} de la Dirección de Gestión de Riesgos de Desastres de Valdivia.`,
   };
 }

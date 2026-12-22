@@ -3,7 +3,7 @@
 }
 
 .topSageBar {
-  background-color: var(--color-sage);
+  background-color: var(--color-brand-green, #A0D0AD);
   padding: var(--space-2) var(--space-4);
 }
 
@@ -17,9 +17,9 @@
 }
 
 .topSageNewsLink {
-  color: var(--color-primary-teal-dark);
+  color: var(--color-charcoal, #3B3C43);
   font-size: var(--font-size-xs);
-  font-weight: 600;
+  font-weight: 700;
   text-decoration: none;
   transition: color 0.15s ease, text-decoration 0.15s ease;
 }
@@ -35,7 +35,7 @@
 }
 
 .topSageSocialLink {
-  color: var(--color-primary-teal-dark);
+  color: var(--color-charcoal, #3B3C43);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -51,7 +51,8 @@
 }
 
 .headerMain {
-  background-color: var(--color-primary-teal-dark);
+  background-color: var(--color-charcoal, #3B3C43);
+  border-bottom: 3px solid var(--color-brand-green, #A0D0AD);
   padding: var(--space-3) var(--space-4);
 }
 
@@ -62,22 +63,40 @@
   justify-content: space-between;
   align-items: center;
   gap: var(--space-4);
+  flex-wrap: wrap;
+}
+
+.headerBrandGroup {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
 }
 
 .headerTitleBlock {
   display: flex;
   flex-direction: column;
+  padding-left: var(--space-3);
+  border-left: 2px solid var(--color-brand-green, #A0D0AD);
 }
 
 .headerAgency {
-  color: var(--color-sage);
+  color: var(--color-brand-green, #A0D0AD);
   font-size: var(--font-size-xs);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.5px;
 }
 
+.headerTitleLink {
+  text-decoration: none;
+}
+
+.headerTitleLink:hover {
+  text-decoration: none;
+}
+
 .headerTitle {
+  font-family: var(--font-family-heading);
   color: var(--color-text-light, #FFFFFF);
   font-size: var(--font-size-lg);
   font-weight: 700;

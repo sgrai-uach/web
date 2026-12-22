@@ -14,7 +14,7 @@ vi.mock('../HeaderUserWidget', () => ({
   default: () => <div data-testid="header-user-widget" />,
 }));
 
-describe('AppHeader (BUG-H45-WEB-04)', () => {
+describe('AppHeader (BUG-H45-WEB-04 y cobertura de rutas)', () => {
   it('muestra "Dashboard y Reportes" cuando la ruta es /gestion/dashboard', () => {
     currentPathname = '/gestion/dashboard';
     render(<AppHeader />);
@@ -25,5 +25,21 @@ describe('AppHeader (BUG-H45-WEB-04)', () => {
     currentPathname = '/gestion';
     render(<AppHeader />);
     expect(screen.getByText('Portal de Gestión')).toBeInTheDocument();
+  });
+
+  it.each([
+    ['/gestion/admin/cuadrillas', 'Cuadrillas Operativas'],
+    ['/gestion/admin/recursos', 'Inventario Logístico'],
+    ['/gestion/admin/puntos-criticos', 'Puntos Críticos'],
+    ['/gestion/admin/eventos-atp', 'Eventos ATP'],
+    ['/gestion/callcenter', 'Bandeja de Avisos'],
+    ['/gestion/supervisor/incidentes', 'Incidentes Comunales'],
+    ['/gestion/supervisor/misiones', 'Supervisión de Misiones'],
+    ['/gestion/reportes', 'Reportes SENAPRED'],
+    ['/gestion/asistente-social', 'Asistencia Social'],
+  ])('muestra el título correcto para la ruta %s', (ruta, esperado) => {
+    currentPathname = ruta;
+    render(<AppHeader />);
+    expect(screen.getByText(esperado)).toBeInTheDocument();
   });
 });

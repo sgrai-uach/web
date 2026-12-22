@@ -4,6 +4,7 @@ import React from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { ChevronLeft, ChevronRight, Home } from 'lucide-react';
+import MunicipalBrand from '@/components/common/MunicipalBrand';
 import { useAuth } from '@/context/AuthContext';
 import {
   construirUrlSupervisorConFiltros,
@@ -70,9 +71,11 @@ export default function AppSidebar({
       <div className={styles.header}>
         {!collapsed && (
           <Link href="/gestion" className={styles.logoArea} title="Ir al Inicio de Gestión">
-            <span className={styles.logoText}>SGRAI</span>
-            <span className={styles.logoDivider}>|</span>
-            <span className={styles.logoSubtitle}>DGRD Valdivia</span>
+            <MunicipalBrand variant="vertical-white" size="xs" />
+            <span className={styles.logoMeta}>
+              <span className={styles.logoText}>SGRAI</span>
+              <span className={styles.logoSubtitle}>DGRD Valdivia</span>
+            </span>
           </Link>
         )}
         <button
@@ -87,8 +90,15 @@ export default function AppSidebar({
       </div>
 
       <nav className={styles.nav}>
-        {visibleGroups.map((group) => (
+        {visibleGroups.map((group, idx) => (
           <div key={group.id} className={styles.group}>
+            {collapsed && idx > 0 && (
+              <div
+                className={styles.collapsedDivider}
+                role="separator"
+                aria-hidden="true"
+              />
+            )}
             {!collapsed && (
               <div className={styles.groupTitle}>{group.title}</div>
             )}

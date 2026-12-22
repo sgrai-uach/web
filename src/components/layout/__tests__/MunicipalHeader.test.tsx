@@ -52,4 +52,20 @@ describe('MunicipalHeader', () => {
     expect(emergencyLink).toBeDefined();
     expect(emergencyLink.getAttribute('href')).toBe('tel:+56632288600');
   });
+
+  it('debe renderizar el logotipo oficial de la Municipalidad de Valdivia', () => {
+    render(<MunicipalHeader />);
+
+    const logo = screen.getByAltText('Ilustre Municipalidad de Valdivia');
+    expect(logo).toBeDefined();
+    expect(logo.getAttribute('src')).toBe('/branding/logo-valdivia-blanco.png');
+  });
+
+  it('debe mostrar Dirección de Gestión de Riesgos de Desastres y Municipalidad de Valdivia sin mencionar SGRAI', () => {
+    render(<MunicipalHeader />);
+
+    expect(screen.getByText('Dirección de Gestión de Riesgos de Desastres')).toBeDefined();
+    expect(screen.getByText('Municipalidad de Valdivia')).toBeDefined();
+    expect(screen.queryByText(/SGRAI/i)).toBeNull();
+  });
 });

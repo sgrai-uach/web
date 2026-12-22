@@ -56,7 +56,7 @@ function BadgeEstadoCuadrilla({ estado }: { estado: EstadoCuadrilla }) {
             backgroundColor: 'var(--color-success, #2E7D32)',
           }}
         />
-        DISPONIBLE
+        Disponible
       </span>
     );
   }
@@ -79,7 +79,7 @@ function BadgeEstadoCuadrilla({ estado }: { estado: EstadoCuadrilla }) {
         title="Cuadrilla desplegada en terreno cumpliendo una misión activa"
       >
         <Clock size={12} />
-        EN MISIÓN
+        En misión
       </span>
     );
   }

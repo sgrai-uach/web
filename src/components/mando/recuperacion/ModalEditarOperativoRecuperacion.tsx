@@ -16,6 +16,7 @@ import {
   RecuperacionServiceError,
 } from '@/services/recuperacionService';
 import { editarOperativoRecuperacionSchema } from '@/lib/validations/recuperacion';
+import { formatearEstado } from '@/lib/utils/estadoUtils';
 import type {
   EditarOperativoRecuperacionData,
   EditarOperativoRecuperacionInput,
@@ -220,7 +221,7 @@ export const ModalEditarOperativoRecuperacion: React.FC<
     if (operativo.patrulla) {
       mapa.set(operativo.patrulla.id, {
         value: operativo.patrulla.id,
-        label: `${operativo.patrulla.nombre} (Actual - ${operativo.patrulla.estado})`,
+        label: `${operativo.patrulla.nombre} (Actual - ${formatearEstado(operativo.patrulla.estado)})`,
       });
     }
 
@@ -229,7 +230,7 @@ export const ModalEditarOperativoRecuperacion: React.FC<
       if (p.estado === 'DISPONIBLE') {
         mapa.set(p.id, {
           value: p.id,
-          label: `${p.nombre} (DISPONIBLE)`,
+          label: `${p.nombre} (Disponible)`,
         });
       }
     }
@@ -513,7 +514,7 @@ export const ModalEditarOperativoRecuperacion: React.FC<
 
         {esEstadoCerrado && (
           <InlineNotice variant="warning">
-            Este operativo se encuentra en estado cerrado ({operativo.estado}). La edición de planificación está bloqueada.
+            Este operativo se encuentra en estado cerrado ({formatearEstado(operativo.estado)}). La edición de planificación está bloqueada.
           </InlineNotice>
         )}
 

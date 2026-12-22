@@ -197,13 +197,13 @@ export function createIncidenteMapaPopupHtml(
     ? `<span style="background-color: #FFF3E0; color: #E65100; border: 1px solid #FFCC80; padding: 1px 6px; font-size: 11px; font-weight: 700;">Requiere Ficha FIBE</span>`
     : '';
 
-  const pendienteConfirmacion = inc.estado === 'REPORTADO' && Boolean(inc.misionActivaId);
+  const pendienteConfirmacion = inc.estado === 'DERIVADO_CUADRANTE' && Boolean(inc.misionActivaId);
   const chipConfirmacionPendiente = pendienteConfirmacion
     ? `<span style="background-color: #FFF3E0; color: #E65100; border: 1px solid #FFCC80; padding: 1px 6px; font-size: 11px; font-weight: 700;">Confirmación pendiente</span>`
     : '';
 
   const btnAsignar =
-    puedeAsignar && inc.estado === 'REPORTADO' && !inc.misionActivaId
+    puedeAsignar && inc.estado === 'DERIVADO_CUADRANTE' && !inc.misionActivaId
       ? `<button type="button" data-action="asignar-patrulla" data-incidente-id="${escapeHtml(inc.id)}" style="background-color: #4FAE9B; color: #FFFFFF; border: none; padding: 5px 10px; font-size: 12px; font-weight: 700; cursor: pointer; border-radius: 0;">Asignar patrulla</button>`
       : '';
 

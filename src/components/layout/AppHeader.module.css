@@ -7,11 +7,10 @@
 
 .topBar {
   height: var(--shell-header-height, 48px);
-  background-color: var(--color-primary-teal-dark, #14505A);
+  background-color: var(--color-primary-teal-dark, #1F4552);
   color: var(--color-text-light, #FFFFFF);
   padding: 0 24px;
-  border-bottom: 2px solid var(--color-accent-mint, #4FAE9B);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  border-bottom: 2px solid var(--color-brand-green, #A0D0AD);
   display: flex;
   align-items: center;
   box-sizing: border-box;
@@ -33,9 +32,10 @@
 }
 
 .sectionTitle {
+  font-family: var(--font-family-heading);
   font-size: 15px;
   font-weight: 700;
-  color: #FFFFFF;
+  color: var(--color-white, #FFFFFF);
   letter-spacing: 0.2px;
   text-transform: uppercase;
 }
@@ -50,7 +50,7 @@
 .orgBadge {
   font-size: 12px;
   font-weight: 600;
-  color: var(--color-sage, #A9CBA4);
+  color: var(--color-brand-green, #A0D0AD);
   letter-spacing: 0.3px;
   text-transform: uppercase;
   white-space: nowrap;

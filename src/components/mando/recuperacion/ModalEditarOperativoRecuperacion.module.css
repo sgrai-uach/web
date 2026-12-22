@@ -6,7 +6,7 @@
 
 .metaBanner {
   background-color: var(--color-bg-light, #ECEFF3);
-  border-left: 3px solid var(--color-primary-teal, #1B6F7D);
+  border-left: 3px solid var(--color-primary-teal, #2D5E6E);
   padding: var(--space-3, 12px);
   display: flex;
   flex-direction: column;
@@ -17,7 +17,7 @@
   font-family: monospace;
   font-size: var(--font-size-xs, 0.75rem);
   font-weight: 700;
-  color: var(--color-primary-teal-dark, #14505A);
+  color: var(--color-primary-teal-dark, #1F4552);
 }
 
 .metaNombre {
@@ -45,7 +45,7 @@
   gap: 6px;
   font-size: var(--font-size-sm, 0.8125rem);
   font-weight: 700;
-  color: var(--color-charcoal, #3B3F45);
+  color: var(--color-charcoal, #3B3C43);
 }
 
 .helperNote {

@@ -62,16 +62,17 @@ describe('IncidenteCard', () => {
     expect(handleClick).toHaveBeenCalledTimes(1);
   });
 
-  it('debe renderizar botón "Asignar Patrulla" en estado REPORTADO sin misiones previas y llamar onAsignarPatrulla sin propagar', () => {
+  it('debe renderizar botón "Asignar Patrulla" en estado DERIVADO_CUADRANTE sin misiones previas y llamar onAsignarPatrulla sin propagar', () => {
     const handleClick = vi.fn();
     const handleAsignar = vi.fn();
-    const mockReportadoSinMisiones: IncidenteResumen = {
+    const mockDerivadoSinMisiones: IncidenteResumen = {
       ...mockIncidente,
+      estado: 'DERIVADO_CUADRANTE',
       totalMisiones: 0,
     };
     render(
       <IncidenteCard
-        incidente={mockReportadoSinMisiones} // estado: REPORTADO, 0 misiones
+        incidente={mockDerivadoSinMisiones} // estado: DERIVADO_CUADRANTE, 0 misiones
         onClick={handleClick}
         onAsignarPatrulla={handleAsignar}
       />
@@ -85,9 +86,26 @@ describe('IncidenteCard', () => {
     fireEvent.click(btnAsignar);
 
     expect(handleAsignar).toHaveBeenCalledTimes(1);
-    expect(handleAsignar).toHaveBeenCalledWith(mockReportadoSinMisiones);
+    expect(handleAsignar).toHaveBeenCalledWith(mockDerivadoSinMisiones);
     // No debe abrir el drawer (stopPropagation)
     expect(handleClick).not.toHaveBeenCalled();
+  });
+
+  it('NO debe renderizar botón "Asignar Patrulla" cuando el incidente está en estado REPORTADO sin derivar a cuadrante', () => {
+    const handleAsignar = vi.fn();
+    render(
+      <IncidenteCard
+        incidente={{ ...mockIncidente, estado: 'REPORTADO', totalMisiones: 0 }}
+        onClick={vi.fn()}
+        onAsignarPatrulla={handleAsignar}
+      />
+    );
+
+    expect(
+      screen.queryByRole('button', {
+        name: /Asignar patrulla verificadora/i,
+      })
+    ).toBeNull();
   });
 
   it('NO debe renderizar botón "Asignar Patrulla" si el incidente tiene una misión despachada pendiente de confirmación (tieneMisionDespachada: true)', () => {
@@ -107,17 +125,17 @@ describe('IncidenteCard', () => {
     expect(btnAsignar).toBeNull();
   });
 
-  it('debe renderizar el botón "Confirmación Pendiente" deshabilitado con estilo ámbar cuando tieneMisionDespachada es true en estado REPORTADO (H69)', () => {
+  it('debe renderizar el botón "Confirmación Pendiente" deshabilitado con estilo ámbar cuando tieneMisionDespachada es true en estado DERIVADO_CUADRANTE (H69)', () => {
     const handleAsignar = vi.fn();
-    const mockReportadoDespachado: IncidenteResumen = {
+    const mockDerivadoDespachado: IncidenteResumen = {
       ...mockIncidente,
-      estado: 'REPORTADO',
+      estado: 'DERIVADO_CUADRANTE',
       tieneMisionDespachada: true,
     };
 
     render(
       <IncidenteCard
-        incidente={mockReportadoDespachado}
+        incidente={mockDerivadoDespachado}
         onClick={vi.fn()}
         onAsignarPatrulla={handleAsignar}
       />
@@ -151,7 +169,7 @@ describe('IncidenteCard', () => {
     const handleAsignar = vi.fn();
     render(
       <IncidenteCard
-        incidente={{ ...mockIncidente, estado: 'REPORTADO', tieneMisionDespachada: true }}
+        incidente={{ ...mockIncidente, estado: 'DERIVADO_CUADRANTE', tieneMisionDespachada: true }}
         onClick={vi.fn()}
         onAsignarPatrulla={handleAsignar}
       />

@@ -340,7 +340,7 @@ export function useChatbot() {
     setPaso('RUT');
 
     agregarMensajeBot(
-      'Ingresa tu RUT (con o sin puntos y con guión, ej. 12.345.678-5 o 1-9):'
+      'Ingresa tu RUT (ej. 12.345.678-5):'
     );
   }, [agregarMensajeBot, agregarMensajeUsuario]);
 

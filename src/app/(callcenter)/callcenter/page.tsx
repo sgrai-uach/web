@@ -38,6 +38,8 @@ function CallCenterContent() {
     handleRefrescarManual,
     isConnected,
     metricas,
+    registrarAccionLocalAviso,
+    desregistrarAccionLocalAviso,
   } = useAvisos();
 
   return (
@@ -88,6 +90,8 @@ function CallCenterContent() {
         operadorId={operadorActivo.id}
         onClose={() => setAvisoSeleccionado(null)}
         onAccionCompletada={() => cargarAvisos(true)}
+        onAccionLocalIniciada={registrarAccionLocalAviso}
+        onAccionLocalFallida={desregistrarAccionLocalAviso}
       />
     </div>
   );

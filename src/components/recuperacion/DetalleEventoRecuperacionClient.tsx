@@ -11,6 +11,7 @@ import { useToast } from '@/components/ui/Toast';
 import LocationPickerMap from '@/components/maps/LocationPickerMap';
 import { BuscadorRecursosSelect } from '@/components/common/BuscadorRecursosSelect';
 import { formatearTelefonoVisual } from '@/lib/validations/telefono';
+import { formatearEstado, formatearPrioridad } from '@/lib/utils/estadoUtils';
 import { usePuedeAsignarMision } from '@/hooks/usePuedeAsignarMision';
 import { useRecuperacionSocket } from '@/hooks/useRecuperacionSocket';
 import { AuthContext } from '@/context/AuthContext';
@@ -430,10 +431,10 @@ export const DetalleEventoRecuperacionClient: React.FC<DetalleEventoRecuperacion
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
               <span className={styles.codigoBadge}>{evento.codigo}</span>
               <span className={`${styles.badgePrioridad} ${styles[`prioridad${evento.prioridad}`]}`}>
-                Prioridad {evento.prioridad}
+                Prioridad {formatearPrioridad(evento.prioridad)}
               </span>
               <span className={`${styles.badgeEstado} ${styles[`estado${evento.estado}`]}`}>
-                {evento.estado.replace('_', ' ')}
+                {formatearEstado(evento.estado)}
               </span>
             </div>
             <Heading as="h1" variant="h2" color="teal">
@@ -519,7 +520,7 @@ export const DetalleEventoRecuperacionClient: React.FC<DetalleEventoRecuperacion
 
           {estaCerrado ? (
             <InlineNotice variant="info">
-              Este evento de recuperación se encuentra en estado <strong>{evento.estado}</strong>. No es posible
+              Este evento de recuperación se encuentra en estado <strong>{formatearEstado(evento.estado)}</strong>. No es posible
               asignar nuevas patrullas ni materiales a una operación cerrada.
             </InlineNotice>
           ) : !puedeAsignar ? (
@@ -808,7 +809,7 @@ export const DetalleEventoRecuperacionClient: React.FC<DetalleEventoRecuperacion
                             color: '#1B6F7D',
                           }}
                         >
-                          {mision.estado}
+                          {formatearEstado(mision.estado)}
                         </span>
                       </div>
                     </div>

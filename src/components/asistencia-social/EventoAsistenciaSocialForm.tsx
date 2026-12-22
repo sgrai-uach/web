@@ -26,6 +26,7 @@ import Textarea from '@/components/ui/Textarea';
 import Heading from '@/components/ui/Heading';
 import { useToast } from '@/components/ui/Toast';
 import { formatearRut, normalizarRut } from '@/lib/validations/rut';
+import { formatearEstado } from '@/lib/utils/estadoUtils';
 import { normalizarTelefonoParaEnvio } from '@/lib/validations/telefono';
 import { useSimulatedSession } from '@/context/SimulatedSessionContext';
 import { AuthContext } from '@/context/AuthContext';
@@ -485,7 +486,7 @@ export default function EventoAsistenciaSocialForm({
     setErrorServidor(null);
 
     if (eventoSocialDuplicado) {
-      const msg = `Ya existe un evento social vinculado a este incidente (${eventoSocialDuplicado.codigo} — ${eventoSocialDuplicado.estado}).`;
+      const msg = `Ya existe un evento social vinculado a este incidente (${eventoSocialDuplicado.codigo} — ${formatearEstado(eventoSocialDuplicado.estado)}).`;
       setErrorServidor(msg);
       showError(msg, 'Evento Social Duplicado');
       return;
@@ -1030,7 +1031,7 @@ export default function EventoAsistenciaSocialForm({
                 <AlertTriangle size={16} color="var(--color-warning, #E65100)" style={{ flexShrink: 0 }} />
                 <span>
                   Ya existe un evento social vinculado a este incidente (<strong>{eventoSocialDuplicado.codigo}</strong> — estado{' '}
-                  <strong>{eventoSocialDuplicado.estado}</strong>). Revise la bandeja para evitar duplicar la ficha FIBE.
+                  <strong>{formatearEstado(eventoSocialDuplicado.estado)}</strong>). Revise la bandeja para evitar duplicar la ficha FIBE.
                 </span>
               </div>
               <Button href={basePath} variant="outline" size="sm">

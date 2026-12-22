@@ -1,9 +1,11 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Check } from 'lucide-react';
+import { Check, Copy } from 'lucide-react';
 import styles from '@/styles/seguimiento.module.css';
 import Button from '@/components/ui/Button';
+import { Chip, type ChipVariant } from '@/components/ui/Chip';
+import { formatearEstado } from '@/lib/utils/estadoUtils';
 import type { DatosSeguimiento, EstadoIncidente } from '@/services/seguimientoService';
 
 interface SeguimientoResumenCardProps {
@@ -37,20 +39,20 @@ export const SeguimientoResumenCard: React.FC<SeguimientoResumenCardProps> = ({
     }
   };
 
-  const getBadgeClass = (estado: EstadoIncidente): string => {
+  const getChipVariant = (estado: EstadoIncidente): ChipVariant => {
     switch (estado) {
       case 'REPORTADO':
-        return styles.badgeReportado;
+        return 'info';
       case 'VERIFICANDO':
-        return styles.badgeVerificando;
+        return 'warning';
       case 'EN_ATENCION':
-        return styles.badgeEnAtencion;
+        return 'teal';
       case 'RESUELTO':
-        return styles.badgeResuelto;
+        return 'success';
       case 'NO_ABORDABLE':
-        return styles.badgeNoAbordable;
+        return 'danger';
       default:
-        return styles.badgeReportado;
+        return 'neutral';
     }
   };
 
@@ -80,20 +82,22 @@ export const SeguimientoResumenCard: React.FC<SeguimientoResumenCardProps> = ({
                   <Check size={12} aria-hidden="true" /> Copiado
                 </span>
               ) : (
-                'Copiar'
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                  <Copy size={12} aria-hidden="true" /> Copiar
+                </span>
               )}
             </Button>
           </div>
         </div>
 
         <div className={styles.statusBadgeGroup}>
-          <span
-            className={`${styles.statusBadge} ${getBadgeClass(datos.estado)} ${
-              actualizadoEnVivo ? styles.pulseAnimated : ''
-            }`}
+          <Chip
+            variant={getChipVariant(datos.estado)}
+            size="md"
+            className={actualizadoEnVivo ? styles.pulseAnimated : undefined}
           >
-            {datos.estadoEtiqueta || datos.estado}
-          </span>
+            {formatearEstado(datos.estado, datos.estadoEtiqueta || 'Reportado')}
+          </Chip>
           {actualizadoEnVivo && (
             <div className={styles.liveIndicator}>
               <span className={styles.liveDot} />

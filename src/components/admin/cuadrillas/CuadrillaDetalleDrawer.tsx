@@ -53,7 +53,7 @@ function BadgeEstado({ estado }: { estado: EstadoCuadrilla }) {
           data-testid="cuadrilla-badge-disponible"
         >
           <span className={styles.statusDot} aria-hidden="true" />
-          DISPONIBLE
+          Disponible
         </span>
       );
     case 'EN_MISION':
@@ -63,7 +63,7 @@ function BadgeEstado({ estado }: { estado: EstadoCuadrilla }) {
           data-testid="cuadrilla-badge-en-mision"
         >
           <span className={styles.statusDot} aria-hidden="true" />
-          EN MISIÓN
+          En misión
         </span>
       );
     case 'NO_DISPONIBLE':
@@ -74,7 +74,7 @@ function BadgeEstado({ estado }: { estado: EstadoCuadrilla }) {
           data-testid="cuadrilla-badge-no-disponible"
         >
           <span className={styles.statusDot} aria-hidden="true" />
-          NO DISPONIBLE
+          No disponible
         </span>
       );
   }

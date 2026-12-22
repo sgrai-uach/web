@@ -29,7 +29,7 @@
   gap: var(--space-2, 8px);
   background-color: var(--color-white, #ffffff);
   border: 1px solid var(--border-color-neutral, #dfe3e8);
-  border-left: 4px solid var(--color-primary-teal, #1b6f7d);
+  border-left: 4px solid var(--color-primary-teal, #2D5E6E);
   padding: var(--space-3, 12px) var(--space-4, 16px);
   font-size: var(--font-size-sm, 0.8125rem);
   color: var(--color-text-muted, #5f676e);
@@ -74,7 +74,7 @@
 .kpiCard {
   background-color: var(--color-white, #ffffff);
   border: 1px solid var(--border-color-neutral, #dfe3e8);
-  border-top: 4px solid var(--color-primary-teal, #1b6f7d);
+  border-top: 4px solid var(--color-primary-teal, #2D5E6E);
   padding: var(--space-4, 16px);
   display: flex;
   flex-direction: column;
@@ -83,7 +83,7 @@
 }
 
 .kpiCardAccentMint {
-  border-top-color: var(--color-accent-mint, #4fae9b);
+  border-top-color: var(--color-accent-mint, #2E7D6B);
 }
 
 .kpiCardWarning {
@@ -116,7 +116,7 @@
   align-items: center;
   justify-content: center;
   background-color: var(--color-info-bg, #e0f2f1);
-  color: var(--color-primary-teal-dark, #14505a);
+  color: var(--color-primary-teal-dark, #1F4552);
   flex-shrink: 0;
 }
 
@@ -160,7 +160,7 @@
 
 .progressFill {
   height: 100%;
-  background-color: var(--color-accent-mint, #4fae9b);
+  background-color: var(--color-accent-mint, #2E7D6B);
   transition: width 200ms ease;
 }
 
@@ -222,7 +222,7 @@
 .panelTabBtn {
   border: none;
   background-color: transparent;
-  color: var(--color-charcoal, #3b3f45);
+  color: var(--color-charcoal, #3B3C43);
   font-family: inherit;
   font-size: var(--font-size-xs, 0.75rem);
   font-weight: var(--font-weight-semibold, 600);
@@ -241,7 +241,7 @@
 }
 
 .panelTabActive {
-  background-color: var(--color-primary-teal, #1b6f7d);
+  background-color: var(--color-primary-teal, #2D5E6E);
   color: var(--color-white, #ffffff);
 }
 
@@ -274,19 +274,18 @@
   right: 8px;
   z-index: 20;
   pointer-events: none;
-  background-color: var(--color-charcoal-dark, #24272b);
+  background-color: var(--color-charcoal-dark, #24252A);
   color: var(--color-white, #ffffff);
-  border: 1px solid var(--color-primary-teal, #1b6f7d);
+  border: 1px solid var(--color-primary-teal, #2D5E6E);
   padding: 8px 12px;
   font-size: var(--font-size-xs, 0.75rem);
   line-height: 1.45;
   max-width: 260px;
-  box-shadow: var(--shadow-sm, 0 1px 3px rgba(0, 0, 0, 0.08));
 }
 
 .chartTooltipTitle {
   font-weight: var(--font-weight-bold, 700);
-  color: var(--color-sage, #a9cba4);
+  color: var(--color-sage, #A0D0AD);
   margin-bottom: 2px;
 }
 
@@ -331,8 +330,8 @@
 
 .legendBtnActive {
   background-color: var(--color-info-bg, #e0f2f1);
-  border-color: var(--color-primary-teal, #1b6f7d);
-  color: var(--color-primary-teal-dark, #14505a);
+  border-color: var(--color-primary-teal, #2D5E6E);
+  color: var(--color-primary-teal-dark, #1F4552);
 }
 
 .legendBtnMuted {
@@ -382,7 +381,7 @@
   gap: var(--space-2, 8px);
   padding: 6px 10px;
   background-color: var(--color-bg-light, #eceff3);
-  border-left: 3px solid var(--color-primary-teal, #1b6f7d);
+  border-left: 3px solid var(--color-primary-teal, #2D5E6E);
   font-size: var(--font-size-sm, 0.8125rem);
 }
 
@@ -396,12 +395,12 @@
 }
 
 .singleMonthRowBtn:hover {
-  border-color: var(--color-primary-teal, #1b6f7d);
+  border-color: var(--color-primary-teal, #2D5E6E);
 }
 
 .singleMonthRowActive {
   background-color: var(--color-info-bg, #e0f2f1);
-  border-color: var(--color-primary-teal, #1b6f7d);
+  border-color: var(--color-primary-teal, #2D5E6E);
 }
 
 .singleMonthLabel {
@@ -414,7 +413,7 @@
 
 .singleMonthValue {
   font-weight: var(--font-weight-bold, 700);
-  color: var(--color-primary-teal-dark, #14505a);
+  color: var(--color-primary-teal-dark, #1F4552);
 }
 
 .singleMonthCta {
@@ -453,7 +452,7 @@
 
 .tipologiaValue {
   font-weight: var(--font-weight-bold, 700);
-  color: var(--color-primary-teal-dark, #14505a);
+  color: var(--color-primary-teal-dark, #1F4552);
   white-space: nowrap;
 }
 
@@ -483,7 +482,7 @@
 }
 
 .panelFooterHighlight {
-  color: var(--color-primary-teal-dark, #14505a);
+  color: var(--color-primary-teal-dark, #1F4552);
   font-weight: var(--font-weight-bold, 700);
 }
 
@@ -496,7 +495,7 @@
 
 .tiemposResumenTabla th {
   background-color: var(--color-bg-light, #eceff3);
-  color: var(--color-charcoal, #3b3f45);
+  color: var(--color-charcoal, #3B3C43);
   font-weight: var(--font-weight-bold, 700);
   text-align: left;
   padding: 6px 10px;
@@ -571,7 +570,7 @@
 .inventarioStatBox {
   background-color: var(--color-bg-light, #eceff3);
   padding: var(--space-3, 12px);
-  border-left: 3px solid var(--color-primary-teal, #1b6f7d);
+  border-left: 3px solid var(--color-primary-teal, #2D5E6E);
 }
 
 .inventarioStatLabel {
@@ -590,7 +589,7 @@
 .subSectionTitle {
   font-size: var(--font-size-sm, 0.8125rem);
   font-weight: var(--font-weight-bold, 700);
-  color: var(--color-primary-teal-dark, #14505a);
+  color: var(--color-primary-teal-dark, #1F4552);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -611,7 +610,7 @@
 
 .tablaAlertas th {
   background-color: var(--color-bg-light, #eceff3);
-  color: var(--color-charcoal, #3b3f45);
+  color: var(--color-charcoal, #3B3C43);
   font-weight: var(--font-weight-bold, 700);
   text-align: left;
   padding: var(--space-2, 8px) var(--space-3, 12px);

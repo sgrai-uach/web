@@ -59,7 +59,7 @@ describe('SeguimientoDetalleClient', () => {
 
     await waitFor(() => {
       expect(screen.getByText('58291045')).toBeDefined();
-      expect(screen.getByText('En Atención')).toBeDefined();
+      expect(screen.getByText('En atención')).toBeDefined();
     });
 
     expect(screen.getByText('El incidente fue confirmado en terreno.')).toBeDefined();
@@ -99,7 +99,7 @@ describe('SeguimientoDetalleClient', () => {
     render(<SeguimientoDetalleClient codigo="58291045" />);
 
     await waitFor(() => {
-      expect(screen.getByText('Verificando')).toBeDefined();
+      expect(screen.getByText('En verificación')).toBeDefined();
     });
 
     // Simular evento en tiempo real recibido desde Socket.io

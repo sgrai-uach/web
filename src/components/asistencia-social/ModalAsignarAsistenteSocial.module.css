@@ -19,7 +19,7 @@
   font-family: monospace;
   font-weight: 700;
   font-size: var(--font-size-base, 14px);
-  color: var(--color-charcoal-dark, #24272B);
+  color: var(--color-charcoal-dark, #24252A);
 }
 
 .prioridadTag {
@@ -29,7 +29,7 @@
   padding: 2px 6px;
   background-color: var(--color-white, #FFFFFF);
   border: 1px solid var(--border-color-neutral-dark, #CCD2D9);
-  color: var(--color-charcoal, #3B3F45);
+  color: var(--color-charcoal, #3B3C43);
 }
 
 .direccionTexto {
@@ -85,7 +85,7 @@
 }
 
 .searchInput:focus {
-  outline: 2px solid var(--color-primary-teal, #1B6F7D);
+  outline: 2px solid var(--color-primary-teal, #2D5E6E);
   outline-offset: -1px;
 }
 
@@ -123,13 +123,13 @@
 }
 
 .opcionCardSeleccionada {
-  border-color: var(--color-primary-teal, #1B6F7D);
+  border-color: var(--color-primary-teal, #2D5E6E);
   background-color: var(--color-info-bg, #E0F2F1);
 }
 
 .radioInput {
   margin-top: 3px;
-  accent-color: var(--color-primary-teal, #1B6F7D);
+  accent-color: var(--color-primary-teal, #2D5E6E);
 }
 
 .opcionInfo {
@@ -149,7 +149,7 @@
 .nombreProfesional {
   font-weight: 700;
   font-size: var(--font-size-base, 14px);
-  color: var(--color-charcoal-dark, #24272B);
+  color: var(--color-charcoal-dark, #24252A);
 }
 
 .badgeDisponible {

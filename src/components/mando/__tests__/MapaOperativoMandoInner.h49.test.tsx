@@ -260,7 +260,7 @@ describe('MapaOperativoMandoInner — Capas H49 y Modo Solo Lectura', () => {
     expect(popupsHtml.some((h) => h.includes('Última posición persistida'))).toBe(true);
     expect(popupsHtml.some((h) => h.includes('PC-CRIT-01') && h.includes('Misiones preventivas activas'))).toBe(true);
     expect(popupsHtml.some((h) => h.includes('Generador 10kVA') && h.includes('GEN-10'))).toBe(true);
-    expect(popupsHtml.some((h) => h.includes('Cuadrante Norte') && h.includes('CUA_NORTE'))).toBe(true);
+    expect(popupsHtml.some((h) => h.includes('Cuadrante Norte') && !h.includes('CUA_NORTE'))).toBe(true);
 
     // Centrar en Valdivia (-39.8142, -73.2459)
     expect(flyToMock).toHaveBeenCalledWith([-39.8142, -73.2459], 13, expect.any(Object));
