@@ -157,4 +157,50 @@ describe('ConfiguracionSistemaPage', () => {
       });
     });
   });
+
+  it('oculta la pestaña Auditoría si solo tiene sistema:configuracion:leer', async () => {
+    mockUseAuth.mockReturnValue({
+      usuario: { rolNombre: 'Configurador' },
+      tienePermiso: (p: string) => p === 'sistema:configuracion:leer',
+    });
+
+    render(<ConfiguracionSistemaPage />);
+    await waitFor(() => expect(screen.getByText('0.14.0')).toBeInTheDocument());
+
+    expect(screen.queryByRole('tab', { name: /Auditoría/i })).not.toBeInTheDocument();
+  });
+
+  it('abre directamente la pestaña Auditoría si el usuario solo tiene sistema:auditoria:leer', async () => {
+    mockUseAuth.mockReturnValue({
+      usuario: { rolNombre: 'Auditor' },
+      tienePermiso: (p: string) => p === 'sistema:auditoria:leer',
+    });
+
+    vi.spyOn(sistemaService, 'obtenerOpcionesFiltrosAuditoria').mockResolvedValue({
+      modulos: [],
+      acciones: [],
+      severidades: [],
+      eventos: [],
+      usuarios: [],
+    });
+    vi.spyOn(sistemaService, 'listarAuditoriaSistema').mockResolvedValue({
+      data: [],
+      meta: { total: 0, page: 1, limit: 20, totalPages: 0, hasNext: false, hasPrev: false },
+      resumen: {
+        totalEventos: 0,
+        eventosCriticosOAltos: 0,
+        eventosAdvertencia: 0,
+        eventosUltimas24h: 0,
+      },
+    });
+
+    render(<ConfiguracionSistemaPage />);
+
+    await waitFor(() => {
+      expect(
+        screen.getByText(/Registro de Auditoría y Trazabilidad del Sistema/i)
+      ).toBeInTheDocument();
+    });
+    expect(screen.queryByRole('tab', { name: /Información del Sistema/i })).not.toBeInTheDocument();
+  });
 });

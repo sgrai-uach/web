@@ -188,7 +188,11 @@ export const NAV_GROUPS: NavGroup[] = [
         label: 'Configuración del Sistema',
         href: '/gestion/admin/configuracion',
         icon: Settings,
-        requiredPermissions: ['sistema:configuracion:leer', 'sistema:configuracion:editar'],
+        requiredPermissions: [
+          'sistema:configuracion:leer',
+          'sistema:configuracion:editar',
+          'sistema:auditoria:leer',
+        ],
       },
     ],
   },

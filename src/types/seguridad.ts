@@ -22,6 +22,7 @@ export const PERMISOS_SISTEMA = {
   SEGURIDAD_ROLES_ELIMINAR: 'seguridad:roles:eliminar',
   SISTEMA_CONFIGURACION_LEER: 'sistema:configuracion:leer',
   SISTEMA_CONFIGURACION_EDITAR: 'sistema:configuracion:editar',
+  SISTEMA_AUDITORIA_LEER: 'sistema:auditoria:leer',
   RECURSOS_LEER: 'recursos:leer',
   RECURSOS_CREAR: 'recursos:crear',
   RECURSOS_EDITAR: 'recursos:editar',

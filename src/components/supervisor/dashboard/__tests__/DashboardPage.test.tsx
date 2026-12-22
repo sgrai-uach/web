@@ -540,4 +540,40 @@ describe('SupervisorDashboardPage (/gestion/dashboard — H45)', () => {
       expect(screen.getByRole('link', { name: /Exportar Informe ALFA/i })).toBeInTheDocument();
     });
   });
+
+  it('permite acceder al Dashboard Estadístico al rol Administrador aunque permisos en cliente no liste dashboard:estadisticas:leer', async () => {
+    render(
+      <AuthContext.Provider
+        value={{
+          usuario: {
+            id: 'usr-admin-2',
+            rut: '11.111.111-1',
+            nombre: 'Admin Sin Lista Explícita',
+            email: 'admin@valdivia.cl',
+            rolId: '20000000-0000-4000-8000-000000000001',
+            rolNombre: 'Administrador',
+            rolCodigo: 'ADMIN',
+            cuadranteId: null,
+            permisos: [],
+          },
+          token: 'jwt-admin',
+          estaAutenticado: true,
+          cargando: false,
+          login: vi.fn(),
+          logout: vi.fn(),
+          tienePermiso: () => false,
+          tieneAlgunPermiso: () => false,
+          refrescarPerfil: vi.fn(),
+        }}
+      >
+        <SupervisorDashboardPage />
+      </AuthContext.Provider>
+    );
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole('heading', { name: /Dashboard Estadístico de Gestión/i })
+      ).toBeInTheDocument();
+    });
+  });
 });

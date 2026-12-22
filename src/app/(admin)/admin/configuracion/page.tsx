@@ -1,8 +1,9 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { Map, Server, Tags } from 'lucide-react';
+import { ClipboardList, Map, Server, Tags } from 'lucide-react';
 import AccesoDenegadoState from '@/components/admin/roles-permisos/AccesoDenegadoState';
+import AuditoriaSistemaPanel from '@/components/admin/configuracion/AuditoriaSistemaPanel';
 import CuadrantesPanel from '@/components/admin/configuracion/CuadrantesPanel';
 import SistemaInfoPanel from '@/components/admin/configuracion/SistemaInfoPanel';
 import TiposAfectacionPanel from '@/components/admin/configuracion/TiposAfectacionPanel';
@@ -33,27 +34,33 @@ import type {
   TipoAfectacionConfigItem,
 } from '@/types/sistema';
 
-type TabConfiguracion = 'INFO' | 'TIPOS_AFECTACION' | 'CUADRANTES';
+type TabConfiguracion = 'INFO' | 'TIPOS_AFECTACION' | 'CUADRANTES' | 'AUDITORIA';
 
 export default function ConfiguracionSistemaPage() {
   const { usuario, tienePermiso } = useAuth();
   const { showError, showSuccess } = useToast();
 
-  const [tabActiva, setTabActiva] = useState<TabConfiguracion>('INFO');
-  const [infoSistema, setInfoSistema] = useState<SistemaInfo | null>(null);
-  const [tiposAfectacion, setTiposAfectacion] = useState<TipoAfectacionConfigItem[]>([]);
-  const [cuadrantes, setCuadrantes] = useState<CuadranteConfigItem[]>([]);
-  const [cargando, setCargando] = useState(true);
-
-  const esAdmin = usuario?.rolNombre?.trim().toLowerCase() === 'administrador';
-  const puedeLeer =
+  const esAdmin =
+    usuario?.rolNombre?.trim().toLowerCase() === 'administrador' ||
+    usuario?.rolCodigo?.trim().toUpperCase() === 'ADMIN';
+  const puedeLeerConfig =
     esAdmin ||
     tienePermiso('sistema:configuracion:leer') ||
     tienePermiso('sistema:configuracion:editar');
   const puedeEditar = esAdmin || tienePermiso('sistema:configuracion:editar');
+  const puedeLeerAuditoria = esAdmin || tienePermiso('sistema:auditoria:leer');
+  const tieneAlgunAcceso = puedeLeerConfig || puedeLeerAuditoria;
+
+  const [tabActiva, setTabActiva] = useState<TabConfiguracion>('INFO');
+  const tabEfectiva: TabConfiguracion =
+    !puedeLeerConfig && puedeLeerAuditoria ? 'AUDITORIA' : tabActiva;
+  const [infoSistema, setInfoSistema] = useState<SistemaInfo | null>(null);
+  const [tiposAfectacion, setTiposAfectacion] = useState<TipoAfectacionConfigItem[]>([]);
+  const [cuadrantes, setCuadrantes] = useState<CuadranteConfigItem[]>([]);
+  const [cargando, setCargando] = useState(puedeLeerConfig);
 
   const cargarDatos = useCallback(async () => {
-    if (!puedeLeer) {
+    if (!puedeLeerConfig) {
       setCargando(false);
       return;
     }
@@ -72,10 +79,10 @@ export default function ConfiguracionSistemaPage() {
     } finally {
       setCargando(false);
     }
-  }, [puedeLeer, showError]);
+  }, [puedeLeerConfig, showError]);
 
   useEffect(() => {
-    if (!puedeLeer) {
+    if (!puedeLeerConfig) {
       return;
     }
     let activo = true;
@@ -101,7 +108,7 @@ export default function ConfiguracionSistemaPage() {
     return () => {
       activo = false;
     };
-  }, [puedeLeer, showError]);
+  }, [puedeLeerConfig, showError]);
 
   const handleCrearTipo = async (payload: CrearTipoAfectacionPayload): Promise<boolean> => {
     try {
@@ -192,10 +199,10 @@ export default function ConfiguracionSistemaPage() {
 
       <PageTitleCard
         title="Configuración del Sistema"
-        description="Información técnica operativa, administración del catálogo de tipos de afectación y delimitación territorial de cuadrantes."
+        description="Información técnica operativa, catálogo de tipos de afectación, delimitación territorial de cuadrantes y auditoría de cambios y accesos del sistema."
       />
 
-      {!puedeLeer ? (
+      {!tieneAlgunAcceso ? (
         <AccesoDenegadoState
           rolUsuario={usuario?.rolNombre ?? 'Sin acceso'}
           onCambiarAAdmin={() => {}}
@@ -212,48 +219,65 @@ export default function ConfiguracionSistemaPage() {
             }}
             role="tablist"
           >
-            <Button
-              type="button"
-              role="tab"
-              aria-selected={tabActiva === 'INFO'}
-              variant={tabActiva === 'INFO' ? 'primary' : 'outline'}
-              size="sm"
-              onClick={() => setTabActiva('INFO')}
-            >
-              <Server size={15} aria-hidden="true" />
-              Información del Sistema
-            </Button>
-            <Button
-              type="button"
-              role="tab"
-              aria-selected={tabActiva === 'TIPOS_AFECTACION'}
-              variant={tabActiva === 'TIPOS_AFECTACION' ? 'primary' : 'outline'}
-              size="sm"
-              onClick={() => setTabActiva('TIPOS_AFECTACION')}
-            >
-              <Tags size={15} aria-hidden="true" />
-              Tipos de Afectación
-            </Button>
-            <Button
-              type="button"
-              role="tab"
-              aria-selected={tabActiva === 'CUADRANTES'}
-              variant={tabActiva === 'CUADRANTES' ? 'primary' : 'outline'}
-              size="sm"
-              onClick={() => setTabActiva('CUADRANTES')}
-            >
-              <Map size={15} aria-hidden="true" />
-              Cuadrantes ({cuadrantes.length})
-            </Button>
+            {puedeLeerConfig && (
+              <>
+                <Button
+                  type="button"
+                  role="tab"
+                  aria-selected={tabEfectiva === 'INFO'}
+                  variant={tabEfectiva === 'INFO' ? 'primary' : 'outline'}
+                  size="sm"
+                  onClick={() => setTabActiva('INFO')}
+                >
+                  <Server size={15} aria-hidden="true" />
+                  Información del Sistema
+                </Button>
+                <Button
+                  type="button"
+                  role="tab"
+                  aria-selected={tabEfectiva === 'TIPOS_AFECTACION'}
+                  variant={tabEfectiva === 'TIPOS_AFECTACION' ? 'primary' : 'outline'}
+                  size="sm"
+                  onClick={() => setTabActiva('TIPOS_AFECTACION')}
+                >
+                  <Tags size={15} aria-hidden="true" />
+                  Tipos de Afectación
+                </Button>
+                <Button
+                  type="button"
+                  role="tab"
+                  aria-selected={tabEfectiva === 'CUADRANTES'}
+                  variant={tabEfectiva === 'CUADRANTES' ? 'primary' : 'outline'}
+                  size="sm"
+                  onClick={() => setTabActiva('CUADRANTES')}
+                >
+                  <Map size={15} aria-hidden="true" />
+                  Cuadrantes ({cuadrantes.length})
+                </Button>
+              </>
+            )}
+            {puedeLeerAuditoria && (
+              <Button
+                type="button"
+                role="tab"
+                aria-selected={tabEfectiva === 'AUDITORIA'}
+                variant={tabEfectiva === 'AUDITORIA' ? 'primary' : 'outline'}
+                size="sm"
+                onClick={() => setTabActiva('AUDITORIA')}
+              >
+                <ClipboardList size={15} aria-hidden="true" />
+                Auditoría
+              </Button>
+            )}
           </div>
 
-          {tabActiva === 'INFO' ? (
+          {tabEfectiva === 'INFO' && puedeLeerConfig ? (
             <SistemaInfoPanel
               info={infoSistema}
               cargando={cargando}
               onRefrescar={cargarDatos}
             />
-          ) : tabActiva === 'TIPOS_AFECTACION' ? (
+          ) : tabEfectiva === 'TIPOS_AFECTACION' && puedeLeerConfig ? (
             <TiposAfectacionPanel
               tipos={tiposAfectacion}
               cargando={cargando}
@@ -262,7 +286,7 @@ export default function ConfiguracionSistemaPage() {
               onActualizar={handleActualizarTipo}
               onEliminar={handleEliminarTipo}
             />
-          ) : (
+          ) : tabEfectiva === 'CUADRANTES' && puedeLeerConfig ? (
             <CuadrantesPanel
               cuadrantes={cuadrantes}
               cargando={cargando}
@@ -271,7 +295,9 @@ export default function ConfiguracionSistemaPage() {
               onActualizar={handleActualizarCuadrante}
               onEliminar={handleEliminarCuadrante}
             />
-          )}
+          ) : puedeLeerAuditoria ? (
+            <AuditoriaSistemaPanel />
+          ) : null}
         </>
       )}
     </div>

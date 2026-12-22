@@ -5,6 +5,9 @@ import { SeguridadServiceError } from '@/services/seguridadService';
 import type {
   ActualizarCuadrantePayload,
   ActualizarTipoAfectacionPayload,
+  AuditoriaFiltrosQuery,
+  AuditoriaListadoResponse,
+  AuditoriaOpcionesFiltros,
   CrearCuadrantePayload,
   CrearTipoAfectacionPayload,
   CuadranteConfigItem,
@@ -26,6 +29,19 @@ interface SistemaExtendedClient {
     }>;
     (url: '/api/sistema/cuadrantes'): Promise<{
       data?: { data: CuadranteConfigItem[]; total: number };
+      error?: unknown;
+      response: Response;
+    }>;
+    (
+      url: '/api/sistema/auditoria',
+      init?: { params?: { query?: AuditoriaFiltrosQuery } }
+    ): Promise<{
+      data?: AuditoriaListadoResponse;
+      error?: unknown;
+      response: Response;
+    }>;
+    (url: '/api/sistema/auditoria/filtros'): Promise<{
+      data?: { data: AuditoriaOpcionesFiltros };
       error?: unknown;
       response: Response;
     }>;
@@ -226,4 +242,84 @@ export async function eliminarCuadrante(
   }
   invalidarCacheCatalogos();
   return data;
+}
+
+function construirQueryStringAuditoria(
+  filtros?: AuditoriaFiltrosQuery
+): URLSearchParams {
+  const params = new URLSearchParams();
+  if (!filtros) return params;
+
+  for (const [clave, valor] of Object.entries(filtros)) {
+    if (valor !== undefined && valor !== null && String(valor).trim() !== '') {
+      params.set(clave, String(valor).trim());
+    }
+  }
+  return params;
+}
+
+export async function listarAuditoriaSistema(
+  filtros?: AuditoriaFiltrosQuery
+): Promise<AuditoriaListadoResponse> {
+  const queryLimpia: AuditoriaFiltrosQuery = {};
+  if (filtros) {
+    for (const [k, v] of Object.entries(filtros)) {
+      if (v !== undefined && v !== null && String(v).trim() !== '') {
+        (queryLimpia as Record<string, unknown>)[k] =
+          typeof v === 'string' ? v.trim() : v;
+      }
+    }
+  }
+
+  const { data, error, response } = await sistemaClient.GET('/api/sistema/auditoria', {
+    params: { query: queryLimpia },
+  });
+
+  if (error || !response.ok || !data) {
+    throw construirError(error, response, 'Error al consultar el registro de auditoría.');
+  }
+  return data;
+}
+
+export async function obtenerOpcionesFiltrosAuditoria(): Promise<AuditoriaOpcionesFiltros> {
+  const { data, error, response } = await sistemaClient.GET(
+    '/api/sistema/auditoria/filtros'
+  );
+  if (error || !response.ok || !data?.data) {
+    throw construirError(error, response, 'Error al obtener opciones de filtros de auditoría.');
+  }
+  return data.data;
+}
+
+export async function exportarAuditoriaCsv(
+  filtros?: Omit<AuditoriaFiltrosQuery, 'page' | 'limit'>
+): Promise<{ blob: Blob; filename: string }> {
+  const params = construirQueryStringAuditoria(filtros);
+  const qs = params.toString();
+  const url = qs
+    ? `/api/sistema/auditoria/exportar?${qs}`
+    : '/api/sistema/auditoria/exportar';
+
+  const response = await fetch(url, {
+    method: 'GET',
+    credentials: 'include',
+  });
+
+  if (!response.ok) {
+    let errorData: unknown = null;
+    try {
+      errorData = await response.json();
+    } catch {
+      errorData = null;
+    }
+    throw construirError(errorData, response, 'Error al exportar el registro de auditoría.');
+  }
+
+  const disposition = response.headers.get('content-disposition') || '';
+  const match = /filename="([^"]+)"/.exec(disposition);
+  const filename =
+    match?.[1] || `auditoria-sgrai-${new Date().toISOString().slice(0, 10)}.csv`;
+
+  const blob = await response.blob();
+  return { blob, filename };
 }
