@@ -44,6 +44,10 @@ describe('EventosAtpTabla (H62)', () => {
     expect(screen.getByText('Alerta Roja')).toBeInTheDocument();
     expect(screen.getByText('Cuadrante Norte')).toBeInTheDocument();
     expect(screen.getByText('14')).toBeInTheDocument();
+    const tabla = screen.getByRole('table', {
+      name: 'Listado de Eventos de Alerta Temprana Preventiva',
+    });
+    expect(tabla.querySelector('caption')).toBeNull();
   });
 
   it('muestra alcance comunal cuando no hay cuadrantes', () => {
