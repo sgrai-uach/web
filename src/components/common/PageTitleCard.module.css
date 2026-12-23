@@ -8,14 +8,16 @@
   flex-wrap: wrap;
   gap: var(--space-4, 16px);
   border-radius: var(--radius-none, 0px);
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
 .content {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  flex: 1;
-  min-width: 280px;
+  flex: 1 1 280px;
+  min-width: 0;
 }
 
 .titleRow {
@@ -46,6 +48,15 @@
 .actions {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: var(--space-3, 12px);
-  flex-shrink: 0;
+  flex: 0 1 auto;
+  max-width: 100%;
+  min-width: 0;
+}
+
+@media (max-width: 640px) {
+  .card {
+    padding: var(--space-4, 16px);
+  }
 }

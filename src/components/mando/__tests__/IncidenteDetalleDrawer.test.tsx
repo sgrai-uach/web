@@ -1608,7 +1608,8 @@ describe('Componente IncidenteDetalleDrawer e integración HU-17', () => {
 
     // Recarga ante adjunto:creado vinculado únicamente por reporteTerrenoId (HU-43 + HU-68)
     const adjuntoHandler = socketListeners['adjunto:creado']?.[0];
-    act(() => {
+    expect(adjuntoHandler).toBeDefined();
+    await act(async () => {
       adjuntoHandler?.({
         id: 'adj-cuad-tardio',
         nombreArchivo: 'cierre_cuadrilla.jpg',

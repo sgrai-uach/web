@@ -295,10 +295,10 @@ export default function AdminPatrullasClient() {
                 key={patrulla.id}
                 patrulla={patrulla}
                 onSelectMision={(misionId) => {
-                  router.push(`/gestion/centro-incidentes?mision=${misionId}`);
+                  router.push(`/gestion/centro-incidentes?misionId=${encodeURIComponent(misionId)}`);
                 }}
                 onSelectIncidente={(incidenteId) => {
-                  router.push(`/gestion/centro-incidentes?incidente=${incidenteId}`);
+                  router.push(`/gestion/centro-incidentes?incidenteId=${encodeURIComponent(incidenteId)}`);
                 }}
                 onVerDetalle={(p) => setPatrullaADetalle(p)}
                 onEditar={(p) => setPatrullaAEditar(p)}

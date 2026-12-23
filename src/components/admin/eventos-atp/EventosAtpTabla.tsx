@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Pencil, Trash2 } from 'lucide-react';
+import { Eye, Pencil, Trash2 } from 'lucide-react';
 import Button from '@/components/ui/Button';
 import Chip, { type ChipVariant } from '@/components/ui/Chip';
 import type { EventoAtpResumen, EstadoEventoAtp } from '@/types/eventoAtp';
@@ -52,10 +52,10 @@ export default function EventosAtpTabla({
 }: EventosAtpTablaProps) {
   return (
     <div className={styles.tableWrapper}>
-      <table className={styles.table}>
-        <caption className="sr-only">
-          Listado de Eventos de Alerta Temprana Preventiva
-        </caption>
+      <table
+        className={styles.table}
+        aria-label="Listado de Eventos de Alerta Temprana Preventiva"
+      >
         <thead>
           <tr>
             <th scope="col">Evento</th>
@@ -169,9 +169,9 @@ export default function EventosAtpTabla({
                   >
                     <Button
                       href={`${basePath}/${evento.id}`}
-                      variant="ghost"
+                      variant="outline"
                       size="sm"
-                      className={styles.tableLink}
+                      icon={<Eye size={14} />}
                       aria-label={`Ver detalle completo del Evento ATP ${evento.codigo}`}
                     >
                       Ver detalle
@@ -179,9 +179,8 @@ export default function EventosAtpTabla({
                     {puedeEditar && evento.estado === 'ACTIVO' ? (
                       <Button
                         href={`${basePath}/${evento.id}/editar`}
-                        variant="ghost"
+                        variant="primary"
                         size="sm"
-                        className={styles.tableLink}
                         icon={<Pencil size={14} />}
                         aria-label={`Editar el Evento ATP ${evento.codigo}`}
                         data-testid={`btn-editar-evento-atp-${evento.id}`}
@@ -191,9 +190,9 @@ export default function EventosAtpTabla({
                     ) : null}
                     {onEliminar ? (
                       <Button
-                        variant="ghost"
+                        type="button"
+                        variant="destructive"
                         size="sm"
-                        className={styles.tableLinkDanger}
                         onClick={() => onEliminar(evento)}
                         icon={<Trash2 size={14} />}
                         aria-label={`Eliminar el Evento ATP ${evento.codigo}`}

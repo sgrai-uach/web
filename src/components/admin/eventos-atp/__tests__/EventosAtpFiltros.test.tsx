@@ -23,29 +23,30 @@ function renderFiltros(overrides = {}) {
 }
 
 describe('EventosAtpFiltros (H62)', () => {
-  it('renderiza los filtros de estado, amenaza, vigencia y búsqueda', () => {
+  it('renderiza los filtros estandarizados de estado, amenaza, vigencia y búsqueda', () => {
     renderFiltros();
 
-    expect(screen.getByLabelText('Estado')).toBeInTheDocument();
-    expect(screen.getByLabelText('Tipo de amenaza')).toBeInTheDocument();
-    expect(screen.getByLabelText('Vigencia desde')).toBeInTheDocument();
-    expect(screen.getByLabelText('Vigencia hasta')).toBeInTheDocument();
+    expect(screen.getByText('Filtros de Eventos ATP')).toBeInTheDocument();
+    expect(screen.getByLabelText('Estado:')).toBeInTheDocument();
+    expect(screen.getByLabelText('Tipo de amenaza:')).toBeInTheDocument();
+    expect(screen.getByLabelText('Vigencia desde:')).toBeInTheDocument();
+    expect(screen.getByLabelText('Vigencia hasta:')).toBeInTheDocument();
     expect(screen.getByLabelText('Buscar')).toBeInTheDocument();
   });
 
   it('notifica los cambios de filtros', async () => {
     const props = renderFiltros();
 
-    fireEvent.change(screen.getByLabelText('Estado'), {
+    fireEvent.change(screen.getByLabelText('Estado:'), {
       target: { value: 'TODOS' },
     });
-    fireEvent.change(screen.getByLabelText('Tipo de amenaza'), {
+    fireEvent.change(screen.getByLabelText('Tipo de amenaza:'), {
       target: { value: 'INUNDACION' },
     });
-    fireEvent.change(screen.getByLabelText('Vigencia desde'), {
+    fireEvent.change(screen.getByLabelText('Vigencia desde:'), {
       target: { value: '2026-05-01' },
     });
-    fireEvent.change(screen.getByLabelText('Vigencia hasta'), {
+    fireEvent.change(screen.getByLabelText('Vigencia hasta:'), {
       target: { value: '2026-05-31' },
     });
     fireEvent.change(screen.getByLabelText('Buscar'), {
@@ -71,19 +72,29 @@ describe('EventosAtpFiltros (H62)', () => {
       },
     });
 
-    fireEvent.click(screen.getByRole('button', { name: /Estado: Finalizado/i }));
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Quitar filtro de estado' })
+    );
     expect(props.onCambiarEstado).toHaveBeenCalledWith('TODOS');
 
-    fireEvent.click(screen.getByRole('button', { name: /Amenaza:/i }));
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Quitar filtro de amenaza' })
+    );
     expect(props.onCambiarTipoAmenaza).toHaveBeenCalledWith('');
 
-    fireEvent.click(screen.getByRole('button', { name: /Desde: 2026-05-01/i }));
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Quitar filtro de desde' })
+    );
     expect(props.onCambiarFechaDesde).toHaveBeenCalledWith('');
 
-    fireEvent.click(screen.getByRole('button', { name: /Hasta: 2026-05-31/i }));
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Quitar filtro de hasta' })
+    );
     expect(props.onCambiarFechaHasta).toHaveBeenCalledWith('');
 
-    fireEvent.click(screen.getByRole('button', { name: /Búsqueda: frontal/i }));
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Quitar filtro de búsqueda' })
+    );
     expect(props.onCambiarBusqueda).toHaveBeenCalledWith('');
   });
 
@@ -98,8 +109,8 @@ describe('EventosAtpFiltros (H62)', () => {
       },
     });
 
-    expect(screen.getByText(/Estado: FINALIZADO/i)).toBeInTheDocument();
-    expect(screen.getByText(/Amenaza:/i)).toBeInTheDocument();
+    expect(screen.getByText(/Estado: Finalizado/i)).toBeInTheDocument();
+    expect(screen.getByText(/^Amenaza:/i)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /Limpiar filtros/i }));
 

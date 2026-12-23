@@ -182,7 +182,11 @@ export default function EventosAtpPage() {
 
       <PageTitleCard
         title="Eventos de Alerta Temprana Preventiva"
-        badge="Eventos ATP"
+        badge={
+          !cargando && meta.total > 0
+            ? `${meta.total} ${meta.total === 1 ? 'evento' : 'eventos'}`
+            : undefined
+        }
         description="Monitoree las alertas comunales, revise su vigencia y dimensione el volumen de incidentes, prevención, recuperación y asistencia social agrupados por evento."
         actionSlot={
           puedeCrear ? (

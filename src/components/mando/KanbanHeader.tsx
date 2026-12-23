@@ -96,7 +96,7 @@ export const KanbanHeader: React.FC<KanbanHeaderProps> = ({
         }
         description={`Dirección de Gestión de Riesgos de Desastres — Tablero Táctico ICS (${totalIncidentesVisibles} ${totalIncidentesVisibles === 1 ? 'incidente cargado' : 'incidentes cargados'})`}
         actionSlot={
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+          <div className={styles.headerActionsGroup}>
             {onAbrirMisiones && (
               <Button
                 type="button"
@@ -162,19 +162,7 @@ export const KanbanHeader: React.FC<KanbanHeaderProps> = ({
                 <div
                   role="menu"
                   aria-orientation="vertical"
-                  style={{
-                    position: 'absolute',
-                    top: 'calc(100% + 4px)',
-                    right: 0,
-                    backgroundColor: '#FFFFFF',
-                    border: '1px solid var(--border-color-neutral-dark, #CCD2D9)',
-                    boxShadow: 'var(--shadow-md, 0 4px 12px rgba(0,0,0,0.08))',
-                    zIndex: 'var(--z-dropdown, 500)',
-                    minWidth: '240px',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    padding: '4px 0',
-                  }}
+                  className={styles.nuevoEventoDropdown}
                 >
                   {puedeCrearEventoAtp && (
                     <Link

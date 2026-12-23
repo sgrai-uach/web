@@ -187,9 +187,12 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
               const consolidado = getTrazabilidadEstado(m.id) ?? m.trazabilidadNotificacion;
               return consolidado ? { ...m, trazabilidadNotificacion: consolidado } : m;
             });
-            setDetalle({ ...res.datos, misiones: misionesHidratadas });
+            const detalleActualizado = { ...res.datos, misiones: misionesHidratadas };
+            detalleRef.current = detalleActualizado;
+            setDetalle(detalleActualizado);
             setError(null);
           } else if (!usarSilencioso) {
+            detalleRef.current = null;
             setDetalle(null);
             setError(res.mensaje || 'Error al obtener el detalle del incidente.');
           }

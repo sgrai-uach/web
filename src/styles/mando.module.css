@@ -1208,6 +1208,37 @@
   animation: pulseFocus 2s infinite ease-in-out;
 }
 
+/* Acciones y menú desplegable de la cabecera del Centro de Mando */
+.headerActionsGroup {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+
+.nuevoEventoDropdown {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  background-color: #FFFFFF;
+  border: 1px solid var(--border-color-neutral-dark, #CCD2D9);
+  box-shadow: var(--shadow-md, 0 4px 12px rgba(0, 0, 0, 0.08));
+  z-index: var(--z-dropdown, 500);
+  min-width: 240px;
+  max-width: calc(100vw - 32px);
+  display: flex;
+  flex-direction: column;
+  padding: 4px 0;
+}
+
+@media (max-width: 640px) {
+  .nuevoEventoDropdown {
+    left: 0;
+    right: auto;
+  }
+}
+
 @keyframes pulseFocus {
   0% {
     box-shadow: 0 0 8px rgba(27, 111, 125, 0.3);
