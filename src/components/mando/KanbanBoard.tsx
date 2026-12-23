@@ -1185,13 +1185,46 @@ export const KanbanBoard: React.FC = () => {
     cargarEventosPrevencion,
   ]);
 
-  // CA-5 (BUG-H22-WEB-03): Abrir incidente automáticamente si se accede con ?incidenteId=...
-  const incidenteIdParam = searchParams?.get('incidenteId');
+  const limpiarQueryParamDetalle = useCallback(
+    (claves: string[]) => {
+      if (typeof window === 'undefined') return;
+      const params = new URLSearchParams(window.location.search);
+      let cambiado = false;
+      claves.forEach((clave) => {
+        if (params.has(clave)) {
+          params.delete(clave);
+          cambiado = true;
+        }
+      });
+      if (!cambiado) return;
+      const qs = params.toString();
+      const nuevaUrl = qs ? `${pathname}?${qs}` : pathname;
+      window.history.replaceState(null, '', nuevaUrl);
+    },
+    [pathname]
+  );
+
+  // CA-5 (BUG-H22-WEB-03): Abrir incidente o misión automáticamente si se accede por query param
+  const incidenteIdParam = searchParams?.get('incidenteId') || searchParams?.get('incidente');
   useEffect(() => {
     if (incidenteIdParam) {
       setIncidenteSeleccionadoId(incidenteIdParam);
     }
   }, [incidenteIdParam, setIncidenteSeleccionadoId]);
+
+  const misionIdParam = searchParams?.get('misionId') || searchParams?.get('mision');
+  useEffect(() => {
+    if (!misionIdParam) return;
+    let activo = true;
+    queueMicrotask(() => {
+      if (activo) {
+        setMisionSeleccionadaId(misionIdParam);
+      }
+    });
+    return () => {
+      activo = false;
+    };
+  }, [misionIdParam]);
 
   // Actualizar cuadrillas operativas ante eventos socket en tiempo real (BUG-H22-WEB-04)
   useEffect(() => {
@@ -1994,7 +2027,10 @@ export const KanbanBoard: React.FC = () => {
               todosLosIncidentes.find((i) => i.id === incidenteSeleccionadoId)?.codigo ?? null
             }
             userId={userId}
-            onCerrar={() => setIncidenteSeleccionadoId(null)}
+            onCerrar={() => {
+              setIncidenteSeleccionadoId(null);
+              limpiarQueryParamDetalle(['incidenteId', 'incidente']);
+            }}
             onSelectCuadrilla={(cuadrillaId) => setCuadrillaSeleccionadaId(cuadrillaId)}
             onVerEnMapaHito={puedeVerMapa ? handleVerEnMapaHito : undefined}
             onUbicarEnMapa={(lat, lng, etiqueta) => {
@@ -2092,6 +2128,7 @@ export const KanbanBoard: React.FC = () => {
               setMisionSeleccionadaId(misionId);
             }}
             onSelectIncidente={(incidenteId) => {
+              setPatrullasModalAbierto(false);
               setIncidenteSeleccionadoId(incidenteId);
             }}
           />
@@ -2099,7 +2136,10 @@ export const KanbanBoard: React.FC = () => {
           <MisionDetalleModal
             misionId={misionSeleccionadaId}
             onVerEnMapa={puedeVerMapa ? handleVerEnMapaHito : undefined}
-            onCerrar={() => setMisionSeleccionadaId(null)}
+            onCerrar={() => {
+              setMisionSeleccionadaId(null);
+              limpiarQueryParamDetalle(['misionId', 'mision']);
+            }}
             userId={userId}
             onUbicarEnMapa={(lat, lng, etiqueta) => {
               setMisionSeleccionadaId(null);

@@ -431,5 +431,45 @@ describe('AdminPatrullasClient (Pestaña dedicada de Patrullas Verificadoras)', 
       expect(btnDesactivar).not.toBeInTheDocument();
       expect(btnDesactivar).not.toBeInTheDocument();
     });
+
+    it('13. navega al detalle del incidente y misión usando query params canónicos incidenteId y misionId', async () => {
+      const patrullaConIncidente: PatrullaVerificadoraDTO = {
+        ...patrullaActiva,
+        misionActiva: {
+          id: 'mis-7503',
+          codigo: 'MIS-2026-7503',
+          titulo: 'Verificación: Anegamiento - INC-2026-7267',
+          tipoMision: 'VERIFICACION',
+          estado: 'EN_CURSO',
+          prioridad: 'MEDIA',
+          incidenteId: 'inc-7267',
+          incidenteCodigo: 'INC-2026-7267',
+          incidenteDireccion: 'Toribio Medina 1085',
+        },
+      };
+
+      vi.mocked(patrullasServiceModule.patrullasService.listar).mockResolvedValue({
+        exito: true,
+        data: [patrullaConIncidente],
+        meta: { total: 1, page: 1, limit: 20, totalPages: 1, hasNext: false, hasPrev: false },
+        mensaje: 'OK',
+      });
+
+      renderWithSession(['recursos:leer', 'misiones:leer']);
+
+      await waitFor(() => {
+        expect(screen.getByTestId('link-incidente-INC-2026-7267')).toBeInTheDocument();
+      });
+
+      fireEvent.click(screen.getByTestId('link-incidente-INC-2026-7267'));
+      expect(mockRouter.push).toHaveBeenCalledWith(
+        '/gestion/centro-incidentes?incidenteId=inc-7267'
+      );
+
+      fireEvent.click(screen.getByTestId('link-mision-MIS-2026-7503'));
+      expect(mockRouter.push).toHaveBeenCalledWith(
+        '/gestion/centro-incidentes?misionId=mis-7503'
+      );
+    });
   });
 });
