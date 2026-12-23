@@ -6,6 +6,7 @@ import { AlertTriangle, ChevronLeft, ChevronRight } from 'lucide-react';
 import {
   useIncidentesKanban,
 } from '@/hooks/useIncidentesKanban';
+import { useAplicarCuadranteInicial } from '@/hooks/useCuadranteInicialUsuario';
 import { useIncidentesKpis } from '@/hooks/useIncidentesKpis';
 import { usePrevencionSocket } from '@/hooks/usePrevencionSocket';
 import { useRecuperacionSocket } from '@/hooks/useRecuperacionSocket';
@@ -1209,6 +1210,14 @@ export const KanbanBoard: React.FC = () => {
     refrescarKpis,
     conectado: conectadoKpis,
   } = useIncidentesKpis({ userId, enabled: puedeVerKanban });
+
+  useAplicarCuadranteInicial({
+    onAplicar: ({ cuadranteId: cuadranteInicial }) => {
+      if (!cuadranteId) {
+        setCuadranteId(cuadranteInicial);
+      }
+    },
+  });
 
   useEffect(() => {
     refrescarKpisRef.current = refrescarKpis;

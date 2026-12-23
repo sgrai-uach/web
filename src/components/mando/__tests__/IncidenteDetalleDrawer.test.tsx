@@ -1587,7 +1587,8 @@ describe('Componente IncidenteDetalleDrawer e integración HU-17', () => {
 
     const banner = screen.getByTestId('banner-faenas-cuadrilla-completadas');
     expect(banner.textContent).toContain('Faenas de cuadrilla finalizadas — Cuadrilla liberada');
-    expect(banner.textContent).toContain('H86');
+    expect(banner.textContent).toContain('decreto de resolución final del Encargado');
+    expect(banner.textContent).not.toContain('H86');
     expect(screen.getByRole('button', { name: /Despachar Cuadrilla Operativa/i })).toBeDefined();
 
     const ultimoReporte = screen.getByTestId('incidente-ultimo-reporte-section');

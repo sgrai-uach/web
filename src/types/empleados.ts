@@ -125,7 +125,7 @@ export interface RegistrarEmpleadoPayload {
   telefono: string;
   password: string;
   rol_id: string;
-  cuadrante_id: string;
+  cuadrante_id?: string | null;
   cargo?: string | null;
   especialidad?: string | null;
   estado_operativo?: EstadoOperativo;

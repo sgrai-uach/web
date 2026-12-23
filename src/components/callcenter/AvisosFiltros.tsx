@@ -153,6 +153,17 @@ export default function AvisosFiltros({
       titulo="Filtros de Avisos"
       storageKey="sgrai:filtros:avisos:colapsado"
       totalFiltrosActivos={chipsActivos.length}
+      pinnedContent={
+        hayFiltrosActivos || chipsActivos.length > 0 ? (
+          <div data-testid="indicador-filtros-activos">
+            <ActiveFilterChips
+              chips={chipsActivos}
+              onClearAll={onLimpiarFiltros}
+              clearAllText="Limpiar filtros"
+            />
+          </div>
+        ) : undefined
+      }
       headerActions={
         <Button
           type="button"
@@ -218,17 +229,6 @@ export default function AvisosFiltros({
           onChange={(val) => onFiltroSemaforoChange(val as FiltroSemaforo)}
         />
       </div>
-
-      {/* Indicador visual de filtros activos y acción Limpiar Filtros */}
-      {(hayFiltrosActivos || chipsActivos.length > 0) && (
-        <div data-testid="indicador-filtros-activos">
-          <ActiveFilterChips
-            chips={chipsActivos}
-            onClearAll={onLimpiarFiltros}
-            clearAllText="Limpiar filtros"
-          />
-        </div>
-      )}
     </FilterBar>
   );
 }

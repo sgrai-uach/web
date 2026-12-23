@@ -143,6 +143,15 @@ export default function RecursosFiltros({
       titulo="Filtros de Recursos"
       storageKey="sgrai:filtros:recursos:colapsado"
       totalFiltrosActivos={chipsActivos.length}
+      pinnedContent={
+        chipsActivos.length > 0 ? (
+          <ActiveFilterChips
+            chips={chipsActivos}
+            onClearAll={onLimpiarFiltros}
+            clearAllText="Limpiar todos los filtros"
+          />
+        ) : undefined
+      }
     >
       {/* Botonera segmentada de tipo de inventario (Imagen 1) */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem', flexWrap: 'wrap' }}>
@@ -189,13 +198,6 @@ export default function RecursosFiltros({
           onChange={(val) => onCambiarEstado((val as EstadoRecurso) || undefined)}
         />
       </div>
-
-      {/* Chips activos con nombres y botón Limpiar */}
-      <ActiveFilterChips
-        chips={chipsActivos}
-        onClearAll={onLimpiarFiltros}
-        clearAllText="Limpiar todos los filtros"
-      />
     </FilterBar>
   );
 }

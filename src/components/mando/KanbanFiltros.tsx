@@ -271,6 +271,15 @@ export const KanbanFiltros: React.FC<KanbanFiltrosProps> = ({
       titulo="Filtros del Tablero"
       storageKey="sgrai:filtros:mando:colapsado"
       totalFiltrosActivos={chipsActivos.length}
+      pinnedContent={
+        chipsActivos.length > 0 ? (
+          <ActiveFilterChips
+            chips={chipsActivos}
+            onClearAll={handleLimpiar}
+            clearAllText="Limpiar todos los filtros"
+          />
+        ) : undefined
+      }
     >
       {/* Botonera de Estados para enfocar u ocultar columnas con contadores */}
       <div>
@@ -358,13 +367,6 @@ export const KanbanFiltros: React.FC<KanbanFiltrosProps> = ({
           </label>
         </div>
       </div>
-
-      {/* Barra de Chips Activos con nombres y botón de reseteo */}
-      <ActiveFilterChips
-        chips={chipsActivos}
-        onClearAll={handleLimpiar}
-        clearAllText="Limpiar todos los filtros"
-      />
     </FilterBar>
   );
 };

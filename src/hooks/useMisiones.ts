@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { useAplicarCuadranteInicial } from '@/hooks/useCuadranteInicialUsuario';
 import { misionesService } from '@/services/misionesService';
 import { getSocket } from '@/lib/socket/client';
 import { suscribirSalasSocket, type SalaSuscripcionConfig } from '@/lib/socket/roomManager';
@@ -56,6 +57,27 @@ export function useMisiones(
 
   const [filtros, setFiltrosState] = useState<FiltrosMisiones>(filtrosBase);
   const filtrosExternos = opciones?.filtrosExternos;
+
+  useAplicarCuadranteInicial({
+    tieneFiltroEnUrl: Boolean(
+      filtrosExternos?.cuadranteId ||
+        filtrosInicialesOpcion?.cuadranteId ||
+        (filtrosInicialesOpcion?.cuadrante && filtrosInicialesOpcion.cuadrante !== 'TODAS')
+    ),
+    onAplicar: ({ cuadranteId, cuadranteNombre }) => {
+      if (filtrosExternos) return;
+      setFiltrosState((prev) => {
+        if (prev.cuadranteId || (prev.cuadrante && prev.cuadrante !== 'TODAS')) {
+          return prev;
+        }
+        return {
+          ...prev,
+          cuadranteId,
+          cuadrante: cuadranteNombre || prev.cuadrante,
+        };
+      });
+    },
+  });
   const claveFiltrosExternosSinPagina = useMemo(() => {
     if (!filtrosExternos) return '';
     return JSON.stringify({

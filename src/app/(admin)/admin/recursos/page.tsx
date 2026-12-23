@@ -3,6 +3,7 @@
 import { useState, useCallback, useEffect } from 'react';
 import type { FiltrosRecursosState, EstadoRecurso, RecursoItem } from '@/types/recurso';
 import { useRecursos } from '@/hooks/useRecursos';
+import { useAplicarCuadranteInicial } from '@/hooks/useCuadranteInicialUsuario';
 import { useToast } from '@/components/ui/Toast';
 import { useSimulatedSession } from '@/context/SimulatedSessionContext';
 import RecursosHeader from '@/components/admin/recursos/RecursosHeader';
@@ -29,6 +30,12 @@ export default function RecursosPage() {
     estado: undefined,
     cuadranteId: undefined,
     esIndividual: undefined,
+  });
+
+  useAplicarCuadranteInicial({
+    onAplicar: ({ cuadranteId }) => {
+      setFiltros((prev) => (prev.cuadranteId ? prev : { ...prev, cuadranteId, pagina: 1 }));
+    },
   });
 
   const {

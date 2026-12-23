@@ -22,6 +22,7 @@ describe('RolesFiltros Component', () => {
 
   it('debe renderizar la barra con título y controles de filtrado', () => {
     render(<RolesFiltros {...defaultProps} />);
+    fireEvent.click(screen.getByTestId('btn-toggle-filtros'));
 
     expect(screen.getByText('Filtros de Perfiles y Permisos')).toBeInTheDocument();
     expect(screen.getByPlaceholderText(/Buscar por nombre, descripción o módulo.../i)).toBeInTheDocument();
@@ -33,6 +34,7 @@ describe('RolesFiltros Component', () => {
   it('debe invocar onFiltroTipoChange cuando se hace clic en una opción de tipo', () => {
     const onFiltroTipoChange = vi.fn();
     render(<RolesFiltros {...defaultProps} onFiltroTipoChange={onFiltroTipoChange} />);
+    fireEvent.click(screen.getByTestId('btn-toggle-filtros'));
 
     const btnSistema = screen.getByRole('button', { name: 'Sistema' });
     fireEvent.click(btnSistema);
@@ -43,6 +45,7 @@ describe('RolesFiltros Component', () => {
   it('debe invocar onFiltroEstadoChange cuando se hace clic en una opción de permisos', () => {
     const onFiltroEstadoChange = vi.fn();
     render(<RolesFiltros {...defaultProps} onFiltroEstadoChange={onFiltroEstadoChange} />);
+    fireEvent.click(screen.getByTestId('btn-toggle-filtros'));
 
     const btnConPermisos = screen.getByRole('button', { name: 'Con Permisos' });
     fireEvent.click(btnConPermisos);
@@ -66,6 +69,7 @@ describe('RolesFiltros Component', () => {
         onFiltroEstadoChange={onFiltroEstadoChange}
       />
     );
+    fireEvent.click(screen.getByTestId('btn-toggle-filtros'));
 
     expect(screen.getByText(/Búsqueda: "coordinador"/i)).toBeInTheDocument();
     expect(screen.getByText(/Tipo de Rol: Sistema/i)).toBeInTheDocument();
@@ -90,6 +94,7 @@ describe('RolesFiltros Component', () => {
         onFiltroTipoChange={onFiltroTipoChange}
       />
     );
+    fireEvent.click(screen.getByTestId('btn-toggle-filtros'));
 
     const btnQuitarTipo = screen.getByTitle(/Quitar filtro de tipo de rol/i);
     fireEvent.click(btnQuitarTipo);
@@ -123,6 +128,7 @@ describe('RolesFiltros Component', () => {
         }}
       />
     );
+    fireEvent.click(screen.getByTestId('btn-toggle-filtros'));
 
     expect(screen.getByText('4')).toBeInTheDocument();
     expect(screen.getByText('3')).toBeInTheDocument();
@@ -130,12 +136,15 @@ describe('RolesFiltros Component', () => {
     expect(screen.getByText('2')).toBeInTheDocument();
   });
 
-  it('debe persistir el estado colapsado en localStorage con la clave sgrai:filtros:roles:colapsado', () => {
+  it('debe iniciar colapsado y permitir expandir y minimizar al hacer clic en el botón toggle', () => {
     render(<RolesFiltros {...defaultProps} />);
 
-    const btnToggle = screen.getByRole('button', { name: /Minimizar filtros/i });
-    fireEvent.click(btnToggle);
+    const btnExpandir = screen.getByRole('button', { name: /Expandir filtros/i });
+    fireEvent.click(btnExpandir);
+    expect(screen.getByPlaceholderText(/Buscar por nombre, descripción o módulo.../i)).toBeInTheDocument();
 
-    expect(localStorage.getItem('sgrai:filtros:roles:colapsado')).toBe('true');
+    const btnMinimizar = screen.getByRole('button', { name: /Minimizar filtros/i });
+    fireEvent.click(btnMinimizar);
+    expect(screen.queryByPlaceholderText(/Buscar por nombre, descripción o módulo.../i)).not.toBeInTheDocument();
   });
 });

@@ -369,7 +369,7 @@ export const IncidenteCard: React.FC<IncidenteCardProps> = ({
               variant="success"
               size="sm"
               icon={<CheckCircle2 size={11} strokeWidth={2.2} />}
-              title="La cuadrilla completó las faenas y envió su informe técnico final. Pendiente resolución final del incidente (H86)."
+              title="La cuadrilla completó las faenas y envió su informe técnico final. Pendiente resolución final del incidente."
             >
               Faenas finalizadas
             </Chip>

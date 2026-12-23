@@ -278,6 +278,7 @@ describe('SupervisorMisionesPage (/gestion/supervisor/misiones - H48 + H51)', ()
       );
     });
 
+    fireEvent.click(screen.getByTestId('btn-toggle-filtros'));
     expect(screen.getByDisplayValue('2026-10-01')).toBeInTheDocument();
     expect(screen.getByDisplayValue('2026-10-31')).toBeInTheDocument();
     expect(screen.getByDisplayValue('Collico')).toBeInTheDocument();
@@ -297,6 +298,7 @@ describe('SupervisorMisionesPage (/gestion/supervisor/misiones - H48 + H51)', ()
       expect(misionesService.listar).toHaveBeenCalled();
     });
 
+    fireEvent.click(screen.getByTestId('btn-toggle-filtros'));
     fireEvent.change(screen.getByLabelText(/Fecha desde/i), {
       target: { value: '2026-11-01' },
     });
@@ -341,6 +343,7 @@ describe('SupervisorMisionesPage (/gestion/supervisor/misiones - H48 + H51)', ()
       expect(screen.getByText('No existen misiones registradas')).toBeInTheDocument();
     });
 
+    fireEvent.click(screen.getByTestId('btn-toggle-filtros'));
     fireEvent.change(screen.getByLabelText(/Estado:/i), {
       target: { value: 'EN_CURSO' },
     });
@@ -509,6 +512,7 @@ describe('SupervisorMisionesPage (/gestion/supervisor/misiones - H48 + H51)', ()
     });
 
     // Filtro por Evento ATP (select nativo oculto accesible por label en FilterSelect)
+    fireEvent.click(screen.getByTestId('btn-toggle-filtros'));
     await waitFor(() => {
       expect(screen.getByText(/ATP-2026-001/i)).toBeInTheDocument();
     });
@@ -572,6 +576,7 @@ describe('SupervisorMisionesPage (/gestion/supervisor/misiones - H48 + H51)', ()
       });
       const llamadasIniciales = vi.mocked(misionesService.listar).mock.calls.length;
 
+      fireEvent.click(screen.getByTestId('btn-toggle-filtros'));
       const input = screen.getByLabelText(/Búsqueda libre/i);
       for (const parcial of ['P', 'Pi', 'Pic', 'Pica', 'Picar', 'Picart', 'Picarte']) {
         fireEvent.change(input, { target: { value: parcial } });
@@ -663,6 +668,7 @@ describe('SupervisorMisionesPage (/gestion/supervisor/misiones - H48 + H51)', ()
       expect(misionesService.listar).toHaveBeenCalled();
     });
 
+    fireEvent.click(screen.getByTestId('btn-toggle-filtros'));
     fireEvent.change(screen.getByLabelText('Cuadrante:'), {
       target: { value: '30000000-0000-4000-8000-000000000001' },
     });

@@ -2,6 +2,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { useToast } from '@/components/ui/Toast';
 import { useCallCenterSocket } from '@/hooks/useCallCenterSocket';
+import { NOMBRES_CUADRANTES_ESTANDAR } from '@/services/catalogosService';
+import {
+  useAplicarCuadranteInicial,
+  resolverNombreCuadranteEnOpciones,
+} from '@/hooks/useCuadranteInicialUsuario';
 import { listarAvisos } from '@/services/avisosService';
 import { getErrorMessage } from '@/lib/utils/errorUtils';
 import type {
@@ -118,6 +123,19 @@ export function useAvisos() {
   const [filtroSemaforo, setFiltroSemaforo] = useState<FiltroSemaforo>(initialParams.prioridad);
   const [filtroCuadrante, setFiltroCuadrante] = useState<FiltroCuadrante>(initialParams.cuadrante);
   const [filtroEstado, setFiltroEstado] = useState<FiltroEstado>(initialParams.estado);
+
+  useAplicarCuadranteInicial({
+    tieneFiltroEnUrl: initialParams.cuadrante !== 'TODAS',
+    onAplicar: ({ cuadranteNombre }) => {
+      const opcion = resolverNombreCuadranteEnOpciones(
+        cuadranteNombre,
+        NOMBRES_CUADRANTES_ESTANDAR
+      );
+      if (opcion) {
+        setFiltroCuadrante(opcion as FiltroCuadrante);
+      }
+    },
+  });
 
   // Sincronización de filtros con los Query Strings de la URL
   const primerRenderRef = useRef(true);

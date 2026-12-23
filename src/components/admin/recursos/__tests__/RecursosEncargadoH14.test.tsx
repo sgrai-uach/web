@@ -198,6 +198,7 @@ describe('HU-14: Visualización de Recursos Disponibles y Asignados (Encargado)'
           onLimpiarFiltros={vi.fn()}
         />
       );
+      fireEvent.click(screen.getByTestId('btn-toggle-filtros'));
 
       const selectEstado = screen.getByLabelText(/Estado Operativo/i);
       fireEvent.change(selectEstado, { target: { value: 'DISPONIBLE' } });
@@ -219,6 +220,7 @@ describe('HU-14: Visualización de Recursos Disponibles y Asignados (Encargado)'
           onLimpiarFiltros={vi.fn()}
         />
       );
+      fireEvent.click(screen.getByTestId('btn-toggle-filtros'));
 
       const selectEstado = screen.getByLabelText(/Estado Operativo/i);
       fireEvent.change(selectEstado, { target: { value: 'ASIGNADO' } });

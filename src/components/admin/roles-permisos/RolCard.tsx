@@ -45,17 +45,30 @@ export default function RolCard({
           <Heading as="h3" variant="h3" color="charcoal" noMargin>
             {rol.nombre}
           </Heading>
-          <span
-            style={{
-              backgroundColor: rol.esSistema ? '#ECEFF1' : '#E8F5E9',
-              color: rol.esSistema ? 'var(--color-charcoal, #3B3F45)' : '#2E7D32',
-              fontSize: '0.6875rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.4px',
-              padding: '0.2rem 0.5rem', border: `1px solid ${rol.esSistema ? '#CFD8DC' : '#A5D6A7'}`,
-              whiteSpace: 'nowrap',
-            }}
-          >
-            {rol.esSistema ? 'Sistema' : 'Personalizado'}
-          </span>
+          <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+            <span
+              style={{
+                backgroundColor: rol.esGlobal ? '#E0F2F1' : '#FFF8E1',
+                color: rol.esGlobal ? 'var(--color-primary-teal-dark, #1F4552)' : '#B26A00',
+                fontSize: '0.6875rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.4px',
+                padding: '0.2rem 0.5rem', border: `1px solid ${rol.esGlobal ? '#80CBC4' : '#FFE082'}`,
+                whiteSpace: 'nowrap',
+              }}
+            >
+              {rol.esGlobal ? 'Global' : 'Por Cuadrante'}
+            </span>
+            <span
+              style={{
+                backgroundColor: rol.esSistema ? '#ECEFF1' : '#E8F5E9',
+                color: rol.esSistema ? 'var(--color-charcoal, #3B3F45)' : '#2E7D32',
+                fontSize: '0.6875rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.4px',
+                padding: '0.2rem 0.5rem', border: `1px solid ${rol.esSistema ? '#CFD8DC' : '#A5D6A7'}`,
+                whiteSpace: 'nowrap',
+              }}
+            >
+              {rol.esSistema ? 'Sistema' : 'Personalizado'}
+            </span>
+          </div>
         </div>
 
         <p style={{ fontSize: '0.845rem', color: '#555555', lineHeight: '1.45', marginBottom: '1rem', minHeight: '2.6rem' }}>

@@ -21,6 +21,7 @@ describe('CuadrillasFiltros (H80)', () => {
         onLimpiar={vi.fn()}
       />
     );
+    fireEvent.click(screen.getByTestId('btn-toggle-filtros'));
 
     expect(screen.getByPlaceholderText('Buscar por cuadrilla o delegado...')).toBeDefined();
     expect(screen.getByLabelText('Filtrar por cuadrante municipal')).toBeDefined();
@@ -45,6 +46,7 @@ describe('CuadrillasFiltros (H80)', () => {
         onLimpiar={vi.fn()}
       />
     );
+    fireEvent.click(screen.getByTestId('btn-toggle-filtros'));
 
     const input = screen.getByPlaceholderText('Buscar por cuadrilla o delegado...');
     fireEvent.change(input, { target: { value: 'Vías' } });
@@ -63,6 +65,7 @@ describe('CuadrillasFiltros (H80)', () => {
         onLimpiar={vi.fn()}
       />
     );
+    fireEvent.click(screen.getByTestId('btn-toggle-filtros'));
 
     expect(screen.queryByText('Limpiar filtros')).toBeNull();
 
@@ -139,6 +142,7 @@ describe('CuadrillasFiltros (H80)', () => {
         onLimpiar={vi.fn()}
       />
     );
+    fireEvent.click(screen.getByTestId('btn-toggle-filtros'));
 
     const selectCuadrante = screen.getByLabelText('Filtrar por cuadrante municipal');
     fireEvent.change(selectCuadrante, { target: { value: 'del-2' } });
@@ -157,7 +161,7 @@ describe('CuadrillasFiltros (H80)', () => {
         onLimpiar={vi.fn()}
       />
     );
-    fireEvent.change(selectCuadrante, { target: { value: '' } });
+    fireEvent.change(screen.getByLabelText('Filtrar por cuadrante municipal'), { target: { value: '' } });
     expect(onCuadranteChange).toHaveBeenCalledWith(undefined);
   });
 });

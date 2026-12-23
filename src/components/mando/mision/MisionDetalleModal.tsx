@@ -986,13 +986,13 @@ export const MisionDetalleModal: React.FC<MisionDetalleModalProps> = ({
                 >
                   <HeartHandshake className={styles.bannerAlertaSocialIcon} size={22} />
                   <div className={styles.bannerAlertaSocialContent}>
-                    <strong>Seguimiento social requerido — posible derivación H25</strong>
+                    <strong>Seguimiento social requerido — posible derivación</strong>
                     <p>
                       El informe técnico final constata {alertaSocialH24.motivos.join(', ')}.
                     </p>
                     <p>
                       Evalúe derivar el incidente a Asistencia Social (DGRD) para el
-                      levantamiento de Ficha FIBE, según el procedimiento H25.
+                      levantamiento de Ficha FIBE.
                     </p>
                   </div>
                   {onVerIncidente && incidenteIdAlerta && (
@@ -1003,7 +1003,7 @@ export const MisionDetalleModal: React.FC<MisionDetalleModalProps> = ({
                       icon={<HeartHandshake size={14} />}
                       onClick={() => onVerIncidente(incidenteIdAlerta)}
                     >
-                      Ver incidente y derivar (H25)
+                      Ver incidente y derivar
                     </Button>
                   )}
                 </div>

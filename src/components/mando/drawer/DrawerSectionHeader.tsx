@@ -2,6 +2,7 @@
 
 import React from 'react';
 import Heading from '@/components/ui/Heading';
+import styles from '@/styles/mando.module.css';
 
 interface DrawerSectionHeaderProps {
   icono: React.ReactNode;
@@ -15,32 +16,16 @@ export const DrawerSectionHeader: React.FC<DrawerSectionHeaderProps> = ({
   acciones,
 }) => {
   return (
-    <div
-      style={{
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        gap: '0.5rem',
-        marginBottom: '0.75rem',
-      }}
-    >
-      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-        <span
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            color: 'var(--color-primary-teal, #1B6F7D)',
-            flexShrink: 0,
-          }}
-          aria-hidden="true"
-        >
+    <div className={styles.drawerSectionHeader}>
+      <div className={styles.drawerSectionTitleGroup}>
+        <span className={styles.drawerSectionIcon} aria-hidden="true">
           {icono}
         </span>
         <Heading as="h3" variant="h4" color="teal" noMargin>
           {titulo}
         </Heading>
       </div>
-      {acciones && <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>{acciones}</div>}
+      {acciones && <div className={styles.drawerSectionActions}>{acciones}</div>}
     </div>
   );
 };

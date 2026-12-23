@@ -209,6 +209,7 @@ describe('AdminEmpleadosPage', () => {
       screen.queryByRole('button', { name: /\+ nuevo funcionario/i })
     ).toBeNull();
     // Pero la búsqueda y directorio sí deben estar disponibles
+    fireEvent.click(screen.getByTestId('btn-toggle-filtros'));
     expect(screen.getByPlaceholderText(/buscar por rut/i)).toBeDefined();
   });
 

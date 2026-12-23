@@ -101,6 +101,15 @@ export default function PuntosCriticosFiltros({
       titulo="Filtros de Puntos Críticos"
       storageKey="sgrai:filtros:puntos-criticos:colapsado"
       totalFiltrosActivos={chipsActivos.length}
+      pinnedContent={
+        chipsActivos.length > 0 ? (
+          <ActiveFilterChips
+            chips={chipsActivos}
+            onClearAll={onLimpiarFiltros}
+            clearAllText="Limpiar filtros"
+          />
+        ) : undefined
+      }
     >
       <div
         style={{
@@ -136,12 +145,6 @@ export default function PuntosCriticosFiltros({
         />
 
       </div>
-
-      <ActiveFilterChips
-        chips={chipsActivos}
-        onClearAll={onLimpiarFiltros}
-        clearAllText="Limpiar filtros"
-      />
     </FilterBar>
   );
 }

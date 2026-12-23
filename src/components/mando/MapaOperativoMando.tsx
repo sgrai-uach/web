@@ -1108,7 +1108,7 @@ export const MapaOperativoMando: React.FC<MapaOperativoMandoProps> = ({
                     `${ETIQUETAS_CAPAS_TRUNCADAS[capa]}: mostrando ${meta.devueltos} de ${meta.total} registros (límite ${meta.limite})`
                 )
                 .join(' · ')}
-              . Puede acotar la vista seleccionando una Cuadrante.
+              . Puede acotar la vista seleccionando un Cuadrante.
             </InlineNotice>
           )}
 

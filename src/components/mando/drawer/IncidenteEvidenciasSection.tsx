@@ -1,7 +1,8 @@
 'use client';
 
 import React from 'react';
-import Heading from '@/components/ui/Heading';
+import { Image as ImageIcon } from 'lucide-react';
+import { DrawerSectionHeader } from './DrawerSectionHeader';
 import { MisionEvidenciasGallery } from '@/components/mando/mision/MisionEvidenciasGallery';
 import type { AdjuntoEvidencia } from '@/types/misiones';
 import styles from '@/styles/mando.module.css';
@@ -19,9 +20,10 @@ export const IncidenteEvidenciasSection: React.FC<IncidenteEvidenciasSectionProp
 
   return (
     <div className={styles.drawerSection} data-testid="incidente-evidencias-section">
-      <Heading as="h3" variant="h4" color="teal" style={{ marginBottom: '0.75rem' }}>
-        Evidencia Multimedia del Incidente ({adjuntos.length})
-      </Heading>
+      <DrawerSectionHeader
+        icono={<ImageIcon size={18} />}
+        titulo={`Evidencia Multimedia del Incidente (${adjuntos.length})`}
+      />
       <MisionEvidenciasGallery adjuntos={adjuntos} />
     </div>
   );

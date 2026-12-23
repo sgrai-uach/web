@@ -8,6 +8,7 @@ import type {
   PuntoCriticoItem,
 } from '@/types/puntoCritico';
 import { usePuntosCriticos } from '@/hooks/usePuntosCriticos';
+import { useAplicarCuadranteInicial } from '@/hooks/useCuadranteInicialUsuario';
 import { useToast } from '@/components/ui/Toast';
 import { useSimulatedSession } from '@/context/SimulatedSessionContext';
 import {
@@ -48,6 +49,12 @@ export default function PuntosCriticosPage() {
     cuadranteId: undefined,
     prioridad: undefined,
     activo: true,
+  });
+
+  useAplicarCuadranteInicial({
+    onAplicar: ({ cuadranteId }) => {
+      setFiltros((prev) => (prev.cuadranteId ? prev : { ...prev, cuadranteId, pagina: 1 }));
+    },
   });
 
   const {

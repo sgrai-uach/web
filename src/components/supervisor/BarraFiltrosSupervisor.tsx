@@ -202,8 +202,19 @@ export const BarraFiltrosSupervisor: React.FC<BarraFiltrosSupervisorProps> = ({
       totalFiltrosActivos={totalActivos}
       expandirSenal={expandirSenal}
       pinnedContent={
-        filtrosSuperiores ? (
-          <div className={styles.franjaSuperior}>{filtrosSuperiores}</div>
+        filtrosSuperiores || todosLosChips.length > 0 ? (
+          <>
+            {filtrosSuperiores ? (
+              <div className={styles.franjaSuperior}>{filtrosSuperiores}</div>
+            ) : null}
+            {todosLosChips.length > 0 ? (
+              <ActiveFilterChips
+                chips={todosLosChips}
+                onClearAll={onLimpiarFiltros}
+                clearAllText="Quitar todos"
+              />
+            ) : null}
+          </>
         ) : undefined
       }
       headerActions={
@@ -334,12 +345,6 @@ export const BarraFiltrosSupervisor: React.FC<BarraFiltrosSupervisorProps> = ({
           <span>{errorRangoFechas}</span>
         </div>
       )}
-
-      <ActiveFilterChips
-        chips={todosLosChips}
-        onClearAll={onLimpiarFiltros}
-        clearAllText="Quitar todos"
-      />
     </FilterBar>
   );
 };

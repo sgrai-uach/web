@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { useAplicarCuadranteInicial } from '@/hooks/useCuadranteInicialUsuario';
 import type { EmpleadoUsuario, PaginationMeta } from '@/types/empleados';
 import { useCatalogos } from '@/hooks/useCatalogos';
 import { empleadosService } from '@/services/empleadosService';
@@ -35,6 +36,12 @@ const FILTROS_INICIALES = {
 export function useEmpleados({ versionActualizacion = 0 }: UseEmpleadosProps = {}) {
   const [termino, setTermino] = useState(FILTROS_INICIALES.termino);
   const [cuadranteFiltro, setCuadranteFiltro] = useState(FILTROS_INICIALES.cuadranteFiltro);
+
+  useAplicarCuadranteInicial({
+    onAplicar: ({ cuadranteId }) => {
+      setCuadranteFiltro((prev) => prev || cuadranteId);
+    },
+  });
   const [rolFiltro, setRolFiltro] = useState(FILTROS_INICIALES.rolFiltro);
   const [estadoFiltro, setEstadoFiltro] = useState<EstadoFiltro>(FILTROS_INICIALES.estadoFiltro);
   const [estadoOperativoFiltro, setEstadoOperativoFiltro] = useState(

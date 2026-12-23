@@ -81,7 +81,15 @@ export const PatrullasFiltros: React.FC<PatrullasFiltrosProps> = ({
   }
 
   return (
-    <FilterBar>
+    <FilterBar
+      titulo="Filtros de Patrullas"
+      totalFiltrosActivos={chipsActivos.length}
+      pinnedContent={
+        chipsActivos.length > 0 ? (
+          <ActiveFilterChips chips={chipsActivos} onClearAll={onLimpiarFiltros} />
+        ) : undefined
+      }
+    >
       <div
         style={{
           display: 'flex',
@@ -135,11 +143,6 @@ export const PatrullasFiltros: React.FC<PatrullasFiltrosProps> = ({
           <span>Actualizar</span>
         </Button>
       </div>
-
-      {/* Chips activos si existen */}
-      {chipsActivos.length > 0 && (
-        <ActiveFilterChips chips={chipsActivos} onClearAll={onLimpiarFiltros} />
-      )}
     </FilterBar>
   );
 };

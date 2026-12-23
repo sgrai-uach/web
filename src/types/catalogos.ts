@@ -6,6 +6,7 @@ export interface CatalogoItem {
   id: string;
   codigo: string;
   nombre: string;
+  esGlobal?: boolean;
   color?: string;
   textura?: string;
 }

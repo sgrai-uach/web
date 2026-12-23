@@ -38,6 +38,7 @@ import {
   esSolicitudApoyoCuadrilla,
   formatearEstado,
   formatearEstadoTerreno,
+  formatearFechaHoraDrawer,
   formatearHorasHombre,
   fueTipologiaModificada,
 } from '@/lib/utils/estadoUtils';
@@ -1159,29 +1160,19 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
                 return (
                   <div
                     data-testid="banner-derivacion-social-confirmada"
-                    style={{
-                      backgroundColor: 'var(--color-info-bg, #E0F2F1)',
-                      padding: 'var(--space-3, 12px) var(--space-4, 16px)',
-                      borderBottom: '1px solid var(--border-color-neutral, #DFE3E8)',
-                      borderLeft: '4px solid var(--color-primary-teal, #1B6F7D)',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      flexWrap: 'wrap',
-                      gap: '10px',
-                    }}
+                    className={`${styles.drawerBannerRow} ${styles.drawerBannerInfo}`}
                   >
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                         <HeartHandshake size={16} color="var(--color-primary-teal, #1B6F7D)" />
-                        <strong style={{ fontSize: '0.875rem', color: 'var(--color-primary-teal-dark, #14505A)' }}>
+                        <strong className={styles.drawerBannerTitle}>
                           Derivado a Asistencia Social (FIBE / DGRD)
                         </strong>
                         <Chip variant="solid-teal" size="sm">
                           {elegibilidadSocial.eventoSocial.codigo ?? 'ASIGNADO'}
                         </Chip>
                       </div>
-                      <span style={{ fontSize: '0.8125rem', color: 'var(--color-text-dark, #2B2B2B)' }}>
+                      <span className={styles.drawerBannerText}>
                         Profesional asignado:{' '}
                         <strong>
                           {elegibilidadSocial.eventoSocial.asistenteSocialNombre ||
@@ -1218,29 +1209,19 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
                 return (
                   <div
                     data-testid="banner-evento-social-pendiente"
-                    style={{
-                      backgroundColor: 'var(--color-warning-bg, #FFF3E0)',
-                      padding: 'var(--space-3, 12px) var(--space-4, 16px)',
-                      borderBottom: '1px solid #FFCC80',
-                      borderLeft: '4px solid var(--color-warning, #E65100)',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      flexWrap: 'wrap',
-                      gap: '10px',
-                    }}
+                    className={`${styles.drawerBannerRow} ${styles.drawerBannerWarning}`}
                   >
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', flex: 1 }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                         <HeartHandshake size={16} color="var(--color-warning, #E65100)" />
-                        <strong style={{ fontSize: '0.875rem', color: 'var(--color-charcoal-dark, #24272B)' }}>
+                        <strong className={`${styles.drawerBannerTitle} ${styles.drawerBannerTitleDark}`}>
                           Evento de Asistencia Social Pendiente
                         </strong>
                         <Chip variant="warning" size="sm">
                           {elegibilidadSocial.eventoSocial.codigo ?? 'PENDIENTE'}
                         </Chip>
                       </div>
-                      <span style={{ fontSize: '0.8125rem', color: 'var(--color-text-dark, #2B2B2B)' }}>
+                      <span className={styles.drawerBannerText}>
                         Este incidente ya cuenta con el evento social{' '}
                         <strong>{elegibilidadSocial.eventoSocial.codigo}</strong> en estado Pendiente.
                         Asigna un profesional de la DGRD para iniciar el levantamiento de Ficha FIBE.
@@ -1262,26 +1243,16 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
                 return (
                   <div
                     data-testid="banner-derivar-asistencia-social"
-                    style={{
-                      backgroundColor: 'var(--color-warning-bg, #FFF3E0)',
-                      padding: 'var(--space-3, 12px) var(--space-4, 16px)',
-                      borderBottom: '1px solid #FFCC80',
-                      borderLeft: '4px solid var(--color-warning, #E65100)',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      flexWrap: 'wrap',
-                      gap: '10px',
-                    }}
+                    className={`${styles.drawerBannerRow} ${styles.drawerBannerWarning}`}
                   >
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', flex: 1 }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                         <HeartHandshake size={16} color="var(--color-warning, #E65100)" />
-                        <strong style={{ fontSize: '0.875rem', color: 'var(--color-charcoal-dark, #24272B)' }}>
+                        <strong className={`${styles.drawerBannerTitle} ${styles.drawerBannerTitleDark}`}>
                           Afectación social constatada — Pendiente derivación FIBE
                         </strong>
                       </div>
-                      <span style={{ fontSize: '0.8125rem', color: 'var(--color-text-dark, #2B2B2B)' }}>
+                      <span className={styles.drawerBannerText}>
                         {elegibilidadSocial.personasAfectadas > 0
                           ? `Se registraron ${elegibilidadSocial.personasAfectadas} persona(s) damnificada(s). `
                           : ''}
@@ -1303,37 +1274,19 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
               return null;
             })()}
 
-          {/* Banner de resolución formal del incidente (HU-86) */}
+          {/* Banner de resolución formal del incidente */}
           {detalle && detalle.estado === 'RESUELTO' && detalle.fechaCierre && (
             <div
               data-testid="banner-incidente-resuelto"
               role="status"
-              style={{
-                backgroundColor: 'var(--color-success-bg, #E8F5E9)',
-                padding: 'var(--space-3, 12px) var(--space-4, 16px)',
-                borderBottom: '2px solid #C8E6C9',
-                borderLeft: '4px solid var(--color-success, #2E7D32)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                flexWrap: 'wrap',
-                gap: '6px',
-              }}
+              className={`${styles.drawerBannerRow} ${styles.drawerBannerSuccess}`}
             >
-              <strong
-                style={{
-                  fontSize: '0.875rem',
-                  color: 'var(--color-primary-teal-dark, #14505A)',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                }}
-              >
+              <strong className={styles.drawerBannerTitle}>
                 <CheckCircle2 size={15} aria-hidden="true" />
                 <span>Incidente resuelto formalmente</span>
               </strong>
-              <span style={{ fontSize: '0.75rem', color: 'var(--color-text-muted, #5F676E)' }}>
-                Cierre: {new Date(detalle.fechaCierre).toLocaleString('es-CL')}
+              <span className={styles.drawerBannerMeta}>
+                Cierre: {formatearFechaHoraDrawer(detalle.fechaCierre)}
               </span>
             </div>
           )}
@@ -1342,18 +1295,9 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
           {detalle && detalle.estado === 'REPORTADO' && puedeDerivarCuadrante && (
             <div
               data-testid="barra-derivar-cuadrante"
-              style={{
-                backgroundColor: 'var(--color-bg-light, #ECEFF3)',
-                padding: 'var(--space-2, 8px) var(--space-4, 16px)',
-                borderBottom: '1px solid var(--border-color-neutral, #DFE3E8)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                flexWrap: 'wrap',
-                gap: '8px',
-              }}
+              className={`${styles.drawerBannerRow} ${styles.drawerBannerNeutral}`}
             >
-              <span style={{ fontSize: '0.8125rem', color: 'var(--color-text-dark, #2B2B2B)' }}>
+              <span className={styles.drawerBannerText}>
                 Incidente pendiente de revisión territorial. Puedes derivarlo al cuadrante asignado.
               </span>
               <Button
@@ -1383,103 +1327,54 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
             </div>
           )}
 
-          {/* Banner informativo de cierre por No Abordabilidad en terreno (HU-39 / HU-86) */}
+          {/* Banner informativo de cierre por No Abordabilidad en terreno */}
           {detalle && detalle.estado === 'NO_ABORDABLE' && (
             <div
               data-testid="banner-incidente-no-abordable"
               role="alert"
-              style={{
-                backgroundColor: 'var(--color-danger-bg, #FFEBEE)',
-                padding: 'var(--space-3, 12px) var(--space-4, 16px)',
-                borderBottom: '2px solid #FFCDD2',
-                borderLeft: '4px solid var(--color-danger, #D32F2F)',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '4px',
-              }}
+              className={`${styles.drawerBanner} ${styles.drawerBannerDanger}`}
             >
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  flexWrap: 'wrap',
-                  gap: '6px',
-                }}
-              >
-                <strong
-                  style={{
-                    fontSize: '0.875rem',
-                    color: 'var(--color-danger, #D32F2F)',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                  }}
-                >
+              <div className={styles.drawerBannerTop}>
+                <strong className={`${styles.drawerBannerTitle} ${styles.drawerBannerTitleDanger}`}>
                   <Ban size={15} aria-hidden="true" />
                   <span>Caso cerrado en terreno como No Abordable</span>
                 </strong>
                 {detalle.fechaCierre && (
-                  <span style={{ fontSize: '0.75rem', color: 'var(--color-text-muted, #5F676E)' }}>
-                    Cierre: {new Date(detalle.fechaCierre).toLocaleString('es-CL')}
+                  <span className={styles.drawerBannerMeta}>
+                    Cierre: {formatearFechaHoraDrawer(detalle.fechaCierre)}
                   </span>
                 )}
               </div>
               {detalle.motivoNoAbordable && (
-                <p style={{ margin: 0, fontSize: '0.8125rem', color: 'var(--color-text-dark, #2B2B2B)' }}>
+                <p className={styles.drawerBannerText}>
                   <strong>Motivo de no abordabilidad:</strong> {detalle.motivoNoAbordable}
                 </p>
               )}
             </div>
           )}
 
-          {/* Banner informativo de cierre de faenas por Cuadrilla (permanece en EN_ATENCION hasta H86) */}
+          {/* Banner informativo de cierre de faenas por Cuadrilla */}
           {mostrarBannerFaenasCompletadas && (
             <div
               data-testid="banner-faenas-cuadrilla-completadas"
               role="status"
-              style={{
-                backgroundColor: 'var(--color-info-bg, #E0F2F1)',
-                padding: 'var(--space-3, 12px) var(--space-4, 16px)',
-                borderBottom: '2px solid #B2DFDB',
-                borderLeft: '4px solid var(--color-accent-mint, #4FAE9B)',
-                borderRadius: 0,
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '6px',
-              }}
+              className={`${styles.drawerBanner} ${styles.drawerBannerInfo}`}
             >
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  flexWrap: 'wrap',
-                  gap: '6px',
-                }}
-              >
-                <strong
-                  style={{
-                    fontSize: '0.875rem',
-                    color: 'var(--color-primary-teal-dark, #14505A)',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                  }}
-                >
+              <div className={styles.drawerBannerTop}>
+                <strong className={styles.drawerBannerTitle}>
                   <HardHat size={15} aria-hidden="true" />
                   <span>Faenas de cuadrilla finalizadas — Cuadrilla liberada</span>
                 </strong>
                 {misionCuadrillaCompletada?.fechaCierre && (
-                  <span style={{ fontSize: '0.75rem', color: 'var(--color-text-muted, #5F676E)' }}>
-                    Cierre faena: {new Date(misionCuadrillaCompletada.fechaCierre).toLocaleString('es-CL')}
+                  <span className={styles.drawerBannerMeta}>
+                    Cierre faena: {formatearFechaHoraDrawer(misionCuadrillaCompletada.fechaCierre)}
                   </span>
                 )}
               </div>
-              <p style={{ margin: 0, fontSize: '0.8125rem', color: 'var(--color-text-dark, #2B2B2B)' }}>
+              <p className={styles.drawerBannerText}>
                 La cuadrilla completó los trabajos en terreno y volvió a estado{' '}
                 <strong>Disponible</strong>. El incidente permanece{' '}
-                <strong>En Atención</strong> para evaluación y decreto de resolución final del Encargado (H86).
+                <strong>En Atención</strong> para evaluación y decreto de resolución final del Encargado.
               </p>
               {ultimoReporteCuadrilla && (
                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
@@ -1499,36 +1394,17 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
             </div>
           )}
 
-          {/* Barra de resolución formal del incidente (HU-86) */}
+          {/* Barra de resolución formal del incidente */}
           {mostrarAccionResolver && detalle && (
             <div
               data-testid="barra-resolver-incidente"
-              style={{
-                backgroundColor: 'var(--color-bg-light, #ECEFF3)',
-                padding: 'var(--space-3, 12px) var(--space-4, 16px)',
-                borderBottom: '2px solid var(--border-color-neutral, #DFE3E8)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                flexWrap: 'wrap',
-                gap: '0.75rem',
-              }}
+              className={`${styles.drawerBannerRow} ${styles.drawerBannerNeutral}`}
             >
               <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-                <strong
-                  style={{
-                    fontSize: '0.875rem',
-                    color: 'var(--color-primary-teal-dark, #14505A)',
-                  }}
-                >
+                <strong className={styles.drawerBannerTitle}>
                   Resolución formal del incidente
                 </strong>
-                <span
-                  style={{
-                    fontSize: '0.75rem',
-                    color: 'var(--color-text-muted, #5F676E)',
-                  }}
-                >
+                <span className={styles.drawerBannerMeta}>
                   {misionesAbiertasDetalle.length > 0
                     ? `Existen ${misionesAbiertasDetalle.length} misión(es) abierta(s). Ciérralas o cancélalas antes de resolver.`
                     : 'Todas las misiones tácticas están cerradas. Puedes declarar el incidente como Resuelto.'}
@@ -1566,15 +1442,11 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
             </div>
           )}
 
-          {/* Aviso informativo: incidente sin misiones tácticas (HU-86) */}
+          {/* Aviso informativo: incidente sin misiones tácticas */}
           {sinMisionesTacticas && detalle && (
             <div
               data-testid="aviso-sin-misiones-resolver"
-              style={{
-                padding: 'var(--space-3, 12px) var(--space-4, 16px)',
-                borderBottom: '2px solid var(--color-warning-border, #FFE0B2)',
-                backgroundColor: 'var(--color-warning-bg, #FFF3E0)',
-              }}
+              className={styles.drawerBannerInlineNotice}
             >
               <InlineNotice
                 variant="warning"
@@ -1586,19 +1458,14 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
             </div>
           )}
 
-          {/* Banner prioritario de solicitud de apoyo adicional en terreno (HU-44) */}
+          {/* Banner prioritario de solicitud de apoyo adicional en terreno */}
           {detalle &&
             detalle.apoyoSolicitado &&
             detalle.estado !== 'RESUELTO' &&
             detalle.estado !== 'NO_ABORDABLE' && (
             <div
               data-testid="banner-apoyo-solicitado"
-              style={{
-                padding: 'var(--space-2, 8px) var(--space-4, 16px)',
-                borderBottom: detalle.requiereCuadrillaAdicional
-                  ? '1px solid #FFCDD2'
-                  : '1px solid #FFE0B2',
-              }}
+              className={styles.drawerBannerInlineNotice}
             >
               <InlineNotice
                 variant={detalle.requiereCuadrillaAdicional ? 'error' : 'warning'}
@@ -1617,156 +1484,120 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
             </div>
           )}
 
-          {/* Barra táctica de despacho de cuadrilla operativa (HU-21 / Regla ICS §3.2 / HU-44) */}
+          {/* Barra táctica de despacho de cuadrilla operativa */}
           {puedeDespacharCuadrilla && detalle && (() => {
             const apoyoActivo = Boolean(detalle.apoyoSolicitado);
             const apoyoCuadrillaRojo = Boolean(apoyoActivo && detalle.requiereCuadrillaAdicional);
             const apoyoAmbar = Boolean(apoyoActivo && !detalle.requiereCuadrillaAdicional);
+            const bannerToneClass = apoyoCuadrillaRojo
+              ? styles.drawerBannerDanger
+              : apoyoAmbar
+                ? styles.drawerBannerWarning
+                : styles.drawerBannerNeutral;
 
             return (
               <div
                 data-testid="barra-tactica-despacho-cuadrilla"
-                style={{
-                  backgroundColor: apoyoCuadrillaRojo
-                    ? 'var(--color-danger-bg, #FFEBEE)'
-                    : apoyoAmbar
-                      ? 'var(--color-warning-bg, #FFF3E0)'
-                      : 'var(--color-bg-light, #ECEFF3)',
-                  padding: 'var(--space-3, 12px) var(--space-4, 16px)',
-                  borderBottom: apoyoCuadrillaRojo
-                    ? '2px solid #FFCDD2'
-                    : apoyoAmbar
-                      ? '2px solid #FFE0B2'
-                      : '2px solid var(--border-color-neutral, #DFE3E8)',
-                  borderLeft: apoyoCuadrillaRojo
-                    ? '4px solid var(--color-danger, #D32F2F)'
-                    : apoyoAmbar
-                      ? '4px solid var(--color-warning, #E65100)'
-                      : 'none',
-                  borderRadius: 0,
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '0.5rem',
-                }}
+                className={`${styles.drawerBannerRow} ${bannerToneClass}`}
               >
-                <div
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    flexWrap: 'wrap',
-                    gap: '0.5rem',
-                  }}
-                >
-                  <div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                      <strong
-                        style={{
-                          fontSize: '0.875rem',
-                          color: apoyoCuadrillaRojo
-                            ? 'var(--color-danger, #D32F2F)'
-                            : apoyoAmbar
-                              ? 'var(--color-warning, #E65100)'
-                              : 'var(--color-primary-teal-dark, #14505A)',
-                        }}
+                <div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                    <strong
+                      className={`${styles.drawerBannerTitle} ${
+                        apoyoCuadrillaRojo
+                          ? styles.drawerBannerTitleDanger
+                          : apoyoAmbar
+                            ? styles.drawerBannerTitleWarning
+                            : ''
+                      }`}
+                    >
+                      Intervención Táctica Operativa
+                    </strong>
+                    {apoyoCuadrillaRojo && (
+                      <Chip
+                        data-testid="badge-cuadrilla-adicional-despacho"
+                        variant="danger"
+                        size="sm"
+                        icon={<AlertTriangle size={11} strokeWidth={2.2} />}
                       >
-                        Intervención Táctica Operativa
-                      </strong>
-                      {apoyoCuadrillaRojo && (
-                        <Chip
-                          data-testid="badge-cuadrilla-adicional-despacho"
-                          variant="danger"
-                          size="sm"
-                          icon={<AlertTriangle size={11} strokeWidth={2.2} />}
-                        >
-                          Cuadrilla adicional solicitada
-                        </Chip>
-                      )}
-                      {apoyoAmbar && (
-                        <Chip
-                          data-testid="badge-apoyo-adicional-despacho"
-                          variant="warning"
-                          size="sm"
-                          icon={<AlertTriangle size={11} strokeWidth={2.2} />}
-                        >
-                          Apoyo adicional solicitado
-                        </Chip>
-                      )}
-                      {detalle.estado === 'VERIFICANDO' && estaVerificadoConcluido && (
-                        <Chip variant="success" size="sm" icon={<CheckCircle2 size={12} />}>
-                          Verificación Completada
-                        </Chip>
-                      )}
-                    </div>
-                    <div style={{ fontSize: '0.75rem', color: 'var(--color-text-dark, #2B2B2B)', marginTop: '2px' }}>
-                      {detalle.estado === 'EN_ATENCION' ? (
-                        apoyoCuadrillaRojo ? (
-                          <span>
-                            Una cuadrilla en terreno solicitó{' '}
-                            <strong>cuadrilla adicional</strong>. Despacha una nueva cuadrilla con misión de apoyo distinta.
-                          </span>
-                        ) : apoyoAmbar ? (
-                          <span>
-                            Cuadrilla en terreno reportó requerimiento de apoyo adicional. Puedes despachar refuerzo operativo si es necesario.
-                          </span>
-                        ) : tieneCuadrillaActiva ? (
-                          <span style={{ color: 'var(--color-text-muted, #5F676E)' }}>
-                            Cuadrilla actualmente en atención. Puedes despachar una cuadrilla adicional con una misión distinta.
-                          </span>
-                        ) : (
-                          <span style={{ color: 'var(--color-text-muted, #5F676E)' }}>
-                            Faenas previas cerradas. Puedes despachar una nueva cuadrilla operativa antes de resolver el incidente.
-                          </span>
-                        )
-                      ) : detalle.estado === 'REPORTADO' ? (
-                        <span style={{ color: 'var(--color-text-muted, #5F676E)' }}>
-                          Sin patrulla previa asignada (despacho táctico directo).
-                        </span>
-                      ) : misionVerificacion?.patrulla ? (
-                        estaVerificadoConcluido ? (
-                          <span>
-                            Diagnóstico técnico en terreno finalizado por{' '}
-                            <strong>{misionVerificacion.patrulla.nombre}</strong>. Listo para despacho de cuadrilla.
-                          </span>
-                        ) : (
-                          <span style={{ color: 'var(--color-text-muted, #5F676E)' }}>
-                            Patrulla asignada: {misionVerificacion.patrulla.nombre} ({formatearEstado(misionVerificacion.estado)}).
-                          </span>
-                        )
-                      ) : (
-                        <span style={{ color: 'var(--color-text-muted, #5F676E)' }}>
-                          Verificación técnica registrada.
-                        </span>
-                      )}
-                    </div>
+                        Cuadrilla adicional solicitada
+                      </Chip>
+                    )}
+                    {apoyoAmbar && (
+                      <Chip
+                        data-testid="badge-apoyo-adicional-despacho"
+                        variant="warning"
+                        size="sm"
+                        icon={<AlertTriangle size={11} strokeWidth={2.2} />}
+                      >
+                        Apoyo adicional solicitado
+                      </Chip>
+                    )}
+                    {detalle.estado === 'VERIFICANDO' && estaVerificadoConcluido && (
+                      <Chip variant="success" size="sm" icon={<CheckCircle2 size={12} />}>
+                        Verificación Completada
+                      </Chip>
+                    )}
                   </div>
-
-                  <Button
-                    type="button"
-                    variant={apoyoCuadrillaRojo ? 'destructive' : 'primary'}
-                    size="sm"
-                    onClick={() => setModalCuadrillaAbierto(true)}
-                    style={
-                      apoyoAmbar
-                        ? {
-                            backgroundColor: 'var(--color-warning, #E65100)',
-                            borderColor: '#BF360C',
-                            color: '#FFFFFF',
-                            borderRadius: 0,
-                          }
-                        : { borderRadius: 0 }
-                    }
-                    title={
-                      detalle.estado === 'EN_ATENCION'
-                        ? 'Despachar cuadrilla adicional con misión de apoyo táctico'
-                        : 'Despachar cuadrilla operativa a este incidente'
-                    }
-                    aria-label="Despachar Cuadrilla Operativa"
-                  >
-                    <HardHat size={15} style={{ marginRight: '6px' }} />
-                    <span>Despachar Cuadrilla</span>
-                  </Button>
+                  <div className={styles.drawerBannerMeta} style={{ marginTop: '2px' }}>
+                    {detalle.estado === 'EN_ATENCION' ? (
+                      apoyoCuadrillaRojo ? (
+                        <span className={styles.drawerBannerText}>
+                          Una cuadrilla en terreno solicitó{' '}
+                          <strong>cuadrilla adicional</strong>. Despacha una nueva cuadrilla con misión de apoyo distinta.
+                        </span>
+                      ) : apoyoAmbar ? (
+                        <span className={styles.drawerBannerText}>
+                          Cuadrilla en terreno reportó requerimiento de apoyo adicional. Puedes despachar refuerzo operativo si es necesario.
+                        </span>
+                      ) : tieneCuadrillaActiva ? (
+                        <span>
+                          Cuadrilla actualmente en atención. Puedes despachar una cuadrilla adicional con una misión distinta.
+                        </span>
+                      ) : (
+                        <span>
+                          Faenas previas cerradas. Puedes despachar una nueva cuadrilla operativa antes de resolver el incidente.
+                        </span>
+                      )
+                    ) : detalle.estado === 'REPORTADO' ? (
+                      <span>
+                        Sin patrulla previa asignada (despacho táctico directo).
+                      </span>
+                    ) : misionVerificacion?.patrulla ? (
+                      estaVerificadoConcluido ? (
+                        <span className={styles.drawerBannerText}>
+                          Diagnóstico técnico en terreno finalizado por{' '}
+                          <strong>{misionVerificacion.patrulla.nombre}</strong>. Listo para despacho de cuadrilla.
+                        </span>
+                      ) : (
+                        <span>
+                          Patrulla asignada: {misionVerificacion.patrulla.nombre} ({formatearEstado(misionVerificacion.estado)}).
+                        </span>
+                      )
+                    ) : (
+                      <span>
+                        Verificación técnica registrada.
+                      </span>
+                    )}
+                  </div>
                 </div>
+
+                <Button
+                  type="button"
+                  variant={apoyoCuadrillaRojo ? 'destructive' : 'primary'}
+                  size="sm"
+                  onClick={() => setModalCuadrillaAbierto(true)}
+                  className={apoyoAmbar ? styles.btnWarningSolid : undefined}
+                  title={
+                    detalle.estado === 'EN_ATENCION'
+                      ? 'Despachar cuadrilla adicional con misión de apoyo táctico'
+                      : 'Despachar cuadrilla operativa a este incidente'
+                  }
+                  aria-label="Despachar Cuadrilla Operativa"
+                >
+                  <HardHat size={15} style={{ marginRight: '6px' }} />
+                  <span>Despachar Cuadrilla</span>
+                </Button>
               </div>
             );
           })()}

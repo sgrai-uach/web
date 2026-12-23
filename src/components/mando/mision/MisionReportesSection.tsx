@@ -935,7 +935,7 @@ export const MisionReportesSection: React.FC<MisionReportesSectionProps> = ({
                               lineHeight: 1.4,
                             }}
                           >
-                            El estado constatado al concluir las faenas requiere evaluación o seguimiento adicional del Encargado antes de decretar el cierre del incidente (H86).
+                            El estado constatado al concluir las faenas requiere evaluación o seguimiento adicional del Encargado antes de decretar el cierre del incidente.
                           </p>
                         </div>
                       )}

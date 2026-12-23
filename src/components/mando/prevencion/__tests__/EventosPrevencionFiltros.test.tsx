@@ -37,6 +37,7 @@ describe('EventosPrevencionFiltros (HU-76)', () => {
 
   const renderFiltros = async (ui: React.ReactElement) => {
     const result = render(ui);
+    fireEvent.click(screen.getByTestId('btn-toggle-filtros'));
     await act(async () => {
       await Promise.resolve();
       await Promise.resolve();

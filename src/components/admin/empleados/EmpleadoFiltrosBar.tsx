@@ -102,10 +102,11 @@ export default function EmpleadoFiltrosBar({
   }
 
   if (cuadranteFiltro && cuadranteFiltro.trim() !== '') {
+    const cuadranteEncontrado = cuadrantes.find((c) => c.id === cuadranteFiltro);
     chipsActivos.push({
       id: 'cuadrante',
       etiqueta: 'Cuadrante',
-      valorVisible: cuadranteFiltro,
+      valorVisible: cuadranteEncontrado ? cuadranteEncontrado.nombre : cuadranteFiltro,
       onRemove: () => setCuadranteFiltro(''),
       esCuadrante: true,
     });
@@ -172,6 +173,15 @@ export default function EmpleadoFiltrosBar({
       titulo="Filtros de Personal y Cuadrillas"
       storageKey="sgrai:filtros:personal:colapsado"
       totalFiltrosActivos={chipsActivos.length}
+      pinnedContent={
+        chipsActivos.length > 0 ? (
+          <ActiveFilterChips
+            chips={chipsActivos}
+            onClearAll={onLimpiarFiltros || (() => {})}
+            clearAllText="Limpiar filtros de personal"
+          />
+        ) : undefined
+      }
     >
       {/* Búsqueda integrada dentro del componente de filtros */}
       {setTermino && (
@@ -368,11 +378,6 @@ export default function EmpleadoFiltrosBar({
           </div>
         </div>
       </div>
-      <ActiveFilterChips
-        chips={chipsActivos}
-        onClearAll={onLimpiarFiltros || (() => {})}
-        clearAllText="Limpiar filtros de personal"
-      />
     </FilterBar>
   );
 }

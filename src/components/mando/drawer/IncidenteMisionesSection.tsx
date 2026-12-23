@@ -34,6 +34,7 @@ import {
   formatearDictamenTerreno,
   formatearEstado,
   formatearEstadoTerreno,
+  formatearFechaHoraDrawer,
   formatearHorasHombre,
   formatearPrioridad,
   formatearTipoMision,
@@ -217,18 +218,7 @@ export const IncidenteMisionesSection: React.FC<IncidenteMisionesSectionProps> =
 
   const formatFechaHora = (fechaIso?: string | null) => {
     if (!fechaIso) return null;
-    try {
-      const d = new Date(fechaIso);
-      return d.toLocaleString('es-CL', {
-        day: '2-digit',
-        month: '2-digit',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-      });
-    } catch {
-      return null;
-    }
+    return formatearFechaHoraDrawer(fechaIso);
   };
 
   const renderTarjetaMision = (
@@ -904,8 +894,8 @@ export const IncidenteMisionesSection: React.FC<IncidenteMisionesSectionProps> =
                 </p>
               )}
 
-              {/* Comparativa de Prioridad Sugerida vs Asignada */}
-              {(ultimoReporte.prioridadSugerida || ultimoReporte.prioridadAsignada) && (
+              {/* Comparativa de Prioridad Sugerida vs Asignada (solo patrulla, nunca cierre de cuadrilla ni solicitud de apoyo) */}
+              {!esCierreCuadrilla && !esSolicitudApoyo && (ultimoReporte.prioridadSugerida || ultimoReporte.prioridadAsignada) && (
                 <div
                   style={{
                     display: 'flex',
@@ -940,7 +930,7 @@ export const IncidenteMisionesSection: React.FC<IncidenteMisionesSectionProps> =
                 </div>
               )}
 
-              {ultimoReporte.justificacionPrioridad && (
+              {!esCierreCuadrilla && !esSolicitudApoyo && ultimoReporte.justificacionPrioridad && (
                 <p
                   style={{
                     margin: '0 0 6px 0',

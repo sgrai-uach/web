@@ -2,6 +2,11 @@
 
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import {
+  useAplicarCuadranteInicial,
+  resolverNombreCuadranteEnOpciones,
+} from '@/hooks/useCuadranteInicialUsuario';
+import { NOMBRES_CUADRANTES_ESTANDAR } from '@/services/catalogosService';
+import {
   listarIncidentes,
   DEFAULT_ENCARGADO_ID,
   type IncidenteResumen,
@@ -237,6 +242,23 @@ export function useIncidentesKanban(options?: UseIncidentesKanbanOptions | strin
     prioridad: '',
     tipoAfectacion: '',
     fuenteOrigen: '',
+  });
+
+  useAplicarCuadranteInicial({
+    onAplicar: ({ cuadranteId, cuadranteNombre }) => {
+      const nombreEnSelect =
+        resolverNombreCuadranteEnOpciones(cuadranteNombre, NOMBRES_CUADRANTES_ESTANDAR) || 'TODAS';
+      setFiltros((prev) => {
+        if (prev.cuadranteId || (prev.cuadrante && prev.cuadrante !== 'TODAS')) {
+          return prev;
+        }
+        return {
+          ...prev,
+          cuadrante: nombreEnSelect,
+          cuadranteId,
+        };
+      });
+    },
   });
 
   const [incidenteSeleccionadoId, setIncidenteSeleccionadoId] = useState<string | null>(null);

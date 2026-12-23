@@ -1,6 +1,8 @@
 import apiClient from '@/lib/api/client';
 import { formatApiError } from '@/lib/utils/errorUtils';
 import type {
+  ActualizarAlcanceRolPayload,
+  ActualizarAlcanceRolResponse,
   ActualizarPermisosRolResponse,
   CrearRolPayload,
   CrearRolResponse,
@@ -584,6 +586,56 @@ export async function eliminarRol(id: string): Promise<EliminarRolResponse> {
       message: mensaje,
     });
     throw new SeguridadServiceError(status, formatted.message, formatted);
+  }
+
+  return data;
+}
+
+/**
+ * Actualiza el alcance territorial (`esGlobal`) de un rol personalizado existente.
+ */
+export async function actualizarAlcanceRol(
+  id: string,
+  payload: ActualizarAlcanceRolPayload
+): Promise<ActualizarAlcanceRolResponse> {
+  const { data, error, response } = await apiClient.PATCH('/api/seguridad/roles/{id}', {
+    params: { path: { id } },
+    body: payload,
+  });
+
+  if (error || !response.ok || !data) {
+    const errObj = error as {
+      error?: string;
+      message?: string;
+      codigo?: string;
+      usuariosSinCuadrante?: number;
+    } | undefined;
+    const status = response?.status || 400;
+    const mensaje =
+      errObj?.error ||
+      errObj?.message ||
+      (status === 403
+        ? 'No se puede modificar el alcance territorial de este rol.'
+        : status === 409
+          ? 'El rol tiene usuarios sin cuadrante asignado.'
+          : 'Error al actualizar el alcance territorial del rol.');
+
+    const formatted = formatApiError({
+      ...(typeof error === 'object' && error !== null ? error : {}),
+      status,
+      message: mensaje,
+    });
+    const serviceError = new SeguridadServiceError(status, formatted.message, formatted) as SeguridadServiceError & {
+      usuariosSinCuadrante?: number;
+      codigo?: string;
+    };
+    if (typeof errObj?.usuariosSinCuadrante === 'number') {
+      serviceError.usuariosSinCuadrante = errObj.usuariosSinCuadrante;
+    }
+    if (errObj?.codigo) {
+      serviceError.codigo = errObj.codigo;
+    }
+    throw serviceError;
   }
 
   return data;

@@ -84,7 +84,19 @@ export interface CrearRolPayload {
   nombre: string;
   codigo?: string;
   descripcion?: string | null;
+  esGlobal?: boolean;
   permisoIds?: string[];
+}
+
+export interface ActualizarAlcanceRolPayload {
+  esGlobal: boolean;
+  cuadranteIdPorDefecto?: string;
+}
+
+export interface ActualizarAlcanceRolResponse {
+  message: string;
+  data: RolItem;
+  usuariosActualizados: number;
 }
 
 export interface CrearRolResponse {
@@ -206,6 +218,7 @@ export interface UsuarioPerfilSesion {
   rolId: string;
   rolNombre: string;
   rolCodigo: string;
+  rolEsGlobal?: boolean;
   cuadranteId: string | null;
   cuadranteNombre?: string | null;
   permisos: string[];
@@ -236,6 +249,7 @@ export interface UsuarioActivoDetalle {
     nombre: string;
     codigo: string;
     esAdmin?: boolean;
+    esGlobal?: boolean;
     permisos?: string[];
   };
   cuadrante?: {

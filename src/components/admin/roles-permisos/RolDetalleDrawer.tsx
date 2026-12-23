@@ -105,7 +105,7 @@ export default function RolDetalleDrawer({
             gap: '1.25rem',
           }}
         >
-          <RolDetalleInfo rol={rol} />
+          <RolDetalleInfo rol={rol} onRolActualizado={onRolActualizado} />
 
           <div>
             <div

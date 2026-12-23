@@ -76,6 +76,7 @@ export default function RegistrarEmpleadoModal({
     setObservaciones,
     estadoOperativo,
     setEstadoOperativo,
+    esRolGlobal,
     esRolTerreno,
     guardando,
     errores,
@@ -310,17 +311,23 @@ export default function RegistrarEmpleadoModal({
               <Select
                 id="registro-cuadrante"
                 label="Cuadrante Territorial"
-                value={cuadranteId}
+                value={esRolGlobal ? '' : cuadranteId}
                 onChange={(e) => setCuadranteId(e.target.value)}
                 error={errores.cuadrante_id}
-                helperText="Asignación territorial obligatoria para todos los funcionarios."
-                requiredIndicator
-                disabled={guardando || cargandoCatalogos}
+                helperText={
+                  esRolGlobal
+                    ? 'No aplica: el rol seleccionado es global y opera en todos los cuadrantes.'
+                    : 'Asignación territorial obligatoria para roles por cuadrante.'
+                }
+                requiredIndicator={!esRolGlobal}
+                disabled={guardando || cargandoCatalogos || esRolGlobal}
               >
                 <option value="">
-                  {cargandoCatalogos
-                    ? 'Cargando cuadrantes...'
-                    : 'Seleccione un cuadrante municipal...'}
+                  {esRolGlobal
+                    ? 'No aplica (Rol Global)'
+                    : cargandoCatalogos
+                      ? 'Cargando cuadrantes...'
+                      : 'Seleccione un cuadrante municipal...'}
                 </option>
                 {catalogos.cuadrantes.map((d) => (
                   <option key={d.id} value={d.id}>

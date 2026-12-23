@@ -91,11 +91,21 @@ export function useEmpleadoForm({ usuario, onEmpleadoActualizado }: UseEmpleadoF
   }
 
   const rolSeleccionado = catalogos.roles.find((r) => r.id === rolId);
+  const esRolGlobal = Boolean(rolSeleccionado?.esGlobal);
   const esRolTerreno = Boolean(
     rolSeleccionado
       ? ['PATRULLA_VERIFICADORA', 'DELEGADO_CUADRILLA', 'BRIGADISTA'].includes(rolSeleccionado.codigo)
       : usuario.es_personal
   );
+
+  const handleSetRolId = (nuevoRolId: string) => {
+    setRolId(nuevoRolId);
+    const rolObj = catalogos.roles.find((r) => r.id === nuevoRolId);
+    if (rolObj?.esGlobal) {
+      setCuadranteId('');
+    }
+    setErrorMsg('');
+  };
 
   const formData: EmpleadoFormData = {
     rut,
@@ -148,6 +158,11 @@ export function useEmpleadoForm({ usuario, onEmpleadoActualizado }: UseEmpleadoF
       return;
     }
 
+    if (!esRolGlobal && !cuadranteId) {
+      setErrorMsg('Debe seleccionar un cuadrante asignado antes de guardar los cambios para este rol.');
+      return;
+    }
+
     setGuardando(true);
 
     try {
@@ -158,7 +173,7 @@ export function useEmpleadoForm({ usuario, onEmpleadoActualizado }: UseEmpleadoF
         email,
         telefono: normalizarTelefonoParaEnvio(telefono),
         rol_id: rolId,
-        cuadrante_id: cuadranteId || null,
+        cuadrante_id: esRolGlobal ? null : cuadranteId || null,
         activo,
         fecha_ingreso: fechaIngreso || null,
         fecha_salida: fechaSalida || null,
@@ -201,9 +216,10 @@ export function useEmpleadoForm({ usuario, onEmpleadoActualizado }: UseEmpleadoF
     telefono,
     setTelefono,
     rolId,
-    setRolId,
+    setRolId: handleSetRolId,
     cuadranteId,
     setCuadranteId,
+    esRolGlobal,
     activo,
     setActivo,
     fechaIngreso,

@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { Search, X, Plus } from 'lucide-react';
 import Button from '@/components/ui/Button';
+import { FilterBar } from '@/components/common/filters';
 import { SelectorEventoAtp } from '@/components/eventos-atp/SelectorEventoAtp';
 import type { CatalogoItem } from '@/types/catalogos';
 import type { EstadoEventoPrevencion } from '@/types/evento-prevencion';
@@ -47,8 +48,128 @@ export const EventosPrevencionFiltros: React.FC<EventosPrevencionFiltrosProps> =
   const cuadranteSeleccionada = cuadrantes.find((d) => d.id === cuadranteId);
   const eventoAtpSeleccionado = eventosAtp.find((e) => e.id === eventoAtpId);
 
+  const totalFiltrosActivos = [
+    Boolean(busqueda.trim()),
+    Boolean(cuadranteId),
+    Boolean(estado),
+    Boolean(eventoAtpId),
+  ].filter(Boolean).length;
+
+  const chipsPinned = hayFiltrosActivos ? (
+    <div className={styles.chipsContainer}>
+      <span style={{ fontSize: '12px', color: 'var(--color-text-muted, #5F676E)', fontWeight: 600 }}>
+        Filtros activos:
+      </span>
+
+      {busqueda.trim() && (
+        <span className={styles.chipFiltro}>
+          Texto: &ldquo;{busqueda.trim()}&rdquo;
+          <Button
+            variant="ghost"
+            size="sm"
+            type="button"
+            onClick={() => onBusquedaChange('')}
+            aria-label="Quitar filtro de texto"
+            style={{ padding: '0 2px', height: 'auto', minHeight: 'unset', marginLeft: '4px' }}
+          >
+            <X size={12} />
+          </Button>
+        </span>
+      )}
+
+      {cuadranteSeleccionada && (
+        <span className={styles.chipFiltro}>
+          Cuadrante: {cuadranteSeleccionada.nombre}
+          <Button
+            variant="ghost"
+            size="sm"
+            type="button"
+            onClick={() => onCuadranteChange(undefined)}
+            aria-label="Quitar filtro de cuadrante"
+            style={{ padding: '0 2px', height: 'auto', minHeight: 'unset', marginLeft: '4px' }}
+          >
+            <X size={12} />
+          </Button>
+        </span>
+      )}
+
+      {estado && (
+        <span className={styles.chipFiltro}>
+          Estado: {formatearEstado(estado)}
+          <Button
+            variant="ghost"
+            size="sm"
+            type="button"
+            onClick={() => onEstadoChange(undefined)}
+            aria-label="Quitar filtro de estado"
+            style={{ padding: '0 2px', height: 'auto', minHeight: 'unset', marginLeft: '4px' }}
+          >
+            <X size={12} />
+          </Button>
+        </span>
+      )}
+
+      {eventoAtpId && (
+        <span className={styles.chipFiltro}>
+          Evento ATP:{' '}
+          {eventoAtpSeleccionado
+            ? `${eventoAtpSeleccionado.codigo} · ${eventoAtpSeleccionado.nombre}`
+            : eventoAtpId}
+          <Button
+            variant="ghost"
+            size="sm"
+            type="button"
+            onClick={() => onEventoAtpChange?.(undefined)}
+            aria-label="Quitar filtro de evento ATP"
+            style={{ padding: '0 2px', height: 'auto', minHeight: 'unset', marginLeft: '4px' }}
+          >
+            <X size={12} />
+          </Button>
+        </span>
+      )}
+
+      {typeof totalResultados === 'number' && (
+        <span style={{ marginLeft: 'auto', fontSize: '12px', color: 'var(--color-text-muted, #5F676E)' }}>
+          {totalResultados} {totalResultados === 1 ? 'resultado encontrado' : 'resultados encontrados'}
+        </span>
+      )}
+    </div>
+  ) : undefined;
+
   return (
-    <div className={styles.filtrosCard}>
+    <FilterBar
+      titulo="Filtros de Prevención"
+      totalFiltrosActivos={totalFiltrosActivos}
+      pinnedContent={chipsPinned}
+      headerActions={
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          {hayFiltrosActivos && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={onLimpiar}
+              title="Limpiar todos los filtros"
+            >
+              <X size={14} style={{ marginRight: '4px' }} />
+              <span>Limpiar filtros</span>
+            </Button>
+          )}
+          {onCrearNuevo && (
+            <Button
+              type="button"
+              variant="primary"
+              size="sm"
+              onClick={onCrearNuevo}
+              title="Crear nueva operación preventiva"
+            >
+              <Plus size={14} style={{ marginRight: '4px' }} />
+              <span>Nuevo Evento Preventivo</span>
+            </Button>
+          )}
+        </div>
+      }
+    >
       <div className={styles.filtrosRow}>
         <div className={styles.filtrosInputs}>
           {/* Buscador textual con debounce */}
@@ -137,119 +258,8 @@ export const EventosPrevencionFiltros: React.FC<EventosPrevencionFiltrosProps> =
             <option value="CANCELADA">Cancelada</option>
           </select>
         </div>
-
-        {/* Acciones: botón de creación institucional y botón de limpieza global */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          {hayFiltrosActivos && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={onLimpiar}
-              title="Limpiar todos los filtros"
-            >
-              <X size={14} style={{ marginRight: '4px' }} />
-              <span>Limpiar filtros</span>
-            </Button>
-          )}
-
-          {onCrearNuevo && (
-            <Button
-              type="button"
-              variant="primary"
-              size="sm"
-              onClick={onCrearNuevo}
-              title="Crear nueva operación preventiva"
-            >
-              <Plus size={14} style={{ marginRight: '4px' }} />
-              <span>Nuevo Evento Preventivo</span>
-            </Button>
-          )}
-        </div>
       </div>
-
-      {/* Chips de filtros activos */}
-      {hayFiltrosActivos && (
-        <div className={styles.chipsContainer}>
-          <span style={{ fontSize: '12px', color: 'var(--color-text-muted, #5F676E)', fontWeight: 600 }}>
-            Filtros activos:
-          </span>
-
-          {busqueda.trim() && (
-            <span className={styles.chipFiltro}>
-              Texto: &ldquo;{busqueda.trim()}&rdquo;
-              <Button
-                variant="ghost"
-                size="sm"
-                type="button"
-                onClick={() => onBusquedaChange('')}
-                aria-label="Quitar filtro de texto"
-                style={{ padding: '0 2px', height: 'auto', minHeight: 'unset', marginLeft: '4px' }}
-              >
-                <X size={12} />
-              </Button>
-            </span>
-          )}
-
-          {cuadranteSeleccionada && (
-            <span className={styles.chipFiltro}>
-              Cuadrante: {cuadranteSeleccionada.nombre}
-              <Button
-                variant="ghost"
-                size="sm"
-                type="button"
-                onClick={() => onCuadranteChange(undefined)}
-                aria-label="Quitar filtro de cuadrante"
-                style={{ padding: '0 2px', height: 'auto', minHeight: 'unset', marginLeft: '4px' }}
-              >
-                <X size={12} />
-              </Button>
-            </span>
-          )}
-
-          {estado && (
-            <span className={styles.chipFiltro}>
-              Estado: {formatearEstado(estado)}
-              <Button
-                variant="ghost"
-                size="sm"
-                type="button"
-                onClick={() => onEstadoChange(undefined)}
-                aria-label="Quitar filtro de estado"
-                style={{ padding: '0 2px', height: 'auto', minHeight: 'unset', marginLeft: '4px' }}
-              >
-                <X size={12} />
-              </Button>
-            </span>
-          )}
-
-          {eventoAtpId && (
-            <span className={styles.chipFiltro}>
-              Evento ATP:{' '}
-              {eventoAtpSeleccionado
-                ? `${eventoAtpSeleccionado.codigo} · ${eventoAtpSeleccionado.nombre}`
-                : eventoAtpId}
-              <Button
-                variant="ghost"
-                size="sm"
-                type="button"
-                onClick={() => onEventoAtpChange?.(undefined)}
-                aria-label="Quitar filtro de evento ATP"
-                style={{ padding: '0 2px', height: 'auto', minHeight: 'unset', marginLeft: '4px' }}
-              >
-                <X size={12} />
-              </Button>
-            </span>
-          )}
-
-          {typeof totalResultados === 'number' && (
-            <span style={{ marginLeft: 'auto', fontSize: '12px', color: 'var(--color-text-muted, #5F676E)' }}>
-              {totalResultados} {totalResultados === 1 ? 'resultado encontrado' : 'resultados encontrados'}
-            </span>
-          )}
-        </div>
-      )}
-    </div>
+    </FilterBar>
   );
 };
 

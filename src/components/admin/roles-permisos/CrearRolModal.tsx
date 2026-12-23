@@ -28,6 +28,7 @@ export default function CrearRolModal({
   const [nombre, setNombre] = useState('');
   const [codigo, setCodigo] = useState('');
   const [descripcion, setDescripcion] = useState('');
+  const [esGlobal, setEsGlobal] = useState(false);
   const [permisoIds, setPermisoIds] = useState<string[]>([]);
   const [catalogo, setCatalogo] = useState<PermisoCatalogoItem[]>([]);
   const [cargandoCatalogo, setCargandoCatalogo] = useState(false);
@@ -85,6 +86,7 @@ export default function CrearRolModal({
       nombre: nombre.trim(),
       ...(codigo.trim() ? { codigo: codigo.trim().toUpperCase() } : {}),
       descripcion: descripcion.trim() || null,
+      esGlobal,
       permisoIds,
     });
 
@@ -92,6 +94,7 @@ export default function CrearRolModal({
       setNombre('');
       setCodigo('');
       setDescripcion('');
+      setEsGlobal(false);
       setPermisoIds([]);
       onCerrar();
     }
@@ -255,6 +258,43 @@ export default function CrearRolModal({
                     fontSize: '0.875rem',
                   }}
                 />
+              </div>
+
+              <div style={{ gridColumn: '1 / -1' }}>
+                <label
+                  style={{
+                    display: 'flex',
+                    alignItems: 'flex-start',
+                    gap: '0.6rem',
+                    cursor: 'pointer',
+                    padding: '0.65rem 0.75rem',
+                    backgroundColor: '#F8F9FA',
+                    border: '1px solid #DFE3E8',
+                  }}
+                >
+                  <input
+                    id="rol-es-global"
+                    type="checkbox"
+                    checked={esGlobal}
+                    onChange={(e) => setEsGlobal(e.target.checked)}
+                    style={{ marginTop: '0.2rem', accentColor: 'var(--color-primary-teal, #1B6F7D)' }}
+                  />
+                  <div>
+                    <span
+                      style={{
+                        display: 'block',
+                        fontSize: '0.8125rem',
+                        fontWeight: 700,
+                        color: 'var(--color-text-dark, #2B2B2B)',
+                      }}
+                    >
+                      Rol global (acceso comunal a todos los cuadrantes)
+                    </span>
+                    <span style={{ fontSize: '0.75rem', color: '#5F676E' }}>
+                      Los funcionarios con este rol no tendrán un cuadrante específico asignado y verán todos los cuadrantes por defecto.
+                    </span>
+                  </div>
+                </label>
               </div>
 
               <div style={{ gridColumn: '1 / -1' }}>

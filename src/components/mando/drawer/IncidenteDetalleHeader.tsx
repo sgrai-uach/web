@@ -45,22 +45,8 @@ export const IncidenteDetalleHeader: React.FC<IncidenteDetalleHeaderProps> = ({
   return (
     <div className={styles.drawerHeader} data-testid="incidente-detalle-header">
       <div className={styles.drawerHeaderInfo}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-          <span
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '4px',
-              fontSize: '0.7rem',
-              fontWeight: 700,
-              textTransform: 'uppercase',
-              letterSpacing: '0.06em',
-              color: 'rgba(255, 255, 255, 0.85)',
-              backgroundColor: 'rgba(255, 255, 255, 0.14)',
-              padding: '2px 7px',
-              borderRadius: 'var(--radius-none, 0px)',
-            }}
-          >
+        <div className={styles.drawerHeaderTitleRow}>
+          <span className={styles.drawerHeaderTag}>
             <Hash size={12} aria-hidden="true" />
             <span>Incidente</span>
           </span>
@@ -96,7 +82,9 @@ export const IncidenteDetalleHeader: React.FC<IncidenteDetalleHeaderProps> = ({
                 Sugerida: {formatearPrioridad(detalle.prioridadSugerida)}
               </Chip>
             )}
-            {detalle.requiereAsistenciaSocial && (
+            {detalle.requiereAsistenciaSocial &&
+              !tieneEventoSocialActivo &&
+              detalle.estado !== 'RESUELTO' && (
               <Chip variant="warning" size="sm">
                 FIBE Requerida
               </Chip>
@@ -105,14 +93,14 @@ export const IncidenteDetalleHeader: React.FC<IncidenteDetalleHeaderProps> = ({
         )}
       </div>
 
-      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+      <div className={styles.drawerHeaderActions}>
         {detalle?.requiereAsistenciaSocial &&
           detalle.estado !== 'RESUELTO' &&
           !tieneEventoSocialActivo &&
           puedeCrearEventoFibe && (
           <Button
             href={`/gestion/asistente-social/nuevo?incidenteId=${detalle.id}`}
-            variant="outline"
+            variant="secondary"
             size="sm"
             title="Crear evento de asistencia social (FIBE) precargado con este incidente"
           >

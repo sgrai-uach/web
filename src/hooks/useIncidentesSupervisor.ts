@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { useAplicarCuadranteInicial } from '@/hooks/useCuadranteInicialUsuario';
 import {
   incidentesService,
   type EstadoIncidente,
@@ -133,6 +134,14 @@ export function useIncidentesSupervisor({
     limit: filtrosExternos?.limit ?? inicial.limit,
   });
   const [filtrosInternos, setFiltrosState] = useState<FiltrosIncidentesSupervisor>(inicial.filtros);
+
+  useAplicarCuadranteInicial({
+    tieneFiltroEnUrl: esControlado || Boolean(inicial.filtros.cuadranteId),
+    onAplicar: ({ cuadranteId }) => {
+      if (esControlado) return;
+      setFiltrosState((prev) => (prev.cuadranteId ? prev : { ...prev, cuadranteId }));
+    },
+  });
   const [pageInterno, setPageState] = useState<number>(inicial.page);
   const [limitInterno, setLimitState] = useState<number>(inicial.limit);
   const [cargando, setCargando] = useState<boolean>(false);

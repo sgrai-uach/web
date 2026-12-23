@@ -388,7 +388,7 @@ export const ModalCrearEventoPrevencion: React.FC<ModalCrearEventoPrevencionProp
             value={eventoAtpId}
             onChange={setEventoAtpId}
             disabled={isSubmitting}
-            helperText="Opcional. Agrupa esta labor preventiva bajo un Evento ATP activo (H60)."
+            helperText="Opcional. Agrupa esta labor preventiva bajo un Evento ATP activo."
           />
         </div>
 

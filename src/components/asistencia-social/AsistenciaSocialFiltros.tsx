@@ -152,6 +152,15 @@ export default function AsistenciaSocialFiltros({
       titulo="Filtros y Búsqueda"
       storageKey="sgrai:filtros:asistencia-social:colapsado"
       totalFiltrosActivos={chipsActivos.length}
+      pinnedContent={
+        chipsActivos.length > 0 ? (
+          <ActiveFilterChips
+            chips={chipsActivos}
+            onClearAll={onLimpiarFiltros}
+            clearAllText="Limpiar filtros"
+          />
+        ) : undefined
+      }
     >
       <div className={filterStyles.filterGrid}>
         <FilterSearchInput
@@ -195,12 +204,6 @@ export default function AsistenciaSocialFiltros({
           onChange={(val) => onCambiarEventoAtp(val || undefined)}
         />
       </div>
-
-      <ActiveFilterChips
-        chips={chipsActivos}
-        onClearAll={onLimpiarFiltros}
-        clearAllText="Limpiar filtros"
-      />
     </FilterBar>
   );
 }

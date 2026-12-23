@@ -126,6 +126,7 @@ describe('MapaIntegralSupervisorClient — Control de Acceso RBAC (HU-49 CA-7)',
       </AuthContext.Provider>
     );
 
+    fireEvent.click(screen.getByTestId('btn-toggle-filtros'));
     await waitFor(() => {
       expect(mockListarEventosAtp).toHaveBeenCalled();
     });
@@ -213,6 +214,7 @@ describe('MapaIntegralSupervisorClient — Control de Acceso RBAC (HU-49 CA-7)',
       </AuthContext.Provider>
     );
 
+    fireEvent.click(screen.getByTestId('btn-toggle-filtros'));
     await waitFor(() => {
       expect(
         screen.getAllByText(/ATP-2026-001 · Sistema Frontal Invierno/).length
@@ -260,6 +262,7 @@ describe('MapaIntegralSupervisorClient — Control de Acceso RBAC (HU-49 CA-7)',
       </AuthContext.Provider>
     );
 
+    fireEvent.click(screen.getByTestId('btn-toggle-filtros'));
     await waitFor(() => {
       expect(screen.getByRole('alert')).toHaveTextContent(/no puede ser posterior/i);
     });
@@ -325,6 +328,7 @@ describe('MapaIntegralSupervisorClient — Control de Acceso RBAC (HU-49 CA-7)',
       </AuthContext.Provider>
     );
 
+    fireEvent.click(screen.getByTestId('btn-toggle-filtros'));
     await waitFor(() => {
       expect(
         screen.getByText('Sin incidentes coincidentes con los filtros aplicados')

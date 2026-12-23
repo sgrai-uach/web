@@ -50,6 +50,7 @@ describe('BarraFiltrosSupervisor (H51)', () => {
         opcionesEstado={OPCIONES_ESTADO_MISIONES_SUPERVISOR}
       />
     );
+    fireEvent.click(screen.getByTestId('btn-toggle-filtros'));
 
     expect(screen.getByLabelText(/Búsqueda libre/i)).toBeInTheDocument();
     expect(screen.getByRole('combobox', { name: /Cuadrante/i })).toBeInTheDocument();
@@ -88,6 +89,7 @@ describe('BarraFiltrosSupervisor (H51)', () => {
         errorRangoFechas='La fecha "Desde" no puede ser posterior a la fecha "Hasta".'
       />
     );
+    fireEvent.click(screen.getByTestId('btn-toggle-filtros'));
 
     expect(screen.getByRole('alert')).toHaveTextContent(
       'La fecha "Desde" no puede ser posterior a la fecha "Hasta".'
@@ -125,6 +127,7 @@ describe('BarraFiltrosSupervisor (H51)', () => {
         mostrarEstado={false}
       />
     );
+    fireEvent.click(screen.getByTestId('btn-toggle-filtros'));
 
     expect(screen.getByRole('button', { name: 'Limpiar Filtros' })).toBeDisabled();
     expect(screen.queryByText(/activo/i)).toBeNull();
@@ -146,6 +149,8 @@ describe('BarraFiltrosSupervisor (H51)', () => {
         opcionesEstado={OPCIONES_ESTADO_MISIONES_SUPERVISOR}
       />
     );
+
+    fireEvent.click(screen.getAllByTestId('btn-toggle-filtros')[1]);
 
     await waitFor(() => {
       expect(screen.getAllByText('Evento ATP seleccionado').length).toBeGreaterThanOrEqual(1);

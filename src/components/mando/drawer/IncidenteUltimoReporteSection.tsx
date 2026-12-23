@@ -19,6 +19,7 @@ import {
   formatearDictamenTerreno,
   formatearEstado,
   formatearEstadoTerreno,
+  formatearFechaHoraDrawer,
   formatearHorasHombre,
   formatearPrioridad,
   formatearCompromisoVivienda,
@@ -289,16 +290,7 @@ export const IncidenteUltimoReporteSection: React.FC<IncidenteUltimoReporteSecti
 
   const fechaLegible = React.useMemo(() => {
     if (!ultimoReporte?.creadoEn) return '';
-    try {
-      return new Date(ultimoReporte.creadoEn).toLocaleString('es-CL', {
-        day: '2-digit',
-        month: 'short',
-        hour: '2-digit',
-        minute: '2-digit',
-      });
-    } catch {
-      return ultimoReporte.creadoEn;
-    }
+    return formatearFechaHoraDrawer(ultimoReporte.creadoEn);
   }, [ultimoReporte]);
 
   // Extraer información básica estructurada y acciones realizadas sin texto redundante
@@ -625,7 +617,7 @@ export const IncidenteUltimoReporteSection: React.FC<IncidenteUltimoReporteSecti
                   {ultimoReporte.misionCodigo}
                 </Chip>
               )}
-              {ultimoReporte.prioridadAsignada && (
+              {!esCierreCuadrilla && !esSolicitudApoyo && ultimoReporte.prioridadAsignada && (
                 <Chip
                   variant={obtenerVarianteChipPrioridad(ultimoReporte.prioridadAsignada)}
                   size="sm"
@@ -917,7 +909,7 @@ export const IncidenteUltimoReporteSection: React.FC<IncidenteUltimoReporteSecti
 
             <Button
               type="button"
-              variant="secondary"
+              variant="outline"
               size="sm"
               data-testid="btn-ver-detalle-ultimo-reporte"
               onClick={() =>

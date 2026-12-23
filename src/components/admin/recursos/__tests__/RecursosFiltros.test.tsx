@@ -30,6 +30,7 @@ describe('RecursosFiltros', () => {
         onLimpiarFiltros={vi.fn()}
       />
     );
+    fireEvent.click(screen.getByTestId('btn-toggle-filtros'));
 
     expect(screen.getByLabelText(/Buscar por nombre o descripción/i)).toBeDefined();
     expect(screen.getByLabelText(/Cuadrante Territorial/i)).toBeDefined();
@@ -49,6 +50,7 @@ describe('RecursosFiltros', () => {
         onLimpiarFiltros={vi.fn()}
       />
     );
+    fireEvent.click(screen.getByTestId('btn-toggle-filtros'));
 
     const select = screen.getByLabelText(/Cuadrante Territorial/i);
     fireEvent.change(select, { target: { value: 'Norte' } });
@@ -69,6 +71,7 @@ describe('RecursosFiltros', () => {
         onLimpiarFiltros={vi.fn()}
       />
     );
+    fireEvent.click(screen.getByTestId('btn-toggle-filtros'));
 
     const btnIndividual = screen.getByRole('button', { name: /Vehículo \/ Maquinaria/i });
     fireEvent.click(btnIndividual);
@@ -92,6 +95,7 @@ describe('RecursosFiltros', () => {
         onLimpiarFiltros={handleLimpiar}
       />
     );
+    fireEvent.click(screen.getByTestId('btn-toggle-filtros'));
 
     expect(screen.getAllByText('Costa').length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText('Disponible').length).toBeGreaterThanOrEqual(1);

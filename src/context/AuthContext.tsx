@@ -59,6 +59,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         rolId: detalle.rol?.id || '',
         rolNombre: detalle.rol?.nombre || '',
         rolCodigo: detalle.rol?.codigo || '',
+        rolEsGlobal: Boolean(detalle.rol?.esGlobal),
         cuadranteId,
         cuadranteNombre,
         permisos: Array.isArray(detalle.permisos)

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { SlidersHorizontal, ChevronDown, ChevronUp } from 'lucide-react';
 import styles from './FilterComponents.module.css';
 
@@ -25,7 +25,7 @@ export function FilterBar({
   expandirSenal = 0,
   titulo = 'Filtros y Búsqueda',
   collapsible = true,
-  defaultCollapsed = false,
+  defaultCollapsed = true,
   storageKey,
   totalFiltrosActivos = 0,
   headerActions,
@@ -35,18 +35,8 @@ export function FilterBar({
 }: FilterBarProps) {
   // Si se pasa collapsibleOnMobile y no se especifica collapsible explícitamente, se respeta
   const puedeColapsar = collapsible || Boolean(collapsibleOnMobile);
-  const [colapsado, setColapsado] = useState<boolean>(() => {
-    if (typeof window === 'undefined' || !storageKey) return defaultCollapsed;
-    try {
-      const guardado = localStorage.getItem(storageKey);
-      if (guardado !== null) {
-        return guardado === 'true';
-      }
-    } catch {
-      // Modo seguro si localStorage está deshabilitado o restringido
-    }
-    return defaultCollapsed;
-  });
+  void storageKey;
+  const [colapsado, setColapsado] = useState<boolean>(defaultCollapsed);
 
   const [ultimaSenalExpansion, setUltimaSenalExpansion] = useState<number>(expandirSenal);
   if (expandirSenal !== ultimaSenalExpansion) {
@@ -55,14 +45,6 @@ export function FilterBar({
       setColapsado(false);
     }
   }
-
-  useEffect(() => {
-    if (storageKey && typeof window !== 'undefined') {
-      try {
-        localStorage.setItem(storageKey, String(colapsado));
-      } catch {}
-    }
-  }, [colapsado, storageKey]);
 
   const alternarColapso = () => {
     setColapsado((prev) => !prev);

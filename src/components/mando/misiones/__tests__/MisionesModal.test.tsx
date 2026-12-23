@@ -135,6 +135,7 @@ describe('MisionesModal y MisionesFiltros', () => {
     );
 
     // Filtrar por estado usando botón segmentado
+    fireEvent.click(screen.getByTestId('btn-toggle-filtros'));
     const btnDespachadas = screen.getByRole('button', { name: 'Despachadas' });
     fireEvent.click(btnDespachadas);
     expect(handleFiltrosChange).toHaveBeenCalledWith({ estado: 'DESPACHADA' });
@@ -332,6 +333,7 @@ describe('MisionesModal y MisionesFiltros', () => {
 
     expect(spyListarAtp).toHaveBeenCalledWith({ estado: 'ACTIVO', limit: 100 });
 
+    fireEvent.click(screen.getByTestId('btn-toggle-filtros'));
     const selectAtp = screen.getByLabelText(/Evento ATP/i);
     fireEvent.change(selectAtp, {
       target: { value: '50000000-0000-4000-8000-000000000001' },

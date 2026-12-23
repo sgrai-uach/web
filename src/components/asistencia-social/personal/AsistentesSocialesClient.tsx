@@ -5,6 +5,7 @@ import { useSearchParams, usePathname } from 'next/navigation';
 import { useSimulatedSession } from '@/context/SimulatedSessionContext';
 import { AuthContext } from '@/context/AuthContext';
 import { useAsistentesSociales } from '@/hooks/useAsistentesSociales';
+import { useAplicarCuadranteInicial } from '@/hooks/useCuadranteInicialUsuario';
 import AsistentesSocialesHeader from './AsistentesSocialesHeader';
 import AsistentesSocialesFiltros from './AsistentesSocialesFiltros';
 import AsistentesSocialesTabla from './AsistentesSocialesTabla';
@@ -93,6 +94,13 @@ export default function AsistentesSocialesClient({
   }, [filtros, pathname]);
 
   const { asistentes, meta, cargando } = useAsistentesSociales(filtros);
+
+  useAplicarCuadranteInicial({
+    tieneFiltroEnUrl: Boolean(initialCuadrante),
+    onAplicar: ({ cuadranteId }) => {
+      setFiltros((prev) => (prev.cuadranteId ? prev : { ...prev, cuadranteId, pagina: 1 }));
+    },
+  });
 
   const handleCambiarBusqueda = useCallback((busqueda: string) => {
     setFiltros((prev) => ({ ...prev, busqueda, pagina: 1 }));

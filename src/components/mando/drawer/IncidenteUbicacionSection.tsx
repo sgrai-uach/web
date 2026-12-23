@@ -38,8 +38,8 @@ export const IncidenteUbicacionSection: React.FC<IncidenteUbicacionSectionProps>
   const [mapaDesplegado, setMapaDesplegado] = useState<boolean>(false);
 
   const nombreCuadrante = detalle.cuadrante
-    ? obtenerNombreCuadrante(detalle.cuadrante.nombre || detalle.cuadrante.id, 'No asignada')
-    : 'No asignada';
+    ? obtenerNombreCuadrante(detalle.cuadrante.nombre || detalle.cuadrante.id, 'No asignado')
+    : 'No asignado';
 
   const tieneCoordenadasValidas =
     typeof detalle.latitud === 'number' &&
@@ -56,7 +56,7 @@ export const IncidenteUbicacionSection: React.FC<IncidenteUbicacionSectionProps>
           tieneCoordenadasValidas ? (
             <Button
               type="button"
-              variant="secondary"
+              variant="outline"
               size="sm"
               data-testid="btn-toggle-mapa-ubicacion"
               onClick={() => setMapaDesplegado((prev) => !prev)}
@@ -89,7 +89,7 @@ export const IncidenteUbicacionSection: React.FC<IncidenteUbicacionSectionProps>
           <span className={styles.drawerDataValue}>{detalle.direccion}</span>
         </div>
         <div>
-          <span className={styles.drawerDataLabel}>Cuadrante Asignada</span>
+          <span className={styles.drawerDataLabel}>Cuadrante Asignado</span>
           <span className={styles.drawerDataValue}>
             {nombreCuadrante}
           </span>

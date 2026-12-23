@@ -31,6 +31,7 @@ describe('EmpleadoFiltrosBar', () => {
         roles={roles}
       />
     );
+    fireEvent.click(screen.getByTestId('btn-toggle-filtros'));
 
     const btnPatrullas = screen.getByRole('button', { name: 'Patrullas Verificadoras' });
     const btnAsistentes = screen.getByRole('button', { name: 'Asistentes Sociales' });
@@ -59,6 +60,7 @@ describe('EmpleadoFiltrosBar', () => {
         roles={roles}
       />
     );
+    fireEvent.click(screen.getByTestId('btn-toggle-filtros'));
 
     const selectCuadrante = screen.getByLabelText(/Filtrar por Cuadrante/i);
     fireEvent.change(selectCuadrante, { target: { value: 'del-1' } });
@@ -88,6 +90,7 @@ describe('EmpleadoFiltrosBar', () => {
         roles={roles}
       />
     );
+    fireEvent.click(screen.getByTestId('btn-toggle-filtros'));
 
     const selectEstado = screen.getByLabelText(/Estado Operativo/i);
     fireEvent.change(selectEstado, { target: { value: 'en_mision' } });
@@ -142,6 +145,7 @@ describe('EmpleadoFiltrosBar', () => {
         roles={roles}
       />
     );
+    fireEvent.click(screen.getByTestId('btn-toggle-filtros'));
 
     expect(screen.getByText('Filtros de Personal y Cuadrillas')).toBeDefined();
     const inputBusqueda = screen.getByPlaceholderText(/Buscar por RUT, Nombre, Apellidos o Correo.../i);
@@ -194,6 +198,26 @@ describe('EmpleadoFiltrosBar', () => {
     const btnQuitarEstado = screen.getByRole('button', { name: /Quitar filtro de estado/i });
     fireEvent.click(btnQuitarEstado);
     expect(handleSetEstado).toHaveBeenCalledWith('todos');
+  });
+
+  it('muestra el nombre del cuadrante y no su UUID en el chip de filtro activo', () => {
+    render(
+      <EmpleadoFiltrosBar
+        cuadranteFiltro="del-1"
+        setCuadranteFiltro={vi.fn()}
+        rolFiltro=""
+        setRolFiltro={vi.fn()}
+        ordenarPor="apellidos"
+        setOrdenarPor={vi.fn()}
+        orden="asc"
+        setOrden={vi.fn()}
+        cuadrantes={cuadrantes}
+        roles={roles}
+      />
+    );
+
+    expect(screen.getByText('Cuadrante: Norte')).toBeDefined();
+    expect(screen.queryByText('Cuadrante: del-1')).toBeNull();
   });
 });
 

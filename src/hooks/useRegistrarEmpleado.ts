@@ -80,11 +80,28 @@ export function useRegistrarEmpleado({
     };
   }, [initialCatalogos]);
 
-  // Detección de perfil de terreno según catálogo
+  // Detección de perfil de terreno y alcance global según catálogo
   const rolSeleccionado = catalogos.roles.find((r) => r.id === rolId);
+  const esRolGlobal = Boolean(rolSeleccionado?.esGlobal);
   const esRolTerreno = Boolean(
     rolSeleccionado &&
       ['PATRULLA_VERIFICADORA', 'DELEGADO_CUADRILLA', 'BRIGADISTA'].includes(rolSeleccionado.codigo)
+  );
+
+  const handleSetRolId = useCallback(
+    (nuevoRolId: string) => {
+      setRolId(nuevoRolId);
+      const rolObj = catalogos.roles.find((r) => r.id === nuevoRolId);
+      if (rolObj?.esGlobal) {
+        setCuadranteId('');
+        setErrores((prev) => {
+          const rest = { ...prev };
+          delete rest.cuadrante_id;
+          return rest;
+        });
+      }
+    },
+    [catalogos.roles]
   );
 
   // Manejo de cambio de RUT con formateo automático
@@ -150,8 +167,8 @@ export function useRegistrarEmpleado({
       nuevosErrores.rol_id = 'Debe seleccionar un rol institucional';
     }
 
-    // 6. Cuadrante (estrictamente obligatoria)
-    if (!cuadranteId) {
+    // 6. Cuadrante (obligatorio solo para roles no globales)
+    if (!esRolGlobal && !cuadranteId) {
       nuevosErrores.cuadrante_id = 'Debe seleccionar un cuadrante municipal';
     }
 
@@ -167,7 +184,7 @@ export function useRegistrarEmpleado({
 
     setErrores(nuevosErrores);
     return Object.keys(nuevosErrores).length === 0;
-  }, [rut, nombres, apellidos, email, telefono, rolId, cuadranteId, password]);
+  }, [rut, nombres, apellidos, email, telefono, rolId, cuadranteId, esRolGlobal, password]);
 
   const handleSubmit = useCallback(
     async (e?: React.FormEvent) => {
@@ -188,7 +205,7 @@ export function useRegistrarEmpleado({
           telefono: normalizarTelefonoParaEnvio(telefono.trim()),
           password,
           rol_id: rolId,
-          cuadrante_id: cuadranteId,
+          cuadrante_id: esRolGlobal ? null : cuadranteId,
           // H11: la disponibilidad se envía siempre
           estado_operativo: estadoOperativo,
           ...(esRolTerreno && {
@@ -234,6 +251,7 @@ export function useRegistrarEmpleado({
       password,
       rolId,
       cuadranteId,
+      esRolGlobal,
       esRolTerreno,
       cargo,
       especialidad,
@@ -281,9 +299,10 @@ export function useRegistrarEmpleado({
     mostrarPassword,
     setMostrarPassword,
     rolId,
-    setRolId,
+    setRolId: handleSetRolId,
     cuadranteId,
     setCuadranteId,
+    esRolGlobal,
     cargo,
     setCargo,
     especialidad,

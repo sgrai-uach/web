@@ -507,6 +507,7 @@ describe('Página de Eventos ATP (H62)', () => {
       ).toBeInTheDocument()
     );
 
+    fireEvent.click(screen.getByTestId('btn-toggle-filtros'));
     fireEvent.change(screen.getByLabelText(/Buscar/i), {
       target: { value: 'sin-coincidencias' },
     });

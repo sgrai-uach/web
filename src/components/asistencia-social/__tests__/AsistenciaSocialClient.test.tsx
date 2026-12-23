@@ -326,6 +326,7 @@ describe('AsistenciaSocialClient', () => {
 
     render(<AsistenciaSocialClient basePath="/gestion/asistente-social" />);
 
+    fireEvent.click(screen.getByTestId('btn-toggle-filtros'));
     const selectEstado = screen.getByLabelText(/Estado del Caso/i) as HTMLSelectElement;
     expect(selectEstado.value).toBe('');
 

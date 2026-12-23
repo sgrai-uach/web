@@ -216,58 +216,43 @@ describe('Componentes de Filtrado Híbridos Reutilizables', () => {
       localStorage.clear();
     });
 
-    it('debe alternar entre colapsado y expandido al hacer clic en el botón toggle', () => {
+    it('debe iniciar colapsado por defecto y alternar entre expandido y colapsado al hacer clic en el botón toggle', () => {
       render(
         <FilterBar titulo="Filtros del Sistema" totalFiltrosActivos={2}>
           <div data-testid="contenido-filtros">Contenido de Filtros</div>
         </FilterBar>
       );
 
-      // Inicialmente está expandido
-      expect(screen.getByTestId('contenido-filtros')).toBeDefined();
+      // Inicialmente está colapsado
+      expect(screen.queryByTestId('contenido-filtros')).toBeNull();
       expect(screen.getByText('Filtros del Sistema')).toBeDefined();
       expect(screen.getByTestId('badge-filtros-activos').textContent).toContain('2 activos');
 
       const toggleBtn = screen.getByTestId('btn-toggle-filtros');
-      expect(toggleBtn.textContent).toContain('Minimizar filtros');
-
-      // Hacer clic para minimizar
-      fireEvent.click(toggleBtn);
-      expect(screen.queryByTestId('contenido-filtros')).toBeNull();
       expect(toggleBtn.textContent).toContain('Expandir filtros');
 
-      // Hacer clic para expandir nuevamente
+      // Hacer clic para expandir
       fireEvent.click(toggleBtn);
       expect(screen.getByTestId('contenido-filtros')).toBeDefined();
       expect(toggleBtn.textContent).toContain('Minimizar filtros');
+
+      // Hacer clic para minimizar nuevamente
+      fireEvent.click(toggleBtn);
+      expect(screen.queryByTestId('contenido-filtros')).toBeNull();
+      expect(toggleBtn.textContent).toContain('Expandir filtros');
     });
 
-    it('debe persistir el estado de colapsado en localStorage con storageKey', () => {
+    it('debe iniciar siempre colapsado aunque exista un valor previo en localStorage', () => {
       const storageKey = 'test:filtros:collapsed';
+      localStorage.setItem(storageKey, 'false');
 
-      // Primera instancia: usuario minimiza
-      const { unmount } = render(
-        <FilterBar storageKey={storageKey}>
-          <div data-testid="contenido-persistente">Contenido</div>
-        </FilterBar>
-      );
-
-      const toggleBtn = screen.getByTestId('btn-toggle-filtros');
-      fireEvent.click(toggleBtn); // Minimizar
-
-      expect(localStorage.getItem(storageKey)).toBe('true');
-      expect(screen.queryByTestId('contenido-persistente')).toBeNull();
-
-      unmount();
-
-      // Segunda instancia (simula recarga de página): debe montar minimizado automáticamente
       render(
         <FilterBar storageKey={storageKey}>
-          <div data-testid="contenido-persistente-2">Contenido</div>
+          <div data-testid="contenido-siempre-colapsado">Contenido</div>
         </FilterBar>
       );
 
-      expect(screen.queryByTestId('contenido-persistente-2')).toBeNull();
+      expect(screen.queryByTestId('contenido-siempre-colapsado')).toBeNull();
       expect(screen.getByTestId('btn-toggle-filtros').textContent).toContain('Expandir filtros');
     });
   });

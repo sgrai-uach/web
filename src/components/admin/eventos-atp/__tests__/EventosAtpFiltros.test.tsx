@@ -18,6 +18,7 @@ function renderFiltros(overrides = {}) {
   };
 
   render(<EventosAtpFiltros {...props} />);
+  fireEvent.click(screen.getByTestId('btn-toggle-filtros'));
   return props;
 }
 

@@ -5,6 +5,7 @@ import { CheckCircle2, FileText, GitCompareArrows } from 'lucide-react';
 import type { IncidenteDetalle } from '@/services/incidentesService';
 import {
   esJustificacionSinCambios,
+  formatearFechaHoraDrawer,
   formatearFuenteOrigen,
   fueTipologiaModificada,
 } from '@/lib/utils/estadoUtils';
@@ -122,14 +123,14 @@ export const IncidenteResumenSection: React.FC<IncidenteResumenSectionProps> = (
         <div>
           <span className={styles.drawerDataLabel}>Fecha de Ingreso</span>
           <span className={styles.drawerDataValue}>
-            {new Date(detalle.creadoEn).toLocaleString('es-CL')}
+            {formatearFechaHoraDrawer(detalle.creadoEn)}
           </span>
         </div>
         {detalle.estado === 'RESUELTO' && detalle.fechaCierre && (
           <div>
             <span className={styles.drawerDataLabel}>Fecha de Cierre</span>
             <span className={styles.drawerDataValue} data-testid="resumen-fecha-cierre">
-              {new Date(detalle.fechaCierre).toLocaleString('es-CL')}
+              {formatearFechaHoraDrawer(detalle.fechaCierre)}
             </span>
           </div>
         )}

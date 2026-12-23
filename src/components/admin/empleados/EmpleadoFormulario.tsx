@@ -56,6 +56,7 @@ export default function EmpleadoFormulario({
     setEstadoOperativo,
     disponibleTerreno,
     setDisponibleTerreno,
+    esRolGlobal,
     esRolTerreno,
     guardando,
     mensajeExito,
@@ -112,6 +113,8 @@ export default function EmpleadoFormulario({
         setRolId={setRolId}
         cuadranteId={cuadranteId}
         setCuadranteId={setCuadranteId}
+        esRolGlobal={esRolGlobal}
+        teniaCuadrante={Boolean(usuario.cuadrante_id)}
         fechaIngreso={fechaIngreso}
         setFechaIngreso={setFechaIngreso}
         activo={activo}

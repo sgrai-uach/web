@@ -9,6 +9,7 @@ import type {
   CuadranteResumen,
 } from '@/types/cuadrilla';
 import { useCuadrillas } from '@/hooks/useCuadrillas';
+import { useAplicarCuadranteInicial } from '@/hooks/useCuadranteInicialUsuario';
 import { cuadrillasService } from '@/services/cuadrillasService';
 import { useToast } from '@/components/ui/Toast';
 import { useSimulatedSession } from '@/context/SimulatedSessionContext';
@@ -61,6 +62,13 @@ export default function CuadrillasAdminClient() {
       cuadranteId: searchParams?.get('cuadranteId') || undefined,
       estado: searchParams?.get('estado') || undefined,
     };
+  });
+
+  useAplicarCuadranteInicial({
+    tieneFiltroEnUrl: Boolean(searchParams?.get('cuadranteId')),
+    onAplicar: ({ cuadranteId }) => {
+      setFiltros((prev) => (prev.cuadranteId ? prev : { ...prev, cuadranteId, pagina: 1 }));
+    },
   });
 
   const {

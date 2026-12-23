@@ -847,3 +847,24 @@ export function limpiarDescripcionBitacora(desc?: string | null): string {
     .replace(/\bpatrulla\s+Patrulla\b/gi, 'Patrulla')
     .replace(/\bcuadrilla\s+Cuadrilla\b/gi, 'Cuadrilla');
 }
+
+/**
+ * Formatea una fecha ISO de manera uniforme para el drawer de detalle de incidente:
+ * `dd-MM-yyyy, HH:mm` (24h).
+ */
+export function formatearFechaHoraDrawer(fechaIso?: string | null): string {
+  if (!fechaIso) return 'No registrada';
+  const d = new Date(fechaIso);
+  if (Number.isNaN(d.getTime())) return String(fechaIso);
+  const fecha = d.toLocaleDateString('es-CL', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  });
+  const hora = d.toLocaleTimeString('es-CL', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  });
+  return `${fecha}, ${hora}`;
+}

@@ -1220,3 +1220,208 @@
   }
 }
 
+/* Estandarización del Drawer de Incidente (Cabecera, Secciones, Banners y Bitácora) */
+.drawerHeaderTag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: rgba(255, 255, 255, 0.85);
+  background-color: rgba(255, 255, 255, 0.14);
+  padding: 2px 7px;
+  border-radius: var(--radius-none, 0px);
+}
+
+.drawerHeaderTitleRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2, 8px);
+  flex-wrap: wrap;
+}
+
+.drawerHeaderActions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2, 8px);
+  flex-shrink: 0;
+}
+
+.drawerSectionHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2, 8px);
+  margin-bottom: var(--space-3, 12px);
+}
+
+.drawerSectionTitleGroup {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2, 8px);
+  min-width: 0;
+}
+
+.drawerSectionIcon {
+  display: inline-flex;
+  align-items: center;
+  color: var(--color-primary-teal, #1B6F7D);
+  flex-shrink: 0;
+}
+
+.drawerSectionActions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2, 8px);
+  flex-shrink: 0;
+}
+
+.drawerBanner {
+  padding: var(--space-3, 12px) var(--space-4, 16px);
+  border-radius: var(--radius-none, 0px);
+  border-bottom: 1px solid var(--border-color-neutral, #DFE3E8);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.drawerBannerRow {
+  padding: var(--space-3, 12px) var(--space-4, 16px);
+  border-radius: var(--radius-none, 0px);
+  border-bottom: 1px solid var(--border-color-neutral, #DFE3E8);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-3, 12px);
+}
+
+.drawerBannerInfo {
+  background-color: var(--color-info-bg, #E0F2F1);
+  border-bottom-color: var(--color-info-border, #B2DFDB);
+  border-left: 4px solid var(--color-primary-teal, #1B6F7D);
+}
+
+.drawerBannerSuccess {
+  background-color: var(--color-success-bg, #E8F5E9);
+  border-bottom-color: var(--color-success-border, #C8E6C9);
+  border-left: 4px solid var(--color-success, #2E7D32);
+}
+
+.drawerBannerWarning {
+  background-color: var(--color-warning-bg, #FFF3E0);
+  border-bottom-color: var(--color-warning-border, #FFE0B2);
+  border-left: 4px solid var(--color-warning, #E65100);
+}
+
+.drawerBannerDanger {
+  background-color: var(--color-danger-bg, #FFEBEE);
+  border-bottom-color: var(--color-danger-border, #FFCDD2);
+  border-left: 4px solid var(--color-danger, #D32F2F);
+}
+
+.drawerBannerNeutral {
+  background-color: var(--color-bg-light, #ECEFF3);
+  border-bottom-color: var(--border-color-neutral, #DFE3E8);
+}
+
+.drawerBannerTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.drawerBannerTitle {
+  font-size: var(--font-size-base, 0.875rem);
+  font-weight: 700;
+  color: var(--color-primary-teal-dark, #14505A);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.drawerBannerTitleDanger {
+  color: var(--color-danger, #D32F2F);
+}
+
+.drawerBannerTitleWarning {
+  color: var(--color-warning, #E65100);
+}
+
+.drawerBannerTitleDark {
+  color: var(--color-charcoal-dark, #24272B);
+}
+
+.drawerBannerMeta {
+  font-size: var(--font-size-xs, 0.75rem);
+  color: var(--color-text-muted, #5F676E);
+}
+
+.drawerBannerText {
+  margin: 0;
+  font-size: var(--font-size-sm, 0.8125rem);
+  color: var(--color-text-dark, #2B2B2B);
+}
+
+.drawerBannerInlineNotice {
+  padding: var(--space-2, 8px) var(--space-4, 16px);
+  border-bottom: 1px solid var(--border-color-neutral, #DFE3E8);
+  background-color: var(--color-white, #FFFFFF);
+}
+
+.btnWarningSolid {
+  background-color: var(--color-warning, #E65100) !important;
+  border-color: var(--color-warning, #E65100) !important;
+  color: var(--color-white, #FFFFFF) !important;
+  border-radius: var(--radius-none, 0px) !important;
+}
+
+.bitacoraList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3, 12px);
+}
+
+.bitacoraCard {
+  padding: var(--space-3, 12px);
+  background-color: var(--color-white, #FFFFFF);
+  border: 1px solid var(--border-color-neutral, #DFE3E8);
+  border-left: 3px solid var(--color-primary-teal, #1B6F7D);
+  border-radius: var(--radius-none, 0px);
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.bitacoraHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2, 8px);
+  flex-wrap: wrap;
+}
+
+.bitacoraTitleRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2, 8px);
+  flex-wrap: wrap;
+}
+
+.bitacoraTitle {
+  font-size: var(--font-size-sm, 0.8125rem);
+  color: var(--color-primary-teal-dark, #14505A);
+}
+
+.bitacoraMeta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: var(--font-size-xs, 0.75rem);
+  color: var(--color-text-muted, #5F676E);
+}
+

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
+import { useAplicarCuadranteInicial } from '@/hooks/useCuadranteInicialUsuario';
 import {
   listarOperativosRecuperacion,
   RecuperacionServiceError,
@@ -125,6 +126,13 @@ export function useOperativosRecuperacion({
   const [operativos, setOperativos] = useState<OperativoRecuperacionListadoItem[]>([]);
   const [meta, setMeta] = useState<PaginacionMetaH34>(META_INICIAL);
   const [filtros, setFiltrosState] = useState<FiltrosOperativosRecuperacion>(inicial.filtros);
+
+  useAplicarCuadranteInicial({
+    tieneFiltroEnUrl: Boolean(inicial.filtros.cuadranteId),
+    onAplicar: ({ cuadranteId }) => {
+      setFiltrosState((prev) => (prev.cuadranteId ? prev : { ...prev, cuadranteId }));
+    },
+  });
   const [page, setPage] = useState<number>(inicial.page);
   const [limit, setLimitState] = useState<number>(inicial.limit);
   const [ordenarPor, setOrdenarPor] = useState<OrdenarPorRecuperacion>(inicial.ordenarPor);

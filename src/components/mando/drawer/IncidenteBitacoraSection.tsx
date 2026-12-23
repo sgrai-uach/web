@@ -9,6 +9,7 @@ import {
   formatearHitoBitacora,
   limpiarDescripcionBitacora,
 } from '@/lib/utils/estadoUtils';
+import styles from '@/styles/mando.module.css';
 
 type HitoIncidenteItem = NonNullable<IncidenteDetalle['bitacoraHitos']>[number];
 
@@ -45,24 +46,14 @@ export const IncidenteBitacoraSection: React.FC<IncidenteBitacoraSectionProps> =
   return (
     <section
       data-testid="incidente-bitacora-section"
-      style={{
-        marginTop: '1.25rem',
-        paddingTop: '1rem',
-        borderTop: '1px solid var(--border-color-neutral, #DFE3E8)',
-      }}
+      className={styles.drawerSection}
     >
       <DrawerSectionHeader
-        icono={<History size={16} />}
+        icono={<History size={18} />}
         titulo={`Bitácora Operativa del Incidente (${bitacoraHitos.length})`}
       />
 
-      <div
-        style={{
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '0.75rem',
-        }}
-      >
+      <div className={styles.bitacoraList}>
         {bitacoraHitos.map((hito) => {
           const { fecha, hora } = formatearFechaHoraHito(hito.creadoEn);
           const tituloHito = formatearHitoBitacora(hito.hito);
@@ -72,33 +63,11 @@ export const IncidenteBitacoraSection: React.FC<IncidenteBitacoraSectionProps> =
             <article
               key={hito.id}
               data-testid={`incidente-bitacora-item-${hito.hito}`}
-              style={{
-                padding: '0.75rem',
-                backgroundColor: 'var(--color-white, #FFFFFF)',
-                border: '1px solid var(--border-color-neutral, #DFE3E8)',
-                borderLeft: '3px solid var(--color-primary-teal, #1B6F7D)',
-                borderRadius: 'var(--radius-none, 0px)',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '0.35rem',
-              }}
+              className={styles.bitacoraCard}
             >
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: '0.5rem',
-                  flexWrap: 'wrap',
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-                  <strong
-                    style={{
-                      fontSize: '0.8125rem',
-                      color: 'var(--color-primary-teal-dark, #14505A)',
-                    }}
-                  >
+              <div className={styles.bitacoraHeader}>
+                <div className={styles.bitacoraTitleRow}>
+                  <strong className={styles.bitacoraTitle}>
                     {tituloHito}
                   </strong>
                   {hito.misionCodigo && (
@@ -108,15 +77,7 @@ export const IncidenteBitacoraSection: React.FC<IncidenteBitacoraSectionProps> =
                   )}
                 </div>
 
-                <span
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '0.35rem',
-                    fontSize: '0.75rem',
-                    color: 'var(--color-text-muted, #5F676E)',
-                  }}
-                >
+                <span className={styles.bitacoraMeta}>
                   <Calendar size={12} aria-hidden="true" />
                   <span>{fecha}</span>
                   {hora && (

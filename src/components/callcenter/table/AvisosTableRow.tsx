@@ -251,7 +251,9 @@ export default function AvisosTableRow({
               fontSize: '0.75rem',
             }}
           >
-            Del. {cuadrante}
+            {cuadrante.toLowerCase().startsWith('cuadrante')
+              ? cuadrante
+              : `Cuadrante ${cuadrante}`}
           </div>
         ) : (
           <div style={{ color: 'var(--color-text-muted, #5F676E)', fontSize: '0.75rem', marginBottom: '0.2rem' }}>

@@ -1,6 +1,11 @@
 'use client';
 
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { NOMBRES_CUADRANTES_ESTANDAR } from '@/services/catalogosService';
+import {
+  useAplicarCuadranteInicial,
+  resolverNombreCuadranteEnOpciones,
+} from '@/hooks/useCuadranteInicialUsuario';
 import { patrullasService, DEFAULT_ENCARGADO_ID } from '@/services/patrullasService';
 import { getSocket } from '@/lib/socket/client';
 import { suscribirSalasSocket } from '@/lib/socket/roomManager';
@@ -42,6 +47,22 @@ export function usePatrullas({
   enabled = true,
 }: UsePatrullasOptions = {}) {
   const [filtros, setFiltrosState] = useState<FiltrosPatrullas>(FILTROS_PATRULLAS_DEFECTO);
+  useAplicarCuadranteInicial({
+    onAplicar: ({ cuadranteId, cuadranteNombre }) => {
+      const nombreEnSelect =
+        resolverNombreCuadranteEnOpciones(cuadranteNombre, NOMBRES_CUADRANTES_ESTANDAR) || 'TODAS';
+      setFiltrosState((prev) => {
+        if (prev.cuadranteId || (prev.cuadrante && prev.cuadrante !== 'TODAS')) {
+          return prev;
+        }
+        return {
+          ...prev,
+          cuadrante: nombreEnSelect,
+          cuadranteId,
+        };
+      });
+    },
+  });
   const [patrullas, setPatrullas] = useState<PatrullaVerificadoraDTO[]>([]);
   const [meta, setMeta] = useState<PaginacionMeta>(META_PATRULLAS_DEFECTO);
   const [cargando, setCargando] = useState<boolean>(true);

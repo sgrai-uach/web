@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useAplicarCuadranteInicial } from '@/hooks/useCuadranteInicialUsuario';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import {
   FILTROS_SUPERVISOR_VACIOS,
@@ -145,6 +146,13 @@ export function useFiltrosSupervisor(opciones: UseFiltrosSupervisorOptions) {
     },
     [filtrosUrl, navegarConParams]
   );
+
+  useAplicarCuadranteInicial({
+    tieneFiltroEnUrl: Boolean(filtrosUrl.cuadranteId),
+    onAplicar: ({ cuadranteId }) => {
+      actualizarFiltros({ cuadranteId });
+    },
+  });
 
   const actualizarFiltro = useCallback(
     <K extends keyof FiltrosSupervisorState>(

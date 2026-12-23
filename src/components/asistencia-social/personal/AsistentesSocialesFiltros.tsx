@@ -90,6 +90,15 @@ export default function AsistentesSocialesFiltros({
       titulo="Filtros y Búsqueda de Personal"
       storageKey="sgrai:filtros:asistentes-sociales:colapsado"
       totalFiltrosActivos={chipsActivos.length}
+      pinnedContent={
+        chipsActivos.length > 0 ? (
+          <ActiveFilterChips
+            chips={chipsActivos}
+            onClearAll={onLimpiarFiltros}
+            clearAllText="Limpiar filtros"
+          />
+        ) : undefined
+      }
     >
       <div
         style={{
@@ -123,12 +132,6 @@ export default function AsistentesSocialesFiltros({
           onChange={(val) => onCambiarEstadoOperativo((val as EstadoOperativoPersonal) || undefined)}
         />
       </div>
-
-      <ActiveFilterChips
-        chips={chipsActivos}
-        onClearAll={onLimpiarFiltros}
-        clearAllText="Limpiar filtros"
-      />
     </FilterBar>
   );
 }

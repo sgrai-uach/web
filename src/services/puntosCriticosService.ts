@@ -575,7 +575,7 @@ export async function actualizarPuntoCritico(
           ? {
               id: body.cuadranteId,
               codigo: anterior.cuadrante?.codigo || 'DEL_ASIG',
-              nombre: anterior.cuadrante?.nombre || 'Cuadrante Asignada',
+              nombre: anterior.cuadrante?.nombre || 'Cuadrante Asignado',
             }
           : anterior.cuadrante,
       };

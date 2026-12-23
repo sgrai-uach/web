@@ -127,6 +127,7 @@ describe('AsistentesSocialesClient', () => {
     render(<AsistentesSocialesClient basePath="/gestion/asistente-social" />);
 
     // Aplicar búsqueda
+    fireEvent.click(screen.getByTestId('btn-toggle-filtros'));
     const input = screen.getByPlaceholderText(/Nombre, RUT, teléfono o email/i);
     fireEvent.change(input, { target: { value: 'Inexistente' } });
 

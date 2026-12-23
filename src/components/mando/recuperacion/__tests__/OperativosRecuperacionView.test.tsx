@@ -143,7 +143,7 @@ describe('OperativosRecuperacionView (HU-73)', () => {
 
     expect(await screen.findByText('REC-2026-0001')).toBeInTheDocument();
     expect(screen.getByText('Entrega de Materiales y Remoción')).toBeInTheDocument();
-    expect(screen.getAllByText('Cuadrante de la Costa').length).toBeGreaterThanOrEqual(2);
+    expect(screen.getAllByText('Cuadrante de la Costa').length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText('130 unidades')).toBeInTheDocument();
 
     const btnNuevo = screen.getByRole('button', { name: /Nuevo Operativo de Recuperación/i });
@@ -287,6 +287,7 @@ describe('OperativosRecuperacionView (HU-73)', () => {
     ).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Limpiar filtros/i })).not.toBeInTheDocument();
 
+    fireEvent.click(screen.getByTestId('btn-toggle-filtros'));
     const selectAtp = await screen.findByLabelText(/Evento ATP/i);
     await waitFor(() => expect(selectAtp).not.toBeDisabled());
 

@@ -942,7 +942,7 @@ export async function registrarFichaFibe(
     observacionesSociales?: string | null;
     integrantes?: RegistrarFichaFibeDTO['integrantes'];
     familias?: RegistrarFichaFibeDTO['familias'];
-    datosFibe?: Record<string, unknown> | null;
+    datosFibe?: unknown;
   } = {
     folioFibe: folioNormalizado,
   };
@@ -967,7 +967,7 @@ export async function registrarFichaFibe(
   }
 
   if (payload.datosFibe !== undefined) {
-    body.datosFibe = payload.datosFibe as unknown as Record<string, unknown> | null;
+    body.datosFibe = payload.datosFibe;
   }
 
   try {
@@ -977,7 +977,7 @@ export async function registrarFichaFibe(
         params: {
           path: { id: eventoId },
         },
-        body,
+        body: body as never,
       }
     );
 

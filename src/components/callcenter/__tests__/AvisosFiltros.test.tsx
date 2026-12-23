@@ -49,6 +49,7 @@ describe('AvisosFiltros Component', () => {
 
   it('debe renderizar el selector de Cuadrante con las opciones requeridas (Norte, Sur, Costa, Calle Calle)', () => {
     render(<AvisosFiltros {...defaultProps} />);
+    fireEvent.click(screen.getByTestId('btn-toggle-filtros'));
 
     const selectCuadrante = screen.getByLabelText(/Cuadrante/i);
     expect(selectCuadrante).toBeInTheDocument();
@@ -65,6 +66,7 @@ describe('AvisosFiltros Component', () => {
 
   it('debe renderizar el selector de Estado con las opciones requeridas (Pendiente, Verificado, Rechazado)', () => {
     render(<AvisosFiltros {...defaultProps} />);
+    fireEvent.click(screen.getByTestId('btn-toggle-filtros'));
 
     const selectEstado = screen.getByLabelText(/Estado/i);
     expect(selectEstado).toBeInTheDocument();
@@ -86,6 +88,7 @@ describe('AvisosFiltros Component', () => {
         onFiltroCuadranteChange={onFiltroCuadranteChange}
       />
     );
+    fireEvent.click(screen.getByTestId('btn-toggle-filtros'));
 
     const select = screen.getByLabelText(/Cuadrante/i);
     fireEvent.change(select, { target: { value: 'Cuadrante Norte' } });
@@ -101,6 +104,7 @@ describe('AvisosFiltros Component', () => {
         onFiltroEstadoChange={onFiltroEstadoChange}
       />
     );
+    fireEvent.click(screen.getByTestId('btn-toggle-filtros'));
 
     const select = screen.getByLabelText(/Estado/i);
     fireEvent.change(select, { target: { value: 'VERIFICADO' } });

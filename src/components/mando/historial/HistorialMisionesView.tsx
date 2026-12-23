@@ -8,6 +8,7 @@ import InlineNotice from '@/components/ui/InlineNotice';
 import Pagination from '@/components/common/Pagination';
 import AccesoDenegadoState from '@/components/common/AccesoDenegadoState';
 import { useHistorialMisiones } from '@/hooks/useHistorialMisiones';
+import { useAplicarCuadranteInicial } from '@/hooks/useCuadranteInicialUsuario';
 import { validarRangoFechasSupervision } from '@/lib/utils/timeUtils';
 import { HistorialMisionesFiltros } from './HistorialMisionesFiltros';
 import { HistorialMisionesTabla } from './HistorialMisionesTabla';
@@ -35,6 +36,17 @@ export const HistorialMisionesView: React.FC<HistorialMisionesViewProps> = ({
     limpiarFiltros,
     recargar,
   } = useHistorialMisiones(userId, true);
+
+  useAplicarCuadranteInicial({
+    onAplicar: ({ cuadranteId, cuadranteNombre }) => {
+      if (!filtros.cuadranteId && (!filtros.cuadrante || filtros.cuadrante === 'TODAS')) {
+        setFiltros({
+          cuadranteId,
+          cuadrante: cuadranteNombre || 'TODAS',
+        });
+      }
+    },
+  });
 
   const [fechasDraft, setFechasDraft] = useState({
     fechaDesde: filtros.fechaDesde ?? '',

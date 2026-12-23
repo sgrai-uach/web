@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
+import { useAplicarCuadranteInicial } from '@/hooks/useCuadranteInicialUsuario';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { ShieldPlus, RefreshCw } from 'lucide-react';
 import Heading from '@/components/ui/Heading';
@@ -118,6 +119,13 @@ export const EventosPrevencionView: React.FC<EventosPrevencionViewProps> = ({
   } = useEventosPrevencion({
     initialFiltros,
     autoLoad: Boolean(!cargandoSesion && puedeLeer),
+  });
+
+  useAplicarCuadranteInicial({
+    tieneFiltroEnUrl: Boolean(initialFiltros.cuadranteId),
+    onAplicar: ({ cuadranteId }) => {
+      cambiarCuadrante(cuadranteId);
+    },
   });
 
   // Reaccionar a refreshKey del padre si se gatilla una actualización

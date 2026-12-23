@@ -149,6 +149,15 @@ export const MisionesFiltros: React.FC<MisionesFiltrosProps> = ({
       titulo="Filtros de Misiones"
       storageKey="sgrai:filtros:misiones:colapsado"
       totalFiltrosActivos={chipsActivos.length}
+      pinnedContent={
+        chipsActivos.length > 0 ? (
+          <ActiveFilterChips
+            chips={chipsActivos}
+            onClearAll={onLimpiarFiltros}
+            clearAllText="Limpiar todos los filtros"
+          />
+        ) : undefined
+      }
     >
       <div className={filterStyles.filtersToolbarRow}>
         <SegmentedButtonGroup
@@ -215,12 +224,6 @@ export const MisionesFiltros: React.FC<MisionesFiltrosProps> = ({
           onChange={(val) => onFiltrosChange({ prioridad: val as PrioridadMision | '' })}
         />
       </div>
-
-      <ActiveFilterChips
-        chips={chipsActivos}
-        onClearAll={onLimpiarFiltros}
-        clearAllText="Limpiar todos los filtros"
-      />
     </FilterBar>
   );
 };

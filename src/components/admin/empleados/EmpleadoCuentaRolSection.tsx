@@ -11,6 +11,8 @@ interface EmpleadoCuentaRolSectionProps {
   setRolId: (val: string) => void;
   cuadranteId: string;
   setCuadranteId: (val: string) => void;
+  esRolGlobal?: boolean;
+  teniaCuadrante?: boolean;
   fechaIngreso: string;
   setFechaIngreso: (val: string) => void;
   activo: boolean;
@@ -26,6 +28,8 @@ export default function EmpleadoCuentaRolSection({
   setRolId,
   cuadranteId,
   setCuadranteId,
+  esRolGlobal = false,
+  teniaCuadrante = false,
   fechaIngreso,
   setFechaIngreso,
   activo,
@@ -60,13 +64,39 @@ export default function EmpleadoCuentaRolSection({
         </div>
 
         <div>
-          <label htmlFor="form-cuadrante" style={labelStyle}>Cuadrante Asignada</label>
-          <select id="form-cuadrante" value={cuadranteId} onChange={(e) => setCuadranteId(e.target.value)} style={inputStyle}>
-            <option value="">-- Sin Cuadrante --</option>
+          <label htmlFor="form-cuadrante" style={labelStyle}>
+            Cuadrante Asignado {!esRolGlobal ? '*' : ''}
+          </label>
+          <select
+            id="form-cuadrante"
+            value={esRolGlobal ? '' : cuadranteId}
+            onChange={(e) => setCuadranteId(e.target.value)}
+            disabled={esRolGlobal}
+            required={!esRolGlobal}
+            style={{
+              ...inputStyle,
+              ...(esRolGlobal ? { backgroundColor: '#ECEFF3', color: '#5F676E', cursor: 'not-allowed' } : {}),
+              ...(!esRolGlobal && !cuadranteId ? { borderColor: 'var(--color-danger, #D32F2F)' } : {}),
+            }}
+          >
+            <option value="">
+              {esRolGlobal ? '-- No aplica (Rol Global) --' : '-- Seleccione un Cuadrante --'}
+            </option>
             {cuadrantes.map((d) => (
               <option key={d.id} value={d.id}>{d.nombre} ({d.codigo})</option>
             ))}
           </select>
+          {esRolGlobal ? (
+            <p style={{ marginTop: '0.35rem', fontSize: '0.75rem', color: '#5F676E' }}>
+              {teniaCuadrante
+                ? 'Este rol es global: al guardar se desvinculará el cuadrante actual.'
+                : 'Este rol es global y no se asocia a un cuadrante específico.'}
+            </p>
+          ) : !cuadranteId ? (
+            <p style={{ marginTop: '0.35rem', fontSize: '0.75rem', color: 'var(--color-danger, #D32F2F)', fontWeight: 600 }}>
+              Debe seleccionar un cuadrante antes de terminar la edición para este rol.
+            </p>
+          ) : null}
         </div>
 
         <div>

@@ -112,6 +112,7 @@ describe('HistorialMisionesView (H24)', () => {
     mockHook({ setFiltros });
 
     render(<HistorialMisionesView onSelectMision={vi.fn()} />);
+    fireEvent.click(screen.getByTestId('btn-toggle-filtros'));
 
     fireEvent.change(screen.getByLabelText(/Fecha de cierre desde/i), {
       target: { value: '2026-11-01' },
@@ -149,6 +150,7 @@ describe('HistorialMisionesView (H24)', () => {
     mockHook({ setFiltros, misiones: [misionFinalizada] });
 
     render(<HistorialMisionesView onSelectMision={vi.fn()} />);
+    fireEvent.click(screen.getByTestId('btn-toggle-filtros'));
 
     fireEvent.change(screen.getByLabelText(/Fecha de cierre desde/i), {
       target: { value: '2026-12-10' },
@@ -181,6 +183,7 @@ describe('HistorialMisionesView (H24)', () => {
     mockHook({ setFiltros });
 
     render(<HistorialMisionesView onSelectMision={vi.fn()} />);
+    fireEvent.click(screen.getByTestId('btn-toggle-filtros'));
 
     fireEvent.change(screen.getByLabelText(/Cuadrante:/i), {
       target: { value: '30000000-0000-4000-8000-000000000002' },

@@ -4,6 +4,7 @@ import React from 'react';
 import { Search, X } from 'lucide-react';
 import type { CuadranteResumen } from '@/types/cuadrilla';
 import Button from '@/components/ui/Button';
+import { FilterBar, ActiveFilterChips, type ActiveChipItem } from '@/components/common/filters';
 
 interface CuadrillasFiltrosProps {
   busqueda: string;
@@ -28,18 +29,44 @@ export default function CuadrillasFiltros({
 }: CuadrillasFiltrosProps) {
   const hayFiltrosActivos = Boolean(busqueda.trim() || cuadranteId || estado);
 
+  const chipsActivos: ActiveChipItem[] = [];
+  if (busqueda.trim()) {
+    chipsActivos.push({
+      id: 'busqueda',
+      etiqueta: 'Texto',
+      valorVisible: `"${busqueda.trim()}"`,
+      onRemove: () => onBusquedaChange(''),
+    });
+  }
+  if (cuadranteId) {
+    const nombreCuadrante =
+      cuadrantes.find((c) => c.id === cuadranteId)?.nombre || cuadranteId;
+    chipsActivos.push({
+      id: 'cuadrante',
+      etiqueta: 'Cuadrante',
+      valorVisible: nombreCuadrante,
+      onRemove: () => onCuadranteChange(undefined),
+      esCuadrante: true,
+    });
+  }
+  if (estado) {
+    chipsActivos.push({
+      id: 'estado',
+      etiqueta: 'Estado',
+      valorVisible: estado,
+      onRemove: () => onEstadoChange(undefined),
+    });
+  }
+
   return (
-    <div
-      style={{
-        backgroundColor: 'var(--color-white)',
-        border: '1px solid var(--border-color-neutral)',
-        padding: '16px 20px',
-        display: 'flex',
-        flexWrap: 'wrap',
-        gap: '16px',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-      }}
+    <FilterBar
+      titulo="Filtros de Cuadrillas"
+      totalFiltrosActivos={chipsActivos.length}
+      pinnedContent={
+        chipsActivos.length > 0 ? (
+          <ActiveFilterChips chips={chipsActivos} onClearAll={onLimpiar} clearAllText="Limpiar filtros" />
+        ) : undefined
+      }
     >
       <div
         style={{
@@ -47,8 +74,7 @@ export default function CuadrillasFiltros({
           flexWrap: 'wrap',
           gap: '12px',
           alignItems: 'center',
-          flex: 1,
-          minWidth: '280px',
+          width: '100%',
         }}
       >
         {/* Buscador de texto */}
@@ -169,13 +195,6 @@ export default function CuadrillasFiltros({
           </select>
         </div>
       </div>
-
-      {/* Botón de limpiar filtros */}
-      {hayFiltrosActivos && (
-        <Button variant="outline" size="sm" onClick={onLimpiar} icon={<X size={14} />}>
-          Limpiar filtros
-        </Button>
-      )}
-    </div>
+    </FilterBar>
   );
 }

@@ -2929,7 +2929,7 @@ describe('Componente MisionDetalleModal (HU-17)', () => {
     expect(screen.getByText('Observaciones Generales:')).toBeDefined();
     expect(screen.getByText('Acceso restringido por calle anegada.')).toBeDefined();
 
-    fireEvent.click(screen.getByRole('button', { name: /Ver incidente y derivar \(H25\)/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Ver incidente y derivar/i }));
     expect(onVerIncidente).toHaveBeenCalledWith(mockMision.incidente?.id);
   });
 

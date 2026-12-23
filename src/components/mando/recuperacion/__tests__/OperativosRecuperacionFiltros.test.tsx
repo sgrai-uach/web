@@ -36,6 +36,7 @@ const mockCuadrantes = [
 describe('OperativosRecuperacionFiltros (HU-73)', () => {
   const renderFiltros = async (ui: React.ReactElement) => {
     const result = render(ui);
+    fireEvent.click(screen.getByTestId('btn-toggle-filtros'));
     await act(async () => {
       await Promise.resolve();
       await Promise.resolve();

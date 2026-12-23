@@ -524,6 +524,7 @@ describe('H47 — IncidentesSupervisorView (Listado Comunal de Incidentes Solo L
     });
 
     // Al cambiar fechaDesde, debe resetear page=1 y actualizar URL
+    fireEvent.click(screen.getByTestId('btn-toggle-filtros'));
     const inputDesde = screen.getByLabelText(/^Fecha desde$/i);
     const inputHasta = screen.getByLabelText(/^Fecha hasta$/i);
 
@@ -810,6 +811,7 @@ describe('H47 — IncidentesSupervisorView (Listado Comunal de Incidentes Solo L
   it('BUG-H51-WEB-01: integra BarraFiltrosSupervisor con Evento ATP, Prioridad y Tipología sincronizados con URL', async () => {
     renderView();
 
+    fireEvent.click(screen.getByTestId('btn-toggle-filtros'));
     const selectEvento = await screen.findByLabelText('Evento ATP:');
     await waitFor(() => {
       expect(selectEvento).toHaveTextContent(/ATP-2026-001/);

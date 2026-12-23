@@ -811,5 +811,49 @@ describe('Componente IncidenteMisionesSection', () => {
       expect(bloqueUltimo.textContent).toContain('Motobomba de alto caudal y 1 cuadrilla extra');
       expect(bloqueUltimo.textContent).not.toContain('Núcleo familiar');
     });
+
+    it('no muestra prioridad sugerida/confirmada ni justificación heredada dentro de REPORTE_CUADRILLA', () => {
+      render(
+        <IncidenteMisionesSection
+          incidenteEstado="EN_ATENCION"
+          misiones={[
+            {
+              ...mockMisiones[0],
+              id: 'mis-cuad-cierre',
+              codigo: 'MIS-2026-7504',
+              tipoMision: 'ATENCION_CUADRILLA',
+              estado: 'COMPLETADA',
+              cuadrilla: { id: 'cuad-1', nombre: 'Cuadrilla Gamma', estado: 'DISPONIBLE' },
+              patrulla: null,
+            },
+          ]}
+          reportesEvaluacionTerreno={[
+            {
+              id: 'rep-cuad-1',
+              misionId: 'mis-cuad-cierre',
+              tipoReporte: 'REPORTE_CUADRILLA',
+              versionReporte: 1,
+              esRectificacion: false,
+              resumenTecnico: 'Despeje finalizado.',
+              estadoTerreno: 'FINALIZADO',
+              horasHombre: 1,
+              prioridadSugerida: 'CRITICA',
+              prioridadAsignada: 'CRITICA',
+              justificacionPrioridad: 'Prioridad ratificada en terreno.',
+              requiereApoyoAdicional: false,
+              personasAfectadas: 0,
+              evaluador: { id: 'u1', nombre: 'Delegado Gamma', email: '' },
+              creadoEn: '2026-12-23T01:40:00Z',
+            },
+          ]}
+        />
+      );
+
+      const bloqueUltimo = screen.getByTestId('ultimo-reporte-mision-mis-cuad-cierre');
+      expect(bloqueUltimo.textContent).toContain('Terreno: Finalizado');
+      expect(bloqueUltimo.textContent).not.toContain('Prioridad sugerida');
+      expect(bloqueUltimo.textContent).not.toContain('Prioridad confirmada');
+      expect(bloqueUltimo.textContent).not.toContain('Justificación prioridad');
+    });
   });
 });

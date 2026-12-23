@@ -600,7 +600,7 @@ export const ModalCrearEventoRecuperacion: React.FC<ModalCrearEventoRecuperacion
             value={eventoAtpId}
             onChange={setEventoAtpId}
             disabled={isSubmitting}
-            helperText="Opcional. Agrupa este operativo bajo un Evento ATP activo (H60)."
+            helperText="Opcional. Agrupa este operativo bajo un Evento ATP activo."
           />
         </div>
 

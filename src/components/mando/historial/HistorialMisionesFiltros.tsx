@@ -119,6 +119,15 @@ export const HistorialMisionesFiltros: React.FC<HistorialMisionesFiltrosProps> =
       titulo="Filtros del Historial de Misiones Finalizadas"
       storageKey="sgrai:filtros:historial-misiones:colapsado"
       totalFiltrosActivos={chipsActivos.length}
+      pinnedContent={
+        chipsActivos.length > 0 ? (
+          <ActiveFilterChips
+            chips={chipsActivos}
+            onClearAll={onLimpiarFiltros}
+            clearAllText="Limpiar todos los filtros"
+          />
+        ) : undefined
+      }
       headerActions={
         <Button
           type="button"
@@ -207,12 +216,6 @@ export const HistorialMisionesFiltros: React.FC<HistorialMisionesFiltrosProps> =
           {errorRango}
         </p>
       )}
-
-      <ActiveFilterChips
-        chips={chipsActivos}
-        onClearAll={onLimpiarFiltros}
-        clearAllText="Limpiar todos los filtros"
-      />
     </FilterBar>
   );
 };
