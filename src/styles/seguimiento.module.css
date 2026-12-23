@@ -165,6 +165,10 @@
   border-radius: 0;
   padding: 1.75rem;
   margin-bottom: 2rem;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  container-type: inline-size;
 }
 
 .searchForm {
@@ -181,11 +185,17 @@
 
 .searchInputsRow {
   display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
   gap: 0.75rem;
+  width: 100%;
 }
 
 .searchInput {
-  flex: 1;
+  flex: 1 1 180px;
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
   padding: 0.8rem 1rem;
   font-size: 1.1rem;
   font-weight: 600;
@@ -196,6 +206,26 @@
   color: var(--color-text-dark);
   outline: none;
   transition: border-color 0.2s ease;
+}
+
+.searchSubmitBtn {
+  flex: 0 0 auto;
+  max-width: 100%;
+}
+
+@container (max-width: 420px) {
+  .searchInputsRow {
+    flex-direction: column;
+  }
+
+  .searchInput {
+    flex: 0 0 auto;
+    width: 100%;
+  }
+
+  .searchSubmitBtn {
+    width: 100%;
+  }
 }
 
 .searchInput:focus {
@@ -641,8 +671,16 @@
     height: 28px;
   }
 
+  .searchCard {
+    padding: 1.25rem;
+  }
+
   .searchInputsRow {
     flex-direction: column;
+  }
+
+  .searchSubmitBtn {
+    width: 100%;
   }
 
   .detailsGrid {

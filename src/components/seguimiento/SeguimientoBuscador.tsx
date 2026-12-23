@@ -71,6 +71,7 @@ export const SeguimientoBuscador: React.FC<SeguimientoBuscadorProps> = ({
           <Button
             type="submit"
             variant="primary"
+            className={styles.searchSubmitBtn}
             disabled={disabled || codigo.length !== 8}
           >
             Consultar Estado
