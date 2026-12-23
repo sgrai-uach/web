@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import apiClient from '@/lib/api/client';
 import { getSocket } from '@/lib/socket/client';
 import type { CuadranteLimiteItem } from '@/types/mapaIntegral';
@@ -44,8 +44,16 @@ export function useCuadrantesMapa({
     });
   }, []);
 
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
   const cargar = useCallback(async () => {
-    if (!enabled) return;
+    if (!enabled || !mountedRef.current) return;
     setCargando(true);
     try {
       const query: Record<string, string> = {};
@@ -56,13 +64,15 @@ export function useCuadrantesMapa({
         params: { query },
       });
 
-      if (response?.ok && data && Array.isArray(data.data)) {
+      if (mountedRef.current && response?.ok && data && Array.isArray(data.data)) {
         setCuadrantes(data.data);
       }
     } catch {
       // Degradación silenciosa sin bloquear el mapa principal
     } finally {
-      setCargando(false);
+      if (mountedRef.current) {
+        setCargando(false);
+      }
     }
   }, [enabled, cuadranteId, incluirConteoIncidentes]);
 

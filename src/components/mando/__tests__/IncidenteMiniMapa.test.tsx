@@ -21,6 +21,18 @@ vi.mock('leaflet', () => ({
   },
 }));
 
+vi.mock('@/hooks/useCuadrantesMapa', () => ({
+  useCuadrantesMapa: () => ({
+    cuadrantes: [],
+    cargando: false,
+    mostrarCuadrantes: true,
+    setMostrarCuadrantes: vi.fn(),
+    modoDaltonismo: false,
+    setModoDaltonismo: vi.fn(),
+    recargar: vi.fn(),
+  }),
+}));
+
 describe('IncidenteMiniMapa — Solo Lectura y Prevención XSS (BUG-H47-WEB-02)', () => {
   beforeEach(() => {
     vi.clearAllMocks();

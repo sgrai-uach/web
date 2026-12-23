@@ -205,7 +205,7 @@ describe('Componente IncidenteDetalleDrawer e integración HU-17', () => {
     });
 
     // Cerrar el modal de misión con el botón de pie "Cerrar Detalle"
-    const btnCerrarMision = screen.getByRole('button', { name: 'Cerrar Detalle' });
+    const btnCerrarMision = await screen.findByRole('button', { name: 'Cerrar Detalle' });
     fireEvent.click(btnCerrarMision);
 
     // El drawer de incidente sigue abierto sin pérdida de contexto
