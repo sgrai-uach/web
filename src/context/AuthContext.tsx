@@ -12,7 +12,6 @@ import { useRouter } from 'next/navigation';
 import {
   loginUsuario,
   obtenerUsuarioActivo,
-  obtenerDetalleRol,
 } from '@/services/seguridadService';
 import { removeAuthCookie } from '@/lib/utils/cookieUtils';
 import { limpiarAlmacenamientoNavegador } from '@/lib/api/client';
@@ -45,22 +44,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [token, setToken] = useState<string | null>(null);
   const [cargando, setCargando] = useState<boolean>(true);
 
-  const sincronizarPermisosRol = useCallback(
-    async (rolId: string, permisosActuales: string[]): Promise<string[]> => {
-      if (!rolId) return permisosActuales;
-      try {
-        const rolDetalle = await obtenerDetalleRol(rolId);
-        if (rolDetalle?.data?.permisos && Array.isArray(rolDetalle.data.permisos)) {
-          return rolDetalle.data.permisos.map((p) => p.codigo);
-        }
-      } catch {
-        // Mantener permisos actuales si no se puede consultar el detalle
-      }
-      return permisosActuales;
-    },
-    []
-  );
-
   const mapDetalleAUsuarioPerfil = useCallback(
     (detalle: UsuarioActivoDetalle): UsuarioPerfilSesion => {
       const cuadranteId = detalle.cuadranteId || detalle.cuadrante?.id || null;
@@ -90,19 +73,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     let cancelado = false;
     void obtenerUsuarioActivo()
-      .then(async (detalle) => {
+      .then((detalle) => {
         if (cancelado) return;
         setToken('cookie-session');
         const perfilBase = mapDetalleAUsuarioPerfil(detalle);
-        const permisosReales = await sincronizarPermisosRol(
-          perfilBase.rolId,
-          perfilBase.permisos
-        );
-        if (cancelado) return;
-        setUsuario({
-          ...perfilBase,
-          permisos: permisosReales,
-        });
+        setUsuario(perfilBase);
       })
       .catch(() => {
         if (cancelado) return;
@@ -118,7 +93,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return () => {
       cancelado = true;
     };
-  }, [mapDetalleAUsuarioPerfil, sincronizarPermisosRol]);
+  }, [mapDetalleAUsuarioPerfil]);
 
   const login = useCallback(
     async (credenciales: LoginRequest): Promise<UsuarioPerfilSesion> => {
@@ -127,30 +102,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const respuesta = await loginUsuario(credenciales);
         setToken('cookie-session');
         refreshSocketAuth('cookie-session');
-
-        let usuarioFinal = respuesta.usuario;
-        if (respuesta.usuario.rolId) {
-          try {
-            const permisosReales = await sincronizarPermisosRol(
-              respuesta.usuario.rolId,
-              respuesta.usuario.permisos
-            );
-            usuarioFinal = {
-              ...respuesta.usuario,
-              permisos: permisosReales,
-            };
-          } catch {
-            // Mantener permisos originales de respuesta de login
-          }
-        }
-
-        setUsuario(usuarioFinal);
-        return usuarioFinal;
+        setUsuario(respuesta.usuario);
+        return respuesta.usuario;
       } finally {
         setCargando(false);
       }
     },
-    [sincronizarPermisosRol]
+    []
   );
 
   const logout = useCallback(async () => {
@@ -158,6 +116,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       await fetch('/api/seguridad/logout', {
         method: 'POST',
         credentials: 'include',
+        headers: {
+          'X-Auth-Client': 'web',
+        },
       });
     } catch {
       // Continuar limpieza local aunque falle la red
@@ -184,18 +145,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       const detalle = await obtenerUsuarioActivo();
       const perfilBase = mapDetalleAUsuarioPerfil(detalle);
-      const permisosReales = await sincronizarPermisosRol(
-        perfilBase.rolId,
-        perfilBase.permisos
-      );
-      setUsuario({
-        ...perfilBase,
-        permisos: permisosReales,
-      });
+      setUsuario(perfilBase);
     } catch {
       // Interceptor maneja 401
     }
-  }, [mapDetalleAUsuarioPerfil, sincronizarPermisosRol]);
+  }, [mapDetalleAUsuarioPerfil]);
 
   const tienePermiso = useCallback(
     (codigo: string): boolean => {

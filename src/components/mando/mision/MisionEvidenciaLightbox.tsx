@@ -44,7 +44,11 @@ export const MisionEvidenciaLightbox: React.FC<MisionEvidenciaLightboxProps> = (
     let objectUrl: string | null = null;
     const controller = new AbortController();
 
-    fetch(mediaUrl, { credentials: 'include', signal: controller.signal })
+    fetch(mediaUrl, {
+      credentials: 'include',
+      headers: { 'X-Auth-Client': 'web' },
+      signal: controller.signal,
+    })
       .then((res) => (res.ok ? res.blob() : null))
       .then((blob) => {
         if (!activo || !blob || typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') {

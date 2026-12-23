@@ -114,7 +114,7 @@ describe('Regresión de Ciberseguridad PCG-CIB-001 (web)', () => {
       removeAuthCookie();
     });
 
-    it('limpiarAlmacenamientoNavegador purga claves sgrai_ y legacy de localStorage/sessionStorage', () => {
+    it('limpiarAlmacenamientoNavegador purga claves de sesión sgrai_ y legacy preservando sgrai_chat_draft', () => {
       localStorage.setItem('sgrai_auth_token', 'secret');
       localStorage.setItem('sgrai_user_data', '{"id":1}');
       localStorage.setItem('token', 'legacy');
@@ -125,7 +125,7 @@ describe('Regresión de Ciberseguridad PCG-CIB-001 (web)', () => {
       expect(localStorage.getItem('sgrai_auth_token')).toBeNull();
       expect(localStorage.getItem('sgrai_user_data')).toBeNull();
       expect(localStorage.getItem('token')).toBeNull();
-      expect(sessionStorage.getItem('sgrai_chat_draft')).toBeNull();
+      expect(sessionStorage.getItem('sgrai_chat_draft')).toBe('{"paso":"1"}');
     });
   });
 

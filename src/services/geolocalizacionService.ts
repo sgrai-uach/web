@@ -84,6 +84,7 @@ export const geolocalizacionService = {
       const token = typeof window !== 'undefined' ? getAuthCookie() : null;
       const headers: Record<string, string> = {
         Accept: 'application/json',
+        'X-Auth-Client': 'web',
       };
 
       if (token) {

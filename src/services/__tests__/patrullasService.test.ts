@@ -440,7 +440,7 @@ describe('Servicio de Patrullas Verificadoras (HU-16: Visualizar Patrullas)', ()
       expect(url).toBe(`/api/patrullas/${patrullaId}`);
       expect(options.method).toBe('DELETE');
       expect(options.credentials).toBe('include');
-      expect(options.headers).toBeUndefined();
+      expect(options.headers).toEqual({ 'X-Auth-Client': 'web' });
     });
 
     it('BUG-H85-WEB-02: si no se provee userId, no adjunta cabecera x-user-id por defecto ni usa DEFAULT_ENCARGADO_ID', async () => {
@@ -457,7 +457,7 @@ describe('Servicio de Patrullas Verificadoras (HU-16: Visualizar Patrullas)', ()
       await patrullasService.desactivar(patrullaId);
 
       const [, options] = mockFetch.mock.calls[0];
-      expect(options.headers).toBeUndefined();
+      expect(options.headers).toEqual({ 'X-Auth-Client': 'web' });
       expect(options.credentials).toBe('include');
     });
 

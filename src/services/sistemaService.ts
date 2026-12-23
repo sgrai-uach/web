@@ -303,6 +303,7 @@ export async function exportarAuditoriaCsv(
   const response = await fetch(url, {
     method: 'GET',
     credentials: 'include',
+    headers: { 'X-Auth-Client': 'web' },
   });
 
   if (!response.ok) {

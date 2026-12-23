@@ -3,15 +3,16 @@ services:
     image: ghcr.io/sgrai-uach/web:${IMAGE_TAG:?IMAGE_TAG obligatorio}
     container_name: grupo1_frontend
     restart: unless-stopped
+    env_file: .env
     ports:
-      - "127.0.0.1:3000:3000"
+      - "127.0.0.1:3001:3001"
     environment:
       - NODE_ENV=production
-      - PORT=3000
+      - PORT=3001
       - HOSTNAME=0.0.0.0
       - JWT_SECRET=${JWT_SECRET:?JWT_SECRET obligatorio}
       - INTERNAL_API_URL=${INTERNAL_API_URL:-http://grupo1_backend:4001}
-      - INTERNAL_PWA_URL=${INTERNAL_PWA_URL:-http://grupo1_pwa:3002}
+      - INTERNAL_PWA_URL=${INTERNAL_PWA_URL:-http://grupo1_pwa:7001}
     cap_drop:
       - ALL
     security_opt:

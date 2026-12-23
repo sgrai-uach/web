@@ -1104,6 +1104,7 @@ export async function descargarFichaFibePdf(
     response = await fetch(resolverUrlDescargaFibePdf(eventoId), {
       method: 'GET',
       credentials: 'include',
+      headers: { 'X-Auth-Client': 'web' },
     });
   } catch {
     throw new AsistenciaSocialServiceError(

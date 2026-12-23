@@ -49,10 +49,10 @@ describe('Socket.io client — autenticación JWT en handshake (HU-70)', () => {
 
     const cb = vi.fn();
     options.auth(cb);
-    expect(cb).toHaveBeenCalledWith({});
+    expect(cb).toHaveBeenCalledWith({ client: 'web' });
   });
 
-  it('envía objeto vacío en auth cuando no hay sesión iniciada', () => {
+  it('envía ámbito client: web en auth cuando no hay sesión iniciada', () => {
     vi.spyOn(cookieUtils, 'getAuthCookie').mockReturnValue(null);
 
     getSocket();
@@ -62,7 +62,7 @@ describe('Socket.io client — autenticación JWT en handshake (HU-70)', () => {
 
     const cb = vi.fn();
     options.auth(cb);
-    expect(cb).toHaveBeenCalledWith({});
+    expect(cb).toHaveBeenCalledWith({ client: 'web' });
   });
 
   it('reconecta el socket singleton cuando refreshSocketAuth recibe un nuevo token tras login', () => {

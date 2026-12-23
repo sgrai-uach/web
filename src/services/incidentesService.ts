@@ -3,7 +3,7 @@
  * Conforme a docs/architecture/architecture.md.
  */
 
-import apiClient from '@/lib/api/client';
+import apiClient, { handleUnauthorizedSession } from '@/lib/api/client';
 import type { components, paths } from '@/types/api-generated';
 import type {
   IncidentesKpisData,
@@ -654,7 +654,10 @@ export const incidentesService = {
     cuadranteId?: string
   ): Promise<{ exito: boolean; mensaje: string; estado?: EstadoIncidente }> {
     try {
-      const baseUrl = process.env.NEXT_PUBLIC_API_URL || '';
+      const baseUrl =
+        typeof window !== 'undefined' && process.env.NODE_ENV !== 'test'
+          ? ''
+          : process.env.NEXT_PUBLIC_API_URL || '';
       const response = await fetch(
         `${baseUrl}/api/incidentes/${encodeURIComponent(incidenteId)}/derivar-cuadrante`,
         {
@@ -662,26 +665,39 @@ export const incidentesService = {
           credentials: 'include',
           headers: {
             'Content-Type': 'application/json',
+            'X-Auth-Client': 'web',
           },
           body: JSON.stringify(cuadranteId ? { cuadranteId } : {}),
         }
       );
+      if (response.status === 401) {
+        handleUnauthorizedSession();
+      }
       const body = (await response.json().catch(() => null)) as {
+        error?: string;
         message?: string;
+        mensaje?: string;
+        incidente?: { estado?: EstadoIncidente };
         data?: { estado?: EstadoIncidente };
       } | null;
       if (!response.ok) {
         return {
           exito: false,
           mensaje:
+            body?.error ||
             body?.message ||
+            body?.mensaje ||
             'No fue posible derivar el incidente al cuadrante territorial.',
         };
       }
       return {
         exito: true,
-        mensaje: body?.message || 'Incidente derivado a cuadrante exitosamente.',
-        estado: body?.data?.estado ?? 'DERIVADO_CUADRANTE',
+        mensaje:
+          body?.mensaje ||
+          body?.message ||
+          'Incidente derivado a cuadrante exitosamente.',
+        estado:
+          body?.incidente?.estado ?? body?.data?.estado ?? 'DERIVADO_CUADRANTE',
       };
     } catch {
       return {

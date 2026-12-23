@@ -588,9 +588,7 @@ export const cuadrillasService = {
               sinAsignacionCuadrilla: true,
               excluirCuadrillaId: excluirCuadrillaId || undefined,
             },
-            header: {
-              authorization: authHeader,
-            },
+            ...(authHeader ? { header: { authorization: authHeader } } : {}),
           },
         }
       );
@@ -845,9 +843,7 @@ export const cuadrillasService = {
               estado: estadoQuery,
               incluirInactivas,
             },
-            header: {
-              authorization: authHeader,
-            },
+            ...(authHeader ? { header: { authorization: authHeader } } : {}),
           },
         }
       );
@@ -946,9 +942,7 @@ export const cuadrillasService = {
       const { data, response } = await apiClient.GET('/api/cuadrillas/{id}', {
         params: {
           path: { id },
-          header: {
-            authorization: authHeader,
-          },
+          ...(authHeader ? { header: { authorization: authHeader } } : {}),
         },
       });
 
@@ -1052,9 +1046,7 @@ export const cuadrillasService = {
               sinAsignacionCuadrilla: true,
               excluirCuadrillaId: excluirCuadrillaId || undefined,
             },
-            header: {
-              authorization: authHeader,
-            },
+            ...(authHeader ? { header: { authorization: authHeader } } : {}),
           },
         }
       );
@@ -1274,9 +1266,7 @@ export const cuadrillasService = {
       const { data, error, response } = await apiClient.DELETE('/api/cuadrillas/{id}', {
         params: {
           path: { id },
-          header: {
-            authorization: authHeader,
-          },
+          ...(authHeader ? { header: { authorization: authHeader } } : {}),
         },
       });
 

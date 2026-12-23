@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
@@ -59,6 +59,10 @@ export function obtenerRutaPorRol(rolCodigo?: string | null, returnUrl?: string 
     return RUTA_INICIO_TERRENO;
   }
 
+  if (esReturnUrlSeguro(returnUrl, '/gestion')) {
+    return returnUrl!;
+  }
+
   return RUTA_INICIO_GESTION;
 }
 
@@ -93,12 +97,14 @@ export default function LoginForm() {
   const [errorPassword, setErrorPassword] = useState<string | null>(null);
   const [errorServidor, setErrorServidor] = useState<string | null>(null);
   const [cargando, setCargando] = useState(false);
+  const navegandoRef = useRef(false);
 
   const returnUrl = searchParams.get('returnUrl');
   const motivo = searchParams.get('motivo');
 
   useEffect(() => {
-    if (estaAutenticado && usuario) {
+    if (estaAutenticado && usuario && !navegandoRef.current) {
+      navegandoRef.current = true;
       const destino = obtenerRutaPorRol(usuario.rolCodigo, returnUrl);
       navegarADestino(destino, router);
     }
@@ -158,6 +164,7 @@ export default function LoginForm() {
       });
 
       const destino = obtenerRutaPorRol(user?.rolCodigo, returnUrl);
+      navegandoRef.current = true;
       navegarADestino(destino, router);
     } catch (err: unknown) {
       const msg =

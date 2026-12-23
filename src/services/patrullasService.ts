@@ -65,6 +65,7 @@ export const patrullasService = {
     try {
       const res = await fetch(`/api/patrullas?${searchParams.toString()}`, {
         credentials: 'include',
+        headers: { 'X-Auth-Client': 'web' },
       });
 
       if (res.status === 403) {
@@ -139,6 +140,7 @@ export const patrullasService = {
     try {
       const res = await fetch(`/api/patrullas/${encodeURIComponent(idLimpio)}`, {
         credentials: 'include',
+        headers: { 'X-Auth-Client': 'web' },
       });
 
       if (!res.ok) {
@@ -178,6 +180,7 @@ export const patrullasService = {
         credentials: 'include',
         headers: {
           'Content-Type': 'application/json',
+          'X-Auth-Client': 'web',
         },
         body: JSON.stringify(payload),
       });
@@ -282,6 +285,7 @@ export const patrullasService = {
         credentials: 'include',
         headers: {
           'Content-Type': 'application/json',
+          'X-Auth-Client': 'web',
         },
         body: JSON.stringify(payload),
       });
@@ -399,6 +403,7 @@ export const patrullasService = {
       const res = await fetch(`/api/patrullas/${encodeURIComponent(idLimpio)}`, {
         method: 'DELETE',
         credentials: 'include',
+        headers: { 'X-Auth-Client': 'web' },
       });
 
       if (res.status === 200) {

@@ -105,7 +105,7 @@ describe('Middleware de Autenticación y Perímetro de Portales', () => {
     expect(location).toContain('/gestion');
   });
 
-  it('debe redirigir siempre a /gestion aun cuando se acceda a /login con parámetros si ya está autenticado', async () => {
+  it('debe respetar returnUrl seguro bajo /gestion cuando se acceda a /login con parámetros si ya está autenticado', async () => {
     const req = createMockRequest('http://localhost:3000/login?returnUrl=%2Fgestion%2Fcallcenter', {
       [AUTH_COOKIE_NAME]: crearJwtMock(),
     });
@@ -113,7 +113,7 @@ describe('Middleware de Autenticación y Perímetro de Portales', () => {
 
     expect(res.status).toBe(307);
     const location = res.headers.get('location');
-    expect(location).toBe('http://localhost:3000/gestion');
+    expect(location).toBe('http://localhost:3000/gestion/callcenter');
   });
 
   it('debe preservar el retorno hacia /terreno si un usuario autenticado accede a /login con returnUrl de terreno', async () => {

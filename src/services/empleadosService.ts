@@ -65,7 +65,9 @@ export const empleadosService = {
    */
   async getCatalogos(): Promise<CatalogosResponse> {
     try {
-      const headers: Record<string, string> = {};
+      const headers: Record<string, string> = {
+        'X-Auth-Client': 'web',
+      };
       const authHeader = getAuthorizationHeader();
       if (authHeader) {
         headers['Authorization'] = authHeader;
@@ -236,6 +238,7 @@ export const empleadosService = {
     try {
       const headers: Record<string, string> = {
         'Content-Type': 'application/json',
+        'X-Auth-Client': 'web',
       };
       const authHeader = getAuthorizationHeader(tokenOrUserId);
       if (authHeader) {
@@ -287,6 +290,7 @@ export const empleadosService = {
     try {
       const headers: Record<string, string> = {
         'Content-Type': 'application/json',
+        'X-Auth-Client': 'web',
       };
       const authHeader = getAuthorizationHeader(token);
       if (authHeader) {
@@ -325,6 +329,7 @@ export const empleadosService = {
     try {
       const headers: Record<string, string> = {
         'Content-Type': 'application/json',
+        'X-Auth-Client': 'web',
       };
 
       const authHeader = getAuthorizationHeader(token);

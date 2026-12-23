@@ -275,29 +275,7 @@ describe('AuthContext', () => {
     };
 
     vi.spyOn(seguridadService, 'loginUsuario').mockResolvedValue(mockUserData);
-    vi.spyOn(seguridadService, 'obtenerDetalleRol').mockResolvedValue({
-      data: {
-        id: 'rol-1',
-        nombre: 'Administrador',
-        descripcion: 'Rol de prueba',
-        activo: true,
-        esSistema: true,
-        cantidadPermisos: 1,
-        permisos: [
-          {
-            id: 'p-1',
-            codigo: 'seguridad:roles:gestionar',
-            nombre: 'Gestionar Roles',
-            descripcion: '',
-            modulo: 'Seguridad',
-            asignadoEn: '',
-            asignadoPorId: '',
-          },
-        ],
-        creadoEn: '',
-        actualizadoEn: '',
-      },
-    });
+    const detalleRolSpy = vi.spyOn(seguridadService, 'obtenerDetalleRol');
 
     render(
       <AuthProvider>
@@ -314,9 +292,9 @@ describe('AuthContext', () => {
       { timeout: 5000 }
     );
 
-    // seguridad:roles:gestionar sigue activo
+    // Usa directamente los permisos devueltos por login sin invocar /api/seguridad/roles/[id] (403 a no-Admin)
+    expect(detalleRolSpy).not.toHaveBeenCalled();
     expect(screen.getByTestId('permiso-admin').textContent).toBe('SI');
-    // recursos:crear fue revocado según el rol en BD
-    expect(screen.getByTestId('algun-permiso').textContent).toBe('NO');
+    expect(screen.getByTestId('algun-permiso').textContent).toBe('SI');
   });
 });

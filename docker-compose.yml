@@ -7,7 +7,7 @@ services:
         - NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL:-http://localhost:4001}
         - NEXT_PUBLIC_SOCKET_URL=${NEXT_PUBLIC_SOCKET_URL:-http://localhost:4001}
         - INTERNAL_API_URL=http://grupo1_backend:4001
-        - INTERNAL_PWA_URL=http://grupo1_pwa:3002
+        - INTERNAL_PWA_URL=http://grupo1_pwa:7001
     container_name: grupo1_frontend
     restart: unless-stopped
     env_file: .env
@@ -19,7 +19,7 @@ services:
       - HOSTNAME=0.0.0.0
       - JWT_SECRET=${JWT_SECRET:?JWT_SECRET obligatorio en .env (debe coincidir con sgrai-api)}
       - INTERNAL_API_URL=http://grupo1_backend:4001
-      - INTERNAL_PWA_URL=http://grupo1_pwa:3002
+      - INTERNAL_PWA_URL=http://grupo1_pwa:7001
       - NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL:-http://localhost:4001}
       - NEXT_PUBLIC_SOCKET_URL=${NEXT_PUBLIC_SOCKET_URL:-http://localhost:4001}
       - NEXT_PUBLIC_EMERGENCY_PHONE=${NEXT_PUBLIC_EMERGENCY_PHONE:-632 288600}

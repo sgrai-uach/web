@@ -13,44 +13,51 @@ const RUTAS_PROTEGIDAS = [
   '/eventos-atp',
 ];
 
+const CLAVES_STORAGE_PRESERVADAS = new Set(['sgrai_chat_draft']);
+
+function esClaveSesion(clave: string): boolean {
+  if (CLAVES_STORAGE_PRESERVADAS.has(clave)) {
+    return false;
+  }
+  return clave === 'token' || clave.startsWith('sgrai_');
+}
+
 export function limpiarAlmacenamientoNavegador(): void {
   if (typeof window === 'undefined') return;
-  try {
-    const keysToRemove: string[] = [];
-    for (let i = 0; i < window.localStorage.length; i++) {
-      const k = window.localStorage.key(i);
-      if (k && (k.startsWith('sgrai_') || k === 'token')) {
-        keysToRemove.push(k);
+  for (const storage of [window.localStorage, window.sessionStorage]) {
+    try {
+      const keysToRemove: string[] = [];
+      for (let i = 0; i < storage.length; i++) {
+        const k = storage.key(i);
+        if (k && esClaveSesion(k)) {
+          keysToRemove.push(k);
+        }
       }
+      for (const k of keysToRemove) {
+        storage.removeItem(k);
+      }
+    } catch {
+      // Ignorar en entornos sin Web Storage
     }
-    for (const k of keysToRemove) {
-      window.localStorage.removeItem(k);
-    }
-  } catch {
-    // Ignorar en entornos sin localStorage
-  }
-
-  try {
-    window.sessionStorage.clear();
-  } catch {
-    // Ignorar en entornos sin sessionStorage
   }
 }
 
 export function handleUnauthorizedSession() {
   if (typeof window === 'undefined') return;
-  removeAuthCookie();
-  refreshSocketAuth(null);
-  limpiarAlmacenamientoNavegador();
 
   const pathname = window.location.pathname;
   const rutasPublicas = ['/login', '/recuperar-contrasena', '/restablecer-contrasena'];
   if (
+    pathname === '/' ||
     rutasPublicas.some((r) => pathname === r || pathname.startsWith(`${r}/`)) ||
     pathname.startsWith('/ciudadania')
   ) {
     return;
   }
+
+  removeAuthCookie();
+  refreshSocketAuth(null);
+  limpiarAlmacenamientoNavegador();
 
   if (!pathname.startsWith('/login')) {
     const esRutaProtegida = RUTAS_PROTEGIDAS.some(
@@ -87,6 +94,7 @@ const apiClient = createClient<paths>({
 
 apiClient.use({
   async onRequest({ request }) {
+    request.headers.set('X-Auth-Client', 'web');
     return request;
   },
   async onResponse({ response }) {

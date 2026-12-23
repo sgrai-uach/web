@@ -80,7 +80,7 @@ jobs:
           build-args: |
             NEXT_PUBLIC_API_URL=${{ vars.NEXT_PUBLIC_API_URL }}
             NEXT_PUBLIC_SOCKET_URL=${{ vars.NEXT_PUBLIC_SOCKET_URL }}
-            INTERNAL_PWA_URL=${{ vars.INTERNAL_PWA_URL || 'http://grupo1_pwa:3002' }}
+            INTERNAL_PWA_URL=${{ vars.INTERNAL_PWA_URL || 'http://grupo1_pwa:7001' }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
@@ -107,6 +107,6 @@ jobs:
           build-args: |
             NEXT_PUBLIC_API_URL=${{ vars.NEXT_PUBLIC_API_URL }}
             NEXT_PUBLIC_SOCKET_URL=${{ vars.NEXT_PUBLIC_SOCKET_URL }}
-            INTERNAL_PWA_URL=${{ vars.INTERNAL_PWA_URL || 'http://grupo1_pwa:3002' }}
+            INTERNAL_PWA_URL=${{ vars.INTERNAL_PWA_URL || 'http://grupo1_pwa:7001' }}
           cache-from: type=gha
           cache-to: type=gha,mode=max

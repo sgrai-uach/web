@@ -238,7 +238,7 @@ describe('LoginForm', () => {
     });
   });
 
-  it('debe redirigir siempre a /gestion aun cuando existan parámetros al estar ya autenticado', async () => {
+  it('debe respetar returnUrl seguro bajo /gestion al estar ya autenticado', async () => {
     mockSearchParams = new URLSearchParams('returnUrl=/gestion/callcenter');
 
     renderLoginForm({
@@ -251,7 +251,7 @@ describe('LoginForm', () => {
     });
 
     await waitFor(() => {
-      expect(mockPush).toHaveBeenCalledWith('/gestion');
+      expect(mockPush).toHaveBeenCalledWith('/gestion/callcenter');
     });
   });
 

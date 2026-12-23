@@ -5,6 +5,7 @@
  */
 
 export const AUTH_COOKIE_NAME = 'sgrai_auth_token';
+export const TERRENO_AUTH_COOKIE_NAME = 'sgrai_terreno_auth_token';
 
 export function setAuthCookie(_token: string, _expiraEn?: string): void {
   // No-op: la cookie HttpOnly es emitida directamente por sgrai-api en Set-Cookie.

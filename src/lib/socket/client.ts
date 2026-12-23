@@ -56,7 +56,7 @@ export function getSocket(): Socket {
   if (!socket) {
     const socketUrl = resolveSocketUrl();
     const options = {
-      path: '/socket.io/',
+      path: '/api/socket.io/',
       transports: ['websocket', 'polling'],
       autoConnect: true,
       reconnection: true,
@@ -67,7 +67,7 @@ export function getSocket(): Socket {
       auth: (cb: (data: object) => void) => {
         const token = readCurrentToken();
         lastHandshakeToken = token;
-        cb(token ? { token } : {});
+        cb(token ? { token, client: 'web' } : { client: 'web' });
       },
     };
     socket = socketUrl ? io(socketUrl, options) : io(options);

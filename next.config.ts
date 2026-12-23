@@ -42,7 +42,7 @@ const apiBackendUrl =
 const pwaTerrenoUrl =
   process.env.INTERNAL_PWA_URL ||
   process.env.NEXT_PUBLIC_PWA_URL ||
-  "http://localhost:3002";
+  "http://localhost:7001";
 
 const extraConnectOrigins = (() => {
   const origins = new Set<string>();
@@ -102,6 +102,24 @@ const nextConfig: NextConfig = {
       {
         source: "/:path*",
         headers: SECURITY_HEADERS,
+      },
+      {
+        source: "/terreno",
+        headers: [
+          {
+            key: "Permissions-Policy",
+            value: "camera=(self), microphone=(), geolocation=(self)",
+          },
+        ],
+      },
+      {
+        source: "/terreno/:path*",
+        headers: [
+          {
+            key: "Permissions-Policy",
+            value: "camera=(self), microphone=(), geolocation=(self)",
+          },
+        ],
       },
     ];
   },
