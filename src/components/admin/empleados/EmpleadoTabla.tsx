@@ -5,9 +5,10 @@ import type { EmpleadoUsuario } from '@/types/empleados';
 import Pagination from '@/components/common/Pagination';
 import EmptyState from '@/components/common/EmptyState';
 import Button from '@/components/ui/Button';
+import TableCuadranteTag from '@/components/common/TableCuadranteTag';
 import tableStyles from '@/components/common/StandardTable.module.css';
 import BadgeEstadoOperativo from './BadgeEstadoOperativo';
-import { Trash2, Shield, MapPin, Phone, Mail, Pencil, UserX } from 'lucide-react';
+import { Trash2, Shield, Phone, Mail, Pencil, UserX } from 'lucide-react';
 import { formatearRutVisual } from '@/lib/validations/rut';
 import { formatearTelefonoVisual } from '@/lib/validations/telefono';
 
@@ -166,46 +167,42 @@ export default function EmpleadoTabla({
                     {/* Teléfono */}
                     <td>
                       {usr.telefono ? (
-                        <div
-                          style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '0.35rem',
-                            color: '#64748B',
-                            fontSize: '0.75rem',
-                          }}
-                        >
-                          <Phone size={12} style={{ flexShrink: 0 }} />
+                        <span className={tableStyles.cellMetaMuted}>
+                          <Phone size={12} style={{ flexShrink: 0 }} aria-hidden="true" />
                           <span>{formatearTelefonoVisual(usr.telefono)}</span>
-                        </div>
+                        </span>
                       ) : (
-                        <span style={{ color: '#94A3B8', fontSize: '0.75rem' }}>—</span>
+                        <span className={tableStyles.cellEmpty}>—</span>
                       )}
                     </td>
 
                     {/* Rol / Cargo */}
                     <td>
-                      <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
-                        <Shield size={13} style={{ color: 'var(--color-primary-teal, #1B6F7D)' }} />
-                        <span style={{ fontWeight: 600, fontSize: '0.8125rem' }}>
-                          {usr.rol_nombre || usr.rol_codigo}
-                        </span>
-                      </div>
-                      {usr.cargo && (
-                        <div style={{ fontSize: '0.75rem', color: '#64748B', marginTop: '0.15rem' }}>
-                          {usr.cargo}
+                      <div style={{ display: 'flex', alignItems: 'flex-start', gap: '6px' }}>
+                        <Shield
+                          size={13}
+                          style={{ color: 'var(--color-primary-teal, #2D5E6E)', flexShrink: 0, marginTop: '2px' }}
+                          aria-hidden="true"
+                        />
+                        <div className={tableStyles.cellStack}>
+                          <span className={tableStyles.cellPrimaryDark}>
+                            {usr.rol_nombre || usr.rol_codigo}
+                          </span>
+                          {usr.cargo && (
+                            <span className={tableStyles.cellSecondary}>
+                              {usr.cargo}
+                            </span>
+                          )}
                         </div>
-                      )}
+                      </div>
                     </td>
 
                     {/* Cuadrante */}
                     <td>
-                      <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
-                        <MapPin size={13} style={{ color: '#E06D53' }} />
-                        <span style={{ fontSize: '0.8125rem', color: '#334155' }}>
-                          {usr.cuadrante_nombre || 'Sin cuadrante'}
-                        </span>
-                      </div>
+                      <TableCuadranteTag
+                        nombre={usr.cuadrante_nombre}
+                        vacioTexto="Sin cuadrante"
+                      />
                     </td>
 
                     {/* Estado Operativo (disponibilidad actual) */}
