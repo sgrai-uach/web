@@ -16,6 +16,7 @@ import {
   obtenerVarianteChipEstadoAsistenciaSocial,
   obtenerVarianteChipPrioridad,
 } from '@/lib/utils/chipVariants';
+import { formatearTipologia } from '@/lib/utils/estadoUtils';
 import { MapPin, Users, Phone, User, Calendar, Eye, UserCheck, CheckCircle2, FileCheck2, FileDown } from 'lucide-react';
 import {
   descargarFichaFibePdf,
@@ -81,7 +82,7 @@ function getEstadoAsistenciaLabel(estado: EstadoEventoSocial | string): string {
 
 function getTipoAfectacionLabel(tipo: string): string {
   const encontrado = TIPOS_AFECTACION_SOCIAL.find((t) => t.value === tipo);
-  return encontrado ? encontrado.label : tipo;
+  return encontrado ? encontrado.label : formatearTipologia(tipo);
 }
 
 export default function AsistenciaSocialTabla({
@@ -249,8 +250,9 @@ export default function AsistenciaSocialTabla({
         <table className={tableStyles.table}>
           <thead>
             <tr>
-              <th>Código / Prioridad</th>
+              <th>Código</th>
               <th>Afectación</th>
+              <th>Prioridad</th>
               <th>Ubicación y Sector</th>
               <th>Afectados</th>
               <th>Contacto</th>
@@ -262,13 +264,13 @@ export default function AsistenciaSocialTabla({
           <tbody>
             {cargando ? (
               <tr>
-                <td colSpan={8} style={{ padding: '32px', textAlign: 'center', color: '#666' }}>
+                <td colSpan={9} style={{ padding: '32px', textAlign: 'center', color: '#666' }}>
                   Cargando eventos de asistencia social...
                 </td>
               </tr>
             ) : eventos.length === 0 ? (
               <tr>
-                <td colSpan={8} style={{ padding: '32px', textAlign: 'center', color: '#666' }}>
+                <td colSpan={9} style={{ padding: '32px', textAlign: 'center', color: '#666' }}>
                   No hay eventos registrados.
                 </td>
               </tr>
@@ -288,22 +290,13 @@ export default function AsistenciaSocialTabla({
                       }
                     }}
                   >
-                    <td>
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                        <span className={tableStyles.cellCode}>
-                          {evento.codigo}
-                        </span>
-                        <Chip
-                          variant={obtenerVarianteChipPrioridad(evento.prioridad)}
-                          size="sm"
-                          style={{ width: 'fit-content' }}
-                        >
-                          {getPrioridadLabel(evento.prioridad)}
-                        </Chip>
-                      </div>
+                    <td style={{ whiteSpace: 'nowrap' }}>
+                      <span className={tableStyles.cellCode}>
+                        {evento.codigo}
+                      </span>
                     </td>
 
-                    <td style={{ maxWidth: '240px' }}>
+                    <td style={{ maxWidth: '200px' }}>
                       <div style={{ fontWeight: 600, color: 'var(--color-primary-teal, #1B6F7D)' }}>
                         {getTipoAfectacionLabel(evento.tipoAfectacion)}
                       </div>
@@ -324,7 +317,16 @@ export default function AsistenciaSocialTabla({
                       </div>
                     </td>
 
-                    <td style={{ maxWidth: '200px' }}>
+                    <td style={{ whiteSpace: 'nowrap' }}>
+                      <Chip
+                        variant={obtenerVarianteChipPrioridad(evento.prioridad)}
+                        size="md"
+                      >
+                        {getPrioridadLabel(evento.prioridad)}
+                      </Chip>
+                    </td>
+
+                    <td style={{ maxWidth: '190px' }}>
                       <div style={{ display: 'flex', alignItems: 'flex-start', gap: '6px' }}>
                         <MapPin
                           size={14}
@@ -340,9 +342,6 @@ export default function AsistenciaSocialTabla({
                               <TableCuadranteTag nombre={evento.cuadranteNombre} />
                             </div>
                           )}
-                          <div style={{ fontSize: '11px', color: '#888', fontFamily: 'monospace' }}>
-                            {Number(evento.latitud).toFixed(4)}, {Number(evento.longitud).toFixed(4)}
-                          </div>
                         </div>
                       </div>
                     </td>
@@ -356,7 +355,7 @@ export default function AsistenciaSocialTabla({
                       </div>
                     </td>
 
-                    <td style={{ minWidth: '150px' }}>
+                    <td style={{ minWidth: '135px' }}>
                       {(() => {
                         const familiasConContacto = (evento.detallesEvaluacion?.familias ?? []).filter(
                           (f) => f.contactoNombre?.trim() || f.contactoTelefono?.trim()
@@ -451,11 +450,22 @@ export default function AsistenciaSocialTabla({
                             year: 'numeric',
                             hour: '2-digit',
                             minute: '2-digit',
+                            hour12: false,
                           })}
                         </span>
                       </div>
                       {evento.creadoPor?.nombre && (
-                        <div style={{ fontSize: '11px', color: '#888', marginTop: '2px' }}>
+                        <div
+                          title={`Por: ${evento.creadoPor.nombre}`}
+                          style={{
+                            fontSize: '11px',
+                            color: '#888',
+                            marginTop: '2px',
+                            maxWidth: '165px',
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                          }}
+                        >
                           Por: {evento.creadoPor.nombre}
                         </div>
                       )}
