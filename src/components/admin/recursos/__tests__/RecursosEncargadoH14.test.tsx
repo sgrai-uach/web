@@ -156,30 +156,30 @@ describe('HU-14: Visualización de Recursos Disponibles y Asignados (Encargado)'
 
   describe('CA-2: Visualización del estado de disponibilidad actual mediante badges cromáticos', () => {
     it('debe renderizar el badge verde para recurso DISPONIBLE', () => {
-      render(<BadgeEstado estado="DISPONIBLE" />);
+      const { container } = render(<BadgeEstado estado="DISPONIBLE" />);
 
-      const badge = screen.getByText('Disponible');
-      expect(badge).toBeDefined();
-      expect(badge.style.color).toBe('rgb(46, 125, 50)'); // #2E7D32
-      expect(badge.style.backgroundColor).toBe('rgb(232, 245, 233)'); // #E8F5E9
+      expect(screen.getByText('Disponible')).toBeDefined();
+      const chip = container.firstElementChild as HTMLElement;
+      expect(chip.className).toMatch(/success/);
+      expect(chip.querySelector('[class*="dot"]')).not.toBeNull();
     });
 
     it('debe renderizar el badge azul para recurso ASIGNADO en terreno', () => {
-      render(<BadgeEstado estado="ASIGNADO" />);
+      const { container } = render(<BadgeEstado estado="ASIGNADO" />);
 
-      const badge = screen.getByText('En Terreno / Asignado');
-      expect(badge).toBeDefined();
-      expect(badge.style.color).toBe('rgb(21, 101, 192)'); // #1565C0
-      expect(badge.style.backgroundColor).toBe('rgb(227, 242, 253)'); // #E3F2FD
+      expect(screen.getByText('En Terreno / Asignado')).toBeDefined();
+      const chip = container.firstElementChild as HTMLElement;
+      expect(chip.className).toMatch(/info/);
+      expect(chip.querySelector('[class*="dot"]')).not.toBeNull();
     });
 
     it('debe renderizar badge EN_MANTENCION con alerta ámbar para recursos no operativos', () => {
-      render(<BadgeEstado estado="EN_MANTENCION" />);
+      const { container } = render(<BadgeEstado estado="EN_MANTENCION" />);
 
-      const badge = screen.getByText('En Mantención');
-      expect(badge).toBeDefined();
-      expect(badge.style.color).toBe('rgb(230, 81, 0)'); // #E65100
-      expect(badge.style.backgroundColor).toBe('rgb(255, 243, 224)'); // #FFF3E0
+      expect(screen.getByText('En Mantención')).toBeDefined();
+      const chip = container.firstElementChild as HTMLElement;
+      expect(chip.className).toMatch(/warning/);
+      expect(chip.querySelector('[class*="dot"]')).not.toBeNull();
     });
   });
 

@@ -6,6 +6,8 @@ import type { RecursoItem } from '@/types/recurso';
 import { obtenerNombreCuadrante } from '@/lib/utils/cuadranteUtils';
 import BadgeEstado from './BadgeEstado';
 import Button from '@/components/ui/Button';
+import TableCuadranteTag from '@/components/common/TableCuadranteTag';
+import tableStyles from '@/components/common/StandardTable.module.css';
 
 interface RecursoRowProps {
   recurso: RecursoItem;
@@ -24,27 +26,20 @@ export default function RecursoRow({
   onEliminar,
   puedeEliminar = false,
 }: RecursoRowProps) {
-  const esFilaPar = indice % 2 === 0;
   const tieneBajoStock =
     recurso.estado === 'BAJO_STOCK' ||
     (recurso.cantidadMinima > 0 && recurso.cantidadDisponible <= recurso.cantidadMinima);
+  void indice;
 
   return (
     <tr
       onClick={() => onSeleccionar(recurso)}
-      style={{
-        backgroundColor: esFilaPar ? 'var(--color-white)' : '#F8FAFC',
-        borderBottom: '1px solid var(--color-bg-light)',
-        cursor: 'pointer',
-        transition: 'background-color 0.15s ease',
-      }}
-      onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = 'var(--color-bg-light)'; }}
-      onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = esFilaPar ? 'var(--color-white)' : '#F8FAFC'; }}
+      className={tableStyles.rowInteractive}
     >
       {/* Nombre e Identificador */}
-      <td style={{ padding: '14px 16px', verticalAlign: 'middle' }}>
-        <div style={{ display: 'flex', flexDirection: 'column' }}>
-          <span style={{ fontWeight: 700, color: 'var(--color-primary-teal-dark)', fontSize: '14px' }}>
+      <td>
+        <div className={tableStyles.cellStack}>
+          <span className={tableStyles.cellPrimary} style={{ fontSize: '14px' }}>
             {recurso.nombre}
           </span>
           {recurso.detalles?.patente && (
@@ -53,7 +48,11 @@ export default function RecursoRow({
             </span>
           )}
           {recurso.descripcion && !recurso.detalles?.patente && (
-            <span style={{ fontSize: '12px', color: 'var(--color-charcoal)', maxWidth: '260px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={recurso.descripcion}>
+            <span
+              className={tableStyles.cellSecondary}
+              style={{ maxWidth: '260px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
+              title={recurso.descripcion}
+            >
               {recurso.descripcion}
             </span>
           )}
@@ -61,16 +60,16 @@ export default function RecursoRow({
       </td>
 
       {/* Tipo / Clasificación */}
-      <td style={{ padding: '14px 16px', verticalAlign: 'middle' }}>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', alignItems: 'flex-start' }}>
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '12px', fontWeight: 600, padding: '3px 8px', backgroundColor: recurso.esIndividual ? '#E0F2FE' : '#F3F4F6', color: recurso.esIndividual ? '#0369A1' : '#374151', border: `1px solid ${recurso.esIndividual ? '#BAE6FD' : '#E5E7EB'}` }}>
+      <td>
+        <div className={tableStyles.cellStack} style={{ alignItems: 'flex-start' }}>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '12px', fontWeight: 600, padding: '3px 8px', backgroundColor: recurso.esIndividual ? '#E0F2FE' : '#F3F4F6', color: recurso.esIndividual ? '#0369A1' : '#374151', border: `1px solid ${recurso.esIndividual ? '#BAE6FD' : '#E5E7EB'}`, whiteSpace: 'nowrap' }}>
             <span style={{ display: 'inline-flex', alignItems: 'center' }}>
               {recurso.esIndividual ? <Truck size={14} aria-hidden="true" /> : <Package size={14} aria-hidden="true" />}
             </span>
             <span>{recurso.tipo}</span>
           </span>
           {(recurso.clase || recurso.tipoRecurso) && (
-            <span style={{ fontSize: '11px', color: 'var(--color-charcoal)', fontWeight: 600 }}>
+            <span className={tableStyles.cellSecondary} style={{ fontSize: '11px', fontWeight: 600 }}>
               {[recurso.clase, recurso.tipoRecurso].filter(Boolean).join(' — ')}
             </span>
           )}
@@ -78,20 +77,20 @@ export default function RecursoRow({
       </td>
 
       {/* Disponibilidad y Stock */}
-      <td style={{ padding: '14px 16px', verticalAlign: 'middle' }}>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-          <div style={{ display: 'flex', alignItems: 'baseline', gap: '6px' }}>
-            <span style={{ fontSize: '15px', fontWeight: 800, color: tieneBajoStock ? '#D97706' : 'var(--color-primary-teal-dark)' }}>
+      <td>
+        <div className={tableStyles.cellStack}>
+          <div style={{ display: 'flex', alignItems: 'baseline', gap: '6px', whiteSpace: 'nowrap' }}>
+            <span style={{ fontSize: '14px', fontWeight: 800, color: tieneBajoStock ? '#D97706' : 'var(--color-primary-teal-dark)' }}>
               {recurso.cantidadDisponible} disp.
             </span>
-            <span style={{ fontSize: '12px', color: 'var(--color-charcoal)' }}>
+            <span className={tableStyles.cellSecondary}>
               / {recurso.cantidadInventario} tot.
             </span>
           </div>
-          <div style={{ fontSize: '11px', color: 'var(--color-charcoal)' }}>
+          <div className={tableStyles.cellSecondary} style={{ fontSize: '11px', whiteSpace: 'nowrap' }}>
             <span>{recurso.cantidadEnUso} en terreno</span>
             {recurso.cantidadMinima > 0 && (
-              <span style={{ marginLeft: '4px', color: tieneBajoStock ? '#D97706' : 'var(--color-charcoal)' }}>
+              <span style={{ marginLeft: '4px', color: tieneBajoStock ? '#D97706' : undefined }}>
                 &bull; Min: {recurso.cantidadMinima}
               </span>
             )}
@@ -100,20 +99,25 @@ export default function RecursoRow({
       </td>
 
       {/* Procedencia Territorial */}
-      <td style={{ padding: '14px 16px', verticalAlign: 'middle' }}>
-        <span style={{ fontSize: '13px', fontWeight: 600, color: recurso.cuadrante ? 'var(--color-charcoal-dark)' : 'var(--color-charcoal)' }}>
-          {recurso.cuadrante ? obtenerNombreCuadrante(recurso.cuadrante.nombre || recurso.cuadrante.id, 'Reserva Central') : 'Reserva Central'}
-        </span>
+      <td>
+        <TableCuadranteTag
+          nombre={
+            recurso.cuadrante
+              ? obtenerNombreCuadrante(recurso.cuadrante.nombre || recurso.cuadrante.id, 'Reserva Central')
+              : 'Reserva Central'
+          }
+          esComunal={!recurso.cuadrante}
+        />
       </td>
 
       {/* Badge de Estado */}
-      <td style={{ padding: '14px 16px', verticalAlign: 'middle' }}>
+      <td>
         <BadgeEstado estado={recurso.estado} />
       </td>
 
       {/* Acciones */}
-      <td style={{ padding: '14px 16px', verticalAlign: 'middle', textAlign: 'center' }}>
-        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+      <td className={tableStyles.actionsCell}>
+        <div className={tableStyles.actionsGroup}>
           <Button
             type="button"
             variant="outline"

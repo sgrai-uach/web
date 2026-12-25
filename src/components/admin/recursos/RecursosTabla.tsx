@@ -45,7 +45,7 @@ export default function RecursosTabla({
               <th>Disponibilidad y Stock</th>
               <th>Procedencia Territorial</th>
               <th>Estado</th>
-              <th className={tableStyles.thCenter}>Acción</th>
+              <th className={tableStyles.thRight}>Acción</th>
             </tr>
           </thead>
 
