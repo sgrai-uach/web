@@ -7,13 +7,15 @@ import {
   Eye,
   Users,
   Wrench,
-  Clock,
   X,
   Trash2,
 } from 'lucide-react';
 import type { CuadrillaItem, EstadoCuadrilla } from '@/types/cuadrilla';
 import { formatearRutVisual } from '@/lib/validations/rut';
 import Button from '@/components/ui/Button';
+import Chip from '@/components/ui/Chip';
+import TableCuadranteTag from '@/components/common/TableCuadranteTag';
+import tableStyles from '@/components/common/StandardTable.module.css';
 
 interface CuadrillasTablaProps {
   cuadrillas: CuadrillaItem[];
@@ -34,81 +36,29 @@ function BadgeEstadoCuadrilla({ estado }: { estado: EstadoCuadrilla }) {
   const est = (estado || '').toUpperCase();
   if (est === 'DISPONIBLE') {
     return (
-      <span
-        style={{
-          display: 'inline-flex',
-          alignItems: 'center',
-          gap: '6px',
-          padding: '4px 10px',
-          backgroundColor: 'var(--color-success-bg, #E8F5E9)',
-          color: 'var(--color-success, #2E7D32)',
-          fontSize: '12px',
-          fontWeight: 700,
-          border: '1px solid #C8E6C9',
-          letterSpacing: '0.3px',
-        }}
-      >
-        <span
-          style={{
-            width: '6px',
-            height: '6px',
-            borderRadius: '9999px',
-            backgroundColor: 'var(--color-success, #2E7D32)',
-          }}
-        />
+      <Chip variant="success" size="md" dot>
         Disponible
-      </span>
+      </Chip>
     );
   }
 
   if (est === 'EN_MISION' || est === 'EN_TRANSITO' || est === 'EN_OPERACION') {
     return (
-      <span
-        style={{
-          display: 'inline-flex',
-          alignItems: 'center',
-          gap: '6px',
-          padding: '4px 10px',
-          backgroundColor: 'var(--color-warning-bg, #FFF3E0)',
-          color: 'var(--color-warning, #E65100)',
-          fontSize: '12px',
-          fontWeight: 700,
-          border: '1px solid #FFE0B2',
-          letterSpacing: '0.3px',
-        }}
+      <Chip
+        variant="warning"
+        size="md"
+        dot
         title="Cuadrilla desplegada en terreno cumpliendo una misión activa"
       >
-        <Clock size={12} />
         En misión
-      </span>
+      </Chip>
     );
   }
 
   return (
-    <span
-      style={{
-        display: 'inline-flex',
-        alignItems: 'center',
-        gap: '6px',
-        padding: '4px 10px',
-        backgroundColor: '#F1F3F5',
-        color: '#5F676E',
-        fontSize: '12px',
-        fontWeight: 700,
-        border: '1px solid #DFE3E8',
-        letterSpacing: '0.3px',
-      }}
-    >
-      <span
-        style={{
-          width: '6px',
-          height: '6px',
-          borderRadius: '9999px',
-          backgroundColor: '#5F676E',
-        }}
-      />
+    <Chip variant="neutral" size="md" dot>
       NO DISPONIBLE
-    </span>
+    </Chip>
   );
 }
 
@@ -170,48 +120,16 @@ export default function CuadrillasTabla({
   }
 
   return (
-    <div
-      style={{
-        backgroundColor: 'var(--color-white)',
-        border: '1px solid var(--border-color-neutral)',
-        overflowX: 'auto',
-        boxShadow: 'var(--shadow-sm)',
-      }}
-    >
-      <table
-        style={{
-          width: '100%',
-          borderCollapse: 'collapse',
-          textAlign: 'left',
-          fontSize: '13px',
-        }}
-      >
+    <div className={tableStyles.tableWrapper}>
+      <table className={tableStyles.table}>
         <thead>
-          <tr
-            style={{
-              backgroundColor: 'var(--color-primary-teal-dark, #14505A)',
-              color: 'var(--color-white)',
-              borderBottom: '2px solid var(--color-primary-teal, #1B6F7D)',
-            }}
-          >
-            <th style={{ padding: '12px 16px', fontWeight: 700, width: '25%' }}>
-              Cuadrilla Operativa
-            </th>
-            <th style={{ padding: '12px 16px', fontWeight: 700, width: '15%' }}>
-              Cuadrante Base
-            </th>
-            <th style={{ padding: '12px 16px', fontWeight: 700, width: '20%' }}>
-              Delegado Responsable
-            </th>
-            <th style={{ padding: '12px 16px', fontWeight: 700, width: '15%' }}>
-              Dotación
-            </th>
-            <th style={{ padding: '12px 16px', fontWeight: 700, width: '12%' }}>
-              Estado
-            </th>
-            <th style={{ padding: '12px 16px', fontWeight: 700, width: '13%', textAlign: 'right' }}>
-              Acciones
-            </th>
+          <tr>
+            <th>Cuadrilla Operativa</th>
+            <th>Cuadrante Base</th>
+            <th>Delegado Responsable</th>
+            <th>Dotación</th>
+            <th>Estado</th>
+            <th className={tableStyles.thRight}>Acciones</th>
           </tr>
         </thead>
         <tbody>
@@ -227,15 +145,10 @@ export default function CuadrillasTabla({
               <tr
                 key={cuadrilla.id}
                 onClick={() => onVerDetalle(cuadrilla)}
-                style={{
-                  borderBottom: '1px solid var(--border-color-neutral)',
-                  backgroundColor: 'var(--color-white)',
-                  transition: 'background-color 0.15s ease',
-                  cursor: 'pointer',
-                }}
+                className={tableStyles.rowInteractive}
               >
                 {/* Nombre de la Cuadrilla */}
-                <td style={{ padding: '14px 16px' }}>
+                <td>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                     <div
                       style={{
@@ -251,16 +164,11 @@ export default function CuadrillasTabla({
                     >
                       <HardHat size={18} />
                     </div>
-                    <div>
+                    <div className={tableStyles.cellStack}>
                       <span
                         onClick={() => onVerDetalle(cuadrilla)}
-                        style={{
-                          fontWeight: 700,
-                          color: 'var(--color-primary-teal, #1B6F7D)',
-                          display: 'block',
-                          cursor: 'pointer',
-                          textDecoration: 'none',
-                        }}
+                        className={tableStyles.cellPrimary}
+                        style={{ cursor: 'pointer', textDecoration: 'none' }}
                         role="button"
                         tabIndex={0}
                         onKeyDown={(e) => {
@@ -274,7 +182,7 @@ export default function CuadrillasTabla({
                       >
                         {cuadrilla.nombre}
                       </span>
-                      <span style={{ fontSize: '11px', color: 'var(--color-text-muted)' }}>
+                      <span className={tableStyles.cellSecondary} style={{ fontSize: '11px' }}>
                         ID: {cuadrilla.id.substring(0, 8)}...
                       </span>
                     </div>
@@ -282,29 +190,21 @@ export default function CuadrillasTabla({
                 </td>
 
                 {/* Cuadrante Base */}
-                <td style={{ padding: '14px 16px', color: 'var(--color-charcoal)' }}>
-                  <span
-                    style={{
-                      display: 'inline-block',
-                      padding: '2px 8px',
-                      backgroundColor: 'var(--color-bg-light)',
-                      border: '1px solid #DFE3E8',
-                      fontSize: '12px',
-                      fontWeight: 600,
-                    }}
-                  >
-                    {cuadrilla.cuadrante?.nombre || 'Sin cuadrante'}
-                  </span>
+                <td>
+                  <TableCuadranteTag
+                    nombre={cuadrilla.cuadrante?.nombre}
+                    vacioTexto="Sin cuadrante"
+                  />
                 </td>
 
                 {/* Delegado Responsable */}
-                <td style={{ padding: '14px 16px' }}>
-                  <div style={{ display: 'flex', flexDirection: 'column' }}>
-                    <span style={{ fontWeight: 600, color: 'var(--color-text-dark)' }}>
+                <td>
+                  <div className={tableStyles.cellStack}>
+                    <span className={tableStyles.cellPrimaryDark}>
                       {cuadrilla.delegado?.nombre || 'Sin delegado asignado'}
                     </span>
                     {cuadrilla.delegado?.rut && (
-                      <span style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>
+                      <span className={tableStyles.cellSecondary}>
                         RUT: {formatearRutVisual(cuadrilla.delegado.rut)}
                       </span>
                     )}
@@ -312,43 +212,27 @@ export default function CuadrillasTabla({
                 </td>
 
                 {/* Dotación Operativa */}
-                <td style={{ padding: '14px 16px' }}>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                    <span
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '6px',
-                        fontSize: '12px',
-                        color: 'var(--color-charcoal)',
-                      }}
-                    >
-                      <Users size={14} style={{ color: 'var(--color-primary-teal)' }} />
+                <td>
+                  <div className={tableStyles.cellStack}>
+                    <span className={tableStyles.cellMetaRow}>
+                      <Users size={14} style={{ color: 'var(--color-primary-teal)' }} aria-hidden="true" />
                       <strong>{cantTrabajadores}</strong> {cantTrabajadores === 1 ? 'operario' : 'operarios'}
                     </span>
-                    <span
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '6px',
-                        fontSize: '12px',
-                        color: 'var(--color-text-muted)',
-                      }}
-                    >
-                      <Wrench size={13} />
+                    <span className={tableStyles.cellMetaMuted}>
+                      <Wrench size={13} aria-hidden="true" />
                       <strong>{cantRecursos}</strong> {cantRecursos === 1 ? 'recurso' : 'recursos'}
                     </span>
                   </div>
                 </td>
 
                 {/* Estado */}
-                <td style={{ padding: '14px 16px' }}>
+                <td>
                   <BadgeEstadoCuadrilla estado={cuadrilla.estado} />
                 </td>
 
                 {/* Acciones */}
-                <td style={{ padding: '14px 16px', textAlign: 'right' }}>
-                  <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+                <td className={tableStyles.actionsCell}>
+                  <div className={tableStyles.actionsGroup}>
                     <Button
                       variant="outline"
                       size="sm"
