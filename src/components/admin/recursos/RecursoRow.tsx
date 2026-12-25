@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Truck, Package, Pencil, Trash2 } from 'lucide-react';
+import { Truck, Package, Eye, Pencil, Trash2 } from 'lucide-react';
 import type { RecursoItem } from '@/types/recurso';
 import { obtenerNombreCuadrante } from '@/lib/utils/cuadranteUtils';
 import BadgeEstado from './BadgeEstado';
@@ -118,6 +118,7 @@ export default function RecursoRow({
             type="button"
             variant="outline"
             size="sm"
+            icon={<Eye size={14} aria-hidden="true" />}
             onClick={(e) => {
               e.stopPropagation();
               onSeleccionar(recurso);
@@ -128,23 +129,16 @@ export default function RecursoRow({
           {onEditar && (
             <Button
               type="button"
-              variant="secondary"
+              variant="primary"
               size="sm"
+              icon={<Pencil size={14} aria-hidden="true" />}
               onClick={(e) => {
                 e.stopPropagation();
                 onEditar(recurso);
               }}
               title={`Editar ${recurso.nombre}`}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '4px',
-                backgroundColor: 'var(--color-primary-teal)',
-                color: 'var(--color-white)',
-              }}
             >
-              <Pencil size={13} aria-hidden="true" />
-              <span>Editar</span>
+              Editar
             </Button>
           )}
 
@@ -153,19 +147,14 @@ export default function RecursoRow({
               type="button"
               variant="destructive"
               size="sm"
+              icon={<Trash2 size={14} aria-hidden="true" />}
               onClick={(e) => {
                 e.stopPropagation();
                 onEliminar(recurso);
               }}
               title={`Dar de baja ${recurso.nombre}`}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '4px',
-              }}
             >
-              <Trash2 size={13} aria-hidden="true" />
-              <span>Eliminar</span>
+              Eliminar
             </Button>
           )}
         </div>
