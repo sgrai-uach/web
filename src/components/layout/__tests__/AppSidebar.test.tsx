@@ -15,7 +15,9 @@ vi.mock('next/navigation', () => ({
 function renderSidebar(
   authOverrides: Partial<AuthContextValue> = {},
   collapsed = false,
-  onToggleCollapse = vi.fn()
+  onToggleCollapse = vi.fn(),
+  isMobile = false,
+  onCloseMobile = vi.fn()
 ) {
   const usuario = authOverrides.usuario ?? null;
   const tieneAlgunPermiso = (codigos: string[]): boolean => {
@@ -39,7 +41,12 @@ function renderSidebar(
 
   return render(
     <AuthContext.Provider value={defaultAuth}>
-      <AppSidebar collapsed={collapsed} onToggleCollapse={onToggleCollapse} />
+      <AppSidebar
+        collapsed={collapsed}
+        onToggleCollapse={onToggleCollapse}
+        isMobile={isMobile}
+        onCloseMobile={onCloseMobile}
+      />
     </AuthContext.Provider>
   );
 }
@@ -479,5 +486,57 @@ describe('AppSidebar — Control de Acceso y Visibilidad RBAC en Portal de Gesti
 
     const separators = container.querySelectorAll('[role="separator"]');
     expect(separators.length).toBe(2);
+  });
+
+  it('expone aria-expanded acorde al estado colapsado o expandido en el botón toggle', () => {
+    const { unmount } = renderSidebar({}, true);
+    expect(
+      screen.getByRole('button', { name: /Expandir barra lateral/i }).getAttribute('aria-expanded')
+    ).toBe('false');
+    unmount();
+
+    renderSidebar({}, false);
+    expect(
+      screen.getByRole('button', { name: /Colapsar barra lateral/i }).getAttribute('aria-expanded')
+    ).toBe('true');
+  });
+
+  it('no renderiza el backdrop móvil cuando la barra lateral está colapsada', () => {
+    renderSidebar({}, true, vi.fn(), true, vi.fn());
+    expect(screen.queryByTestId('sidebar-mobile-backdrop')).toBeNull();
+  });
+
+  it('en modo móvil expandido cierra la barra al hacer clic en el backdrop, presionar Escape o navegar a un módulo', () => {
+    const mockCloseMobile = vi.fn();
+    renderSidebar(
+      {
+        usuario: {
+          id: 'usr-admin-mob',
+          rut: '11111111-1',
+          nombre: 'Admin Móvil',
+          email: 'admin@valdivia.cl',
+          rolId: 'rol-admin',
+          rolNombre: 'Administrador',
+          rolCodigo: 'ADMIN',
+          cuadranteId: null,
+          permisos: [],
+        },
+      },
+      false,
+      vi.fn(),
+      true,
+      mockCloseMobile
+    );
+
+    const backdrop = screen.getByTestId('sidebar-mobile-backdrop');
+    fireEvent.click(backdrop);
+    expect(mockCloseMobile).toHaveBeenCalledTimes(1);
+
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(mockCloseMobile).toHaveBeenCalledTimes(2);
+
+    const enlaceModulo = screen.getByRole('link', { name: /Centro de Mando/i });
+    fireEvent.click(enlaceModulo);
+    expect(mockCloseMobile).toHaveBeenCalledTimes(3);
   });
 });
