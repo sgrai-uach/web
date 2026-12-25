@@ -1,0 +1,35 @@
+/* Estilos específicos de AsistenciaSocialTabla */
+
+.actionsCell {
+  text-align: right;
+  width: 1%;
+  white-space: nowrap;
+}
+
+.actionsGrid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 6px;
+  min-width: 176px;
+  max-width: 230px;
+  margin-left: auto;
+}
+
+.contactoNombreRow {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.codigoTexto {
+  font-weight: 700;
+  font-family: monospace;
+  font-size: 13px;
+  white-space: nowrap;
+  color: var(--color-primary-teal-dark, #1F4552);
+}
+

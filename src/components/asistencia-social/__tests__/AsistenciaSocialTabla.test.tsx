@@ -208,4 +208,43 @@ describe('HU-72 AsistenciaSocialTabla — cierre oficial de caso social', () => 
       expect(spyPdf).toHaveBeenCalledWith('ev-1', '01.05.000001');
     });
   });
+
+  it('abre el modal de detalle al hacer clic o presionar Enter sobre una fila', () => {
+    render(
+      <AsistenciaSocialTabla
+        eventos={[crearEventoMock('ev-10', 'AS-2026-0010', 'PENDIENTE')]}
+        meta={{ total: 1, pagina: 1, limite: 10, totalPaginas: 1 }}
+        onCambiarPagina={vi.fn()}
+      />
+    );
+
+    const fila = screen.getByRole('row', {
+      name: /Ver detalle del caso social AS-2026-0010/i,
+    });
+
+    fireEvent.click(fila);
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar Detalle' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+
+    fireEvent.keyDown(fila, { key: 'Enter' });
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+
+  it('no abre el modal de detalle cuando se hace clic en el botón Finalizar', () => {
+    render(
+      <AsistenciaSocialTabla
+        eventos={[crearEventoMock('ev-11', 'AS-2026-0011', 'EN_EVALUACION_FIBE')]}
+        meta={{ total: 1, pagina: 1, limite: 10, totalPaginas: 1 }}
+        onCambiarPagina={vi.fn()}
+        puedeGestionarFibe={true}
+      />
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /^Finalizar$/i }));
+
+    expect(screen.getByText(/Confirmación irreversible/i)).toBeInTheDocument();
+    expect(screen.queryByText(/Caracterización del Caso y Daño/i)).toBeNull();
+  });
 });

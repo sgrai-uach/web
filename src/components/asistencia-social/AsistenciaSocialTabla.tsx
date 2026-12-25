@@ -24,6 +24,7 @@ import EventoAsistenciaSocialDetalleModal from './EventoAsistenciaSocialDetalleM
 import ModalAsignarAsistenteSocial from './ModalAsignarAsistenteSocial';
 import ModalFinalizarCasoSocial from './ModalFinalizarCasoSocial';
 import RegistrarFichaFibeModal from './RegistrarFichaFibeModal';
+import styles from './AsistenciaSocialTabla.module.css';
 
 interface AsistenciaSocialTablaProps {
   eventos: EventoAsistenciaSocialItem[];
@@ -273,18 +274,22 @@ export default function AsistenciaSocialTabla({
             ) : (
               eventos.map((evento) => {
                 return (
-                  <tr key={evento.id}>
+                  <tr
+                    key={evento.id}
+                    className={tableStyles.rowInteractive}
+                    tabIndex={0}
+                    aria-label={`Ver detalle del caso social ${evento.codigo}`}
+                    onClick={() => setEventoSeleccionadoId(evento.id)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        setEventoSeleccionadoId(evento.id);
+                      }
+                    }}
+                  >
                     <td>
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                        <span
-                          style={{
-                            fontWeight: 700,
-                            fontFamily: 'monospace',
-                            fontSize: '13px',
-                            whiteSpace: 'nowrap',
-                            color: 'var(--color-primary-teal-dark, #1F4552)',
-                          }}
-                        >
+                        <span className={styles.codigoTexto}>
                           {evento.codigo}
                         </span>
                         <Chip
@@ -376,8 +381,8 @@ export default function AsistenciaSocialTabla({
                         return (
                           <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
                             {nombreMostrar && (
-                              <div style={{ display: 'flex', alignItems: 'center', gap: '4px', fontWeight: 600, flexWrap: 'wrap' }}>
-                                <User size={13} color="#5F676E" />
+                              <div className={styles.contactoNombreRow}>
+                                <User size={13} color="#5F676E" style={{ flexShrink: 0 }} aria-hidden="true" />
                                 <span>{nombreMostrar}</span>
                                 {extraFamilias > 0 && (
                                   <span
@@ -454,20 +459,12 @@ export default function AsistenciaSocialTabla({
                       )}
                     </td>
 
-                    <td className={tableStyles.actionsCell}>
-                      <div className={tableStyles.actionsGroup}>
-                        {puedeGestionarFibe && evento.estado === 'EN_EVALUACION_FIBE' && (
-                          <Button
-                            type="button"
-                            variant="primary"
-                            size="sm"
-                            icon={<CheckCircle2 size={14} />}
-                            onClick={() => setCasoAFinalizar(evento)}
-                            title={`Finalizar el caso social ${evento.codigo}`}
-                          >
-                            Finalizar
-                          </Button>
-                        )}
+                    <td
+                      className={styles.actionsCell}
+                      onClick={(e) => e.stopPropagation()}
+                      onKeyDown={(e) => e.stopPropagation()}
+                    >
+                      <div className={styles.actionsGrid}>
                         {puedeAsignar && evento.estado === 'PENDIENTE' && (
                           <Button
                             type="button"
@@ -475,9 +472,10 @@ export default function AsistenciaSocialTabla({
                             size="sm"
                             icon={<UserCheck size={14} />}
                             onClick={() => setEventoParaAsignar(evento)}
+                            aria-label="Asignar Asistente"
                             title={`Asignar asistente social a ${evento.codigo}`}
                           >
-                            Asignar Asistente
+                            Asignar
                           </Button>
                         )}
                         {puedeGestionarFibe &&
@@ -490,6 +488,11 @@ export default function AsistenciaSocialTabla({
                               size="sm"
                               onClick={() => setEventoParaFibe(evento)}
                               icon={<FileCheck2 size={14} />}
+                              aria-label={
+                                evento.estado === 'EN_EVALUACION_FIBE'
+                                  ? 'Editar Ficha FIBE'
+                                  : 'Registrar Ficha FIBE'
+                              }
                               title={
                                 evento.estado === 'EN_EVALUACION_FIBE'
                                   ? `Editar Ficha FIBE de ${evento.codigo}`
@@ -497,10 +500,23 @@ export default function AsistenciaSocialTabla({
                               }
                             >
                               {evento.estado === 'EN_EVALUACION_FIBE'
-                                ? 'Editar Ficha FIBE'
-                                : 'Registrar Ficha FIBE'}
+                                ? 'Editar FIBE'
+                                : 'FIBE'}
                             </Button>
                           )}
+                        {puedeGestionarFibe && evento.estado === 'EN_EVALUACION_FIBE' && (
+                          <Button
+                            type="button"
+                            variant="teal"
+                            size="sm"
+                            icon={<CheckCircle2 size={14} />}
+                            onClick={() => setCasoAFinalizar(evento)}
+                            aria-label="Finalizar"
+                            title={`Finalizar el caso social ${evento.codigo}`}
+                          >
+                            Finalizar
+                          </Button>
+                        )}
                         {Boolean(evento.folioFibe) && (
                           <Button
                             type="button"
@@ -509,9 +525,10 @@ export default function AsistenciaSocialTabla({
                             onClick={() => handleDescargarPdf(evento)}
                             disabled={descargandoPdfId === evento.id}
                             icon={<FileDown size={14} />}
+                            aria-label="PDF FIBE"
                             title={`Descargar Ficha FIBE en PDF de ${evento.codigo}`}
                           >
-                            {descargandoPdfId === evento.id ? 'Generando...' : 'PDF FIBE'}
+                            {descargandoPdfId === evento.id ? 'Generando...' : 'PDF'}
                           </Button>
                         )}
                         <Button
@@ -520,9 +537,10 @@ export default function AsistenciaSocialTabla({
                           size="sm"
                           icon={<Eye size={14} />}
                           onClick={() => setEventoSeleccionadoId(evento.id)}
+                          aria-label="Ver Detalle"
                           title={`Ver detalle del evento ${evento.codigo}`}
                         >
-                          Ver Detalle
+                          Detalle
                         </Button>
                       </div>
                     </td>
