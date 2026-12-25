@@ -4,6 +4,7 @@ import React from 'react';
 import type { AvisoItem } from '@/types/avisos';
 import { normalizarEstadoAviso, obtenerCuadranteAviso } from '@/types/avisos';
 import Button from '@/components/ui/Button';
+import TableCuadranteTag from '@/components/common/TableCuadranteTag';
 import { formatearTiempoEspera } from '@/lib/utils/timeUtils';
 
 interface AvisosTableRowProps {
@@ -196,17 +197,20 @@ export default function AvisosTableRow({
 }: AvisosTableRowProps) {
   const filaUrgente = aviso.minutosEnEspera > 30;
   const cuadrante = obtenerCuadranteAviso(aviso);
+  const cuadranteTexto = cuadrante
+    ? cuadrante.toLowerCase().startsWith('cuadrante')
+      ? cuadrante
+      : `Cuadrante ${cuadrante}`
+    : null;
+  void idx;
 
   return (
     <tr
-      style={{
-        borderBottom: '1px solid #E5E9EE',
-        backgroundColor: filaUrgente
-          ? 'rgba(211, 47, 47, 0.03)'
-          : idx % 2 === 0
-          ? 'var(--color-white, #FFFFFF)'
-          : '#FAFCFD',
-      }}
+      style={
+        filaUrgente
+          ? { backgroundColor: 'rgba(211, 47, 47, 0.04)' }
+          : undefined
+      }
     >
       <td style={{ padding: '0.875rem 1rem', whiteSpace: 'nowrap' }}>
         {renderSemaforo(aviso.minutosEnEspera)}
@@ -238,30 +242,12 @@ export default function AvisosTableRow({
       >
         {aviso.descripcion}
       </td>
-      <td style={{ padding: '0.875rem 1rem', fontSize: '0.8125rem' }}>
-        {cuadrante ? (
-          <div
-            style={{
-              fontWeight: 700,
-              color: 'var(--color-primary-teal, #1B6F7D)',
-              display: 'inline-block',
-              backgroundColor: 'var(--color-bg-light, #ECEFF3)',
-              padding: '0.1rem 0.4rem',
-              marginBottom: '0.2rem',
-              fontSize: '0.75rem',
-            }}
-          >
-            {cuadrante.toLowerCase().startsWith('cuadrante')
-              ? cuadrante
-              : `Cuadrante ${cuadrante}`}
+      <td style={{ fontSize: '0.8125rem' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', alignItems: 'flex-start' }}>
+          <TableCuadranteTag nombre={cuadranteTexto} vacioTexto="Sin cuadrante" />
+          <div style={{ color: 'var(--color-text-muted, #5F676E)', fontSize: '0.75rem' }}>
+            {aviso.direccionTexto || `${aviso.latitud.toFixed(4)}, ${aviso.longitud.toFixed(4)}`}
           </div>
-        ) : (
-          <div style={{ color: 'var(--color-text-muted, #5F676E)', fontSize: '0.75rem', marginBottom: '0.2rem' }}>
-            Sin cuadrante
-          </div>
-        )}
-        <div style={{ color: '#666', fontSize: '0.75rem' }}>
-          {aviso.direccionTexto || `${aviso.latitud.toFixed(4)}, ${aviso.longitud.toFixed(4)}`}
         </div>
       </td>
       <td style={{ padding: '0.875rem 1rem', textAlign: 'right' }}>

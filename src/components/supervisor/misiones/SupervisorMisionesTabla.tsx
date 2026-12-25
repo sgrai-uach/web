@@ -6,6 +6,7 @@ import type { MisionItem } from '@/types/misiones';
 import Chip from '@/components/ui/Chip';
 import Button from '@/components/ui/Button';
 import EmptyState from '@/components/common/EmptyState';
+import TableCuadranteTag from '@/components/common/TableCuadranteTag';
 import {
   formatearEstado,
   formatearPrioridad,
@@ -153,7 +154,7 @@ export const SupervisorMisionesTabla: React.FC<SupervisorMisionesTablaProps> = (
                 }}
               >
                 <td className={styles.codigoCell}>
-                  <div>{mision.codigo}</div>
+                  <span className={tableStyles.cellCode}>{mision.codigo}</span>
                   <div className={styles.prioridadSub}>
                     Prioridad: {formatearPrioridad(mision.prioridad)}
                   </div>
@@ -191,12 +192,15 @@ export const SupervisorMisionesTabla: React.FC<SupervisorMisionesTablaProps> = (
                   )}
                 </td>
 
-                <td className={styles.cuadranteCell}>
-                  {mision.cuadranteNombre || 'Sin asignar'}
+                <td className={styles.nowrapCell}>
+                  <TableCuadranteTag
+                    nombre={mision.cuadranteNombre}
+                    vacioTexto="Sin asignar"
+                  />
                 </td>
 
                 <td className={styles.nowrapCell}>
-                  <Chip variant={obtenerVarianteChipEstadoMision(mision.estado)} size="sm">
+                  <Chip variant={obtenerVarianteChipEstadoMision(mision.estado)} size="md" dot>
                     {formatearEstado(mision.estado)}
                   </Chip>
                   {mision.estado === 'RECHAZADA' && mision.justificacionRechazo && (

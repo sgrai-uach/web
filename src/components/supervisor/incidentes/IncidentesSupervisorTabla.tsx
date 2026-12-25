@@ -5,6 +5,7 @@ import { FileSearch, RotateCcw } from 'lucide-react';
 import Button from '@/components/ui/Button';
 import { Chip } from '@/components/ui/Chip';
 import EmptyState from '@/components/common/EmptyState';
+import TableCuadranteTag from '@/components/common/TableCuadranteTag';
 import type { IncidenteResumen } from '@/services/incidentesService';
 import {
   obtenerVarianteChipEstadoIncidente,
@@ -152,7 +153,7 @@ export const IncidentesSupervisorTabla: React.FC<IncidentesSupervisorTablaProps>
                             : `Folio: ${incidente.codigo}`
                         }
                       >
-                        <span className={styles.folioCode}>{incidente.codigo}</span>
+                        <span className={tableStyles.cellCode}>{incidente.codigo}</span>
                         {incidente.codigoSeguimiento &&
                           incidente.codigoSeguimiento !== incidente.codigo && (
                             <span className={styles.folioSub}>
@@ -178,20 +179,24 @@ export const IncidentesSupervisorTabla: React.FC<IncidentesSupervisorTablaProps>
                     <td data-label="Prioridad">
                       <Chip
                         variant={obtenerVarianteChipPrioridad(incidente.prioridad)}
-                        size="sm"
+                        size="md"
                       >
                         {formatearPrioridad(incidente.prioridad)}
                       </Chip>
                     </td>
 
                     <td data-label="Cuadrante territorial">
-                      <span className={styles.cuadranteText}>{cuadranteTexto}</span>
+                      <TableCuadranteTag
+                        nombre={incidente.cuadranteNombre ? cuadranteTexto : null}
+                        vacioTexto="Sin asignar"
+                      />
                     </td>
 
                     <td data-label="Estado canónico">
                       <Chip
                         variant={obtenerVarianteChipEstadoIncidente(incidente.estado)}
-                        size="sm"
+                        size="md"
+                        dot
                       >
                         {formatearEstado(incidente.estado)}
                       </Chip>
