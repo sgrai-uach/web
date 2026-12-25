@@ -13,7 +13,10 @@ import {
   formatearTipoMision,
   formatearTipologia,
 } from '@/lib/utils/estadoUtils';
-import { obtenerVarianteChipEstadoMision } from '@/lib/utils/chipVariants';
+import {
+  obtenerVarianteChipEstadoMision,
+  obtenerVarianteChipPrioridad,
+} from '@/lib/utils/chipVariants';
 import tableStyles from '@/components/common/StandardTable.module.css';
 import styles from './SupervisorMisiones.module.css';
 
@@ -35,6 +38,7 @@ function formatearFechaTabla(iso?: string | null): string | null {
     year: 'numeric',
     hour: '2-digit',
     minute: '2-digit',
+    hour12: false,
   });
 }
 
@@ -125,11 +129,11 @@ export const SupervisorMisionesTabla: React.FC<SupervisorMisionesTablaProps> = (
             <th>Código</th>
             <th>Tipo de Misión</th>
             <th>Incidente o Evento Asociado</th>
+            <th>Prioridad</th>
             <th>Unidad Asignada</th>
             <th>Cuadrante</th>
             <th>Estado</th>
-            <th>Fecha de Inicio</th>
-            <th>Fecha de Cierre</th>
+            <th>Fechas</th>
             <th className={tableStyles.thRight}>Inspección</th>
           </tr>
         </thead>
@@ -155,9 +159,6 @@ export const SupervisorMisionesTabla: React.FC<SupervisorMisionesTablaProps> = (
               >
                 <td className={styles.codigoCell}>
                   <span className={tableStyles.cellCode}>{mision.codigo}</span>
-                  <div className={styles.prioridadSub}>
-                    Prioridad: {formatearPrioridad(mision.prioridad)}
-                  </div>
                 </td>
 
                 <td className={styles.nowrapCell}>
@@ -174,6 +175,12 @@ export const SupervisorMisionesTabla: React.FC<SupervisorMisionesTablaProps> = (
                   {mision.eventoAtpCodigo && (
                     <span className={styles.atpTag}>ATP: {mision.eventoAtpCodigo}</span>
                   )}
+                </td>
+
+                <td className={styles.nowrapCell}>
+                  <Chip variant={obtenerVarianteChipPrioridad(mision.prioridad)} size="md">
+                    {formatearPrioridad(mision.prioridad)}
+                  </Chip>
                 </td>
 
                 <td className={styles.nowrapCell}>
@@ -212,11 +219,16 @@ export const SupervisorMisionesTabla: React.FC<SupervisorMisionesTablaProps> = (
                 </td>
 
                 <td className={styles.fechaCell}>
-                  {fechaInicioFmt ?? <span className={styles.fechaVacia}>Sin iniciar</span>}
-                </td>
-
-                <td className={styles.fechaCell}>
-                  {fechaCierreFmt ?? <span className={styles.fechaVacia}>—</span>}
+                  <div className={styles.fechasStack}>
+                    <div className={styles.fechaLinea}>
+                      <span className={styles.fechaEtiqueta}>Inicio:</span>{' '}
+                      {fechaInicioFmt ?? <span className={styles.fechaVacia}>Sin iniciar</span>}
+                    </div>
+                    <div className={styles.fechaLinea}>
+                      <span className={styles.fechaEtiqueta}>Cierre:</span>{' '}
+                      {fechaCierreFmt ?? <span className={styles.fechaVacia}>—</span>}
+                    </div>
+                  </div>
                 </td>
 
                 <td className={tableStyles.actionsCell}>
