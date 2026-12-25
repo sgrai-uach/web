@@ -5,6 +5,7 @@ import { IncidenteDetalleDrawer } from '../IncidenteDetalleDrawer';
 import { AuthContext } from '@/context/AuthContext';
 import * as incidentesService from '@/services/incidentesService';
 import * as misionesService from '@/services/misionesService';
+import * as recursosService from '@/services/recursosService';
 import * as eventosAtpService from '@/services/eventosAtpService';
 import * as permisoEventoAtpHook from '@/hooks/usePuedeVincularEventoAtp';
 import { cuadrillasService } from '@/services/cuadrillasService';
@@ -3213,5 +3214,206 @@ describe('Componente IncidenteDetalleDrawer e integración HU-17', () => {
       expect(screen.getAllByText('INC-2026-0042').length).toBeGreaterThanOrEqual(2);
     });
     expect(screen.queryByRole('link', { name: /Crear Evento FIBE/i })).toBeNull();
+  });
+
+  describe('Cierre de ModalAsignarCuadrilla dentro de IncidenteDetalleDrawer', () => {
+    const mockCuadrillaDisponible = {
+      id: 'cuad-disp-1',
+      nombre: 'Cuadrilla Beta',
+      estado: 'DISPONIBLE',
+      cuadranteId: 'del-01',
+      cuadranteNombre: 'Collico',
+      usuarioDelegadoId: 'usr-del-1',
+      totalTrabajadores: 5,
+      totalRecursos: 1,
+      creadoEn: '2026-01-01T00:00:00Z',
+    };
+
+    const prepararMocksModal = () => {
+      vi.spyOn(incidentesService, 'obtenerDetalleIncidente').mockResolvedValue({
+        exito: true,
+        datos: {
+          ...mockDetalleIncidente,
+          estado: 'EN_ATENCION',
+        },
+        mensaje: 'OK',
+      });
+      vi.spyOn(cuadrillasService, 'obtenerCuadrillas').mockResolvedValue({
+        cuadrillas: [mockCuadrillaDisponible],
+        meta: { total: 1, pagina: 1, limite: 100, paginasTotales: 1 },
+      } as never);
+      vi.spyOn(recursosService, 'getRecursos').mockResolvedValue({
+        data: [],
+        meta: { total: 0, pagina: 1, limite: 100, totalPaginas: 0 },
+      } as never);
+    };
+
+    it('cierra ModalAsignarCuadrilla al hacer clic en el botón "X"', async () => {
+      prepararMocksModal();
+
+      render(
+        <IncidenteDetalleDrawer
+          incidenteId={mockDetalleIncidente.id}
+          userId="user-test"
+          onCerrar={vi.fn()}
+        />
+      );
+
+      await waitFor(() => {
+        expect(screen.getByRole('button', { name: /Despachar Cuadrilla Operativa/i })).toBeDefined();
+      });
+
+      fireEvent.click(screen.getByRole('button', { name: /Despachar Cuadrilla Operativa/i }));
+
+      await waitFor(() => {
+        expect(screen.getByText('Despachar Cuadrilla Operativa')).toBeDefined();
+      });
+
+      fireEvent.click(screen.getByRole('button', { name: /Cerrar ventana modal/i }));
+
+      await waitFor(() => {
+        expect(screen.queryByText('Despachar Cuadrilla Operativa')).toBeNull();
+      });
+    });
+
+    it('cierra ModalAsignarCuadrilla al hacer clic en el botón "Cancelar"', async () => {
+      prepararMocksModal();
+
+      render(
+        <IncidenteDetalleDrawer
+          incidenteId={mockDetalleIncidente.id}
+          userId="user-test"
+          onCerrar={vi.fn()}
+        />
+      );
+
+      await waitFor(() => {
+        expect(screen.getByRole('button', { name: /Despachar Cuadrilla Operativa/i })).toBeDefined();
+      });
+
+      fireEvent.click(screen.getByRole('button', { name: /Despachar Cuadrilla Operativa/i }));
+
+      await waitFor(() => {
+        expect(screen.getByText('Despachar Cuadrilla Operativa')).toBeDefined();
+      });
+
+      fireEvent.click(screen.getByRole('button', { name: /^Cancelar$/i }));
+
+      await waitFor(() => {
+        expect(screen.queryByText('Despachar Cuadrilla Operativa')).toBeNull();
+      });
+    });
+
+    it('cierra ModalAsignarCuadrilla tras confirmar el despacho', async () => {
+      prepararMocksModal();
+      const spyDespachar = vi
+        .spyOn(misionesService.misionesService, 'despacharCuadrilla')
+        .mockResolvedValueOnce({
+          exito: true,
+          mensaje: 'OK',
+          datos: {
+            mision: {
+              id: 'mis-nueva-1',
+              codigo: 'MIS-2026-0099',
+              titulo: 'Apoyo táctico - INC-2026-0042',
+              tipoMision: 'ATENCION_CUADRILLA',
+              estado: 'DESPACHADA',
+              fechaInicio: null,
+            },
+            cuadrilla: {
+              id: mockCuadrillaDisponible.id,
+              nombre: mockCuadrillaDisponible.nombre,
+              estado: 'EN_MISION',
+            },
+            incidente: {
+              id: mockDetalleIncidente.id,
+              codigo: mockDetalleIncidente.codigo,
+              estado: 'EN_ATENCION',
+              prioridad: mockDetalleIncidente.prioridad,
+            },
+            patrullaLiberada: null,
+            hitoCuadrilla: {
+              id: 'hito-1',
+              misionId: 'mis-nueva-1',
+              hito: 'CUADRILLA_DESPACHADA',
+              descripcion: 'Cuadrilla despachada',
+              creadoEn: '2026-10-02T15:00:00Z',
+            },
+          } as never,
+        });
+
+      render(
+        <IncidenteDetalleDrawer
+          incidenteId={mockDetalleIncidente.id}
+          userId="user-test"
+          onCerrar={vi.fn()}
+        />
+      );
+
+      await waitFor(() => {
+        expect(screen.getByRole('button', { name: /Despachar Cuadrilla Operativa/i })).toBeDefined();
+      });
+
+      fireEvent.click(screen.getByRole('button', { name: /Despachar Cuadrilla Operativa/i }));
+
+      await waitFor(() => {
+        expect(screen.getByText(/Cuadrilla Beta/i)).toBeDefined();
+      });
+
+      const selectCuadrilla = screen.getByRole('combobox', { name: /Cuadrilla Operativa/i });
+      fireEvent.change(selectCuadrilla, { target: { value: mockCuadrillaDisponible.id } });
+
+      fireEvent.click(screen.getByRole('button', { name: /Confirmar y Despachar/i }));
+
+      await waitFor(() => {
+        expect(spyDespachar).toHaveBeenCalledTimes(1);
+        expect(screen.queryByText('Despachar Cuadrilla Operativa')).toBeNull();
+      });
+    });
+
+    it('cierra ModalAsignarCuadrilla con tecla Escape sin cerrar el drawer ni emitir warning de claves duplicadas', async () => {
+      prepararMocksModal();
+      const onCerrarDrawer = vi.fn();
+      const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+      try {
+        render(
+          <IncidenteDetalleDrawer
+            incidenteId={mockDetalleIncidente.id}
+            userId="user-test"
+            onCerrar={onCerrarDrawer}
+          />
+        );
+
+        await waitFor(() => {
+          expect(screen.getByRole('button', { name: /Despachar Cuadrilla Operativa/i })).toBeDefined();
+        });
+
+        fireEvent.click(screen.getByRole('button', { name: /Despachar Cuadrilla Operativa/i }));
+
+        await waitFor(() => {
+          expect(screen.getByText('Despachar Cuadrilla Operativa')).toBeDefined();
+        });
+
+        fireEvent.keyDown(window, { key: 'Escape' });
+
+        await waitFor(() => {
+          expect(screen.queryByText('Despachar Cuadrilla Operativa')).toBeNull();
+        });
+
+        expect(onCerrarDrawer).not.toHaveBeenCalled();
+
+        const erroresClavesDuplicadas = consoleErrorSpy.mock.calls.filter((args) =>
+          args.some(
+            (arg) =>
+              typeof arg === 'string' &&
+              arg.includes('Encountered two children with the same key')
+          )
+        );
+        expect(erroresClavesDuplicadas).toHaveLength(0);
+      } finally {
+        consoleErrorSpy.mockRestore();
+      }
+    });
   });
 });
