@@ -13,10 +13,11 @@ import {
   Users,
   ExternalLink,
   AlertTriangle,
-  Edit,
+  Pencil,
   Eye,
   Trash2,
 } from 'lucide-react';
+import Button from '@/components/ui/Button';
 import type { PatrullaVerificadoraDTO, EstadoPatrullaEnum } from '@/types/patrullas';
 import { formatearPrioridad } from '@/lib/utils/estadoUtils';
 import { obtenerNombreCuadrante } from '@/lib/utils/cuadranteUtils';
@@ -217,16 +218,17 @@ export const PatrullaCard: React.FC<PatrullaCardProps> = ({
         {(onVerDetalle || onEditar || (onDesactivar && puedeDesactivar)) && (
           <div className={styles.cardActionsRow} data-testid={`card-actions-${patrulla.id}`}>
             {onVerDetalle && (
-              <button
+              <Button
                 type="button"
-                className={`${styles.btnCardAction} ${styles.btnCardActionSecondary}`}
+                variant="outline"
+                size="sm"
+                icon={<Eye size={14} aria-hidden="true" />}
                 onClick={() => onVerDetalle(patrulla)}
                 data-testid={`btn-ver-detalle-${patrulla.id}`}
                 title="Ver ficha técnica completa de la patrulla"
               >
-                <Eye size={13} aria-hidden="true" />
-                <span>Ver Ficha</span>
-              </button>
+                Ver Ficha
+              </Button>
             )}
 
             {onEditar && puedeEditar && (
@@ -234,17 +236,18 @@ export const PatrullaCard: React.FC<PatrullaCardProps> = ({
                 title={estaBloqueada ? mensajeBloqueo : undefined}
                 style={{ display: 'inline-block' }}
               >
-                <button
+                <Button
                   type="button"
-                  className={`${styles.btnCardAction} ${styles.btnCardActionPrimary}`}
+                  variant="primary"
+                  size="sm"
+                  icon={<Pencil size={14} aria-hidden="true" />}
                   disabled={estaBloqueada}
                   onClick={() => onEditar(patrulla)}
                   data-testid={`btn-editar-patrulla-${patrulla.id}`}
                   aria-label={estaBloqueada ? mensajeBloqueo : 'Editar Patrulla'}
                 >
-                  <Edit size={13} aria-hidden="true" />
-                  <span>Editar</span>
-                </button>
+                  Editar
+                </Button>
               </div>
             )}
 
@@ -253,17 +256,18 @@ export const PatrullaCard: React.FC<PatrullaCardProps> = ({
                 title={estaBloqueada ? mensajeBloqueoDesactivar : undefined}
                 style={{ display: 'inline-block' }}
               >
-                <button
+                <Button
                   type="button"
-                  className={`${styles.btnCardAction} ${styles.btnCardActionDanger}`}
+                  variant="destructive"
+                  size="sm"
+                  icon={<Trash2 size={14} aria-hidden="true" />}
                   disabled={estaBloqueada}
                   onClick={() => onDesactivar(patrulla)}
                   data-testid={`btn-desactivar-patrulla-${patrulla.id}`}
                   aria-label={estaBloqueada ? mensajeBloqueoDesactivar : 'Desactivar Patrulla'}
                 >
-                  <Trash2 size={13} aria-hidden="true" />
-                  <span>Desactivar</span>
-                </button>
+                  Desactivar
+                </Button>
               </div>
             )}
           </div>
