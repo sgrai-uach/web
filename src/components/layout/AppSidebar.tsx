@@ -16,15 +16,38 @@ import styles from './AppSidebar.module.css';
 interface AppSidebarProps {
   collapsed: boolean;
   onToggleCollapse: () => void;
+  isMobile?: boolean;
+  onCloseMobile?: () => void;
 }
 
 export default function AppSidebar({
   collapsed,
   onToggleCollapse,
+  isMobile = false,
+  onCloseMobile,
 }: AppSidebarProps) {
   const pathname = usePathname();
   const router = useRouter();
   const { usuario, tieneAlgunPermiso } = useAuth();
+
+  const handleCloseMobile = React.useCallback(() => {
+    if (onCloseMobile) {
+      onCloseMobile();
+    } else {
+      onToggleCollapse();
+    }
+  }, [onCloseMobile, onToggleCollapse]);
+
+  React.useEffect(() => {
+    if (!isMobile || collapsed) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        handleCloseMobile();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isMobile, collapsed, handleCloseMobile]);
 
   const visibleGroups = React.useMemo(() => {
     return NAV_GROUPS.map((group) => {
@@ -64,13 +87,32 @@ export default function AppSidebar({
   const isItemActive = (item: NavItem) => item.id === activeItemId;
 
   return (
-    <aside
-      className={`${styles.sidebar} ${collapsed ? styles.sidebarCollapsed : ''}`}
-      aria-label="Navegación principal de módulos"
-    >
+    <>
+      {!collapsed && (
+        <>
+          <div className={styles.mobileSpacer} aria-hidden="true" />
+          <div
+            className={styles.mobileBackdrop}
+            data-testid="sidebar-mobile-backdrop"
+            aria-hidden="true"
+            onClick={handleCloseMobile}
+          />
+        </>
+      )}
+      <aside
+        className={`${styles.sidebar} ${collapsed ? styles.sidebarCollapsed : ''}`}
+        aria-label="Navegación principal de módulos"
+      >
       <div className={styles.header}>
         {!collapsed && (
-          <Link href="/gestion" className={styles.logoArea} title="Ir al Inicio de Gestión">
+          <Link
+            href="/gestion"
+            className={styles.logoArea}
+            title="Ir al Inicio de Gestión"
+            onClick={() => {
+              if (isMobile && !collapsed) handleCloseMobile();
+            }}
+          >
             <MunicipalBrand variant="vertical-white" size="xs" />
             <span className={styles.logoMeta}>
               <span className={styles.logoText}>SGRAI</span>
@@ -84,6 +126,7 @@ export default function AppSidebar({
           className={styles.toggleBtn}
           title={collapsed ? 'Expandir barra lateral' : 'Colapsar barra lateral'}
           aria-label={collapsed ? 'Expandir barra lateral' : 'Colapsar barra lateral'}
+          aria-expanded={!collapsed}
         >
           {collapsed ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
         </button>
@@ -132,6 +175,9 @@ export default function AppSidebar({
                     key={item.id}
                     href={item.href}
                     onClick={(e) => {
+                      if (isMobile && !collapsed) {
+                        handleCloseMobile();
+                      }
                       if (
                         typeof window !== 'undefined' &&
                         pathname !== item.href &&
@@ -174,11 +220,15 @@ export default function AppSidebar({
           href="/"
           className={styles.portalLink}
           title="Cambiar de Portal — Selector Institucional"
+          onClick={() => {
+            if (isMobile && !collapsed) handleCloseMobile();
+          }}
         >
           <Home size={17} className={styles.portalIcon} />
           {!collapsed && <span>Cambiar de Portal</span>}
         </Link>
       </div>
-    </aside>
+      </aside>
+    </>
   );
 }

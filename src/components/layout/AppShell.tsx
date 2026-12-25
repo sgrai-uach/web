@@ -12,13 +12,15 @@ interface AppShellProps {
 }
 
 export default function AppShell({ children }: AppShellProps) {
-  const { collapsed, toggleCollapse } = useSidebarState();
+  const { collapsed, toggleCollapse, isMobile, closeMobile } = useSidebarState();
 
   return (
     <div className={styles.shellContainer}>
       <AppSidebar
         collapsed={collapsed}
         onToggleCollapse={toggleCollapse}
+        isMobile={isMobile}
+        onCloseMobile={closeMobile}
       />
 
       <div className={styles.contentWrapper}>
