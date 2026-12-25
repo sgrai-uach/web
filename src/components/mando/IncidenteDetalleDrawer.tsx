@@ -427,6 +427,7 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
           }
         : prev
     );
+    setModalCuadrillaAbierto(false);
     cargarDetalle();
     onIncidenteActualizado?.(
       resultado.incidente.id,
@@ -1717,7 +1718,7 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
 
       {modalCuadrillaAbierto && detalle && (
         <ModalAsignarCuadrilla
-          key={detalle.id}
+          key={`asignar-cuadrilla-${detalle.id}`}
           isOpen={modalCuadrillaAbierto}
           onClose={() => setModalCuadrillaAbierto(false)}
           incidente={detalle}
@@ -1771,7 +1772,7 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
 
       {/* Modal de Derivación a Asistencia Social post-incidente (HU-25) */}
       <ModalDerivarAsistenciaSocial
-        key={detalle?.id ?? 'sin-incidente'}
+        key={`derivar-social-${detalle?.id ?? 'sin-incidente'}`}
         isOpen={modalDerivarSocialAbierto}
         onClose={() => setModalDerivarSocialAbierto(false)}
         incidente={detalle}
