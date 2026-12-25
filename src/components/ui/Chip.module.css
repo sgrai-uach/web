@@ -38,9 +38,17 @@
 }
 
 .md {
-  height: 24px;
+  height: 26px;
   padding: 0 10px;
   font-size: 0.75rem; /* 12px */
+}
+
+.dot {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-round, 9999px);
+  background-color: currentColor;
+  flex-shrink: 0;
 }
 
 .icon {

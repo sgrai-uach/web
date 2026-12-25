@@ -18,6 +18,7 @@ export interface ChipProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onCl
   variant?: ChipVariant;
   size?: ChipSize;
   icon?: React.ReactNode;
+  dot?: boolean;
   onClick?: (e: React.MouseEvent<HTMLButtonElement>) => void;
   children: React.ReactNode;
 }
@@ -36,6 +37,7 @@ export const Chip: React.FC<ChipProps> = ({
   variant = 'neutral',
   size = 'sm',
   icon,
+  dot = false,
   onClick,
   className = '',
   children,
@@ -54,6 +56,7 @@ export const Chip: React.FC<ChipProps> = ({
         onClick={onClick}
         {...(rest as React.ButtonHTMLAttributes<HTMLButtonElement>)}
       >
+        {dot && <span className={styles.dot} aria-hidden="true" />}
         {icon && (
           <span className={styles.icon} aria-hidden="true">
             {icon}
@@ -69,6 +72,7 @@ export const Chip: React.FC<ChipProps> = ({
       className={combinedClassName}
       {...(rest as React.HTMLAttributes<HTMLSpanElement>)}
     >
+      {dot && <span className={styles.dot} aria-hidden="true" />}
       {icon && (
         <span className={styles.icon} aria-hidden="true">
           {icon}

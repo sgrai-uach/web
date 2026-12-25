@@ -109,3 +109,113 @@
   flex-wrap: nowrap;
 }
 
+/* --- Primitivas compartidas de celdas --- */
+.cellStack {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.cellPrimary {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--color-primary-teal-dark, #1F4552);
+  line-height: 1.35;
+}
+
+.cellPrimaryDark {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text-dark, #2B2B2B);
+  line-height: 1.35;
+}
+
+.cellSecondary {
+  font-size: 12px;
+  color: var(--color-text-muted, #5F676E);
+  line-height: 1.35;
+}
+
+.cellCode {
+  display: inline-block;
+  width: fit-content;
+  font-family: monospace;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--color-primary-teal-dark, #1F4552);
+  background-color: var(--color-info-bg, #E0F2F1);
+  border: 1px solid #B2DFDB;
+  padding: 2px 6px;
+  white-space: nowrap;
+  line-height: 1.2;
+  border-radius: var(--radius-none, 0px);
+}
+
+.cellMetaRow {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--color-charcoal, #3B3C43);
+  white-space: nowrap;
+}
+
+.cellMetaMuted {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--color-text-muted, #5F676E);
+  white-space: nowrap;
+}
+
+.cellEmpty {
+  font-size: 12px;
+  color: var(--color-text-muted, #5F676E);
+  font-style: italic;
+}
+
+.cuadranteTag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  background-color: var(--color-bg-light, #ECEFF3);
+  border: 1px solid var(--border-color-neutral-dark, #CCD2D9);
+  color: var(--color-charcoal-dark, #24252A);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
+  border-radius: var(--radius-none, 0px);
+}
+
+.cuadranteTagIcon {
+  color: var(--color-primary-teal, #2D5E6E);
+  flex-shrink: 0;
+}
+
+.cuadranteTagEmpty {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  background-color: transparent;
+  border: 1px dashed var(--border-color-neutral-dark, #CCD2D9);
+  color: var(--color-text-muted, #5F676E);
+  font-size: 12px;
+  font-weight: 500;
+  font-style: italic;
+  line-height: 1.25;
+  white-space: nowrap;
+  border-radius: var(--radius-none, 0px);
+}
+
+.cuadrantesList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+}
+
