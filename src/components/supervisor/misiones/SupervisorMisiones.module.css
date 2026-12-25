@@ -58,58 +58,6 @@
   align-items: flex-end;
 }
 
-.tableWrapper {
-  width: 100%;
-  overflow-x: auto;
-  background-color: var(--color-white, #ffffff);
-  border: 1px solid var(--border-color-neutral, #dfe3e8);
-  border-radius: var(--radius-none, 0px);
-}
-
-.table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: var(--font-size-sm, 13px);
-  text-align: left;
-}
-
-.tableHeadRow {
-  background-color: var(--color-bg-light, #eceff3);
-  border-bottom: 2px solid var(--border-color-neutral-dark, #ccd2d9);
-  color: var(--color-charcoal, #3B3C43);
-}
-
-.th {
-  padding: 11px 12px;
-  font-weight: 700;
-  white-space: nowrap;
-  font-size: var(--font-size-xs, 12px);
-  text-transform: uppercase;
-  letter-spacing: 0.3px;
-}
-
-.tr {
-  border-bottom: 1px solid var(--border-color-neutral, #dfe3e8);
-  cursor: pointer;
-  transition: background-color 0.15s ease;
-}
-
-.tr:hover {
-  background-color: #f6f9fa;
-}
-
-.tr:focus-visible {
-  outline: 2px solid var(--color-primary-teal, #2D5E6E);
-  outline-offset: -2px;
-  background-color: #f0f7f8;
-}
-
-.td {
-  padding: 11px 12px;
-  vertical-align: top;
-  color: var(--color-text-dark, #2b2b2b);
-}
-
 .codigoCell {
   white-space: nowrap;
   font-weight: 700;

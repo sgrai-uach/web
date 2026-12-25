@@ -13,6 +13,7 @@ import {
   formatearTipologia,
 } from '@/lib/utils/estadoUtils';
 import { obtenerVarianteChipEstadoMision } from '@/lib/utils/chipVariants';
+import tableStyles from '@/components/common/StandardTable.module.css';
 import styles from './SupervisorMisiones.module.css';
 
 interface SupervisorMisionesTablaProps {
@@ -113,19 +114,22 @@ export const SupervisorMisionesTabla: React.FC<SupervisorMisionesTablaProps> = (
   }
 
   return (
-    <div className={styles.tableWrapper}>
-      <table className={styles.table} aria-label="Listado de misiones tácticas en solo lectura">
+    <div className={tableStyles.tableWrapper}>
+      <table
+        className={tableStyles.table}
+        aria-label="Listado de misiones tácticas en solo lectura"
+      >
         <thead>
-          <tr className={styles.tableHeadRow}>
-            <th className={styles.th}>Código</th>
-            <th className={styles.th}>Tipo de Misión</th>
-            <th className={styles.th}>Incidente o Evento Asociado</th>
-            <th className={styles.th}>Unidad Asignada</th>
-            <th className={styles.th}>Cuadrante</th>
-            <th className={styles.th}>Estado</th>
-            <th className={styles.th}>Fecha de Inicio</th>
-            <th className={styles.th}>Fecha de Cierre</th>
-            <th className={styles.th}>Inspección</th>
+          <tr>
+            <th>Código</th>
+            <th>Tipo de Misión</th>
+            <th>Incidente o Evento Asociado</th>
+            <th>Unidad Asignada</th>
+            <th>Cuadrante</th>
+            <th>Estado</th>
+            <th>Fecha de Inicio</th>
+            <th>Fecha de Cierre</th>
+            <th className={tableStyles.thRight}>Inspección</th>
           </tr>
         </thead>
         <tbody>
@@ -137,7 +141,7 @@ export const SupervisorMisionesTabla: React.FC<SupervisorMisionesTablaProps> = (
             return (
               <tr
                 key={mision.id}
-                className={styles.tr}
+                className={tableStyles.rowInteractive}
                 tabIndex={0}
                 aria-label={`Inspeccionar misión ${mision.codigo}`}
                 onClick={() => onSeleccionarMision(mision.id)}
@@ -148,20 +152,20 @@ export const SupervisorMisionesTabla: React.FC<SupervisorMisionesTablaProps> = (
                   }
                 }}
               >
-                <td className={`${styles.td} ${styles.codigoCell}`}>
+                <td className={styles.codigoCell}>
                   <div>{mision.codigo}</div>
                   <div className={styles.prioridadSub}>
                     Prioridad: {formatearPrioridad(mision.prioridad)}
                   </div>
                 </td>
 
-                <td className={`${styles.td} ${styles.nowrapCell}`}>
+                <td className={styles.nowrapCell}>
                   <Chip variant="neutral" size="sm">
                     {formatearTipoMision(mision.tipoMision)}
                   </Chip>
                 </td>
 
-                <td className={`${styles.td} ${styles.eventoCell}`}>
+                <td className={styles.eventoCell}>
                   <div className={styles.eventoTitulo}>{asociado.titulo}</div>
                   {asociado.subtitulo && (
                     <div className={styles.eventoSub}>{asociado.subtitulo}</div>
@@ -171,7 +175,7 @@ export const SupervisorMisionesTabla: React.FC<SupervisorMisionesTablaProps> = (
                   )}
                 </td>
 
-                <td className={`${styles.td} ${styles.nowrapCell}`}>
+                <td className={styles.nowrapCell}>
                   {mision.cuadrillaNombre ? (
                     <span className={styles.unidadCell}>
                       <Users size={13} color="var(--color-primary-teal, #1B6F7D)" aria-hidden="true" />
@@ -187,11 +191,11 @@ export const SupervisorMisionesTabla: React.FC<SupervisorMisionesTablaProps> = (
                   )}
                 </td>
 
-                <td className={`${styles.td} ${styles.cuadranteCell}`}>
+                <td className={styles.cuadranteCell}>
                   {mision.cuadranteNombre || 'Sin asignar'}
                 </td>
 
-                <td className={`${styles.td} ${styles.nowrapCell}`}>
+                <td className={styles.nowrapCell}>
                   <Chip variant={obtenerVarianteChipEstadoMision(mision.estado)} size="sm">
                     {formatearEstado(mision.estado)}
                   </Chip>
@@ -203,28 +207,30 @@ export const SupervisorMisionesTabla: React.FC<SupervisorMisionesTablaProps> = (
                   )}
                 </td>
 
-                <td className={`${styles.td} ${styles.fechaCell}`}>
+                <td className={styles.fechaCell}>
                   {fechaInicioFmt ?? <span className={styles.fechaVacia}>Sin iniciar</span>}
                 </td>
 
-                <td className={`${styles.td} ${styles.fechaCell}`}>
+                <td className={styles.fechaCell}>
                   {fechaCierreFmt ?? <span className={styles.fechaVacia}>—</span>}
                 </td>
 
-                <td className={`${styles.td} ${styles.nowrapCell}`}>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onSeleccionarMision(mision.id);
-                    }}
-                    aria-label={`Ver detalle de misión ${mision.codigo}`}
-                  >
-                    <Eye size={14} aria-hidden="true" />
-                    <span>Ver detalle</span>
-                  </Button>
+                <td className={tableStyles.actionsCell}>
+                  <div className={tableStyles.actionsGroup}>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      icon={<Eye size={14} aria-hidden="true" />}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onSeleccionarMision(mision.id);
+                      }}
+                      aria-label={`Ver detalle de misión ${mision.codigo}`}
+                    >
+                      Ver detalle
+                    </Button>
+                  </div>
                 </td>
               </tr>
             );
