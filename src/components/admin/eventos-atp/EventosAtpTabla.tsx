@@ -4,6 +4,8 @@ import React from 'react';
 import { Eye, Pencil, Trash2 } from 'lucide-react';
 import Button from '@/components/ui/Button';
 import Chip, { type ChipVariant } from '@/components/ui/Chip';
+import TableCuadranteTag from '@/components/common/TableCuadranteTag';
+import tableStyles from '@/components/common/StandardTable.module.css';
 import type { EventoAtpResumen, EstadoEventoAtp } from '@/types/eventoAtp';
 import {
   ESTADO_EVENTO_ATP_LABEL,
@@ -51,9 +53,9 @@ export default function EventosAtpTabla({
   onEliminar,
 }: EventosAtpTablaProps) {
   return (
-    <div className={styles.tableWrapper}>
+    <div className={`${tableStyles.tableWrapper} ${styles.responsiveWrapper}`}>
       <table
-        className={styles.table}
+        className={`${tableStyles.table} ${styles.responsiveTable}`}
         aria-label="Listado de Eventos de Alerta Temprana Preventiva"
       >
         <thead>
@@ -63,23 +65,17 @@ export default function EventosAtpTabla({
             <th scope="col">Vigencia</th>
             <th scope="col">Estado</th>
             <th scope="col">Cuadrantes</th>
-            <th scope="col">Entidades</th>
-            <th scope="col">Acciones</th>
+            <th scope="col" className={tableStyles.thCenter}>Entidades</th>
+            <th scope="col" className={tableStyles.thRight}>Acciones</th>
           </tr>
         </thead>
         <tbody>
           {eventos.map((evento) => {
-            const nombreCuadrantes =
-              evento.cuadrantes.length > 0
-                ? evento.cuadrantes
-                    .map((cuadrante) => cuadrante.nombre)
-                    .join(', ')
-                : 'Comunal centralizado';
-
             return (
               <tr
                 key={evento.id}
                 tabIndex={0}
+                className={tableStyles.rowInteractive}
                 aria-label={`Ver resumen del Evento ATP ${evento.codigo}`}
                 onClick={() => onSeleccionar(evento)}
                 onKeyDown={(event) => {
@@ -94,9 +90,9 @@ export default function EventosAtpTabla({
                   data-col="evento"
                   className={styles.eventoCell}
                 >
-                  <div className={styles.cellStack}>
-                    <span className={styles.codigo}>{evento.codigo}</span>
-                    <span className={styles.nombre}>{evento.nombre}</span>
+                  <div className={tableStyles.cellStack}>
+                    <span className={tableStyles.cellCode}>{evento.codigo}</span>
+                    <span className={tableStyles.cellPrimary}>{evento.nombre}</span>
                   </div>
                 </td>
                 <td
@@ -132,7 +128,7 @@ export default function EventosAtpTabla({
                   </div>
                 </td>
                 <td data-label="Estado" data-col="estado">
-                  <Chip variant={VARIANTE_ESTADO[evento.estado]} size="sm">
+                  <Chip variant={VARIANTE_ESTADO[evento.estado]} size="md" dot>
                     {ESTADO_EVENTO_ATP_LABEL[evento.estado]}
                   </Chip>
                 </td>
@@ -141,12 +137,21 @@ export default function EventosAtpTabla({
                   data-col="cuadrantes"
                   className={styles.cuadrantes}
                 >
-                  <span
-                    className={styles.cuadrantesTexto}
-                    title={nombreCuadrantes}
-                  >
-                    {nombreCuadrantes}
-                  </span>
+                  <div className={tableStyles.cuadrantesList}>
+                    {evento.cuadrantes.length > 0 ? (
+                      evento.cuadrantes.map((cuadrante) => (
+                        <TableCuadranteTag
+                          key={cuadrante.id}
+                          nombre={cuadrante.nombre}
+                        />
+                      ))
+                    ) : (
+                      <TableCuadranteTag
+                        nombre="Comunal centralizado"
+                        esComunal
+                      />
+                    )}
+                  </div>
                 </td>
                 <td
                   data-label="Entidades"
@@ -160,10 +165,10 @@ export default function EventosAtpTabla({
                 <td
                   data-label="Acciones"
                   data-col="acciones"
-                  className={styles.acciones}
+                  className={tableStyles.actionsCell}
                 >
                   <span
-                    className={styles.accionesWrapper}
+                    className={`${tableStyles.actionsGroup} ${styles.accionesWrapper}`}
                     onClick={(event) => event.stopPropagation()}
                     onKeyDown={(event) => event.stopPropagation()}
                   >
