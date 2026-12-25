@@ -8,6 +8,7 @@ import type {
 } from '@/types/asistenciaSocial';
 import { TIPOS_AFECTACION_SOCIAL } from '@/types/asistenciaSocial';
 import Pagination from '@/components/common/Pagination';
+import tableStyles from '@/components/common/StandardTable.module.css';
 import Button from '@/components/ui/Button';
 import Chip from '@/components/ui/Chip';
 import {
@@ -242,40 +243,18 @@ export default function AsistenciaSocialTabla({
           </Button>
         </div>
       )}
-      <div
-        style={{
-          width: '100%',
-          overflowX: 'auto',
-          backgroundColor: '#FFFFFF',
-          border: '1px solid var(--border-color-neutral, #DFE3E8)',
-          boxShadow: 'var(--shadow-none)',
-        }}
-      >
-        <table
-          style={{
-            width: '100%',
-            borderCollapse: 'collapse',
-            textAlign: 'left',
-            fontSize: 'var(--font-size-sm, 13px)',
-          }}
-        >
+      <div className={tableStyles.tableWrapper}>
+        <table className={tableStyles.table}>
           <thead>
-            <tr
-              style={{
-                backgroundColor: 'var(--color-bg-light, #ECEFF3)',
-                borderBottom: '2px solid var(--border-color-neutral-dark, #CCD2D9)',
-                color: 'var(--color-charcoal, #3B3F45)',
-                fontWeight: 700,
-              }}
-            >
-              <th style={{ padding: '12px 16px' }}>Código / Prioridad</th>
-              <th style={{ padding: '12px 16px' }}>Afectación</th>
-              <th style={{ padding: '12px 16px' }}>Ubicación y Sector</th>
-              <th style={{ padding: '12px 16px' }}>Afectados</th>
-              <th style={{ padding: '12px 16px' }}>Contacto</th>
-              <th style={{ padding: '12px 16px' }}>Estado</th>
-              <th style={{ padding: '12px 16px' }}>Fecha Registro</th>
-              <th style={{ padding: '12px 16px', textAlign: 'right' }}>Acciones</th>
+            <tr>
+              <th>Código / Prioridad</th>
+              <th>Afectación</th>
+              <th>Ubicación y Sector</th>
+              <th>Afectados</th>
+              <th>Contacto</th>
+              <th>Estado</th>
+              <th>Fecha Registro</th>
+              <th className={tableStyles.thRight}>Acciones</th>
             </tr>
           </thead>
           <tbody>
@@ -294,21 +273,16 @@ export default function AsistenciaSocialTabla({
             ) : (
               eventos.map((evento) => {
                 return (
-                  <tr
-                    key={evento.id}
-                    style={{
-                      borderBottom: '1px solid var(--border-color-neutral, #DFE3E8)',
-                      transition: 'background-color 0.15s ease',
-                    }}
-                  >
-                    <td style={{ padding: '12px 16px', verticalAlign: 'top' }}>
+                  <tr key={evento.id}>
+                    <td>
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
                         <span
                           style={{
                             fontWeight: 700,
                             fontFamily: 'monospace',
                             fontSize: '13px',
-                            color: 'var(--color-charcoal-dark, #24272B)',
+                            whiteSpace: 'nowrap',
+                            color: 'var(--color-primary-teal-dark, #1F4552)',
                           }}
                         >
                           {evento.codigo}
@@ -323,7 +297,7 @@ export default function AsistenciaSocialTabla({
                       </div>
                     </td>
 
-                    <td style={{ padding: '12px 16px', verticalAlign: 'top', maxWidth: '240px' }}>
+                    <td style={{ maxWidth: '240px' }}>
                       <div style={{ fontWeight: 600, color: 'var(--color-primary-teal, #1B6F7D)' }}>
                         {getTipoAfectacionLabel(evento.tipoAfectacion)}
                       </div>
@@ -344,7 +318,7 @@ export default function AsistenciaSocialTabla({
                       </div>
                     </td>
 
-                    <td style={{ padding: '12px 16px', verticalAlign: 'top', maxWidth: '200px' }}>
+                    <td style={{ maxWidth: '200px' }}>
                       <div style={{ display: 'flex', alignItems: 'flex-start', gap: '6px' }}>
                         <MapPin
                           size={14}
@@ -367,7 +341,7 @@ export default function AsistenciaSocialTabla({
                       </div>
                     </td>
 
-                    <td style={{ padding: '12px 16px', verticalAlign: 'top', whiteSpace: 'nowrap' }}>
+                    <td style={{ whiteSpace: 'nowrap' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
                         <Users size={14} color="#5F676E" />
                         <span>
@@ -376,7 +350,7 @@ export default function AsistenciaSocialTabla({
                       </div>
                     </td>
 
-                    <td style={{ padding: '12px 16px', verticalAlign: 'top', minWidth: '150px' }}>
+                    <td style={{ minWidth: '150px' }}>
                       {(() => {
                         const familiasConContacto = (evento.detallesEvaluacion?.familias ?? []).filter(
                           (f) => f.contactoNombre?.trim() || f.contactoTelefono?.trim()
@@ -432,7 +406,7 @@ export default function AsistenciaSocialTabla({
                       })()}
                     </td>
 
-                    <td style={{ padding: '12px 16px', verticalAlign: 'top', whiteSpace: 'nowrap' }}>
+                    <td style={{ whiteSpace: 'nowrap' }}>
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', alignItems: 'flex-start' }}>
                         <Chip
                           variant={obtenerVarianteChipEstadoAsistenciaSocial(evento.estado)}
@@ -460,7 +434,7 @@ export default function AsistenciaSocialTabla({
                       </div>
                     </td>
 
-                    <td style={{ padding: '12px 16px', verticalAlign: 'top', whiteSpace: 'nowrap' }}>
+                    <td style={{ whiteSpace: 'nowrap' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '4px', color: '#5F676E', fontSize: '12px' }}>
                         <Calendar size={13} color="#5F676E" />
                         <span>
@@ -480,24 +454,18 @@ export default function AsistenciaSocialTabla({
                       )}
                     </td>
 
-                    <td style={{ padding: '12px 16px', verticalAlign: 'top', textAlign: 'right', whiteSpace: 'nowrap' }}>
-                      <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', justifyContent: 'flex-end' }}>
+                    <td className={tableStyles.actionsCell}>
+                      <div className={tableStyles.actionsGroup}>
                         {puedeGestionarFibe && evento.estado === 'EN_EVALUACION_FIBE' && (
                           <Button
                             type="button"
                             variant="primary"
                             size="sm"
+                            icon={<CheckCircle2 size={14} />}
                             onClick={() => setCasoAFinalizar(evento)}
-                            style={{
-                              padding: '4px 10px',
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: '5px',
-                            }}
                             title={`Finalizar el caso social ${evento.codigo}`}
                           >
-                            <CheckCircle2 size={14} />
-                            <span>Finalizar</span>
+                            Finalizar
                           </Button>
                         )}
                         {puedeAsignar && evento.estado === 'PENDIENTE' && (
@@ -505,17 +473,11 @@ export default function AsistenciaSocialTabla({
                             type="button"
                             variant="primary"
                             size="sm"
+                            icon={<UserCheck size={14} />}
                             onClick={() => setEventoParaAsignar(evento)}
-                            style={{
-                              padding: '4px 10px',
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: '5px',
-                            }}
                             title={`Asignar asistente social a ${evento.codigo}`}
                           >
-                            <UserCheck size={14} />
-                            <span>Asignar Asistente</span>
+                            Asignar Asistente
                           </Button>
                         )}
                         {puedeGestionarFibe &&
@@ -554,20 +516,13 @@ export default function AsistenciaSocialTabla({
                         )}
                         <Button
                           type="button"
-                          variant="ghost"
+                          variant="outline"
                           size="sm"
+                          icon={<Eye size={14} />}
                           onClick={() => setEventoSeleccionadoId(evento.id)}
-                          style={{
-                            border: '1px solid var(--border-color-neutral, #DFE3E8)',
-                            padding: '4px 10px',
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: '5px',
-                          }}
                           title={`Ver detalle del evento ${evento.codigo}`}
                         >
-                          <Eye size={14} color="var(--color-primary-teal, #1B6F7D)" />
-                          <span>Ver Detalle</span>
+                          Ver Detalle
                         </Button>
                       </div>
                     </td>
