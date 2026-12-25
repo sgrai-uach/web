@@ -114,6 +114,11 @@ export default function EmpleadoTabla({
             ) : (
               empleados.map((usr) => {
                 const estaSeleccionado = usr.usuario_id === usuarioSeleccionadoId;
+                const rolTexto = (usr.rol_nombre || usr.rol_codigo || '').trim();
+                const cargoTexto = (usr.cargo || '').trim();
+                const mostrarCargo =
+                  Boolean(cargoTexto) &&
+                  cargoTexto.toLowerCase() !== rolTexto.toLowerCase();
                 return (
                   <tr
                     key={usr.usuario_id}
@@ -128,7 +133,7 @@ export default function EmpleadoTabla({
                     </td>
 
                     {/* Nombre y apellidos */}
-                    <td>
+                    <td style={{ minWidth: '165px' }}>
                       <div style={{ fontWeight: 700, color: 'var(--color-text-dark, #2B2B2B)' }}>
                         {usr.nombres} {usr.apellidos}
                       </div>
@@ -147,7 +152,7 @@ export default function EmpleadoTabla({
                     </td>
 
                     {/* Correo */}
-                    <td>
+                    <td style={{ maxWidth: '195px' }}>
                       <div
                         style={{
                           display: 'flex',
@@ -155,17 +160,22 @@ export default function EmpleadoTabla({
                           gap: '0.35rem',
                           color: 'var(--color-text-dark, #2B2B2B)',
                           fontSize: '0.8125rem',
+                          minWidth: 0,
+                          maxWidth: '195px',
                         }}
                       >
                         <Mail size={13} style={{ color: '#64748B', flexShrink: 0 }} />
-                        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        <span
+                          title={usr.email}
+                          style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
+                        >
                           {usr.email}
                         </span>
                       </div>
                     </td>
 
                     {/* Teléfono */}
-                    <td>
+                    <td style={{ whiteSpace: 'nowrap' }}>
                       {usr.telefono ? (
                         <span className={tableStyles.cellMetaMuted}>
                           <Phone size={12} style={{ flexShrink: 0 }} aria-hidden="true" />
@@ -177,7 +187,7 @@ export default function EmpleadoTabla({
                     </td>
 
                     {/* Rol / Cargo */}
-                    <td>
+                    <td style={{ minWidth: '215px', maxWidth: '270px' }}>
                       <div style={{ display: 'flex', alignItems: 'flex-start', gap: '6px' }}>
                         <Shield
                           size={13}
@@ -186,11 +196,11 @@ export default function EmpleadoTabla({
                         />
                         <div className={tableStyles.cellStack}>
                           <span className={tableStyles.cellPrimaryDark}>
-                            {usr.rol_nombre || usr.rol_codigo}
+                            {rolTexto}
                           </span>
-                          {usr.cargo && (
+                          {mostrarCargo && (
                             <span className={tableStyles.cellSecondary}>
-                              {usr.cargo}
+                              {cargoTexto}
                             </span>
                           )}
                         </div>
