@@ -39,7 +39,7 @@ export default function PuntosCriticosTabla({
             <th>Coordenadas / Ubicación</th>
             <th>Cuadrante Asociada</th>
             <th>Estado</th>
-            <th className={tableStyles.thCenter}>Acción</th>
+            <th className={tableStyles.thRight}>Acción</th>
           </tr>
         </thead>
 
