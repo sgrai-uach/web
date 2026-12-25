@@ -7,6 +7,7 @@ import type {
   MetaAsistentesSociales,
 } from '@/types/asistenteSocialPersonal';
 import Pagination from '@/components/common/Pagination';
+import tableStyles from '@/components/common/StandardTable.module.css';
 import { MapPin, Phone, User } from 'lucide-react';
 import AsistentesSocialesSkeleton from './AsistentesSocialesSkeleton';
 import { formatearRutVisual } from '@/lib/validations/rut';
@@ -64,15 +65,15 @@ export default function AsistentesSocialesTabla({
 }: AsistentesSocialesTablaProps) {
   return (
     <div className={styles.container}>
-      <div className={styles.tableWrapper}>
-        <table className={styles.table}>
-          <thead className={styles.thead}>
+      <div className={tableStyles.tableWrapper}>
+        <table className={tableStyles.table}>
+          <thead>
             <tr>
-              <th className={styles.th}>Nombre y Apellidos</th>
-              <th className={styles.th}>Cuadrante</th>
-              <th className={styles.th}>Teléfono Institucional</th>
-              <th className={styles.th}>Estado Operativo</th>
-              <th className={styles.thCenter}>Casos FIBE Asignados</th>
+              <th>Nombre y Apellidos</th>
+              <th>Cuadrante</th>
+              <th>Teléfono Institucional</th>
+              <th>Estado Operativo</th>
+              <th className={tableStyles.thCenter}>Casos FIBE Asignados</th>
             </tr>
           </thead>
           <tbody>
@@ -83,9 +84,9 @@ export default function AsistentesSocialesTabla({
                 const configEstado = getEstadoConfig(asistente.estadoOperativo);
 
                 return (
-                  <tr key={asistente.usuarioId} className={styles.tr}>
+                  <tr key={asistente.usuarioId}>
                     {/* Nombre y Apellidos */}
-                    <td className={styles.td}>
+                    <td>
                       <div className={styles.personalInfo}>
                         <div className={styles.personalIcon} aria-hidden="true">
                           <User size={18} />
@@ -104,7 +105,7 @@ export default function AsistentesSocialesTabla({
                     </td>
 
                     {/* Cuadrante */}
-                    <td className={styles.td}>
+                    <td>
                       <div className={styles.cuadranteCell}>
                         <MapPin size={15} style={{ color: 'var(--color-primary-teal, #1B6F7D)', flexShrink: 0 }} />
                         <span>{asistente.cuadranteNombre || 'Sin cuadrante asignado'}</span>
@@ -112,7 +113,7 @@ export default function AsistentesSocialesTabla({
                     </td>
 
                     {/* Teléfono Institucional */}
-                    <td className={styles.td}>
+                    <td>
                       {asistente.telefono ? (
                         <a
                           href={`tel:${normalizarTelefonoParaEnvio(asistente.telefono)}`}
@@ -128,7 +129,7 @@ export default function AsistentesSocialesTabla({
                     </td>
 
                     {/* Estado Operativo (Badge institucional) */}
-                    <td className={styles.td}>
+                    <td>
                       <span className={`${styles.badgeEstado} ${configEstado.clase}`}>
                         <span className={styles.dot} aria-hidden="true" />
                         {configEstado.etiqueta}
