@@ -8,6 +8,7 @@ import type {
 } from '@/types/asistenciaSocial';
 import { TIPOS_AFECTACION_SOCIAL } from '@/types/asistenciaSocial';
 import Pagination from '@/components/common/Pagination';
+import TableCuadranteTag from '@/components/common/TableCuadranteTag';
 import tableStyles from '@/components/common/StandardTable.module.css';
 import Button from '@/components/ui/Button';
 import Chip from '@/components/ui/Chip';
@@ -289,7 +290,7 @@ export default function AsistenciaSocialTabla({
                   >
                     <td>
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                        <span className={styles.codigoTexto}>
+                        <span className={tableStyles.cellCode}>
                           {evento.codigo}
                         </span>
                         <Chip
@@ -335,8 +336,8 @@ export default function AsistenciaSocialTabla({
                             {evento.direccionTexto}
                           </div>
                           {evento.cuadranteNombre && (
-                            <div style={{ fontSize: '11px', color: '#5F676E' }}>
-                              {evento.cuadranteNombre}
+                            <div style={{ marginTop: '4px' }}>
+                              <TableCuadranteTag nombre={evento.cuadranteNombre} />
                             </div>
                           )}
                           <div style={{ fontSize: '11px', color: '#888', fontFamily: 'monospace' }}>
@@ -415,7 +416,8 @@ export default function AsistenciaSocialTabla({
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', alignItems: 'flex-start' }}>
                         <Chip
                           variant={obtenerVarianteChipEstadoAsistenciaSocial(evento.estado)}
-                          size="sm"
+                          size="md"
+                          dot
                         >
                           {getEstadoAsistenciaLabel(evento.estado)}
                         </Chip>

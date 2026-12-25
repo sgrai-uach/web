@@ -7,8 +7,10 @@ import type {
   MetaAsistentesSociales,
 } from '@/types/asistenteSocialPersonal';
 import Pagination from '@/components/common/Pagination';
+import TableCuadranteTag from '@/components/common/TableCuadranteTag';
 import tableStyles from '@/components/common/StandardTable.module.css';
-import { MapPin, Phone, User } from 'lucide-react';
+import Chip, { type ChipVariant } from '@/components/ui/Chip';
+import { Phone, User } from 'lucide-react';
 import AsistentesSocialesSkeleton from './AsistentesSocialesSkeleton';
 import { formatearRutVisual } from '@/lib/validations/rut';
 import {
@@ -25,32 +27,35 @@ interface AsistentesSocialesTablaProps {
   cargando?: boolean;
 }
 
-function getEstadoConfig(estado: EstadoOperativoPersonal) {
+function getEstadoConfig(estado: EstadoOperativoPersonal): {
+  variante: ChipVariant;
+  etiqueta: string;
+} {
   switch (estado) {
     case 'disponible':
       return {
-        clase: styles.badge_disponible,
+        variante: 'success',
         etiqueta: 'Disponible',
       };
     case 'en_mision':
       return {
-        clase: styles.badge_en_mision,
+        variante: 'warning',
         etiqueta: 'En Misión',
       };
     case 'descanso':
       return {
-        clase: styles.badge_descanso,
+        variante: 'neutral',
         etiqueta: 'Descanso',
       };
     case 'licencia':
       return {
-        clase: styles.badge_licencia,
+        variante: 'info',
         etiqueta: 'Licencia Médica',
       };
     case 'inactivo':
     default:
       return {
-        clase: styles.badge_inactivo,
+        variante: 'neutral',
         etiqueta: 'Inactivo',
       };
   }
@@ -106,10 +111,10 @@ export default function AsistentesSocialesTabla({
 
                     {/* Cuadrante */}
                     <td>
-                      <div className={styles.cuadranteCell}>
-                        <MapPin size={15} style={{ color: 'var(--color-primary-teal, #1B6F7D)', flexShrink: 0 }} />
-                        <span>{asistente.cuadranteNombre || 'Sin cuadrante asignado'}</span>
-                      </div>
+                      <TableCuadranteTag
+                        nombre={asistente.cuadranteNombre}
+                        vacioTexto="Sin cuadrante asignado"
+                      />
                     </td>
 
                     {/* Teléfono Institucional */}
@@ -130,10 +135,9 @@ export default function AsistentesSocialesTabla({
 
                     {/* Estado Operativo (Badge institucional) */}
                     <td>
-                      <span className={`${styles.badgeEstado} ${configEstado.clase}`}>
-                        <span className={styles.dot} aria-hidden="true" />
+                      <Chip variant={configEstado.variante} size="md" dot>
                         {configEstado.etiqueta}
-                      </span>
+                      </Chip>
                     </td>
 
                     {/* Casos FIBE Asignados */}
