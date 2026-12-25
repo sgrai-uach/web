@@ -291,13 +291,13 @@ export default function PuntoCriticoRow({
         <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', justifyContent: 'center' }}>
           <Button
             type="button"
-            variant="outline"
+            variant="primary"
             size="sm"
             onClick={(e) => {
               e.stopPropagation();
               onEditar?.(punto);
             }}
-            icon={<Pencil size={13} aria-hidden="true" />}
+            icon={<Pencil size={14} aria-hidden="true" />}
             title={`Editar características de ${punto.codigo}`}
             aria-label={`Editar ${punto.codigo}`}
           >
@@ -315,7 +315,7 @@ export default function PuntoCriticoRow({
               }}
               disabled={!puedeEliminar}
               title={puedeEliminar ? 'Eliminar punto crítico' : 'Sin permisos para eliminar'}
-              icon={<Trash2 size={13} aria-hidden="true" />}
+              icon={<Trash2 size={14} aria-hidden="true" />}
               aria-label={`Eliminar punto crítico ${punto.codigo}`}
             >
               Eliminar
