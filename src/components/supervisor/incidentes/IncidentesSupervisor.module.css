@@ -83,64 +83,7 @@
   background-color: var(--color-white, #FFFFFF);
   border: 1px solid var(--border-color-neutral, #DFE3E8);
   border-radius: var(--radius-none, 0px);
-}
-
-.tableWrapper {
-  width: 100%;
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
-}
-
-.table {
-  width: 100%;
-  border-collapse: collapse;
-  text-align: left;
-  font-size: var(--font-size-sm, 0.8125rem);
-}
-
-.table thead {
-  background-color: var(--color-primary-teal-dark, #1F4552);
-  color: var(--color-text-light, #FFFFFF);
-}
-
-.table th {
-  padding: var(--space-3, 12px) var(--space-3, 12px);
-  font-size: var(--font-size-xs, 0.75rem);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  white-space: nowrap;
-  border-bottom: 2px solid var(--color-primary-teal, #2D5E6E);
-}
-
-.table tbody tr {
-  border-bottom: 1px solid var(--border-color-neutral, #DFE3E8);
-  transition: background-color 0.12s ease;
-}
-
-.tableRowInteractive {
-  cursor: pointer;
-}
-
-.tableRowInteractive:hover {
-  background-color: var(--color-info-bg, #E0F2F1);
-}
-
-.tableRowInteractive:focus-visible {
-  outline: 2px solid var(--color-primary-teal, #2D5E6E);
-  outline-offset: -2px;
-  background-color: var(--color-info-bg, #E0F2F1);
-}
-
-.tableRowSelected {
-  background-color: var(--color-info-bg, #E0F2F1);
-  border-left: 3px solid var(--color-primary-teal, #2D5E6E);
-}
-
-.table td {
-  padding: var(--space-3, 12px);
-  vertical-align: middle;
-  color: var(--color-text-dark, #2B2B2B);
+  box-shadow: var(--shadow-sm);
 }
 
 .folioCell {
@@ -557,24 +500,24 @@
     grid-template-columns: 1fr;
   }
 
-  .table thead {
+  .responsiveTable thead {
     display: none;
   }
 
-  .table,
-  .table tbody,
-  .table tr,
-  .table td {
+  .responsiveTable,
+  .responsiveTable tbody,
+  .responsiveTable tr,
+  .responsiveTable td {
     display: block;
     width: 100%;
   }
 
-  .table tbody tr {
+  .responsiveTable tbody tr {
     padding: var(--space-3, 12px);
     border-bottom: 2px solid var(--border-color-neutral, #DFE3E8);
   }
 
-  .table td {
+  .responsiveTable td {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -584,7 +527,7 @@
     text-align: right;
   }
 
-  .table td::before {
+  .responsiveTable td::before {
     content: attr(data-label);
     font-size: 0.7rem;
     font-weight: 700;

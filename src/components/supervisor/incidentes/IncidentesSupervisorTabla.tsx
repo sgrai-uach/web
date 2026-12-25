@@ -20,6 +20,7 @@ import {
   calcularTiempoTranscurridoIncidente,
   formatearFechaHoraChile,
 } from '@/lib/utils/timeUtils';
+import tableStyles from '@/components/common/StandardTable.module.css';
 import styles from './IncidentesSupervisor.module.css';
 
 export interface IncidentesSupervisorTablaProps {
@@ -75,9 +76,12 @@ export const IncidentesSupervisorTabla: React.FC<IncidentesSupervisorTablaProps>
   }
 
   return (
-    <div className={styles.tableWrapper} data-testid="tabla-incidentes-supervisor-wrapper">
+    <div
+      className={tableStyles.tableScrollContainer}
+      data-testid="tabla-incidentes-supervisor-wrapper"
+    >
       <table
-        className={styles.table}
+        className={`${tableStyles.table} ${styles.responsiveTable}`}
         aria-label="Listado comunal de incidentes en modo solo lectura"
       >
         <thead>
@@ -133,8 +137,8 @@ export const IncidentesSupervisorTabla: React.FC<IncidentesSupervisorTablaProps>
                     aria-label={`Ver detalle del incidente ${incidente.codigo}, ${formatearTipologia(incidente.tipoAfectacion)}, estado ${formatearEstado(incidente.estado)}`}
                     aria-selected={seleccionado}
                     data-testid={`fila-incidente-${incidente.codigo}`}
-                    className={`${styles.tableRowInteractive} ${
-                      seleccionado ? styles.tableRowSelected : ''
+                    className={`${tableStyles.rowInteractive} ${
+                      seleccionado ? tableStyles.rowSelected : ''
                     }`.trim()}
                     onClick={() => onSeleccionarIncidente(incidente)}
                     onKeyDown={handleKeyDown}
