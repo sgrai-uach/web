@@ -1,5 +1,7 @@
+import { Shield, HardHat } from 'lucide-react';
 import { formatearTiempoRelativo } from '@/lib/utils/timeUtils';
 import { formatearEstado } from '@/lib/utils/estadoUtils';
+import { renderLucideSvg } from './mapaIconHelpers';
 import type { CuadrillaItem } from '@/types/cuadrilla';
 import type { PatrullaVerificadoraDTO } from '@/types/patrullas';
 import {
@@ -140,9 +142,10 @@ export function obtenerEstiloCirculoPrecision(tipoUnidad: TipoUnidadTelemetria) 
 }
 
 /**
- * Genera el HTML SVG del marcador para una Patrulla o Cuadrilla en terreno.
+ * Genera el HTML Flat UI Lucide del marcador para una Patrulla o Cuadrilla en terreno.
  * Diferencia visualmente señal GPS en vivo (`senalActiva: true`) de última posición
- * persistida en PostgreSQL (`senalActiva: false`).
+ * persistida en PostgreSQL (`senalActiva: false`), manteniendo forma cuadrada y colores
+ * institucionales consistentes con `createUnidadTerrenoIconHtml`.
  */
 export function createUnidadTelemetriaIconHtml(
   unidad: UnidadTelemetriaEnriquecida,
@@ -150,23 +153,11 @@ export function createUnidadTelemetriaIconHtml(
 ): string {
   const esPatrulla = unidad.tipoUnidad === 'PATRULLA';
   const esEnVivo = unidad.senalActiva !== false;
-  const fillColor = esEnVivo
-    ? esPatrulla
-      ? '#14505A'
-      : '#3B3F45'
-    : '#5F676E';
-  const accentColor = esEnVivo
-    ? esPatrulla
-      ? '#4FAE9B'
-      : '#E65100'
-    : esPatrulla
-      ? '#1B6F7D'
-      : '#B45309';
+  const fillColor = esPatrulla ? '#14505A' : '#3B3F45';
+  const accentColor = esPatrulla ? '#4FAE9B' : '#E65100';
   const rumboDeg = esEnVivo && esRumboValido(unidad.rumbo) ? normalizarRumbo(unidad.rumbo) : null;
-
-  const innerSvg = esPatrulla
-    ? `<path d="M18 11.5L13 13.8V18C13 21.1 15.1 23.8 18 24.8C20.9 23.8 23 21.1 23 18V13.8L18 11.5Z" fill="#FFFFFF"/><circle cx="18" cy="17.8" r="2.2" fill="${fillColor}"/>`
-    : `<path d="M12.5 20.5H23.5V22.5H12.5V20.5ZM13.5 19.2C13.5 16.5 15.2 14.3 17.2 13.7V12.2H18.8V13.7C20.8 14.3 22.5 16.5 22.5 19.2H13.5Z" fill="#FFFFFF"/>`;
+  const Icon = esPatrulla ? Shield : HardHat;
+  const iconSvg = renderLucideSvg(Icon, 16, '#FFFFFF');
 
   const arrowHtml =
     rumboDeg !== null
@@ -183,17 +174,15 @@ export function createUnidadTelemetriaIconHtml(
       `
       : '';
 
+  const opacity = esEnVivo ? '1' : '0.58';
+  const borderStyle = esEnVivo ? 'solid' : 'dashed';
   const ringSelection = seleccionada
     ? `box-shadow: 0 0 0 3px ${accentColor}, 0 2px 8px rgba(0,0,0,0.35);`
-    : `box-shadow: 0 2px 6px rgba(0,0,0,0.3);`;
-
-  const borderStyle = esEnVivo
-    ? `border: 2.5px solid #FFFFFF; outline: 2px solid ${accentColor};`
-    : `border: 2px dashed #FFFFFF; outline: 2px dashed ${accentColor}; opacity: 0.85;`;
+    : `box-shadow: 0 2px 6px rgba(0,0,0,0.28);`;
 
   const statusIndicator = esEnVivo
     ? `<span style="position: absolute; top: 3px; right: 3px; width: 9px; height: 9px; border-radius: 9999px; background-color: #2E7D32; border: 1.5px solid #FFFFFF;" title="Señal GPS en vivo"></span>`
-    : `<span style="position: absolute; bottom: 2px; right: 2px; width: 10px; height: 10px; border-radius: 9999px; background-color: #E65100; border: 1.5px solid #FFFFFF;" title="Última posición persistida"></span>`;
+    : '';
 
   return `
     <div
@@ -204,11 +193,9 @@ export function createUnidadTelemetriaIconHtml(
     >
       ${arrowHtml}
       <div
-        style="width: 30px; height: 30px; border-radius: 9999px; background-color: ${fillColor}; ${borderStyle} display: flex; align-items: center; justify-content: center; ${ringSelection}"
+        style="width: 32px; height: 32px; border-radius: 0px; background-color: ${fillColor}; border: 2px ${borderStyle} #FFFFFF; outline: 2px ${borderStyle} ${accentColor}; opacity: ${opacity}; display: flex; align-items: center; justify-content: center; ${ringSelection}"
       >
-        <svg width="24" height="24" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-          ${innerSvg}
-        </svg>
+        ${iconSvg}
       </div>
       ${statusIndicator}
     </div>

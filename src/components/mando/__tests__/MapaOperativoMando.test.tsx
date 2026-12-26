@@ -6,9 +6,14 @@ import MapaOperativoMandoInner from '../MapaOperativoMandoInner';
 import {
   createIncidenteMapaIconHtml,
   createIncidenteMapaPopupHtml,
+  createPrevencionLucideIconHtml,
+  createPuntoCriticoMapaIconHtml,
+  createRecuperacionLucideIconHtml,
+  createRecursoMapaIconHtml,
   createRecursoTerrenoPopupHtml,
   createUnidadTerrenoIconHtml,
 } from '../mapaIconHelpers';
+import { createUnidadTelemetriaIconHtml } from '../mapaTelemetriaHelpers';
 import { UnidadTerrenoDrawer } from '../drawer/UnidadTerrenoDrawer';
 import type { IncidenteMapaFeature, RecursoTerrenoMapaFeature } from '@/types/mapa';
 
@@ -187,6 +192,61 @@ describe('MapaOperativoMando y marcadores H19', () => {
     expect(unidadAntiguaHtml).toContain('<svg');
     expect(unidadAntiguaHtml).toContain('opacity: 0.58');
     expect(unidadAntiguaHtml).toContain('dashed');
+  });
+
+  it('unifica geometría Flat UI Lucide en puntos críticos, recursos, eventos y telemetría', () => {
+    expect(createPuntoCriticoMapaIconHtml('CRITICA')).toContain('#D32F2F');
+    expect(createPuntoCriticoMapaIconHtml('ALTA')).toContain('#E65100');
+    expect(createPuntoCriticoMapaIconHtml('MEDIA')).toContain('#1B6F7D');
+    expect(createPuntoCriticoMapaIconHtml('BAJA')).toContain('#2E7D32');
+    expect(createPuntoCriticoMapaIconHtml('CRITICA')).toContain('border-radius: 0px');
+    expect(createPuntoCriticoMapaIconHtml('CRITICA')).toContain('<svg');
+
+    expect(createRecursoMapaIconHtml('DISPONIBLE')).toContain('#2E7D6B');
+    expect(createRecursoMapaIconHtml('BAJO_STOCK')).toContain('#E65100');
+    expect(createRecursoMapaIconHtml('EN_MANTENCION')).toContain('#5F676E');
+    expect(createRecursoMapaIconHtml('DISPONIBLE')).toContain('border-radius: 0px');
+    expect(createRecursoMapaIconHtml('DISPONIBLE')).toContain('<svg');
+
+    expect(createPrevencionLucideIconHtml()).toContain('#D97706');
+    expect(createPrevencionLucideIconHtml()).toContain('<svg');
+    expect(createRecuperacionLucideIconHtml()).toContain('#0D9488');
+    expect(createRecuperacionLucideIconHtml()).toContain('<svg');
+
+    const patrullaVivo = createUnidadTelemetriaIconHtml({
+      clave: 'PATRULLA:p-1',
+      unidadId: 'p-1',
+      tipoUnidad: 'PATRULLA',
+      nombreUnidad: 'Patrulla 1',
+      lat: -39.81,
+      lng: -73.24,
+      timestamp: '2026-12-14T00:00:00Z',
+      recibidoEn: '2026-12-14T00:00:00Z',
+      senalActiva: true,
+    });
+    expect(patrullaVivo).toContain('width: 32px; height: 32px; border-radius: 0px;');
+    expect(patrullaVivo).toContain('#14505A');
+    expect(patrullaVivo).toContain('#4FAE9B');
+    expect(patrullaVivo).toContain('Señal GPS en vivo');
+    expect(patrullaVivo).toContain('<svg');
+
+    const cuadrillaPersistida = createUnidadTelemetriaIconHtml({
+      clave: 'CUADRILLA:c-1',
+      unidadId: 'c-1',
+      tipoUnidad: 'CUADRILLA',
+      nombreUnidad: 'Cuadrilla 1',
+      lat: -39.81,
+      lng: -73.24,
+      timestamp: '2026-12-14T00:00:00Z',
+      recibidoEn: '2026-12-14T00:00:00Z',
+      senalActiva: false,
+    });
+    expect(cuadrillaPersistida).toContain('width: 32px; height: 32px; border-radius: 0px;');
+    expect(cuadrillaPersistida).toContain('#3B3F45');
+    expect(cuadrillaPersistida).toContain('#E65100');
+    expect(cuadrillaPersistida).toContain('dashed');
+    expect(cuadrillaPersistida).toContain('opacity: 0.58');
+    expect(cuadrillaPersistida).not.toContain('Señal GPS en vivo');
   });
 
   it('respeta regla ICS en Asignar patrulla y formatea estados en popups', () => {

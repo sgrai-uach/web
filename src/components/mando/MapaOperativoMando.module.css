@@ -60,39 +60,6 @@
   color: var(--color-primary-teal-dark, #14505A);
 }
 
-.layerSwatch {
-  width: 10px;
-  height: 10px;
-  border-radius: var(--radius-round, 9999px);
-  display: inline-block;
-  flex-shrink: 0;
-}
-
-.swatchIncidentes {
-  background-color: var(--color-primary-teal, #1B6F7D);
-}
-
-.swatchUnidades {
-  background-color: var(--color-primary-teal-dark, #14505A);
-}
-
-.swatchPrevencion {
-  background-color: #D97706;
-}
-
-.swatchRecuperacion {
-  background-color: #0D9488;
-}
-
-.layerSwatchPolygon {
-  width: 11px;
-  height: 11px;
-  border: 2px dashed var(--color-primary-teal-dark, #14505A);
-  background-color: rgba(27, 111, 125, 0.16);
-  display: inline-block;
-  flex-shrink: 0;
-}
-
 .actionsGroup {
   display: flex;
   align-items: center;
@@ -182,21 +149,10 @@
   background-color: var(--color-danger, #D32F2F);
 }
 
-.legendSquare {
-  width: 10px;
-  height: 10px;
-  display: inline-block;
-  flex-shrink: 0;
-}
-
-.squareRecurso {
-  background-color: var(--color-accent-mint, #4FAE9B);
-}
-
 .legendLiveRing {
   width: 10px;
   height: 10px;
-  border-radius: var(--radius-round, 9999px);
+  border-radius: var(--radius-none, 0px);
   background-color: var(--color-primary-teal-dark, #14505A);
   border: 2px solid var(--color-accent-mint, #4FAE9B);
   display: inline-block;
@@ -205,7 +161,7 @@
 .legendPersistedRing {
   width: 10px;
   height: 10px;
-  border-radius: var(--radius-round, 9999px);
+  border-radius: var(--radius-none, 0px);
   background-color: var(--color-text-muted, #5F676E);
   border: 2px dashed var(--color-charcoal, #3B3F45);
   display: inline-block;
