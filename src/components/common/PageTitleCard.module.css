@@ -28,14 +28,22 @@
 }
 
 .badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 26px;
+  padding: 0 10px;
   background-color: var(--color-bg-light, #ECEFF3);
   color: var(--color-primary-teal-dark, #1F4552);
-  padding: 4px 10px;
   font-size: var(--font-size-xs, 12px);
   font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.02em;
   border: 1px solid var(--border-color-neutral-dark, #CCD2D9);
   user-select: none;
   border-radius: var(--radius-none, 0px);
+  box-sizing: border-box;
+  white-space: nowrap;
 }
 
 .description {

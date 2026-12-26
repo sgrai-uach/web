@@ -219,3 +219,50 @@
   align-items: center;
 }
 
+/* --- Cabeceras ordenables --- */
+.sortButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+  transition: color 0.15s ease;
+}
+
+.sortButton:hover {
+  color: #E0F2F1;
+}
+
+.sortButton:focus-visible {
+  outline: 2px solid var(--color-sage, #A0D0AD);
+  outline-offset: 2px;
+}
+
+.sortButtonCenter {
+  justify-content: center;
+  width: 100%;
+}
+
+.sortButtonRight {
+  justify-content: flex-end;
+  width: 100%;
+}
+
+.sortButtonActive {
+  color: #FFFFFF;
+}
+
+.sortIcon {
+  flex-shrink: 0;
+}
+
+.sortIconInactive {
+  flex-shrink: 0;
+  opacity: 0.65;
+}
+

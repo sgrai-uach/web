@@ -1,0 +1,157 @@
+.wrapper {
+  width: 100%;
+  min-width: 0;
+}
+
+.tabList {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2, 8px);
+  width: 100%;
+  padding-bottom: var(--space-2, 8px);
+  border-bottom: 2px solid var(--border-color-neutral, #DFE3E8);
+  box-sizing: border-box;
+}
+
+.tabListScroll {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+}
+
+.tabListWrap {
+  flex-wrap: wrap;
+}
+
+.tab {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  white-space: nowrap;
+  height: 40px;
+  padding: 0 16px;
+  font-family: var(--font-family-base);
+  font-size: var(--font-size-sm, 13px);
+  font-weight: var(--font-weight-semibold, 600);
+  line-height: 1;
+  color: var(--color-charcoal, #3B3C43);
+  background-color: var(--color-white, #FFFFFF);
+  border: 1px solid var(--border-color-neutral, #DFE3E8);
+  border-radius: var(--radius-none, 0px);
+  margin-bottom: 0;
+  box-sizing: border-box;
+  cursor: pointer;
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.tab:hover:not(:disabled) {
+  background-color: var(--color-bg-light, #ECEFF3);
+  border-color: var(--border-color-neutral-dark, #CCD2D9);
+  color: var(--color-primary-teal-dark, #1F4552);
+}
+
+.tab:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.tab:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.tabActive {
+  background-color: var(--color-accent-mint, #2E7D6B);
+  color: var(--color-white, #FFFFFF);
+  font-weight: var(--font-weight-bold, 700);
+  border: 1px solid var(--color-accent-mint, #2E7D6B);
+}
+
+.tabActive:hover:not(:disabled) {
+  background-color: #246355;
+  border-color: #246355;
+  color: var(--color-white, #FFFFFF);
+}
+
+.icon {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 20px;
+  min-width: 20px;
+  padding: 0 6px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  background-color: var(--color-bg-light, #ECEFF3);
+  color: var(--color-charcoal, #3B3C43);
+}
+
+.tabActive .badge {
+  background-color: rgba(255, 255, 255, 0.22);
+  color: var(--color-white, #FFFFFF);
+}
+
+.errorDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background-color: var(--color-danger, #D32F2F);
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+/* --- Variante compacta para modales / drawers --- */
+.compact .tabList {
+  gap: 4px;
+  padding-bottom: 6px;
+  border-bottom: 2px solid var(--color-primary-teal-dark, #1F4552);
+}
+
+.compact .tab {
+  height: 34px;
+  padding: 0 12px;
+  font-size: 12px;
+  font-weight: 700;
+  background-color: var(--color-bg-light, #ECEFF3);
+  border: 1px solid var(--border-color-neutral-dark, #CCD2D9);
+}
+
+.compact .tab:hover:not(:disabled) {
+  background-color: #DFE3E8;
+}
+
+.compact .tabActive {
+  background-color: var(--color-primary-teal-dark, #1F4552);
+  border: 1px solid var(--color-primary-teal-dark, #1F4552);
+  color: var(--color-white, #FFFFFF);
+}
+
+.compact .tabActive:hover:not(:disabled) {
+  background-color: var(--color-primary-teal-dark, #1F4552);
+  border-color: var(--color-primary-teal-dark, #1F4552);
+  color: var(--color-white, #FFFFFF);
+}
+
+@media (max-width: 640px) {
+  .tabList {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+  }
+}

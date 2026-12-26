@@ -1,5 +1,5 @@
 import React from 'react';
-import styles from './ConnectionStatusBadge.module.css';
+import Chip from '@/components/ui/Chip';
 
 export interface ConnectionStatusBadgeProps {
   connected: boolean;
@@ -21,17 +21,16 @@ export default function ConnectionStatusBadge({
     : 'Intentando restablecer conexión con el servidor...';
 
   return (
-    <div
-      className={`${styles.badge} ${className}`.trim()}
+    <Chip
+      variant={connected ? 'success' : 'warning'}
+      size="md"
+      dot
+      className={className}
       title={tooltip || defaultTooltip}
       role="status"
       aria-live="polite"
     >
-      <span
-        className={`${styles.dot} ${connected ? styles.connected : styles.disconnected}`}
-        aria-hidden="true"
-      />
-      <span>{connected ? activeLabel : inactiveLabel}</span>
-    </div>
+      {connected ? activeLabel : inactiveLabel}
+    </Chip>
   );
 }
