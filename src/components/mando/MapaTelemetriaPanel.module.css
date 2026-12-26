@@ -49,24 +49,6 @@
   color: var(--color-white, #FFFFFF) !important;
 }
 
-.unitDot {
-  width: 9px;
-  height: 9px;
-  border-radius: var(--radius-round, 9999px);
-  display: inline-block;
-  flex-shrink: 0;
-}
-
-.dotPatrulla {
-  background-color: var(--color-primary-teal-dark, #14505A);
-  border: 1.5px solid var(--color-accent-mint, #4FAE9B);
-}
-
-.dotCuadrilla {
-  background-color: var(--color-charcoal, #3B3F45);
-  border: 1.5px solid var(--color-warning, #E65100);
-}
-
 .liveDot {
   width: 7px;
   height: 7px;
