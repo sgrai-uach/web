@@ -1,72 +1,136 @@
 'use client';
 
-import React from 'react';
+import React, { useMemo, useState } from 'react';
+import { AlertTriangle } from 'lucide-react';
+import EmptyState from '@/components/common/EmptyState';
+import SortableTableHeader, {
+  type SortDirection,
+} from '@/components/common/SortableTableHeader';
+import tableStyles from '@/components/common/StandardTable.module.css';
+import Chip from '@/components/ui/Chip';
+import { obtenerVarianteChipEstadoIncidente } from '@/lib/utils/chipVariants';
 import { formatearEstado } from '@/lib/utils/estadoUtils';
+import {
+  compararNumero,
+  compararTextoEsCl,
+  toggleSortDirection,
+} from '@/lib/utils/tableSortUtils';
 import type { DuplicadoItem } from '@/types/incidente-manual';
 
 interface DuplicadosTablaProps {
   coincidencias: DuplicadoItem[];
 }
 
+type CampoOrdenDuplicado = 'codigo' | 'tipoAfectacion' | 'distanciaMetros' | 'estado';
+
 export default function DuplicadosTabla({ coincidencias }: DuplicadosTablaProps) {
+  const [ordenCampo, setOrdenCampo] = useState<CampoOrdenDuplicado>('distanciaMetros');
+  const [ordenDir, setOrdenDir] = useState<SortDirection>('asc');
+
+  const handleSort = (campo: CampoOrdenDuplicado) => {
+    const next = toggleSortDirection(ordenCampo, ordenDir, campo);
+    setOrdenCampo(next.field);
+    setOrdenDir(next.direction);
+  };
+
+  const coincidenciasOrdenadas = useMemo(() => {
+    return [...coincidencias].sort((a, b) => {
+      switch (ordenCampo) {
+        case 'codigo':
+          return compararTextoEsCl(a.codigo, b.codigo, ordenDir);
+        case 'tipoAfectacion':
+          return compararTextoEsCl(a.tipoAfectacion, b.tipoAfectacion, ordenDir);
+        case 'estado':
+          return compararTextoEsCl(
+            formatearEstado(a.estado),
+            formatearEstado(b.estado),
+            ordenDir
+          );
+        case 'distanciaMetros':
+        default:
+          return compararNumero(a.distanciaMetros, b.distanciaMetros, ordenDir);
+      }
+    });
+  }, [coincidencias, ordenCampo, ordenDir]);
+
+  if (coincidencias.length === 0) {
+    return (
+      <div style={{ marginBottom: '20px' }}>
+        <EmptyState
+          icon={<AlertTriangle size={28} />}
+          title="Sin incidentes coincidentes"
+          description="No se encontraron detalles específicos de incidentes coincidentes cercanos."
+        />
+      </div>
+    );
+  }
+
   return (
-    <div style={{ border: '1px solid #DFE3E8', marginBottom: '20px', overflowX: 'auto' }}>
-      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px', textAlign: 'left' }}>
+    <div className={tableStyles.tableWrapper} style={{ marginBottom: '20px' }}>
+      <table className={tableStyles.table} aria-label="Incidentes coincidentes cercanos">
         <thead>
-          <tr style={{ backgroundColor: '#ECEFF3', borderBottom: '2px solid #3B3F45' }}>
-            <th style={{ padding: '10px 12px', fontWeight: 700, color: '#14505A' }}>Código</th>
-            <th style={{ padding: '10px 12px', fontWeight: 700, color: '#14505A' }}>Tipo</th>
-            <th style={{ padding: '10px 12px', fontWeight: 700, color: '#14505A' }}>Dirección</th>
-            <th style={{ padding: '10px 12px', fontWeight: 700, color: '#14505A' }}>Distancia</th>
-            <th style={{ padding: '10px 12px', fontWeight: 700, color: '#14505A' }}>Estado</th>
+          <tr>
+            <SortableTableHeader
+              label="Código"
+              field="codigo"
+              activeField={ordenCampo}
+              direction={ordenDir}
+              onSort={handleSort}
+            />
+            <SortableTableHeader
+              label="Tipo"
+              field="tipoAfectacion"
+              activeField={ordenCampo}
+              direction={ordenDir}
+              onSort={handleSort}
+            />
+            <th scope="col">Dirección</th>
+            <SortableTableHeader
+              label="Distancia"
+              field="distanciaMetros"
+              activeField={ordenCampo}
+              direction={ordenDir}
+              onSort={handleSort}
+            />
+            <SortableTableHeader
+              label="Estado"
+              field="estado"
+              activeField={ordenCampo}
+              direction={ordenDir}
+              onSort={handleSort}
+            />
           </tr>
         </thead>
         <tbody>
-          {coincidencias.length === 0 ? (
-            <tr>
-              <td colSpan={5} style={{ padding: '16px', textAlign: 'center', color: '#5F676E' }}>
-                No se encontraron detalles específicos de incidentes coincidentes cercanos.
+          {coincidenciasOrdenadas.map((item, idx) => (
+            <tr key={item.id || idx}>
+              <td style={{ whiteSpace: 'nowrap' }}>
+                <span className={tableStyles.cellCode}>{item.codigo}</span>
+              </td>
+              <td>
+                <span className={tableStyles.cellPrimaryDark}>{item.tipoAfectacion}</span>
+              </td>
+              <td style={{ maxWidth: '220px', wordBreak: 'break-word' }}>
+                <span className={tableStyles.cellSecondary}>{item.direccion}</span>
+              </td>
+              <td style={{ whiteSpace: 'nowrap' }}>
+                <span className={tableStyles.cellPrimaryDark}>
+                  {typeof item.distanciaMetros === 'number' && !Number.isNaN(item.distanciaMetros)
+                    ? `${Math.round(item.distanciaMetros)} m`
+                    : '—'}
+                </span>
+              </td>
+              <td style={{ whiteSpace: 'nowrap' }}>
+                <Chip
+                  variant={obtenerVarianteChipEstadoIncidente(item.estado)}
+                  size="md"
+                  dot
+                >
+                  {formatearEstado(item.estado)}
+                </Chip>
               </td>
             </tr>
-          ) : (
-            coincidencias.map((item, idx) => (
-              <tr
-                key={item.id || idx}
-                style={{
-                  borderBottom: '1px solid #DFE3E8',
-                  backgroundColor: idx % 2 === 0 ? '#FFFFFF' : '#FAFAFA',
-                }}
-              >
-                <td style={{ padding: '10px 12px', fontWeight: 700, color: '#1B6F7D' }}>
-                  {item.codigo}
-                </td>
-                <td style={{ padding: '10px 12px' }}>{item.tipoAfectacion}</td>
-                <td style={{ padding: '10px 12px', maxWidth: '200px', wordBreak: 'break-word' }}>
-                  {item.direccion}
-                </td>
-                <td style={{ padding: '10px 12px', fontWeight: 600 }}>
-                  {typeof item.distanciaMetros === 'number' && !isNaN(item.distanciaMetros)
-                    ? `${Math.round(item.distanciaMetros)} m`
-                    : '-'}
-                </td>
-                <td style={{ padding: '10px 12px' }}>
-                  <span
-                    style={{
-                      display: 'inline-block',
-                      padding: '3px 8px',
-                      fontSize: '11px',
-                      fontWeight: 700,
-                      backgroundColor: '#ECEFF3',
-                      color: '#3B3F45',
-                      border: '1px solid #CFD8DC',
-                    }}
-                  >
-                    {formatearEstado(item.estado)}
-                  </span>
-                </td>
-              </tr>
-            ))
-          )}
+          ))}
         </tbody>
       </table>
     </div>

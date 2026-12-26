@@ -13,10 +13,12 @@ import AsistenciaSocialTabla from './AsistenciaSocialTabla';
 import AsistenciaSocialEmptyState from './AsistenciaSocialEmptyState';
 import AccesoDenegadoState from '@/components/common/AccesoDenegadoState';
 import type {
+  CampoOrdenAsistenciaSocial,
   FiltrosEventosAsistenciaSocialState,
   PrioridadEventoSocial,
   EstadoEventoSocial,
 } from '@/types/asistenciaSocial';
+import { toggleSortDirection } from '@/lib/utils/tableSortUtils';
 
 interface AsistenciaSocialClientProps {
   basePath?: string;
@@ -139,6 +141,23 @@ export default function AsistenciaSocialClient({
     setFiltros((prev) => ({ ...prev, pagina: nuevaPagina }));
   }, []);
 
+  const handleOrdenar = useCallback((campo: CampoOrdenAsistenciaSocial) => {
+    setFiltros((prev) => {
+      const next = toggleSortDirection(
+        prev.ordenarPor ?? 'creadoEn',
+        prev.orden ?? 'desc',
+        campo,
+        ['creadoEn', 'prioridad', 'personasAfectadas']
+      );
+      return {
+        ...prev,
+        ordenarPor: next.field,
+        orden: next.direction,
+        pagina: 1,
+      };
+    });
+  }, []);
+
   if (cargandoSesion) {
     return (
       <div
@@ -214,6 +233,9 @@ export default function AsistenciaSocialClient({
           puedeGestionarFibe={puedeGestionarFibe}
           esAdmin={esAdmin}
           usuarioId={userIdActivo ?? undefined}
+          ordenarPor={filtros.ordenarPor ?? 'creadoEn'}
+          orden={filtros.orden ?? 'desc'}
+          onOrdenar={handleOrdenar}
           onEventoActualizado={(actualizado) => {
             if (actualizado) {
               actualizarEventoLocalmente(actualizado);

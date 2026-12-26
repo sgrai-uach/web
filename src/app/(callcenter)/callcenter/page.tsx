@@ -40,6 +40,9 @@ function CallCenterContent() {
     metricas,
     registrarAccionLocalAviso,
     desregistrarAccionLocalAviso,
+    ordenarPor,
+    orden,
+    onOrdenar,
   } = useAvisos();
 
   return (
@@ -83,6 +86,9 @@ function CallCenterContent() {
           setPaginaActual(1);
         }}
         onSeleccionarAviso={setAvisoSeleccionado}
+        ordenarPor={ordenarPor}
+        orden={orden}
+        onOrdenar={onOrdenar}
       />
 
       <AvisoDetalleModal

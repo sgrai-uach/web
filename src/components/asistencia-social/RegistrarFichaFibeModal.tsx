@@ -3,6 +3,7 @@
 import React, { useContext, useState } from 'react';
 import { AlertCircle, ChevronLeft, ChevronRight, FileCheck2, FileDown, MapPin } from 'lucide-react';
 import Modal from '@/components/common/Modal';
+import PageTabs from '@/components/common/PageTabs';
 import Button from '@/components/ui/Button';
 import { Chip } from '@/components/ui/Chip';
 import { AuthContext } from '@/context/AuthContext';
@@ -335,25 +336,20 @@ export default function RegistrarFichaFibeModal({
         </div>
       )}
 
-      <div className={styles.tabsBar} role="tablist" aria-label="Secciones de la Ficha FIBE">
-        {PESTANAS_FIBE.map((tab) => {
-          const activa = pestanaActiva === tab.id;
-          const conError = pestanaTieneError(tab.id);
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              role="tab"
-              aria-selected={activa}
-              className={`${styles.tabButton} ${activa ? styles.tabButtonActive : ''}`}
-              onClick={() => setPestanaActiva(tab.id)}
-            >
-              <span>{tab.label}</span>
-              {conError && <span className={styles.tabErrorDot} aria-label="Tiene errores" />}
-            </button>
-          );
-        })}
-      </div>
+      <PageTabs<number>
+        variant="compact"
+        wrap
+        ariaLabel="Secciones de la Ficha FIBE"
+        activeTab={pestanaActiva}
+        onChange={setPestanaActiva}
+        className={styles.tabsWrapper}
+        tabs={PESTANAS_FIBE.map((tab) => ({
+          id: tab.id,
+          label: tab.label,
+          hasError: pestanaTieneError(tab.id),
+          errorAriaLabel: 'Tiene errores',
+        }))}
+      />
 
       <form
         id="form-registrar-ficha-fibe"

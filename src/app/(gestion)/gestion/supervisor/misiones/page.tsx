@@ -15,7 +15,12 @@ import Chip from '@/components/ui/Chip';
 import Button from '@/components/ui/Button';
 import Heading from '@/components/ui/Heading';
 import { BarraFiltrosSupervisor } from '@/components/supervisor/BarraFiltrosSupervisor';
-import { SupervisorMisionesTabla } from '@/components/supervisor/misiones/SupervisorMisionesTabla';
+import {
+  SupervisorMisionesTabla,
+  type CampoOrdenSupervisorMisiones,
+} from '@/components/supervisor/misiones/SupervisorMisionesTabla';
+import { toggleSortDirection } from '@/lib/utils/tableSortUtils';
+import type { SortDirection } from '@/components/common/SortableTableHeader';
 import { SupervisorMisionDetalleDrawer } from '@/components/supervisor/misiones/SupervisorMisionDetalleDrawer';
 import { OPCIONES_ESTADO_MISIONES_SUPERVISOR } from '@/types/supervisorFiltros';
 import styles from '@/components/supervisor/misiones/SupervisorMisiones.module.css';
@@ -70,6 +75,22 @@ function SupervisorMisionesContenido() {
   const limitRaw = Number.parseInt(searchParams.get('limit') || '20', 10);
   const limiteUrl = [10, 20, 50].includes(limitRaw) ? limitRaw : 20;
 
+  const [ordenarPor, setOrdenarPor] = useState<CampoOrdenSupervisorMisiones>('creadoEn');
+  const [orden, setOrden] = useState<SortDirection>('desc');
+
+  const manejarOrdenar = useCallback(
+    (campo: CampoOrdenSupervisorMisiones) => {
+      const next = toggleSortDirection(ordenarPor, orden, campo, ['creadoEn', 'prioridad']);
+      setOrdenarPor(next.field);
+      setOrden(next.direction);
+      const params = new URLSearchParams(searchParams.toString());
+      params.delete('page');
+      const qs = params.toString();
+      window.history.replaceState(null, '', qs ? `${pathname}?${qs}` : pathname);
+    },
+    [orden, ordenarPor, pathname, searchParams]
+  );
+
   const filtrosExternosMisiones = useMemo(
     () => ({
       busqueda: filtrosAplicados.busqueda,
@@ -80,10 +101,12 @@ function SupervisorMisionesContenido() {
       fechaDesde: filtrosAplicados.fechaDesde || undefined,
       fechaHasta: filtrosAplicados.fechaHasta || undefined,
       eventoAtpId: filtrosAplicados.eventoAtpId || undefined,
+      ordenarPor,
+      orden,
       page: paginaUrl,
       limit: limiteUrl,
     }),
-    [filtrosAplicados, tipoMision, paginaUrl, limiteUrl]
+    [filtrosAplicados, tipoMision, ordenarPor, orden, paginaUrl, limiteUrl]
   );
 
   const {
@@ -271,6 +294,9 @@ function SupervisorMisionesContenido() {
             hayFiltrosActivos={hayFiltrosActivos}
             onLimpiarFiltros={limpiarTodosLosFiltros}
             onSeleccionarMision={(id) => setMisionSeleccionadaId(id)}
+            ordenarPor={ordenarPor}
+            orden={orden}
+            onOrdenar={manejarOrdenar}
           />
 
           <Pagination

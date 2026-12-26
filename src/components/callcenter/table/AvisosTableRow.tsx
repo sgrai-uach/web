@@ -1,10 +1,12 @@
 'use client';
 
 import React from 'react';
+import { Eye } from 'lucide-react';
 import type { AvisoItem } from '@/types/avisos';
 import { normalizarEstadoAviso, obtenerCuadranteAviso } from '@/types/avisos';
-import Button from '@/components/ui/Button';
 import TableCuadranteTag from '@/components/common/TableCuadranteTag';
+import tableStyles from '@/components/common/StandardTable.module.css';
+import TableRowActions from '@/components/common/TableRowActions';
 import { formatearTiempoEspera } from '@/lib/utils/timeUtils';
 
 interface AvisosTableRowProps {
@@ -250,16 +252,19 @@ export default function AvisosTableRow({
           </div>
         </div>
       </td>
-      <td style={{ padding: '0.875rem 1rem', textAlign: 'right' }}>
-        <Button
-          type="button"
-          variant="primary"
-          size="sm"
-          onClick={() => onSeleccionarAviso(aviso)}
-          style={{ whiteSpace: 'nowrap' }}
-        >
-          Revisar Aviso &rarr;
-        </Button>
+      <td className={tableStyles.actionsCell}>
+        <TableRowActions
+          mode="labeled"
+          actions={[
+            {
+              id: 'revisar',
+              label: 'Revisar Aviso',
+              icon: <Eye size={14} />,
+              tone: 'primary',
+              onClick: () => onSeleccionarAviso(aviso),
+            },
+          ]}
+        />
       </td>
     </tr>
   );

@@ -9,6 +9,7 @@ import type {
   EventoAsistenciaSocialItem,
   ListarEventosAsistenciaSocialResponse,
   FiltrosEventosAsistenciaSocialState,
+  CampoOrdenAsistenciaSocial,
   PrioridadEventoSocial,
   NivelCompromisoViviendaSocial,
   NivelDanoViviendaFibe,
@@ -534,6 +535,8 @@ export async function obtenerEventosAsistenciaSocial(
     busqueda?: string;
     incidenteId?: string;
     eventoAtpId?: string;
+    ordenarPor?: CampoOrdenAsistenciaSocial;
+    orden?: 'asc' | 'desc';
   } = {
     pagina: filtros.pagina || 1,
     limite: filtros.limite || 10,
@@ -545,6 +548,8 @@ export async function obtenerEventosAsistenciaSocial(
   if (filtros.busqueda) queryParams.busqueda = filtros.busqueda;
   if (filtros.incidenteId) queryParams.incidenteId = filtros.incidenteId;
   if (filtros.eventoAtpId) queryParams.eventoAtpId = filtros.eventoAtpId;
+  if (filtros.ordenarPor) queryParams.ordenarPor = filtros.ordenarPor;
+  if (filtros.orden) queryParams.orden = filtros.orden;
 
   try {
     const { data, response } = await apiClient.GET(

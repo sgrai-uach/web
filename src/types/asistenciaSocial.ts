@@ -471,6 +471,13 @@ export interface ListarEventosAsistenciaSocialResponse {
   totalPaginas: number;
 }
 
+export type CampoOrdenAsistenciaSocial =
+  | 'codigo'
+  | 'prioridad'
+  | 'personasAfectadas'
+  | 'estado'
+  | 'creadoEn';
+
 export interface FiltrosEventosAsistenciaSocialState {
   pagina: number;
   limite: number;
@@ -480,6 +487,8 @@ export interface FiltrosEventosAsistenciaSocialState {
   estado?: EstadoEventoSocial;
   incidenteId?: string;
   eventoAtpId?: string;
+  ordenarPor?: CampoOrdenAsistenciaSocial;
+  orden?: 'asc' | 'desc';
 }
 
 export function validarRutChilenoSocial(rut: string): boolean {

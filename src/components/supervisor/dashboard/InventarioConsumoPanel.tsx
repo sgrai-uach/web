@@ -1,11 +1,21 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { AlertTriangle, CheckCircle2, Inbox, Package } from 'lucide-react';
 import Heading from '@/components/ui/Heading';
 import Chip from '@/components/ui/Chip';
 import EmptyState from '@/components/common/EmptyState';
+import SortableTableHeader, {
+  type SortDirection,
+} from '@/components/common/SortableTableHeader';
+import TableCuadranteTag from '@/components/common/TableCuadranteTag';
+import tableStyles from '@/components/common/StandardTable.module.css';
 import Button from '@/components/ui/Button';
+import {
+  compararNumero,
+  compararTextoEsCl,
+  toggleSortDirection,
+} from '@/lib/utils/tableSortUtils';
 import {
   CONFIG_ESTADOS_RECURSO,
   ModoPanelInventarioEnum,
@@ -34,6 +44,31 @@ export const InventarioConsumoPanel: React.FC<InventarioConsumoPanelProps> = ({
     label: string;
     count: number;
   } | null>(null);
+  const [ordenCampo, setOrdenCampo] = useState<'nombre' | 'cantidadDisponible' | 'porcentajeUso'>('porcentajeUso');
+  const [ordenDir, setOrdenDir] = useState<SortDirection>('desc');
+
+  const handleSortAlertas = (campo: 'nombre' | 'cantidadDisponible' | 'porcentajeUso') => {
+    const next = toggleSortDirection(ordenCampo, ordenDir, campo, [
+      'porcentajeUso',
+      'cantidadDisponible',
+    ]);
+    setOrdenCampo(next.field);
+    setOrdenDir(next.direction);
+  };
+
+  const alertasOrdenadas = useMemo(() => {
+    return [...inventario.alertasBajoStock].sort((a, b) => {
+      switch (ordenCampo) {
+        case 'nombre':
+          return compararTextoEsCl(a.nombre, b.nombre, ordenDir);
+        case 'cantidadDisponible':
+          return compararNumero(a.cantidadDisponible, b.cantidadDisponible, ordenDir);
+        case 'porcentajeUso':
+        default:
+          return compararNumero(a.porcentajeUso, b.porcentajeUso, ordenDir);
+      }
+    });
+  }, [inventario.alertasBajoStock, ordenCampo, ordenDir]);
 
   if (inventario.totalRecursos === 0) {
     return (
@@ -212,37 +247,57 @@ export const InventarioConsumoPanel: React.FC<InventarioConsumoPanelProps> = ({
               </span>
             </div>
           ) : (
-            <div className={styles.tablaWrapper}>
-              <table className={styles.tablaAlertas}>
+            <div className={tableStyles.tableWrapper}>
+              <table className={tableStyles.table} aria-label="Recursos en alerta por bajo stock">
                 <thead>
                   <tr>
-                    <th>Recurso</th>
-                    <th>Cuadrante</th>
-                    <th>Disponible / Mín.</th>
-                    <th>Uso</th>
-                    <th>Estado</th>
+                    <SortableTableHeader
+                      label="Recurso"
+                      field="nombre"
+                      activeField={ordenCampo}
+                      direction={ordenDir}
+                      onSort={handleSortAlertas}
+                    />
+                    <th scope="col">Cuadrante</th>
+                    <SortableTableHeader
+                      label="Disponible / Mín."
+                      field="cantidadDisponible"
+                      activeField={ordenCampo}
+                      direction={ordenDir}
+                      onSort={handleSortAlertas}
+                    />
+                    <SortableTableHeader
+                      label="Uso"
+                      field="porcentajeUso"
+                      activeField={ordenCampo}
+                      direction={ordenDir}
+                      onSort={handleSortAlertas}
+                    />
+                    <th scope="col">Estado</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {inventario.alertasBajoStock.map((alerta) => (
+                  {alertasOrdenadas.map((alerta) => (
                     <tr key={alerta.id}>
                       <td>
-                        <strong>{alerta.nombre}</strong>
-                        <div className={styles.recursoMeta}>
-                          {alerta.esIndividual ? 'Vehículo / Maquinaria' : 'Material / Insumo'}
+                        <div className={tableStyles.cellStack}>
+                          <span className={tableStyles.cellPrimaryDark}>{alerta.nombre}</span>
+                          <span className={tableStyles.cellSecondary}>
+                            {alerta.esIndividual ? 'Vehículo / Maquinaria' : 'Material / Insumo'}
+                          </span>
                         </div>
                       </td>
-                      <td
-                        className={styles.celdaCuadrante}
-                        title={alerta.cuadranteNombre || 'Sin cuadrante'}
-                      >
-                        {abreviarNombreCuadrante(alerta.cuadranteNombre)}
+                      <td style={{ whiteSpace: 'nowrap' }}>
+                        <TableCuadranteTag
+                          nombre={abreviarNombreCuadrante(alerta.cuadranteNombre)}
+                          vacioTexto="Sin cuadrante"
+                        />
                       </td>
-                      <td>
+                      <td style={{ whiteSpace: 'nowrap' }}>
                         {alerta.cantidadDisponible} / {alerta.cantidadMinima}
                       </td>
-                      <td>{alerta.porcentajeUso}%</td>
-                      <td>
+                      <td style={{ whiteSpace: 'nowrap' }}>{alerta.porcentajeUso}%</td>
+                      <td style={{ whiteSpace: 'nowrap' }}>
                         <Chip variant="warning" size="sm" icon={<AlertTriangle size={11} />}>
                           Bajo Stock
                         </Chip>

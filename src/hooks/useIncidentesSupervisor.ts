@@ -11,6 +11,8 @@ import {
 } from '@/services/incidentesService';
 import { validarRangoFechasSupervision } from '@/lib/utils/timeUtils';
 
+export type CampoOrdenIncidentesSupervisor = 'codigo' | 'prioridad' | 'estado' | 'creadoEn';
+
 export interface FiltrosIncidentesSupervisor {
   cuadranteId: string;
   estado: EstadoIncidente | '';
@@ -20,6 +22,8 @@ export interface FiltrosIncidentesSupervisor {
   busqueda: string;
   fechaDesde: string;
   fechaHasta: string;
+  ordenarPor?: CampoOrdenIncidentesSupervisor;
+  orden?: 'asc' | 'desc';
 }
 
 export const FILTROS_SUPERVISOR_INICIALES: FiltrosIncidentesSupervisor = {
@@ -31,6 +35,8 @@ export const FILTROS_SUPERVISOR_INICIALES: FiltrosIncidentesSupervisor = {
   busqueda: '',
   fechaDesde: '',
   fechaHasta: '',
+  ordenarPor: undefined,
+  orden: undefined,
 };
 
 export const LIMITE_POR_DEFECTO_SUPERVISOR = 20;
@@ -162,6 +168,8 @@ export function useIncidentesSupervisor({
             busqueda: filtrosExternos.busqueda,
             fechaDesde: filtrosExternos.fechaDesde,
             fechaHasta: filtrosExternos.fechaHasta,
+            ordenarPor: filtrosExternos.ordenarPor,
+            orden: filtrosExternos.orden,
           }
         : filtrosInternos,
     [filtrosExternos, filtrosInternos]
@@ -259,6 +267,8 @@ export function useIncidentesSupervisor({
           busqueda: filtros.busqueda.trim() || undefined,
           fechaDesde: filtros.fechaDesde || undefined,
           fechaHasta: filtros.fechaHasta || undefined,
+          ordenarPor: filtros.ordenarPor || undefined,
+          orden: filtros.orden || undefined,
         });
       })
       .then((res) => {

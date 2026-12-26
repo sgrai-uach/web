@@ -31,49 +31,8 @@
   color: var(--color-text-dark, #2B2B2B);
 }
 
-.tabsBar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  border-bottom: 2px solid var(--color-primary-teal-dark, #1F4552);
+.tabsWrapper {
   margin-bottom: var(--space-4, 16px);
-}
-
-.tabButton {
-  padding: 8px 12px;
-  border: 1px solid var(--border-color-neutral-dark, #CCD2D9);
-  border-bottom: none;
-  background-color: var(--color-bg-light, #ECEFF3);
-  color: var(--color-charcoal-dark, #24252A);
-  font-size: 12px;
-  font-weight: 700;
-  cursor: pointer;
-  border-radius: var(--radius-none, 0px);
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.tabButton:hover {
-  background-color: #DFE3E8;
-}
-
-.tabButtonActive {
-  background-color: var(--color-primary-teal-dark, #1F4552);
-  border-color: var(--color-primary-teal-dark, #1F4552);
-  color: #FFFFFF;
-}
-
-.tabButtonActive:hover {
-  background-color: var(--color-primary-teal-dark, #1F4552);
-}
-
-.tabErrorDot {
-  width: 8px;
-  height: 8px;
-  border-radius: 9999px;
-  background-color: var(--color-danger, #D32F2F);
-  display: inline-block;
 }
 
 .alertaError {

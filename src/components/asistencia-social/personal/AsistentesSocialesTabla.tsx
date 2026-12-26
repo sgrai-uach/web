@@ -3,12 +3,14 @@
 import React from 'react';
 import type {
   AsistenteSocialItem,
+  CampoOrdenAsistentesSociales,
   EstadoOperativoPersonal,
   MetaAsistentesSociales,
 } from '@/types/asistenteSocialPersonal';
 import Pagination from '@/components/common/Pagination';
 import TableCuadranteTag from '@/components/common/TableCuadranteTag';
 import tableStyles from '@/components/common/StandardTable.module.css';
+import SortableTableHeader, { type SortDirection } from '@/components/common/SortableTableHeader';
 import Chip, { type ChipVariant } from '@/components/ui/Chip';
 import { Phone, User } from 'lucide-react';
 import AsistentesSocialesSkeleton from './AsistentesSocialesSkeleton';
@@ -25,6 +27,9 @@ interface AsistentesSocialesTablaProps {
   onCambiarPagina: (nuevaPagina: number) => void;
   onCambiarLimite?: (nuevoLimite: number) => void;
   cargando?: boolean;
+  ordenarPor?: CampoOrdenAsistentesSociales;
+  orden?: SortDirection;
+  onOrdenar?: (campo: CampoOrdenAsistentesSociales) => void;
 }
 
 function getEstadoConfig(estado: EstadoOperativoPersonal): {
@@ -67,6 +72,9 @@ export default function AsistentesSocialesTabla({
   onCambiarPagina,
   onCambiarLimite,
   cargando = false,
+  ordenarPor,
+  orden = 'asc',
+  onOrdenar,
 }: AsistentesSocialesTablaProps) {
   return (
     <div className={styles.container}>
@@ -74,10 +82,22 @@ export default function AsistentesSocialesTabla({
         <table className={tableStyles.table}>
           <thead>
             <tr>
-              <th>Nombre y Apellidos</th>
+              <SortableTableHeader
+                label="Nombre y Apellidos"
+                field="apellidos"
+                activeField={ordenarPor}
+                direction={orden}
+                onSort={onOrdenar}
+              />
               <th>Cuadrante</th>
               <th>Teléfono Institucional</th>
-              <th>Estado Operativo</th>
+              <SortableTableHeader
+                label="Estado Operativo"
+                field="estadoOperativo"
+                activeField={ordenarPor}
+                direction={orden}
+                onSort={onOrdenar}
+              />
               <th className={tableStyles.thCenter}>Casos FIBE Asignados</th>
             </tr>
           </thead>

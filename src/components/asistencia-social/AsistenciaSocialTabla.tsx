@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import type {
+  CampoOrdenAsistenciaSocial,
   EventoAsistenciaSocialItem,
   PrioridadEventoSocial,
   EstadoEventoSocial,
@@ -10,6 +11,8 @@ import { TIPOS_AFECTACION_SOCIAL } from '@/types/asistenciaSocial';
 import Pagination from '@/components/common/Pagination';
 import TableCuadranteTag from '@/components/common/TableCuadranteTag';
 import tableStyles from '@/components/common/StandardTable.module.css';
+import SortableTableHeader, { type SortDirection } from '@/components/common/SortableTableHeader';
+import TableRowActions, { type TableRowActionItem } from '@/components/common/TableRowActions';
 import Button from '@/components/ui/Button';
 import Chip from '@/components/ui/Chip';
 import {
@@ -46,6 +49,9 @@ interface AsistenciaSocialTablaProps {
   usuarioId?: string;
   onEventoActualizado?: (evento?: EventoAsistenciaSocialItem) => void;
   onModalAbiertoChange?: (abierto: boolean) => void;
+  ordenarPor?: CampoOrdenAsistenciaSocial;
+  orden?: SortDirection;
+  onOrdenar?: (campo: CampoOrdenAsistenciaSocial) => void;
 }
 
 function getPrioridadLabel(prioridad: PrioridadEventoSocial | string): string {
@@ -98,6 +104,9 @@ export default function AsistenciaSocialTabla({
   usuarioId,
   onEventoActualizado,
   onModalAbiertoChange,
+  ordenarPor,
+  orden = 'desc',
+  onOrdenar,
 }: AsistenciaSocialTablaProps) {
   const [eventoSeleccionadoId, setEventoSeleccionadoId] = useState<string | null>(null);
   const [casoAFinalizar, setCasoAFinalizar] = useState<EventoAsistenciaSocialItem | null>(null);
@@ -250,14 +259,44 @@ export default function AsistenciaSocialTabla({
         <table className={tableStyles.table}>
           <thead>
             <tr>
-              <th>Código</th>
+              <SortableTableHeader
+                label="Código"
+                field="codigo"
+                activeField={ordenarPor}
+                direction={orden}
+                onSort={onOrdenar}
+              />
               <th>Afectación</th>
-              <th>Prioridad</th>
+              <SortableTableHeader
+                label="Prioridad"
+                field="prioridad"
+                activeField={ordenarPor}
+                direction={orden}
+                onSort={onOrdenar}
+              />
               <th>Ubicación y Sector</th>
-              <th>Afectados</th>
+              <SortableTableHeader
+                label="Afectados"
+                field="personasAfectadas"
+                activeField={ordenarPor}
+                direction={orden}
+                onSort={onOrdenar}
+              />
               <th>Contacto</th>
-              <th>Estado</th>
-              <th>Fecha Registro</th>
+              <SortableTableHeader
+                label="Estado"
+                field="estado"
+                activeField={ordenarPor}
+                direction={orden}
+                onSort={onOrdenar}
+              />
+              <SortableTableHeader
+                label="Fecha Registro"
+                field="creadoEn"
+                activeField={ordenarPor}
+                direction={orden}
+                onSort={onOrdenar}
+              />
               <th className={tableStyles.thRight}>Acciones</th>
             </tr>
           </thead>
@@ -471,90 +510,95 @@ export default function AsistenciaSocialTabla({
                       )}
                     </td>
 
-                    <td
-                      className={styles.actionsCell}
-                      onClick={(e) => e.stopPropagation()}
-                      onKeyDown={(e) => e.stopPropagation()}
-                    >
-                      <div className={styles.actionsGrid}>
-                        {puedeAsignar && evento.estado === 'PENDIENTE' && (
-                          <Button
-                            type="button"
-                            variant="primary"
-                            size="sm"
-                            icon={<UserCheck size={14} />}
-                            onClick={() => setEventoParaAsignar(evento)}
-                            aria-label="Asignar Asistente"
-                            title={`Asignar asistente social a ${evento.codigo}`}
-                          >
-                            Asignar
-                          </Button>
-                        )}
-                        {puedeGestionarFibe &&
+                    <td className={tableStyles.actionsCell}>
+                      {(() => {
+                        const puedeFibe =
+                          puedeGestionarFibe &&
                           (esAdmin || !usuarioId || evento.asistenteSocialId === usuarioId) &&
                           (evento.estado === 'ASIGNADO' ||
-                            evento.estado === 'EN_EVALUACION_FIBE') && (
-                            <Button
-                              type="button"
-                              variant="primary"
-                              size="sm"
-                              onClick={() => setEventoParaFibe(evento)}
-                              icon={<FileCheck2 size={14} />}
-                              aria-label={
-                                evento.estado === 'EN_EVALUACION_FIBE'
-                                  ? 'Editar Ficha FIBE'
-                                  : 'Registrar Ficha FIBE'
+                            evento.estado === 'EN_EVALUACION_FIBE');
+                        const mostrarAsignar = puedeAsignar && evento.estado === 'PENDIENTE';
+
+                        const flujoPrimario: TableRowActionItem = mostrarAsignar
+                          ? {
+                              id: 'asignar',
+                              label: 'Asignar',
+                              ariaLabel: 'Asignar Asistente',
+                              title: `Asignar asistente social a ${evento.codigo}`,
+                              icon: <UserCheck size={14} />,
+                              tone: 'primary',
+                              showLabel: true,
+                              minWidth: 96,
+                              onClick: () => setEventoParaAsignar(evento),
+                            }
+                          : puedeFibe
+                            ? {
+                                id: 'fibe',
+                                label:
+                                  evento.estado === 'EN_EVALUACION_FIBE'
+                                    ? 'Editar FIBE'
+                                    : 'FIBE',
+                                ariaLabel:
+                                  evento.estado === 'EN_EVALUACION_FIBE'
+                                    ? 'Editar Ficha FIBE'
+                                    : 'Registrar Ficha FIBE',
+                                title:
+                                  evento.estado === 'EN_EVALUACION_FIBE'
+                                    ? `Editar Ficha FIBE de ${evento.codigo}`
+                                    : `Registrar Ficha FIBE para ${evento.codigo}`,
+                                icon: <FileCheck2 size={14} />,
+                                tone: 'primary',
+                                showLabel: true,
+                                minWidth: 96,
+                                onClick: () => setEventoParaFibe(evento),
                               }
-                              title={
-                                evento.estado === 'EN_EVALUACION_FIBE'
-                                  ? `Editar Ficha FIBE de ${evento.codigo}`
-                                  : `Registrar Ficha FIBE para ${evento.codigo}`
-                              }
-                            >
-                              {evento.estado === 'EN_EVALUACION_FIBE'
-                                ? 'Editar FIBE'
-                                : 'FIBE'}
-                            </Button>
-                          )}
-                        {puedeGestionarFibe && evento.estado === 'EN_EVALUACION_FIBE' && (
-                          <Button
-                            type="button"
-                            variant="teal"
-                            size="sm"
-                            icon={<CheckCircle2 size={14} />}
-                            onClick={() => setCasoAFinalizar(evento)}
-                            aria-label="Finalizar"
-                            title={`Finalizar el caso social ${evento.codigo}`}
-                          >
-                            Finalizar
-                          </Button>
-                        )}
-                        {Boolean(evento.folioFibe) && (
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={() => handleDescargarPdf(evento)}
-                            disabled={descargandoPdfId === evento.id}
-                            icon={<FileDown size={14} />}
-                            aria-label="PDF FIBE"
-                            title={`Descargar Ficha FIBE en PDF de ${evento.codigo}`}
-                          >
-                            {descargandoPdfId === evento.id ? 'Generando...' : 'PDF'}
-                          </Button>
-                        )}
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          icon={<Eye size={14} />}
-                          onClick={() => setEventoSeleccionadoId(evento.id)}
-                          aria-label="Ver Detalle"
-                          title={`Ver detalle del evento ${evento.codigo}`}
-                        >
-                          Detalle
-                        </Button>
-                      </div>
+                            : {
+                                id: 'flujo-placeholder',
+                                label: '',
+                                placeholder: true,
+                                minWidth: 96,
+                              };
+
+                        const actions: TableRowActionItem[] = [
+                          flujoPrimario,
+                          ...(puedeGestionarFibe
+                            ? [
+                                {
+                                  id: 'finalizar',
+                                  label: 'Finalizar',
+                                  ariaLabel: 'Finalizar',
+                                  title: `Finalizar el caso social ${evento.codigo}`,
+                                  icon: <CheckCircle2 size={15} />,
+                                  tone: 'teal' as const,
+                                  placeholder: evento.estado !== 'EN_EVALUACION_FIBE',
+                                  onClick: () => setCasoAFinalizar(evento),
+                                },
+                              ]
+                            : []),
+                          {
+                            id: 'pdf',
+                            label: 'PDF FIBE',
+                            ariaLabel: 'PDF FIBE',
+                            title: `Descargar Ficha FIBE en PDF de ${evento.codigo}`,
+                            icon: <FileDown size={15} />,
+                            tone: 'neutral',
+                            disabled: descargandoPdfId === evento.id,
+                            placeholder: !evento.folioFibe,
+                            onClick: () => handleDescargarPdf(evento),
+                          },
+                          {
+                            id: 'detalle',
+                            label: 'Ver Detalle',
+                            ariaLabel: 'Ver Detalle',
+                            title: `Ver detalle del evento ${evento.codigo}`,
+                            icon: <Eye size={15} />,
+                            tone: 'neutral',
+                            onClick: () => setEventoSeleccionadoId(evento.id),
+                          },
+                        ];
+
+                        return <TableRowActions mode="icon" actions={actions} />;
+                      })()}
                     </td>
                   </tr>
                 );

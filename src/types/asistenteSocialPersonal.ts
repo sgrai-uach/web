@@ -21,12 +21,16 @@ export interface AsistenteSocialItem {
   casosFibeAsignados: number;
 }
 
+export type CampoOrdenAsistentesSociales = 'apellidos' | 'nombres' | 'rut' | 'estadoOperativo';
+
 export interface FiltrosAsistentesSocialesState {
   pagina: number;
   limite: number;
   busqueda?: string;
   cuadranteId?: string;
   estadoOperativo?: EstadoOperativoPersonal;
+  ordenarPor?: CampoOrdenAsistentesSociales;
+  orden?: 'asc' | 'desc';
 }
 
 export interface MetaAsistentesSociales {

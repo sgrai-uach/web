@@ -22,6 +22,8 @@ import {
   formatearFechaHoraChile,
 } from '@/lib/utils/timeUtils';
 import tableStyles from '@/components/common/StandardTable.module.css';
+import SortableTableHeader, { type SortDirection } from '@/components/common/SortableTableHeader';
+import type { CampoOrdenIncidentesSupervisor } from '@/hooks/useIncidentesSupervisor';
 import styles from './IncidentesSupervisor.module.css';
 
 export interface IncidentesSupervisorTablaProps {
@@ -32,6 +34,9 @@ export interface IncidentesSupervisorTablaProps {
   ahoraMs?: number;
   onSeleccionarIncidente: (incidente: IncidenteResumen) => void;
   onLimpiarFiltros: () => void;
+  ordenarPor?: CampoOrdenIncidentesSupervisor;
+  orden?: SortDirection;
+  onOrdenar?: (campo: CampoOrdenIncidentesSupervisor) => void;
 }
 
 const SKELETON_FILAS = [0, 1, 2, 3, 4];
@@ -44,6 +49,9 @@ export const IncidentesSupervisorTabla: React.FC<IncidentesSupervisorTablaProps>
   ahoraMs,
   onSeleccionarIncidente,
   onLimpiarFiltros,
+  ordenarPor,
+  orden = 'desc',
+  onOrdenar,
 }) => {
   if (!cargando && incidentes.length === 0) {
     return (
@@ -87,12 +95,36 @@ export const IncidentesSupervisorTabla: React.FC<IncidentesSupervisorTablaProps>
       >
         <thead>
           <tr>
-            <th scope="col">Código / Folio</th>
+            <SortableTableHeader
+              label="Código / Folio"
+              field="codigo"
+              activeField={ordenarPor}
+              direction={orden}
+              onSort={onOrdenar}
+            />
             <th scope="col">Tipología</th>
-            <th scope="col">Prioridad</th>
+            <SortableTableHeader
+              label="Prioridad"
+              field="prioridad"
+              activeField={ordenarPor}
+              direction={orden}
+              onSort={onOrdenar}
+            />
             <th scope="col">Cuadrante territorial</th>
-            <th scope="col">Estado canónico</th>
-            <th scope="col">Fecha y hora de creación</th>
+            <SortableTableHeader
+              label="Estado canónico"
+              field="estado"
+              activeField={ordenarPor}
+              direction={orden}
+              onSort={onOrdenar}
+            />
+            <SortableTableHeader
+              label="Fecha y hora de creación"
+              field="creadoEn"
+              activeField={ordenarPor}
+              direction={orden}
+              onSort={onOrdenar}
+            />
             <th scope="col">Tiempo transcurrido</th>
           </tr>
         </thead>

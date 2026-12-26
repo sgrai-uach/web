@@ -9,6 +9,8 @@ import { useAplicarCuadranteInicial } from '@/hooks/useCuadranteInicialUsuario';
 import AsistentesSocialesHeader from './AsistentesSocialesHeader';
 import AsistentesSocialesFiltros from './AsistentesSocialesFiltros';
 import AsistentesSocialesTabla from './AsistentesSocialesTabla';
+import { toggleSortDirection } from '@/lib/utils/tableSortUtils';
+import type { CampoOrdenAsistentesSociales } from '@/types/asistenteSocialPersonal';
 import AccesoDenegadoState from '@/components/common/AccesoDenegadoState';
 import EmptyState from '@/components/common/EmptyState';
 import Button from '@/components/ui/Button';
@@ -128,6 +130,18 @@ export default function AsistentesSocialesClient({
     setFiltros((prev) => ({ ...prev, pagina: nuevaPagina }));
   }, []);
 
+  const handleOrdenar = useCallback((campo: CampoOrdenAsistentesSociales) => {
+    setFiltros((prev) => {
+      const next = toggleSortDirection(prev.ordenarPor ?? 'apellidos', prev.orden ?? 'asc', campo);
+      return {
+        ...prev,
+        ordenarPor: next.field,
+        orden: next.direction,
+        pagina: 1,
+      };
+    });
+  }, []);
+
   if (!tienePermisoLectura) {
     return (
       <AccesoDenegadoState
@@ -191,6 +205,9 @@ export default function AsistentesSocialesClient({
           meta={meta}
           onCambiarPagina={handleCambiarPagina}
           cargando={cargando}
+          ordenarPor={filtros.ordenarPor ?? 'apellidos'}
+          orden={filtros.orden ?? 'asc'}
+          onOrdenar={handleOrdenar}
         />
       )}
     </div>

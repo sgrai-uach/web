@@ -181,6 +181,14 @@ export async function listarAvisos(
     }
   }
 
+  if (params.ordenarPor) {
+    queryObj.ordenarPor = params.ordenarPor;
+  }
+
+  if (params.orden) {
+    queryObj.orden = params.orden;
+  }
+
   const { data, error, response } = await apiClient.GET('/api/incidentes/avisos', {
     params: {
       header: undefined as unknown as { authorization: string },
@@ -188,6 +196,8 @@ export async function listarAvisos(
         page?: number;
         limit?: number;
         estado?: 'PENDIENTE_VERIFICACION' | 'NO_VERIFICADO' | 'VERIFICADO' | 'DESCARTADO';
+        ordenarPor?: 'creadoEn' | 'origenReporte' | 'estado';
+        orden?: 'asc' | 'desc';
       },
     },
   });

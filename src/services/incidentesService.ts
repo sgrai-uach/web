@@ -213,6 +213,8 @@ export const incidentesService = {
       'fechaDesde',
       'fechaHasta',
       'eventoAtpId',
+      'ordenarPor',
+      'orden',
     ] as const;
 
     for (const clave of clavesTexto) {

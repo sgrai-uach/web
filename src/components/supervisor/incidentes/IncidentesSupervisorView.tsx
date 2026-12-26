@@ -10,7 +10,9 @@ import {
   LIMITE_POR_DEFECTO_SUPERVISOR,
   OPCIONES_LIMITE_SUPERVISOR,
   useIncidentesSupervisor,
+  type CampoOrdenIncidentesSupervisor,
 } from '@/hooks/useIncidentesSupervisor';
+import { toggleSortDirection } from '@/lib/utils/tableSortUtils';
 import {
   incidentesService,
   type EstadoIncidente,
@@ -96,6 +98,8 @@ export const IncidentesSupervisorView: React.FC<IncidentesSupervisorViewProps> =
   const [tiposAfectacion, setTiposAfectacion] = useState<string[]>([]);
   const [incidenteSeleccionado, setIncidenteSeleccionado] = useState<IncidenteResumen | null>(null);
   const [ahoraMsState, setAhoraMsState] = useState<number>(() => ahoraMsOverride ?? Date.now());
+  const [ordenarPor, setOrdenarPor] = useState<CampoOrdenIncidentesSupervisor | undefined>(undefined);
+  const [orden, setOrden] = useState<'asc' | 'desc'>('desc');
 
   const filtrosExternos = useMemo(
     () => ({
@@ -107,10 +111,12 @@ export const IncidentesSupervisorView: React.FC<IncidentesSupervisorViewProps> =
       busqueda: filtrosAplicados.busqueda,
       fechaDesde: filtrosAplicados.fechaDesde,
       fechaHasta: filtrosAplicados.fechaHasta,
+      ordenarPor,
+      orden,
       page: paginaUrl,
       limit: limiteUrl,
     }),
-    [filtrosAplicados, prioridad, tipoAfectacion, paginaUrl, limiteUrl]
+    [filtrosAplicados, prioridad, tipoAfectacion, ordenarPor, orden, paginaUrl, limiteUrl]
   );
 
   const {
@@ -380,7 +386,25 @@ export const IncidentesSupervisorView: React.FC<IncidentesSupervisorViewProps> =
             incidenteSeleccionadoId={incidenteSeleccionado?.id ?? null}
             ahoraMs={ahoraMs}
             onSeleccionarIncidente={setIncidenteSeleccionado}
-            onLimpiarFiltros={limpiarFiltrosUrl}
+            onLimpiarFiltros={() => {
+              setOrdenarPor(undefined);
+              limpiarFiltrosUrl();
+            }}
+            ordenarPor={ordenarPor}
+            orden={orden}
+            onOrdenar={(campo: CampoOrdenIncidentesSupervisor) => {
+              const next = toggleSortDirection(
+                ordenarPor ?? 'creadoEn',
+                orden,
+                campo,
+                ['creadoEn', 'prioridad']
+              );
+              setOrdenarPor(next.field);
+              setOrden(next.direction);
+              navegarConQueryExtra((params) => {
+                params.delete('page');
+              });
+            }}
           />
 
           {!cargando && meta.total > 0 && (

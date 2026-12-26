@@ -6,6 +6,9 @@ import type { MisionItem } from '@/types/misiones';
 import Chip from '@/components/ui/Chip';
 import Button from '@/components/ui/Button';
 import EmptyState from '@/components/common/EmptyState';
+import SortableTableHeader, {
+  type SortDirection,
+} from '@/components/common/SortableTableHeader';
 import TableCuadranteTag from '@/components/common/TableCuadranteTag';
 import {
   formatearEstado,
@@ -18,7 +21,10 @@ import {
   obtenerVarianteChipPrioridad,
 } from '@/lib/utils/chipVariants';
 import tableStyles from '@/components/common/StandardTable.module.css';
+import TableRowActions from '@/components/common/TableRowActions';
 import styles from './SupervisorMisiones.module.css';
+
+export type CampoOrdenSupervisorMisiones = 'codigo' | 'prioridad' | 'creadoEn';
 
 interface SupervisorMisionesTablaProps {
   misiones: MisionItem[];
@@ -26,6 +32,9 @@ interface SupervisorMisionesTablaProps {
   hayFiltrosActivos: boolean;
   onLimpiarFiltros: () => void;
   onSeleccionarMision: (misionId: string) => void;
+  ordenarPor?: CampoOrdenSupervisorMisiones | null;
+  orden?: SortDirection;
+  onOrdenar?: (campo: CampoOrdenSupervisorMisiones) => void;
 }
 
 function formatearFechaTabla(iso?: string | null): string | null {
@@ -84,6 +93,9 @@ export const SupervisorMisionesTabla: React.FC<SupervisorMisionesTablaProps> = (
   hayFiltrosActivos,
   onLimpiarFiltros,
   onSeleccionarMision,
+  ordenarPor = null,
+  orden = 'desc',
+  onOrdenar,
 }) => {
   if (cargando) {
     return (
@@ -126,15 +138,33 @@ export const SupervisorMisionesTabla: React.FC<SupervisorMisionesTablaProps> = (
       >
         <thead>
           <tr>
-            <th>Código</th>
-            <th>Tipo de Misión</th>
-            <th>Incidente o Evento Asociado</th>
-            <th>Prioridad</th>
-            <th>Unidad Asignada</th>
-            <th>Cuadrante</th>
-            <th>Estado</th>
-            <th>Fechas</th>
-            <th className={tableStyles.thRight}>Inspección</th>
+            <SortableTableHeader
+              label="Código"
+              field="codigo"
+              activeField={ordenarPor}
+              direction={orden}
+              onSort={onOrdenar}
+            />
+            <th scope="col">Tipo de Misión</th>
+            <th scope="col">Incidente o Evento Asociado</th>
+            <SortableTableHeader
+              label="Prioridad"
+              field="prioridad"
+              activeField={ordenarPor}
+              direction={orden}
+              onSort={onOrdenar}
+            />
+            <th scope="col">Unidad Asignada</th>
+            <th scope="col">Cuadrante</th>
+            <th scope="col">Estado</th>
+            <SortableTableHeader
+              label="Fechas"
+              field="creadoEn"
+              activeField={ordenarPor}
+              direction={orden}
+              onSort={onOrdenar}
+            />
+            <th scope="col" className={tableStyles.thRight}>Inspección</th>
           </tr>
         </thead>
         <tbody>
@@ -232,21 +262,19 @@ export const SupervisorMisionesTabla: React.FC<SupervisorMisionesTablaProps> = (
                 </td>
 
                 <td className={tableStyles.actionsCell}>
-                  <div className={tableStyles.actionsGroup}>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      icon={<Eye size={14} aria-hidden="true" />}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onSeleccionarMision(mision.id);
-                      }}
-                      aria-label={`Ver detalle de misión ${mision.codigo}`}
-                    >
-                      Ver detalle
-                    </Button>
-                  </div>
+                  <TableRowActions
+                    mode="labeled"
+                    actions={[
+                      {
+                        id: 'detalle',
+                        label: 'Ver detalle',
+                        ariaLabel: `Ver detalle de misión ${mision.codigo}`,
+                        icon: <Eye size={14} />,
+                        tone: 'neutral',
+                        onClick: () => onSeleccionarMision(mision.id),
+                      },
+                    ]}
+                  />
                 </td>
               </tr>
             );

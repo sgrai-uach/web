@@ -1,11 +1,12 @@
 'use client';
 
 import React from 'react';
-import type { AvisoItem } from '@/types/avisos';
+import type { AvisoItem, CampoOrdenAvisos } from '@/types/avisos';
 import AvisosTableRow from './table/AvisosTableRow';
 import AvisosTableEmpty from './table/AvisosTableEmpty';
 import Pagination from '@/components/common/Pagination';
 import tableStyles from '@/components/common/StandardTable.module.css';
+import SortableTableHeader, { type SortDirection } from '@/components/common/SortableTableHeader';
 
 interface AvisosTableProps {
   avisos: AvisoItem[];
@@ -19,6 +20,9 @@ interface AvisosTableProps {
   onCambiarPagina: (pagina: number) => void;
   onCambiarLimite: (limite: number) => void;
   onSeleccionarAviso: (aviso: AvisoItem) => void;
+  ordenarPor?: CampoOrdenAvisos;
+  orden?: SortDirection;
+  onOrdenar?: (campo: CampoOrdenAvisos) => void;
 }
 
 export default function AvisosTable({
@@ -33,6 +37,9 @@ export default function AvisosTable({
   onCambiarPagina,
   onCambiarLimite,
   onSeleccionarAviso,
+  ordenarPor,
+  orden = 'desc',
+  onOrdenar,
 }: AvisosTableProps) {
   return (
     <div className={tableStyles.tableCard}>
@@ -41,9 +48,21 @@ export default function AvisosTable({
           <thead>
             <tr>
               <th>Prioridad (Espera)</th>
-              <th>Fecha y Hora</th>
+              <SortableTableHeader
+                label="Fecha y Hora"
+                field="creadoEn"
+                activeField={ordenarPor}
+                direction={orden}
+                onSort={onOrdenar}
+              />
               <th>Tipo Preliminar</th>
-              <th>Canal Origen</th>
+              <SortableTableHeader
+                label="Canal Origen"
+                field="origenReporte"
+                activeField={ordenarPor}
+                direction={orden}
+                onSort={onOrdenar}
+              />
               <th>Descripción del Aviso</th>
               <th>Ubicación / Cuadrante</th>
               <th className={tableStyles.thRight}>Acción</th>

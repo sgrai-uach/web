@@ -11,6 +11,7 @@ import { listarAvisos } from '@/services/avisosService';
 import { getErrorMessage } from '@/lib/utils/errorUtils';
 import type {
   AvisoItem,
+  CampoOrdenAvisos,
   FiltroCuadrante,
   FiltroEstado,
   FiltroOrigen,
@@ -20,6 +21,7 @@ import type {
   SocketAvisoNuevoPayload,
   SocketAvisoVerificadoPayload,
 } from '@/types/avisos';
+import { toggleSortDirection } from '@/lib/utils/tableSortUtils';
 import { normalizarEstadoAviso, obtenerCuadranteAviso } from '@/types/avisos';
 import { OPERADORES_PREDEFINIDOS } from '@/components/callcenter/AvisosHeader';
 import { formatearFuenteOrigen } from '@/lib/utils/estadoUtils';
@@ -123,6 +125,8 @@ export function useAvisos() {
   const [filtroSemaforo, setFiltroSemaforo] = useState<FiltroSemaforo>(initialParams.prioridad);
   const [filtroCuadrante, setFiltroCuadrante] = useState<FiltroCuadrante>(initialParams.cuadrante);
   const [filtroEstado, setFiltroEstado] = useState<FiltroEstado>(initialParams.estado);
+  const [ordenarPor, setOrdenarPor] = useState<CampoOrdenAvisos>('creadoEn');
+  const [orden, setOrden] = useState<'asc' | 'desc'>('desc');
 
   useAplicarCuadranteInicial({
     tieneFiltroEnUrl: initialParams.cuadrante !== 'TODAS',
@@ -171,6 +175,8 @@ export function useAvisos() {
           limit: limite,
           estado: estadoApi,
           cuadrante: filtroCuadrante !== 'TODAS' ? filtroCuadrante : undefined,
+          ordenarPor,
+          orden,
         });
 
         if (activo) {
@@ -192,7 +198,7 @@ export function useAvisos() {
     return () => {
       activo = false;
     };
-  }, [paginaActual, limite, filtroEstado, filtroCuadrante, showError]);
+  }, [paginaActual, limite, filtroEstado, filtroCuadrante, ordenarPor, orden, showError]);
 
   const cargarAvisos = useCallback(
     async (silent = false) => {
@@ -204,6 +210,8 @@ export function useAvisos() {
           limit: limite,
           estado: estadoApi,
           cuadrante: filtroCuadrante !== 'TODAS' ? filtroCuadrante : undefined,
+          ordenarPor,
+          orden,
         });
 
         setAvisos(respuesta.data || []);
@@ -217,7 +225,7 @@ export function useAvisos() {
         if (!silent) setCargando(false);
       }
     },
-    [paginaActual, limite, filtroEstado, filtroCuadrante, showError]
+    [paginaActual, limite, filtroEstado, filtroCuadrante, ordenarPor, orden, showError]
   );
 
   const handleRefrescarManual = useCallback(async () => {
@@ -424,8 +432,20 @@ export function useAvisos() {
     setFiltroSemaforo('TODOS');
     setFiltroCuadrante('TODAS');
     setFiltroEstado('TODOS');
+    setOrdenarPor('creadoEn');
+    setOrden('desc');
     setPaginaActual(1);
   }, []);
+
+  const handleOrdenar = useCallback(
+    (campo: CampoOrdenAvisos) => {
+      const next = toggleSortDirection(ordenarPor, orden, campo, ['creadoEn']);
+      setOrdenarPor(next.field);
+      setOrden(next.direction);
+      setPaginaActual(1);
+    },
+    [ordenarPor, orden]
+  );
 
   const handleSetBusqueda = useCallback((val: string) => {
     setBusqueda(val);
@@ -484,5 +504,8 @@ export function useAvisos() {
     metricas,
     registrarAccionLocalAviso,
     desregistrarAccionLocalAviso,
+    ordenarPor,
+    orden,
+    onOrdenar: handleOrdenar,
   };
 }

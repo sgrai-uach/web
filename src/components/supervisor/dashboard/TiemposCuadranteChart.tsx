@@ -1,10 +1,19 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Clock, Inbox } from 'lucide-react';
 import Heading from '@/components/ui/Heading';
 import EmptyState from '@/components/common/EmptyState';
+import SortableTableHeader, {
+  type SortDirection,
+} from '@/components/common/SortableTableHeader';
+import tableStyles from '@/components/common/StandardTable.module.css';
 import Button from '@/components/ui/Button';
+import {
+  compararNumero,
+  compararTextoEsCl,
+  toggleSortDirection,
+} from '@/lib/utils/tableSortUtils';
 import { useContainerSize } from '@/hooks/useContainerSize';
 import {
   abreviarNombreCuadrante,
@@ -29,7 +38,51 @@ export const TiemposCuadranteChart: React.FC<TiemposCuadranteChartProps> = ({
   onLimpiarFiltros,
 }) => {
   const [tooltipItem, setTooltipItem] = useState<TiempoCuadranteItem | null>(null);
+  const [ordenCampo, setOrdenCampo] = useState<
+    'cuadranteNombre' | 'totalIncidentes' | 'tiempoPromedioRespuestaMin' | 'tiempoPromedioResolucionMin'
+  >('totalIncidentes');
+  const [ordenDir, setOrdenDir] = useState<SortDirection>('desc');
   const { ref: containerRef, size } = useContainerSize(540, 220);
+
+  const handleSortTabla = (
+    campo:
+      | 'cuadranteNombre'
+      | 'totalIncidentes'
+      | 'tiempoPromedioRespuestaMin'
+      | 'tiempoPromedioResolucionMin'
+  ) => {
+    const next = toggleSortDirection(ordenCampo, ordenDir, campo, [
+      'totalIncidentes',
+      'tiempoPromedioRespuestaMin',
+      'tiempoPromedioResolucionMin',
+    ]);
+    setOrdenCampo(next.field);
+    setOrdenDir(next.direction);
+  };
+
+  const cuadrantesOrdenados = useMemo(() => {
+    return [...cuadrantes].sort((a, b) => {
+      switch (ordenCampo) {
+        case 'cuadranteNombre':
+          return compararTextoEsCl(a.cuadranteNombre, b.cuadranteNombre, ordenDir);
+        case 'tiempoPromedioRespuestaMin':
+          return compararNumero(
+            a.tiempoPromedioRespuestaMin,
+            b.tiempoPromedioRespuestaMin,
+            ordenDir
+          );
+        case 'tiempoPromedioResolucionMin':
+          return compararNumero(
+            a.tiempoPromedioResolucionMin,
+            b.tiempoPromedioResolucionMin,
+            ordenDir
+          );
+        case 'totalIncidentes':
+        default:
+          return compararNumero(a.totalIncidentes, b.totalIncidentes, ordenDir);
+      }
+    });
+  }, [cuadrantes, ordenCampo, ordenDir]);
 
   if (cuadrantes.length === 0) {
     return (
@@ -270,18 +323,45 @@ export const TiemposCuadranteChart: React.FC<TiemposCuadranteChartProps> = ({
         </div>
       </div>
 
-      <div className={styles.tablaWrapper}>
-        <table className={styles.tiemposResumenTabla}>
+      <div className={tableStyles.tableWrapper}>
+        <table
+          className={tableStyles.table}
+          aria-label="Resumen de tiempos promedio por cuadrante"
+        >
           <thead>
             <tr>
-              <th>Cuadrante</th>
-              <th>Casos</th>
-              <th>Respuesta</th>
-              <th>Resolución</th>
+              <SortableTableHeader
+                label="Cuadrante"
+                field="cuadranteNombre"
+                activeField={ordenCampo}
+                direction={ordenDir}
+                onSort={handleSortTabla}
+              />
+              <SortableTableHeader
+                label="Casos"
+                field="totalIncidentes"
+                activeField={ordenCampo}
+                direction={ordenDir}
+                onSort={handleSortTabla}
+              />
+              <SortableTableHeader
+                label="Respuesta"
+                field="tiempoPromedioRespuestaMin"
+                activeField={ordenCampo}
+                direction={ordenDir}
+                onSort={handleSortTabla}
+              />
+              <SortableTableHeader
+                label="Resolución"
+                field="tiempoPromedioResolucionMin"
+                activeField={ordenCampo}
+                direction={ordenDir}
+                onSort={handleSortTabla}
+              />
             </tr>
           </thead>
           <tbody>
-            {cuadrantes.map((del) => {
+            {cuadrantesOrdenados.map((del) => {
               const esActiva =
                 Boolean(cuadranteSeleccionadaId) &&
                 del.cuadranteId === cuadranteSeleccionadaId;
@@ -289,8 +369,8 @@ export const TiemposCuadranteChart: React.FC<TiemposCuadranteChartProps> = ({
               return (
                 <tr
                   key={del.cuadranteId ?? del.cuadranteNombre}
-                  className={`${esClickeable ? styles.filaInteractiva : ''} ${
-                    esActiva ? styles.filaActiva : ''
+                  className={`${esClickeable ? tableStyles.rowInteractive : ''} ${
+                    esActiva ? tableStyles.rowSelected : ''
                   }`.trim()}
                   tabIndex={esClickeable ? 0 : undefined}
                   role={esClickeable ? 'button' : undefined}
@@ -306,8 +386,10 @@ export const TiemposCuadranteChart: React.FC<TiemposCuadranteChartProps> = ({
                     }
                   }}
                 >
-                  <td className={styles.celdaCuadrante} title={del.cuadranteNombre}>
-                    {abreviarNombreCuadrante(del.cuadranteNombre)}
+                  <td title={del.cuadranteNombre}>
+                    <span className={tableStyles.cellPrimaryDark}>
+                      {abreviarNombreCuadrante(del.cuadranteNombre)}
+                    </span>
                   </td>
                   <td>{del.totalIncidentes}</td>
                   <td>{formatearDuracionMinutos(del.tiempoPromedioRespuestaMin)}</td>

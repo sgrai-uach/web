@@ -100,7 +100,7 @@ export function useEventosAsistenciaSocial(
   const abortControllerRef = useRef<AbortController | null>(null);
   const recargaTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const { pagina, limite, busqueda, cuadranteId, prioridad, estado, eventoAtpId } = filtros;
+  const { pagina, limite, busqueda, cuadranteId, prioridad, estado, eventoAtpId, ordenarPor, orden } = filtros;
 
   const commitData = useCallback(
     (
@@ -156,7 +156,7 @@ export function useEventosAsistenciaSocial(
 
       try {
         const response = await obtenerEventosAsistenciaSocial(
-          { pagina, limite, busqueda, cuadranteId, prioridad, estado, eventoAtpId },
+          { pagina, limite, busqueda, cuadranteId, prioridad, estado, eventoAtpId, ordenarPor, orden },
           userId
         );
         if (controller.signal.aborted) return;
@@ -178,7 +178,7 @@ export function useEventosAsistenciaSocial(
         }
       }
     },
-    [pagina, limite, busqueda, cuadranteId, prioridad, estado, eventoAtpId, userId, registrarConocidos]
+    [pagina, limite, busqueda, cuadranteId, prioridad, estado, eventoAtpId, ordenarPor, orden, userId, registrarConocidos]
   );
 
   const fetchDataRef = useRef(fetchData);

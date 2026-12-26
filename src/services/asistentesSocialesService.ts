@@ -155,6 +155,14 @@ export async function obtenerAsistentesSociales(
     queryParams.q = filtros.busqueda.trim();
   }
 
+  if (filtros.ordenarPor) {
+    queryParams.ordenar_por = filtros.ordenarPor;
+  }
+
+  if (filtros.orden) {
+    queryParams.orden = filtros.orden;
+  }
+
   try {
     const { data, error, response } = await apiClient.GET('/api/personal', {
       params: {
@@ -165,6 +173,8 @@ export async function obtenerAsistentesSociales(
           cuadranteId?: string;
           estadoOperativo?: EstadoOperativoPersonal;
           estado_operativo?: EstadoOperativoPersonal;
+          ordenar_por?: 'apellidos' | 'nombres' | 'rut' | 'estadoOperativo';
+          orden?: 'asc' | 'desc';
           page?: number;
           limit?: number;
           q?: string;
@@ -249,6 +259,15 @@ function filtrarMock(filtros: FiltrosAsistentesSocialesState): RespuestaAsistent
         a.email.toLowerCase().includes(q) ||
         (a.telefono && a.telefono.includes(q))
     );
+  }
+
+  if (filtros.ordenarPor) {
+    const dir = filtros.orden === 'desc' ? -1 : 1;
+    resultado.sort((a, b) => {
+      const valA = String(a[filtros.ordenarPor!] ?? '');
+      const valB = String(b[filtros.ordenarPor!] ?? '');
+      return valA.localeCompare(valB, 'es-CL') * dir;
+    });
   }
 
   const total = resultado.length;

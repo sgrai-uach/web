@@ -29,7 +29,7 @@ export function useAsistentesSociales(
   const [error, setError] = useState<Error | null>(null);
   const [statusCode, setStatusCode] = useState<number | null>(null);
 
-  const { pagina, limite, busqueda, cuadranteId, estadoOperativo } = filtros;
+  const { pagina, limite, busqueda, cuadranteId, estadoOperativo, ordenarPor, orden } = filtros;
 
   const fetchData = useCallback(async () => {
     setCargando(true);
@@ -43,6 +43,8 @@ export function useAsistentesSociales(
         busqueda,
         cuadranteId,
         estadoOperativo,
+        ordenarPor,
+        orden,
       });
       setData(response);
     } catch (err: unknown) {
@@ -56,7 +58,7 @@ export function useAsistentesSociales(
     } finally {
       setCargando(false);
     }
-  }, [pagina, limite, busqueda, cuadranteId, estadoOperativo]);
+  }, [pagina, limite, busqueda, cuadranteId, estadoOperativo, ordenarPor, orden]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect

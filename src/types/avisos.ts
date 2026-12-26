@@ -200,11 +200,15 @@ export interface OperadorInfo {
   rol: string;
 }
 
+export type CampoOrdenAvisos = 'creadoEn' | 'origenReporte' | 'estado';
+
 export interface FiltrosAvisosState {
   page: number;
   limit: number;
   estado?: 'NO_VERIFICADO' | 'PENDIENTE_VERIFICACION' | 'VERIFICADO' | 'DESCARTADO' | 'TODOS';
   cuadrante?: FiltroCuadrante;
+  ordenarPor?: CampoOrdenAvisos;
+  orden?: 'asc' | 'desc';
 }
 
 /**
