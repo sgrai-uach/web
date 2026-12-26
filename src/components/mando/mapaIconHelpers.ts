@@ -8,6 +8,7 @@ import {
   HeartHandshake,
   ShieldAlert,
   PackageCheck,
+  Boxes,
 } from 'lucide-react';
 import type {
   IncidenteMapaProperties,
@@ -52,7 +53,7 @@ const PRIORITY_VISUAL_MAP: Record<string, PriorityVisualConfig> = {
   },
 };
 
-function renderLucideSvg(
+export function renderLucideSvg(
   IconComponent: React.ComponentType<{ size?: number; color?: string; strokeWidth?: number }>,
   size: number,
   color: string,
@@ -69,11 +70,12 @@ function renderLucideSvg(
  * para accesibilidad de personas daltónicas.
  */
 export function createIncidenteMapaIconHtml(props: {
-  prioridad: string;
+  prioridad?: string | null;
   requiereAsistenciaSocial?: boolean;
   fibeDestacado?: boolean;
 }): string {
-  const cfg = PRIORITY_VISUAL_MAP[props.prioridad] ?? PRIORITY_VISUAL_MAP.MEDIA;
+  const norm = (props.prioridad || '').trim().toUpperCase();
+  const cfg = PRIORITY_VISUAL_MAP[norm] ?? PRIORITY_VISUAL_MAP.MEDIA;
   const esFibe = Boolean(props.requiereAsistenciaSocial);
   const resaltarFibe = esFibe && Boolean(props.fibeDestacado);
   const bgColor = esFibe && resaltarFibe ? '#E65100' : cfg.color;
@@ -96,7 +98,7 @@ export function createIncidenteMapaIconHtml(props: {
   return `
     <div
       data-testid="marcador-incidente-mapa"
-      data-prioridad="${escapeHtml(props.prioridad)}"
+      data-prioridad="${escapeHtml(norm || 'MEDIA')}"
       data-fibe="${esFibe ? 'true' : 'false'}"
       style="position: relative; display: flex; flex-direction: column; align-items: center; cursor: pointer;"
     >
@@ -107,6 +109,72 @@ export function createIncidenteMapaIconHtml(props: {
         ${fibeBadge}
       </div>
       ${priorityTag}
+    </div>
+  `;
+}
+
+/**
+ * Genera el HTML del marcador romboidal Flat UI para Puntos Críticos Comunales,
+ * con ícono Lucide ShieldAlert vertical y codificación por prioridad.
+ */
+export function createPuntoCriticoMapaIconHtml(prioridad?: string | null): string {
+  const norm = (prioridad || '').trim().toUpperCase();
+  const color =
+    norm === 'CRITICA'
+      ? '#D32F2F'
+      : norm === 'ALTA'
+        ? '#E65100'
+        : norm === 'MEDIA'
+          ? '#1B6F7D'
+          : norm === 'BAJA'
+            ? '#2E7D32'
+            : '#5F676E';
+  const iconSvg = renderLucideSvg(ShieldAlert, 13, '#FFFFFF', 2.2);
+
+  return `
+    <div
+      data-testid="marcador-punto-critico-mapa"
+      data-prioridad="${escapeHtml(norm || 'SIN_PRIORIDAD')}"
+      style="width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; cursor: pointer;"
+    >
+      <div
+        style="width: 24px; height: 24px; border-radius: 0px; transform: rotate(45deg); background-color: ${color}; border: 2px solid #FFFFFF; box-shadow: 0 2px 6px rgba(0,0,0,0.32); display: flex; align-items: center; justify-content: center;"
+      >
+        <span style="transform: rotate(-45deg); display: flex; align-items: center; justify-content: center;">
+          ${iconSvg}
+        </span>
+      </div>
+    </div>
+  `;
+}
+
+/**
+ * Genera el HTML del marcador cuadrado Flat UI para Recursos Logísticos,
+ * con ícono Lucide Boxes y color por estado operativo.
+ */
+export function createRecursoMapaIconHtml(estado?: string | null): string {
+  const norm = (estado || '').trim().toUpperCase();
+  const color =
+    norm === 'BAJO_STOCK'
+      ? '#E65100'
+      : norm === 'EN_MANTENCION'
+        ? '#5F676E'
+        : '#2E7D6B';
+  const outlineColor =
+    norm === 'BAJO_STOCK'
+      ? '#E65100'
+      : norm === 'EN_MANTENCION'
+        ? '#3B3F45'
+        : '#14505A';
+  const iconSvg = renderLucideSvg(Boxes, 15, '#FFFFFF');
+
+  return `
+    <div
+      data-testid="marcador-recurso-mapa"
+      data-estado="${escapeHtml(norm || 'DISPONIBLE')}"
+      style="width: 30px; height: 30px; border-radius: 0px; background-color: ${color}; border: 2px solid #FFFFFF; outline: 2px solid ${outlineColor}; box-shadow: 0 2px 6px rgba(0,0,0,0.28); display: flex; align-items: center; justify-content: center; cursor: pointer;"
+    >
+      ${iconSvg}
     </div>
   `;
 }

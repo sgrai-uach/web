@@ -33,6 +33,10 @@ import {
 import {
   createIncidenteMapaIconHtml,
   createIncidenteMapaPopupHtml,
+  createPrevencionLucideIconHtml,
+  createPuntoCriticoMapaIconHtml,
+  createRecuperacionLucideIconHtml,
+  createRecursoMapaIconHtml,
   createRecursoTerrenoPopupHtml,
   createUnidadTerrenoIconHtml,
 } from './mapaIconHelpers';
@@ -44,15 +48,10 @@ import {
 } from './mapaTelemetriaHelpers';
 import {
   createHitoMisionPinSvg,
-  createIncidentePinSvg,
   createIncidentePopupHtml,
-  createPrevencionPinSvg,
   createPrevencionPopupHtml,
-  createPuntoCriticoPinSvg,
   createPuntoCriticoPopupHtml,
-  createRecuperacionPinSvg,
   createRecuperacionPopupHtml,
-  createRecursoPinSvg,
   createRecursoPopupHtml,
 } from './mapaCapasHelpers';
 import { renderizarCapaCuadrantesLeaflet } from '@/lib/maps/renderCuadrantesLayer';
@@ -412,6 +411,7 @@ export default function MapaOperativoMandoInner({
             });
           });
       } else {
+        const coordsVistasInc = new Map<string, number>();
         incidentes.forEach((inc) => {
         if (
           typeof inc.latitud !== 'number' ||
@@ -422,13 +422,20 @@ export default function MapaOperativoMandoInner({
           return;
         }
 
-        const pinSvg = createIncidentePinSvg(inc.prioridad);
+        const coords = aplicarDesplazamientoSuperposicion(
+          [inc.latitud, inc.longitud],
+          coordsVistasInc
+        );
+        const iconHtml = createIncidenteMapaIconHtml({
+          prioridad: inc.prioridad,
+          requiereAsistenciaSocial: inc.requiereAsistenciaSocial,
+        });
         const icon = L.divIcon({
-          html: `<div style="display: flex; justify-content: center; align-items: center; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3)); cursor: pointer;">${pinSvg}</div>`,
+          html: iconHtml,
           className: 'marcador-incidente',
-          iconSize: [32, 42],
-          iconAnchor: [16, 42],
-          popupAnchor: [0, -38],
+          iconSize: [36, 44],
+          iconAnchor: [18, 22],
+          popupAnchor: [0, -22],
         });
 
         const cuadrillaAsignada = !readOnly
@@ -446,7 +453,7 @@ export default function MapaOperativoMandoInner({
           cuadrillaAsignada,
         });
 
-        const marker = L.marker([inc.latitud, inc.longitud], {
+        const marker = L.marker(coords, {
           icon,
           draggable: false,
         }).addTo(layer);
@@ -479,12 +486,11 @@ export default function MapaOperativoMandoInner({
         if (typeof punto.latitud !== 'number' || typeof punto.longitud !== 'number') return;
 
         const prioridadClase = (punto.prioridad || 'media').trim().toLowerCase();
-        const pinSvg = createPuntoCriticoPinSvg(punto.prioridad);
         const icon = L.divIcon({
-          html: `<div style="display: flex; justify-content: center; align-items: center; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.32)); cursor: pointer;">${pinSvg}</div>`,
+          html: createPuntoCriticoMapaIconHtml(punto.prioridad),
           className: `marcador-punto-critico marcador-punto-critico-${prioridadClase}`,
-          iconSize: [34, 34],
-          iconAnchor: [17, 17],
+          iconSize: [36, 36],
+          iconAnchor: [18, 18],
           popupAnchor: [0, -18],
         });
 
@@ -511,13 +517,12 @@ export default function MapaOperativoMandoInner({
           return;
         }
 
-        const pinSvg = createPrevencionPinSvg();
         const icon = L.divIcon({
-          html: `<div style="display: flex; justify-content: center; align-items: center; filter: drop-shadow(0 2px 6px rgba(217,119,6,0.5)); cursor: pointer;">${pinSvg}</div>`,
+          html: createPrevencionLucideIconHtml(),
           className: 'marcador-prevencion',
-          iconSize: [36, 46],
-          iconAnchor: [18, 46],
-          popupAnchor: [0, -42],
+          iconSize: [30, 30],
+          iconAnchor: [15, 15],
+          popupAnchor: [0, -16],
         });
 
         const marker = L.marker([prev.latitud, prev.longitud], {
@@ -534,12 +539,11 @@ export default function MapaOperativoMandoInner({
         if (typeof recurso.latitud !== 'number' || typeof recurso.longitud !== 'number') return;
 
         const estadoClase = (recurso.estado || 'disponible').trim().toLowerCase();
-        const pinSvg = createRecursoPinSvg(recurso.estado);
         const icon = L.divIcon({
-          html: `<div style="display: flex; justify-content: center; align-items: center; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.28)); cursor: pointer;">${pinSvg}</div>`,
+          html: createRecursoMapaIconHtml(recurso.estado),
           className: `marcador-recurso marcador-recurso-${estadoClase}`,
-          iconSize: [30, 30],
-          iconAnchor: [15, 15],
+          iconSize: [32, 32],
+          iconAnchor: [16, 16],
           popupAnchor: [0, -16],
         });
 
@@ -563,13 +567,12 @@ export default function MapaOperativoMandoInner({
           return;
         }
 
-        const pinSvg = createRecuperacionPinSvg();
         const icon = L.divIcon({
-          html: `<div style="display: flex; justify-content: center; align-items: center; filter: drop-shadow(0 2px 6px rgba(13,148,136,0.5)); cursor: pointer;">${pinSvg}</div>`,
+          html: createRecuperacionLucideIconHtml(),
           className: 'marcador-recuperacion',
-          iconSize: [36, 46],
-          iconAnchor: [18, 46],
-          popupAnchor: [0, -42],
+          iconSize: [30, 30],
+          iconAnchor: [15, 15],
+          popupAnchor: [0, -16],
         });
 
         const marker = L.marker([rec.latitud, rec.longitud], {

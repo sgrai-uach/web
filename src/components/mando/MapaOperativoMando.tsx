@@ -527,11 +527,7 @@ export const MapaOperativoMando: React.FC<MapaOperativoMandoProps> = ({
                   checked={capasIntegrales.incidentes}
                   onChange={() => toggleCapaIntegral('incidentes')}
                 />
-                <span
-                  className={`${styles.layerSwatch} ${styles.swatchIncidentes}`}
-                  aria-hidden="true"
-                />
-                <AlertTriangle size={13} aria-hidden="true" />
+                <AlertTriangle size={14} color="#D32F2F" aria-hidden="true" />
                 <span>Incidentes activos ({incidentes.length})</span>
               </label>
 
@@ -545,11 +541,7 @@ export const MapaOperativoMando: React.FC<MapaOperativoMandoProps> = ({
                   checked={capasIntegrales.puntosCriticos}
                   onChange={() => toggleCapaIntegral('puntosCriticos')}
                 />
-                <span
-                  className={`${styles.legendDiamond} ${styles.diamondAlta}`}
-                  aria-hidden="true"
-                />
-                <ShieldAlert size={13} aria-hidden="true" />
+                <ShieldAlert size={14} color="#E65100" aria-hidden="true" />
                 <span>Puntos críticos ({puntosCriticos.length})</span>
               </label>
 
@@ -563,11 +555,7 @@ export const MapaOperativoMando: React.FC<MapaOperativoMandoProps> = ({
                   checked={capasIntegrales.recursos}
                   onChange={() => toggleCapaIntegral('recursos')}
                 />
-                <span
-                  className={`${styles.legendSquare} ${styles.squareRecurso}`}
-                  aria-hidden="true"
-                />
-                <Boxes size={13} aria-hidden="true" />
+                <Boxes size={14} color="#2E7D6B" aria-hidden="true" />
                 <span>Recursos logísticos ({recursos.length})</span>
               </label>
 
@@ -581,11 +569,8 @@ export const MapaOperativoMando: React.FC<MapaOperativoMandoProps> = ({
                   checked={capasIntegrales.unidadesTerreno}
                   onChange={() => toggleCapaIntegral('unidadesTerreno')}
                 />
-                <span
-                  className={`${styles.layerSwatch} ${styles.swatchUnidades}`}
-                  aria-hidden="true"
-                />
-                <Shield size={13} aria-hidden="true" />
+                <Shield size={14} color="#14505A" aria-hidden="true" />
+                <HardHat size={14} color="#3B3F45" aria-hidden="true" />
                 <span>Patrullas y cuadrillas ({unidadesEnriquecidas.length})</span>
               </label>
 
@@ -599,8 +584,7 @@ export const MapaOperativoMando: React.FC<MapaOperativoMandoProps> = ({
                   checked={capasIntegrales.cuadrantes}
                   onChange={() => toggleCapaIntegral('cuadrantes')}
                 />
-                <span className={styles.layerSwatchPolygon} aria-hidden="true" />
-                <MapIcon size={13} aria-hidden="true" />
+                <MapIcon size={14} color="#1B6F7D" aria-hidden="true" />
                 <span>Límites cuadrantes ({cuadrantesConGeometria.length}/{limitesCuadrantes.length})</span>
               </label>
 
@@ -697,6 +681,14 @@ export const MapaOperativoMando: React.FC<MapaOperativoMandoProps> = ({
               <span className={`${styles.legendDiamond} ${styles.diamondCritica}`} />
               Crítica
             </span>
+          </div>
+
+          <div className={styles.legendGroup}>
+            <strong>Incidentes:</strong>
+            <span className={styles.legendItem}><strong>CRÍT</strong> (Crítica)</span>
+            <span className={styles.legendItem}><strong>ALTA</strong></span>
+            <span className={styles.legendItem}><strong>MED</strong> (Media)</span>
+            <span className={styles.legendItem}><strong>BAJA</strong></span>
           </div>
 
           <div className={styles.legendGroup}>
@@ -879,10 +871,7 @@ export const MapaOperativoMando: React.FC<MapaOperativoMandoProps> = ({
                     filtroUnidad === 'PATRULLA' ? telemetryStyles.filterBtnActive : ''
                   }`}
                 >
-                  <span
-                    className={`${telemetryStyles.unitDot} ${telemetryStyles.dotPatrulla}`}
-                    aria-hidden="true"
-                  />
+                  <Shield size={13} aria-hidden="true" />
                   <span>Patrullas ({totalPatrullas})</span>
                 </Button>
                 <Button
@@ -895,10 +884,7 @@ export const MapaOperativoMando: React.FC<MapaOperativoMandoProps> = ({
                     filtroUnidad === 'CUADRILLA' ? telemetryStyles.filterBtnActive : ''
                   }`}
                 >
-                  <span
-                    className={`${telemetryStyles.unitDot} ${telemetryStyles.dotCuadrilla}`}
-                    aria-hidden="true"
-                  />
+                  <HardHat size={13} aria-hidden="true" />
                   <span>Cuadrillas ({totalCuadrillas})</span>
                 </Button>
               </div>

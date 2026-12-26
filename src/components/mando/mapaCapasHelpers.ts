@@ -15,21 +15,6 @@ import { formatearEstado, formatearPrioridad } from '@/lib/utils/estadoUtils';
 import { escapeHtml } from './mapaTelemetriaHelpers';
 import styles from './MapaOperativoMando.module.css';
 
-function obtenerColorPrioridadHex(prioridad?: string | null): string {
-  switch ((prioridad || '').trim().toUpperCase()) {
-    case 'CRITICA':
-      return '#D32F2F';
-    case 'ALTA':
-      return '#E65100';
-    case 'MEDIA':
-      return '#1B6F7D';
-    case 'BAJA':
-      return '#2E7D32';
-    default:
-      return '#5F676E';
-  }
-}
-
 function obtenerClaseBadgePrioridad(prioridad?: string | null): string {
   switch ((prioridad || '').trim().toUpperCase()) {
     case 'CRITICA':
@@ -56,84 +41,6 @@ function obtenerClaseBadgeEstadoRecurso(estado?: string | null): string {
     default:
       return styles.popupBadgeInfo;
   }
-}
-
-export function createIncidentePinSvg(prioridad?: string | null): string {
-  const norm = (prioridad || '').trim().toUpperCase();
-  const color =
-    norm === 'CRITICA'
-      ? '#D32F2F'
-      : norm === 'ALTA'
-        ? '#E65100'
-        : norm === 'MEDIA'
-          ? '#1B6F7D'
-          : '#5F676E';
-
-  return `
-    <svg width="32" height="42" viewBox="0 0 32 42" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <path d="M16 0C7.16344 0 0 7.16344 0 16C0 28 16 42 16 42C16 42 32 28 32 16C32 7.16344 24.8366 0 16 0Z" fill="${color}"/>
-      <circle cx="16" cy="16" r="6" fill="#FFFFFF"/>
-      <circle cx="16" cy="16" r="3" fill="${color}"/>
-    </svg>
-  `;
-}
-
-/**
- * Marcador romboidal diferenciado para Puntos Críticos Comunales (Capa 2),
- * con simbología por prioridad (BAJA, MEDIA, ALTA, CRITICA).
- */
-export function createPuntoCriticoPinSvg(prioridad?: string | null): string {
-  const color = obtenerColorPrioridadHex(prioridad);
-  return `
-    <svg width="34" height="34" viewBox="0 0 34 34" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <rect x="17" y="2" width="21" height="21" transform="rotate(45 17 2)" fill="${color}" stroke="#FFFFFF" stroke-width="2"/>
-      <path d="M17 10L23 21H11L17 10Z" fill="#FFFFFF"/>
-      <rect x="16.2" y="14.2" width="1.6" height="3.5" fill="${color}"/>
-      <circle cx="17" cy="19.3" r="0.9" fill="${color}"/>
-    </svg>
-  `;
-}
-
-/**
- * Marcador cuadrado plano institucional para Recursos Logísticos Individuales (Capa 3).
- */
-export function createRecursoPinSvg(estado?: string | null): string {
-  const norm = (estado || '').trim().toUpperCase();
-  const color =
-    norm === 'BAJO_STOCK'
-      ? '#E65100'
-      : norm === 'EN_MANTENCION'
-        ? '#5F676E'
-        : '#4FAE9B';
-  const stroke = norm === 'DISPONIBLE' ? '#14505A' : '#FFFFFF';
-
-  return `
-    <svg width="30" height="30" viewBox="0 0 30 30" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <rect x="2" y="2" width="26" height="26" fill="${color}" stroke="${stroke}" stroke-width="2"/>
-      <path d="M8 11.5L15 8L22 11.5V18.5L15 22L8 18.5V11.5Z" fill="#FFFFFF"/>
-      <path d="M8 11.5L15 15L22 11.5M15 15V22" stroke="${color}" stroke-width="1.5"/>
-    </svg>
-  `;
-}
-
-export function createPrevencionPinSvg(): string {
-  return `
-    <svg width="36" height="46" viewBox="0 0 36 46" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <path d="M18 0C8.05888 0 0 8.05888 0 18C0 31.5 18 46 18 46C18 46 36 31.5 36 18C36 8.05888 27.9411 0 18 0Z" fill="#D97706"/>
-      <circle cx="18" cy="18" r="10" fill="#FFFFFF"/>
-      <path d="M18 11L13 13.5V18C13 21.5 15.2 24.5 18 25.5C20.8 24.5 23 21.5 23 18V13.5L18 11Z" fill="#B45309"/>
-    </svg>
-  `;
-}
-
-export function createRecuperacionPinSvg(): string {
-  return `
-    <svg width="36" height="46" viewBox="0 0 36 46" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <path d="M18 0C8.05888 0 0 8.05888 0 18C0 31.5 18 46 18 46C18 46 36 31.5 36 18C36 8.05888 27.9411 0 18 0Z" fill="#0D9488"/>
-      <circle cx="18" cy="18" r="10" fill="#FFFFFF"/>
-      <path d="M13 15H23V21H13V15ZM11 21H25V24H11V21ZM14 13H22V15H14V13Z" fill="#0F766E"/>
-    </svg>
-  `;
 }
 
 export function createHitoMisionPinSvg(): string {
