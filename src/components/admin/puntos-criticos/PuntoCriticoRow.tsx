@@ -3,10 +3,10 @@
 import React, { useState } from 'react';
 import { Copy, Check, ExternalLink, MapPin, AlertCircle, Pencil, Trash2 } from 'lucide-react';
 import type { PuntoCriticoItem, PrioridadPuntoCritico } from '@/types/puntoCritico';
-import Button from '@/components/ui/Button';
 import Chip from '@/components/ui/Chip';
 import TableCuadranteTag from '@/components/common/TableCuadranteTag';
 import tableStyles from '@/components/common/StandardTable.module.css';
+import TableRowActions from '@/components/common/TableRowActions';
 import { obtenerVarianteChipPrioridad } from '@/lib/utils/chipVariants';
 
 interface PuntoCriticoRowProps {
@@ -185,50 +185,31 @@ export default function PuntoCriticoRow({
 
       {/* Acciones de Edición y Desactivación (HU-55 / HU-56) */}
       <td className={tableStyles.actionsCell}>
-        <div className={tableStyles.actionsGroup}>
-          <Button
-            type="button"
-            variant="primary"
-            size="sm"
-            onClick={(e) => {
-              e.stopPropagation();
-              onEditar?.(punto);
-            }}
-            icon={<Pencil size={14} aria-hidden="true" />}
-            title={`Editar características de ${punto.codigo}`}
-            aria-label={`Editar ${punto.codigo}`}
-          >
-            Editar
-          </Button>
-
-          {punto.activo ? (
-            <Button
-              type="button"
-              variant="destructive"
-              size="sm"
-              onClick={(e) => {
-                e.stopPropagation();
-                onEliminar?.(punto);
-              }}
-              disabled={!puedeEliminar}
-              title={puedeEliminar ? 'Eliminar punto crítico' : 'Sin permisos para eliminar'}
-              icon={<Trash2 size={14} aria-hidden="true" />}
-              aria-label={`Eliminar punto crítico ${punto.codigo}`}
-            >
-              Eliminar
-            </Button>
-          ) : (
-            <span
-              style={{
-                fontSize: '12px',
-                color: 'var(--color-text-muted, #5F676E)',
-                fontStyle: 'italic',
-              }}
-            >
-              Inactivo
-            </span>
-          )}
-        </div>
+        <TableRowActions
+          mode="icon"
+          actions={[
+            {
+              id: 'editar',
+              label: 'Editar',
+              ariaLabel: `Editar ${punto.codigo}`,
+              title: `Editar características de ${punto.codigo}`,
+              icon: <Pencil size={15} />,
+              tone: 'primary',
+              onClick: () => onEditar?.(punto),
+            },
+            {
+              id: 'eliminar',
+              label: 'Eliminar',
+              ariaLabel: `Eliminar punto crítico ${punto.codigo}`,
+              title: puedeEliminar ? 'Eliminar punto crítico' : 'Sin permisos para eliminar',
+              icon: <Trash2 size={15} />,
+              tone: 'danger',
+              disabled: !puedeEliminar,
+              placeholder: !punto.activo,
+              onClick: () => onEliminar?.(punto),
+            },
+          ]}
+        />
       </td>
     </tr>
   );

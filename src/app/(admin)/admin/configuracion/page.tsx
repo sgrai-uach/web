@@ -8,8 +8,8 @@ import CuadrantesPanel from '@/components/admin/configuracion/CuadrantesPanel';
 import SistemaInfoPanel from '@/components/admin/configuracion/SistemaInfoPanel';
 import TiposAfectacionPanel from '@/components/admin/configuracion/TiposAfectacionPanel';
 import { Breadcrumbs } from '@/components/common/Breadcrumbs';
+import PageTabs, { type PageTabItem } from '@/components/common/PageTabs';
 import PageTitleCard from '@/components/common/PageTitleCard';
-import Button from '@/components/ui/Button';
 import { useToast } from '@/components/ui/Toast';
 import { useAuth } from '@/context/AuthContext';
 import { getErrorMessage } from '@/lib/utils/errorUtils';
@@ -209,67 +209,44 @@ export default function ConfiguracionSistemaPage() {
         />
       ) : (
         <>
-          <div
-            style={{
-              display: 'flex',
-              gap: '0.5rem',
-              flexWrap: 'wrap',
-              borderBottom: '2px solid #DFE3E8',
-              paddingBottom: '0.5rem',
-            }}
-            role="tablist"
-          >
-            {puedeLeerConfig && (
-              <>
-                <Button
-                  type="button"
-                  role="tab"
-                  aria-selected={tabEfectiva === 'INFO'}
-                  variant={tabEfectiva === 'INFO' ? 'primary' : 'outline'}
-                  size="sm"
-                  onClick={() => setTabActiva('INFO')}
-                >
-                  <Server size={15} aria-hidden="true" />
-                  Información del Sistema
-                </Button>
-                <Button
-                  type="button"
-                  role="tab"
-                  aria-selected={tabEfectiva === 'TIPOS_AFECTACION'}
-                  variant={tabEfectiva === 'TIPOS_AFECTACION' ? 'primary' : 'outline'}
-                  size="sm"
-                  onClick={() => setTabActiva('TIPOS_AFECTACION')}
-                >
-                  <Tags size={15} aria-hidden="true" />
-                  Tipos de Afectación
-                </Button>
-                <Button
-                  type="button"
-                  role="tab"
-                  aria-selected={tabEfectiva === 'CUADRANTES'}
-                  variant={tabEfectiva === 'CUADRANTES' ? 'primary' : 'outline'}
-                  size="sm"
-                  onClick={() => setTabActiva('CUADRANTES')}
-                >
-                  <Map size={15} aria-hidden="true" />
-                  Cuadrantes ({cuadrantes.length})
-                </Button>
-              </>
-            )}
-            {puedeLeerAuditoria && (
-              <Button
-                type="button"
-                role="tab"
-                aria-selected={tabEfectiva === 'AUDITORIA'}
-                variant={tabEfectiva === 'AUDITORIA' ? 'primary' : 'outline'}
-                size="sm"
-                onClick={() => setTabActiva('AUDITORIA')}
-              >
-                <ClipboardList size={15} aria-hidden="true" />
-                Auditoría
-              </Button>
-            )}
-          </div>
+          <PageTabs<TabConfiguracion>
+            variant="page"
+            wrap
+            ariaLabel="Secciones de configuración del sistema"
+            activeTab={tabEfectiva}
+            onChange={setTabActiva}
+            tabs={[
+              ...(puedeLeerConfig
+                ? ([
+                    {
+                      id: 'INFO',
+                      label: 'Información del Sistema',
+                      icon: <Server size={15} />,
+                    },
+                    {
+                      id: 'TIPOS_AFECTACION',
+                      label: 'Tipos de Afectación',
+                      icon: <Tags size={15} />,
+                    },
+                    {
+                      id: 'CUADRANTES',
+                      label: 'Cuadrantes',
+                      icon: <Map size={15} />,
+                      badge: cuadrantes.length,
+                    },
+                  ] satisfies PageTabItem<TabConfiguracion>[])
+                : []),
+              ...(puedeLeerAuditoria
+                ? ([
+                    {
+                      id: 'AUDITORIA',
+                      label: 'Auditoría',
+                      icon: <ClipboardList size={15} />,
+                    },
+                  ] satisfies PageTabItem<TabConfiguracion>[])
+                : []),
+            ]}
+          />
 
           {tabEfectiva === 'INFO' && puedeLeerConfig ? (
             <SistemaInfoPanel

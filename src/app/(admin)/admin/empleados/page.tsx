@@ -11,7 +11,8 @@ import { AuthContext } from '@/context/AuthContext';
 import { SimulatedSessionContext } from '@/context/SimulatedSessionContext';
 import AccesoDenegadoState from '@/components/common/AccesoDenegadoState';
 import EmpleadoFiltros from '@/components/admin/empleados/EmpleadoFiltros';
-import EmpleadoTabla from '@/components/admin/empleados/EmpleadoTabla';
+import EmpleadoTabla, { type CampoOrdenEmpleados } from '@/components/admin/empleados/EmpleadoTabla';
+import { toggleSortDirection } from '@/lib/utils/tableSortUtils';
 import EmpleadoModificarModal from '@/components/admin/empleados/EmpleadoModificarModal';
 import EmpleadoBajaModal from '@/components/admin/empleados/EmpleadoBajaModal';
 import { useAdminEmpleados } from '@/hooks/useAdminEmpleados';
@@ -196,6 +197,13 @@ export default function AdminEmpleadosPage() {
           onSelectUsuario={seleccionarUsuario}
           onDarDeBaja={solicitarBaja}
           onLimpiarFiltros={limpiarFiltros}
+          ordenarPor={ordenarPor}
+          orden={orden}
+          onOrdenar={(campo: CampoOrdenEmpleados) => {
+            const next = toggleSortDirection(ordenarPor as CampoOrdenEmpleados, orden, campo);
+            setOrdenarPor(next.field);
+            setOrden(next.direction);
+          }}
         />
       </div>
 

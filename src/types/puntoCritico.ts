@@ -22,6 +22,14 @@ export type ListarPuntosCriticosResponse = NonNullable<
   paths['/api/puntos-criticos']['get']['responses'][200]['content']['application/json']
 >;
 
+export type CampoOrdenPuntosCriticos =
+  | 'codigo'
+  | 'nombre'
+  | 'tipoRiesgo'
+  | 'prioridad'
+  | 'estado'
+  | 'creadoEn';
+
 export interface FiltrosPuntosCriticosState {
   pagina: number;
   limite: number;
@@ -30,6 +38,8 @@ export interface FiltrosPuntosCriticosState {
   activo?: boolean;
   prioridad?: PrioridadPuntoCritico;
   busqueda?: string;
+  ordenarPor?: CampoOrdenPuntosCriticos;
+  orden?: 'asc' | 'desc';
 }
 
 /* ==========================================================================

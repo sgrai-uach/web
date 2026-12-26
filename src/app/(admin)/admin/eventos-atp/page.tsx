@@ -23,6 +23,8 @@ import { usePuedeEliminarEventoAtp } from '@/hooks/usePuedeEliminarEventoAtp';
 import { useEventoAtpActualizadoSocket } from '@/hooks/useEventoAtpActualizadoSocket';
 import { useEventoAtpEliminadoSocket } from '@/hooks/useEventoAtpEliminadoSocket';
 import { useEventosAtpListado } from '@/hooks/useEventosAtpListado';
+import { toggleSortDirection } from '@/lib/utils/tableSortUtils';
+import type { CampoOrdenEventosAtp } from '@/types/eventoAtp';
 import type {
   EventoAtpActualizadoPayload,
   EventoAtpEliminadoPayload,
@@ -60,6 +62,7 @@ export default function EventosAtpPage() {
     codigoError,
     actualizarFiltro,
     limpiarFiltros,
+    ordenar,
     cambiarPagina,
     cambiarLimite,
     refrescar,
@@ -171,7 +174,7 @@ export default function EventosAtpPage() {
   }
 
   return (
-    <div className={styles.page} data-layout="wide">
+    <div className={styles.page}>
       <Breadcrumbs
         items={[
           { label: 'Inicio', href: '/' },
@@ -236,27 +239,36 @@ export default function EventosAtpPage() {
           onLimpiarFiltros={limpiarFiltros}
         />
       ) : (
-        <>
+        <div className={styles.tableSection}>
           <EventosAtpTabla
             eventos={eventos}
             basePath={basePath}
             puedeEditar={puedeEditar}
             onSeleccionar={setEventoSeleccionado}
             onEliminar={puedeEliminar ? setEventoAEliminar : undefined}
+            ordenarPor={filtros.ordenarPor}
+            orden={filtros.orden}
+            onOrdenar={(campo: CampoOrdenEventosAtp) => {
+              const next = toggleSortDirection(
+                filtros.ordenarPor ?? 'creadoEn',
+                filtros.orden ?? 'desc',
+                campo,
+                ['creadoEn', 'fechaInicio', 'nivelAlerta']
+              );
+              ordenar(next.field, next.direction);
+            }}
           />
 
-          <div className={styles.paginationWrapper}>
-            <Pagination
-              paginaActual={pagina}
-              totalPaginas={meta.totalPages}
-              totalItems={meta.total}
-              limite={limite}
-              onCambiarPagina={cambiarPagina}
-              onCambiarLimite={cambiarLimite}
-              nombreEntidad="eventos ATP"
-            />
-          </div>
-        </>
+          <Pagination
+            paginaActual={pagina}
+            totalPaginas={meta.totalPages}
+            totalItems={meta.total}
+            limite={limite}
+            onCambiarPagina={cambiarPagina}
+            onCambiarLimite={cambiarLimite}
+            nombreEntidad="eventos ATP"
+          />
+        </div>
       )}
 
       <EventoAtpResumenDrawer

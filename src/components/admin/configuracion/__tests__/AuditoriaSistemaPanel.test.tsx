@@ -128,6 +128,12 @@ describe('AuditoriaSistemaPanel', () => {
     render(<AuditoriaSistemaPanel />);
 
     await waitFor(() => {
+      expect(screen.getByTestId('btn-toggle-filtros')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByTestId('btn-toggle-filtros'));
+
+    await waitFor(() => {
       expect(screen.getByLabelText('Módulo')).toBeInTheDocument();
     });
 
@@ -149,5 +155,27 @@ describe('AuditoriaSistemaPanel', () => {
       );
     });
     expect(mockShowSuccess).toHaveBeenCalled();
+  });
+
+  it('ordena el registro de auditoría en servidor al hacer clic en una columna ordenable', async () => {
+    const listarSpy = vi.spyOn(sistemaService, 'listarAuditoriaSistema');
+
+    render(<AuditoriaSistemaPanel />);
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Severidad' })).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Severidad' }));
+
+    await waitFor(() => {
+      expect(listarSpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          ordenarPor: 'severidad',
+          orden: 'desc',
+          page: 1,
+        })
+      );
+    });
   });
 });

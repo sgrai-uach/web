@@ -125,4 +125,72 @@ describe('CuadrantesPanel', () => {
     fireEvent.click(btnEliminar);
     expect(onEliminar).not.toHaveBeenCalled();
   });
+
+  it('ordena los cuadrantes por código y nombre usando SortableTableHeader', () => {
+    const cuadrantesOrdenTest: CuadranteConfigItem[] = [
+      {
+        ...MOCK_CUADRANTES[0],
+        id: 'cua-sur',
+        codigo: 'CUA_SUR',
+        nombre: 'Cuadrante Sur',
+      },
+      {
+        ...MOCK_CUADRANTES[0],
+        id: 'cua-costa',
+        codigo: 'CUA_COSTA',
+        nombre: 'Cuadrante Costa',
+      },
+    ];
+
+    render(
+      <CuadrantesPanel
+        cuadrantes={cuadrantesOrdenTest}
+        cargando={false}
+        puedeEditar={true}
+        onCrear={vi.fn().mockResolvedValue(true)}
+        onActualizar={vi.fn().mockResolvedValue(true)}
+        onEliminar={vi.fn().mockResolvedValue(true)}
+      />
+    );
+
+    const filasAntes = screen.getAllByRole('row').slice(1);
+    expect(filasAntes[0]).toHaveTextContent('CUA_COSTA');
+    expect(filasAntes[1]).toHaveTextContent('CUA_SUR');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Código' }));
+
+    const filasDespues = screen.getAllByRole('row').slice(1);
+    expect(filasDespues[0]).toHaveTextContent('CUA_SUR');
+    expect(filasDespues[1]).toHaveTextContent('CUA_COSTA');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Nombre' }));
+
+    const filasPorNombre = screen.getAllByRole('row').slice(1);
+    expect(filasPorNombre[0]).toHaveTextContent('Cuadrante Costa');
+    expect(filasPorNombre[1]).toHaveTextContent('Cuadrante Sur');
+  });
+
+  it('solicita confirmación antes de desactivar un cuadrante', async () => {
+    const onActualizar = vi.fn().mockResolvedValue(true);
+
+    render(
+      <CuadrantesPanel
+        cuadrantes={MOCK_CUADRANTES}
+        cargando={false}
+        puedeEditar={true}
+        onCrear={vi.fn().mockResolvedValue(true)}
+        onActualizar={onActualizar}
+        onEliminar={vi.fn().mockResolvedValue(true)}
+      />
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /Desactivar Cuadrante Norte/i }));
+    expect(onActualizar).not.toHaveBeenCalled();
+    expect(screen.getByRole('dialog')).toHaveTextContent(/Confirmar desactivación/i);
+
+    fireEvent.click(screen.getByRole('button', { name: /Confirmar Desactivación/i }));
+    await waitFor(() => {
+      expect(onActualizar).toHaveBeenCalledWith(MOCK_CUADRANTES[0].id, { activo: false });
+    });
+  });
 });

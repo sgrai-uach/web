@@ -10,12 +10,14 @@ import {
   X,
   Trash2,
 } from 'lucide-react';
-import type { CuadrillaItem, EstadoCuadrilla } from '@/types/cuadrilla';
+import type { CampoOrdenCuadrillas, CuadrillaItem, EstadoCuadrilla } from '@/types/cuadrilla';
 import { formatearRutVisual } from '@/lib/validations/rut';
 import Button from '@/components/ui/Button';
 import Chip from '@/components/ui/Chip';
 import TableCuadranteTag from '@/components/common/TableCuadranteTag';
 import tableStyles from '@/components/common/StandardTable.module.css';
+import SortableTableHeader, { type SortDirection } from '@/components/common/SortableTableHeader';
+import TableRowActions from '@/components/common/TableRowActions';
 
 interface CuadrillasTablaProps {
   cuadrillas: CuadrillaItem[];
@@ -27,6 +29,9 @@ interface CuadrillasTablaProps {
   tieneFiltrosActivos?: boolean;
   onLimpiarFiltros?: () => void;
   puedeEliminar?: boolean;
+  ordenarPor?: CampoOrdenCuadrillas;
+  orden?: SortDirection;
+  onOrdenar?: (campo: CampoOrdenCuadrillas) => void;
 }
 
 /**
@@ -72,6 +77,9 @@ export default function CuadrillasTabla({
   tieneFiltrosActivos = false,
   onLimpiarFiltros,
   puedeEliminar = true,
+  ordenarPor,
+  orden = 'desc',
+  onOrdenar,
 }: CuadrillasTablaProps) {
   if (cargando) {
     return (
@@ -124,11 +132,23 @@ export default function CuadrillasTabla({
       <table className={tableStyles.table}>
         <thead>
           <tr>
-            <th>Cuadrilla Operativa</th>
+            <SortableTableHeader
+              label="Cuadrilla Operativa"
+              field="nombre"
+              activeField={ordenarPor}
+              direction={orden}
+              onSort={onOrdenar}
+            />
             <th>Cuadrante Base</th>
             <th>Delegado Responsable</th>
             <th>Dotación</th>
-            <th>Estado</th>
+            <SortableTableHeader
+              label="Estado"
+              field="estado"
+              activeField={ordenarPor}
+              direction={orden}
+              onSort={onOrdenar}
+            />
             <th className={tableStyles.thRight}>Acciones</th>
           </tr>
         </thead>
@@ -232,76 +252,54 @@ export default function CuadrillasTabla({
 
                 {/* Acciones */}
                 <td className={tableStyles.actionsCell}>
-                  <div className={tableStyles.actionsGroup}>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onVerDetalle(cuadrilla);
-                      }}
-                      title="Ver dotación completa de la cuadrilla"
-                      aria-label={`Ver detalle de cuadrilla ${cuadrilla.nombre}`}
-                      icon={<Eye size={14} />}
-                    >
-                      Detalle
-                    </Button>
-
-                    {puedeEditar && !estaInactiva && (
-                      <div
-                        style={{ display: 'inline-block' }}
-                        title={
-                          bloqueadaPorMision
-                            ? 'No se puede editar una cuadrilla que se encuentra actualmente en misión activa en terreno'
-                            : 'Modificar datos, delegado y dotación de la cuadrilla'
-                        }
-                      >
-                        <Button
-                          variant="primary"
-                          size="sm"
-                          disabled={bloqueadaPorMision}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onEditarCuadrilla(cuadrilla);
-                          }}
-                          aria-label={`Editar cuadrilla ${cuadrilla.nombre}`}
-                          icon={<Pencil size={14} />}
-                          style={{
-                            opacity: bloqueadaPorMision ? 0.6 : 1,
-                            cursor: bloqueadaPorMision ? 'not-allowed' : 'pointer',
-                          }}
-                        >
-                          Editar
-                        </Button>
-                      </div>
-                    )}
-
-                    {puedeEliminar && !estaInactiva && onDesactivarCuadrilla && (
-                      <div
-                        style={{ display: 'inline-block' }}
-                        title={
-                          bloqueadaPorMision
-                            ? 'No se puede desactivar una cuadrilla que se encuentra actualmente en misión activa en terreno'
-                            : 'Desactivar y retirar de servicio operativo la cuadrilla'
-                        }
-                      >
-                        <Button
-                          variant="destructive"
-                          size="sm"
-                          disabled={bloqueadaPorMision}
-                          onClick={() => onDesactivarCuadrilla(cuadrilla)}
-                          aria-label={`Desactivar cuadrilla ${cuadrilla.nombre}`}
-                          icon={<Trash2 size={14} />}
-                          style={{
-                            opacity: bloqueadaPorMision ? 0.6 : 1,
-                            cursor: bloqueadaPorMision ? 'not-allowed' : 'pointer',
-                          }}
-                        >
-                          Desactivar
-                        </Button>
-                      </div>
-                    )}
-                  </div>
+                  <TableRowActions
+                    mode="icon"
+                    actions={[
+                      {
+                        id: 'detalle',
+                        label: 'Detalle',
+                        ariaLabel: `Ver detalle de cuadrilla ${cuadrilla.nombre}`,
+                        title: 'Ver dotación completa de la cuadrilla',
+                        icon: <Eye size={15} />,
+                        tone: 'neutral',
+                        onClick: () => onVerDetalle(cuadrilla),
+                      },
+                      ...(puedeEditar
+                        ? [
+                            {
+                              id: 'editar',
+                              label: 'Editar',
+                              ariaLabel: `Editar cuadrilla ${cuadrilla.nombre}`,
+                              title: bloqueadaPorMision
+                                ? 'No se puede editar una cuadrilla que se encuentra actualmente en misión activa en terreno'
+                                : 'Modificar datos, delegado y dotación de la cuadrilla',
+                              icon: <Pencil size={15} />,
+                              tone: 'primary' as const,
+                              disabled: bloqueadaPorMision,
+                              placeholder: estaInactiva,
+                              onClick: () => onEditarCuadrilla(cuadrilla),
+                            },
+                          ]
+                        : []),
+                      ...(puedeEliminar && onDesactivarCuadrilla
+                        ? [
+                            {
+                              id: 'desactivar',
+                              label: 'Desactivar',
+                              ariaLabel: `Desactivar cuadrilla ${cuadrilla.nombre}`,
+                              title: bloqueadaPorMision
+                                ? 'No se puede desactivar una cuadrilla que se encuentra actualmente en misión activa en terreno'
+                                : 'Desactivar y retirar de servicio operativo la cuadrilla',
+                              icon: <Trash2 size={15} />,
+                              tone: 'danger' as const,
+                              disabled: bloqueadaPorMision,
+                              placeholder: estaInactiva,
+                              onClick: () => onDesactivarCuadrilla(cuadrilla),
+                            },
+                          ]
+                        : []),
+                    ]}
+                  />
                 </td>
               </tr>
             );

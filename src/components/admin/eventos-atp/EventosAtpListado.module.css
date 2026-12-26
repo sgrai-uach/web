@@ -243,9 +243,10 @@
   }
 }
 
-.paginationWrapper {
+.tableSection {
   display: flex;
-  justify-content: flex-end;
+  flex-direction: column;
+  width: 100%;
 }
 
 @media (max-width: 720px) {

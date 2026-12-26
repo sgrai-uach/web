@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { listarEventosAtp } from '@/services/eventosAtpService';
 import type {
+  CampoOrdenEventosAtp,
   EstadoEventoAtpFiltro,
   EventoAtpResumen,
   ListarEventosAtpResponse,
@@ -15,6 +16,8 @@ export interface FiltrosEventosAtp {
   fechaDesde: string;
   fechaHasta: string;
   busqueda: string;
+  ordenarPor?: CampoOrdenEventosAtp;
+  orden?: 'asc' | 'desc';
 }
 
 export const FILTROS_EVENTOS_ATP_INICIALES: FiltrosEventosAtp = {
@@ -23,6 +26,8 @@ export const FILTROS_EVENTOS_ATP_INICIALES: FiltrosEventosAtp = {
   fechaDesde: '',
   fechaHasta: '',
   busqueda: '',
+  ordenarPor: 'creadoEn',
+  orden: 'desc',
 };
 
 const META_INICIAL: ListarEventosAtpResponse['meta'] = {
@@ -187,6 +192,8 @@ export function useEventosAtpListado({
           fechaDesde: toIsoBoundary(filtros.fechaDesde, false),
           fechaHasta: toIsoBoundary(filtros.fechaHasta, true),
           busqueda: filtros.busqueda.trim() || undefined,
+          ordenarPor: filtros.ordenarPor,
+          orden: filtros.orden,
         });
       })
       .then((respuesta) => {
@@ -256,7 +263,14 @@ export function useEventosAtpListado({
       fechaDesde: '',
       fechaHasta: '',
       busqueda: '',
+      ordenarPor: 'creadoEn',
+      orden: 'desc',
     });
+    setPagina(1);
+  }, []);
+
+  const ordenar = useCallback((ordenarPor: CampoOrdenEventosAtp, orden: 'asc' | 'desc') => {
+    setFiltros((prev) => ({ ...prev, ordenarPor, orden }));
     setPagina(1);
   }, []);
 
@@ -284,6 +298,7 @@ export function useEventosAtpListado({
     codigoError,
     actualizarFiltro,
     limpiarFiltros,
+    ordenar,
     cambiarPagina,
     cambiarLimite,
     refrescar,

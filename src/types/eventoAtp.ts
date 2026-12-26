@@ -25,6 +25,14 @@ export type ListarEventosAtpQuery = NonNullable<
   paths['/api/eventos-atp']['get']['parameters']['query']
 >;
 
+export type CampoOrdenEventosAtp =
+  | 'codigo'
+  | 'nombre'
+  | 'nivelAlerta'
+  | 'fechaInicio'
+  | 'estado'
+  | 'creadoEn';
+
 export type ListarEventosAtpResponse = NonNullable<
   paths['/api/eventos-atp']['get']['responses'][200]['content']
 >['application/json'];

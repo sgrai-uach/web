@@ -842,6 +842,8 @@ export const cuadrillasService = {
               cuadranteId: cuadranteId || undefined,
               estado: estadoQuery,
               incluirInactivas,
+              ordenarPor: filtros?.ordenarPor,
+              orden: filtros?.orden,
             },
             ...(authHeader ? { header: { authorization: authHeader } } : {}),
           },

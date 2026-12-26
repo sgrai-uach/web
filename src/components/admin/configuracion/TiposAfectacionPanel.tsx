@@ -1,15 +1,35 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { Edit3, Plus, Power, Search, Trash2, X } from 'lucide-react';
-import Heading from '@/components/ui/Heading';
+import { Pencil, Plus, Power, RotateCcw, Tags, Trash2, X } from 'lucide-react';
+import {
+  ActiveFilterChips,
+  FilterBar,
+  FilterSearchInput,
+  SegmentedButtonGroup,
+  type ActiveChipItem,
+} from '@/components/common/filters';
+import EmptyState from '@/components/common/EmptyState';
+import Modal from '@/components/common/Modal';
+import SortableTableHeader, {
+  type SortDirection,
+} from '@/components/common/SortableTableHeader';
+import tableStyles from '@/components/common/StandardTable.module.css';
+import TableRowActions from '@/components/common/TableRowActions';
 import Button from '@/components/ui/Button';
 import Chip from '@/components/ui/Chip';
+import Heading from '@/components/ui/Heading';
+import {
+  compararBooleano,
+  compararTextoEsCl,
+  toggleSortDirection,
+} from '@/lib/utils/tableSortUtils';
 import type {
   ActualizarTipoAfectacionPayload,
   CrearTipoAfectacionPayload,
   TipoAfectacionConfigItem,
 } from '@/types/sistema';
+import styles from './ConfiguracionSistema.module.css';
 
 interface TiposAfectacionPanelProps {
   tipos: TipoAfectacionConfigItem[];
@@ -19,6 +39,14 @@ interface TiposAfectacionPanelProps {
   onActualizar: (id: string, payload: ActualizarTipoAfectacionPayload) => Promise<boolean>;
   onEliminar: (id: string) => Promise<boolean>;
 }
+
+type CampoOrdenTipo = 'nombre' | 'activo';
+
+const OPCIONES_ESTADO = [
+  { valor: 'TODOS', etiqueta: 'Todos' },
+  { valor: 'ACTIVOS', etiqueta: 'Activos' },
+  { valor: 'INACTIVOS', etiqueta: 'Inactivos' },
+] as const;
 
 export default function TiposAfectacionPanel({
   tipos,
@@ -30,14 +58,45 @@ export default function TiposAfectacionPanel({
 }: TiposAfectacionPanelProps) {
   const [busqueda, setBusqueda] = useState('');
   const [filtroEstado, setFiltroEstado] = useState<'TODOS' | 'ACTIVOS' | 'INACTIVOS'>('TODOS');
+  const [ordenCampo, setOrdenCampo] = useState<CampoOrdenTipo>('nombre');
+  const [ordenDir, setOrdenDir] = useState<SortDirection>('asc');
   const [modalAbierto, setModalAbierto] = useState(false);
   const [editando, setEditando] = useState<TipoAfectacionConfigItem | null>(null);
   const [nombre, setNombre] = useState('');
   const [descripcion, setDescripcion] = useState('');
   const [guardando, setGuardando] = useState(false);
+  const [confirmarEliminar, setConfirmarEliminar] = useState<TipoAfectacionConfigItem | null>(null);
+  const [confirmarToggle, setConfirmarToggle] = useState<TipoAfectacionConfigItem | null>(null);
+  const [procesandoAccion, setProcesandoAccion] = useState(false);
+
+  const handleConfirmarEliminar = async () => {
+    if (!confirmarEliminar) return;
+    setProcesandoAccion(true);
+    const ok = await onEliminar(confirmarEliminar.id);
+    setProcesandoAccion(false);
+    if (ok) {
+      setConfirmarEliminar(null);
+    }
+  };
+
+  const handleConfirmarToggle = async () => {
+    if (!confirmarToggle) return;
+    setProcesandoAccion(true);
+    const ok = await onActualizar(confirmarToggle.id, { activo: !confirmarToggle.activo });
+    setProcesandoAccion(false);
+    if (ok) {
+      setConfirmarToggle(null);
+    }
+  };
+
+  const handleSort = (campo: CampoOrdenTipo) => {
+    const next = toggleSortDirection(ordenCampo, ordenDir, campo, ['activo']);
+    setOrdenCampo(next.field);
+    setOrdenDir(next.direction);
+  };
 
   const tiposFiltrados = useMemo(() => {
-    return tipos.filter((t) => {
+    const filtrados = tipos.filter((t) => {
       if (filtroEstado === 'ACTIVOS' && !t.activo) return false;
       if (filtroEstado === 'INACTIVOS' && t.activo) return false;
       if (busqueda.trim()) {
@@ -48,7 +107,41 @@ export default function TiposAfectacionPanel({
       }
       return true;
     });
-  }, [tipos, busqueda, filtroEstado]);
+
+    return [...filtrados].sort((a, b) => {
+      if (ordenCampo === 'activo') {
+        const cmpEstado = compararBooleano(a.activo, b.activo, ordenDir);
+        return cmpEstado !== 0 ? cmpEstado : compararTextoEsCl(a.nombre, b.nombre, 'asc');
+      }
+      return compararTextoEsCl(a.nombre, b.nombre, ordenDir);
+    });
+  }, [tipos, busqueda, filtroEstado, ordenCampo, ordenDir]);
+
+  const limpiarFiltros = () => {
+    setBusqueda('');
+    setFiltroEstado('TODOS');
+  };
+
+  const chipsActivos = useMemo<ActiveChipItem[]>(() => {
+    const chips: ActiveChipItem[] = [];
+    if (busqueda.trim()) {
+      chips.push({
+        id: 'busqueda',
+        etiqueta: 'Búsqueda',
+        valorVisible: `"${busqueda.trim()}"`,
+        onRemove: () => setBusqueda(''),
+      });
+    }
+    if (filtroEstado !== 'TODOS') {
+      chips.push({
+        id: 'estado',
+        etiqueta: 'Estado',
+        valorVisible: filtroEstado === 'ACTIVOS' ? 'Activos' : 'Inactivos',
+        onRemove: () => setFiltroEstado('TODOS'),
+      });
+    }
+    return chips;
+  }, [busqueda, filtroEstado]);
 
   const abrirCrear = () => {
     setEditando(null);
@@ -89,204 +182,185 @@ export default function TiposAfectacionPanel({
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          flexWrap: 'wrap',
-          gap: '0.75rem',
-        }}
+    <div className={styles.panelContainer}>
+      <FilterBar
+        titulo="Filtros de Tipos de Afectación"
+        totalFiltrosActivos={chipsActivos.length}
+        pinnedContent={
+          chipsActivos.length > 0 ? (
+            <ActiveFilterChips chips={chipsActivos} onClearAll={limpiarFiltros} />
+          ) : undefined
+        }
+        headerActions={
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+            {chipsActivos.length > 0 && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                icon={<RotateCcw size={14} />}
+                onClick={limpiarFiltros}
+              >
+                Limpiar filtros
+              </Button>
+            )}
+            {puedeEditar && (
+              <Button
+                type="button"
+                variant="primary"
+                size="sm"
+                icon={<Plus size={14} />}
+                onClick={abrirCrear}
+              >
+                Nuevo Tipo de Afectación
+              </Button>
+            )}
+          </div>
+        }
       >
-        <Heading as="h2" variant="h3" color="teal" noMargin>
-          Catálogo de Tipos de Afectación ({tiposFiltrados.length})
-        </Heading>
+        <div className={styles.filtersRowCompact}>
+          <div className={styles.searchCol}>
+            <FilterSearchInput
+              id="filtro-busqueda-tipos"
+              label="Buscar:"
+              value={busqueda}
+              onChange={setBusqueda}
+              placeholder="Buscar tipo de afectación..."
+              ariaLabel="Buscar tipo de afectación"
+              debounceMs={150}
+            />
+          </div>
 
-        {puedeEditar && (
-          <Button type="button" variant="primary" size="sm" onClick={abrirCrear}>
-            <Plus size={16} aria-hidden="true" />
-            Nuevo Tipo de Afectación
-          </Button>
-        )}
-      </div>
-
-      <div
-        style={{
-          backgroundColor: '#FFFFFF',
-          border: '1px solid #DFE3E8',
-          padding: '0.9rem 1rem',
-          display: 'flex',
-          flexWrap: 'wrap',
-          gap: '0.75rem',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-        }}
-      >
-        <div style={{ position: 'relative', flex: '1 1 260px', maxWidth: '400px' }}>
-          <Search
-            size={16}
-            color="#5F676E"
-            style={{ position: 'absolute', left: '0.7rem', top: '50%', transform: 'translateY(-50%)' }}
-          />
-          <input
-            type="text"
-            value={busqueda}
-            onChange={(e) => setBusqueda(e.target.value)}
-            placeholder="Buscar tipo de afectación..."
-            aria-label="Buscar tipo de afectación"
-            style={{
-              width: '100%',
-              padding: '0.5rem 0.75rem 0.5rem 2.1rem',
-              border: '1px solid #CCD2D9',
-              fontSize: '0.875rem',
-            }}
+          <SegmentedButtonGroup
+            label="Estado:"
+            options={OPCIONES_ESTADO}
+            value={filtroEstado}
+            onChange={(val) =>
+              setFiltroEstado(val as 'TODOS' | 'ACTIVOS' | 'INACTIVOS')
+            }
+            ariaLabel="Filtrar tipos de afectación por estado"
           />
         </div>
+      </FilterBar>
 
-        <div style={{ display: 'flex', gap: '0.4rem' }}>
-          {(['TODOS', 'ACTIVOS', 'INACTIVOS'] as const).map((est) => (
-            <Button
-              key={est}
-              type="button"
-              size="sm"
-              variant={filtroEstado === est ? 'primary' : 'outline'}
-              onClick={() => setFiltroEstado(est)}
-            >
-              {est === 'TODOS' ? 'Todos' : est === 'ACTIVOS' ? 'Activos' : 'Inactivos'}
-            </Button>
-          ))}
+      {cargando && tipos.length === 0 ? (
+        <div className={styles.loadingBox} role="status" aria-live="polite">
+          Cargando tipos de afectación...
         </div>
-      </div>
-
-      <div
-        style={{
-          backgroundColor: '#FFFFFF',
-          border: '1px solid #DFE3E8',
-          overflowX: 'auto',
-        }}
-      >
-        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
-          <thead>
-            <tr
-              style={{
-                backgroundColor: 'var(--color-bg-light, #ECEFF3)',
-                borderBottom: '1px solid #DFE3E8',
-                textAlign: 'left',
-              }}
-            >
-              <th style={{ padding: '0.75rem 1rem', fontWeight: 700 }}>Nombre</th>
-              <th style={{ padding: '0.75rem 1rem', fontWeight: 700 }}>Descripción</th>
-              <th style={{ padding: '0.75rem 1rem', fontWeight: 700 }}>Estado</th>
-              {puedeEditar && (
-                <th style={{ padding: '0.75rem 1rem', fontWeight: 700, textAlign: 'right' }}>
-                  Acciones
-                </th>
-              )}
-            </tr>
-          </thead>
-          <tbody>
-            {cargando && tipos.length === 0 ? (
+      ) : tiposFiltrados.length === 0 ? (
+        <EmptyState
+          icon={<Tags size={32} />}
+          title="No se encontraron tipos de afectación"
+          description="No se encontraron tipos de afectación con los criterios seleccionados."
+          action={
+            chipsActivos.length > 0 ? (
+              <Button type="button" variant="outline" size="sm" onClick={limpiarFiltros}>
+                Limpiar filtros
+              </Button>
+            ) : undefined
+          }
+        />
+      ) : (
+        <div className={tableStyles.tableWrapper}>
+          <table className={tableStyles.table} aria-label="Catálogo de tipos de afectación">
+            <thead>
               <tr>
-                <td colSpan={puedeEditar ? 4 : 3} style={{ padding: '1.5rem', color: '#5F676E' }}>
-                  Cargando tipos de afectación...
-                </td>
+                <SortableTableHeader
+                  label="Nombre"
+                  field="nombre"
+                  activeField={ordenCampo}
+                  direction={ordenDir}
+                  onSort={handleSort}
+                />
+                <th scope="col">Descripción</th>
+                <SortableTableHeader
+                  label="Estado"
+                  field="activo"
+                  activeField={ordenCampo}
+                  direction={ordenDir}
+                  onSort={handleSort}
+                />
+                {puedeEditar && (
+                  <th scope="col" className={tableStyles.thRight}>
+                    Acciones
+                  </th>
+                )}
               </tr>
-            ) : tiposFiltrados.length === 0 ? (
-              <tr>
-                <td colSpan={puedeEditar ? 4 : 3} style={{ padding: '1.5rem', color: '#5F676E' }}>
-                  No se encontraron tipos de afectación con los criterios seleccionados.
-                </td>
-              </tr>
-            ) : (
-              tiposFiltrados.map((item) => (
-                <tr key={item.id} style={{ borderBottom: '1px solid #ECEFF3' }}>
-                  <td style={{ padding: '0.75rem 1rem', fontWeight: 600 }}>{item.nombre}</td>
-                  <td style={{ padding: '0.75rem 1rem', color: '#5F676E' }}>
-                    {item.descripcion || '—'}
+            </thead>
+            <tbody>
+              {tiposFiltrados.map((item) => (
+                <tr key={item.id}>
+                  <td>
+                    <span className={tableStyles.cellPrimaryDark}>{item.nombre}</span>
                   </td>
-                  <td style={{ padding: '0.75rem 1rem' }}>
-                    <Chip variant={item.activo ? 'success' : 'neutral'} size="sm">
+                  <td>
+                    {item.descripcion ? (
+                      <span className={tableStyles.cellSecondary}>{item.descripcion}</span>
+                    ) : (
+                      <span className={tableStyles.cellEmpty}>—</span>
+                    )}
+                  </td>
+                  <td style={{ whiteSpace: 'nowrap' }}>
+                    <Chip variant={item.activo ? 'success' : 'neutral'} size="md" dot>
                       {item.activo ? 'Activo' : 'Inactivo'}
                     </Chip>
                   </td>
                   {puedeEditar && (
-                    <td style={{ padding: '0.75rem 1rem', textAlign: 'right' }}>
-                      <div style={{ display: 'inline-flex', gap: '0.4rem' }}>
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          onClick={() => abrirEditar(item)}
-                          aria-label={`Editar ${item.nombre}`}
-                        >
-                          <Edit3 size={14} aria-hidden="true" />
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          onClick={() => onActualizar(item.id, { activo: !item.activo })}
-                          aria-label={item.activo ? `Desactivar ${item.nombre}` : `Activar ${item.nombre}`}
-                          title={item.activo ? 'Desactivar' : 'Activar'}
-                        >
-                          <Power size={14} aria-hidden="true" />
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="destructive"
-                          size="sm"
-                          onClick={() => onEliminar(item.id)}
-                          aria-label={`Eliminar ${item.nombre}`}
-                        >
-                          <Trash2 size={14} aria-hidden="true" />
-                        </Button>
-                      </div>
+                    <td className={tableStyles.actionsCell}>
+                      <TableRowActions
+                        mode="icon"
+                        actions={[
+                          {
+                            id: 'editar',
+                            label: 'Editar',
+                            ariaLabel: `Editar ${item.nombre}`,
+                            title: `Editar ${item.nombre}`,
+                            icon: <Pencil size={15} />,
+                            tone: 'primary',
+                            onClick: () => abrirEditar(item),
+                          },
+                          {
+                            id: 'toggle',
+                            label: item.activo ? 'Desactivar' : 'Activar',
+                            ariaLabel: item.activo
+                              ? `Desactivar ${item.nombre}`
+                              : `Activar ${item.nombre}`,
+                            title: item.activo ? 'Desactivar' : 'Activar',
+                            icon: <Power size={15} />,
+                            tone: item.activo ? 'warning' : 'success',
+                            onClick: () => setConfirmarToggle(item),
+                          },
+                          {
+                            id: 'eliminar',
+                            label: 'Eliminar',
+                            ariaLabel: `Eliminar ${item.nombre}`,
+                            title: `Eliminar ${item.nombre}`,
+                            icon: <Trash2 size={15} />,
+                            tone: 'danger',
+                            onClick: () => setConfirmarEliminar(item),
+                          },
+                        ]}
+                      />
                     </td>
                   )}
                 </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
 
       {modalAbierto && (
         <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            zIndex: 9999,
-            backgroundColor: 'rgba(20, 80, 90, 0.45)',
-            display: 'flex',
-            justifyContent: 'center',
-            alignItems: 'center',
-            padding: '1rem',
-          }}
+          className={styles.modalOverlay}
           onClick={(e) => {
             if (e.target === e.currentTarget && !guardando) setModalAbierto(false);
           }}
           role="dialog"
           aria-modal="true"
         >
-          <div
-            style={{
-              width: '100%',
-              maxWidth: '480px',
-              backgroundColor: '#FFFFFF',
-              border: '1px solid #DFE3E8',
-            }}
-          >
-            <div
-              style={{
-                backgroundColor: 'var(--color-primary-teal-dark, #14505A)',
-                color: '#FFFFFF',
-                padding: '0.9rem 1.25rem',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-              }}
-            >
+          <div className={styles.modalBox}>
+            <div className={styles.modalHeader}>
               <Heading as="h3" variant="h4" color="white" noMargin>
                 {editando ? 'Editar Tipo de Afectación' : 'Nuevo Tipo de Afectación'}
               </Heading>
@@ -304,12 +378,9 @@ export default function TiposAfectacionPanel({
             </div>
 
             <form onSubmit={handleSubmit}>
-              <div style={{ padding: '1.25rem', display: 'grid', gap: '1rem' }}>
+              <div className={styles.modalBody}>
                 <div>
-                  <label
-                    htmlFor="tipo-afectacion-nombre"
-                    style={{ display: 'block', fontSize: '0.8125rem', fontWeight: 700, marginBottom: '0.35rem' }}
-                  >
+                  <label htmlFor="tipo-afectacion-nombre" className={styles.fieldLabel}>
                     Nombre *
                   </label>
                   <input
@@ -321,14 +392,11 @@ export default function TiposAfectacionPanel({
                     value={nombre}
                     onChange={(e) => setNombre(e.target.value)}
                     placeholder="Ej: Marejada"
-                    style={{ width: '100%', padding: '0.55rem 0.75rem', border: '1px solid #CCD2D9', fontSize: '0.875rem' }}
+                    className={styles.textInput}
                   />
                 </div>
                 <div>
-                  <label
-                    htmlFor="tipo-afectacion-desc"
-                    style={{ display: 'block', fontSize: '0.8125rem', fontWeight: 700, marginBottom: '0.35rem' }}
-                  >
+                  <label htmlFor="tipo-afectacion-desc" className={styles.fieldLabel}>
                     Descripción
                   </label>
                   <textarea
@@ -338,21 +406,18 @@ export default function TiposAfectacionPanel({
                     value={descripcion}
                     onChange={(e) => setDescripcion(e.target.value)}
                     placeholder="Descripción del tipo de afectación..."
-                    style={{ width: '100%', padding: '0.55rem 0.75rem', border: '1px solid #CCD2D9', fontSize: '0.875rem' }}
+                    className={styles.textareaInput}
                   />
                 </div>
               </div>
 
-              <div
-                style={{
-                  padding: '0.9rem 1.25rem',
-                  borderTop: '1px solid #DFE3E8',
-                  display: 'flex',
-                  justifyContent: 'flex-end',
-                  gap: '0.75rem',
-                }}
-              >
-                <Button type="button" variant="outline" onClick={() => setModalAbierto(false)} disabled={guardando}>
+              <div className={styles.modalFooter}>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setModalAbierto(false)}
+                  disabled={guardando}
+                >
                   Cancelar
                 </Button>
                 <Button type="submit" variant="primary" disabled={guardando}>
@@ -363,6 +428,76 @@ export default function TiposAfectacionPanel({
           </div>
         </div>
       )}
+
+      <Modal
+        isOpen={Boolean(confirmarToggle)}
+        title={confirmarToggle?.activo ? 'Confirmar desactivación' : 'Confirmar activación'}
+        onClose={() => {
+          if (!procesandoAccion) setConfirmarToggle(null);
+        }}
+        actions={
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', width: '100%' }}>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setConfirmarToggle(null)}
+              disabled={procesandoAccion}
+            >
+              Cancelar
+            </Button>
+            <Button
+              type="button"
+              variant="primary"
+              onClick={handleConfirmarToggle}
+              disabled={procesandoAccion}
+            >
+              {procesandoAccion
+                ? 'Actualizando...'
+                : confirmarToggle?.activo
+                  ? 'Confirmar Desactivación'
+                  : 'Confirmar Activación'}
+            </Button>
+          </div>
+        }
+      >
+        <p style={{ margin: 0, fontSize: '0.875rem', color: '#3B3F45' }}>
+          ¿Está seguro de {confirmarToggle?.activo ? 'desactivar' : 'activar'} el tipo de afectación{' '}
+          <strong>{confirmarToggle?.nombre}</strong>?
+        </p>
+      </Modal>
+
+      <Modal
+        isOpen={Boolean(confirmarEliminar)}
+        title="Confirmar eliminación"
+        onClose={() => {
+          if (!procesandoAccion) setConfirmarEliminar(null);
+        }}
+        actions={
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', width: '100%' }}>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setConfirmarEliminar(null)}
+              disabled={procesandoAccion}
+            >
+              Cancelar
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              onClick={handleConfirmarEliminar}
+              disabled={procesandoAccion}
+            >
+              {procesandoAccion ? 'Eliminando...' : 'Eliminar Tipo'}
+            </Button>
+          </div>
+        }
+      >
+        <p style={{ margin: 0, fontSize: '0.875rem', color: '#3B3F45' }}>
+          ¿Está seguro de eliminar el tipo de afectación{' '}
+          <strong>{confirmarEliminar?.nombre}</strong>? Esta acción no se puede deshacer.
+        </p>
+      </Modal>
     </div>
   );
 }

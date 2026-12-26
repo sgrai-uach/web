@@ -193,12 +193,16 @@ export interface RecursoInventarioDisponible {
   cuadranteNombre?: string;
 }
 
+export type CampoOrdenCuadrillas = 'nombre' | 'estado' | 'creadoEn';
+
 export interface FiltrosCuadrillasState {
   pagina: number;
   limite: number;
   busqueda?: string;
   cuadranteId?: string;
   estado?: string;
+  ordenarPor?: CampoOrdenCuadrillas;
+  orden?: 'asc' | 'desc';
 }
 
 export interface FormErrorCuadrilla {

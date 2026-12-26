@@ -277,13 +277,13 @@ describe('PuntosCriticosPage - RBAC y Renderizado (CA-1, CA-4)', () => {
 
       render(<PuntosCriticosPage />);
 
-      const btnMapa = screen.getByRole('button', { name: /vista mapa/i });
+      const btnMapa = screen.getByRole('tab', { name: /vista mapa/i });
       expect(btnMapa).toBeInTheDocument();
 
       const { fireEvent } = await import('@testing-library/react');
       fireEvent.click(btnMapa);
 
-      expect(screen.getByRole('button', { name: /vista tabla/i })).toBeInTheDocument();
+      expect(screen.getByRole('tab', { name: /vista tabla/i })).toBeInTheDocument();
     });
 
     it('debe abrir el modal de confirmación al hacer clic en Eliminar desde la tabla', async () => {

@@ -5,9 +5,9 @@ import { Truck, Package, Eye, Pencil, Trash2 } from 'lucide-react';
 import type { RecursoItem } from '@/types/recurso';
 import { obtenerNombreCuadrante } from '@/lib/utils/cuadranteUtils';
 import BadgeEstado from './BadgeEstado';
-import Button from '@/components/ui/Button';
 import TableCuadranteTag from '@/components/common/TableCuadranteTag';
 import tableStyles from '@/components/common/StandardTable.module.css';
+import TableRowActions from '@/components/common/TableRowActions';
 
 interface RecursoRowProps {
   recurso: RecursoItem;
@@ -117,51 +117,46 @@ export default function RecursoRow({
 
       {/* Acciones */}
       <td className={tableStyles.actionsCell}>
-        <div className={tableStyles.actionsGroup}>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            icon={<Eye size={14} aria-hidden="true" />}
-            onClick={(e) => {
-              e.stopPropagation();
-              onSeleccionar(recurso);
-            }}
-          >
-            Ver Ficha
-          </Button>
-          {onEditar && (
-            <Button
-              type="button"
-              variant="primary"
-              size="sm"
-              icon={<Pencil size={14} aria-hidden="true" />}
-              onClick={(e) => {
-                e.stopPropagation();
-                onEditar(recurso);
-              }}
-              title={`Editar ${recurso.nombre}`}
-            >
-              Editar
-            </Button>
-          )}
-
-          {puedeEliminar && onEliminar && (
-            <Button
-              type="button"
-              variant="destructive"
-              size="sm"
-              icon={<Trash2 size={14} aria-hidden="true" />}
-              onClick={(e) => {
-                e.stopPropagation();
-                onEliminar(recurso);
-              }}
-              title={`Dar de baja ${recurso.nombre}`}
-            >
-              Eliminar
-            </Button>
-          )}
-        </div>
+        <TableRowActions
+          mode="icon"
+          actions={[
+            {
+              id: 'detalle',
+              label: 'Ver Ficha',
+              ariaLabel: `Ver Ficha de ${recurso.nombre}`,
+              title: `Ver Ficha técnica de ${recurso.nombre}`,
+              icon: <Eye size={15} />,
+              tone: 'neutral',
+              onClick: () => onSeleccionar(recurso),
+            },
+            ...(onEditar
+              ? [
+                  {
+                    id: 'editar',
+                    label: 'Editar',
+                    ariaLabel: `Editar ${recurso.nombre}`,
+                    title: `Editar ${recurso.nombre}`,
+                    icon: <Pencil size={15} />,
+                    tone: 'primary' as const,
+                    onClick: () => onEditar(recurso),
+                  },
+                ]
+              : []),
+            ...(puedeEliminar && onEliminar
+              ? [
+                  {
+                    id: 'eliminar',
+                    label: 'Eliminar',
+                    ariaLabel: `Eliminar ${recurso.nombre}`,
+                    title: `Dar de baja ${recurso.nombre}`,
+                    icon: <Trash2 size={15} />,
+                    tone: 'danger' as const,
+                    onClick: () => onEliminar(recurso),
+                  },
+                ]
+              : []),
+          ]}
+        />
       </td>
     </tr>
   );

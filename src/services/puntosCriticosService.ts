@@ -211,6 +211,8 @@ export async function getPuntosCriticos(
             filtros.busqueda && filtros.busqueda.trim() !== ''
               ? filtros.busqueda.trim()
               : undefined,
+          ordenarPor: filtros.ordenarPor,
+          orden: filtros.orden,
         },
       },
       headers: {},

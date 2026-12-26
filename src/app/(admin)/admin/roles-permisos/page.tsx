@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Plus } from 'lucide-react';
 import AccesoDenegadoState from '@/components/admin/roles-permisos/AccesoDenegadoState';
 import ConfirmarEliminarRolModal from '@/components/admin/roles-permisos/ConfirmarEliminarRolModal';
 import CrearRolModal from '@/components/admin/roles-permisos/CrearRolModal';
@@ -12,7 +11,6 @@ import RolesHeader, {
   USUARIOS_SIMULADOS,
 } from '@/components/admin/roles-permisos/RolesHeader';
 import RolesSkeleton from '@/components/admin/roles-permisos/RolesSkeleton';
-import Button from '@/components/ui/Button';
 import { useAuth } from '@/context/AuthContext';
 import { useRolesPermisos } from '@/hooks/useRolesPermisos';
 import type { RolItem } from '@/types/seguridad';
@@ -61,6 +59,8 @@ export default function RolesPermisosPage() {
         }}
         metricas={metricas}
         tieneAcceso={!errorRbac}
+        puedeCrear={puedeCrearRoles}
+        onCrearRol={() => setModalCrearAbierto(true)}
       />
 
       {errorRbac ? (
@@ -70,19 +70,6 @@ export default function RolesPermisosPage() {
         />
       ) : (
         <>
-          {puedeCrearRoles && (
-            <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-              <Button
-                type="button"
-                variant="primary"
-                onClick={() => setModalCrearAbierto(true)}
-              >
-                <Plus size={16} aria-hidden="true" />
-                Nuevo Rol
-              </Button>
-            </div>
-          )}
-
           <RolesFiltros
             busqueda={busqueda}
             onBusquedaChange={setBusqueda}

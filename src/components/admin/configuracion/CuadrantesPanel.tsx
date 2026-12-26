@@ -1,8 +1,21 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { Edit3, Plus, Power, Search, Trash2 } from 'lucide-react';
-import Heading from '@/components/ui/Heading';
+import { Map as MapIcon, Pencil, Plus, Power, RotateCcw, Trash2 } from 'lucide-react';
+import {
+  ActiveFilterChips,
+  FilterBar,
+  FilterSearchInput,
+  SegmentedButtonGroup,
+  type ActiveChipItem,
+} from '@/components/common/filters';
+import EmptyState from '@/components/common/EmptyState';
+import Modal from '@/components/common/Modal';
+import SortableTableHeader, {
+  type SortDirection,
+} from '@/components/common/SortableTableHeader';
+import tableStyles from '@/components/common/StandardTable.module.css';
+import TableRowActions from '@/components/common/TableRowActions';
 import Button from '@/components/ui/Button';
 import Chip from '@/components/ui/Chip';
 import CuadranteFormModal from './CuadranteFormModal';
@@ -10,11 +23,18 @@ import {
   crearSwatchTexturaSvgHtml,
   TEXTURAS_CUADRANTE_CONFIG,
 } from '@/lib/maps/cuadrantePatterns';
+import {
+  compararBooleano,
+  compararNumero,
+  compararTextoEsCl,
+  toggleSortDirection,
+} from '@/lib/utils/tableSortUtils';
 import type {
   ActualizarCuadrantePayload,
   CrearCuadrantePayload,
   CuadranteConfigItem,
 } from '@/types/sistema';
+import styles from './ConfiguracionSistema.module.css';
 
 interface CuadrantesPanelProps {
   cuadrantes: CuadranteConfigItem[];
@@ -24,6 +44,14 @@ interface CuadrantesPanelProps {
   onActualizar: (id: string, payload: ActualizarCuadrantePayload) => Promise<boolean>;
   onEliminar: (id: string) => Promise<boolean>;
 }
+
+type CampoOrdenCuadrante = 'codigo' | 'nombre' | 'delimitacion' | 'activo';
+
+const OPCIONES_ESTADO = [
+  { valor: 'TODOS', etiqueta: 'Todos' },
+  { valor: 'ACTIVOS', etiqueta: 'Activos' },
+  { valor: 'INACTIVOS', etiqueta: 'Inactivos' },
+] as const;
 
 export default function CuadrantesPanel({
   cuadrantes,
@@ -35,13 +63,26 @@ export default function CuadrantesPanel({
 }: CuadrantesPanelProps) {
   const [busqueda, setBusqueda] = useState('');
   const [filtroEstado, setFiltroEstado] = useState<'TODOS' | 'ACTIVOS' | 'INACTIVOS'>('TODOS');
+  const [ordenCampo, setOrdenCampo] = useState<CampoOrdenCuadrante>('codigo');
+  const [ordenDir, setOrdenDir] = useState<SortDirection>('asc');
   const [modalAbierto, setModalAbierto] = useState(false);
   const [editando, setEditando] = useState<CuadranteConfigItem | null>(null);
   const [confirmarEliminar, setConfirmarEliminar] = useState<CuadranteConfigItem | null>(null);
+  const [confirmarToggle, setConfirmarToggle] = useState<CuadranteConfigItem | null>(null);
   const [eliminando, setEliminando] = useState(false);
+  const [actualizandoEstado, setActualizandoEstado] = useState(false);
+
+  const handleSort = (campo: CampoOrdenCuadrante) => {
+    const next = toggleSortDirection(ordenCampo, ordenDir, campo, [
+      'delimitacion',
+      'activo',
+    ]);
+    setOrdenCampo(next.field);
+    setOrdenDir(next.direction);
+  };
 
   const cuadrantesFiltrados = useMemo(() => {
-    return cuadrantes.filter((c) => {
+    const filtrados = cuadrantes.filter((c) => {
       if (filtroEstado === 'ACTIVOS' && !c.activo) return false;
       if (filtroEstado === 'INACTIVOS' && c.activo) return false;
       if (busqueda.trim()) {
@@ -53,7 +94,51 @@ export default function CuadrantesPanel({
       }
       return true;
     });
-  }, [cuadrantes, busqueda, filtroEstado]);
+
+    return [...filtrados].sort((a, b) => {
+      switch (ordenCampo) {
+        case 'nombre':
+          return compararTextoEsCl(a.nombre, b.nombre, ordenDir);
+        case 'delimitacion': {
+          const cmp = compararNumero(a.coordenadas.length, b.coordenadas.length, ordenDir);
+          return cmp !== 0 ? cmp : compararTextoEsCl(a.codigo, b.codigo, 'asc');
+        }
+        case 'activo': {
+          const cmp = compararBooleano(a.activo, b.activo, ordenDir);
+          return cmp !== 0 ? cmp : compararTextoEsCl(a.codigo, b.codigo, 'asc');
+        }
+        case 'codigo':
+        default:
+          return compararTextoEsCl(a.codigo, b.codigo, ordenDir);
+      }
+    });
+  }, [cuadrantes, busqueda, filtroEstado, ordenCampo, ordenDir]);
+
+  const limpiarFiltros = () => {
+    setBusqueda('');
+    setFiltroEstado('TODOS');
+  };
+
+  const chipsActivos = useMemo<ActiveChipItem[]>(() => {
+    const chips: ActiveChipItem[] = [];
+    if (busqueda.trim()) {
+      chips.push({
+        id: 'busqueda',
+        etiqueta: 'Búsqueda',
+        valorVisible: `"${busqueda.trim()}"`,
+        onRemove: () => setBusqueda(''),
+      });
+    }
+    if (filtroEstado !== 'TODOS') {
+      chips.push({
+        id: 'estado',
+        etiqueta: 'Estado',
+        valorVisible: filtroEstado === 'ACTIVOS' ? 'Activos' : 'Inactivos',
+        onRemove: () => setFiltroEstado('TODOS'),
+      });
+    }
+    return chips;
+  }, [busqueda, filtroEstado]);
 
   const abrirCrear = () => {
     setEditando(null);
@@ -75,201 +160,225 @@ export default function CuadrantesPanel({
     }
   };
 
+  const handleConfirmarToggle = async () => {
+    if (!confirmarToggle) return;
+    setActualizandoEstado(true);
+    const ok = await onActualizar(confirmarToggle.id, { activo: !confirmarToggle.activo });
+    setActualizandoEstado(false);
+    if (ok) {
+      setConfirmarToggle(null);
+    }
+  };
+
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          flexWrap: 'wrap',
-          gap: '0.75rem',
-        }}
+    <div className={styles.panelContainer}>
+      <FilterBar
+        titulo="Filtros de Cuadrantes"
+        totalFiltrosActivos={chipsActivos.length}
+        pinnedContent={
+          chipsActivos.length > 0 ? (
+            <ActiveFilterChips chips={chipsActivos} onClearAll={limpiarFiltros} />
+          ) : undefined
+        }
+        headerActions={
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+            {chipsActivos.length > 0 && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                icon={<RotateCcw size={14} />}
+                onClick={limpiarFiltros}
+              >
+                Limpiar filtros
+              </Button>
+            )}
+            {puedeEditar && (
+              <Button
+                type="button"
+                variant="primary"
+                size="sm"
+                icon={<Plus size={14} />}
+                onClick={abrirCrear}
+              >
+                Nuevo Cuadrante
+              </Button>
+            )}
+          </div>
+        }
       >
-        <Heading as="h2" variant="h3" color="teal" noMargin>
-          Cuadrantes Territoriales ({cuadrantesFiltrados.length})
-        </Heading>
+        <div className={styles.filtersRowCompact}>
+          <div className={styles.searchCol}>
+            <FilterSearchInput
+              id="filtro-busqueda-cuadrantes"
+              label="Buscar:"
+              value={busqueda}
+              onChange={setBusqueda}
+              placeholder="Buscar cuadrante por nombre, código o sector..."
+              ariaLabel="Buscar cuadrante"
+              debounceMs={150}
+            />
+          </div>
 
-        {puedeEditar && (
-          <Button type="button" variant="primary" size="sm" onClick={abrirCrear}>
-            <Plus size={16} aria-hidden="true" />
-            Nuevo Cuadrante
-          </Button>
-        )}
-      </div>
-
-      <div
-        style={{
-          backgroundColor: '#FFFFFF',
-          border: '1px solid #DFE3E8',
-          padding: '0.9rem 1rem',
-          display: 'flex',
-          flexWrap: 'wrap',
-          gap: '0.75rem',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-        }}
-      >
-        <div style={{ position: 'relative', flex: '1 1 260px', maxWidth: '400px' }}>
-          <Search
-            size={16}
-            color="#5F676E"
-            style={{ position: 'absolute', left: '0.7rem', top: '50%', transform: 'translateY(-50%)' }}
-          />
-          <input
-            type="text"
-            value={busqueda}
-            onChange={(e) => setBusqueda(e.target.value)}
-            placeholder="Buscar cuadrante por nombre, código o sector..."
-            aria-label="Buscar cuadrante"
-            style={{
-              width: '100%',
-              padding: '0.5rem 0.75rem 0.5rem 2.1rem',
-              border: '1px solid #CCD2D9',
-              fontSize: '0.875rem',
-            }}
+          <SegmentedButtonGroup
+            label="Estado:"
+            options={OPCIONES_ESTADO}
+            value={filtroEstado}
+            onChange={(val) =>
+              setFiltroEstado(val as 'TODOS' | 'ACTIVOS' | 'INACTIVOS')
+            }
+            ariaLabel="Filtrar cuadrantes por estado"
           />
         </div>
+      </FilterBar>
 
-        <div style={{ display: 'flex', gap: '0.4rem' }}>
-          {(['TODOS', 'ACTIVOS', 'INACTIVOS'] as const).map((est) => (
-            <Button
-              key={est}
-              type="button"
-              size="sm"
-              variant={filtroEstado === est ? 'primary' : 'outline'}
-              onClick={() => setFiltroEstado(est)}
-            >
-              {est === 'TODOS' ? 'Todos' : est === 'ACTIVOS' ? 'Activos' : 'Inactivos'}
-            </Button>
-          ))}
+      {cargando && cuadrantes.length === 0 ? (
+        <div className={styles.loadingBox} role="status" aria-live="polite">
+          Cargando cuadrantes...
         </div>
-      </div>
-
-      <div
-        style={{
-          backgroundColor: '#FFFFFF',
-          border: '1px solid #DFE3E8',
-          overflowX: 'auto',
-        }}
-      >
-        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
-          <thead>
-            <tr
-              style={{
-                backgroundColor: 'var(--color-bg-light, #ECEFF3)',
-                borderBottom: '1px solid #DFE3E8',
-                textAlign: 'left',
-              }}
-            >
-              <th style={{ padding: '0.75rem 1rem', fontWeight: 700 }}>Color / Textura</th>
-              <th style={{ padding: '0.75rem 1rem', fontWeight: 700 }}>Código</th>
-              <th style={{ padding: '0.75rem 1rem', fontWeight: 700 }}>Nombre</th>
-              <th style={{ padding: '0.75rem 1rem', fontWeight: 700 }}>Delimitación</th>
-              <th style={{ padding: '0.75rem 1rem', fontWeight: 700 }}>Estado</th>
-              {puedeEditar && (
-                <th style={{ padding: '0.75rem 1rem', fontWeight: 700, textAlign: 'right' }}>
-                  Acciones
-                </th>
-              )}
-            </tr>
-          </thead>
-          <tbody>
-            {cargando && cuadrantes.length === 0 ? (
+      ) : cuadrantesFiltrados.length === 0 ? (
+        <EmptyState
+          icon={<MapIcon size={32} />}
+          title="No se encontraron cuadrantes"
+          description="No se encontraron cuadrantes con los criterios seleccionados."
+          action={
+            chipsActivos.length > 0 ? (
+              <Button type="button" variant="outline" size="sm" onClick={limpiarFiltros}>
+                Limpiar filtros
+              </Button>
+            ) : undefined
+          }
+        />
+      ) : (
+        <div className={tableStyles.tableWrapper}>
+          <table className={tableStyles.table} aria-label="Cuadrantes territoriales">
+            <thead>
               <tr>
-                <td colSpan={puedeEditar ? 6 : 5} style={{ padding: '1.5rem', color: '#5F676E' }}>
-                  Cargando cuadrantes...
-                </td>
+                <th scope="col">Color / Textura</th>
+                <SortableTableHeader
+                  label="Código"
+                  field="codigo"
+                  activeField={ordenCampo}
+                  direction={ordenDir}
+                  onSort={handleSort}
+                />
+                <SortableTableHeader
+                  label="Nombre"
+                  field="nombre"
+                  activeField={ordenCampo}
+                  direction={ordenDir}
+                  onSort={handleSort}
+                />
+                <SortableTableHeader
+                  label="Delimitación"
+                  field="delimitacion"
+                  activeField={ordenCampo}
+                  direction={ordenDir}
+                  onSort={handleSort}
+                />
+                <SortableTableHeader
+                  label="Estado"
+                  field="activo"
+                  activeField={ordenCampo}
+                  direction={ordenDir}
+                  onSort={handleSort}
+                />
+                {puedeEditar && (
+                  <th scope="col" className={tableStyles.thRight}>
+                    Acciones
+                  </th>
+                )}
               </tr>
-            ) : cuadrantesFiltrados.length === 0 ? (
-              <tr>
-                <td colSpan={puedeEditar ? 6 : 5} style={{ padding: '1.5rem', color: '#5F676E' }}>
-                  No se encontraron cuadrantes con los criterios seleccionados.
-                </td>
-              </tr>
-            ) : (
-              cuadrantesFiltrados.map((item) => {
+            </thead>
+            <tbody>
+              {cuadrantesFiltrados.map((item) => {
                 const texturaCfg = TEXTURAS_CUADRANTE_CONFIG[item.textura];
                 return (
-                  <tr key={item.id} style={{ borderBottom: '1px solid #ECEFF3' }}>
-                    <td style={{ padding: '0.75rem 1rem' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                  <tr key={item.id}>
+                    <td style={{ whiteSpace: 'nowrap' }}>
+                      <div className={styles.swatchCell}>
                         <span
                           dangerouslySetInnerHTML={{
                             __html: crearSwatchTexturaSvgHtml(item.color, item.textura, 20),
                           }}
                         />
-                        <span style={{ fontSize: '0.75rem', color: '#5F676E' }}>
+                        <span className={tableStyles.cellSecondary}>
                           {texturaCfg?.etiqueta ?? item.textura}
                         </span>
                       </div>
                     </td>
-                    <td style={{ padding: '0.75rem 1rem', fontFamily: 'monospace', fontWeight: 600 }}>
-                      {item.codigo}
+                    <td style={{ whiteSpace: 'nowrap' }}>
+                      <span className={tableStyles.cellCode}>{item.codigo}</span>
                     </td>
-                    <td style={{ padding: '0.75rem 1rem' }}>
-                      <div style={{ fontWeight: 600 }}>{item.nombre}</div>
-                      {item.direccion && (
-                        <div style={{ fontSize: '0.75rem', color: '#5F676E' }}>{item.direccion}</div>
-                      )}
+                    <td>
+                      <div className={tableStyles.cellStack}>
+                        <span className={tableStyles.cellPrimaryDark}>{item.nombre}</span>
+                        {item.direccion && (
+                          <span className={tableStyles.cellSecondary}>{item.direccion}</span>
+                        )}
+                      </div>
                     </td>
-                    <td style={{ padding: '0.75rem 1rem' }}>
+                    <td style={{ whiteSpace: 'nowrap' }}>
                       {item.coordenadas.length >= 4 ? (
-                        <Chip variant="info" size="sm">
+                        <Chip variant="info" size="md">
                           {item.coordenadas.length} coordenadas
                         </Chip>
                       ) : (
-                        <Chip variant="warning" size="sm">
+                        <Chip variant="warning" size="md">
                           Sin delimitar
                         </Chip>
                       )}
                     </td>
-                    <td style={{ padding: '0.75rem 1rem' }}>
-                      <Chip variant={item.activo ? 'success' : 'neutral'} size="sm">
+                    <td style={{ whiteSpace: 'nowrap' }}>
+                      <Chip variant={item.activo ? 'success' : 'neutral'} size="md" dot>
                         {item.activo ? 'Activo' : 'Inactivo'}
                       </Chip>
                     </td>
                     {puedeEditar && (
-                      <td style={{ padding: '0.75rem 1rem', textAlign: 'right' }}>
-                        <div style={{ display: 'inline-flex', gap: '0.4rem' }}>
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={() => abrirEditar(item)}
-                            aria-label={`Editar ${item.nombre}`}
-                          >
-                            <Edit3 size={14} aria-hidden="true" />
-                          </Button>
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={() => onActualizar(item.id, { activo: !item.activo })}
-                            aria-label={item.activo ? `Desactivar ${item.nombre}` : `Activar ${item.nombre}`}
-                            title={item.activo ? 'Desactivar' : 'Activar'}
-                          >
-                            <Power size={14} aria-hidden="true" />
-                          </Button>
-                          <Button
-                            type="button"
-                            variant="destructive"
-                            size="sm"
-                            onClick={() => setConfirmarEliminar(item)}
-                            aria-label={`Eliminar ${item.nombre}`}
-                          >
-                            <Trash2 size={14} aria-hidden="true" />
-                          </Button>
-                        </div>
+                      <td className={tableStyles.actionsCell}>
+                        <TableRowActions
+                          mode="icon"
+                          actions={[
+                            {
+                              id: 'editar',
+                              label: 'Editar',
+                              ariaLabel: `Editar ${item.nombre}`,
+                              title: `Editar ${item.nombre}`,
+                              icon: <Pencil size={15} />,
+                              tone: 'primary',
+                              onClick: () => abrirEditar(item),
+                            },
+                            {
+                              id: 'toggle',
+                              label: item.activo ? 'Desactivar' : 'Activar',
+                              ariaLabel: item.activo
+                                ? `Desactivar ${item.nombre}`
+                                : `Activar ${item.nombre}`,
+                              title: item.activo ? 'Desactivar' : 'Activar',
+                              icon: <Power size={15} />,
+                              tone: item.activo ? 'warning' : 'success',
+                              onClick: () => setConfirmarToggle(item),
+                            },
+                            {
+                              id: 'eliminar',
+                              label: 'Eliminar',
+                              ariaLabel: `Eliminar ${item.nombre}`,
+                              title: `Eliminar ${item.nombre}`,
+                              icon: <Trash2 size={15} />,
+                              tone: 'danger',
+                              onClick: () => setConfirmarEliminar(item),
+                            },
+                          ]}
+                        />
                       </td>
                     )}
                   </tr>
                 );
-              })
-            )}
-          </tbody>
-        </table>
-      </div>
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
 
       {modalAbierto && (
         <CuadranteFormModal
@@ -285,69 +394,83 @@ export default function CuadrantesPanel({
         />
       )}
 
-      {confirmarEliminar && (
-        <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            zIndex: 9999,
-            backgroundColor: 'rgba(20, 80, 90, 0.45)',
-            display: 'flex',
-            justifyContent: 'center',
-            alignItems: 'center',
-            padding: '1rem',
-          }}
-          role="dialog"
-          aria-modal="true"
-        >
-          <div
-            style={{
-              width: '100%',
-              maxWidth: '440px',
-              backgroundColor: '#FFFFFF',
-              border: '1px solid #3B3F45',
-              padding: '1.25rem',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '1rem',
-            }}
-          >
-            <Heading as="h3" variant="h4" color="charcoal-dark" noMargin>
-              Confirmar eliminación
-            </Heading>
-            <p style={{ margin: 0, fontSize: '0.875rem', color: '#3B3F45' }}>
-              ¿Está seguro de eliminar el cuadrante <strong>{confirmarEliminar.nombre}</strong> (
-              <code>{confirmarEliminar.codigo}</code>)?
-              {confirmarEliminar.totalReferencias > 0 && (
-                <>
-                  {' '}
-                  Este cuadrante tiene <strong>{confirmarEliminar.totalReferencias}</strong>{' '}
-                  registro(s) asociado(s), por lo que el sistema bloqueará su eliminación física y
-                  deberá desactivarlo en su lugar.
-                </>
-              )}
-            </p>
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem' }}>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setConfirmarEliminar(null)}
-                disabled={eliminando}
-              >
-                Cancelar
-              </Button>
-              <Button
-                type="button"
-                variant="destructive"
-                onClick={handleConfirmarEliminar}
-                disabled={eliminando}
-              >
-                {eliminando ? 'Eliminando...' : 'Eliminar Cuadrante'}
-              </Button>
-            </div>
+      <Modal
+        isOpen={Boolean(confirmarToggle)}
+        title={confirmarToggle?.activo ? 'Confirmar desactivación' : 'Confirmar activación'}
+        onClose={() => {
+          if (!actualizandoEstado) setConfirmarToggle(null);
+        }}
+        actions={
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', width: '100%' }}>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setConfirmarToggle(null)}
+              disabled={actualizandoEstado}
+            >
+              Cancelar
+            </Button>
+            <Button
+              type="button"
+              variant="primary"
+              onClick={handleConfirmarToggle}
+              disabled={actualizandoEstado}
+            >
+              {actualizandoEstado
+                ? 'Actualizando...'
+                : confirmarToggle?.activo
+                  ? 'Confirmar Desactivación'
+                  : 'Confirmar Activación'}
+            </Button>
           </div>
-        </div>
-      )}
+        }
+      >
+        <p style={{ margin: 0, fontSize: '0.875rem', color: '#3B3F45' }}>
+          ¿Está seguro de {confirmarToggle?.activo ? 'desactivar' : 'activar'} el cuadrante{' '}
+          <strong>{confirmarToggle?.nombre}</strong> (<code>{confirmarToggle?.codigo}</code>)?
+        </p>
+      </Modal>
+
+      <Modal
+        isOpen={Boolean(confirmarEliminar)}
+        title="Confirmar eliminación"
+        onClose={() => {
+          if (!eliminando) setConfirmarEliminar(null);
+        }}
+        actions={
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', width: '100%' }}>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setConfirmarEliminar(null)}
+              disabled={eliminando}
+            >
+              Cancelar
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              onClick={handleConfirmarEliminar}
+              disabled={eliminando}
+            >
+              {eliminando ? 'Eliminando...' : 'Eliminar Cuadrante'}
+            </Button>
+          </div>
+        }
+      >
+        <p style={{ margin: 0, fontSize: '0.875rem', color: '#3B3F45' }}>
+          ¿Está seguro de eliminar el cuadrante <strong>{confirmarEliminar?.nombre}</strong> (
+          <code>{confirmarEliminar?.codigo}</code>)?
+          {confirmarEliminar && confirmarEliminar.totalReferencias > 0 && (
+            <>
+              {' '}
+              Este cuadrante tiene <strong>{confirmarEliminar.totalReferencias}</strong>{' '}
+              registro(s) asociado(s), por lo que el sistema bloqueará su eliminación física y
+              deberá desactivarlo en su lugar.
+            </>
+          )}
+        </p>
+      </Modal>
     </div>
   );
 }

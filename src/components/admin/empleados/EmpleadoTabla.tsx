@@ -4,13 +4,16 @@ import React from 'react';
 import type { EmpleadoUsuario } from '@/types/empleados';
 import Pagination from '@/components/common/Pagination';
 import EmptyState from '@/components/common/EmptyState';
-import Button from '@/components/ui/Button';
 import TableCuadranteTag from '@/components/common/TableCuadranteTag';
 import tableStyles from '@/components/common/StandardTable.module.css';
+import SortableTableHeader, { type SortDirection } from '@/components/common/SortableTableHeader';
+import TableRowActions from '@/components/common/TableRowActions';
 import BadgeEstadoOperativo from './BadgeEstadoOperativo';
 import { Trash2, Shield, Phone, Mail, Pencil, UserX } from 'lucide-react';
 import { formatearRutVisual } from '@/lib/validations/rut';
 import { formatearTelefonoVisual } from '@/lib/validations/telefono';
+
+export type CampoOrdenEmpleados = 'rut' | 'apellidos' | 'estadoOperativo';
 
 interface EmpleadoTablaProps {
   empleados: EmpleadoUsuario[];
@@ -25,6 +28,9 @@ interface EmpleadoTablaProps {
   onSelectUsuario: (usuario: EmpleadoUsuario) => void;
   onDarDeBaja?: (usuario: EmpleadoUsuario) => void;
   onLimpiarFiltros?: () => void;
+  ordenarPor?: string;
+  orden?: SortDirection;
+  onOrdenar?: (campo: CampoOrdenEmpleados) => void;
 }
 
 export default function EmpleadoTabla({
@@ -40,6 +46,9 @@ export default function EmpleadoTabla({
   onSelectUsuario,
   onDarDeBaja,
   onLimpiarFiltros,
+  ordenarPor,
+  orden = 'asc',
+  onOrdenar,
 }: EmpleadoTablaProps) {
   return (
     <div className={tableStyles.tableCard}>
@@ -47,13 +56,31 @@ export default function EmpleadoTabla({
         <table className={tableStyles.table}>
           <thead>
             <tr>
-              <th>RUT</th>
-              <th>Nombre y apellidos</th>
+              <SortableTableHeader
+                label="RUT"
+                field="rut"
+                activeField={ordenarPor as CampoOrdenEmpleados | undefined}
+                direction={orden}
+                onSort={onOrdenar}
+              />
+              <SortableTableHeader
+                label="Nombre y apellidos"
+                field="apellidos"
+                activeField={ordenarPor as CampoOrdenEmpleados | undefined}
+                direction={orden}
+                onSort={onOrdenar}
+              />
               <th>Correo</th>
               <th>Teléfono</th>
               <th>Rol / Cargo</th>
               <th>Cuadrante</th>
-              <th>Estado Operativo</th>
+              <SortableTableHeader
+                label="Estado Operativo"
+                field="estadoOperativo"
+                activeField={ordenarPor as CampoOrdenEmpleados | undefined}
+                direction={orden}
+                onSort={onOrdenar}
+              />
               <th className={tableStyles.thRight}>Acciones</th>
             </tr>
           </thead>
@@ -222,39 +249,34 @@ export default function EmpleadoTabla({
 
                     {/* Botones de acción: Editar y Baja lógica */}
                     <td className={tableStyles.actionsCell}>
-                      <div className={tableStyles.actionsGroup}>
-                        <Button
-                          type="button"
-                          variant="primary"
-                          size="sm"
-                          icon={<Pencil size={14} />}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onSelectUsuario(usr);
-                          }}
-                          title={`Editar antecedentes de ${usr.nombres} ${usr.apellidos}`}
-                          aria-label={`Editar antecedentes de ${usr.nombres} ${usr.apellidos}`}
-                        >
-                          Editar
-                        </Button>
-
-                        {usr.usuario_activo && onDarDeBaja && (
-                          <Button
-                            type="button"
-                            variant="destructive"
-                            size="sm"
-                            icon={<Trash2 size={14} />}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              onDarDeBaja(usr);
-                            }}
-                            title={`Dar de baja a ${usr.nombres} ${usr.apellidos}`}
-                            aria-label={`Dar de baja a ${usr.nombres} ${usr.apellidos}`}
-                          >
-                            Eliminar
-                          </Button>
-                        )}
-                      </div>
+                      <TableRowActions
+                        mode="icon"
+                        actions={[
+                          {
+                            id: 'editar',
+                            label: 'Editar',
+                            ariaLabel: `Editar antecedentes de ${usr.nombres} ${usr.apellidos}`,
+                            title: `Editar antecedentes de ${usr.nombres} ${usr.apellidos}`,
+                            icon: <Pencil size={15} />,
+                            tone: 'primary',
+                            onClick: () => onSelectUsuario(usr),
+                          },
+                          ...(onDarDeBaja
+                            ? [
+                                {
+                                  id: 'eliminar',
+                                  label: 'Eliminar',
+                                  ariaLabel: `Dar de baja a ${usr.nombres} ${usr.apellidos}`,
+                                  title: `Dar de baja a ${usr.nombres} ${usr.apellidos}`,
+                                  icon: <Trash2 size={15} />,
+                                  tone: 'danger' as const,
+                                  placeholder: !usr.usuario_activo,
+                                  onClick: () => onDarDeBaja(usr),
+                                },
+                              ]
+                            : []),
+                        ]}
+                      />
                     </td>
                   </tr>
                 );

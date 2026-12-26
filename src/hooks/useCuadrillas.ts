@@ -64,7 +64,7 @@ export function useCuadrillas(filtros: FiltrosCuadrillasState): UseCuadrillasRet
       cargarDatos();
     }, 0);
     return () => clearTimeout(timer);
-  }, [cargarDatos, filtros.pagina, filtros.limite, filtros.busqueda, filtros.cuadranteId, filtros.estado]);
+  }, [cargarDatos, filtros.pagina, filtros.limite, filtros.busqueda, filtros.cuadranteId, filtros.estado, filtros.ordenarPor, filtros.orden]);
 
   const actualizarCuadrillaEnLista = useCallback(
     (cuadrillaActualizada: Partial<CuadrillaItem> & { id: string }) => {

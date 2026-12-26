@@ -1,11 +1,12 @@
 'use client';
 
 import React from 'react';
-import type { PuntoCriticoItem } from '@/types/puntoCritico';
+import type { CampoOrdenPuntosCriticos, PuntoCriticoItem } from '@/types/puntoCritico';
 import PuntoCriticoRow from './PuntoCriticoRow';
 import PuntosCriticosSkeleton from './PuntosCriticosSkeleton';
 import PuntosCriticosEmptyState from './PuntosCriticosEmptyState';
 import tableStyles from '@/components/common/StandardTable.module.css';
+import SortableTableHeader, { type SortDirection } from '@/components/common/SortableTableHeader';
 
 interface PuntosCriticosTablaProps {
   puntosCriticos: PuntoCriticoItem[];
@@ -16,6 +17,9 @@ interface PuntosCriticosTablaProps {
   onEditar?: (punto: PuntoCriticoItem) => void;
   onEliminarPunto?: (punto: PuntoCriticoItem) => void;
   puedeEliminar?: boolean;
+  ordenarPor?: CampoOrdenPuntosCriticos;
+  orden?: SortDirection;
+  onOrdenar?: (campo: CampoOrdenPuntosCriticos) => void;
 }
 
 export default function PuntosCriticosTabla({
@@ -27,18 +31,45 @@ export default function PuntosCriticosTabla({
   onEditar,
   onEliminarPunto,
   puedeEliminar = true,
+  ordenarPor,
+  orden = 'desc',
+  onOrdenar,
 }: PuntosCriticosTablaProps) {
   return (
     <div className={tableStyles.tableWrapper}>
       <table className={tableStyles.table}>
         <thead>
           <tr>
-            <th>Identificador / Sector</th>
-            <th>Tipo de Riesgo</th>
-            <th>Prioridad</th>
+            <SortableTableHeader
+              label="Identificador / Sector"
+              field="codigo"
+              activeField={ordenarPor}
+              direction={orden}
+              onSort={onOrdenar}
+            />
+            <SortableTableHeader
+              label="Tipo de Riesgo"
+              field="tipoRiesgo"
+              activeField={ordenarPor}
+              direction={orden}
+              onSort={onOrdenar}
+            />
+            <SortableTableHeader
+              label="Prioridad"
+              field="prioridad"
+              activeField={ordenarPor}
+              direction={orden}
+              onSort={onOrdenar}
+            />
             <th>Coordenadas / Ubicación</th>
             <th>Cuadrante Asociada</th>
-            <th>Estado</th>
+            <SortableTableHeader
+              label="Estado"
+              field="estado"
+              activeField={ordenarPor}
+              direction={orden}
+              onSort={onOrdenar}
+            />
             <th className={tableStyles.thRight}>Acción</th>
           </tr>
         </thead>

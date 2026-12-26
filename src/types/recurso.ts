@@ -262,6 +262,13 @@ export interface ListarRecursosResponse {
   };
 }
 
+export type CampoOrdenRecursos =
+  | 'nombre'
+  | 'tipo'
+  | 'cantidadDisponible'
+  | 'estado'
+  | 'creadoEn';
+
 export interface FiltrosRecursosState {
   pagina: number;
   limite: number;
@@ -270,6 +277,8 @@ export interface FiltrosRecursosState {
   estado?: EstadoRecurso;
   esIndividual?: boolean;
   busqueda?: string;
+  ordenarPor?: CampoOrdenRecursos;
+  orden?: 'asc' | 'desc';
 }
 
 export interface EliminarRecursoResponse {

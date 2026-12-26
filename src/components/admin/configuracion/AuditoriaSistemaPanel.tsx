@@ -1,25 +1,39 @@
 'use client';
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Activity,
   AlertTriangle,
+  ClipboardList,
   Clock,
   Download,
   Eye,
   FilterX,
   RefreshCw,
-  Search,
   ShieldAlert,
   X,
 } from 'lucide-react';
+import {
+  ActiveFilterChips,
+  FilterBar,
+  FilterSearchInput,
+  FilterSelect,
+  type ActiveChipItem,
+} from '@/components/common/filters';
+import EmptyState from '@/components/common/EmptyState';
 import Pagination from '@/components/common/Pagination';
+import SortableTableHeader, {
+  type SortDirection,
+} from '@/components/common/SortableTableHeader';
+import tableStyles from '@/components/common/StandardTable.module.css';
+import TableRowActions from '@/components/common/TableRowActions';
 import Button from '@/components/ui/Button';
 import Chip, { type ChipVariant } from '@/components/ui/Chip';
 import Heading from '@/components/ui/Heading';
 import InlineNotice from '@/components/ui/InlineNotice';
 import { useToast } from '@/components/ui/Toast';
 import { getErrorMessage } from '@/lib/utils/errorUtils';
+import { toggleSortDirection } from '@/lib/utils/tableSortUtils';
 import {
   exportarAuditoriaCsv,
   listarAuditoriaSistema,
@@ -32,6 +46,9 @@ import type {
   AuditoriaPaginationMeta,
   AuditoriaResumen,
 } from '@/types/sistema';
+import styles from './ConfiguracionSistema.module.css';
+
+type CampoOrdenAuditoria = 'creadoEn' | 'severidad' | 'modulo' | 'evento';
 
 const ETIQUETAS_MODULO: Record<string, string> = {
   AUTENTICACION: 'Autenticación',
@@ -121,6 +138,8 @@ export default function AuditoriaSistemaPanel() {
   const [usuarioId, setUsuarioId] = useState('');
   const [fechaDesde, setFechaDesde] = useState('');
   const [fechaHasta, setFechaHasta] = useState('');
+  const [ordenarPor, setOrdenarPor] = useState<CampoOrdenAuditoria>('creadoEn');
+  const [orden, setOrden] = useState<SortDirection>('desc');
 
   const [cargando, setCargando] = useState(true);
   const [exportando, setExportando] = useState(false);
@@ -131,31 +150,34 @@ export default function AuditoriaSistemaPanel() {
       ? 'La fecha inicial no puede ser posterior a la fecha final.'
       : null;
 
-  const cargarOpcionesFiltros = useCallback(async () => {
-    try {
-      const opciones = await obtenerOpcionesFiltrosAuditoria();
-      setOpcionesFiltros(opciones);
-    } catch {
-      // No bloquear la vista si falla la carga de catálogos auxiliares
-    }
-  }, []);
+  const handleSort = (campo: CampoOrdenAuditoria) => {
+    const next = toggleSortDirection(ordenarPor, orden, campo, ['creadoEn', 'severidad']);
+    setOrdenarPor(next.field);
+    setOrden(next.direction);
+    setPage(1);
+  };
+
+  const construirQuery = useCallback((): AuditoriaFiltrosQuery => {
+    return {
+      page,
+      limit,
+      ordenarPor,
+      orden,
+      ...(modulo ? { modulo } : {}),
+      ...(accion ? { accion } : {}),
+      ...(severidad ? { severidad } : {}),
+      ...(usuarioId ? { usuarioId } : {}),
+      ...(fechaDesde ? { fechaDesde } : {}),
+      ...(fechaHasta ? { fechaHasta } : {}),
+      ...(busqueda.trim() ? { busqueda: busqueda.trim() } : {}),
+    };
+  }, [accion, busqueda, fechaDesde, fechaHasta, limit, modulo, orden, ordenarPor, page, severidad, usuarioId]);
 
   const cargarEventos = useCallback(async () => {
     if (errorRangoFechas) return;
     setCargando(true);
     try {
-      const query: AuditoriaFiltrosQuery = {
-        page,
-        limit,
-        ...(modulo ? { modulo } : {}),
-        ...(accion ? { accion } : {}),
-        ...(severidad ? { severidad } : {}),
-        ...(usuarioId ? { usuarioId } : {}),
-        ...(fechaDesde ? { fechaDesde } : {}),
-        ...(fechaHasta ? { fechaHasta } : {}),
-        ...(busqueda.trim() ? { busqueda: busqueda.trim() } : {}),
-      };
-      const respuesta = await listarAuditoriaSistema(query);
+      const respuesta = await listarAuditoriaSistema(construirQuery());
       setEventos(respuesta.data);
       setMeta(respuesta.meta);
       setResumen(respuesta.resumen);
@@ -164,19 +186,7 @@ export default function AuditoriaSistemaPanel() {
     } finally {
       setCargando(false);
     }
-  }, [
-    accion,
-    busqueda,
-    errorRangoFechas,
-    fechaDesde,
-    fechaHasta,
-    limit,
-    modulo,
-    page,
-    severidad,
-    showError,
-    usuarioId,
-  ]);
+  }, [construirQuery, errorRangoFechas, showError]);
 
   useEffect(() => {
     let activo = true;
@@ -195,19 +205,8 @@ export default function AuditoriaSistemaPanel() {
   useEffect(() => {
     if (errorRangoFechas) return;
     let activo = true;
-    const query: AuditoriaFiltrosQuery = {
-      page,
-      limit,
-      ...(modulo ? { modulo } : {}),
-      ...(accion ? { accion } : {}),
-      ...(severidad ? { severidad } : {}),
-      ...(usuarioId ? { usuarioId } : {}),
-      ...(fechaDesde ? { fechaDesde } : {}),
-      ...(fechaHasta ? { fechaHasta } : {}),
-      ...(busqueda.trim() ? { busqueda: busqueda.trim() } : {}),
-    };
 
-    listarAuditoriaSistema(query)
+    listarAuditoriaSistema(construirQuery())
       .then((respuesta) => {
         if (!activo) return;
         setEventos(respuesta.data);
@@ -225,19 +224,7 @@ export default function AuditoriaSistemaPanel() {
     return () => {
       activo = false;
     };
-  }, [
-    accion,
-    busqueda,
-    errorRangoFechas,
-    fechaDesde,
-    fechaHasta,
-    limit,
-    modulo,
-    page,
-    severidad,
-    showError,
-    usuarioId,
-  ]);
+  }, [construirQuery, errorRangoFechas, showError]);
 
   const limpiarFiltros = () => {
     setBusqueda('');
@@ -249,6 +236,99 @@ export default function AuditoriaSistemaPanel() {
     setFechaHasta('');
     setPage(1);
   };
+
+  const chipsActivos = useMemo<ActiveChipItem[]>(() => {
+    const chips: ActiveChipItem[] = [];
+    if (busqueda.trim()) {
+      chips.push({
+        id: 'busqueda',
+        etiqueta: 'Búsqueda',
+        valorVisible: `"${busqueda.trim()}"`,
+        onRemove: () => {
+          setBusqueda('');
+          setPage(1);
+        },
+      });
+    }
+    if (modulo) {
+      const label =
+        opcionesFiltros?.modulos.find((m) => m.valor === modulo)?.etiqueta ||
+        ETIQUETAS_MODULO[modulo] ||
+        modulo;
+      chips.push({
+        id: 'modulo',
+        etiqueta: 'Módulo',
+        valorVisible: label,
+        onRemove: () => {
+          setModulo('');
+          setPage(1);
+        },
+      });
+    }
+    if (accion) {
+      const label =
+        opcionesFiltros?.acciones.find((a) => a.valor === accion)?.etiqueta ||
+        ETIQUETAS_ACCION[accion] ||
+        accion;
+      chips.push({
+        id: 'accion',
+        etiqueta: 'Acción',
+        valorVisible: label,
+        onRemove: () => {
+          setAccion('');
+          setPage(1);
+        },
+      });
+    }
+    if (severidad) {
+      const label =
+        opcionesFiltros?.severidades.find((s) => s.valor === severidad)?.etiqueta || severidad;
+      chips.push({
+        id: 'severidad',
+        etiqueta: 'Severidad',
+        valorVisible: label,
+        onRemove: () => {
+          setSeveridad('');
+          setPage(1);
+        },
+      });
+    }
+    if (usuarioId) {
+      const usr = opcionesFiltros?.usuarios.find((u) => u.id === usuarioId);
+      chips.push({
+        id: 'usuario',
+        etiqueta: 'Responsable',
+        valorVisible: usr ? usr.nombre : usuarioId,
+        onRemove: () => {
+          setUsuarioId('');
+          setPage(1);
+        },
+      });
+    }
+    if (fechaDesde) {
+      chips.push({
+        id: 'fechaDesde',
+        etiqueta: 'Desde',
+        valorVisible: fechaDesde,
+        onRemove: () => {
+          setFechaDesde('');
+          setPage(1);
+        },
+      });
+    }
+    if (fechaHasta) {
+      chips.push({
+        id: 'fechaHasta',
+        etiqueta: 'Hasta',
+        valorVisible: fechaHasta,
+        onRemove: () => {
+          setFechaHasta('');
+          setPage(1);
+        },
+      });
+    }
+    return chips;
+  }, [accion, busqueda, fechaDesde, fechaHasta, modulo, opcionesFiltros, severidad, usuarioId]);
 
   const handleExportarCsv = async () => {
     if (errorRangoFechas) {
@@ -291,437 +371,362 @@ export default function AuditoriaSistemaPanel() {
     : [];
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          flexWrap: 'wrap',
-          gap: '0.75rem',
-        }}
-      >
-        <Heading as="h2" variant="h3" color="teal" noMargin>
-          Registro de Auditoría y Trazabilidad del Sistema
-        </Heading>
-
-        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => void cargarEventos()}
-            disabled={cargando}
-          >
-            <RefreshCw size={14} aria-hidden="true" />
-            Actualizar
-          </Button>
-          <Button
-            type="button"
-            variant="primary"
-            size="sm"
-            onClick={() => void handleExportarCsv()}
-            disabled={exportando || Boolean(errorRangoFechas)}
-          >
-            <Download size={14} aria-hidden="true" />
-            {exportando ? 'Exportando...' : 'Exportar CSV'}
-          </Button>
-        </div>
-      </div>
-
+    <div className={styles.panelContainer}>
       {/* Tarjetas KPI */}
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
-          gap: '0.9rem',
-        }}
-      >
-        <div
-          style={{
-            backgroundColor: '#FFFFFF',
-            border: '1px solid #DFE3E8',
-            borderTop: '4px solid var(--color-primary-teal, #1B6F7D)',
-            padding: '1rem 1.15rem',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', color: '#5F676E', fontSize: '0.8rem', fontWeight: 700 }}>
-            <Activity size={15} color="#1B6F7D" aria-hidden="true" />
+      <div className={styles.kpiGrid}>
+        <div className={`${styles.kpiCard} ${styles.kpiTeal}`}>
+          <div className={styles.kpiLabel}>
+            <Activity size={15} color="var(--color-primary-teal, #2D5E6E)" aria-hidden="true" />
             <span>Eventos Coincidentes</span>
           </div>
-          <div style={{ fontSize: '1.6rem', fontWeight: 700, color: '#24272B', marginTop: '0.35rem' }}>
-            {resumen.totalEventos}
-          </div>
+          <div className={styles.kpiValue}>{resumen.totalEventos}</div>
         </div>
 
-        <div
-          style={{
-            backgroundColor: '#FFFFFF',
-            border: '1px solid #DFE3E8',
-            borderTop: '4px solid var(--color-accent-mint, #4FAE9B)',
-            padding: '1rem 1.15rem',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', color: '#5F676E', fontSize: '0.8rem', fontWeight: 700 }}>
-            <Clock size={15} color="#4FAE9B" aria-hidden="true" />
+        <div className={`${styles.kpiCard} ${styles.kpiMint}`}>
+          <div className={styles.kpiLabel}>
+            <Clock size={15} color="var(--color-accent-mint, #2E7D6B)" aria-hidden="true" />
             <span>Últimas 24 Horas</span>
           </div>
-          <div style={{ fontSize: '1.6rem', fontWeight: 700, color: '#24272B', marginTop: '0.35rem' }}>
-            {resumen.eventosUltimas24h}
-          </div>
+          <div className={styles.kpiValue}>{resumen.eventosUltimas24h}</div>
         </div>
 
-        <div
-          style={{
-            backgroundColor: '#FFFFFF',
-            border: '1px solid #DFE3E8',
-            borderTop: '4px solid #E65100',
-            padding: '1rem 1.15rem',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', color: '#5F676E', fontSize: '0.8rem', fontWeight: 700 }}>
+        <div className={`${styles.kpiCard} ${styles.kpiWarning}`}>
+          <div className={styles.kpiLabel}>
             <AlertTriangle size={15} color="#E65100" aria-hidden="true" />
             <span>Advertencias</span>
           </div>
-          <div style={{ fontSize: '1.6rem', fontWeight: 700, color: '#24272B', marginTop: '0.35rem' }}>
-            {resumen.eventosAdvertencia}
-          </div>
+          <div className={styles.kpiValue}>{resumen.eventosAdvertencia}</div>
         </div>
 
-        <div
-          style={{
-            backgroundColor: '#FFFFFF',
-            border: '1px solid #DFE3E8',
-            borderTop: '4px solid #D32F2F',
-            padding: '1rem 1.15rem',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', color: '#5F676E', fontSize: '0.8rem', fontWeight: 700 }}>
+        <div className={`${styles.kpiCard} ${styles.kpiDanger}`}>
+          <div className={styles.kpiLabel}>
             <ShieldAlert size={15} color="#D32F2F" aria-hidden="true" />
             <span>Alertas Altas / Críticas</span>
           </div>
-          <div style={{ fontSize: '1.6rem', fontWeight: 700, color: '#24272B', marginTop: '0.35rem' }}>
-            {resumen.eventosCriticosOAltos}
-          </div>
+          <div className={styles.kpiValue}>{resumen.eventosCriticosOAltos}</div>
         </div>
       </div>
 
-      {/* Panel de filtros */}
-      <div
-        style={{
-          backgroundColor: '#FFFFFF',
-          border: '1px solid #DFE3E8',
-          padding: '1rem',
-          display: 'grid',
-          gap: '0.75rem',
-        }}
-      >
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))',
-            gap: '0.75rem',
-            alignItems: 'end',
-          }}
-        >
-          <div style={{ gridColumn: 'span 1' }}>
-            <label
-              htmlFor="auditoria-busqueda"
-              style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, marginBottom: '0.3rem', color: '#3B3F45' }}
-            >
-              Búsqueda libre
-            </label>
-            <div style={{ position: 'relative' }}>
-              <Search
-                size={15}
-                color="#5F676E"
-                style={{ position: 'absolute', left: '0.65rem', top: '50%', transform: 'translateY(-50%)' }}
-              />
-              <input
-                id="auditoria-busqueda"
-                type="text"
-                value={busqueda}
-                onChange={(e) => {
-                  setBusqueda(e.target.value);
-                  setPage(1);
-                }}
-                placeholder="Resumen, entidad, IP o usuario..."
-                style={{
-                  width: '100%',
-                  padding: '0.48rem 0.65rem 0.48rem 2rem',
-                  border: '1px solid #CCD2D9',
-                  fontSize: '0.84rem',
-                }}
-              />
+      {/* Filtros estandarizados */}
+      <FilterBar
+        titulo="Filtros de Auditoría"
+        totalFiltrosActivos={chipsActivos.length}
+        pinnedContent={
+          chipsActivos.length > 0 || errorRangoFechas ? (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+              {chipsActivos.length > 0 && (
+                <ActiveFilterChips chips={chipsActivos} onClearAll={limpiarFiltros} />
+              )}
+              {errorRangoFechas && <InlineNotice variant="error">{errorRangoFechas}</InlineNotice>}
             </div>
+          ) : undefined
+        }
+        headerActions={
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+            {chipsActivos.length > 0 && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                icon={<FilterX size={14} aria-hidden="true" />}
+                onClick={limpiarFiltros}
+              >
+                Limpiar Filtros
+              </Button>
+            )}
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              icon={
+                <RefreshCw
+                  size={14}
+                  className={cargando ? styles.spinIcon : undefined}
+                  aria-hidden="true"
+                />
+              }
+              onClick={() => void cargarEventos()}
+              disabled={cargando}
+            >
+              Actualizar
+            </Button>
+            <Button
+              type="button"
+              variant="primary"
+              size="sm"
+              icon={<Download size={14} aria-hidden="true" />}
+              onClick={() => void handleExportarCsv()}
+              disabled={exportando || Boolean(errorRangoFechas)}
+            >
+              {exportando ? 'Exportando...' : 'Exportar CSV'}
+            </Button>
           </div>
+        }
+      >
+        <div className={styles.filtersGrid}>
+          <FilterSearchInput
+            id="auditoria-busqueda"
+            label="Búsqueda libre:"
+            value={busqueda}
+            onChange={(val) => {
+              setBusqueda(val);
+              setPage(1);
+            }}
+            placeholder="Resumen, entidad, IP o usuario..."
+            debounceMs={300}
+          />
 
-          <div>
-            <label
-              htmlFor="auditoria-modulo"
-              style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, marginBottom: '0.3rem', color: '#3B3F45' }}
-            >
-              Módulo
-            </label>
-            <select
-              id="auditoria-modulo"
-              value={modulo}
-              onChange={(e) => {
-                setModulo(e.target.value);
-                setPage(1);
-              }}
-              style={{ width: '100%', padding: '0.48rem 0.65rem', border: '1px solid #CCD2D9', fontSize: '0.84rem', backgroundColor: '#FFFFFF' }}
-            >
-              <option value="">Todos los módulos</option>
-              {(opcionesFiltros?.modulos ?? []).map((m) => (
-                <option key={m.valor} value={m.valor}>
-                  {m.etiqueta}
-                </option>
-              ))}
-            </select>
-          </div>
+          <FilterSelect
+            id="auditoria-modulo"
+            label="Módulo"
+            value={modulo}
+            options={[
+              { valor: '', etiqueta: 'Todos los módulos' },
+              ...(opcionesFiltros?.modulos ?? []).map((m) => ({
+                valor: m.valor,
+                etiqueta: m.etiqueta,
+              })),
+            ]}
+            onChange={(val) => {
+              setModulo(val);
+              setPage(1);
+            }}
+          />
 
-          <div>
-            <label
-              htmlFor="auditoria-accion"
-              style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, marginBottom: '0.3rem', color: '#3B3F45' }}
-            >
-              Acción
-            </label>
-            <select
-              id="auditoria-accion"
-              value={accion}
-              onChange={(e) => {
-                setAccion(e.target.value);
-                setPage(1);
-              }}
-              style={{ width: '100%', padding: '0.48rem 0.65rem', border: '1px solid #CCD2D9', fontSize: '0.84rem', backgroundColor: '#FFFFFF' }}
-            >
-              <option value="">Todas las acciones</option>
-              {(opcionesFiltros?.acciones ?? []).map((a) => (
-                <option key={a.valor} value={a.valor}>
-                  {a.etiqueta}
-                </option>
-              ))}
-            </select>
-          </div>
+          <FilterSelect
+            id="auditoria-accion"
+            label="Acción"
+            value={accion}
+            options={[
+              { valor: '', etiqueta: 'Todas las acciones' },
+              ...(opcionesFiltros?.acciones ?? []).map((a) => ({
+                valor: a.valor,
+                etiqueta: a.etiqueta,
+              })),
+            ]}
+            onChange={(val) => {
+              setAccion(val);
+              setPage(1);
+            }}
+          />
 
-          <div>
-            <label
-              htmlFor="auditoria-severidad"
-              style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, marginBottom: '0.3rem', color: '#3B3F45' }}
-            >
-              Severidad
-            </label>
-            <select
-              id="auditoria-severidad"
-              value={severidad}
-              onChange={(e) => {
-                setSeveridad(e.target.value);
-                setPage(1);
-              }}
-              style={{ width: '100%', padding: '0.48rem 0.65rem', border: '1px solid #CCD2D9', fontSize: '0.84rem', backgroundColor: '#FFFFFF' }}
-            >
-              <option value="">Todas las severidades</option>
-              {(opcionesFiltros?.severidades ?? []).map((s) => (
-                <option key={s.valor} value={s.valor}>
-                  {s.etiqueta}
-                </option>
-              ))}
-            </select>
-          </div>
+          <FilterSelect
+            id="auditoria-severidad"
+            label="Severidad"
+            value={severidad}
+            options={[
+              { valor: '', etiqueta: 'Todas las severidades' },
+              ...(opcionesFiltros?.severidades ?? []).map((s) => ({
+                valor: s.valor,
+                etiqueta: s.etiqueta,
+              })),
+            ]}
+            onChange={(val) => {
+              setSeveridad(val);
+              setPage(1);
+            }}
+          />
 
-          <div>
-            <label
-              htmlFor="auditoria-usuario"
-              style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, marginBottom: '0.3rem', color: '#3B3F45' }}
-            >
-              Responsable
-            </label>
-            <select
-              id="auditoria-usuario"
-              value={usuarioId}
-              onChange={(e) => {
-                setUsuarioId(e.target.value);
-                setPage(1);
-              }}
-              style={{ width: '100%', padding: '0.48rem 0.65rem', border: '1px solid #CCD2D9', fontSize: '0.84rem', backgroundColor: '#FFFFFF' }}
-            >
-              <option value="">Todos los usuarios</option>
-              {(opcionesFiltros?.usuarios ?? []).map((u) => (
-                <option key={u.id} value={u.id}>
-                  {u.nombre} ({u.rolNombre || 'Sin rol'})
-                </option>
-              ))}
-            </select>
-          </div>
+          <FilterSelect
+            id="auditoria-usuario"
+            label="Responsable"
+            value={usuarioId}
+            options={[
+              { valor: '', etiqueta: 'Todos los usuarios' },
+              ...(opcionesFiltros?.usuarios ?? []).map((u) => ({
+                valor: u.id,
+                etiqueta: `${u.nombre} (${u.rolNombre || 'Sin rol'})`,
+              })),
+            ]}
+            onChange={(val) => {
+              setUsuarioId(val);
+              setPage(1);
+            }}
+          />
 
-          <div>
-            <label
-              htmlFor="auditoria-fecha-desde"
-              style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, marginBottom: '0.3rem', color: '#3B3F45' }}
-            >
+          <div className={styles.dateFieldGroup}>
+            <label htmlFor="auditoria-fecha-desde" className={styles.dateLabel}>
               Desde
             </label>
             <input
               id="auditoria-fecha-desde"
               type="date"
+              className={styles.dateInput}
               value={fechaDesde}
+              max={fechaHasta || undefined}
               onChange={(e) => {
                 setFechaDesde(e.target.value);
                 setPage(1);
               }}
-              style={{ width: '100%', padding: '0.45rem 0.65rem', border: '1px solid #CCD2D9', fontSize: '0.84rem' }}
             />
           </div>
 
-          <div>
-            <label
-              htmlFor="auditoria-fecha-hasta"
-              style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, marginBottom: '0.3rem', color: '#3B3F45' }}
-            >
+          <div className={styles.dateFieldGroup}>
+            <label htmlFor="auditoria-fecha-hasta" className={styles.dateLabel}>
               Hasta
             </label>
             <input
               id="auditoria-fecha-hasta"
               type="date"
+              className={styles.dateInput}
               value={fechaHasta}
+              min={fechaDesde || undefined}
               onChange={(e) => {
                 setFechaHasta(e.target.value);
                 setPage(1);
               }}
-              style={{ width: '100%', padding: '0.45rem 0.65rem', border: '1px solid #CCD2D9', fontSize: '0.84rem' }}
             />
           </div>
-
-          <div style={{ display: 'flex', justifyContent: 'flex-start' }}>
-            <Button type="button" variant="outline" size="sm" onClick={limpiarFiltros}>
-              <FilterX size={14} aria-hidden="true" />
-              Limpiar Filtros
-            </Button>
-          </div>
         </div>
+      </FilterBar>
 
-        {errorRangoFechas && (
-          <InlineNotice variant="error">{errorRangoFechas}</InlineNotice>
-        )}
-      </div>
-
-      {/* Tabla */}
-      <div
-        style={{
-          backgroundColor: '#FFFFFF',
-          border: '1px solid #DFE3E8',
-          overflowX: 'auto',
-        }}
-      >
-        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.84rem' }}>
-          <thead>
-            <tr
-              style={{
-                backgroundColor: 'var(--color-bg-light, #ECEFF3)',
-                borderBottom: '1px solid #DFE3E8',
-                textAlign: 'left',
-              }}
-            >
-              <th style={{ padding: '0.75rem 0.9rem', fontWeight: 700 }}>Fecha / Hora</th>
-              <th style={{ padding: '0.75rem 0.9rem', fontWeight: 700 }}>Severidad</th>
-              <th style={{ padding: '0.75rem 0.9rem', fontWeight: 700 }}>Módulo y Evento</th>
-              <th style={{ padding: '0.75rem 0.9rem', fontWeight: 700 }}>Responsable</th>
-              <th style={{ padding: '0.75rem 0.9rem', fontWeight: 700 }}>Resumen / Entidad</th>
-              <th style={{ padding: '0.75rem 0.9rem', fontWeight: 700 }}>Origen</th>
-              <th style={{ padding: '0.75rem 0.9rem', fontWeight: 700, textAlign: 'right' }}>
-                Detalle
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {cargando && eventos.length === 0 ? (
+      {/* Tabla estándar */}
+      {cargando && eventos.length === 0 ? (
+        <div className={styles.loadingBox} role="status" aria-live="polite">
+          Cargando registro de auditoría...
+        </div>
+      ) : eventos.length === 0 ? (
+        <EmptyState
+          icon={<ClipboardList size={32} />}
+          title="No se encontraron eventos de auditoría"
+          description="No se encontraron eventos de auditoría con los criterios seleccionados."
+          action={
+            chipsActivos.length > 0 ? (
+              <Button type="button" variant="outline" size="sm" onClick={limpiarFiltros}>
+                Limpiar Filtros
+              </Button>
+            ) : undefined
+          }
+        />
+      ) : (
+        <div className={tableStyles.tableWrapper}>
+          <table className={tableStyles.table} aria-label="Registro de auditoría del sistema">
+            <thead>
               <tr>
-                <td colSpan={7} style={{ padding: '1.5rem', color: '#5F676E' }}>
-                  Cargando registro de auditoría...
-                </td>
+                <SortableTableHeader
+                  label="Fecha / Hora"
+                  field="creadoEn"
+                  activeField={ordenarPor}
+                  direction={orden}
+                  onSort={handleSort}
+                />
+                <SortableTableHeader
+                  label="Severidad"
+                  field="severidad"
+                  activeField={ordenarPor}
+                  direction={orden}
+                  onSort={handleSort}
+                />
+                <SortableTableHeader
+                  label="Módulo y Evento"
+                  field="modulo"
+                  activeField={ordenarPor}
+                  direction={orden}
+                  onSort={handleSort}
+                />
+                <th scope="col">Responsable</th>
+                <th scope="col">Resumen / Entidad</th>
+                <th scope="col">Origen</th>
+                <th scope="col" className={tableStyles.thRight}>
+                  Detalle
+                </th>
               </tr>
-            ) : eventos.length === 0 ? (
-              <tr>
-                <td colSpan={7} style={{ padding: '1.5rem', color: '#5F676E' }}>
-                  No se encontraron eventos de auditoría con los criterios seleccionados.
-                </td>
-              </tr>
-            ) : (
-              eventos.map((item) => {
+            </thead>
+            <tbody>
+              {eventos.map((item) => {
                 const sev = obtenerVarianteSeveridad(item.severidad);
                 return (
-                  <tr key={item.id} style={{ borderBottom: '1px solid #ECEFF3' }}>
-                    <td style={{ padding: '0.75rem 0.9rem', whiteSpace: 'nowrap', color: '#3B3F45' }}>
-                      {formatearFechaChile(item.creadoEn)}
+                  <tr
+                    key={item.id}
+                    tabIndex={0}
+                    className={tableStyles.rowInteractive}
+                    aria-label={`Ver detalle de auditoría ${item.evento}`}
+                    onClick={() => setEventoDetalle(item)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        setEventoDetalle(item);
+                      }
+                    }}
+                  >
+                    <td style={{ whiteSpace: 'nowrap' }}>
+                      <span className={tableStyles.cellMetaMuted}>
+                        {formatearFechaChile(item.creadoEn)}
+                      </span>
                     </td>
-                    <td style={{ padding: '0.75rem 0.9rem' }}>
-                      <Chip variant={sev.variant} size="sm">
+                    <td style={{ whiteSpace: 'nowrap' }}>
+                      <Chip variant={sev.variant} size="md" dot>
                         {sev.etiqueta}
                       </Chip>
                     </td>
-                    <td style={{ padding: '0.75rem 0.9rem' }}>
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
+                    <td>
+                      <div className={tableStyles.cellStack}>
                         <Chip variant="teal" size="sm">
                           {ETIQUETAS_MODULO[item.modulo] || item.modulo}
                         </Chip>
-                        <span style={{ fontSize: '0.76rem', fontWeight: 700, color: '#24272B' }}>
-                          {item.evento}
-                        </span>
+                        <span className={tableStyles.cellPrimaryDark}>{item.evento}</span>
                       </div>
                     </td>
-                    <td style={{ padding: '0.75rem 0.9rem' }}>
+                    <td>
                       {item.usuario ? (
-                        <div>
-                          <div style={{ fontWeight: 600, color: '#24272B' }}>{item.usuario.nombre}</div>
-                          <div style={{ fontSize: '0.75rem', color: '#5F676E' }}>
+                        <div className={tableStyles.cellStack}>
+                          <span className={tableStyles.cellPrimaryDark}>
+                            {item.usuario.nombre}
+                          </span>
+                          <span className={tableStyles.cellSecondary}>
                             {item.usuario.rolNombre || 'Sin rol'}
-                          </div>
+                          </span>
                         </div>
                       ) : (
-                        <span style={{ color: '#5F676E' }}>Sistema / Anónimo</span>
+                        <span className={tableStyles.cellEmpty}>Sistema / Anónimo</span>
                       )}
                     </td>
-                    <td style={{ padding: '0.75rem 0.9rem', maxWidth: '320px' }}>
-                      <div style={{ color: '#24272B' }}>
-                        {item.resumen || item.evento}
+                    <td style={{ maxWidth: '320px' }}>
+                      <div className={tableStyles.cellStack}>
+                        <span className={tableStyles.cellPrimaryDark}>
+                          {item.resumen || item.evento}
+                        </span>
+                        {item.entidadNombre && (
+                          <span className={tableStyles.cellSecondary}>
+                            {item.entidadTipo ? `${item.entidadTipo}: ` : ''}
+                            {item.entidadNombre}
+                          </span>
+                        )}
                       </div>
-                      {item.entidadNombre && (
-                        <div style={{ fontSize: '0.75rem', color: '#5F676E', marginTop: '0.15rem' }}>
-                          {item.entidadTipo ? `${item.entidadTipo}: ` : ''}
-                          {item.entidadNombre}
-                        </div>
-                      )}
                     </td>
-                    <td style={{ padding: '0.75rem 0.9rem', whiteSpace: 'nowrap', fontSize: '0.78rem', color: '#5F676E' }}>
-                      <div>{item.ip || '—'}</div>
-                      {item.metodo && (
-                        <div>
-                          {item.metodo}
-                          {item.codigoHttp ? ` · ${item.codigoHttp}` : ''}
-                        </div>
-                      )}
+                    <td style={{ whiteSpace: 'nowrap' }}>
+                      <div className={tableStyles.cellStack}>
+                        <span className={tableStyles.cellSecondary}>{item.ip || '—'}</span>
+                        {item.metodo && (
+                          <span className={tableStyles.cellSecondary}>
+                            {item.metodo}
+                            {item.codigoHttp ? ` · ${item.codigoHttp}` : ''}
+                          </span>
+                        )}
+                      </div>
                     </td>
-                    <td style={{ padding: '0.75rem 0.9rem', textAlign: 'right' }}>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={() => setEventoDetalle(item)}
-                        aria-label={`Ver detalle de ${item.evento}`}
-                      >
-                        <Eye size={14} aria-hidden="true" />
-                        Ver detalle
-                      </Button>
+                    <td className={tableStyles.actionsCell}>
+                      <TableRowActions
+                        mode="labeled"
+                        actions={[
+                          {
+                            id: 'detalle',
+                            label: 'Ver detalle',
+                            ariaLabel: `Ver detalle de ${item.evento}`,
+                            icon: <Eye size={14} />,
+                            tone: 'neutral',
+                            onClick: () => setEventoDetalle(item),
+                          },
+                        ]}
+                      />
                     </td>
                   </tr>
                 );
-              })
-            )}
-          </tbody>
-        </table>
-      </div>
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
 
       <Pagination
         paginaActual={meta.page}
@@ -739,16 +744,7 @@ export default function AuditoriaSistemaPanel() {
       {/* Modal de detalle */}
       {eventoDetalle && (
         <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            zIndex: 9999,
-            backgroundColor: 'rgba(20, 80, 90, 0.45)',
-            display: 'flex',
-            justifyContent: 'center',
-            alignItems: 'center',
-            padding: '1rem',
-          }}
+          className={styles.modalOverlay}
           onClick={(e) => {
             if (e.target === e.currentTarget) setEventoDetalle(null);
           }}
@@ -756,26 +752,8 @@ export default function AuditoriaSistemaPanel() {
           aria-modal="true"
           aria-label="Detalle de evento de auditoría"
         >
-          <div
-            style={{
-              width: '100%',
-              maxWidth: '680px',
-              maxHeight: '90vh',
-              overflowY: 'auto',
-              backgroundColor: '#FFFFFF',
-              border: '1px solid #DFE3E8',
-            }}
-          >
-            <div
-              style={{
-                backgroundColor: 'var(--color-primary-teal-dark, #14505A)',
-                color: '#FFFFFF',
-                padding: '0.9rem 1.25rem',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-              }}
-            >
+          <div className={styles.modalBoxWide}>
+            <div className={styles.modalHeader}>
               <Heading as="h3" variant="h4" color="white" noMargin>
                 Detalle de Auditoría · {eventoDetalle.evento}
               </Heading>
@@ -791,59 +769,44 @@ export default function AuditoriaSistemaPanel() {
               </Button>
             </div>
 
-            <div style={{ padding: '1.25rem', display: 'grid', gap: '1rem' }}>
-              <InlineNotice variant="info">
-                Registro inmutable y sanitizado conforme a PCG-CIB-001. Los valores sensibles se redactan automáticamente.
-              </InlineNotice>
-
-              <dl
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-                  gap: '0.75rem',
-                  margin: 0,
-                  fontSize: '0.84rem',
-                  backgroundColor: '#F7F9FB',
-                  border: '1px solid #ECEFF3',
-                  padding: '0.9rem',
-                }}
-              >
+            <div className={styles.modalBody}>
+              <dl className={styles.detailGrid}>
                 <div>
-                  <dt style={{ color: '#5F676E', fontSize: '0.75rem', fontWeight: 700 }}>Fecha / Hora</dt>
-                  <dd style={{ margin: '0.15rem 0 0', fontWeight: 600 }}>
+                  <dt className={styles.detailTerm}>Fecha / Hora</dt>
+                  <dd className={styles.detailValue}>
                     {formatearFechaChile(eventoDetalle.creadoEn)}
                   </dd>
                 </div>
                 <div>
-                  <dt style={{ color: '#5F676E', fontSize: '0.75rem', fontWeight: 700 }}>Módulo / Acción</dt>
-                  <dd style={{ margin: '0.15rem 0 0', fontWeight: 600 }}>
+                  <dt className={styles.detailTerm}>Módulo / Acción</dt>
+                  <dd className={styles.detailValue}>
                     {ETIQUETAS_MODULO[eventoDetalle.modulo] || eventoDetalle.modulo} ·{' '}
                     {ETIQUETAS_ACCION[eventoDetalle.accion] || eventoDetalle.accion}
                   </dd>
                 </div>
                 <div>
-                  <dt style={{ color: '#5F676E', fontSize: '0.75rem', fontWeight: 700 }}>Responsable</dt>
-                  <dd style={{ margin: '0.15rem 0 0', fontWeight: 600 }}>
+                  <dt className={styles.detailTerm}>Responsable</dt>
+                  <dd className={styles.detailValue}>
                     {eventoDetalle.usuario
                       ? `${eventoDetalle.usuario.nombre} (${eventoDetalle.usuario.rolNombre || 'Sin rol'})`
                       : 'Sistema / Anónimo'}
                   </dd>
                 </div>
                 <div>
-                  <dt style={{ color: '#5F676E', fontSize: '0.75rem', fontWeight: 700 }}>Entidad Afectada</dt>
-                  <dd style={{ margin: '0.15rem 0 0', fontWeight: 600 }}>
+                  <dt className={styles.detailTerm}>Entidad Afectada</dt>
+                  <dd className={styles.detailValue}>
                     {eventoDetalle.entidadNombre
                       ? `${eventoDetalle.entidadTipo ? `${eventoDetalle.entidadTipo}: ` : ''}${eventoDetalle.entidadNombre}`
                       : eventoDetalle.entidadId || '—'}
                   </dd>
                 </div>
                 <div>
-                  <dt style={{ color: '#5F676E', fontSize: '0.75rem', fontWeight: 700 }}>Dirección IP</dt>
-                  <dd style={{ margin: '0.15rem 0 0', fontWeight: 600 }}>{eventoDetalle.ip || '—'}</dd>
+                  <dt className={styles.detailTerm}>Dirección IP</dt>
+                  <dd className={styles.detailValue}>{eventoDetalle.ip || '—'}</dd>
                 </div>
                 <div>
-                  <dt style={{ color: '#5F676E', fontSize: '0.75rem', fontWeight: 700 }}>Endpoint / HTTP</dt>
-                  <dd style={{ margin: '0.15rem 0 0', fontWeight: 600, wordBreak: 'break-all' }}>
+                  <dt className={styles.detailTerm}>Endpoint / HTTP</dt>
+                  <dd className={styles.detailValue} style={{ wordBreak: 'break-all' }}>
                     {eventoDetalle.metodo || '—'} {eventoDetalle.ruta || ''}{' '}
                     {eventoDetalle.codigoHttp ? `(${eventoDetalle.codigoHttp})` : ''}
                   </dd>
@@ -852,13 +815,13 @@ export default function AuditoriaSistemaPanel() {
 
               {eventoDetalle.evento === 'PERMISOS_ROL_ACTUALIZADOS' &&
                 (permisosAgregados.length > 0 || permisosRevocados.length > 0) && (
-                  <div style={{ display: 'grid', gap: '0.75rem' }}>
+                  <div style={{ display: 'grid', gap: '12px' }}>
                     {permisosAgregados.length > 0 && (
                       <div>
-                        <div style={{ fontSize: '0.78rem', fontWeight: 700, marginBottom: '0.4rem', color: '#2E7D32' }}>
+                        <div style={{ fontSize: '0.78rem', fontWeight: 700, marginBottom: '6px', color: '#2E7D32' }}>
                           Permisos Agregados ({permisosAgregados.length})
                         </div>
-                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem' }}>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
                           {permisosAgregados.map((perm) => (
                             <Chip key={perm} variant="success" size="sm">
                               +{perm}
@@ -870,10 +833,10 @@ export default function AuditoriaSistemaPanel() {
 
                     {permisosRevocados.length > 0 && (
                       <div>
-                        <div style={{ fontSize: '0.78rem', fontWeight: 700, marginBottom: '0.4rem', color: '#D32F2F' }}>
+                        <div style={{ fontSize: '0.78rem', fontWeight: 700, marginBottom: '6px', color: '#D32F2F' }}>
                           Permisos Revocados ({permisosRevocados.length})
                         </div>
-                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem' }}>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
                           {permisosRevocados.map((perm) => (
                             <Chip key={perm} variant="danger" size="sm">
                               -{perm}
@@ -887,35 +850,23 @@ export default function AuditoriaSistemaPanel() {
 
               {eventoDetalle.detalle && (
                 <div>
-                  <div style={{ fontSize: '0.78rem', fontWeight: 700, marginBottom: '0.4rem', color: '#3B3F45' }}>
+                  <div style={{ fontSize: '0.78rem', fontWeight: 700, marginBottom: '6px', color: '#3B3F45' }}>
                     Payload Técnico Sanitizado
                   </div>
-                  <pre
-                    style={{
-                      margin: 0,
-                      padding: '0.85rem',
-                      backgroundColor: '#24272B',
-                      color: '#ECEFF3',
-                      fontSize: '0.78rem',
-                      overflowX: 'auto',
-                      border: '1px solid #3B3F45',
-                    }}
-                  >
+                  <pre className={styles.payloadPre}>
                     {JSON.stringify(eventoDetalle.detalle, null, 2)}
                   </pre>
                 </div>
               )}
             </div>
 
-            <div
-              style={{
-                padding: '0.85rem 1.25rem',
-                borderTop: '1px solid #DFE3E8',
-                display: 'flex',
-                justifyContent: 'flex-end',
-              }}
-            >
-              <Button type="button" variant="primary" size="sm" onClick={() => setEventoDetalle(null)}>
+            <div className={styles.modalFooter}>
+              <Button
+                type="button"
+                variant="primary"
+                size="sm"
+                onClick={() => setEventoDetalle(null)}
+              >
                 Cerrar
               </Button>
             </div>

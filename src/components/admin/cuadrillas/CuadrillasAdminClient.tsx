@@ -4,10 +4,12 @@ import React, { useState, useCallback, useEffect, useRef } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { AlertCircle, Plus } from 'lucide-react';
 import type {
+  CampoOrdenCuadrillas,
   CuadrillaItem,
   FiltrosCuadrillasState,
   CuadranteResumen,
 } from '@/types/cuadrilla';
+import { toggleSortDirection } from '@/lib/utils/tableSortUtils';
 import { useCuadrillas } from '@/hooks/useCuadrillas';
 import { useAplicarCuadranteInicial } from '@/hooks/useCuadranteInicialUsuario';
 import { cuadrillasService } from '@/services/cuadrillasService';
@@ -132,6 +134,23 @@ export default function CuadrillasAdminClient() {
 
   const handleEstadoChange = useCallback((estado?: string) => {
     setFiltros((prev) => ({ ...prev, estado, pagina: 1 }));
+  }, []);
+
+  const handleOrdenar = useCallback((campo: CampoOrdenCuadrillas) => {
+    setFiltros((prev) => {
+      const next = toggleSortDirection(
+        prev.ordenarPor ?? 'creadoEn',
+        prev.orden ?? 'desc',
+        campo,
+        ['creadoEn']
+      );
+      return {
+        ...prev,
+        ordenarPor: next.field,
+        orden: next.direction,
+        pagina: 1,
+      };
+    });
   }, []);
 
   const handleLimpiarFiltros = useCallback(() => {
@@ -307,6 +326,9 @@ export default function CuadrillasAdminClient() {
           onEditarCuadrilla={(c) => setCuadrillaAEditar(c)}
           onVerDetalle={(c) => setCuadrillaDetalle(c)}
           onDesactivarCuadrilla={(c) => setCuadrillaADesactivar(c)}
+          ordenarPor={filtros.ordenarPor ?? 'creadoEn'}
+          orden={filtros.orden ?? 'desc'}
+          onOrdenar={handleOrdenar}
         />
       )}
 

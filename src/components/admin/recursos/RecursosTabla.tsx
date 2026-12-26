@@ -1,12 +1,13 @@
 'use client';
 
 import { useState } from 'react';
-import type { RecursoItem } from '@/types/recurso';
+import type { CampoOrdenRecursos, RecursoItem } from '@/types/recurso';
 import RecursoRow from './RecursoRow';
 import RecursosSkeleton from './RecursosSkeleton';
 import RecursosEmptyState from './RecursosEmptyState';
 import RecursoDetalleModal from './RecursoDetalleModal';
 import tableStyles from '@/components/common/StandardTable.module.css';
+import SortableTableHeader, { type SortDirection } from '@/components/common/SortableTableHeader';
 
 interface RecursosTablaProps {
   recursos: RecursoItem[];
@@ -18,6 +19,9 @@ interface RecursosTablaProps {
   puedeCrear?: boolean;
   puedeEditar?: boolean;
   puedeEliminar?: boolean;
+  ordenarPor?: CampoOrdenRecursos;
+  orden?: SortDirection;
+  onOrdenar?: (campo: CampoOrdenRecursos) => void;
 }
 
 export default function RecursosTabla({
@@ -30,6 +34,9 @@ export default function RecursosTabla({
   puedeCrear = false,
   puedeEditar = true,
   puedeEliminar = false,
+  ordenarPor,
+  orden = 'desc',
+  onOrdenar,
 }: RecursosTablaProps) {
   const [recursoSeleccionado, setRecursoSeleccionado] = useState<RecursoItem | null>(null);
   const accionEditar = puedeEditar ? onEditarRecurso : undefined;
@@ -40,11 +47,35 @@ export default function RecursosTabla({
         <table className={tableStyles.table}>
           <thead>
             <tr>
-              <th>Recurso / Identificador</th>
-              <th>Tipo</th>
-              <th>Disponibilidad y Stock</th>
+              <SortableTableHeader
+                label="Recurso / Identificador"
+                field="nombre"
+                activeField={ordenarPor}
+                direction={orden}
+                onSort={onOrdenar}
+              />
+              <SortableTableHeader
+                label="Tipo"
+                field="tipo"
+                activeField={ordenarPor}
+                direction={orden}
+                onSort={onOrdenar}
+              />
+              <SortableTableHeader
+                label="Disponibilidad y Stock"
+                field="cantidadDisponible"
+                activeField={ordenarPor}
+                direction={orden}
+                onSort={onOrdenar}
+              />
               <th>Procedencia Territorial</th>
-              <th>Estado</th>
+              <SortableTableHeader
+                label="Estado"
+                field="estado"
+                activeField={ordenarPor}
+                direction={orden}
+                onSort={onOrdenar}
+              />
               <th className={tableStyles.thRight}>Acción</th>
             </tr>
           </thead>

@@ -3,10 +3,12 @@
 import React, { useState, useCallback, useEffect } from 'react';
 import { Table, Map } from 'lucide-react';
 import type {
+  CampoOrdenPuntosCriticos,
   FiltrosPuntosCriticosState,
   PrioridadPuntoCritico,
   PuntoCriticoItem,
 } from '@/types/puntoCritico';
+import { toggleSortDirection } from '@/lib/utils/tableSortUtils';
 import { usePuntosCriticos } from '@/hooks/usePuntosCriticos';
 import { useAplicarCuadranteInicial } from '@/hooks/useCuadranteInicialUsuario';
 import { useToast } from '@/components/ui/Toast';
@@ -23,8 +25,8 @@ import PuntoCriticoDetalleModal from '@/components/admin/puntos-criticos/PuntoCr
 import PuntoCriticoEliminarModal from '@/components/admin/puntos-criticos/PuntoCriticoEliminarModal';
 import PuntoCriticoEditarModal from '@/components/admin/puntos-criticos/PuntoCriticoEditarModal';
 import AccesoDenegadoState from '@/components/admin/puntos-criticos/AccesoDenegadoState';
+import PageTabs from '@/components/common/PageTabs';
 import Pagination from '@/components/common/Pagination';
-import Button from '@/components/ui/Button';
 import { toUserFriendlyErrorMessage } from '@/lib/utils/errorUtils';
 
 export default function PuntosCriticosPage() {
@@ -128,6 +130,23 @@ export default function PuntosCriticosPage() {
     setFiltros((prev) => ({ ...prev, limite: nuevoLimite, pagina: 1 }));
   }, []);
 
+  const handleOrdenar = useCallback((campo: CampoOrdenPuntosCriticos) => {
+    setFiltros((prev) => {
+      const next = toggleSortDirection(
+        prev.ordenarPor ?? 'creadoEn',
+        prev.orden ?? 'desc',
+        campo,
+        ['creadoEn', 'prioridad']
+      );
+      return {
+        ...prev,
+        ordenarPor: next.field,
+        orden: next.direction,
+        pagina: 1,
+      };
+    });
+  }, []);
+
   // Flujo de solicitud y confirmación de eliminación (HU-56)
   const handleSolicitarEliminar = useCallback((punto: PuntoCriticoItem) => {
     setPuntoAEliminar(punto);
@@ -215,6 +234,26 @@ export default function PuntosCriticosPage() {
         puedeCrear={puedeCrear}
       />
 
+      <PageTabs<'tabla' | 'mapa'>
+        variant="page"
+        wrap
+        ariaLabel="Modo de visualización de puntos críticos"
+        activeTab={vista}
+        onChange={setVista}
+        tabs={[
+          {
+            id: 'tabla',
+            label: 'Vista Tabla',
+            icon: <Table size={15} />,
+          },
+          {
+            id: 'mapa',
+            label: 'Vista Mapa (Cartográfico)',
+            icon: <Map size={15} />,
+          },
+        ]}
+      />
+
       <PuntosCriticosFiltros
         busqueda={filtros.busqueda || ''}
         cuadranteId={filtros.cuadranteId}
@@ -225,45 +264,6 @@ export default function PuntosCriticosPage() {
         onCambiarPrioridad={handleCambiarPrioridad}
         onLimpiarFiltros={handleLimpiarFiltros}
       />
-
-      {/* Barra de Modos de Visualización (Tabla / Mapa) */}
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          backgroundColor: '#FFFFFF',
-          padding: '10px 16px',
-          border: '1px solid var(--border-color-neutral, #DFE3E8)',
-          boxShadow: 'var(--shadow-sm)',
-        }}
-      >
-        <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--color-charcoal, #3B3F45)' }}>
-          Modo de Visualización:
-        </span>
-
-        <div style={{ display: 'flex', gap: '8px' }}>
-          <Button
-            type="button"
-            variant={vista === 'tabla' ? 'primary' : 'outline'}
-            size="sm"
-            onClick={() => setVista('tabla')}
-            icon={<Table size={14} aria-hidden="true" />}
-          >
-            Vista Tabla
-          </Button>
-
-          <Button
-            type="button"
-            variant={vista === 'mapa' ? 'primary' : 'outline'}
-            size="sm"
-            onClick={() => setVista('mapa')}
-            icon={<Map size={14} aria-hidden="true" />}
-          >
-            Vista Mapa (Cartográfico)
-          </Button>
-        </div>
-      </div>
 
       {/* Contenido según vista seleccionada */}
       {vista === 'tabla' ? (
@@ -277,6 +277,9 @@ export default function PuntosCriticosPage() {
             onEditar={setPuntoParaEditar}
             onEliminarPunto={handleSolicitarEliminar}
             puedeEliminar={puedeEliminar}
+            ordenarPor={filtros.ordenarPor ?? 'creadoEn'}
+            orden={filtros.orden ?? 'desc'}
+            onOrdenar={handleOrdenar}
           />
 
           <Pagination

@@ -198,7 +198,7 @@ describe('ConfiguracionSistemaPage', () => {
 
     await waitFor(() => {
       expect(
-        screen.getByText(/Registro de Auditoría y Trazabilidad del Sistema/i)
+        screen.getByRole('button', { name: /Exportar CSV/i })
       ).toBeInTheDocument();
     });
     expect(screen.queryByRole('tab', { name: /Información del Sistema/i })).not.toBeInTheDocument();

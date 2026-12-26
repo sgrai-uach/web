@@ -1,7 +1,13 @@
 'use client';
 
 import { useState, useCallback, useEffect } from 'react';
-import type { FiltrosRecursosState, EstadoRecurso, RecursoItem } from '@/types/recurso';
+import type {
+  CampoOrdenRecursos,
+  FiltrosRecursosState,
+  EstadoRecurso,
+  RecursoItem,
+} from '@/types/recurso';
+import { toggleSortDirection } from '@/lib/utils/tableSortUtils';
 import { useRecursos } from '@/hooks/useRecursos';
 import { useAplicarCuadranteInicial } from '@/hooks/useCuadranteInicialUsuario';
 import { useToast } from '@/components/ui/Toast';
@@ -124,6 +130,23 @@ export default function RecursosPage() {
     setFiltros((prev) => ({ ...prev, limite: nuevoLimite, pagina: 1 }));
   }, []);
 
+  const handleOrdenar = useCallback((campo: CampoOrdenRecursos) => {
+    setFiltros((prev) => {
+      const next = toggleSortDirection(
+        prev.ordenarPor ?? 'creadoEn',
+        prev.orden ?? 'desc',
+        campo,
+        ['creadoEn', 'cantidadDisponible']
+      );
+      return {
+        ...prev,
+        ordenarPor: next.field,
+        orden: next.direction,
+        pagina: 1,
+      };
+    });
+  }, []);
+
   const esFiltroActivo =
     Boolean(filtros.busqueda && filtros.busqueda.trim() !== '') ||
     Boolean(filtros.estado) ||
@@ -186,6 +209,9 @@ export default function RecursosPage() {
           puedeCrear={puedeCrear}
           puedeEditar={puedeEditar}
           puedeEliminar={puedeEliminar}
+          ordenarPor={filtros.ordenarPor ?? 'creadoEn'}
+          orden={filtros.orden ?? 'desc'}
+          onOrdenar={handleOrdenar}
         />
 
         <Pagination

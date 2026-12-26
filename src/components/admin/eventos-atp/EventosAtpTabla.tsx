@@ -2,11 +2,12 @@
 
 import React from 'react';
 import { Eye, Pencil, Trash2 } from 'lucide-react';
-import Button from '@/components/ui/Button';
 import Chip, { type ChipVariant } from '@/components/ui/Chip';
 import TableCuadranteTag from '@/components/common/TableCuadranteTag';
 import tableStyles from '@/components/common/StandardTable.module.css';
-import type { EventoAtpResumen, EstadoEventoAtp } from '@/types/eventoAtp';
+import SortableTableHeader, { type SortDirection } from '@/components/common/SortableTableHeader';
+import TableRowActions from '@/components/common/TableRowActions';
+import type { CampoOrdenEventosAtp, EventoAtpResumen, EstadoEventoAtp } from '@/types/eventoAtp';
 import {
   ESTADO_EVENTO_ATP_LABEL,
   obtenerEtiquetaTipoAmenaza,
@@ -40,6 +41,9 @@ export interface EventosAtpTablaProps {
   puedeEditar?: boolean;
   onSeleccionar: (evento: EventoAtpResumen) => void;
   onEliminar?: (evento: EventoAtpResumen) => void;
+  ordenarPor?: CampoOrdenEventosAtp;
+  orden?: SortDirection;
+  onOrdenar?: (campo: CampoOrdenEventosAtp) => void;
 }
 
 /**
@@ -51,6 +55,9 @@ export default function EventosAtpTabla({
   puedeEditar = false,
   onSeleccionar,
   onEliminar,
+  ordenarPor,
+  orden = 'desc',
+  onOrdenar,
 }: EventosAtpTablaProps) {
   return (
     <div className={`${tableStyles.tableWrapper} ${styles.responsiveWrapper}`}>
@@ -60,10 +67,34 @@ export default function EventosAtpTabla({
       >
         <thead>
           <tr>
-            <th scope="col">Evento</th>
-            <th scope="col">Clasificación</th>
-            <th scope="col">Vigencia</th>
-            <th scope="col">Estado</th>
+            <SortableTableHeader
+              label="Evento"
+              field="codigo"
+              activeField={ordenarPor}
+              direction={orden}
+              onSort={onOrdenar}
+            />
+            <SortableTableHeader
+              label="Clasificación"
+              field="nivelAlerta"
+              activeField={ordenarPor}
+              direction={orden}
+              onSort={onOrdenar}
+            />
+            <SortableTableHeader
+              label="Vigencia"
+              field="fechaInicio"
+              activeField={ordenarPor}
+              direction={orden}
+              onSort={onOrdenar}
+            />
+            <SortableTableHeader
+              label="Estado"
+              field="estado"
+              activeField={ordenarPor}
+              direction={orden}
+              onSort={onOrdenar}
+            />
             <th scope="col">Cuadrantes</th>
             <th scope="col" className={tableStyles.thCenter}>Entidades</th>
             <th scope="col" className={tableStyles.thRight}>Acciones</th>
@@ -167,46 +198,50 @@ export default function EventosAtpTabla({
                   data-col="acciones"
                   className={tableStyles.actionsCell}
                 >
-                  <span
-                    className={`${tableStyles.actionsGroup} ${styles.accionesWrapper}`}
-                    onClick={(event) => event.stopPropagation()}
-                    onKeyDown={(event) => event.stopPropagation()}
-                  >
-                    <Button
-                      href={`${basePath}/${evento.id}`}
-                      variant="outline"
-                      size="sm"
-                      icon={<Eye size={14} />}
-                      aria-label={`Ver detalle completo del Evento ATP ${evento.codigo}`}
-                    >
-                      Ver detalle
-                    </Button>
-                    {puedeEditar && evento.estado === 'ACTIVO' ? (
-                      <Button
-                        href={`${basePath}/${evento.id}/editar`}
-                        variant="primary"
-                        size="sm"
-                        icon={<Pencil size={14} />}
-                        aria-label={`Editar el Evento ATP ${evento.codigo}`}
-                        data-testid={`btn-editar-evento-atp-${evento.id}`}
-                      >
-                        Editar
-                      </Button>
-                    ) : null}
-                    {onEliminar ? (
-                      <Button
-                        type="button"
-                        variant="destructive"
-                        size="sm"
-                        onClick={() => onEliminar(evento)}
-                        icon={<Trash2 size={14} />}
-                        aria-label={`Eliminar el Evento ATP ${evento.codigo}`}
-                        data-testid={`btn-eliminar-evento-atp-${evento.id}`}
-                      >
-                        Eliminar
-                      </Button>
-                    ) : null}
-                  </span>
+                  <TableRowActions
+                    mode="icon"
+                    className={styles.accionesWrapper}
+                    actions={[
+                      {
+                        id: 'detalle',
+                        label: 'Ver detalle',
+                        ariaLabel: `Ver detalle completo del Evento ATP ${evento.codigo}`,
+                        title: `Ver detalle completo del Evento ATP ${evento.codigo}`,
+                        icon: <Eye size={15} />,
+                        tone: 'neutral',
+                        href: `${basePath}/${evento.id}`,
+                      },
+                      ...(puedeEditar
+                        ? [
+                            {
+                              id: 'editar',
+                              label: 'Editar',
+                              ariaLabel: `Editar el Evento ATP ${evento.codigo}`,
+                              title: `Editar el Evento ATP ${evento.codigo}`,
+                              icon: <Pencil size={15} />,
+                              tone: 'primary' as const,
+                              href: `${basePath}/${evento.id}/editar`,
+                              placeholder: evento.estado !== 'ACTIVO',
+                              testId: `btn-editar-evento-atp-${evento.id}`,
+                            },
+                          ]
+                        : []),
+                      ...(onEliminar
+                        ? [
+                            {
+                              id: 'eliminar',
+                              label: 'Eliminar',
+                              ariaLabel: `Eliminar el Evento ATP ${evento.codigo}`,
+                              title: `Eliminar el Evento ATP ${evento.codigo}`,
+                              icon: <Trash2 size={15} />,
+                              tone: 'danger' as const,
+                              onClick: () => onEliminar(evento),
+                              testId: `btn-eliminar-evento-atp-${evento.id}`,
+                            },
+                          ]
+                        : []),
+                    ]}
+                  />
                 </td>
               </tr>
             );

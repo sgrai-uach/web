@@ -180,6 +180,8 @@ export interface AuditoriaFiltrosQuery {
   fechaDesde?: string;
   fechaHasta?: string;
   busqueda?: string;
+  ordenarPor?: 'creadoEn' | 'severidad' | 'modulo' | 'evento';
+  orden?: 'asc' | 'desc';
 }
 
 export interface AuditoriaOpcionEtiqueta {
