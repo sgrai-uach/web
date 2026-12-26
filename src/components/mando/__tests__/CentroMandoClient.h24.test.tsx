@@ -1,7 +1,7 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
-import { KanbanBoard } from '../KanbanBoard';
+import { CentroMandoClient } from '../CentroMandoClient';
 import { ToastProvider } from '@/components/ui/Toast';
 
 const h24 = vi.hoisted(() => ({
@@ -134,12 +134,12 @@ vi.mock('../mision/MisionDetalleModal', () => ({
 function renderKanban() {
   return render(
     <ToastProvider>
-      <KanbanBoard />
+      <CentroMandoClient />
     </ToastProvider>
   );
 }
 
-describe('KanbanBoard — RBAC H24 y CTA H25', () => {
+describe('CentroMandoClient — RBAC H24 y CTA H25', () => {
   beforeEach(() => {
     h24.search = 'vista=historial';
     h24.puedeVerKanban = true;
@@ -179,7 +179,7 @@ describe('KanbanBoard — RBAC H24 y CTA H25', () => {
     h24.puedeDerivarSocial = true;
     rerender(
       <ToastProvider>
-        <KanbanBoard />
+        <CentroMandoClient />
       </ToastProvider>
     );
     await waitFor(() => expect(h24.detalleProps?.onVerIncidente).toEqual(expect.any(Function)));

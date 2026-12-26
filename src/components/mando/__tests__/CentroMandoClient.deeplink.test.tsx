@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, waitFor, act } from '@testing-library/react';
-import { KanbanBoard } from '../KanbanBoard';
+import { CentroMandoClient } from '../CentroMandoClient';
 import { ToastProvider } from '@/components/ui/Toast';
 
 const mocks = vi.hoisted(() => ({
@@ -136,8 +136,8 @@ vi.mock('@/lib/socket/client', () => ({
   }),
 }));
 
-vi.mock('../KanbanHeader', () => ({
-  KanbanHeader: (props: { onAbrirPatrullas?: () => void }) => (
+vi.mock('../CentroMandoHeader', () => ({
+  CentroMandoHeader: (props: { onAbrirPatrullas?: () => void }) => (
     <button type="button" onClick={props.onAbrirPatrullas}>
       Abrir Patrullas
     </button>
@@ -177,12 +177,12 @@ vi.mock('../patrullas/PanelPatrullasModal', () => ({
 function renderKanban() {
   return render(
     <ToastProvider>
-      <KanbanBoard />
+      <CentroMandoClient />
     </ToastProvider>
   );
 }
 
-describe('KanbanBoard — Deep-links de incidente/misión y PanelPatrullasModal', () => {
+describe('CentroMandoClient — Deep-links de incidente/misión y PanelPatrullasModal', () => {
   beforeEach(() => {
     mocks.search = '';
     mocks.incidenteDrawerProps = null;

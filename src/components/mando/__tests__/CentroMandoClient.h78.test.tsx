@@ -1,7 +1,7 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, waitFor, act } from '@testing-library/react';
-import { KanbanBoard } from '../KanbanBoard';
+import { CentroMandoClient } from '../CentroMandoClient';
 import { ToastProvider } from '@/components/ui/Toast';
 import * as incidentesService from '@/services/incidentesService';
 import { cuadrillasService } from '@/services/cuadrillasService';
@@ -113,7 +113,7 @@ vi.mock('@/components/mando/ModalCrearEventoPrevencion', () => ({
   default: () => null,
 }));
 
-describe('KanbanBoard - Tiempo real H78 en Centro de Mando', () => {
+describe('CentroMandoClient - Tiempo real H78 en Centro de Mando', () => {
   const eventoActivo = {
     id: 'prev-h78-1',
     codigo: 'PREV-2026-0078',
@@ -187,7 +187,7 @@ describe('KanbanBoard - Tiempo real H78 en Centro de Mando', () => {
   it('retira el evento del mapa, refresca patrullas y notifica al recibir prevencion:actualizada CERRADA', async () => {
     render(
       <ToastProvider>
-        <KanbanBoard />
+        <CentroMandoClient />
       </ToastProvider>
     );
 
@@ -225,7 +225,7 @@ describe('KanbanBoard - Tiempo real H78 en Centro de Mando', () => {
   it('retira el evento del mapa y refresca patrullas ante punto_critico:actualizado de cierre', async () => {
     render(
       <ToastProvider>
-        <KanbanBoard />
+        <CentroMandoClient />
       </ToastProvider>
     );
 

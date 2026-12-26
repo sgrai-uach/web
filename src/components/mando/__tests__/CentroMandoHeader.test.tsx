@@ -1,12 +1,12 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import React from 'react';
-import { KanbanHeader } from '../KanbanHeader';
+import { CentroMandoHeader } from '../CentroMandoHeader';
 
-describe('KanbanHeader (HU-30)', () => {
+describe('CentroMandoHeader (HU-30)', () => {
   it('debe renderizar el título institucional y contadores', () => {
     render(
-      <KanbanHeader
+      <CentroMandoHeader
         totalIncidentesVisibles={12}
         conectado={true}
       />
@@ -14,13 +14,19 @@ describe('KanbanHeader (HU-30)', () => {
 
     expect(screen.getByRole('heading', { name: 'Centro de Mando', level: 1 })).toBeInTheDocument();
     expect(screen.getByText('12 incidentes')).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'Coordinación operativa de incidentes, monitoreo en mapa, eventos preventivos, recuperación e historial de misiones en tiempo real.'
+      )
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/incidentes cargados/i)).not.toBeInTheDocument();
   });
 
   it('debe renderizar el botón "Nuevo Evento" y desplegar "Nuevo Evento de Prevención" para ejecutar onOpenCrearPrevencion', () => {
     const onOpenCrearPrevencion = vi.fn();
 
     render(
-      <KanbanHeader
+      <CentroMandoHeader
         totalIncidentesVisibles={5}
         conectado={true}
         onOpenCrearPrevencion={onOpenCrearPrevencion}
@@ -44,7 +50,7 @@ describe('KanbanHeader (HU-30)', () => {
     const onAbrirMisiones = vi.fn();
 
     render(
-      <KanbanHeader
+      <CentroMandoHeader
         totalIncidentesVisibles={5}
         conectado={true}
         onAbrirMisiones={onAbrirMisiones}
@@ -62,7 +68,7 @@ describe('KanbanHeader (HU-30)', () => {
     const onOpenCrearRecuperacion = vi.fn();
 
     render(
-      <KanbanHeader
+      <CentroMandoHeader
         totalIncidentesVisibles={5}
         conectado={true}
         onOpenCrearRecuperacion={onOpenCrearRecuperacion}
@@ -85,7 +91,7 @@ describe('KanbanHeader (HU-30)', () => {
     const onAbrirPatrullas = vi.fn();
 
     render(
-      <KanbanHeader
+      <CentroMandoHeader
         totalIncidentesVisibles={5}
         conectado={true}
         onAbrirPatrullas={onAbrirPatrullas}
@@ -101,7 +107,7 @@ describe('KanbanHeader (HU-30)', () => {
 
   it('no debe renderizar el botón de Patrullas si no se provee onAbrirPatrullas', () => {
     render(
-      <KanbanHeader
+      <CentroMandoHeader
         totalIncidentesVisibles={5}
         conectado={true}
       />
@@ -113,7 +119,7 @@ describe('KanbanHeader (HU-30)', () => {
 
   it('debe renderizar el acceso al catálogo "Eventos ATP" cuando el usuario puede leer', () => {
     render(
-      <KanbanHeader
+      <CentroMandoHeader
         totalIncidentesVisibles={5}
         conectado={true}
         puedeVerEventosAtp={true}
@@ -127,7 +133,7 @@ describe('KanbanHeader (HU-30)', () => {
 
   it('no debe renderizar el acceso al catálogo "Eventos ATP" sin permiso de lectura', () => {
     render(
-      <KanbanHeader
+      <CentroMandoHeader
         totalIncidentesVisibles={5}
         conectado={true}
         puedeVerEventosAtp={false}
@@ -139,7 +145,7 @@ describe('KanbanHeader (HU-30)', () => {
 
   it('debe ofrecer "Nuevo Evento ATP" en el menú cuando el usuario puede crear', () => {
     render(
-      <KanbanHeader
+      <CentroMandoHeader
         totalIncidentesVisibles={5}
         conectado={true}
         puedeVerEventosAtp={true}
@@ -161,7 +167,7 @@ describe('KanbanHeader (HU-30)', () => {
 
   it('no debe ofrecer "Nuevo Evento ATP" sin permiso de creación', () => {
     render(
-      <KanbanHeader
+      <CentroMandoHeader
         totalIncidentesVisibles={5}
         conectado={true}
         puedeVerEventosAtp={true}

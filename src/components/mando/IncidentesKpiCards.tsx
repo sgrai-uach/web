@@ -10,11 +10,11 @@ import {
   Calendar,
   RotateCw,
   MapPin,
-  Radio,
 } from 'lucide-react';
 import type { IncidentesKpisData, CuadranteOpcion } from '@/types/incidentesKpis';
 import type { EstadoIncidente } from '@/services/incidentesService';
 import Button from '@/components/ui/Button';
+import Chip from '@/components/ui/Chip';
 import styles from '@/styles/mando.module.css';
 
 interface IncidentesKpiCardsProps {
@@ -26,7 +26,7 @@ interface IncidentesKpiCardsProps {
   onRefrescar: () => void;
   estadoSeleccionado: EstadoIncidente | null;
   onSelectEstado: (estado: EstadoIncidente) => void;
-  conectado: boolean;
+  conectado?: boolean;
 }
 
 interface TarjetaConfig {
@@ -112,7 +112,6 @@ export const IncidentesKpiCards: React.FC<IncidentesKpiCardsProps> = ({
   onRefrescar,
   estadoSeleccionado,
   onSelectEstado,
-  conectado,
 }) => {
   const isMounted = React.useSyncExternalStore(
     () => () => {},
@@ -141,9 +140,13 @@ export const IncidentesKpiCards: React.FC<IncidentesKpiCardsProps> = ({
               <Calendar size={18} color="var(--color-primary-teal, #1B6F7D)" />
               Panorama del Día — Vista Rápida de Incidentes
             </h2>
-            <span className={styles.counterBadge} title="Total de incidentes registrados en la jornada">
+            <Chip
+              variant="neutral"
+              size="md"
+              title="Total de incidentes registrados en la jornada"
+            >
               {total} {total === 1 ? 'caso total' : 'casos totales'}
-            </span>
+            </Chip>
           </div>
           <p className={styles.kpiSubtitle}>
             Jornada de {fechaFormateada} (Zona Horaria: {kpis?.zonaHoraria || 'America/Santiago'}).
@@ -168,21 +171,6 @@ export const IncidentesKpiCards: React.FC<IncidentesKpiCardsProps> = ({
                 </option>
               ))}
             </select>
-          </div>
-
-          <div
-            className={styles.kpiLiveBadge}
-            title={
-              conectado
-                ? 'Conectado a sala:encargados — Reactividad en tiempo real activa'
-                : 'Reconectando con el servidor en tiempo real...'
-            }
-          >
-            <Radio
-              size={14}
-              color={conectado ? 'var(--color-accent-mint, #4FAE9B)' : 'var(--color-warning, #E65100)'}
-            />
-            <span>{conectado ? 'En Vivo' : 'Desconectado'}</span>
           </div>
 
           <Button

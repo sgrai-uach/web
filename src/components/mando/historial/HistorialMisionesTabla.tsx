@@ -1,13 +1,20 @@
 'use client';
 
 import React from 'react';
-import { Eye, History, ShieldAlert, Users } from 'lucide-react';
+import { Eye, History, Shield, Users } from 'lucide-react';
 import Button from '@/components/ui/Button';
+import Chip from '@/components/ui/Chip';
 import EmptyState from '@/components/common/EmptyState';
+import SortableTableHeader, {
+  type SortDirection,
+} from '@/components/common/SortableTableHeader';
+import tableStyles from '@/components/common/StandardTable.module.css';
 import type { MisionItem } from '@/types/misiones';
 import { formatearFechaHoraChile } from '@/lib/utils/timeUtils';
 import { formatearTipoMision } from '@/lib/utils/estadoUtils';
 import styles from './HistorialMisiones.module.css';
+
+export type CampoOrdenHistorial = 'codigo' | 'creadoEn' | 'fechaCierre';
 
 interface HistorialMisionesTablaProps {
   misiones: MisionItem[];
@@ -15,6 +22,9 @@ interface HistorialMisionesTablaProps {
   hayFiltrosActivos: boolean;
   onLimpiarFiltros: () => void;
   onSelectMision: (misionId: string) => void;
+  ordenarPor?: CampoOrdenHistorial | null;
+  orden?: SortDirection;
+  onOrdenar?: (campo: CampoOrdenHistorial) => void;
 }
 
 export const HistorialMisionesTabla: React.FC<HistorialMisionesTablaProps> = ({
@@ -23,6 +33,9 @@ export const HistorialMisionesTabla: React.FC<HistorialMisionesTablaProps> = ({
   hayFiltrosActivos,
   onLimpiarFiltros,
   onSelectMision,
+  ordenarPor = 'fechaCierre',
+  orden = 'desc',
+  onOrdenar,
 }) => {
   if (cargando) {
     return (
@@ -55,32 +68,36 @@ export const HistorialMisionesTabla: React.FC<HistorialMisionesTablaProps> = ({
   }
 
   return (
-    <div className={styles.tableCard}>
-      <table className={styles.table}>
-        <thead className={styles.thead}>
+    <div className={tableStyles.tableWrapper}>
+      <table className={tableStyles.table} aria-label="Historial de misiones finalizadas">
+        <thead>
           <tr>
-            <th scope="col" className={styles.th}>
-              Código de misión
-            </th>
-            <th scope="col" className={styles.th}>
-              Tipo de misión
-            </th>
-            <th scope="col" className={styles.th}>
-              Incidente asociado
-            </th>
-            <th scope="col" className={styles.th}>
-              Unidad ejecutora
-            </th>
-            <th scope="col" className={styles.th}>
-              Fecha de inicio
-            </th>
-            <th scope="col" className={styles.th}>
-              Fecha de cierre
-            </th>
-            <th scope="col" className={styles.th}>
-              Funcionario evaluador
-            </th>
-            <th scope="col" className={styles.thAcciones}>
+            <SortableTableHeader
+              label="Código de misión"
+              field="codigo"
+              activeField={ordenarPor}
+              direction={orden}
+              onSort={onOrdenar}
+            />
+            <th scope="col">Tipo de misión</th>
+            <th scope="col">Incidente asociado</th>
+            <th scope="col">Unidad ejecutora</th>
+            <SortableTableHeader
+              label="Fecha de inicio"
+              field="creadoEn"
+              activeField={ordenarPor}
+              direction={orden}
+              onSort={onOrdenar}
+            />
+            <SortableTableHeader
+              label="Fecha de cierre"
+              field="fechaCierre"
+              activeField={ordenarPor}
+              direction={orden}
+              onSort={onOrdenar}
+            />
+            <th scope="col">Funcionario evaluador</th>
+            <th scope="col" className={tableStyles.thRight}>
               Acciones
             </th>
           </tr>
@@ -92,33 +109,61 @@ export const HistorialMisionesTabla: React.FC<HistorialMisionesTablaProps> = ({
             const unidadNombre = mision.cuadrillaNombre || mision.patrullaNombre;
 
             return (
-              <tr key={mision.id} className={styles.row}>
-                <td className={styles.td}>
-                  <span className={styles.codigoBadge}>{mision.codigo}</span>
-                  {mision.titulo && (
-                    <span className={styles.tituloSubtext} title={mision.titulo}>
-                      {mision.titulo}
-                    </span>
-                  )}
+              <tr
+                key={mision.id}
+                tabIndex={0}
+                className={tableStyles.rowInteractive}
+                aria-label={`Ver informe técnico final de la misión ${mision.codigo}`}
+                onClick={() => onSelectMision(mision.id)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    onSelectMision(mision.id);
+                  }
+                }}
+              >
+                <td>
+                  <div className={tableStyles.cellStack}>
+                    <span className={tableStyles.cellCode}>{mision.codigo}</span>
+                    {mision.titulo && (
+                      <span className={styles.tituloSubtext} title={mision.titulo}>
+                        {mision.titulo}
+                      </span>
+                    )}
+                  </div>
                 </td>
 
-                <td className={styles.td}>{formatearTipoMision(mision.tipoMision)}</td>
+                <td style={{ whiteSpace: 'nowrap' }}>
+                  <Chip variant="neutral" size="sm">
+                    {formatearTipoMision(mision.tipoMision)}
+                  </Chip>
+                </td>
 
-                <td className={styles.td}>
+                <td style={{ whiteSpace: 'nowrap' }}>
                   {mision.incidenteCodigo ? (
-                    <span className={styles.incidenteCodigo}>{mision.incidenteCodigo}</span>
+                    <span className={tableStyles.cellPrimary}>
+                      {mision.incidenteCodigo}
+                    </span>
                   ) : (
-                    <span className={styles.sinDato}>Sin incidente asociado</span>
+                    <span className={tableStyles.cellEmpty}>Sin incidente asociado</span>
                   )}
                 </td>
 
-                <td className={styles.td}>
+                <td style={{ whiteSpace: 'nowrap' }}>
                   {unidadNombre ? (
-                    <span className={styles.unidadGroup}>
+                    <span className={tableStyles.cellMetaRow}>
                       {esCuadrilla ? (
-                        <Users size={14} aria-hidden="true" />
+                        <Users
+                          size={13}
+                          color="var(--color-primary-teal, #2D5E6E)"
+                          aria-hidden="true"
+                        />
                       ) : (
-                        <ShieldAlert size={14} aria-hidden="true" />
+                        <Shield
+                          size={13}
+                          color="var(--color-primary-teal, #2D5E6E)"
+                          aria-hidden="true"
+                        />
                       )}
                       <span>
                         {esCuadrilla ? 'Cuadrilla: ' : esPatrulla ? 'Patrulla: ' : ''}
@@ -126,37 +171,49 @@ export const HistorialMisionesTabla: React.FC<HistorialMisionesTablaProps> = ({
                       </span>
                     </span>
                   ) : (
-                    <span className={styles.sinDato}>Sin unidad asignada</span>
+                    <span className={tableStyles.cellEmpty}>Sin unidad asignada</span>
                   )}
                 </td>
 
-                <td className={styles.td}>{formatearFechaHoraChile(mision.fechaInicio)}</td>
+                <td style={{ whiteSpace: 'nowrap' }}>
+                  <span className={tableStyles.cellMetaMuted}>
+                    {formatearFechaHoraChile(mision.fechaInicio)}
+                  </span>
+                </td>
 
-                <td className={styles.td}>
-                  <span className={styles.fechaCierre}>
+                <td style={{ whiteSpace: 'nowrap' }}>
+                  <span className={tableStyles.cellPrimaryDark}>
                     {formatearFechaHoraChile(mision.fechaCierre)}
                   </span>
                 </td>
 
-                <td className={styles.td}>
+                <td>
                   {mision.evaluadorNombre ? (
-                    <span className={styles.evaluadorNombre}>{mision.evaluadorNombre}</span>
+                    <span className={tableStyles.cellPrimaryDark}>
+                      {mision.evaluadorNombre}
+                    </span>
                   ) : (
-                    <span className={styles.sinDato}>Sin evaluador registrado</span>
+                    <span className={tableStyles.cellEmpty}>Sin evaluador registrado</span>
                   )}
                 </td>
 
-                <td className={styles.tdAcciones}>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    icon={<Eye size={13} />}
-                    onClick={() => onSelectMision(mision.id)}
-                    aria-label={`Ver informe técnico final de la misión ${mision.codigo}`}
-                  >
-                    Ver informe
-                  </Button>
+                <td
+                  className={tableStyles.actionsCell}
+                  onClick={(e) => e.stopPropagation()}
+                  onKeyDown={(e) => e.stopPropagation()}
+                >
+                  <div className={tableStyles.actionsGroup}>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      icon={<Eye size={14} />}
+                      onClick={() => onSelectMision(mision.id)}
+                      aria-label={`Ver informe técnico final de la misión ${mision.codigo}`}
+                    >
+                      Ver informe
+                    </Button>
+                  </div>
                 </td>
               </tr>
             );

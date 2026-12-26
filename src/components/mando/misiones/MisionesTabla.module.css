@@ -1,0 +1,48 @@
+.loadingBox {
+  text-align: center;
+  padding: 40px 16px;
+  color: var(--color-text-muted, #5F676E);
+  font-size: var(--font-size-sm, 13px);
+  background-color: var(--color-white, #FFFFFF);
+  border: 1px solid var(--border-color-neutral, #DFE3E8);
+}
+
+.detalleCol {
+  max-width: 300px;
+}
+
+.descripcionClamp {
+  font-size: 12px;
+  color: var(--color-text-muted, #5F676E);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.incidenteRef {
+  font-size: 11px;
+  color: var(--color-primary-teal-dark, #1F4552);
+}
+
+.trazabilidadBox {
+  margin-top: 6px;
+}
+
+.rechazoBox {
+  margin-top: 6px;
+  padding: 4px 6px;
+  background-color: var(--color-danger-bg, #FFEBEE);
+  border-left: 2px solid var(--color-danger, #D32F2F);
+  font-size: 11px;
+  color: var(--color-danger, #D32F2F);
+  max-width: 220px;
+  white-space: normal;
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.rechazoIcon {
+  flex-shrink: 0;
+  margin-top: 1px;
+}

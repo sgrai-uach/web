@@ -261,6 +261,8 @@ export interface PaginacionMetaH34 {
   hasPrev: boolean;
 }
 
+export type CampoOrdenPrevencion = 'codigo' | 'prioridad' | 'estado' | 'creadoEn';
+
 export interface ListarEventosPrevencionParams {
   page?: number;
   limit?: number;
@@ -268,6 +270,8 @@ export interface ListarEventosPrevencionParams {
   estado?: EstadoEventoPrevencion;
   busqueda?: string;
   eventoAtpId?: string;
+  ordenarPor?: CampoOrdenPrevencion;
+  orden?: 'asc' | 'desc';
 }
 
 export interface ListarEventosPrevencionResponse {
@@ -281,6 +285,8 @@ export interface FiltrosEventosPrevencionState {
   cuadranteId?: string;
   estado?: EstadoEventoPrevencion;
   eventoAtpId?: string;
+  ordenarPor?: CampoOrdenPrevencion;
+  orden?: 'asc' | 'desc';
   pagina: number;
   limite: number;
 }

@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { RotateCcw } from 'lucide-react';
+import { RotateCcw, RefreshCw, PackagePlus } from 'lucide-react';
 import {
   ActiveFilterChips,
   FilterBar,
@@ -32,6 +32,9 @@ export interface OperativosRecuperacionFiltrosProps {
       | ((prev: FiltrosOperativosRecuperacion) => FiltrosOperativosRecuperacion)
   ) => void;
   onLimpiarFiltros: () => void;
+  onRefrescar?: () => void;
+  cargando?: boolean;
+  onCrearNuevo?: () => void;
 }
 
 export const OperativosRecuperacionFiltros: React.FC<OperativosRecuperacionFiltrosProps> = ({
@@ -39,6 +42,9 @@ export const OperativosRecuperacionFiltros: React.FC<OperativosRecuperacionFiltr
   cuadrantes,
   onFiltrosChange,
   onLimpiarFiltros,
+  onRefrescar,
+  cargando = false,
+  onCrearNuevo,
 }) => {
   const [eventosAtp, setEventosAtp] = useState<EventoAtpResumen[]>([]);
 
@@ -120,13 +126,18 @@ export const OperativosRecuperacionFiltros: React.FC<OperativosRecuperacionFiltr
   }, [filtros, cuadrantes, eventosAtp, onFiltrosChange]);
 
   return (
-    <>
-      <FilterBar
-        titulo="Filtros de Operativos de Recuperación"
-        storageKey="sgrai_filtros_recuperacion"
-        totalFiltrosActivos={activeChips.length}
-        headerActions={
-          activeChips.length > 0 ? (
+    <FilterBar
+      titulo="Filtros de Operativos de Recuperación"
+      storageKey="sgrai_filtros_recuperacion"
+      totalFiltrosActivos={activeChips.length}
+      pinnedContent={
+        activeChips.length > 0 ? (
+          <ActiveFilterChips chips={activeChips} onClearAll={onLimpiarFiltros} />
+        ) : undefined
+      }
+      headerActions={
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+          {activeChips.length > 0 && (
             <Button
               type="button"
               variant="ghost"
@@ -136,9 +147,38 @@ export const OperativosRecuperacionFiltros: React.FC<OperativosRecuperacionFiltr
             >
               Limpiar filtros
             </Button>
-          ) : null
-        }
-      >
+          )}
+          {onRefrescar && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              icon={
+                <RefreshCw
+                  size={14}
+                  className={cargando ? styles.spinIcon : undefined}
+                />
+              }
+              onClick={onRefrescar}
+              disabled={cargando}
+            >
+              Actualizar
+            </Button>
+          )}
+          {onCrearNuevo && (
+            <Button
+              type="button"
+              variant="primary"
+              size="sm"
+              icon={<PackagePlus size={14} />}
+              onClick={onCrearNuevo}
+            >
+              Nuevo Operativo de Recuperación
+            </Button>
+          )}
+        </div>
+      }
+    >
         <div className={styles.filtersGrid}>
           <FilterSearchInput
             id="recuperacion-busqueda"
@@ -245,8 +285,5 @@ export const OperativosRecuperacionFiltros: React.FC<OperativosRecuperacionFiltr
           </div>
         </div>
       </FilterBar>
-
-      <ActiveFilterChips chips={activeChips} onClearAll={onLimpiarFiltros} />
-    </>
   );
 };

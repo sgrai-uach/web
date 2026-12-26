@@ -1,17 +1,18 @@
 'use client';
 
 import React, { useState } from 'react';
-import { History, RotateCcw } from 'lucide-react';
-import Heading from '@/components/ui/Heading';
-import Button from '@/components/ui/Button';
 import InlineNotice from '@/components/ui/InlineNotice';
 import Pagination from '@/components/common/Pagination';
 import AccesoDenegadoState from '@/components/common/AccesoDenegadoState';
 import { useHistorialMisiones } from '@/hooks/useHistorialMisiones';
 import { useAplicarCuadranteInicial } from '@/hooks/useCuadranteInicialUsuario';
 import { validarRangoFechasSupervision } from '@/lib/utils/timeUtils';
+import { toggleSortDirection } from '@/lib/utils/tableSortUtils';
 import { HistorialMisionesFiltros } from './HistorialMisionesFiltros';
-import { HistorialMisionesTabla } from './HistorialMisionesTabla';
+import {
+  HistorialMisionesTabla,
+  type CampoOrdenHistorial,
+} from './HistorialMisionesTabla';
 import styles from './HistorialMisiones.module.css';
 
 interface HistorialMisionesViewProps {
@@ -76,6 +77,16 @@ export const HistorialMisionesView: React.FC<HistorialMisionesViewProps> = ({
     limpiarFiltros();
   };
 
+  const handleOrdenar = (campo: CampoOrdenHistorial) => {
+    const next = toggleSortDirection(
+      (filtros.ordenarPor as CampoOrdenHistorial | undefined) ?? 'fechaCierre',
+      filtros.orden ?? 'desc',
+      campo,
+      ['creadoEn', 'fechaCierre']
+    );
+    setFiltros({ ordenarPor: next.field, orden: next.direction });
+  };
+
   const hayFiltrosActivos = Boolean(
     filtros.busqueda.trim() ||
       (filtros.tipoMision && filtros.tipoMision !== 'TODOS') ||
@@ -101,40 +112,6 @@ export const HistorialMisionesView: React.FC<HistorialMisionesViewProps> = ({
 
   return (
     <section className={styles.container} aria-label="Historial de misiones finalizadas">
-      <div className={styles.toolbarRow}>
-        <div className={styles.toolbarTitleGroup}>
-          <History size={24} color="var(--color-primary-teal, #1B6F7D)" aria-hidden="true" />
-          <div>
-            <Heading as="h2" variant="h3" color="teal">
-              Historial / Misiones Finalizadas
-            </Heading>
-            <p className={styles.subtitle}>
-              Consulte los informes técnicos de terreno, daños constatados y evidencias de las
-              misiones cerradas.
-            </p>
-          </div>
-          {!errorRango && !(error && !cargando) && (
-            <span className={styles.totalBadge}>
-              {meta.total} {meta.total === 1 ? 'misión' : 'misiones'}
-            </span>
-          )}
-        </div>
-
-        <div className={styles.toolbarActions}>
-          {hayFiltrosActivos && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              icon={<RotateCcw size={14} />}
-              onClick={handleLimpiarFiltros}
-            >
-              Limpiar filtros
-            </Button>
-          )}
-        </div>
-      </div>
-
       <HistorialMisionesFiltros
         filtros={filtros}
         fechasDraft={fechasDraft}
@@ -165,6 +142,15 @@ export const HistorialMisionesView: React.FC<HistorialMisionesViewProps> = ({
           hayFiltrosActivos={hayFiltrosActivos}
           onLimpiarFiltros={handleLimpiarFiltros}
           onSelectMision={onSelectMision}
+          ordenarPor={
+            filtros.ordenarPor === 'codigo' ||
+            filtros.ordenarPor === 'creadoEn' ||
+            filtros.ordenarPor === 'fechaCierre'
+              ? filtros.ordenarPor
+              : 'fechaCierre'
+          }
+          orden={filtros.orden ?? 'desc'}
+          onOrdenar={handleOrdenar}
         />
       )}
 

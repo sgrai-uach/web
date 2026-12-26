@@ -142,9 +142,11 @@ describe('OperativosRecuperacionView (HU-73)', () => {
     );
 
     expect(await screen.findByText('REC-2026-0001')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: /Operativos de Recuperación Post-Desastre/i })).not.toBeInTheDocument();
     expect(screen.getByText('Entrega de Materiales y Remoción')).toBeInTheDocument();
     expect(screen.getAllByText('Cuadrante de la Costa').length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText('130 unidades')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Actualizar/i })).toBeInTheDocument();
 
     const btnNuevo = screen.getByRole('button', { name: /Nuevo Operativo de Recuperación/i });
     fireEvent.click(btnNuevo);

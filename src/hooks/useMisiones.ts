@@ -90,6 +90,8 @@ export function useMisiones(
       fechaDesde: filtrosExternos.fechaDesde ?? '',
       fechaHasta: filtrosExternos.fechaHasta ?? '',
       eventoAtpId: filtrosExternos.eventoAtpId ?? '',
+      ordenarPor: filtrosExternos.ordenarPor ?? '',
+      orden: filtrosExternos.orden ?? '',
     });
   }, [filtrosExternos]);
 

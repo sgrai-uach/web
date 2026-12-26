@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import React from 'react';
 import { render, screen, waitFor, act } from '@testing-library/react';
-import { KanbanBoard } from '../KanbanBoard';
+import { CentroMandoClient } from '../CentroMandoClient';
 import { cuadrillasService } from '@/services/cuadrillasService';
 import type { CuadrillaItem } from '@/types/cuadrilla';
 import type {
@@ -159,8 +159,8 @@ vi.mock('../MapaOperativoMando', () => ({
   },
 }));
 
-vi.mock('../KanbanHeader', () => ({
-  KanbanHeader: () => <div data-testid="kanban-header-mock" />,
+vi.mock('../CentroMandoHeader', () => ({
+  CentroMandoHeader: () => <div data-testid="kanban-header-mock" />,
 }));
 vi.mock('../KanbanFiltros', () => ({
   KanbanFiltros: () => null,
@@ -168,8 +168,8 @@ vi.mock('../KanbanFiltros', () => ({
 vi.mock('../IncidentesKpiCards', () => ({
   IncidentesKpiCards: () => null,
 }));
-vi.mock('../KanbanViewSwitcher', () => ({
-  KanbanViewSwitcher: ({
+vi.mock('../CentroMandoTabs', () => ({
+  CentroMandoTabs: ({
     onCambiarVista,
   }: {
     onCambiarVista: (v: 'kanban' | 'mapa') => void;
@@ -180,7 +180,7 @@ vi.mock('../KanbanViewSwitcher', () => ({
   ),
 }));
 
-describe('KanbanBoard — Reacción a rechazo de cuadrilla y liberación en mapa (BUG-H41-WEB-03 / WEB-06)', () => {
+describe('CentroMandoClient — Reacción a rechazo de cuadrilla y liberación en mapa (BUG-H41-WEB-03 / WEB-06)', () => {
   const cuadrillaInicial: CuadrillaItem = {
     id: 'cuad-1',
     nombre: 'Cuadrilla Vías 1',
@@ -212,7 +212,7 @@ describe('KanbanBoard — Reacción a rechazo de cuadrilla y liberación en mapa
   });
 
   it('despliega Toast de advertencia ante mision:rechazada y limpia misionActiva cuando cuadrilla:actualizada pasa a DISPONIBLE', async () => {
-    render(<KanbanBoard />);
+    render(<CentroMandoClient />);
 
     await waitFor(() => {
       expect(cuadrillasService.obtenerCuadrillas).toHaveBeenCalledTimes(1);

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import { AlertTriangle, Compass, Eye, Shield, Users } from 'lucide-react';
 import type { EstadoMision, MisionItem } from '@/types/misiones';
 import type { EstadoTrazabilidadNotificacion } from '@/services/incidentesService';
 import {
@@ -13,9 +14,24 @@ import {
   subscribeMisionesRealtime,
 } from '@/lib/socket/misionesStore';
 import { obtenerBadgeEstadoMision } from '@/lib/utils/misionHitos';
-import { TrazabilidadLecturaBox } from '../TrazabilidadLecturaBox';
-import { AlertTriangle, Users, ShieldAlert, Eye } from 'lucide-react';
+import {
+  obtenerVarianteChipEstadoMision,
+  obtenerVarianteChipPrioridad,
+} from '@/lib/utils/chipVariants';
+import { formatearPrioridad, formatearTipoMision } from '@/lib/utils/estadoUtils';
 import Button from '@/components/ui/Button';
+import Chip from '@/components/ui/Chip';
+import EmptyState from '@/components/common/EmptyState';
+import SortableTableHeader, {
+  type SortDirection,
+} from '@/components/common/SortableTableHeader';
+import TableCuadranteTag from '@/components/common/TableCuadranteTag';
+import tableStyles from '@/components/common/StandardTable.module.css';
+import TableRowActions from '@/components/common/TableRowActions';
+import { TrazabilidadLecturaBox } from '../TrazabilidadLecturaBox';
+import styles from './MisionesTabla.module.css';
+
+export type CampoOrdenMisiones = 'codigo' | 'prioridad';
 
 interface MisionesTablaProps {
   misiones: MisionItem[];
@@ -23,14 +39,10 @@ interface MisionesTablaProps {
   hayFiltrosActivos: boolean;
   onLimpiarFiltros: () => void;
   onSelectMision?: (misionId: string) => void;
+  ordenarPor?: CampoOrdenMisiones | null;
+  orden?: SortDirection;
+  onOrdenar?: (campo: CampoOrdenMisiones) => void;
 }
-
-const BADGE_PRIORIDAD: Record<string, { color: string; label: string }> = {
-  CRITICA: { color: 'var(--color-danger, #D32F2F)', label: 'Crítica' },
-  ALTA: { color: 'var(--color-warning, #E65100)', label: 'Alta' },
-  MEDIA: { color: 'var(--color-primary-teal, #1B6F7D)', label: 'Media' },
-  BAJA: { color: 'var(--color-text-muted, #5F676E)', label: 'Baja' },
-};
 
 export const MisionesTabla: React.FC<MisionesTablaProps> = ({
   misiones,
@@ -38,6 +50,9 @@ export const MisionesTabla: React.FC<MisionesTablaProps> = ({
   hayFiltrosActivos,
   onLimpiarFiltros,
   onSelectMision,
+  ordenarPor = null,
+  orden = 'desc',
+  onOrdenar,
 }) => {
   const [trazabilidadMisiones, setTrazabilidadMisiones] = useState<
     Record<string, EstadoTrazabilidadNotificacion>
@@ -73,7 +88,7 @@ export const MisionesTabla: React.FC<MisionesTablaProps> = ({
 
   if (cargando) {
     return (
-      <div style={{ textAlign: 'center', padding: '3rem 1rem', color: 'var(--color-text-muted, #5F676E)' }}>
+      <div className={styles.loadingBox} role="status" aria-live="polite">
         Cargando listado de misiones operativas...
       </div>
     );
@@ -81,52 +96,55 @@ export const MisionesTabla: React.FC<MisionesTablaProps> = ({
 
   if (misiones.length === 0) {
     return (
-      <div
-        style={{
-          textAlign: 'center',
-          padding: '3rem 1rem',
-          backgroundColor: 'var(--color-white, #FFFFFF)',
-          border: '1px solid var(--border-color-neutral, #DFE3E8)',
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          gap: '12px',
-        }}
-      >
-        <div style={{ color: 'var(--color-text-muted, #5F676E)' }}>
-          {hayFiltrosActivos
+      <EmptyState
+        icon={<Compass size={32} />}
+        title={
+          hayFiltrosActivos
+            ? 'No se encontraron misiones coincidentes'
+            : 'No existen misiones operativas registradas'
+        }
+        description={
+          hayFiltrosActivos
             ? 'No se encontraron misiones operativas coincidentes con los filtros aplicados.'
-            : 'No existen misiones operativas registradas en el sistema actualmente.'}
-        </div>
-        {hayFiltrosActivos && (
-          <Button type="button" variant="ghost" size="sm" onClick={onLimpiarFiltros}>
-            Limpiar filtros aplicados
-          </Button>
-        )}
-      </div>
+            : 'No existen misiones operativas registradas en el sistema actualmente.'
+        }
+        action={
+          hayFiltrosActivos ? (
+            <Button type="button" variant="outline" size="sm" onClick={onLimpiarFiltros}>
+              Limpiar filtros aplicados
+            </Button>
+          ) : undefined
+        }
+      />
     );
   }
 
   return (
-    <div style={{ overflowX: 'auto', border: '1px solid var(--border-color-neutral, #DFE3E8)', backgroundColor: '#FFFFFF' }}>
-      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px', textAlign: 'left' }}>
+    <div className={tableStyles.tableWrapper}>
+      <table className={tableStyles.table} aria-label="Listado de misiones operativas">
         <thead>
-          <tr
-            style={{
-              backgroundColor: 'var(--color-bg-light, #ECEFF3)',
-              borderBottom: '2px solid var(--border-color-neutral-dark, #CCD2D9)',
-              color: 'var(--color-charcoal, #3B3F45)',
-            }}
-          >
-            <th style={{ padding: '10px 12px', fontWeight: 700 }}>Código</th>
-            <th style={{ padding: '10px 12px', fontWeight: 700 }}>Misión y Detalle</th>
-            <th style={{ padding: '10px 12px', fontWeight: 700 }}>Tipo</th>
-            <th style={{ padding: '10px 12px', fontWeight: 700 }}>Prioridad</th>
-            <th style={{ padding: '10px 12px', fontWeight: 700 }}>Cuadrante</th>
-            <th style={{ padding: '10px 12px', fontWeight: 700 }}>Equipo Asignado</th>
-            <th style={{ padding: '10px 12px', fontWeight: 700 }}>Estado</th>
+          <tr>
+            <SortableTableHeader
+              label="Código"
+              field="codigo"
+              activeField={ordenarPor}
+              direction={orden}
+              onSort={onOrdenar}
+            />
+            <th scope="col">Misión y Detalle</th>
+            <th scope="col">Tipo</th>
+            <SortableTableHeader
+              label="Prioridad"
+              field="prioridad"
+              activeField={ordenarPor}
+              direction={orden}
+              onSort={onOrdenar}
+            />
+            <th scope="col">Cuadrante</th>
+            <th scope="col">Equipo Asignado</th>
+            <th scope="col">Estado</th>
             {onSelectMision && (
-              <th style={{ padding: '10px 12px', fontWeight: 700, textAlign: 'right' }}>
+              <th scope="col" className={tableStyles.thRight}>
                 Acciones
               </th>
             )}
@@ -138,10 +156,6 @@ export const MisionesTabla: React.FC<MisionesTablaProps> = ({
               ? mision.estado
               : (estadosTiempoReal[mision.id] ?? mision.estado);
             const badge = obtenerBadgeEstadoMision(estadoActual);
-            const prioridadInfo = BADGE_PRIORIDAD[mision.prioridad] || {
-              color: 'var(--color-text-muted, #5F676E)',
-              label: mision.prioridad,
-            };
             const estadoTrazabilidad =
               trazabilidadMisiones[mision.id] ?? mision.trazabilidadNotificacion;
             const tipoUnidadMision = mision.cuadrillaNombre
@@ -153,100 +167,113 @@ export const MisionesTabla: React.FC<MisionesTablaProps> = ({
             return (
               <tr
                 key={mision.id}
-                style={{
-                  borderBottom: '1px solid var(--border-color-neutral, #DFE3E8)',
-                  transition: 'background-color 0.15s ease',
-                }}
+                tabIndex={onSelectMision ? 0 : undefined}
+                aria-label={
+                  onSelectMision
+                    ? `Ver detalles de la misión ${mision.codigo}`
+                    : undefined
+                }
+                className={onSelectMision ? tableStyles.rowInteractive : undefined}
+                onClick={
+                  onSelectMision ? () => onSelectMision(mision.id) : undefined
+                }
+                onKeyDown={
+                  onSelectMision
+                    ? (e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          onSelectMision(mision.id);
+                        }
+                      }
+                    : undefined
+                }
               >
                 {/* Código */}
-                <td style={{ padding: '10px 12px', fontWeight: 700, color: 'var(--color-primary-teal, #1B6F7D)', whiteSpace: 'nowrap' }}>
-                  {mision.codigo}
+                <td style={{ whiteSpace: 'nowrap' }}>
+                  <span className={tableStyles.cellCode}>{mision.codigo}</span>
                 </td>
 
                 {/* Título y descripción */}
-                <td style={{ padding: '10px 12px', maxWidth: '320px' }}>
-                  <div style={{ fontWeight: 600, color: 'var(--color-text-dark, #2B2B2B)', marginBottom: '2px' }}>
-                    {mision.titulo}
+                <td className={styles.detalleCol}>
+                  <div className={tableStyles.cellStack}>
+                    <span className={tableStyles.cellPrimaryDark}>{mision.titulo}</span>
+                    {mision.descripcion && (
+                      <span className={styles.descripcionClamp} title={mision.descripcion}>
+                        {mision.descripcion}
+                      </span>
+                    )}
+                    {mision.incidenteCodigo && (
+                      <span className={styles.incidenteRef}>
+                        Incidente: <strong>{mision.incidenteCodigo}</strong>
+                      </span>
+                    )}
                   </div>
-                  {mision.descripcion && (
-                    <div style={{ fontSize: '12px', color: 'var(--color-text-muted, #5F676E)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                      {mision.descripcion}
-                    </div>
-                  )}
-                  {mision.incidenteCodigo && (
-                    <div style={{ fontSize: '11px', color: 'var(--color-primary-teal-dark, #14505A)', marginTop: '2px' }}>
-                      Incidente: <strong>{mision.incidenteCodigo}</strong>
-                    </div>
-                  )}
                 </td>
 
                 {/* Tipo de Misión */}
-                <td style={{ padding: '10px 12px', whiteSpace: 'nowrap' }}>
-                  <span
-                    style={{
-                      display: 'inline-block',
-                      padding: '2px 6px',
-                      backgroundColor: 'var(--color-bg-light, #ECEFF3)',
-                      border: '1px solid var(--border-color-neutral-dark, #CCD2D9)',
-                      fontSize: '11px',
-                      fontWeight: 600,
-                      borderRadius: 0,
-                    }}
-                  >
-                    {mision.tipoMision.replace('_', ' ')}
-                  </span>
+                <td style={{ whiteSpace: 'nowrap' }}>
+                  <Chip variant="neutral" size="sm">
+                    {formatearTipoMision(mision.tipoMision)}
+                  </Chip>
                 </td>
 
                 {/* Prioridad */}
-                <td style={{ padding: '10px 12px', whiteSpace: 'nowrap' }}>
-                  <span style={{ fontWeight: 700, color: prioridadInfo.color, fontSize: '12px' }}>
-                    ● {prioridadInfo.label}
-                  </span>
+                <td style={{ whiteSpace: 'nowrap' }}>
+                  <Chip variant={obtenerVarianteChipPrioridad(mision.prioridad)} size="md">
+                    {formatearPrioridad(mision.prioridad)}
+                  </Chip>
                 </td>
 
                 {/* Cuadrante Territorial */}
-                <td style={{ padding: '10px 12px', whiteSpace: 'nowrap', fontWeight: 600, color: 'var(--color-primary-teal, #1B6F7D)' }}>
-                  {mision.cuadranteNombre || 'Sin asignar'}
+                <td style={{ whiteSpace: 'nowrap' }}>
+                  <TableCuadranteTag
+                    nombre={mision.cuadranteNombre}
+                    vacioTexto="Sin asignar"
+                  />
                 </td>
 
                 {/* Equipo asignado */}
-                <td style={{ padding: '10px 12px', fontSize: '12px' }}>
-                  {mision.cuadrillaNombre && (
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                      <Users size={12} color="var(--color-primary-teal, #1B6F7D)" />
-                      <span>{mision.cuadrillaNombre}</span>
+                <td style={{ whiteSpace: 'nowrap' }}>
+                  {mision.cuadrillaNombre || mision.patrullaNombre ? (
+                    <div className={tableStyles.cellStack}>
+                      {mision.cuadrillaNombre && (
+                        <span className={tableStyles.cellMetaRow}>
+                          <Users
+                            size={13}
+                            color="var(--color-primary-teal, #2D5E6E)"
+                            aria-hidden="true"
+                          />
+                          <span>{mision.cuadrillaNombre}</span>
+                        </span>
+                      )}
+                      {mision.patrullaNombre && (
+                        <span className={tableStyles.cellMetaRow}>
+                          <Shield
+                            size={13}
+                            color="var(--color-primary-teal, #2D5E6E)"
+                            aria-hidden="true"
+                          />
+                          <span>{mision.patrullaNombre}</span>
+                        </span>
+                      )}
                     </div>
-                  )}
-                  {mision.patrullaNombre && (
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                      <ShieldAlert size={12} color="var(--color-primary-teal, #1B6F7D)" />
-                      <span>{mision.patrullaNombre}</span>
-                    </div>
-                  )}
-                  {!mision.cuadrillaNombre && !mision.patrullaNombre && (
-                    <span style={{ color: 'var(--color-text-muted, #5F676E)' }}>Sin personal asignado</span>
+                  ) : (
+                    <span className={tableStyles.cellEmpty}>Sin personal asignado</span>
                   )}
                 </td>
 
-                {/* Estado y justificación de rechazo */}
-                <td style={{ padding: '10px 12px', whiteSpace: 'nowrap' }}>
-                  <span
-                    style={{
-                      display: 'inline-block',
-                      padding: '3px 8px',
-                      backgroundColor: badge.bg,
-                      color: badge.color,
-                      fontSize: '11px',
-                      fontWeight: 700,
-                      borderRadius: 0,
-                      border: `1px solid ${badge.color}`,
-                    }}
+                {/* Estado, trazabilidad y justificación de rechazo */}
+                <td style={{ whiteSpace: 'nowrap' }}>
+                  <Chip
+                    variant={obtenerVarianteChipEstadoMision(estadoActual)}
+                    size="md"
+                    dot
                   >
                     {badge.label}
-                  </span>
+                  </Chip>
 
                   {estadoTrazabilidad && (
-                    <div style={{ marginTop: '4px' }}>
+                    <div className={styles.trazabilidadBox}>
                       <TrazabilidadLecturaBox
                         variante="compact"
                         estado={estadoTrazabilidad}
@@ -258,36 +285,36 @@ export const MisionesTabla: React.FC<MisionesTablaProps> = ({
 
                   {estadoActual === 'RECHAZADA' && mision.justificacionRechazo && (
                     <div
-                      style={{
-                        marginTop: '4px',
-                        padding: '4px 6px',
-                        backgroundColor: 'var(--color-danger-bg, #FFEBEE)',
-                        borderLeft: '2px solid var(--color-danger, #D32F2F)',
-                        fontSize: '11px',
-                        color: 'var(--color-danger, #D32F2F)',
-                        maxWidth: '220px',
-                        whiteSpace: 'normal',
-                      }}
+                      className={styles.rechazoBox}
                       title={mision.justificacionRechazo}
                     >
-                      <AlertTriangle size={11} style={{ display: 'inline', marginRight: '3px' }} />
-                      <strong>Rechazo:</strong> {mision.justificacionRechazo}
+                      <AlertTriangle
+                        size={11}
+                        className={styles.rechazoIcon}
+                        aria-hidden="true"
+                      />
+                      <span>
+                        <strong>Rechazo:</strong> {mision.justificacionRechazo}
+                      </span>
                     </div>
                   )}
                 </td>
 
                 {onSelectMision && (
-                  <td style={{ padding: '10px 12px', textAlign: 'right', whiteSpace: 'nowrap' }}>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      icon={<Eye size={13} />}
-                      onClick={() => onSelectMision(mision.id)}
-                      aria-label={`Ver detalles de la misión ${mision.codigo}`}
-                    >
-                      Ver Detalles
-                    </Button>
+                  <td className={tableStyles.actionsCell}>
+                    <TableRowActions
+                      mode="labeled"
+                      actions={[
+                        {
+                          id: 'detalle',
+                          label: 'Ver detalle',
+                          ariaLabel: `Ver detalles de la misión ${mision.codigo}`,
+                          icon: <Eye size={14} />,
+                          tone: 'neutral',
+                          onClick: () => onSelectMision(mision.id),
+                        },
+                      ]}
+                    />
                   </td>
                 )}
               </tr>

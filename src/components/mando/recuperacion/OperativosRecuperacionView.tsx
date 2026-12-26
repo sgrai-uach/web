@@ -2,7 +2,6 @@
 
 import React, { useCallback, useContext, useRef, useState } from 'react';
 import { PackagePlus, RefreshCw, Loader2, Package, RotateCcw } from 'lucide-react';
-import Heading from '@/components/ui/Heading';
 import Button from '@/components/ui/Button';
 import InlineNotice from '@/components/ui/InlineNotice';
 import { useOptionalToast } from '@/components/ui/Toast';
@@ -120,49 +119,14 @@ export const OperativosRecuperacionView: React.FC<OperativosRecuperacionViewProp
 
   return (
     <section className={styles.container} aria-label="Listado de operativos de recuperación">
-      <div className={styles.toolbarRow}>
-        <div className={styles.toolbarTitleGroup}>
-          <Heading as="h2" variant="h3" color="teal">
-            Operativos de Recuperación Post-Desastre
-          </Heading>
-        </div>
-
-        <div className={styles.toolbarActions}>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            icon={
-              <RefreshCw
-                size={14}
-                className={cargando ? styles.spinIcon : undefined}
-              />
-            }
-            onClick={recargar}
-            disabled={cargando}
-          >
-            Actualizar
-          </Button>
-
-          {onCrearRecuperacion && (
-            <Button
-              type="button"
-              variant="primary"
-              size="sm"
-              icon={<PackagePlus size={14} />}
-              onClick={onCrearRecuperacion}
-            >
-              Nuevo Operativo de Recuperación
-            </Button>
-          )}
-        </div>
-      </div>
-
       <OperativosRecuperacionFiltros
         filtros={filtros}
         cuadrantes={cuadrantes}
         onFiltrosChange={setFiltros}
         onLimpiarFiltros={limpiarFiltros}
+        onRefrescar={recargar}
+        cargando={cargando}
+        onCrearNuevo={onCrearRecuperacion}
       />
 
       {cargando ? (

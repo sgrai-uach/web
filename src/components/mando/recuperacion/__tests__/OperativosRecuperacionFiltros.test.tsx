@@ -118,4 +118,26 @@ describe('OperativosRecuperacionFiltros (HU-73)', () => {
     expect(screen.getByLabelText('Desde')).toHaveAttribute('max', '2026-11-24');
     expect(screen.getByLabelText('Hasta')).toHaveAttribute('min', '2026-11-10');
   });
+
+  it('debe renderizar botones Actualizar y Nuevo Operativo de Recuperación en headerActions aun colapsado', () => {
+    const onRefrescar = vi.fn();
+    const onCrearNuevo = vi.fn();
+
+    render(
+      <OperativosRecuperacionFiltros
+        filtros={FILTROS_RECUPERACION_INICIALES}
+        cuadrantes={mockCuadrantes}
+        onFiltrosChange={vi.fn()}
+        onLimpiarFiltros={vi.fn()}
+        onRefrescar={onRefrescar}
+        onCrearNuevo={onCrearNuevo}
+      />
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /Actualizar/i }));
+    expect(onRefrescar).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByRole('button', { name: /Nuevo Operativo de Recuperación/i }));
+    expect(onCrearNuevo).toHaveBeenCalledTimes(1);
+  });
 });

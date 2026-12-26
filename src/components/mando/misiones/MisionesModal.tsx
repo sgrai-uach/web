@@ -6,8 +6,9 @@ import Button from '@/components/ui/Button';
 import Heading from '@/components/ui/Heading';
 import Pagination from '@/components/common/Pagination';
 import { useMisiones } from '@/hooks/useMisiones';
+import { toggleSortDirection } from '@/lib/utils/tableSortUtils';
 import { MisionesFiltros } from './MisionesFiltros';
-import { MisionesTabla } from './MisionesTabla';
+import { MisionesTabla, type CampoOrdenMisiones } from './MisionesTabla';
 
 interface MisionesModalProps {
   isOpen: boolean;
@@ -34,6 +35,16 @@ export const MisionesModal: React.FC<MisionesModalProps> = ({
     recargar,
     hayFiltrosActivos,
   } = useMisiones(userId, isOpen);
+
+  const handleOrdenar = (campo: CampoOrdenMisiones) => {
+    const next = toggleSortDirection(
+      (filtros.ordenarPor as CampoOrdenMisiones | undefined) ?? null,
+      filtros.orden ?? 'desc',
+      campo,
+      ['prioridad']
+    );
+    setFiltros({ ordenarPor: next.field, orden: next.direction });
+  };
 
   if (!isOpen) return null;
 
@@ -142,6 +153,13 @@ export const MisionesModal: React.FC<MisionesModalProps> = ({
             hayFiltrosActivos={hayFiltrosActivos}
             onLimpiarFiltros={limpiarFiltros}
             onSelectMision={onSelectMision}
+            ordenarPor={
+              filtros.ordenarPor === 'codigo' || filtros.ordenarPor === 'prioridad'
+                ? filtros.ordenarPor
+                : null
+            }
+            orden={filtros.orden ?? 'desc'}
+            onOrdenar={handleOrdenar}
           />
 
           {/* Paginación */}

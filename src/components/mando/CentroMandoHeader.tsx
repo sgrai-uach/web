@@ -5,8 +5,8 @@ import Link from 'next/link';
 import { Breadcrumbs } from '@/components/common/Breadcrumbs';
 import ConnectionStatusBadge from '@/components/common/ConnectionStatusBadge';
 import PageTitleCard from '@/components/common/PageTitleCard';
-import titleCardStyles from '@/components/common/PageTitleCard.module.css';
 import Button from '@/components/ui/Button';
+import Chip from '@/components/ui/Chip';
 import {
   ClipboardList,
   ShieldCheck,
@@ -23,7 +23,7 @@ import {
 } from '@/lib/constants/routes';
 import styles from '@/styles/mando.module.css';
 
-interface KanbanHeaderProps {
+interface CentroMandoHeaderProps {
   totalIncidentesVisibles: number;
   conectado: boolean;
   userId?: string;
@@ -38,7 +38,7 @@ interface KanbanHeaderProps {
   puedeCrearEventoAtp?: boolean;
 }
 
-export const KanbanHeader: React.FC<KanbanHeaderProps> = ({
+export const CentroMandoHeader: React.FC<CentroMandoHeaderProps> = ({
   totalIncidentesVisibles,
   conectado,
   onAbrirMisiones,
@@ -87,14 +87,14 @@ export const KanbanHeader: React.FC<KanbanHeaderProps> = ({
       <PageTitleCard
         title="Centro de Mando"
         badge={
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
-            <span className={titleCardStyles.badge}>
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+            <Chip variant="neutral" size="md">
               {`${totalIncidentesVisibles} ${totalIncidentesVisibles === 1 ? 'incidente' : 'incidentes'}`}
-            </span>
+            </Chip>
             <ConnectionStatusBadge connected={conectado} />
           </div>
         }
-        description={`Dirección de Gestión de Riesgos de Desastres — Tablero Táctico ICS (${totalIncidentesVisibles} ${totalIncidentesVisibles === 1 ? 'incidente cargado' : 'incidentes cargados'})`}
+        description="Coordinación operativa de incidentes, monitoreo en mapa, eventos preventivos, recuperación e historial de misiones en tiempo real."
         actionSlot={
           <div className={styles.headerActionsGroup}>
             {onAbrirMisiones && (

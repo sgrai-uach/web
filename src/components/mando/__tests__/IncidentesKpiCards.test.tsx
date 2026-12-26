@@ -62,8 +62,8 @@ describe('IncidentesKpiCards', () => {
     expect(screen.getByText('Resueltos')).toBeDefined();
     expect(screen.getByText('15')).toBeDefined();
 
-    // Indicador en vivo
-    expect(screen.getByText('En Vivo')).toBeDefined();
+    // Indicador en vivo removido de Panorama del Día (ya vive en el header)
+    expect(screen.queryByText('En Vivo')).toBeNull();
   });
 
   it('debe emitir onSelectEstado al hacer clic en una tarjeta', () => {

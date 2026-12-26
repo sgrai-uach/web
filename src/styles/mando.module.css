@@ -1036,30 +1036,17 @@
   color: var(--color-text-dark, #2B2B2B);
   border: 1px solid var(--border-color-neutral-dark, #CCD2D9);
   border-radius: var(--radius-none, 0px);
-  padding: 6px 12px;
+  padding: 0 10px;
   font-size: var(--font-size-sm, 13px);
   font-weight: 600;
   font-family: inherit;
   cursor: pointer;
   outline: none;
-  height: 36px;
+  height: 32px;
 }
 
 .cuadranteSelect:focus {
   border-color: var(--color-primary-teal, #2D5E6E);
-}
-
-.kpiLiveBadge {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 10px;
-  background-color: var(--color-bg-light, #ECEFF3);
-  border: 1px solid var(--border-color-neutral, #DFE3E8);
-  font-size: var(--font-size-xs, 12px);
-  font-weight: 600;
-  color: var(--color-text-dark, #2B2B2B);
-  height: 36px;
 }
 
 .kpiGrid {

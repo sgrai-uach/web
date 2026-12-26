@@ -158,6 +158,26 @@ export const MisionesFiltros: React.FC<MisionesFiltrosProps> = ({
           />
         ) : undefined
       }
+      headerActions={
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          icon={
+            <RotateCw
+              size={14}
+              className={cargando ? 'animate-spin' : undefined}
+              aria-hidden="true"
+            />
+          }
+          onClick={onRefrescar}
+          disabled={cargando}
+          title="Actualizar datos"
+          aria-label="Actualizar datos"
+        >
+          {cargando ? 'Actualizando...' : 'Actualizar'}
+        </Button>
+      }
     >
       <div className={filterStyles.filtersToolbarRow}>
         <SegmentedButtonGroup
@@ -167,19 +187,6 @@ export const MisionesFiltros: React.FC<MisionesFiltrosProps> = ({
           onChange={(val) => onFiltrosChange({ estado: val as EstadoMision | 'TODOS' })}
           ariaLabel="Filtrar misiones por estado operativo"
         />
-
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={onRefrescar}
-          disabled={cargando}
-          title="Actualizar datos"
-          aria-label="Actualizar datos"
-        >
-          <RotateCw size={14} className={cargando ? 'animate-spin' : undefined} aria-hidden="true" />
-          <span>{cargando ? 'Actualizando...' : 'Actualizar'}</span>
-        </Button>
       </div>
 
       <div className={filterStyles.filterGrid}>

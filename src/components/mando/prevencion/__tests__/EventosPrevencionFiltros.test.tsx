@@ -204,4 +204,24 @@ describe('EventosPrevencionFiltros (HU-76)', () => {
     fireEvent.click(btnCrear);
     expect(onCrearNuevo).toHaveBeenCalled();
   });
+
+  it('debe renderizar botón Actualizar en headerActions cuando se pasa onRefrescar', () => {
+    const onRefrescar = vi.fn();
+    render(
+      <EventosPrevencionFiltros
+        busqueda=""
+        cuadrantes={mockCuadrantes}
+        onBusquedaChange={vi.fn()}
+        onCuadranteChange={vi.fn()}
+        onEstadoChange={vi.fn()}
+        onLimpiar={vi.fn()}
+        onRefrescar={onRefrescar}
+      />
+    );
+
+    const btnActualizar = screen.getByRole('button', { name: /Actualizar/i });
+    expect(btnActualizar).toBeInTheDocument();
+    fireEvent.click(btnActualizar);
+    expect(onRefrescar).toHaveBeenCalledTimes(1);
+  });
 });

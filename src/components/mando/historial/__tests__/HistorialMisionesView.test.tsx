@@ -84,7 +84,9 @@ describe('HistorialMisionesView (H24)', () => {
 
     render(<HistorialMisionesView onSelectMision={onSelectMision} />);
 
-    expect(screen.getByText('Historial / Misiones Finalizadas')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('heading', { name: /Historial \/ Misiones Finalizadas/i })
+    ).not.toBeInTheDocument();
     expect(screen.getByText('Código de misión')).toBeInTheDocument();
     expect(screen.getByText('Tipo de misión')).toBeInTheDocument();
     expect(screen.getByText('Incidente asociado')).toBeInTheDocument();

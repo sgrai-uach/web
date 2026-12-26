@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Search, X, Plus } from 'lucide-react';
+import { Search, X, Plus, RefreshCw } from 'lucide-react';
 import Button from '@/components/ui/Button';
 import { FilterBar } from '@/components/common/filters';
 import { SelectorEventoAtp } from '@/components/eventos-atp/SelectorEventoAtp';
@@ -22,6 +22,8 @@ export interface EventosPrevencionFiltrosProps {
   onEstadoChange: (estado?: EstadoEventoPrevencion) => void;
   onEventoAtpChange?: (eventoAtpId?: string) => void;
   onLimpiar: () => void;
+  onRefrescar?: () => void;
+  cargando?: boolean;
   totalResultados?: number;
   onCrearNuevo?: () => void;
 }
@@ -37,6 +39,8 @@ export const EventosPrevencionFiltros: React.FC<EventosPrevencionFiltrosProps> =
   onEstadoChange,
   onEventoAtpChange,
   onLimpiar,
+  onRefrescar,
+  cargando = false,
   totalResultados,
   onCrearNuevo,
 }) => {
@@ -142,17 +146,35 @@ export const EventosPrevencionFiltros: React.FC<EventosPrevencionFiltrosProps> =
       totalFiltrosActivos={totalFiltrosActivos}
       pinnedContent={chipsPinned}
       headerActions={
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
           {hayFiltrosActivos && (
             <Button
               type="button"
               variant="outline"
               size="sm"
+              icon={<X size={14} />}
               onClick={onLimpiar}
               title="Limpiar todos los filtros"
             >
-              <X size={14} style={{ marginRight: '4px' }} />
-              <span>Limpiar filtros</span>
+              Limpiar filtros
+            </Button>
+          )}
+          {onRefrescar && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              icon={
+                <RefreshCw
+                  size={14}
+                  className={cargando ? styles.spinIcon : undefined}
+                />
+              }
+              onClick={onRefrescar}
+              disabled={cargando}
+              title="Actualizar eventos preventivos"
+            >
+              Actualizar
             </Button>
           )}
           {onCrearNuevo && (
@@ -160,11 +182,11 @@ export const EventosPrevencionFiltros: React.FC<EventosPrevencionFiltrosProps> =
               type="button"
               variant="primary"
               size="sm"
+              icon={<Plus size={14} />}
               onClick={onCrearNuevo}
               title="Crear nueva operación preventiva"
             >
-              <Plus size={14} style={{ marginRight: '4px' }} />
-              <span>Nuevo Evento Preventivo</span>
+              Nuevo Evento Preventivo
             </Button>
           )}
         </div>

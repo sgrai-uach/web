@@ -1,7 +1,7 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor, act, fireEvent, within } from '@testing-library/react';
-import { KanbanBoard } from '../KanbanBoard';
+import { CentroMandoClient } from '../CentroMandoClient';
 import { ToastProvider } from '@/components/ui/Toast';
 import * as incidentesService from '@/services/incidentesService';
 import { cuadrillasService } from '@/services/cuadrillasService';
@@ -134,7 +134,7 @@ vi.mock('@/components/admin/cuadrillas/CuadrillaDetalleDrawer', () => ({
   default: () => null,
 }));
 
-describe('KanbanBoard - HU-40 Aceptación de Misión por Cuadrilla', () => {
+describe('CentroMandoClient - HU-40 Aceptación de Misión por Cuadrilla', () => {
   const incidenteInicial: incidentesService.IncidenteResumen = {
     id: '30000000-0000-4000-8000-000000000001',
     codigo: 'INC-2026-0001',
@@ -210,7 +210,7 @@ describe('KanbanBoard - HU-40 Aceptación de Misión por Cuadrilla', () => {
   it('muestra Toast rico de Asignación Aceptada por Cuadrilla, mueve tarjeta a EN_ATENCION, deduplica incidente:actualizado y abre drawer desde acción Ver incidente', async () => {
     render(
       <ToastProvider>
-        <KanbanBoard />
+        <CentroMandoClient />
       </ToastProvider>
     );
 
@@ -301,7 +301,7 @@ describe('KanbanBoard - HU-40 Aceptación de Misión por Cuadrilla', () => {
   it('integra el ciclo completo de cuadrilla: aceptación HU-40 a EN_ATENCION seguido de cierre técnico HU-68 manteniendo EN_ATENCION y mostrando toast de cierre', async () => {
     render(
       <ToastProvider>
-        <KanbanBoard />
+        <CentroMandoClient />
       </ToastProvider>
     );
 
@@ -472,7 +472,7 @@ describe('KanbanBoard - HU-40 Aceptación de Misión por Cuadrilla', () => {
 
     render(
       <ToastProvider>
-        <KanbanBoard />
+        <CentroMandoClient />
       </ToastProvider>
     );
 

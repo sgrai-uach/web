@@ -8,6 +8,7 @@ import type {
   FiltrosEventosPrevencionState,
   PaginacionMetaH34,
   EstadoEventoPrevencion,
+  CampoOrdenPrevencion,
 } from '@/types/evento-prevencion';
 
 export interface UseEventosPrevencionOptions {
@@ -27,11 +28,13 @@ const META_INICIAL: PaginacionMetaH34 = {
 export function useEventosPrevencion(options: UseEventosPrevencionOptions = {}) {
   const { initialFiltros, autoLoad = true } = options;
 
-  const [filtros, setFiltros] = useState<FiltrosEventosPrevencionState>({
+    const [filtros, setFiltros] = useState<FiltrosEventosPrevencionState>({
     busqueda: initialFiltros?.busqueda ?? '',
     cuadranteId: initialFiltros?.cuadranteId,
     estado: initialFiltros?.estado,
     eventoAtpId: initialFiltros?.eventoAtpId,
+    ordenarPor: initialFiltros?.ordenarPor ?? 'creadoEn',
+    orden: initialFiltros?.orden ?? 'desc',
     pagina: initialFiltros?.pagina ?? 1,
     limite: initialFiltros?.limite ?? 20,
   });
@@ -72,7 +75,9 @@ export function useEventosPrevencion(options: UseEventosPrevencionOptions = {}) 
       delId: string | undefined,
       est: EstadoEventoPrevencion | undefined,
       searchTerm: string,
-      atpId?: string
+      atpId?: string,
+      ordenarPor?: CampoOrdenPrevencion,
+      orden?: 'asc' | 'desc'
     ) => {
       const currentRequestId = ++requestIdRef.current;
       setCargando(true);
@@ -85,6 +90,8 @@ export function useEventosPrevencion(options: UseEventosPrevencionOptions = {}) 
           estado: est,
           busqueda: searchTerm.trim() ? searchTerm.trim() : undefined,
           eventoAtpId: atpId,
+          ordenarPor,
+          orden,
         });
 
         if (currentRequestId !== requestIdRef.current) return;
@@ -127,19 +134,19 @@ export function useEventosPrevencion(options: UseEventosPrevencionOptions = {}) 
     []
   );
 
-  const { pagina, limite, cuadranteId, estado, eventoAtpId } = filtros;
+  const { pagina, limite, cuadranteId, estado, eventoAtpId, ordenarPor, orden } = filtros;
 
   useEffect(() => {
     if (!autoLoad) return;
 
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    cargarEventos(pagina, limite, cuadranteId, estado, busquedaDebounced, eventoAtpId);
-  }, [autoLoad, cargarEventos, pagina, limite, cuadranteId, estado, busquedaDebounced, eventoAtpId]);
+    cargarEventos(pagina, limite, cuadranteId, estado, busquedaDebounced, eventoAtpId, ordenarPor, orden);
+  }, [autoLoad, cargarEventos, pagina, limite, cuadranteId, estado, busquedaDebounced, eventoAtpId, ordenarPor, orden]);
 
   // Recarga manual
   const recargar = useCallback(async () => {
-    await cargarEventos(pagina, limite, cuadranteId, estado, busquedaDebounced, eventoAtpId);
-  }, [cargarEventos, pagina, limite, cuadranteId, estado, busquedaDebounced, eventoAtpId]);
+    await cargarEventos(pagina, limite, cuadranteId, estado, busquedaDebounced, eventoAtpId, ordenarPor, orden);
+  }, [cargarEventos, pagina, limite, cuadranteId, estado, busquedaDebounced, eventoAtpId, ordenarPor, orden]);
 
   // Soporte reactivo WebSocket
   usePrevencionSocket({
@@ -218,12 +225,26 @@ export function useEventosPrevencion(options: UseEventosPrevencionOptions = {}) 
     }));
   }, []);
 
+  const cambiarOrden = useCallback(
+    (ordenarPor: CampoOrdenPrevencion, orden: 'asc' | 'desc') => {
+      setFiltros((prev) => ({
+        ...prev,
+        ordenarPor,
+        orden,
+        pagina: 1,
+      }));
+    },
+    []
+  );
+
   const limpiarFiltros = useCallback(() => {
     setFiltros({
       busqueda: '',
       cuadranteId: undefined,
       estado: undefined,
       eventoAtpId: undefined,
+      ordenarPor: 'creadoEn',
+      orden: 'desc',
       pagina: 1,
       limite: 20,
     });
@@ -255,6 +276,7 @@ export function useEventosPrevencion(options: UseEventosPrevencionOptions = {}) 
     cambiarEventoAtp,
     cambiarPagina,
     cambiarLimite,
+    cambiarOrden,
     limpiarFiltros,
     recargar,
     hayFiltrosActivos,

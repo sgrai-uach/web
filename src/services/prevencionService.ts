@@ -262,6 +262,8 @@ export async function listarEventosPrevencion(
           estado: params?.estado,
           busqueda: params?.busqueda,
           eventoAtpId: params?.eventoAtpId,
+          ordenarPor: params?.ordenarPor,
+          orden: params?.orden,
         },
       },
       headers: {

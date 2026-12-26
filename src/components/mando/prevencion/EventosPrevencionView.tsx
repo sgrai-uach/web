@@ -3,8 +3,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useAplicarCuadranteInicial } from '@/hooks/useCuadranteInicialUsuario';
 import { usePathname, useSearchParams } from 'next/navigation';
-import { ShieldPlus, RefreshCw } from 'lucide-react';
-import Heading from '@/components/ui/Heading';
 import Button from '@/components/ui/Button';
 import InlineNotice from '@/components/ui/InlineNotice';
 import { useEstadoSesionEventoAtp } from '@/hooks/usePermisoEventoAtp';
@@ -17,6 +15,8 @@ import type {
   EventoPrevencionListItemDTO,
 } from '@/types/evento-prevencion';
 import { useEventosPrevencion } from '@/hooks/useEventosPrevencion';
+import { toggleSortDirection } from '@/lib/utils/tableSortUtils';
+import type { CampoOrdenPrevencion } from '@/types/evento-prevencion';
 import { usePuedeAsignarMision } from '@/hooks/usePuedeAsignarMision';
 import { usePuedeCerrarPrevencion } from '@/hooks/usePuedeCerrarPrevencion';
 import Pagination from '@/components/common/Pagination';
@@ -113,6 +113,7 @@ export const EventosPrevencionView: React.FC<EventosPrevencionViewProps> = ({
     cambiarEventoAtp,
     cambiarPagina,
     cambiarLimite,
+    cambiarOrden,
     limpiarFiltros,
     recargar,
     hayFiltrosActivos,
@@ -211,46 +212,6 @@ export const EventosPrevencionView: React.FC<EventosPrevencionViewProps> = ({
 
   return (
     <section className={styles.container} aria-label="Listado de eventos de prevención">
-      <div className={styles.toolbarRow}>
-        <div className={styles.toolbarTitleGroup}>
-          <Heading as="h2" variant="h3" color="teal">
-            Eventos y Operativos de Prevención
-          </Heading>
-        </div>
-
-        <div className={styles.toolbarActions}>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => {
-              void recargar();
-            }}
-            disabled={cargando}
-          >
-            <RefreshCw
-              size={14}
-              style={{ marginRight: '6px' }}
-              className={cargando ? styles.spinIcon : undefined}
-              aria-hidden="true"
-            />
-            <span>Actualizar</span>
-          </Button>
-
-          {onAbrirCrearPrevencion && puedeEditar && (
-            <Button
-              type="button"
-              variant="primary"
-              size="sm"
-              onClick={onAbrirCrearPrevencion}
-            >
-              <ShieldPlus size={14} style={{ marginRight: '6px' }} aria-hidden="true" />
-              <span>Nuevo Evento de Prevención</span>
-            </Button>
-          )}
-        </div>
-      </div>
-
       {/* Barra de Filtros H34 */}
       <EventosPrevencionFiltros
         busqueda={filtros.busqueda}
@@ -263,8 +224,12 @@ export const EventosPrevencionView: React.FC<EventosPrevencionViewProps> = ({
         onEstadoChange={cambiarEstado}
         onEventoAtpChange={cambiarEventoAtp}
         onLimpiar={limpiarFiltros}
+        onRefrescar={() => {
+          void recargar();
+        }}
+        cargando={cargando}
         totalResultados={meta.total}
-        onCrearNuevo={onAbrirCrearPrevencion}
+        onCrearNuevo={onAbrirCrearPrevencion && puedeEditar ? onAbrirCrearPrevencion : undefined}
       />
 
       {/* Mensaje de error con reintento si ocurre */}
@@ -291,23 +256,32 @@ export const EventosPrevencionView: React.FC<EventosPrevencionViewProps> = ({
           cargando={cargando}
           tieneFiltrosActivos={hayFiltrosActivos}
           onLimpiarFiltros={limpiarFiltros}
+          ordenarPor={filtros.ordenarPor ?? 'creadoEn'}
+          orden={filtros.orden ?? 'desc'}
+          onOrdenar={(campo: CampoOrdenPrevencion) => {
+            const next = toggleSortDirection(
+              filtros.ordenarPor ?? 'creadoEn',
+              filtros.orden ?? 'desc',
+              campo,
+              ['creadoEn', 'prioridad']
+            );
+            cambiarOrden?.(next.field, next.direction);
+          }}
         />
       )}
 
       {/* Paginación H34 */}
       {!cargando && !error && meta.total > 0 && (
-        <div className={styles.paginationWrapper}>
-          <Pagination
-            pagina={meta.page}
-            totalPaginas={meta.totalPages}
-            total={meta.total}
-            limite={meta.limit}
-            onCambiarPagina={cambiarPagina}
-            onCambiarLimite={cambiarLimite}
-            opcionesLimite={[10, 20, 50]}
-            nombreEntidad="eventos preventivos"
-          />
-        </div>
+        <Pagination
+          pagina={meta.page}
+          totalPaginas={meta.totalPages}
+          total={meta.total}
+          limite={meta.limit}
+          onCambiarPagina={cambiarPagina}
+          onCambiarLimite={cambiarLimite}
+          opcionesLimite={[10, 20, 50]}
+          nombreEntidad="eventos preventivos"
+        />
       )}
 
       {/* Drawer Lateral Desplegable PostGIS */}

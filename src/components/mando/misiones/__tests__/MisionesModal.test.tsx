@@ -105,7 +105,9 @@ describe('MisionesModal y MisionesFiltros', () => {
 
     expect(screen.getByText('MIS-2026-0001')).toBeDefined();
     expect(screen.getByText('Verificación en Las Ánimas')).toBeDefined();
+    expect(screen.getByText('Verificación en terreno')).toBeDefined();
     expect(screen.getByText('Cuadrilla Alpha')).toBeDefined();
+    expect(screen.getByRole('button', { name: /Actualizar datos/i })).toBeDefined();
 
     // Botón de cerrar
     const btnCerrar = screen.getByLabelText(/Cerrar modal de misiones/i);

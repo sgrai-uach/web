@@ -1,6 +1,6 @@
 import { Suspense } from 'react';
 import type { Metadata } from 'next';
-import { KanbanBoard } from '@/components/mando/KanbanBoard';
+import { CentroMandoClient } from '@/components/mando/CentroMandoClient';
 
 export const metadata: Metadata = {
   title: 'Centro de Incidentes — SGRAI Municipalidad de Valdivia',
@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 export default function CentroIncidentesPage() {
   return (
     <Suspense fallback={null}>
-      <KanbanBoard />
+      <CentroMandoClient />
     </Suspense>
   );
 }

@@ -177,6 +177,8 @@ describe('EventosPrevencionView (HU-76 / HU-77)', () => {
     fireEvent.click(screen.getByTestId('btn-toggle-filtros'));
     expect(screen.getByPlaceholderText(/Buscar por código, sector o punto crítico/i)).toBeInTheDocument();
     expect(screen.getByText('Calle Calle')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: /Eventos y Operativos de Prevención/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Actualizar/i })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Editar PREV-2026-0001/i })).not.toBeInTheDocument();
   });
 
