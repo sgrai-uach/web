@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   X,
-  ShieldCheck,
+  Car,
   Send,
   RefreshCw,
   AlertTriangle,
@@ -228,7 +228,7 @@ export const AsignarPatrullaModal: React.FC<AsignarPatrullaModalProps> = ({
       <div className={styles.modalBox} onClick={(e) => e.stopPropagation()}>
         <div className={styles.modalHeader}>
           <div className={styles.headerTitleWrapper}>
-            <ShieldCheck size={22} aria-hidden="true" />
+            <Car size={22} aria-hidden="true" />
             <Heading as="h3" variant="h3" color="white" noMargin id="asignar-patrulla-title">
               Asignar Patrulla Verificadora
             </Heading>
@@ -356,7 +356,7 @@ export const AsignarPatrullaModal: React.FC<AsignarPatrullaModalProps> = ({
             {patrullaSeleccionada && (
               <div className={styles.patrullaPreviewBox}>
                 <div className={styles.patrullaPreviewTitle}>
-                  <ShieldCheck size={15} />
+                  <Car size={15} />
                   <span>Detalles de la Dotación a Despachar:</span>
                 </div>
                 <div className={styles.patrullaPreviewRow}>

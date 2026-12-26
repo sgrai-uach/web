@@ -10,6 +10,7 @@ const mockKpis: IncidentesKpisData = {
   total: 40,
   contadores: {
     reportado: 8,
+    derivadoCuadrante: 4,
     verificando: 3,
     enAtencion: 12,
     noAbordables: 2,
@@ -24,7 +25,7 @@ const mockCuadrantes = [
 ];
 
 describe('IncidentesKpiCards', () => {
-  it('debe renderizar el título de panorama del día y los 5 contadores de estado', () => {
+  it('debe renderizar el título de panorama del día y los 6 contadores de estado incluyendo Derivados a Cuadrante', () => {
     const onSelectEstado = vi.fn();
     const onCuadranteChange = vi.fn();
     const onRefrescar = vi.fn();
@@ -49,6 +50,9 @@ describe('IncidentesKpiCards', () => {
     // Comprobar presencia de tarjetas y sus números
     expect(screen.getByText('Reportados')).toBeDefined();
     expect(screen.getByText('8')).toBeDefined();
+
+    expect(screen.getByText('Derivados a Cuadrante')).toBeDefined();
+    expect(screen.getByText('4')).toBeDefined();
 
     expect(screen.getByText('En Verificación')).toBeDefined();
     expect(screen.getByText('3')).toBeDefined();
@@ -87,6 +91,31 @@ describe('IncidentesKpiCards', () => {
     fireEvent.click(btnEnAtencion);
 
     expect(onSelectEstado).toHaveBeenCalledWith('EN_ATENCION');
+  });
+
+  it('debe emitir onSelectEstado con DERIVADO_CUADRANTE al hacer clic en su tarjeta', () => {
+    const onSelectEstado = vi.fn();
+
+    render(
+      <IncidentesKpiCards
+        kpis={mockKpis}
+        cargando={false}
+        cuadranteId=""
+        onCuadranteChange={vi.fn()}
+        cuadrantes={mockCuadrantes}
+        onRefrescar={vi.fn()}
+        estadoSeleccionado={null}
+        onSelectEstado={onSelectEstado}
+        conectado={true}
+      />
+    );
+
+    const btnDerivado = screen.getByRole('button', {
+      name: /Filtrar por Derivados a Cuadrante: 4 incidentes/i,
+    });
+    fireEvent.click(btnDerivado);
+
+    expect(onSelectEstado).toHaveBeenCalledWith('DERIVADO_CUADRANTE');
   });
 
   it('debe marcar la tarjeta activa con el tag Enfocado', () => {

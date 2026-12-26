@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { ShieldCheck } from 'lucide-react';
+import { Car } from 'lucide-react';
 import Button from '@/components/ui/Button';
 import InlineNotice from '@/components/ui/InlineNotice';
 import { traducirNombreCampo } from '@/lib/utils/errorUtils';
@@ -189,7 +189,7 @@ export default function PatrullaForm() {
             type="submit"
             variant="primary"
             size="md"
-            icon={<ShieldCheck size={18} />}
+            icon={<Car size={18} />}
           >
             Guardar Patrulla
           </Button>

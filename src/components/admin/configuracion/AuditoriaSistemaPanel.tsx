@@ -21,6 +21,7 @@ import {
   type ActiveChipItem,
 } from '@/components/common/filters';
 import EmptyState from '@/components/common/EmptyState';
+import { formatearEstado } from '@/lib/utils/estadoUtils';
 import Pagination from '@/components/common/Pagination';
 import SortableTableHeader, {
   type SortDirection,
@@ -92,6 +93,30 @@ function obtenerVarianteSeveridad(severidad: string): {
     default:
       return { variant: 'info', etiqueta: 'Informativo' };
   }
+}
+
+const ETIQUETAS_EVENTO_AUDITORIA: Record<string, string> = {
+  LOGIN_EXITOSO: 'Inicio de sesión exitoso',
+  LOGIN_FALLIDO: 'Inicio de sesión fallido',
+  LOGOUT: 'Cierre de sesión',
+  PERMISOS_ROL_ACTUALIZADOS: 'Permisos de rol actualizados',
+  ROL_CREADO: 'Rol creado',
+  ROL_ACTUALIZADO: 'Rol actualizado',
+  ROL_ELIMINADO: 'Rol eliminado',
+  EMPLEADO_CREADO: 'Funcionario registrado',
+  EMPLEADO_ACTUALIZADO: 'Funcionario actualizado',
+  EMPLEADO_DESACTIVADO: 'Funcionario dado de baja',
+};
+
+function formatearEventoAuditoria(evento?: string | null): string {
+  if (!evento) return 'Evento del sistema';
+  const limpio = evento.trim().toUpperCase();
+  return ETIQUETAS_EVENTO_AUDITORIA[limpio] || formatearEstado(evento, evento);
+}
+
+function formatearEntidadAuditoria(entidadTipo?: string | null): string {
+  if (!entidadTipo) return '';
+  return formatearEstado(entidadTipo, entidadTipo);
 }
 
 function formatearFechaChile(iso: string): string {
@@ -664,7 +689,9 @@ export default function AuditoriaSistemaPanel() {
                         <Chip variant="teal" size="sm">
                           {ETIQUETAS_MODULO[item.modulo] || item.modulo}
                         </Chip>
-                        <span className={tableStyles.cellPrimaryDark}>{item.evento}</span>
+                        <span className={tableStyles.cellPrimaryDark}>
+                          {formatearEventoAuditoria(item.evento)}
+                        </span>
                       </div>
                     </td>
                     <td>
@@ -684,11 +711,11 @@ export default function AuditoriaSistemaPanel() {
                     <td style={{ maxWidth: '320px' }}>
                       <div className={tableStyles.cellStack}>
                         <span className={tableStyles.cellPrimaryDark}>
-                          {item.resumen || item.evento}
+                          {item.resumen || formatearEventoAuditoria(item.evento)}
                         </span>
                         {item.entidadNombre && (
                           <span className={tableStyles.cellSecondary}>
-                            {item.entidadTipo ? `${item.entidadTipo}: ` : ''}
+                            {item.entidadTipo ? `${formatearEntidadAuditoria(item.entidadTipo)}: ` : ''}
                             {item.entidadNombre}
                           </span>
                         )}
@@ -755,7 +782,7 @@ export default function AuditoriaSistemaPanel() {
           <div className={styles.modalBoxWide}>
             <div className={styles.modalHeader}>
               <Heading as="h3" variant="h4" color="white" noMargin>
-                Detalle de Auditoría · {eventoDetalle.evento}
+                Detalle de Auditoría · {formatearEventoAuditoria(eventoDetalle.evento)}
               </Heading>
               <Button
                 type="button"

@@ -16,6 +16,8 @@ export default function AvisoDetalleHeader({ aviso, onClose }: AvisoDetalleHeade
       return new Date(fechaStr).toLocaleString('es-CL', {
         dateStyle: 'short',
         timeStyle: 'medium',
+        hour12: false,
+        hourCycle: 'h23',
       });
     } catch {
       return fechaStr;

@@ -91,7 +91,7 @@ describe('AuditoriaSistemaPanel', () => {
     render(<AuditoriaSistemaPanel />);
 
     await waitFor(() => {
-      expect(screen.getByText('PERMISOS_ROL_ACTUALIZADOS')).toBeInTheDocument();
+      expect(screen.getByText('Permisos de rol actualizados')).toBeInTheDocument();
     });
 
     expect(screen.getByText('Administrador DGRD')).toBeInTheDocument();

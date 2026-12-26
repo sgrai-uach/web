@@ -202,19 +202,12 @@ export const BarraFiltrosSupervisor: React.FC<BarraFiltrosSupervisorProps> = ({
       totalFiltrosActivos={totalActivos}
       expandirSenal={expandirSenal}
       pinnedContent={
-        filtrosSuperiores || todosLosChips.length > 0 ? (
-          <>
-            {filtrosSuperiores ? (
-              <div className={styles.franjaSuperior}>{filtrosSuperiores}</div>
-            ) : null}
-            {todosLosChips.length > 0 ? (
-              <ActiveFilterChips
-                chips={todosLosChips}
-                onClearAll={onLimpiarFiltros}
-                clearAllText="Quitar todos"
-              />
-            ) : null}
-          </>
+        todosLosChips.length > 0 ? (
+          <ActiveFilterChips
+            chips={todosLosChips}
+            onClearAll={onLimpiarFiltros}
+            clearAllText="Quitar todos"
+          />
         ) : undefined
       }
       headerActions={
@@ -247,6 +240,10 @@ export const BarraFiltrosSupervisor: React.FC<BarraFiltrosSupervisorProps> = ({
         </div>
       }
     >
+      {filtrosSuperiores ? (
+        <div className={styles.franjaSuperior}>{filtrosSuperiores}</div>
+      ) : null}
+
       <div className={styles.gridFiltros}>
         <div className={styles.campoBusqueda}>
           <FilterSearchInput

@@ -16,7 +16,7 @@ import type { IncidenteDetalle } from '@/services/incidentesService';
 import type { CuadrillaItem } from '@/types/cuadrilla';
 import type { RecursoItem } from '@/types/recurso';
 import type { PrioridadMision, DespacharCuadrillaResponse } from '@/types/misiones';
-import { formatearEstado, formatearPrioridad } from '@/lib/utils/estadoUtils';
+import { formatearEstado, formatearPrioridad, formatearTipologia } from '@/lib/utils/estadoUtils';
 import {
   AlertTriangle,
   HardHat,
@@ -439,7 +439,7 @@ export const ModalAsignarCuadrilla: React.FC<ModalAsignarCuadrillaProps> = ({
         <div className={styles.incidenteInfoBox}>
           <div className={styles.incidenteInfoTitulo}>
             <Truck size={16} aria-hidden="true" />
-            <span>Incidente: {incidente.codigo} - {incidente.tipoAfectacion}</span>
+            <span>Incidente: {incidente.codigo} - {formatearTipologia(incidente.tipoAfectacion)}</span>
           </div>
           <div className={styles.incidenteInfoDetalle}>
             <strong>Ubicación:</strong> {incidente.direccion}

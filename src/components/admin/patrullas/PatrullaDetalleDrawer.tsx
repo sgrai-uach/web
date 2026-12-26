@@ -3,8 +3,10 @@
 import React, { useEffect } from 'react';
 import { formatearRutVisual } from '@/lib/validations/rut';
 import { formatearTelefonoVisual } from '@/lib/validations/telefono';
+import { formatearFechaHoraChile } from '@/lib/utils/timeUtils';
 import {
-  ShieldCheck,
+  Car,
+  CheckCircle2,
   X,
   MapPin,
   Truck,
@@ -45,7 +47,7 @@ const CONFIG_ESTADOS: Record<
 > = {
   DISPONIBLE: {
     etiqueta: 'Disponible',
-    icono: ShieldCheck,
+    icono: CheckCircle2,
     bg: 'var(--color-success-bg, #E8F5E9)',
     color: 'var(--color-success, #2E7D32)',
   },
@@ -152,7 +154,7 @@ export const PatrullaDetalleDrawer: React.FC<PatrullaDetalleDrawerProps> = ({
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <ShieldCheck size={22} color="var(--color-accent-mint, #4FAE9B)" aria-hidden="true" />
+            <Car size={22} color="var(--color-accent-mint, #4FAE9B)" aria-hidden="true" />
             <div>
               <Heading as="h3" variant="h3" color="white" noMargin id="patrulla-drawer-title">
                 {patrulla.nombre}
@@ -415,13 +417,13 @@ export const PatrullaDetalleDrawer: React.FC<PatrullaDetalleDrawerProps> = ({
             {patrulla.creadoEn && (
               <div>
                 <strong>Fecha de Creación:</strong>{' '}
-                {new Date(patrulla.creadoEn).toLocaleString('es-CL')}
+                {formatearFechaHoraChile(patrulla.creadoEn)}
               </div>
             )}
             {patrulla.actualizadoEn && (
               <div data-testid="drawer-actualizado-en">
                 <strong>Última Actualización:</strong>{' '}
-                {new Date(patrulla.actualizadoEn).toLocaleString('es-CL')}
+                {formatearFechaHoraChile(patrulla.actualizadoEn)}
               </div>
             )}
           </div>

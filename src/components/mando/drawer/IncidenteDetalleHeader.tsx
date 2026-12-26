@@ -8,7 +8,7 @@ import {
   obtenerVarianteChipEstadoIncidente,
   obtenerVarianteChipPrioridad,
 } from '@/lib/utils/chipVariants';
-import { X, ShieldCheck, Hash, HeartHandshake } from 'lucide-react';
+import { X, Car, Hash, HeartHandshake } from 'lucide-react';
 import type { IncidenteDetalle } from '@/services/incidentesService';
 import { formatearEstado, formatearPrioridad } from '@/lib/utils/estadoUtils';
 import styles from '@/styles/mando.module.css';
@@ -116,7 +116,7 @@ export const IncidenteDetalleHeader: React.FC<IncidenteDetalleHeaderProps> = ({
             onClick={onAsignarPatrulla}
             title="Asignar y despachar patrulla verificadora"
           >
-            <ShieldCheck size={14} style={{ marginRight: '5px' }} />
+            <Car size={14} style={{ marginRight: '5px' }} />
             <span>Asignar Patrulla</span>
           </Button>
         )}

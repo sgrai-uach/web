@@ -4,7 +4,7 @@ import React, { useEffect, useState, useMemo } from 'react';
 import {
   Check,
   Eye,
-  ShieldCheck,
+  Car,
   Users,
   AlertTriangle,
   Clock,
@@ -312,7 +312,7 @@ export const IncidenteMisionesSection: React.FC<IncidenteMisionesSectionProps> =
               color: 'var(--color-text-dark, #2B2B2B)',
             }}
           >
-            <ShieldCheck size={14} color="var(--color-primary-teal, #1B6F7D)" aria-hidden="true" style={{ flexShrink: 0 }} />
+            <Car size={14} color="var(--color-primary-teal, #1B6F7D)" aria-hidden="true" style={{ flexShrink: 0 }} />
             <span>
               <strong>Patrulla:</strong> {mision.patrulla.nombre}{' '}
               <span style={{ color: 'var(--color-text-muted, #5F676E)' }}>
@@ -1202,7 +1202,7 @@ export const IncidenteMisionesSection: React.FC<IncidenteMisionesSectionProps> =
                   : botonDespachoLabel
               }
             >
-              <ShieldCheck size={14} style={{ marginRight: '5px' }} />
+              <Car size={14} style={{ marginRight: '5px' }} />
               <span>
                 {misionesRechazadas.length > 0 && !permitirMultiplesDespachos
                   ? 'Reasignar Patrulla Verificadora'

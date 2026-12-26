@@ -2,7 +2,8 @@
 
 import React from 'react';
 import {
-  ShieldCheck,
+  Car,
+  CheckCircle2,
   Compass,
   ShieldAlert,
   Activity,
@@ -20,6 +21,7 @@ import {
 import Button from '@/components/ui/Button';
 import type { PatrullaVerificadoraDTO, EstadoPatrullaEnum } from '@/types/patrullas';
 import { formatearPrioridad } from '@/lib/utils/estadoUtils';
+import { formatearHoraChile } from '@/lib/utils/timeUtils';
 import { obtenerNombreCuadrante } from '@/lib/utils/cuadranteUtils';
 import styles from './PanelPatrullas.module.css';
 
@@ -44,7 +46,7 @@ const CONFIG_ESTADOS: Record<
 > = {
   DISPONIBLE: {
     etiqueta: 'Disponible',
-    icono: ShieldCheck,
+    icono: CheckCircle2,
     classNameBadge: styles.badgeDISPONIBLE,
   },
   EN_VERIFICACION: {
@@ -103,7 +105,7 @@ export const PatrullaCard: React.FC<PatrullaCardProps> = ({
       {/* Header de la tarjeta */}
       <header className={styles.patrullaCardHeader}>
         <h4 className={styles.patrullaCardTitle}>
-          <ShieldCheck size={18} color="var(--color-primary-teal, #1B6F7D)" aria-hidden="true" />
+          <Car size={18} color="var(--color-primary-teal, #1B6F7D)" aria-hidden="true" />
           <span>{patrulla.nombre}</span>
         </h4>
         <span
@@ -199,79 +201,81 @@ export const PatrullaCard: React.FC<PatrullaCardProps> = ({
           </section>
         )}
 
-        {/* Dotación de integrantes */}
-        <div className={styles.integrantesBox}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <Users size={14} color="var(--color-text-muted, #5F676E)" aria-hidden="true" />
-            <span>
-              Dotación: <strong>{cantIntegrantes}</strong> {cantIntegrantes === 1 ? 'funcionario' : 'funcionarios'}
-            </span>
+        {/* Pie de tarjeta anclado al fondo (Dotación + Acciones) */}
+        <footer className={styles.patrullaCardFooter}>
+          <div className={styles.integrantesBox}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+              <Users size={14} color="var(--color-text-muted, #5F676E)" aria-hidden="true" />
+              <span>
+                Dotación: <strong>{cantIntegrantes}</strong> {cantIntegrantes === 1 ? 'funcionario' : 'funcionarios'}
+              </span>
+            </div>
+            {patrulla.actualizadoEn && (
+              <span style={{ fontSize: '11px' }}>
+                Act. {formatearHoraChile(patrulla.actualizadoEn)}
+              </span>
+            )}
           </div>
-          {patrulla.actualizadoEn && (
-            <span style={{ fontSize: '11px' }}>
-              Act. {new Date(patrulla.actualizadoEn).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-            </span>
+
+          {/* Acciones de la Tarjeta (Ver Detalle / Editar Patrulla / Desactivar) */}
+          {(onVerDetalle || onEditar || (onDesactivar && puedeDesactivar)) && (
+            <div className={styles.cardActionsRow} data-testid={`card-actions-${patrulla.id}`}>
+              {onVerDetalle && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  icon={<Eye size={14} aria-hidden="true" />}
+                  onClick={() => onVerDetalle(patrulla)}
+                  data-testid={`btn-ver-detalle-${patrulla.id}`}
+                  title="Ver ficha técnica completa de la patrulla"
+                >
+                  Ver Ficha
+                </Button>
+              )}
+
+              {onEditar && puedeEditar && (
+                <div
+                  title={estaBloqueada ? mensajeBloqueo : undefined}
+                  style={{ display: 'inline-block' }}
+                >
+                  <Button
+                    type="button"
+                    variant="primary"
+                    size="sm"
+                    icon={<Pencil size={14} aria-hidden="true" />}
+                    disabled={estaBloqueada}
+                    onClick={() => onEditar(patrulla)}
+                    data-testid={`btn-editar-patrulla-${patrulla.id}`}
+                    aria-label={estaBloqueada ? mensajeBloqueo : 'Editar Patrulla'}
+                  >
+                    Editar
+                  </Button>
+                </div>
+              )}
+
+              {onDesactivar && puedeDesactivar && (
+                <div
+                  title={estaBloqueada ? mensajeBloqueoDesactivar : undefined}
+                  style={{ display: 'inline-block' }}
+                >
+                  <Button
+                    type="button"
+                    variant="destructive"
+                    size="sm"
+                    icon={<Trash2 size={14} aria-hidden="true" />}
+                    disabled={estaBloqueada}
+                    onClick={() => onDesactivar(patrulla)}
+                    data-testid={`btn-desactivar-patrulla-${patrulla.id}`}
+                    aria-label={estaBloqueada ? mensajeBloqueoDesactivar : 'Desactivar Patrulla'}
+                  >
+                    Desactivar
+                  </Button>
+                </div>
+              )}
+            </div>
           )}
-        </div>
-
-        {/* Acciones de la Tarjeta (Ver Detalle / Editar Patrulla / Desactivar) */}
-        {(onVerDetalle || onEditar || (onDesactivar && puedeDesactivar)) && (
-          <div className={styles.cardActionsRow} data-testid={`card-actions-${patrulla.id}`}>
-            {onVerDetalle && (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                icon={<Eye size={14} aria-hidden="true" />}
-                onClick={() => onVerDetalle(patrulla)}
-                data-testid={`btn-ver-detalle-${patrulla.id}`}
-                title="Ver ficha técnica completa de la patrulla"
-              >
-                Ver Ficha
-              </Button>
-            )}
-
-            {onEditar && puedeEditar && (
-              <div
-                title={estaBloqueada ? mensajeBloqueo : undefined}
-                style={{ display: 'inline-block' }}
-              >
-                <Button
-                  type="button"
-                  variant="primary"
-                  size="sm"
-                  icon={<Pencil size={14} aria-hidden="true" />}
-                  disabled={estaBloqueada}
-                  onClick={() => onEditar(patrulla)}
-                  data-testid={`btn-editar-patrulla-${patrulla.id}`}
-                  aria-label={estaBloqueada ? mensajeBloqueo : 'Editar Patrulla'}
-                >
-                  Editar
-                </Button>
-              </div>
-            )}
-
-            {onDesactivar && puedeDesactivar && (
-              <div
-                title={estaBloqueada ? mensajeBloqueoDesactivar : undefined}
-                style={{ display: 'inline-block' }}
-              >
-                <Button
-                  type="button"
-                  variant="destructive"
-                  size="sm"
-                  icon={<Trash2 size={14} aria-hidden="true" />}
-                  disabled={estaBloqueada}
-                  onClick={() => onDesactivar(patrulla)}
-                  data-testid={`btn-desactivar-patrulla-${patrulla.id}`}
-                  aria-label={estaBloqueada ? mensajeBloqueoDesactivar : 'Desactivar Patrulla'}
-                >
-                  Desactivar
-                </Button>
-              </div>
-            )}
-          </div>
-        )}
+        </footer>
       </div>
     </article>
   );

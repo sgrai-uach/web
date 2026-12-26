@@ -39,6 +39,7 @@ import {
   type FiltrosDashboardConsulta,
 } from '@/types/dashboard';
 import styles from '@/components/supervisor/dashboard/DashboardEstadistico.module.css';
+import { formatearFechaHoraChile } from '@/lib/utils/timeUtils';
 
 const ESTADOS_INCIDENTE_PERMITIDOS = OPCIONES_ESTADO_INCIDENTES_SUPERVISOR.map(
   (op) => op.valor
@@ -263,7 +264,7 @@ function DashboardEstadisticoContenido() {
           </span>
           <span>
             Última actualización:{' '}
-            {new Date(estadisticas.actualizadoEn).toLocaleString('es-CL')}
+            {formatearFechaHoraChile(estadisticas.actualizadoEn)}
           </span>
         </div>
       )}

@@ -164,7 +164,7 @@ describe('EventosAtpTabla (H62)', () => {
     expect(onSeleccionar).not.toHaveBeenCalled();
   });
 
-  it('no muestra Editar para eventos finalizados', () => {
+  it('muestra Editar deshabilitado en gris para eventos finalizados', () => {
     render(
       <EventosAtpTabla
         eventos={[{ ...eventoBase, estado: 'FINALIZADO' }]}
@@ -174,8 +174,8 @@ describe('EventosAtpTabla (H62)', () => {
       />
     );
 
-    expect(
-      screen.queryByTestId(`btn-editar-evento-atp-${eventoBase.id}`)
-    ).not.toBeInTheDocument();
+    const btnEditar = screen.getByTestId(`btn-editar-evento-atp-${eventoBase.id}`);
+    expect(btnEditar).toBeInTheDocument();
+    expect(btnEditar).toBeDisabled();
   });
 });

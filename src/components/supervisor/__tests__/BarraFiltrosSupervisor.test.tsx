@@ -157,4 +157,23 @@ describe('BarraFiltrosSupervisor (H51)', () => {
     });
     expect(screen.queryByText(uuidDesconocido)).toBeNull();
   });
+
+  it('oculta filtrosSuperiores (Período rápido) cuando la barra está colapsada y los muestra al desplegar', () => {
+    render(
+      <BarraFiltrosSupervisor
+        vista="dashboard"
+        filtros={FILTROS_SUPERVISOR_VACIOS}
+        onCambioFiltro={vi.fn()}
+        onLimpiarFiltros={vi.fn()}
+        mostrarEstado={false}
+        filtrosSuperiores={<div>Período rápido:</div>}
+      />
+    );
+
+    expect(screen.queryByText('Período rápido:')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId('btn-toggle-filtros'));
+
+    expect(screen.getByText('Período rápido:')).toBeInTheDocument();
+  });
 });

@@ -3,6 +3,7 @@
 import React from 'react';
 import Button from '@/components/ui/Button';
 import { RotateCw } from 'lucide-react';
+import { formatearFuenteOrigen } from '@/lib/utils/estadoUtils';
 import type {
   FiltroCuadrante,
   FiltroEstado,
@@ -71,7 +72,7 @@ export default function AvisosFiltros({
     { valor: 'TODOS', etiqueta: 'Todos los canales' },
     { valor: 'WEB', etiqueta: 'Portal Web' },
     { valor: 'CHATBOT', etiqueta: 'Chatbot Municipal' },
-    { valor: 'TELEFONO', etiqueta: 'Central Telefónica' },
+    { valor: 'LLAMADA_TELEFONICA', etiqueta: 'Central Telefónica' },
   ];
 
   const semaforoOpciones = [
@@ -119,12 +120,7 @@ export default function AvisosFiltros({
   }
 
   if (filtroOrigen !== 'TODOS') {
-    const labelOrigen =
-      filtroOrigen === 'WEB'
-        ? 'Portal Web'
-        : filtroOrigen === 'CHATBOT'
-        ? 'Chatbot'
-        : 'Teléfono';
+    const labelOrigen = formatearFuenteOrigen(filtroOrigen);
     chipsActivos.push({
       id: 'origen',
       etiqueta: 'Canal',

@@ -9,7 +9,7 @@ import tableStyles from '@/components/common/StandardTable.module.css';
 import SortableTableHeader, { type SortDirection } from '@/components/common/SortableTableHeader';
 import TableRowActions from '@/components/common/TableRowActions';
 import BadgeEstadoOperativo from './BadgeEstadoOperativo';
-import { Trash2, Shield, Phone, Mail, Pencil, UserX } from 'lucide-react';
+import { Trash2, ShieldCheck, Phone, Mail, Pencil, UserX } from 'lucide-react';
 import { formatearRutVisual } from '@/lib/validations/rut';
 import { formatearTelefonoVisual } from '@/lib/validations/telefono';
 
@@ -216,7 +216,7 @@ export default function EmpleadoTabla({
                     {/* Rol / Cargo */}
                     <td style={{ minWidth: '215px', maxWidth: '270px' }}>
                       <div style={{ display: 'flex', alignItems: 'flex-start', gap: '6px' }}>
-                        <Shield
+                        <ShieldCheck
                           size={13}
                           style={{ color: 'var(--color-primary-teal, #2D5E6E)', flexShrink: 0, marginTop: '2px' }}
                           aria-hidden="true"
@@ -267,10 +267,12 @@ export default function EmpleadoTabla({
                                   id: 'eliminar',
                                   label: 'Eliminar',
                                   ariaLabel: `Dar de baja a ${usr.nombres} ${usr.apellidos}`,
-                                  title: `Dar de baja a ${usr.nombres} ${usr.apellidos}`,
+                                  title: !usr.usuario_activo
+                                    ? 'Funcionario ya dado de baja'
+                                    : `Dar de baja a ${usr.nombres} ${usr.apellidos}`,
                                   icon: <Trash2 size={15} />,
                                   tone: 'danger' as const,
-                                  placeholder: !usr.usuario_activo,
+                                  disabled: !usr.usuario_activo,
                                   onClick: () => onDarDeBaja(usr),
                                 },
                               ]

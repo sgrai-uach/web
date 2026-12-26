@@ -3,6 +3,7 @@
 import React from 'react';
 import {
   AlertCircle,
+  Navigation,
   Clock,
   Activity,
   XCircle,
@@ -47,7 +48,16 @@ const TARJETAS_CONFIG: TarjetaConfig[] = [
     descripcion: 'Avisos reportados para verificación',
     icon: AlertCircle,
     cardClass: styles.kpiCardReportado,
-    colorHex: 'var(--color-danger, #D32F2F)',
+    colorHex: '#B7950B',
+  },
+  {
+    estado: 'DERIVADO_CUADRANTE',
+    campoContador: 'derivadoCuadrante',
+    titulo: 'Derivados a Cuadrante',
+    descripcion: 'Derivados al cuadrante territorial',
+    icon: Navigation,
+    cardClass: styles.kpiCardDerivadoCuadrante,
+    colorHex: '#2D5E6E',
   },
   {
     estado: 'VERIFICANDO',
@@ -56,7 +66,7 @@ const TARJETAS_CONFIG: TarjetaConfig[] = [
     descripcion: 'Patrullas evaluando en terreno',
     icon: Clock,
     cardClass: styles.kpiCardVerificando,
-    colorHex: 'var(--color-warning, #E65100)',
+    colorHex: '#2980B9',
   },
   {
     estado: 'EN_ATENCION',
@@ -65,16 +75,7 @@ const TARJETAS_CONFIG: TarjetaConfig[] = [
     descripcion: 'Cuadrillas activas en mitigación',
     icon: Activity,
     cardClass: styles.kpiCardEnAtencion,
-    colorHex: '#D97706',
-  },
-  {
-    estado: 'NO_ABORDABLE',
-    campoContador: 'noAbordables',
-    titulo: 'No Abordables',
-    descripcion: 'Descartados o fuera de competencia',
-    icon: XCircle,
-    cardClass: styles.kpiCardNoAbordable,
-    colorHex: 'var(--color-charcoal, #3B3F45)',
+    colorHex: '#E67E22',
   },
   {
     estado: 'RESUELTO',
@@ -83,7 +84,16 @@ const TARJETAS_CONFIG: TarjetaConfig[] = [
     descripcion: 'Incidentes finalizados hoy',
     icon: CheckCircle2,
     cardClass: styles.kpiCardResuelto,
-    colorHex: 'var(--color-success, #2E7D32)',
+    colorHex: '#27AE60',
+  },
+  {
+    estado: 'NO_ABORDABLE',
+    campoContador: 'noAbordables',
+    titulo: 'No Abordables',
+    descripcion: 'Descartados o fuera de competencia',
+    icon: XCircle,
+    cardClass: styles.kpiCardNoAbordable,
+    colorHex: '#5D6D7E',
   },
 ];
 
@@ -122,6 +132,7 @@ export const IncidentesKpiCards: React.FC<IncidentesKpiCardsProps> = ({
   const estaCargando = isMounted && cargando;
   const contadores = kpis?.contadores || {
     reportado: 0,
+    derivadoCuadrante: 0,
     verificando: 0,
     enAtencion: 0,
     noAbordables: 0,

@@ -553,10 +553,15 @@ export default function AsistenciaSocialTabla({
                                 onClick: () => setEventoParaFibe(evento),
                               }
                             : {
-                                id: 'flujo-placeholder',
-                                label: '',
-                                placeholder: true,
+                                id: 'flujo-deshabilitado',
+                                label: evento.folioFibe ? 'FIBE' : 'Asignar',
+                                ariaLabel: 'Acción de flujo no disponible',
+                                title: 'Acción no disponible en el estado actual del caso',
+                                icon: evento.folioFibe ? <FileCheck2 size={14} /> : <UserCheck size={14} />,
+                                tone: 'primary',
+                                showLabel: true,
                                 minWidth: 96,
+                                disabled: true,
                               };
 
                         const actions: TableRowActionItem[] = [
@@ -567,10 +572,13 @@ export default function AsistenciaSocialTabla({
                                   id: 'finalizar',
                                   label: 'Finalizar',
                                   ariaLabel: 'Finalizar',
-                                  title: `Finalizar el caso social ${evento.codigo}`,
+                                  title:
+                                    evento.estado !== 'EN_EVALUACION_FIBE'
+                                      ? 'Solo disponible en estado En Evaluación FIBE'
+                                      : `Finalizar el caso social ${evento.codigo}`,
                                   icon: <CheckCircle2 size={15} />,
                                   tone: 'teal' as const,
-                                  placeholder: evento.estado !== 'EN_EVALUACION_FIBE',
+                                  disabled: evento.estado !== 'EN_EVALUACION_FIBE',
                                   onClick: () => setCasoAFinalizar(evento),
                                 },
                               ]
@@ -579,11 +587,12 @@ export default function AsistenciaSocialTabla({
                             id: 'pdf',
                             label: 'PDF FIBE',
                             ariaLabel: 'PDF FIBE',
-                            title: `Descargar Ficha FIBE en PDF de ${evento.codigo}`,
+                            title: !evento.folioFibe
+                              ? 'Requiere Ficha FIBE registrada para descargar PDF'
+                              : `Descargar Ficha FIBE en PDF de ${evento.codigo}`,
                             icon: <FileDown size={15} />,
                             tone: 'neutral',
-                            disabled: descargandoPdfId === evento.id,
-                            placeholder: !evento.folioFibe,
+                            disabled: !evento.folioFibe || descargandoPdfId === evento.id,
                             onClick: () => handleDescargarPdf(evento),
                           },
                           {

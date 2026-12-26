@@ -190,7 +190,7 @@ export const OperativosRecuperacionTabla: React.FC<OperativosRecuperacionTablaPr
                               label: cargandoEdicionId === item.id ? 'Cargando...' : 'Editar',
                               ariaLabel: `Editar ${item.codigo}`,
                               title: esCerrado
-                                ? 'No se permite editar operativos en estado COMPLETADA o CANCELADA.'
+                                ? 'No se permite editar operativos en estado Completada o Cancelada.'
                                 : `Editar ${item.codigo}`,
                               icon: <Pencil size={15} />,
                               tone: 'primary' as const,

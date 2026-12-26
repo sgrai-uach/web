@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import {
   AlertTriangle,
-  ShieldCheck,
+  Car,
   Shield,
   X,
   Save,
@@ -166,7 +166,7 @@ const PatrullaEditarModalInner: React.FC<PatrullaEditarModalInnerProps> = ({
         {/* Cabecera del Modal */}
         <header className={styles.modalHeader}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <ShieldCheck size={20} color="var(--color-accent-mint, #4FAE9B)" aria-hidden="true" />
+            <Car size={20} color="var(--color-accent-mint, #4FAE9B)" aria-hidden="true" />
             <Heading as="h3" variant="h3" color="white" noMargin id="patrulla-editar-modal-title">
               Editar Patrulla Verificadora: {patrulla.codigo || patrulla.nombre}
             </Heading>
@@ -253,7 +253,7 @@ const PatrullaEditarModalInner: React.FC<PatrullaEditarModalInnerProps> = ({
             {/* SECCIÓN 1: Identificación y Código Fijo */}
             <section className={styles.section} aria-labelledby="seccion-identificacion-edit">
               <div className={styles.sectionHeader}>
-                <ShieldCheck size={20} color="var(--color-primary-teal, #1B6F7D)" aria-hidden="true" />
+                <Car size={20} color="var(--color-primary-teal, #1B6F7D)" aria-hidden="true" />
                 <h2 id="seccion-identificacion-edit" className={styles.sectionTitle}>
                   Identificación de la Patrulla
                 </h2>
@@ -390,7 +390,7 @@ const PatrullaEditarModalInner: React.FC<PatrullaEditarModalInnerProps> = ({
             <div className={styles.modalBox} onClick={(e) => e.stopPropagation()}>
               <div className={styles.modalHeader}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <ShieldCheck size={20} color="var(--color-accent-mint, #4FAE9B)" />
+                  <Car size={20} color="var(--color-accent-mint, #4FAE9B)" />
                   <Heading as="h3" variant="h3" color="white" noMargin id="confirm-editar-modal-title">
                     Confirmar Modificación de Patrulla
                   </Heading>

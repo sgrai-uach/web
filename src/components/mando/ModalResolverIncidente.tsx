@@ -8,6 +8,7 @@ import InlineNotice from '@/components/ui/InlineNotice';
 import { useOptionalToast } from '@/components/ui/Toast';
 import { CheckCircle2, XCircle } from 'lucide-react';
 import { formatearEstado } from '@/lib/utils/estadoUtils';
+import { formatearFechaHoraChile } from '@/lib/utils/timeUtils';
 import { obtenerVarianteChipEstadoMision } from '@/lib/utils/chipVariants';
 import {
   resolverIncidente,
@@ -106,7 +107,7 @@ export const ModalResolverIncidente: React.FC<ModalResolverIncidenteProps> = ({
           details: [
             {
               label: 'Fecha de cierre',
-              value: new Date(resultado.datos.fechaCierre).toLocaleString('es-CL'),
+              value: formatearFechaHoraChile(resultado.datos.fechaCierre),
             },
           ],
         }

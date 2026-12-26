@@ -10,7 +10,7 @@ import {
   ClipboardCheck,
   GitCompareArrows,
   BellRing,
-  ShieldCheck,
+  Car,
   UserX,
   Shield,
   ArrowRight,
@@ -93,7 +93,7 @@ export default function ToastItem({ toast, onRemove }: ToastItemProps) {
           case 'incidente':
             return <BellRing size={18} color={iconColors.color} />;
           case 'patrulla':
-            return <ShieldCheck size={18} color={iconColors.color} />;
+            return <Car size={18} color={iconColors.color} />;
           case 'cuadrilla':
             return <HardHat size={18} color={iconColors.color} />;
           case 'inventario':

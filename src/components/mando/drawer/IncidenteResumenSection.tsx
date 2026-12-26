@@ -7,6 +7,7 @@ import {
   esJustificacionSinCambios,
   formatearFechaHoraDrawer,
   formatearFuenteOrigen,
+  formatearTipologia,
   fueTipologiaModificada,
 } from '@/lib/utils/estadoUtils';
 import { DrawerSectionHeader } from './DrawerSectionHeader';
@@ -85,7 +86,7 @@ export const IncidenteResumenSection: React.FC<IncidenteResumenSectionProps> = (
             className={styles.drawerDataValue}
             style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}
           >
-            <span>{detalle.tipoAfectacion}</span>
+            <span>{formatearTipologia(detalle.tipoAfectacion)}</span>
             {cambioAfectacion && onVerReporteCambioAfectacion && (
               <Chip
                 data-testid="btn-ver-cambio-afectacion"

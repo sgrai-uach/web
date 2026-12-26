@@ -5,7 +5,7 @@ import { Check, Copy } from 'lucide-react';
 import styles from '@/styles/seguimiento.module.css';
 import Button from '@/components/ui/Button';
 import { Chip, type ChipVariant } from '@/components/ui/Chip';
-import { formatearEstado } from '@/lib/utils/estadoUtils';
+import { formatearEstado, formatearTipologia } from '@/lib/utils/estadoUtils';
 import type { DatosSeguimiento, EstadoIncidente } from '@/services/seguimientoService';
 
 interface SeguimientoResumenCardProps {
@@ -33,6 +33,8 @@ export const SeguimientoResumenCard: React.FC<SeguimientoResumenCardProps> = ({
       return new Intl.DateTimeFormat('es-CL', {
         dateStyle: 'medium',
         timeStyle: 'short',
+        hour12: false,
+        hourCycle: 'h23',
       }).format(fecha);
     } catch {
       return fechaIso;
@@ -125,7 +127,7 @@ export const SeguimientoResumenCard: React.FC<SeguimientoResumenCardProps> = ({
       <div className={styles.detailsGrid}>
         <div className={styles.detailItem}>
           <span className={styles.detailLabel}>Tipo de Afectación</span>
-          <p className={styles.detailValue}>{datos.tipoAfectacion}</p>
+          <p className={styles.detailValue}>{formatearTipologia(datos.tipoAfectacion)}</p>
         </div>
 
         <div className={styles.detailItem}>

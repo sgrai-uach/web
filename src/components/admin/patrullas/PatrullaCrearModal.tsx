@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect } from 'react';
-import { ShieldCheck, X, Plus } from 'lucide-react';
+import { Car, X, Plus } from 'lucide-react';
 import Button from '@/components/ui/Button';
 import Heading from '@/components/ui/Heading';
 import InlineNotice from '@/components/ui/InlineNotice';
@@ -107,7 +107,7 @@ export const PatrullaCrearModal: React.FC<PatrullaCrearModalProps> = ({
         {/* Cabecera del Modal */}
         <header className={styles.modalHeader}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <ShieldCheck size={20} color="var(--color-accent-mint, #4FAE9B)" aria-hidden="true" />
+            <Car size={20} color="var(--color-accent-mint, #4FAE9B)" aria-hidden="true" />
             <Heading as="h3" variant="h3" color="white" noMargin id="patrulla-crear-modal-title">
               Registrar Nueva Patrulla Verificadora
             </Heading>

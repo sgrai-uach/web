@@ -52,7 +52,10 @@ export function useAvisos() {
     const q = searchParams?.get('q') || '';
     const origenRaw = searchParams?.get('origen');
     const origen: FiltroOrigen =
-      origenRaw === 'WEB' || origenRaw === 'CHATBOT' || origenRaw === 'TELEFONO'
+      origenRaw === 'WEB' ||
+      origenRaw === 'CHATBOT' ||
+      origenRaw === 'TELEFONO' ||
+      origenRaw === 'LLAMADA_TELEFONICA'
         ? origenRaw
         : 'TODOS';
     const prioridadRaw = searchParams?.get('prioridad');
@@ -376,8 +379,16 @@ export function useAvisos() {
       }
 
       // 2. Filtro por canal de origen
-      if (filtroOrigen !== 'TODOS' && aviso.origenReporte !== filtroOrigen) {
-        return false;
+      if (filtroOrigen !== 'TODOS') {
+        const esTelefonoFiltro =
+          filtroOrigen === 'TELEFONO' || filtroOrigen === 'LLAMADA_TELEFONICA';
+        const origenNormalizado = String(aviso.origenReporte || '').toUpperCase();
+        const esTelefonoAviso =
+          origenNormalizado === 'TELEFONO' ||
+          origenNormalizado === 'LLAMADA_TELEFONICA';
+        if (esTelefonoFiltro ? !esTelefonoAviso : aviso.origenReporte !== filtroOrigen) {
+          return false;
+        }
       }
 
       // 3. Filtro por prioridad/semáforo de antigüedad

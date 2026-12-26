@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef } from 'react';
-import { X, ShieldCheck } from 'lucide-react';
+import { X, Car } from 'lucide-react';
 import ConnectionStatusBadge from '@/components/common/ConnectionStatusBadge';
 import Button from '@/components/ui/Button';
 import Heading from '@/components/ui/Heading';
@@ -75,7 +75,7 @@ export const PanelPatrullasModal: React.FC<PanelPatrullasModalProps> = ({
         {/* Cabecera del modal */}
         <header className={styles.modalHeader}>
           <div className={styles.modalHeaderTitle}>
-            <ShieldCheck size={20} color="var(--color-accent-mint, #4FAE9B)" aria-hidden="true" />
+            <Car size={20} color="var(--color-accent-mint, #4FAE9B)" aria-hidden="true" />
             <Heading as="h2" variant="h3" color="white" style={{ margin: 0 }}>
               Patrullas Verificadoras en Terreno
             </Heading>
@@ -168,7 +168,7 @@ export const PanelPatrullasModal: React.FC<PanelPatrullasModalProps> = ({
                 <PatrullasSkeleton cantidad={4} />
               ) : patrullas.length === 0 ? (
                 <EmptyState
-                  icon={<ShieldCheck size={36} color="var(--color-primary-teal, #1B6F7D)" />}
+                  icon={<Car size={36} color="var(--color-primary-teal, #1B6F7D)" />}
                   title={hayFiltrosActivos ? 'No se encontraron patrullas' : 'No hay patrullas registradas'}
                   description={
                     hayFiltrosActivos

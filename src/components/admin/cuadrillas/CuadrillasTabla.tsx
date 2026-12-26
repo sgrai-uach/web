@@ -270,13 +270,14 @@ export default function CuadrillasTabla({
                               id: 'editar',
                               label: 'Editar',
                               ariaLabel: `Editar cuadrilla ${cuadrilla.nombre}`,
-                              title: bloqueadaPorMision
-                                ? 'No se puede editar una cuadrilla que se encuentra actualmente en misión activa en terreno'
-                                : 'Modificar datos, delegado y dotación de la cuadrilla',
+                              title: estaInactiva
+                                ? 'No se puede editar una cuadrilla inactiva'
+                                : bloqueadaPorMision
+                                  ? 'No se puede editar una cuadrilla que se encuentra actualmente en misión activa en terreno'
+                                  : 'Modificar datos, delegado y dotación de la cuadrilla',
                               icon: <Pencil size={15} />,
                               tone: 'primary' as const,
-                              disabled: bloqueadaPorMision,
-                              placeholder: estaInactiva,
+                              disabled: bloqueadaPorMision || estaInactiva,
                               onClick: () => onEditarCuadrilla(cuadrilla),
                             },
                           ]
@@ -287,13 +288,14 @@ export default function CuadrillasTabla({
                               id: 'desactivar',
                               label: 'Desactivar',
                               ariaLabel: `Desactivar cuadrilla ${cuadrilla.nombre}`,
-                              title: bloqueadaPorMision
-                                ? 'No se puede desactivar una cuadrilla que se encuentra actualmente en misión activa en terreno'
-                                : 'Desactivar y retirar de servicio operativo la cuadrilla',
+                              title: estaInactiva
+                                ? 'No se puede desactivar una cuadrilla inactiva'
+                                : bloqueadaPorMision
+                                  ? 'No se puede desactivar una cuadrilla que se encuentra actualmente en misión activa en terreno'
+                                  : 'Desactivar y retirar de servicio operativo la cuadrilla',
                               icon: <Trash2 size={15} />,
                               tone: 'danger' as const,
-                              disabled: bloqueadaPorMision,
-                              placeholder: estaInactiva,
+                              disabled: bloqueadaPorMision || estaInactiva,
                               onClick: () => onDesactivarCuadrilla(cuadrilla),
                             },
                           ]

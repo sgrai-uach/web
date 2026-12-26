@@ -197,17 +197,20 @@ export default function PuntoCriticoRow({
               tone: 'primary',
               onClick: () => onEditar?.(punto),
             },
-            {
-              id: 'eliminar',
-              label: 'Eliminar',
-              ariaLabel: `Eliminar punto crítico ${punto.codigo}`,
-              title: puedeEliminar ? 'Eliminar punto crítico' : 'Sin permisos para eliminar',
-              icon: <Trash2 size={15} />,
-              tone: 'danger',
-              disabled: !puedeEliminar,
-              placeholder: !punto.activo,
-              onClick: () => onEliminar?.(punto),
-            },
+            ...(puedeEliminar
+              ? [
+                  {
+                    id: 'eliminar',
+                    label: 'Eliminar',
+                    ariaLabel: `Eliminar punto crítico ${punto.codigo}`,
+                    title: !punto.activo ? 'Punto crítico ya desactivado' : 'Eliminar punto crítico',
+                    icon: <Trash2 size={15} />,
+                    tone: 'danger' as const,
+                    disabled: !punto.activo,
+                    onClick: () => onEliminar?.(punto),
+                  },
+                ]
+              : []),
           ]}
         />
       </td>

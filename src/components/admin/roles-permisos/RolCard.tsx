@@ -5,6 +5,7 @@ import type { RolItem } from '@/types/seguridad';
 import Heading from '@/components/ui/Heading';
 import Button from '@/components/ui/Button';
 import { Trash2 } from 'lucide-react';
+import { formatearModuloRol } from '@/lib/utils/estadoUtils';
 
 interface RolCardProps {
   rol: RolItem;
@@ -103,7 +104,7 @@ export default function RolCard({
                     fontSize: '0.715rem', fontWeight: 600, padding: '0.15rem 0.45rem', border: '1px solid #DFE3E8',
                   }}
                 >
-                  {mod}
+                  {formatearModuloRol(mod)}
                 </span>
               ))}
             </div>

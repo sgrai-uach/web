@@ -29,6 +29,8 @@ function formatearFecha(valor: string): string {
       year: 'numeric',
       hour: '2-digit',
       minute: '2-digit',
+      hour12: false,
+      hourCycle: 'h23',
     }).format(new Date(valor));
   } catch {
     return valor;
@@ -217,11 +219,17 @@ export default function EventosAtpTabla({
                               id: 'editar',
                               label: 'Editar',
                               ariaLabel: `Editar el Evento ATP ${evento.codigo}`,
-                              title: `Editar el Evento ATP ${evento.codigo}`,
+                              title:
+                                evento.estado !== 'ACTIVO'
+                                  ? 'Solo se pueden editar Eventos ATP en estado Activo'
+                                  : `Editar el Evento ATP ${evento.codigo}`,
                               icon: <Pencil size={15} />,
                               tone: 'primary' as const,
-                              href: `${basePath}/${evento.id}/editar`,
-                              placeholder: evento.estado !== 'ACTIVO',
+                              href:
+                                evento.estado === 'ACTIVO'
+                                  ? `${basePath}/${evento.id}/editar`
+                                  : undefined,
+                              disabled: evento.estado !== 'ACTIVO',
                               testId: `btn-editar-evento-atp-${evento.id}`,
                             },
                           ]

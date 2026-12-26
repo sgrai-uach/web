@@ -28,6 +28,7 @@ import {
 } from '@/services/asistenciaSocialService';
 import Modal from '@/components/common/Modal';
 import Button from '@/components/ui/Button';
+import { formatearFechaHoraChile } from '@/lib/utils/timeUtils';
 import Chip from '@/components/ui/Chip';
 import Heading from '@/components/ui/Heading';
 import {
@@ -1074,7 +1075,7 @@ export default function EventoAsistenciaSocialDetalleModal({
                 </span>
                 <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--color-text-dark, #2B2B2B)', marginTop: '2px' }}>
                   {datos.fechaCierre
-                    ? new Date(datos.fechaCierre).toLocaleString('es-CL')
+                    ? formatearFechaHoraChile(datos.fechaCierre)
                     : 'Sin fecha registrada'}
                 </div>
               </div>
@@ -1136,7 +1137,7 @@ export default function EventoAsistenciaSocialDetalleModal({
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
                 {datos.fibeRegistradaEn && (
                   <span style={{ fontSize: '11px', color: 'var(--color-primary-teal-dark, #14505A)' }}>
-                    Registrada el {new Date(datos.fibeRegistradaEn).toLocaleString('es-CL')}
+                    Registrada el {formatearFechaHoraChile(datos.fibeRegistradaEn)}
                   </span>
                 )}
                 {!esVistaPrevia && datos.id && datos.folioFibe && (
@@ -1334,14 +1335,14 @@ export default function EventoAsistenciaSocialDetalleModal({
               <span>
                 <strong>Creado: </strong>
                 {datos.creadoEn
-                  ? new Date(datos.creadoEn).toLocaleString('es-CL')
-                  : new Date().toLocaleString('es-CL')}
+                  ? formatearFechaHoraChile(datos.creadoEn)
+                  : formatearFechaHoraChile(new Date().toISOString())}
               </span>
             </div>
             {datos.actualizadoEn && (
               <div>
                 <strong>Última actualización: </strong>
-                <span>{new Date(datos.actualizadoEn).toLocaleString('es-CL')}</span>
+                <span>{formatearFechaHoraChile(datos.actualizadoEn)}</span>
               </div>
             )}
           </div>

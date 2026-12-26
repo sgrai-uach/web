@@ -4,6 +4,7 @@ import React, { useEffect, useState, useMemo, useRef } from 'react';
 import { getSocket } from '@/lib/socket/client';
 import { suscribirSalasSocket } from '@/lib/socket/roomManager';
 import { formatearRutVisual } from '@/lib/validations/rut';
+import { formatearFechaHoraChile } from '@/lib/utils/timeUtils';
 import {
   formatearTelefonoVisual,
   normalizarTelefonoParaEnvio,
@@ -590,18 +591,18 @@ function CuadrillaDetalleDrawerContent({
               <div className={styles.auditFooter}>
                 <span>
                   <strong>Creado:</strong>{' '}
-                  {cuadrilla.creadoEn ? new Date(cuadrilla.creadoEn).toLocaleString('es-CL') : 'N/D'}
+                  {cuadrilla.creadoEn ? formatearFechaHoraChile(cuadrilla.creadoEn) : 'N/D'}
                 </span>
                 {cuadrilla.actualizadoEn && (
                   <span>
                     <strong>Última actualización:</strong>{' '}
-                    {new Date(cuadrilla.actualizadoEn).toLocaleString('es-CL')}
+                    {formatearFechaHoraChile(cuadrilla.actualizadoEn)}
                   </span>
                 )}
                 {cuadrilla.eliminadoEn && (
                   <span className={styles.auditEliminado} data-testid="cuadrilla-audit-eliminado">
                     <strong>Eliminado / Dado de baja:</strong>{' '}
-                    {new Date(cuadrilla.eliminadoEn).toLocaleString('es-CL')}
+                    {formatearFechaHoraChile(cuadrilla.eliminadoEn)}
                   </span>
                 )}
               </div>

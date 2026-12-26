@@ -83,6 +83,8 @@ export default function PuntoCriticoDetalleModal({
       return new Intl.DateTimeFormat('es-CL', {
         dateStyle: 'long',
         timeStyle: 'short',
+        hour12: false,
+        hourCycle: 'h23',
       }).format(new Date(fechaIso));
     } catch {
       return fechaIso;

@@ -47,6 +47,7 @@ import {
   formatearPrioridad,
   formatearCompromisoVivienda,
   formatearEstado,
+  formatearTipologia,
   fueTipologiaModificada,
   normalizarMaterialesConsumidos,
 } from '@/lib/utils/estadoUtils';
@@ -98,6 +99,7 @@ import { extraerEstadoInicialNotificacion } from '@/lib/socket/trazabilidadConfi
 import { setTrazabilidadEstado } from '@/lib/socket/trazabilidadStore';
 import InlineNotice from '@/components/ui/InlineNotice';
 import styles from '@/styles/mando.module.css';
+import { formatearFechaHoraChile } from '@/lib/utils/timeUtils';
 
 const TITULOS_COLUMNAS = {
   REPORTADO: 'Reportado',
@@ -664,8 +666,8 @@ export const CentroMandoClient: React.FC = () => {
 
         showInfo(
           sinCambiosTipologia
-            ? `La patrulla ratificó la tipología ${datos.tipoAfectacion} sin modificaciones.`
-            : `Tipología reclasificada a ${datos.tipoAfectacion}.`,
+            ? `La patrulla ratificó la tipología ${formatearTipologia(datos.tipoAfectacion)} sin modificaciones.`
+            : `Tipología reclasificada a ${formatearTipologia(datos.tipoAfectacion)}.`,
           sinCambiosTipologia ? 'Tipología Confirmada en Terreno' : 'Reclasificación en Terreno',
           {
             icon: sinCambiosTipologia ? 'patrulla' : 'reclasificacion',
@@ -698,7 +700,7 @@ export const CentroMandoClient: React.FC = () => {
               ? [
                   {
                     label: 'Fecha de cierre',
-                    value: new Date(datos.fechaCierre).toLocaleString('es-CL'),
+                    value: formatearFechaHoraChile(datos.fechaCierre),
                   },
                 ]
               : undefined,

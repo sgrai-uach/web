@@ -1365,7 +1365,7 @@ export function useEncargadoKanbanSocket({
           reemplazarMisionActiva: Boolean(payloadEnriquecido.incidenteId),
         }
       );
-      setUltimoEvento(`Trazabilidad misión: ${payloadEnriquecido.estado}`);
+      setUltimoEvento(`Trazabilidad misión: ${formatearEstado(payloadEnriquecido.estado)}`);
       if (trazabilidadRef.current) {
         trazabilidadRef.current(payloadEnriquecido);
       }
@@ -1463,7 +1463,7 @@ export function useEncargadoKanbanSocket({
         return;
       }
       setUltimoEvento(
-        `Derivación social: ${normalizado.codigo ?? normalizado.id} (${normalizado.estado})`
+        `Derivación social: ${normalizado.codigo ?? normalizado.id} (${formatearEstado(normalizado.estado)})`
       );
       asistenciaSocialCreadaRef.current?.(normalizado);
     };
@@ -1479,7 +1479,7 @@ export function useEncargadoKanbanSocket({
         return;
       }
       setUltimoEvento(
-        `Asistencia social: ${normalizado.codigo ?? normalizado.id} (${normalizado.estado})`
+        `Asistencia social: ${normalizado.codigo ?? normalizado.id} (${formatearEstado(normalizado.estado)})`
       );
       asistenciaSocialActualizadaRef.current?.(normalizado);
     };

@@ -5,6 +5,7 @@
 
 export interface IncidentesKpisContadores {
   reportado: number;
+  derivadoCuadrante?: number;
   verificando: number;
   enAtencion: number;
   noAbordables: number;
@@ -41,6 +42,7 @@ export const CUADRANTES_VALDIVIA_DEFAULT: CuadranteOpcion[] = [
 
 export type CategoriaKpiEstado =
   | 'reportado'
+  | 'derivadoCuadrante'
   | 'verificando'
   | 'enAtencion'
   | 'noAbordables'

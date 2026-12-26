@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Check, ShieldCheck, Plus } from 'lucide-react';
+import { Check, Car, Plus } from 'lucide-react';
 import Button from '@/components/ui/Button';
 import Heading from '@/components/ui/Heading';
 import type { PatrullaVerificadoraDTO } from '@/types/patrullas';
@@ -80,7 +80,7 @@ export const PatrullaSuccessActions: React.FC<PatrullaSuccessActionsProps> = ({
           variant="primary"
           size="md"
           href="/gestion/centro-incidentes"
-          icon={<ShieldCheck size={16} />}
+          icon={<Car size={16} />}
         >
           Ir a Centro de Mando
         </Button>

@@ -30,6 +30,7 @@ import {
   type TipoEventoSenapred,
 } from '@/types/reportesSenapred';
 import { MatrizAfectacionPersonas } from './MatrizAfectacionPersonas';
+import { formatearNivelAlerta } from '@/lib/utils/estadoUtils';
 import styles from './ReportesSenapred.module.css';
 
 export interface FormularioInformeAlfaProps {
@@ -351,7 +352,7 @@ export const FormularioInformeAlfa: React.FC<FormularioInformeAlfaProps> = ({
                   )}
                   {eventosAtp.map((atp) => (
                     <option key={atp.id} value={atp.id}>
-                      {atp.codigo} · {atp.nombre} ({atp.nivelAlerta})
+                      {atp.codigo} · {atp.nombre} ({formatearNivelAlerta(atp.nivelAlerta)})
                     </option>
                   ))}
                 </select>
@@ -588,7 +589,7 @@ export const FormularioInformeAlfa: React.FC<FormularioInformeAlfaProps> = ({
                       id="alfa-hora-evento"
                       type="text"
                       maxLength={20}
-                      placeholder="Ej. 5:00 AM"
+                      placeholder="Ej. 05:00"
                       className={styles.input}
                       value={horaOcurrencia}
                       onChange={(e) => setHoraOcurrencia(e.target.value)}

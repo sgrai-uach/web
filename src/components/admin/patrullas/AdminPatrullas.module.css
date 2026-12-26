@@ -75,4 +75,5 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
   gap: var(--space-4, 16px);
+  align-items: stretch;
 }

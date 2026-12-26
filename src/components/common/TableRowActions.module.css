@@ -53,8 +53,12 @@
   display: inline-flex;
 }
 
-.actionBtn:disabled {
-  opacity: 0.45;
+.actionBtn:disabled,
+.actionBtn:disabled:hover {
+  background-color: var(--color-bg-light, #ECEFF3);
+  border-color: var(--border-color-neutral, #DFE3E8);
+  color: #94A3B8;
+  opacity: 1;
   cursor: not-allowed;
 }
 
