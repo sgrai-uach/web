@@ -153,6 +153,10 @@ describe('MapaOperativoMandoInner — Sanitización XSS en popups (BUG-INT-28)',
     );
 
     expect(bindPopupMock).toHaveBeenCalledTimes(1);
+    const prevIconHtml = (divIconMock.mock.calls[0][0] as { html: string }).html;
+    expect(prevIconHtml).toContain('#D97706');
+    expect(prevIconHtml).toContain('<svg');
+    expect(prevIconHtml).not.toContain('M18 0C8.05888');
     const html = String(bindPopupMock.mock.calls[0][0]);
 
     expect(html).not.toContain('<script>');
@@ -213,6 +217,10 @@ describe('MapaOperativoMandoInner — Sanitización XSS en popups (BUG-INT-28)',
     );
 
     expect(bindPopupMock).toHaveBeenCalledTimes(1);
+    const recIconHtml = (divIconMock.mock.calls[0][0] as { html: string }).html;
+    expect(recIconHtml).toContain('#0D9488');
+    expect(recIconHtml).toContain('<svg');
+    expect(recIconHtml).not.toContain('M18 0C8.05888');
     const html = String(bindPopupMock.mock.calls[0][0]);
 
     expect(html).not.toContain('<script>steal()</script>');
@@ -270,6 +278,7 @@ describe('MapaOperativoMandoInner — Capa de Telemetría GPS en Tiempo Real (HU
     expect(iconOpts.className).toContain('marcador-telemetria-patrulla');
     expect(iconOpts.html).toContain('data-rumbo="181"');
     expect(iconOpts.html).toContain('rotate(181deg)');
+    expect(iconOpts.html).toContain('border-radius: 0px');
 
     const popupHtml = String(bindPopupMock.mock.calls[0][0]);
     expect(popupHtml).toContain('Patrulla Costanera 1');

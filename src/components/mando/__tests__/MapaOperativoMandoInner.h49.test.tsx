@@ -240,12 +240,38 @@ describe('MapaOperativoMandoInner — Capas H49 y Modo Solo Lectura', () => {
     // GeoJSON solo invocado para el cuadrante no nulo (manejo seguro de geometry: null)
     expect(geoJsonMock).toHaveBeenCalledTimes(1);
 
-    // Simbología diferenciada de puntos críticos por prioridad y señal activa/persistida
+    // Simbología unificada Flat UI Lucide para incidentes, puntos críticos, recursos y unidades
     const iconHtmls = divIconMock.mock.calls.map((c) => (c[0] as { html: string }).html);
-    expect(iconHtmls.some((h) => h.includes('#D32F2F'))).toBe(true); // CRITICA
-    expect(iconHtmls.some((h) => h.includes('#2E7D32'))).toBe(true); // BAJA
-    expect(iconHtmls.some((h) => h.includes('data-senal-activa="true"'))).toBe(true);
-    expect(iconHtmls.some((h) => h.includes('data-senal-activa="false"'))).toBe(true);
+    expect(
+      iconHtmls.some(
+        (h) =>
+          h.includes('data-testid="marcador-incidente-mapa"') &&
+          h.includes('>ALTA</span>') &&
+          h.includes('>FIBE</span>') &&
+          !h.includes('M16 0C7.16344')
+      )
+    ).toBe(true);
+    expect(
+      iconHtmls.some(
+        (h) => h.includes('data-testid="marcador-punto-critico-mapa"') && h.includes('#D32F2F')
+      )
+    ).toBe(true); // CRITICA
+    expect(
+      iconHtmls.some(
+        (h) => h.includes('data-testid="marcador-punto-critico-mapa"') && h.includes('#2E7D32')
+      )
+    ).toBe(true); // BAJA
+    expect(iconHtmls.some((h) => h.includes('data-testid="marcador-recurso-mapa"'))).toBe(true);
+    expect(
+      iconHtmls.some(
+        (h) => h.includes('data-senal-activa="true"') && h.includes('border-radius: 0px')
+      )
+    ).toBe(true);
+    expect(
+      iconHtmls.some(
+        (h) => h.includes('data-senal-activa="false"') && h.includes('border-radius: 0px')
+      )
+    ).toBe(true);
 
     // Todos los popups (1 geojson + 6 marcadores = 7) deben carecer de botones o enlaces tácticos
     expect(bindPopupMock).toHaveBeenCalledTimes(7);
