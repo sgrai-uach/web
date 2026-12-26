@@ -6,6 +6,7 @@ import 'leaflet/dist/leaflet.css';
 import type { PuntoCriticoItem, PrioridadPuntoCritico } from '@/types/puntoCritico';
 import { useCuadrantesMapa } from '@/hooks/useCuadrantesMapa';
 import { renderizarCapaCuadrantesLeaflet } from '@/lib/maps/renderCuadrantesLayer';
+import { createPuntoCriticoMapaIconHtml } from '@/components/mando/mapaIconHelpers';
 import CuadrantesMapOverlayControl from '@/components/maps/CuadrantesMapOverlayControl';
 
 interface PuntosCriticosMapaInnerProps {
@@ -18,7 +19,7 @@ interface PuntosCriticosMapaInnerProps {
 const COLOR_PRIORIDAD: Record<PrioridadPuntoCritico, string> = {
   CRITICA: '#D32F2F',
   ALTA: '#E65100',
-  MEDIA: '#B45309',
+  MEDIA: '#1B6F7D',
   BAJA: '#2E7D32',
 };
 
@@ -113,20 +114,12 @@ export default function PuntosCriticosMapaInner({
     puntosValidos.forEach((punto) => {
       const colorPin = COLOR_PRIORIDAD[punto.prioridad] || '#1B6F7D';
 
-      const customPinSvg = `
-        <svg width="32" height="42" viewBox="0 0 34 46" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <path d="M17 0C7.61116 0 0 7.61116 0 17C0 29.75 17 46 17 46C17 46 34 29.75 34 17C34 7.61116 26.3888 0 17 0Z" fill="${colorPin}"/>
-          <circle cx="17" cy="17" r="7" fill="#FFFFFF"/>
-          <circle cx="17" cy="17" r="4" fill="${colorPin}"/>
-        </svg>
-      `;
-
       const pinIcon = L.divIcon({
-        html: `<div style="display: flex; justify-content: center; align-items: center; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.35));">${customPinSvg}</div>`,
+        html: createPuntoCriticoMapaIconHtml(punto.prioridad),
         className: 'custom-leaflet-marker-pc',
-        iconSize: [32, 42],
-        iconAnchor: [16, 42],
-        popupAnchor: [0, -38],
+        iconSize: [36, 36],
+        iconAnchor: [18, 18],
+        popupAnchor: [0, -18],
       });
 
       const marker = L.marker([punto.latitud, punto.longitud], { icon: pinIcon });
