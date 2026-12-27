@@ -622,6 +622,14 @@ export const CentroMandoClient: React.FC = () => {
         return;
       }
 
+      const tsRechazoIncidente = datos.id
+        ? ultimosToastsRechazoRef.current.get(`rechazo-incidente:${datos.id}`)
+        : undefined;
+      if (tsRechazoIncidente && Date.now() - tsRechazoIncidente < 6000) {
+        refrescarKpisRef.current?.(false);
+        return;
+      }
+
       const claveDedup = `act:${datos.id}:${datos.nuevoEstado}:${datos.tipoAfectacion || ''}:${datos.dictamen || ''}`;
       if (esToastIncidenteDuplicado(claveDedup)) return;
 
@@ -796,6 +804,12 @@ export const CentroMandoClient: React.FC = () => {
         }
         ultimosToastsRechazoRef.current.set(claveDedup, ahora);
       }
+      if (payload.incidenteId) {
+        ultimosToastsRechazoRef.current.set(
+          `rechazo-incidente:${payload.incidenteId}`,
+          ahora
+        );
+      }
 
       const esCuadrilla =
         payload.tipoMision === 'ATENCION_CUADRILLA' ||
@@ -814,12 +828,17 @@ export const CentroMandoClient: React.FC = () => {
 
       const incidenteTexto = payload.incidenteCodigo ? ` (${payload.incidenteCodigo})` : '';
 
+      const estadoIncidenteFormateado = payload.incidenteEstado
+        ? formatearEstado(payload.incidenteEstado)
+        : null;
       const mensajeRechazo =
         payload.incidenteEstado === 'EN_ATENCION'
           ? `${unidadTexto} rechazó la misión ${payload.codigo}${incidenteTexto}. La unidad volvió a estado Disponible y el incidente se mantiene En Atención para reasignar el apoyo.`
           : esCuadrilla
             ? `${unidadTexto} rechazó la misión asignada${incidenteTexto}. La unidad volvió a estado Disponible y la emergencia quedó lista para reasignación.`
-            : `${unidadTexto} rechazó la misión asignada${incidenteTexto}. El incidente retorna a estado Reportado para su reasignación táctica.`;
+            : estadoIncidenteFormateado
+              ? `${unidadTexto} rechazó la misión asignada${incidenteTexto}. El incidente ha vuelto a estado ${estadoIncidenteFormateado} para su reasignación táctica.`
+              : `${unidadTexto} rechazó la misión asignada${incidenteTexto}. El incidente retorna a estado Reportado para su reasignación táctica.`;
 
       showWarning(
         mensajeRechazo,
@@ -839,6 +858,9 @@ export const CentroMandoClient: React.FC = () => {
             { label: 'Motivo de rechazo', value: motivoTexto },
             ...(payload.incidenteCodigo
               ? [{ label: 'Incidente', value: payload.incidenteCodigo }]
+              : []),
+            ...(estadoIncidenteFormateado
+              ? [{ label: 'Estado del incidente', value: estadoIncidenteFormateado }]
               : []),
           ],
           ...(payload.incidenteId
