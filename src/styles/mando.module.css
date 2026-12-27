@@ -385,8 +385,11 @@
 
 /* --- Tarjeta de Incidente (IncidenteCard) --- */
 .incidenteCard {
+  --incidente-frame-color: #CBD5E1;
+  --incidente-frame-hover-color: var(--color-primary-teal, #2D5E6E);
+  --incidente-status-accent: transparent;
   background-color: var(--color-white, #FFFFFF);
-  border: 1px solid #CBD5E1;
+  border: 2px solid var(--incidente-frame-color);
   border-radius: 0;
   padding: 0.95rem;
   cursor: pointer;
@@ -402,23 +405,45 @@
   flex-shrink: 0;
 }
 
+/* Franja interior de estado para no interferir con el marco de prioridad */
+.incidenteCard::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 4px;
+  background-color: var(--incidente-status-accent);
+  pointer-events: none;
+}
+
+/* Marco de nivel de amenaza: crítico (rojo) y alto (amarillo) */
+.incidentePrioridadCritica {
+  --incidente-frame-color: var(--color-danger, #D32F2F);
+  --incidente-frame-hover-color: var(--color-danger, #D32F2F);
+  border-width: 3px;
+}
+
+.incidentePrioridadAlta {
+  --incidente-frame-color: var(--color-priority-alta, #B8860B);
+  --incidente-frame-hover-color: var(--color-priority-alta, #B8860B);
+}
+
 /* Indicador de incidente verificado (Recomendación táctica H21 / ICS) */
 .incidenteVerificado {
-  border-left: 4px solid var(--color-success, #2E7D32) !important;
+  --incidente-status-accent: var(--color-success, #2E7D32);
 }
 
 /* Indicador de faenas operativas finalizadas en En Atención (HU-68 / H86) */
 .incidenteFaenasFinalizadas {
-  border-left: 4px solid var(--color-accent-mint, #2E7D6B) !important;
+  --incidente-status-accent: var(--color-accent-mint, #2E7D6B);
 }
 
 /* Indicador prioritario de solicitud de apoyo adicional desde terreno (HU-44) */
 .incidenteApoyoSolicitado {
-  border-left: 4px solid var(--color-danger, #D32F2F) !important;
+  --incidente-status-accent: var(--color-danger, #D32F2F);
 }
 
 .incidenteApoyoAmbar {
-  border-left: 4px solid var(--color-warning, #E65100) !important;
+  --incidente-status-accent: var(--color-warning, #E65100);
 }
 
 .badgeVerificado {
@@ -436,7 +461,7 @@
 }
 
 .incidenteCard:hover {
-  border-color: var(--color-primary-teal, #2D5E6E);
+  border-color: var(--incidente-frame-hover-color);
   background-color: #F8FAFC;
 }
 

@@ -32,6 +32,7 @@ import {
   formatearPrioridad,
   formatearTipologia,
 } from '@/lib/utils/estadoUtils';
+import { normalizarPrioridadIncidente } from '@/lib/utils/prioridadIncidente';
 import { evaluarElegibilidadDerivacionSocial } from '@/lib/utils/asistenciaSocialIncidenteUtils';
 import {
   obtenerVarianteChipEstadoTerreno,
@@ -135,15 +136,23 @@ export const IncidenteCard: React.FC<IncidenteCardProps> = ({
       : `Prioridad: ${formatearPrioridad(incidente.prioridad)}`;
 
   const totalReportes = Number(incidente.totalReportesTerreno ?? 0);
+  const prioridadNormalizada = normalizarPrioridadIncidente(incidente.prioridad);
+  const claseMarcoPrioridad =
+    prioridadNormalizada === 'CRITICA'
+      ? styles.incidentePrioridadCritica
+      : prioridadNormalizada === 'ALTA'
+        ? styles.incidentePrioridadAlta
+        : '';
 
   return (
     <div
-      className={`${styles.incidenteCard} ${estaVerificado ? styles.incidenteVerificado : ''} ${tieneFaenasFinalizadas ? styles.incidenteFaenasFinalizadas : ''} ${requiereCuadrillaAdicional ? styles.incidenteApoyoSolicitado : apoyoSoloAmbar ? styles.incidenteApoyoAmbar : ''}`}
+      className={`${styles.incidenteCard} ${claseMarcoPrioridad} ${estaVerificado ? styles.incidenteVerificado : ''} ${tieneFaenasFinalizadas ? styles.incidenteFaenasFinalizadas : ''} ${requiereCuadrillaAdicional ? styles.incidenteApoyoSolicitado : apoyoSoloAmbar ? styles.incidenteApoyoAmbar : ''}`}
+      data-prioridad={prioridadNormalizada.toLowerCase()}
       onClick={() => onClick(incidente)}
       onKeyDown={handleKeyDown}
       role="button"
       tabIndex={0}
-      aria-label={`Ver detalles del incidente ${incidente.codigo} tipo ${formatearTipologia(incidente.tipoAfectacion)}`}
+      aria-label={`Ver detalles del incidente ${incidente.codigo} tipo ${formatearTipologia(incidente.tipoAfectacion)} prioridad ${formatearPrioridad(incidente.prioridad)}`}
     >
       <div className={styles.cardTopRow}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>

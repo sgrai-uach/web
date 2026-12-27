@@ -6,6 +6,14 @@ y los mensajes de commit siguen [Conventional Commits](https://www.conventionalc
 
 ## [Unreleased]
 
+### Añadido — Tablero del Centro de Mando: marcos por prioridad y orden por nivel de amenaza
+
+- Marco rojo para incidentes con prioridad `CRITICA` y marco amarillo para prioridad `ALTA` en las tarjetas del tablero Kanban.
+- Franja interior para indicadores operativos existentes sin interferir con el marco de prioridad.
+- Selector “Ordenar por” con modo operativo predeterminado y modo “Nivel de amenaza (crítica primero)”.
+- Ordenamiento por prioridad en cada columna, manteniendo los desempates operativos y la actualización en tiempo real.
+- Pruebas unitarias de normalización, marco visual, filtros y ordenamiento del Kanban.
+
 ### Añadido — H64: Editar Evento ATP
 
 - Ruta `/gestion/admin/eventos-atp/{id}/editar` y espejo `/admin/eventos-atp/{id}/editar`.
