@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useMemo } from 'react';
-import { ShieldCheck, X, AlertTriangle } from 'lucide-react';
+import { Car, X, AlertTriangle } from 'lucide-react';
 import Button from '@/components/ui/Button';
 import Heading from '@/components/ui/Heading';
 import { obtenerNombreCuadrante } from '@/lib/utils/cuadranteUtils';
@@ -83,7 +83,7 @@ export const PatrullaConfirmModal: React.FC<PatrullaConfirmModalProps> = ({
       <div className={styles.modalBox} onClick={(e) => e.stopPropagation()}>
         <div className={styles.modalHeader}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <ShieldCheck size={20} color="var(--color-accent-mint, #4FAE9B)" />
+            <Car size={20} color="var(--color-accent-mint, #4FAE9B)" />
             <Heading as="h3" variant="h3" color="white" noMargin id="confirm-modal-title">
               Confirmar Alta de Patrulla Verificadora
             </Heading>

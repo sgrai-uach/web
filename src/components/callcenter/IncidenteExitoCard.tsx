@@ -6,7 +6,7 @@ import type { IncidenteCreadoExito } from '@/types/incidente-manual';
 import Heading from '@/components/ui/Heading';
 import Button from '@/components/ui/Button';
 import Chip from '@/components/ui/Chip';
-import { formatearEstado, formatearPrioridad } from '@/lib/utils/estadoUtils';
+import { formatearEstado, formatearPrioridad, formatearTipologia } from '@/lib/utils/estadoUtils';
 import { obtenerVarianteChipPrioridad } from '@/lib/utils/chipVariants';
 import CodigoDestacado from './CodigoDestacado';
 import styles from './IncidenteExitoCard.module.css';
@@ -61,7 +61,7 @@ export default function IncidenteExitoCard({
       <div className={styles.summaryBox}>
         <div className={styles.summaryItem}>
           <span className={styles.summaryLabel}>Tipo de afectación:</span>
-          <strong>{datos.tipoAfectacion}</strong>
+          <strong>{formatearTipologia(datos.tipoAfectacion)}</strong>
         </div>
         <div className={styles.summaryItem}>
           <span className={styles.summaryLabel}>Prioridad:</span>

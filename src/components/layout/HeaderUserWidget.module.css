@@ -38,12 +38,12 @@
 }
 
 .userRoleBadge {
-  background-color: var(--color-accent-mint, #2E7D6B);
+  background-color: var(--color-sage, #A0D0AD);
   color: var(--color-charcoal-dark, #24252A);
   font-size: 10px;
   font-weight: 800;
   text-transform: uppercase;
-  padding: 1px 5px;
+  padding: 1px 6px;
   border-radius: var(--radius-none, 0px);
   letter-spacing: 0.4px;
 }

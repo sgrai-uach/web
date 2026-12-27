@@ -215,6 +215,12 @@ describe('SupervisorDashboardPage (/gestion/dashboard — H45)', () => {
     await waitFor(() => {
       expect(screen.getByText('Dashboard Estadístico de Gestión')).toBeInTheDocument();
       expect(screen.getByText('Generador 5kW')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Mes actual' })).not.toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByTestId('btn-toggle-filtros'));
+
+    await waitFor(() => {
       expect(screen.getByRole('button', { name: 'Mes actual' })).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Trimestre' })).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Año' })).toBeInTheDocument();
@@ -241,6 +247,7 @@ describe('SupervisorDashboardPage (/gestion/dashboard — H45)', () => {
       expect(mockObtenerEstadisticas).toHaveBeenCalledTimes(1);
     });
 
+    fireEvent.click(screen.getByTestId('btn-toggle-filtros'));
     fireEvent.click(screen.getByRole('button', { name: 'Trimestre' }));
 
     expect(mockReplace).toHaveBeenCalled();
@@ -422,8 +429,10 @@ describe('SupervisorDashboardPage (/gestion/dashboard — H45)', () => {
       expect(screen.getByText('Generador 5kW')).toBeInTheDocument();
     });
 
-    // Con la barra colapsada, el input fechaDesde no está en el DOM hasta pulsar Personalizado
+    // Con la barra colapsada, el input fechaDesde y Período rápido no están en el DOM hasta desplegarla
     expect(document.getElementById('supervisor-dashboard-fecha-desde')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Personalizado' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('btn-toggle-filtros'));
     fireEvent.click(screen.getByRole('button', { name: 'Personalizado' }));
 
     await waitFor(() => {

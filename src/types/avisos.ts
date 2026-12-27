@@ -174,7 +174,7 @@ export function normalizarListaTiposIncidentes(lista: unknown[]): TipoIncidenteO
   return resultado.length > 0 ? resultado : CATALOGO_TIPOS_INCIDENTE_DEFAULT;
 }
 
-export type FiltroOrigen = 'TODOS' | 'WEB' | 'CHATBOT' | 'TELEFONO';
+export type FiltroOrigen = 'TODOS' | 'WEB' | 'CHATBOT' | 'TELEFONO' | 'LLAMADA_TELEFONICA';
 export type FiltroSemaforo = 'TODOS' | 'EN_TIEMPO' | 'PRECAUCION' | 'URGENTE';
 export type FiltroCuadrante = 'TODAS' | 'Norte' | 'Sur' | 'Costa' | 'Calle Calle';
 export type FiltroEstado = 'TODOS' | 'PENDIENTE' | 'VERIFICADO' | 'RECHAZADO';

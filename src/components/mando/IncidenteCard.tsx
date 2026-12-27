@@ -2,7 +2,7 @@ import React from 'react';
 import {
   MapPin,
   MapPinCheck,
-  ShieldCheck,
+  Car,
   CheckCircle2,
   Hourglass,
   SlidersHorizontal,
@@ -30,6 +30,7 @@ import {
   debeMostrarChipRequiereCuadrilla,
   formatearEstadoTerreno,
   formatearPrioridad,
+  formatearTipologia,
 } from '@/lib/utils/estadoUtils';
 import { evaluarElegibilidadDerivacionSocial } from '@/lib/utils/asistenciaSocialIncidenteUtils';
 import {
@@ -142,7 +143,7 @@ export const IncidenteCard: React.FC<IncidenteCardProps> = ({
       onKeyDown={handleKeyDown}
       role="button"
       tabIndex={0}
-      aria-label={`Ver detalles del incidente ${incidente.codigo} tipo ${incidente.tipoAfectacion}`}
+      aria-label={`Ver detalles del incidente ${incidente.codigo} tipo ${formatearTipologia(incidente.tipoAfectacion)}`}
     >
       <div className={styles.cardTopRow}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
@@ -176,7 +177,7 @@ export const IncidenteCard: React.FC<IncidenteCardProps> = ({
       </div>
 
       <Heading as="h4" variant="h4" color="charcoal" className={styles.cardTipoAfectacion} noMargin>
-        {incidente.tipoAfectacion}
+        {formatearTipologia(incidente.tipoAfectacion)}
       </Heading>
 
       <p className={styles.cardDireccion} title={incidente.direccion}>
@@ -503,7 +504,7 @@ export const IncidenteCard: React.FC<IncidenteCardProps> = ({
               type="button"
               variant="primary"
               size="sm"
-              icon={<ShieldCheck size={14} style={{ flexShrink: 0 }} />}
+              icon={<Car size={14} style={{ flexShrink: 0 }} />}
               onClick={(e) => {
                 e.stopPropagation();
                 onAsignarPatrulla(incidente);

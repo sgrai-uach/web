@@ -6,6 +6,7 @@ import Heading from '@/components/ui/Heading';
 import Button from '@/components/ui/Button';
 import {
   Boxes,
+  Car,
   FilePlus2,
   MapPin,
   PhoneCall,
@@ -97,7 +98,7 @@ const MODULOS_SISTEMA: ModuloConfig[] = [
     descripcion:
       'Administración y monitoreo de unidades móviles de evaluación y triaje rápido, dotación de personal operativo y vehículos institucionales.',
     href: '/gestion/admin/patrullas',
-    icon: ShieldCheck,
+    icon: Car,
     requiredPermissions: ['recursos:leer', 'recursos:crear', 'misiones:leer'],
     accionPrimaria: 'Gestionar Patrullas',
     accionSecundaria: {

@@ -129,7 +129,7 @@ describe('PuntosCriticosTabla', () => {
       expect(handleSeleccionar).not.toHaveBeenCalled();
     });
 
-    it('debe deshabilitar el botón Eliminar si el usuario no tiene permisos (puedeEliminar = false)', () => {
+    it('debe ocultar el botón Eliminar si el usuario no tiene permisos (puedeEliminar = false)', () => {
       render(
         <PuntosCriticosTabla
           puntosCriticos={[mockPunto]}
@@ -141,13 +141,14 @@ describe('PuntosCriticosTabla', () => {
         />
       );
 
-      const botonEliminar = screen.getByRole('button', {
-        name: `Eliminar punto crítico ${mockPunto.codigo}`,
-      });
-      expect(botonEliminar).toBeDisabled();
+      expect(
+        screen.queryByRole('button', {
+          name: `Eliminar punto crítico ${mockPunto.codigo}`,
+        })
+      ).not.toBeInTheDocument();
     });
 
-    it('debe mostrar etiqueta Inactivo y no renderizar botón de acción si el punto ya fue desactivado', () => {
+    it('debe mostrar EmptyState si el único punto está inactivo', () => {
       const puntoInactivo: PuntoCriticoItem = {
         ...mockPunto,
         id: '40000000-0000-4000-8000-000000000005',

@@ -8,6 +8,7 @@ import {
   ClipboardList,
   BarChart3,
   Boxes,
+  Car,
   ShieldCheck,
   Users,
   AlertTriangle,
@@ -159,7 +160,7 @@ export const NAV_GROUPS: NavGroup[] = [
         id: 'patrullas-admin',
         label: 'Patrullas Verificadoras',
         href: '/gestion/admin/patrullas',
-        icon: ShieldCheck,
+        icon: Car,
         requiredPermissions: ['recursos:leer', 'recursos:crear', 'misiones:leer'],
       },
       {

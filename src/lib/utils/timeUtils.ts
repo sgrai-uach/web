@@ -109,7 +109,28 @@ export function formatearFechaHoraChile(
     hour: '2-digit',
     minute: '2-digit',
     hour12: false,
+    hourCycle: 'h23',
   });
+}
+
+/**
+ * Formatea una fecha ISO 8601 a hora de 24 horas (HH:mm) usando America/Santiago.
+ */
+export function formatearHoraChile(
+  isoString?: string | null,
+  fallback = ''
+): string {
+  if (!isoString) return fallback;
+  const fecha = new Date(isoString);
+  if (Number.isNaN(fecha.getTime())) return fallback;
+
+  return new Intl.DateTimeFormat('es-CL', {
+    timeZone: ZONA_HORARIA_CHILE,
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+    hourCycle: 'h23',
+  }).format(fecha);
 }
 
 export interface TiempoTranscurridoIncidenteInput {

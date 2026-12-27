@@ -215,7 +215,7 @@ describe('useEncargadoKanbanSocket', () => {
       ...payload,
       tipoUnidad: 'PATRULLA',
     });
-    expect(result.current.ultimoEvento).toBe('Trazabilidad misión: RECIBIDA');
+    expect(result.current.ultimoEvento).toBe('Trazabilidad misión: Recibida');
     expect(getTrazabilidadEstado('mis-100')).toBe('RECIBIDA');
   });
 

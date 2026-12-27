@@ -8,6 +8,7 @@ import TableCuadranteTag from '@/components/common/TableCuadranteTag';
 import tableStyles from '@/components/common/StandardTable.module.css';
 import TableRowActions from '@/components/common/TableRowActions';
 import { formatearTiempoEspera } from '@/lib/utils/timeUtils';
+import { formatearFuenteOrigen } from '@/lib/utils/estadoUtils';
 
 interface AvisosTableRowProps {
   aviso: AvisoItem;
@@ -24,6 +25,8 @@ function formatearFechaHora(fechaIso: string) {
       year: 'numeric',
       hour: '2-digit',
       minute: '2-digit',
+      hour12: false,
+      hourCycle: 'h23',
     }).format(d);
   } catch {
     return fechaIso;
@@ -118,20 +121,14 @@ function renderSemaforo(minutos: number) {
 }
 
 function renderOrigen(origen: string) {
+  const norm = (origen || '').trim().toUpperCase();
   const color =
-    origen === 'WEB'
+    norm === 'WEB'
       ? 'var(--color-primary-teal, #1B6F7D)'
-      : origen === 'CHATBOT'
+      : norm === 'CHATBOT'
       ? '#6A1B9A'
       : '#00838F';
-  const etiqueta =
-    origen === 'WEB'
-      ? 'Portal Web'
-      : origen === 'CHATBOT'
-      ? 'Chatbot'
-      : origen === 'TELEFONO'
-      ? 'Teléfono 14XX'
-      : origen;
+  const etiqueta = formatearFuenteOrigen(origen);
   return (
     <span
       style={{

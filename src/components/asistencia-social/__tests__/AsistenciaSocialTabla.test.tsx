@@ -122,7 +122,7 @@ describe('HU-72 AsistenciaSocialTabla — cierre oficial de caso social', () => 
     crearEventoMock('5', 'AS-2026-0005', 'DESCARTADO'),
   ];
 
-  it('HU-72 muestra Finalizar solo en el caso EN_EVALUACION_FIBE y con permiso', () => {
+  it('HU-72 habilita Finalizar solo en el caso EN_EVALUACION_FIBE y deshabilita los demás estados con permiso', () => {
     render(
       <AsistenciaSocialTabla
         eventos={eventos}
@@ -132,7 +132,10 @@ describe('HU-72 AsistenciaSocialTabla — cierre oficial de caso social', () => 
       />
     );
 
-    expect(screen.getAllByRole('button', { name: /^Finalizar$/i })).toHaveLength(1);
+    const botonesFinalizar = screen.getAllByRole('button', { name: /^Finalizar$/i });
+    expect(botonesFinalizar).toHaveLength(5);
+    const habilitados = botonesFinalizar.filter((b) => !(b as HTMLButtonElement).disabled);
+    expect(habilitados).toHaveLength(1);
   });
 
   it('HU-72 oculta Finalizar cuando puedeGestionarFibe es false', () => {

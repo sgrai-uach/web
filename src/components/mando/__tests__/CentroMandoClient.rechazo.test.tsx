@@ -15,6 +15,14 @@ const showWarningMock = vi.fn();
 let capturedKanbanOpts: {
   onMisionRechazada?: (p: MisionRechazadaPayload) => void;
   onCuadrillaActualizada?: (p: CuadrillaActualizadaPayload) => void;
+  onIncidenteActualizadoSocket?: (p: {
+    datos: {
+      id: string;
+      codigo?: string;
+      nuevoEstado?: string;
+      prioridad?: string;
+    };
+  }) => void;
 } = {};
 
 let capturedCuadrillasMapa: CuadrillaItem[] = [];
@@ -258,5 +266,51 @@ describe('CentroMandoClient — Reacción a rechazo de cuadrilla y liberación e
     expect(capturedCuadrillasMapa).toHaveLength(1);
     expect(capturedCuadrillasMapa[0].estado).toBe('DISPONIBLE');
     expect(capturedCuadrillasMapa[0].misionActiva).toBeUndefined();
+  });
+
+  it('suprime el toast genérico de incidente:actualizado cuando ya se notificó mision:rechazada y humaniza el estado real', async () => {
+    render(<CentroMandoClient />);
+
+    await waitFor(() => {
+      expect(cuadrillasService.obtenerCuadrillas).toHaveBeenCalled();
+    });
+
+    act(() => {
+      capturedKanbanOpts.onMisionRechazada?.({
+        misionId: 'mis-2',
+        codigo: 'MIS-2026-0002',
+        tipoMision: 'VERIFICACION',
+        motivo: 'Falla eléctrica en vehículo',
+        patrullaId: 'pat-1',
+        patrullaNombre: 'Patrulla Norte',
+        incidenteId: 'inc-2',
+        incidenteCodigo: 'INC-2026-0002',
+        incidenteEstado: 'DERIVADO_CUADRANTE',
+        rechazadoEn: '2026-11-16T23:20:00Z',
+      });
+    });
+
+    expect(showWarningMock).toHaveBeenCalledWith(
+      expect.stringContaining('Derivado a Cuadrante'),
+      'Misión Rechazada por Patrulla',
+      expect.objectContaining({
+        details: expect.arrayContaining([
+          { label: 'Estado del incidente', value: 'Derivado a Cuadrante' },
+        ]),
+      })
+    );
+
+    act(() => {
+      capturedKanbanOpts.onIncidenteActualizadoSocket?.({
+        datos: {
+          id: 'inc-2',
+          codigo: 'INC-2026-0002',
+          nuevoEstado: 'DERIVADO_CUADRANTE',
+          prioridad: 'ALTA',
+        },
+      });
+    });
+
+    expect(showInfoMock).not.toHaveBeenCalled();
   });
 });

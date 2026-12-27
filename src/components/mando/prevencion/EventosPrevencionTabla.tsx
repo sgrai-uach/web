@@ -291,7 +291,7 @@ export const EventosPrevencionTabla: React.FC<EventosPrevencionTablaProps> = ({
                               label: 'Asignar',
                               ariaLabel: `Asignar recursos a ${ev.codigo}`,
                               title: esCerrado
-                                ? 'No se permite asignar recursos a eventos en estado COMPLETADA o CANCELADA.'
+                                ? 'No se permite asignar recursos a eventos en estado Completada o Cancelada.'
                                 : `Asignar patrulla y recursos a ${ev.codigo}`,
                               icon: <PackagePlus size={15} />,
                               tone: 'teal' as const,
@@ -307,7 +307,7 @@ export const EventosPrevencionTabla: React.FC<EventosPrevencionTablaProps> = ({
                               label: 'Editar',
                               ariaLabel: `Editar ${ev.codigo}`,
                               title: esCerrado
-                                ? 'No se permite editar eventos en estado COMPLETADA o CANCELADA.'
+                                ? 'No se permite editar eventos en estado Completada o Cancelada.'
                                 : `Editar ${ev.codigo}`,
                               icon: <Pencil size={15} />,
                               tone: 'primary' as const,

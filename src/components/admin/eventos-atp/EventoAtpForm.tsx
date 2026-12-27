@@ -27,6 +27,8 @@ function formatearFechaHora(valor: string): string {
   return new Intl.DateTimeFormat('es-CL', {
     dateStyle: 'medium',
     timeStyle: 'short',
+    hour12: false,
+    hourCycle: 'h23',
   }).format(fecha);
 }
 

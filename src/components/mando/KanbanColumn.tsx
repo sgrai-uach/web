@@ -57,6 +57,7 @@ export const KanbanColumn: React.FC<KanbanColumnProps> = ({
       case 'REPORTADO':
         return styles.columnHeaderReportado;
       case 'DERIVADO_CUADRANTE':
+        return styles.columnHeaderDerivadoCuadrante;
       case 'VERIFICANDO':
         return styles.columnHeaderVerificando;
       case 'EN_ATENCION':

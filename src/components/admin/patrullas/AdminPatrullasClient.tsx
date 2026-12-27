@@ -2,7 +2,7 @@
 
 import React, { useContext, useState, useEffect, useMemo } from 'react';
 import { useSearchParams, useRouter, usePathname } from 'next/navigation';
-import { Plus, ShieldCheck } from 'lucide-react';
+import { Plus, Car } from 'lucide-react';
 import { Breadcrumbs } from '@/components/common/Breadcrumbs';
 import PageTitleCard from '@/components/common/PageTitleCard';
 import ConnectionStatusBadge from '@/components/common/ConnectionStatusBadge';
@@ -263,7 +263,7 @@ export default function AdminPatrullasClient() {
           <PatrullasSkeleton cantidad={6} />
         ) : patrullas.length === 0 ? (
           <EmptyState
-            icon={<ShieldCheck size={36} color="var(--color-primary-teal, #1B6F7D)" />}
+            icon={<Car size={36} color="var(--color-primary-teal, #1B6F7D)" />}
             title={hayFiltrosActivos ? 'No se encontraron patrullas' : 'No hay patrullas registradas'}
             description={
               hayFiltrosActivos

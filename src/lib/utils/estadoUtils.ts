@@ -377,10 +377,67 @@ export const MAPA_FUENTES_ORIGEN: Record<string, string> = {
   CHATBOT: 'Chatbot Municipal',
   LLAMADA_TELEFONICA: 'Central Telefónica',
   LLAMADA: 'Central Telefónica',
+  TELEFONO: 'Central Telefónica',
   FUNCIONARIO_TERRENO: 'Funcionario en Terreno',
   TERRENO: 'Funcionario en Terreno',
   SENAPRED: 'SENAPRED',
 };
+
+const MAPA_NIVEL_ALERTA: Record<string, string> = {
+  VERDE: 'Alerta Verde',
+  TEMPRANA_PREVENTIVA: 'Alerta Temprana Preventiva',
+  AMARILLA: 'Alerta Amarilla',
+  ROJA: 'Alerta Roja',
+};
+
+/**
+ * Convierte un nivel de alerta ATP (ej. 'AMARILLA', 'TEMPRANA_PREVENTIVA') en etiqueta legible.
+ */
+export function formatearNivelAlerta(
+  nivel?: string | null,
+  fallback = 'Sin nivel'
+): string {
+  if (!nivel || typeof nivel !== 'string') {
+    return fallback;
+  }
+  const limpio = nivel.trim().toUpperCase();
+  if (!limpio) return fallback;
+  if (MAPA_NIVEL_ALERTA[limpio]) {
+    return MAPA_NIVEL_ALERTA[limpio];
+  }
+  return formatearEstado(nivel, fallback);
+}
+
+const MAPA_MODULOS_ROL: Record<string, string> = {
+  seguridad: 'Seguridad',
+  asistencia_social: 'Asistencia Social',
+  eventos_atp: 'Eventos ATP',
+  puntos_criticos: 'Puntos Críticos',
+  incidentes: 'Incidentes',
+  misiones: 'Misiones',
+  recursos: 'Recursos',
+  personal: 'Personal',
+  geolocalizacion: 'Geolocalización',
+  reportes: 'Reportes',
+  dashboard: 'Dashboard',
+  sistema: 'Sistema',
+  recuperacion: 'Recuperación',
+  prevencion: 'Prevención',
+  fibe: 'Ficha FIBE',
+};
+
+/**
+ * Convierte el código interno de un módulo RBAC (ej. 'asistencia_social') a etiqueta humana.
+ */
+export function formatearModuloRol(modulo?: string | null): string {
+  if (!modulo || typeof modulo !== 'string') return '';
+  const limpio = modulo.trim().toLowerCase();
+  if (!limpio) return '';
+  if (MAPA_MODULOS_ROL[limpio]) {
+    return MAPA_MODULOS_ROL[limpio];
+  }
+  return formatearEstado(modulo, modulo);
+}
 
 /**
  * Convierte un valor de enum de fuente u origen del reporte (ej. 'LLAMADA_TELEFONICA')

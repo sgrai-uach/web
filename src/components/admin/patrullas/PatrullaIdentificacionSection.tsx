@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { ShieldCheck } from 'lucide-react';
+import { Car } from 'lucide-react';
 import styles from './PatrullaForm.module.css';
 
 interface PatrullaIdentificacionSectionProps {
@@ -26,7 +26,7 @@ export const PatrullaIdentificacionSection: React.FC<PatrullaIdentificacionSecti
   return (
     <section className={styles.section} aria-labelledby="seccion-identificacion">
       <div className={styles.sectionHeader}>
-        <ShieldCheck size={20} color="var(--color-primary-teal, #1B6F7D)" aria-hidden="true" />
+        <Car size={20} color="var(--color-primary-teal, #1B6F7D)" aria-hidden="true" />
         <h2 id="seccion-identificacion" className={styles.sectionTitle}>
           Identificación de la Patrulla
         </h2>

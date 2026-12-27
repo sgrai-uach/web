@@ -9,7 +9,7 @@ import SortableTableHeader, {
 import tableStyles from '@/components/common/StandardTable.module.css';
 import Chip from '@/components/ui/Chip';
 import { obtenerVarianteChipEstadoIncidente } from '@/lib/utils/chipVariants';
-import { formatearEstado } from '@/lib/utils/estadoUtils';
+import { formatearEstado, formatearTipologia } from '@/lib/utils/estadoUtils';
 import {
   compararNumero,
   compararTextoEsCl,
@@ -108,7 +108,7 @@ export default function DuplicadosTabla({ coincidencias }: DuplicadosTablaProps)
                 <span className={tableStyles.cellCode}>{item.codigo}</span>
               </td>
               <td>
-                <span className={tableStyles.cellPrimaryDark}>{item.tipoAfectacion}</span>
+                <span className={tableStyles.cellPrimaryDark}>{formatearTipologia(item.tipoAfectacion)}</span>
               </td>
               <td style={{ maxWidth: '220px', wordBreak: 'break-word' }}>
                 <span className={tableStyles.cellSecondary}>{item.direccion}</span>

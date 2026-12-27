@@ -9,7 +9,7 @@ import Button from '@/components/ui/Button';
 import Chip from '@/components/ui/Chip';
 import {
   ClipboardList,
-  ShieldCheck,
+  Car,
   ShieldAlert,
   PackagePlus,
   HeartHandshake,
@@ -118,7 +118,7 @@ export const CentroMandoHeader: React.FC<CentroMandoHeaderProps> = ({
                 onClick={onAbrirPatrullas}
                 title="Abrir panel de patrullas verificadoras activas en terreno"
               >
-                <ShieldCheck size={14} style={{ marginRight: '5px' }} />
+                <Car size={14} style={{ marginRight: '5px' }} />
                 <span>Patrullas</span>
               </Button>
             )}
