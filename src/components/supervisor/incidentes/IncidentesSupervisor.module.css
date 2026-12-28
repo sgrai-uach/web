@@ -188,7 +188,7 @@
 
 .drawerPanel {
   width: min(680px, 100vw);
-  height: 100vh;
+  height: calc(100vh / var(--ui-scale, 1));
   background-color: var(--color-white, #FFFFFF);
   border-left: 2px solid var(--color-primary-teal-dark, #1F4552);
   display: flex;

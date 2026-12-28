@@ -70,7 +70,7 @@ export default function Modal({
           boxShadow: 'var(--shadow-md, 0 4px 12px rgba(0, 0, 0, 0.08))',
           display: 'flex',
           flexDirection: 'column',
-          maxHeight: '90vh',
+          maxHeight: 'calc(90vh / var(--ui-scale, 1))',
           overflow: 'hidden',
         }}
       >

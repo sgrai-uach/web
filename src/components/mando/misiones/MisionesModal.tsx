@@ -58,7 +58,7 @@ export const MisionesModal: React.FC<MisionesModalProps> = ({
         top: 0,
         left: 0,
         width: '100vw',
-        height: '100vh',
+        height: 'calc(100vh / var(--ui-scale, 1))',
         backgroundColor: 'rgba(0, 0, 0, 0.5)',
         zIndex: 2000,
         display: 'flex',
