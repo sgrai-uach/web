@@ -4,6 +4,9 @@ import "@/styles/globals.css";
 import { ToastProvider } from "@/components/ui/Toast";
 import { AuthProvider } from "@/context/AuthContext";
 import { SimulatedSessionProvider } from "@/context/SimulatedSessionContext";
+import { UiScaleProvider } from "@/context/UiScaleContext";
+
+const UI_SCALE_INIT_SCRIPT = `(function(){try{var v=localStorage.getItem('sgrai_ui_scale');var valid={'0.9':1,'1':1,'1.1':1,'1.25':1,'1.4':1};var s=valid[v]?v:'1';document.documentElement.style.setProperty('--ui-scale',s);document.documentElement.dataset.uiScale=s;}catch(e){document.documentElement.style.setProperty('--ui-scale','1');document.documentElement.dataset.uiScale='1';}})();`;
 
 /**
  * Noto Sans y Plus Jakarta Sans auto-alojadas (next/font/local).
@@ -117,13 +120,22 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="es" className={`${notoSans.variable} ${plusJakartaSans.variable}`}>
+    <html
+      lang="es"
+      className={`${notoSans.variable} ${plusJakartaSans.variable}`}
+      suppressHydrationWarning
+    >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: UI_SCALE_INIT_SCRIPT }} />
+      </head>
       <body className={notoSans.className}>
-        <AuthProvider>
-          <SimulatedSessionProvider>
-            <ToastProvider>{children}</ToastProvider>
-          </SimulatedSessionProvider>
-        </AuthProvider>
+        <UiScaleProvider>
+          <AuthProvider>
+            <SimulatedSessionProvider>
+              <ToastProvider>{children}</ToastProvider>
+            </SimulatedSessionProvider>
+          </AuthProvider>
+        </UiScaleProvider>
       </body>
     </html>
   );

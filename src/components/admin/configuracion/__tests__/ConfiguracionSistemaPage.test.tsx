@@ -2,6 +2,7 @@ import React from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import ConfiguracionSistemaPage from '@/app/(admin)/admin/configuracion/page';
+import { UI_SCALE_STORAGE_KEY, UiScaleProvider } from '@/context/UiScaleContext';
 import * as sistemaService from '@/services/sistemaService';
 
 const mockUseAuth = vi.fn();
@@ -202,5 +203,35 @@ describe('ConfiguracionSistemaPage', () => {
       ).toBeInTheDocument();
     });
     expect(screen.queryByRole('tab', { name: /Información del Sistema/i })).not.toBeInTheDocument();
+  });
+
+  it('permite ajustar y restablecer la escala local de interfaz desde la pestaña Visualización y Escala', async () => {
+    window.localStorage.clear();
+    document.documentElement.style.removeProperty('--ui-scale');
+    mockUseAuth.mockReturnValue({
+      usuario: { rolNombre: 'Administrador', rolCodigo: 'ADMIN' },
+      tienePermiso: () => true,
+    });
+
+    render(
+      <UiScaleProvider>
+        <ConfiguracionSistemaPage />
+      </UiScaleProvider>
+    );
+
+    await waitFor(() => expect(screen.getByText('0.14.0')).toBeInTheDocument());
+
+    fireEvent.click(screen.getByRole('tab', { name: /Visualización y Escala/i }));
+    expect(screen.getByRole('heading', { name: /Escala de Interfaz/i })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('radio', { name: /125%/i }));
+    expect(window.localStorage.getItem(UI_SCALE_STORAGE_KEY)).toBe('1.25');
+    expect(document.documentElement.style.getPropertyValue('--ui-scale')).toBe('1.25');
+    expect(screen.getByTestId('escala-actual-chip')).toHaveTextContent('Actual: 125%');
+
+    fireEvent.click(screen.getByRole('button', { name: /Restablecer a 100%/i }));
+    expect(window.localStorage.getItem(UI_SCALE_STORAGE_KEY)).toBe('1');
+    expect(document.documentElement.style.getPropertyValue('--ui-scale')).toBe('1');
+    expect(screen.getByTestId('escala-actual-chip')).toHaveTextContent('Actual: 100%');
   });
 });
