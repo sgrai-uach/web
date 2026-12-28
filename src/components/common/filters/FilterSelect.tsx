@@ -2,7 +2,25 @@
 
 import React, { useState, useRef, useEffect, useId } from 'react';
 import { ChevronDown, Search, Check } from 'lucide-react';
+import { coincideBusquedaTexto } from '@/lib/utils/textSearch';
 import styles from './FilterComponents.module.css';
+
+function extractNodeText(node: React.ReactNode): string {
+  if (node === null || node === undefined || typeof node === 'boolean') {
+    return '';
+  }
+  if (typeof node === 'string' || typeof node === 'number') {
+    return String(node);
+  }
+  if (Array.isArray(node)) {
+    return node.map(extractNodeText).join('');
+  }
+  if (React.isValidElement(node)) {
+    const childProps = node.props as { children?: React.ReactNode };
+    return extractNodeText(childProps.children);
+  }
+  return '';
+}
 
 export interface FilterSelectOption {
   valor: string;
@@ -54,7 +72,7 @@ export function FilterSelect({
         const optionProps = child.props as { value?: unknown; children?: React.ReactNode };
         parsed.push({
           valor: String(optionProps.value ?? ''),
-          etiqueta: String(optionProps.children ?? ''),
+          etiqueta: extractNodeText(optionProps.children),
         });
       }
     });
@@ -64,11 +82,10 @@ export function FilterSelect({
   // Mostrar buscador interno cuando haya más de 8 opciones
   const tieneBuscador = normalizedOptions.length > 8;
 
-  // Filtrado interno para el combobox
+  // Filtrado interno para el combobox (insensible a tildes y por múltiples palabras)
   const opcionesFiltradas = React.useMemo(() => {
     if (!busqueda.trim()) return normalizedOptions;
-    const q = busqueda.toLowerCase().trim();
-    return normalizedOptions.filter((opt) => opt.etiqueta.toLowerCase().includes(q));
+    return normalizedOptions.filter((opt) => coincideBusquedaTexto(opt.etiqueta, busqueda));
   }, [normalizedOptions, busqueda]);
 
   // Opción actualmente seleccionada
