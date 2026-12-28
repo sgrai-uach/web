@@ -43,11 +43,18 @@ describe('recursoSearch', () => {
       nombre: 'Camioneta Cuadrilla (Patente: H41-A1)',
       detalles: {
         patente: 'h41-a1',
+      },
+    };
+    const conPatenteEnNombreYSerie = {
+      nombre: 'Camioneta Cuadrilla (Patente: H41-A1)',
+      detalles: {
+        patente: 'h41-a1',
         numeroSerie: 'SER-99',
       },
     };
 
     expect(obtenerIdentificadorTecnicoRecurso(conPatenteEnNombre)).toBeNull();
-    expect(construirTextoBusquedaRecurso(conPatenteEnNombre)).toContain('SER-99');
+    expect(obtenerIdentificadorTecnicoRecurso(conPatenteEnNombreYSerie)).toBe('Serie: SER-99');
+    expect(construirTextoBusquedaRecurso(conPatenteEnNombreYSerie)).toContain('SER-99');
   });
 });
