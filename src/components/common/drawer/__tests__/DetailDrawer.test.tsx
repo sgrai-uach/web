@@ -38,6 +38,7 @@ describe('DetailDrawer y primitivas comunes', () => {
         title="INC-2026-0001"
         subtitle="Inundación · Centro"
         headerBadges={<span>Estado: Reportado</span>}
+        headerMeta={<span>Creada: Hoy</span>}
         tabs={<div role="tablist">Pestañas</div>}
         footerNotice={<DetailAlertBanner variant="warning" title="Aviso contextual" />}
         footerNote={<span>Nota de pie</span>}
@@ -55,6 +56,7 @@ describe('DetailDrawer y primitivas comunes', () => {
     expect(screen.getByText('INC-2026-0001')).toBeInTheDocument();
     expect(screen.getByText('Inundación · Centro')).toBeInTheDocument();
     expect(screen.getByText('Estado: Reportado')).toBeInTheDocument();
+    expect(screen.getByText('Creada: Hoy')).toBeInTheDocument();
     expect(screen.getByRole('tablist')).toBeInTheDocument();
     expect(screen.getByText('Cuerpo del drawer')).toBeInTheDocument();
     expect(screen.getByText('Aviso contextual')).toBeInTheDocument();
@@ -224,5 +226,22 @@ describe('DetailDrawer y primitivas comunes', () => {
     expect(screen.getByText('Detalle del aviso')).toBeInTheDocument();
     expect(screen.getByTestId('audit-updated')).toBeInTheDocument();
     expect(screen.getByTestId('audit-deleted')).toBeInTheDocument();
+  });
+
+  it('DetailSectionCard renderiza el footer cuando está expandido y lo oculta al colapsar', () => {
+    render(
+      <DetailSectionCard
+        title="Sección con pie"
+        collapsible
+        defaultOpen={false}
+        footer={<button type="button">Acción de pie</button>}
+      >
+        <p>Contenido interno</p>
+      </DetailSectionCard>
+    );
+
+    expect(screen.queryByRole('button', { name: 'Acción de pie' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /Sección con pie/i }));
+    expect(screen.getByRole('button', { name: 'Acción de pie' })).toBeInTheDocument();
   });
 });

@@ -16,6 +16,7 @@ export interface DetailDrawerProps {
   title: React.ReactNode;
   subtitle?: React.ReactNode;
   headerBadges?: React.ReactNode;
+  headerMeta?: React.ReactNode;
   headerActions?: React.ReactNode;
   tabs?: React.ReactNode;
   footerNotice?: React.ReactNode;
@@ -24,6 +25,7 @@ export interface DetailDrawerProps {
   children: React.ReactNode;
   loading?: boolean;
   loadingText?: string;
+  loadingContent?: React.ReactNode;
   error?: string | null;
   errorTitle?: string;
   onRetry?: () => void;
@@ -32,6 +34,7 @@ export interface DetailDrawerProps {
   forbiddenTestId?: string;
   loadingTestId?: string;
   errorTestId?: string;
+  busy?: boolean;
   disableEscapeClose?: boolean;
   closeOnBackdropClick?: boolean;
   closeButtonLabel?: string;
@@ -53,6 +56,7 @@ export const DetailDrawer: React.FC<DetailDrawerProps> = ({
   title,
   subtitle,
   headerBadges,
+  headerMeta,
   headerActions,
   tabs,
   footerNotice,
@@ -61,6 +65,7 @@ export const DetailDrawer: React.FC<DetailDrawerProps> = ({
   children,
   loading = false,
   loadingText = 'Cargando detalle...',
+  loadingContent,
   error = null,
   errorTitle = 'Error al cargar el detalle',
   onRetry,
@@ -69,6 +74,7 @@ export const DetailDrawer: React.FC<DetailDrawerProps> = ({
   forbiddenTestId,
   loadingTestId,
   errorTestId,
+  busy = false,
   disableEscapeClose = false,
   closeOnBackdropClick = true,
   closeButtonLabel = 'Cerrar panel de detalle',
@@ -87,14 +93,19 @@ export const DetailDrawer: React.FC<DetailDrawerProps> = ({
     if (!isOpen) return;
 
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !disableEscapeClose && !event.defaultPrevented) {
+      if (
+        event.key === 'Escape' &&
+        !disableEscapeClose &&
+        !busy &&
+        !event.defaultPrevented
+      ) {
         onClose();
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, disableEscapeClose, onClose]);
+  }, [isOpen, disableEscapeClose, busy, onClose]);
 
   if (!isOpen) return null;
 
@@ -106,7 +117,7 @@ export const DetailDrawer: React.FC<DetailDrawerProps> = ({
       data-testid={backdropTestId}
       role="presentation"
       onClick={(event) => {
-        if (closeOnBackdropClick && event.target === event.currentTarget) {
+        if (closeOnBackdropClick && !busy && event.target === event.currentTarget) {
           onClose();
         }
       }}
@@ -142,6 +153,7 @@ export const DetailDrawer: React.FC<DetailDrawerProps> = ({
             {subtitle && <div className={styles.subtitle}>{subtitle}</div>}
 
             {headerBadges && <div className={styles.headerBadges}>{headerBadges}</div>}
+            {headerMeta && <div className={styles.headerMeta}>{headerMeta}</div>}
           </div>
 
           <div className={styles.headerActions}>
@@ -152,6 +164,7 @@ export const DetailDrawer: React.FC<DetailDrawerProps> = ({
               size="sm"
               className={styles.closeButton}
               onClick={onClose}
+              disabled={busy}
               aria-label={closeButtonLabel}
               data-testid={closeButtonTestId}
             >
@@ -174,15 +187,19 @@ export const DetailDrawer: React.FC<DetailDrawerProps> = ({
               <div>{forbiddenMessage}</div>
             </div>
           ) : loading ? (
-            <div
-              className={styles.loadingState}
-              role="status"
-              aria-live="polite"
-              data-testid={loadingTestId}
-            >
-              <Loader2 size={24} className={styles.spinner} aria-hidden="true" />
-              <span>{loadingText}</span>
-            </div>
+            loadingContent ? (
+              loadingContent
+            ) : (
+              <div
+                className={styles.loadingState}
+                role="status"
+                aria-live="polite"
+                data-testid={loadingTestId}
+              >
+                <Loader2 size={24} className={styles.spinner} aria-hidden="true" />
+                <span>{loadingText}</span>
+              </div>
+            )
           ) : error ? (
             <div className={styles.stateCard} data-testid={errorTestId}>
               <InlineNotice variant="error" title={errorTitle}>

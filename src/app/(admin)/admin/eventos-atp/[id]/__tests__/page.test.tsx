@@ -265,7 +265,11 @@ describe('DetalleEventoAtpPage (H60)', () => {
       })
     );
 
-    expect(await screen.findByText(/Incidentes/i)).toBeInTheDocument();
+    expect(await screen.findByTestId('panel-entidades-vinculadas')).toBeInTheDocument();
+    expect(screen.getByTestId('kpi-card-incidente')).toBeInTheDocument();
+    expect(
+      screen.queryByTestId('panel-entidades-disponibles')
+    ).not.toBeInTheDocument();
     expect(
       screen.queryByRole('button', { name: /Vincular seleccionados/i })
     ).not.toBeInTheDocument();
@@ -336,11 +340,16 @@ describe('DetalleEventoAtpPage (H60)', () => {
       ).toBeInTheDocument()
     );
 
-    const checkboxes = screen.getAllByRole('checkbox');
-    // Primer checkbox corresponde al incidente ya vinculado (habilitado para desvincular)
-    expect(checkboxes[0]).not.toBeDisabled();
-    // Segundo checkbox corresponde al candidato disponible (deshabilitado porque el ATP está FINALIZADO)
-    expect(checkboxes[1]).toBeDisabled();
+    const cbIncVinculado = screen.getByLabelText(
+      'Seleccionar INC-001 para desvincular'
+    );
+    const cbIncDisponible = screen.getByLabelText(
+      'Seleccionar INC-002 para vincular'
+    );
+    // Checkbox de entidad ya vinculada habilitado para desvincular
+    expect(cbIncVinculado).not.toBeDisabled();
+    // Checkbox de candidato disponible deshabilitado porque el ATP está FINALIZADO
+    expect(cbIncDisponible).toBeDisabled();
 
     expect(
       screen.getByRole('button', { name: /^Vincular seleccionados/i })
@@ -393,17 +402,17 @@ describe('DetalleEventoAtpPage (H60)', () => {
 
     await screen.findByText(/INC-002/i);
 
-    // Seleccionar candidato incidente y candidato prevención
-    const cbIncDisponible = screen
-      .getByText(/INC-002/i)
-      .closest('label')!
-      .querySelector('input[type="checkbox"]') as HTMLInputElement;
-    const cbPrevDisponible = screen
-      .getByText(/PREV-010/i)
-      .closest('label')!
-      .querySelector('input[type="checkbox"]') as HTMLInputElement;
-
+    // Seleccionar candidato incidente en la pestaña actual y luego cambiar a Eventos de prevención
+    const cbIncDisponible = screen.getByLabelText(
+      'Seleccionar INC-002 para vincular'
+    ) as HTMLInputElement;
     fireEvent.click(cbIncDisponible);
+
+    fireEvent.click(screen.getByRole('tab', { name: /Eventos de prevención/i }));
+    await screen.findByText(/PREV-010/i);
+    const cbPrevDisponible = screen.getByLabelText(
+      'Seleccionar PREV-010 para vincular'
+    ) as HTMLInputElement;
     fireEvent.click(cbPrevDisponible);
 
     const btnVincular = screen.getByRole('button', {
@@ -424,11 +433,11 @@ describe('DetalleEventoAtpPage (H60)', () => {
     );
     expect(mockShowSuccess).toHaveBeenCalled();
 
-    // Seleccionar entidad vinculada para desvincular
-    const cbIncVinculado = screen
-      .getByText(/INC-001/i)
-      .closest('label')!
-      .querySelector('input[type="checkbox"]') as HTMLInputElement;
+    // Volver a Incidentes y seleccionar entidad vinculada para desvincular
+    fireEvent.click(screen.getByRole('tab', { name: /Incidentes/i }));
+    const cbIncVinculado = screen.getByLabelText(
+      'Seleccionar INC-001 para desvincular'
+    ) as HTMLInputElement;
     fireEvent.click(cbIncVinculado);
 
     const btnDesvincular = screen.getByRole('button', {

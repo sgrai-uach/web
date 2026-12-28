@@ -2,14 +2,14 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { ArrowRight, HeartHandshake, Layers } from 'lucide-react';
+import { ArrowRight, HeartHandshake } from 'lucide-react';
 import Button from '@/components/ui/Button';
 import Chip from '@/components/ui/Chip';
 import {
   DetailSectionCard,
   DetailKeyValueGrid,
 } from '@/components/common/drawer';
-import { VinculoEventoAtpPanel } from '@/components/eventos-atp/VinculoEventoAtpPanel';
+import { EventoAtpVinculoSection } from '@/components/eventos-atp/EventoAtpVinculoSection';
 import { formatearEstado, formatearFechaHoraDrawer } from '@/lib/utils/estadoUtils';
 import { obtenerVarianteChipEstadoAsistenciaSocial } from '@/lib/utils/chipVariants';
 import type { IncidenteDetalle } from '@/services/incidentesService';
@@ -148,16 +148,13 @@ export const IncidenteVinculacionesSection: React.FC<IncidenteVinculacionesSecti
         )}
       </DetailSectionCard>
 
-      <DetailSectionCard title="Evento ATP" icon={<Layers size={16} />}>
-        <VinculoEventoAtpPanel
-          tipoEntidad="INCIDENTE"
-          entidadId={detalle.id}
-          eventoAtpId={detalle.eventoAtpId}
-          readOnly={readOnly}
-          ocultarTitulo
-          onCambio={onEventoAtpCambio}
-        />
-      </DetailSectionCard>
+      <EventoAtpVinculoSection
+        tipoEntidad="INCIDENTE"
+        entidadId={detalle.id}
+        eventoAtpId={detalle.eventoAtpId}
+        readOnly={readOnly}
+        onCambio={onEventoAtpCambio}
+      />
     </>
   );
 };

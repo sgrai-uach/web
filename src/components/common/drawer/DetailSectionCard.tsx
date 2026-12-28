@@ -12,6 +12,7 @@ export interface DetailSectionCardProps {
   icon?: React.ReactNode;
   badge?: string | number;
   actions?: React.ReactNode;
+  footer?: React.ReactNode;
   accent?: DetailSectionAccent;
   collapsible?: boolean;
   defaultOpen?: boolean;
@@ -34,6 +35,7 @@ export const DetailSectionCard: React.FC<DetailSectionCardProps> = ({
   icon,
   badge,
   actions,
+  footer,
   accent = 'none',
   collapsible = false,
   defaultOpen = true,
@@ -92,6 +94,9 @@ export const DetailSectionCard: React.FC<DetailSectionCardProps> = ({
       </div>
 
       {estaExpandido && <div className={styles.sectionBody}>{children}</div>}
+      {estaExpandido && footer && (
+        <div className={styles.sectionFooter}>{footer}</div>
+      )}
     </section>
   );
 };

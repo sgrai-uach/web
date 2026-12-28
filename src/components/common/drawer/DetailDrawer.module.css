@@ -12,7 +12,7 @@
   display: flex;
   justify-content: flex-end;
   align-items: stretch;
-  animation: fadeIn 150ms ease;
+  animation: fadeIn var(--motion-duration-fast, 150ms) var(--motion-ease-enter, ease) both;
 }
 
 .panel {
@@ -28,7 +28,7 @@
   flex-direction: column;
   overflow: hidden;
   box-sizing: border-box;
-  animation: slideInRight 200ms ease;
+  animation: slideInRight var(--motion-duration-panel, 240ms) var(--motion-ease-enter, ease) both;
 }
 
 .sizeMd {
@@ -65,6 +65,7 @@
   align-items: center;
   gap: var(--space-2, 8px);
   flex-wrap: wrap;
+  min-height: 32px;
 }
 
 .eyebrow {
@@ -83,8 +84,9 @@
 }
 
 .subtitle {
-  font-size: var(--font-size-xs, 12px);
-  color: rgba(255, 255, 255, 0.85);
+  font-size: var(--font-size-sm, 0.8125rem);
+  font-weight: var(--font-weight-normal, 400);
+  color: rgba(255, 255, 255, 0.88);
   line-height: 1.35;
   overflow-wrap: anywhere;
 }
@@ -94,6 +96,15 @@
   align-items: center;
   gap: 6px;
   flex-wrap: wrap;
+}
+
+.headerMeta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3, 12px);
+  font-size: var(--font-size-xs, 12px);
+  color: var(--color-sage, #A0D0AD);
 }
 
 .headerActions {
@@ -280,6 +291,16 @@
   border-bottom: none;
 }
 
+.sectionFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2, 8px);
+  flex-wrap: wrap;
+  padding-top: var(--space-3, 12px);
+  border-top: 1px solid var(--border-color-neutral, #DFE3E8);
+}
+
 .sectionHeaderToggle {
   flex: 1;
   background: transparent;
@@ -342,11 +363,12 @@
   flex-direction: column;
   gap: var(--space-3, 12px);
   min-width: 0;
+  animation: fadeSlideDown var(--motion-duration-fast, 150ms) var(--motion-ease-enter, ease) both;
 }
 
 .chevron {
   color: var(--color-text-muted, #5F676E);
-  transition: transform 150ms ease;
+  transition: transform var(--motion-duration-fast, 150ms) var(--motion-ease-standard, ease);
   flex-shrink: 0;
 }
 
@@ -521,6 +543,17 @@
 @keyframes fadeIn {
   from { opacity: 0; }
   to { opacity: 1; }
+}
+
+@keyframes fadeSlideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 @keyframes slideInRight {

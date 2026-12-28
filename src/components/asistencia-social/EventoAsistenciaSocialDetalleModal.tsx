@@ -42,7 +42,7 @@ import {
   resumirIntegrantesSocial,
 } from '@/types/asistenciaSocial';
 import { normalizarDetallesEvaluacionSocial } from '@/lib/utils/asistenciaSocialIncidenteUtils';
-import { VinculoEventoAtpPanel } from '@/components/eventos-atp/VinculoEventoAtpPanel';
+import { EventoAtpVinculoSection } from '@/components/eventos-atp/EventoAtpVinculoSection';
 import type {
   DetallesEvaluacionSocialDTO,
   PrioridadEventoSocial,
@@ -118,7 +118,7 @@ const COMPROMISO_VIVIENDA_STYLES: Record<
   },
   LEVE: {
     bg: 'var(--color-info-bg, #E0F2F1)',
-    color: 'var(--color-primary-teal, #1B6F7D)',
+    color: 'var(--color-primary-teal, #2D5E6E)',
     border: '1px solid #80CBC4',
     label: 'Daño leve (habitable)',
   },
@@ -254,7 +254,7 @@ export default function EventoAsistenciaSocialDetalleModal({
   const compromisoInmuebleStyle = detallesNorm?.nivelCompromisoVivienda
     ? COMPROMISO_VIVIENDA_STYLES[detallesNorm.nivelCompromisoVivienda] || {
         bg: 'var(--color-bg-light, #ECEFF3)',
-        color: 'var(--color-charcoal, #3B3F45)',
+        color: 'var(--color-charcoal, #3B3C43)',
         border: '1px solid var(--border-color-neutral, #DFE3E8)',
         label:
           NIVELES_COMPROMISO_VIVIENDA.find(
@@ -292,7 +292,7 @@ export default function EventoAsistenciaSocialDetalleModal({
           onClick={onConfirmarGuardado}
           disabled={guardando}
           style={{
-            backgroundColor: 'var(--color-accent-mint, #4FAE9B)',
+            backgroundColor: 'var(--color-accent-mint, #2E7D6B)',
             color: 'var(--color-white, #FFFFFF)',
           }}
         >
@@ -318,7 +318,9 @@ export default function EventoAsistenciaSocialDetalleModal({
   return (
     <Modal
       isOpen={isOpen}
+      icon={<HeartHandshake size={20} />}
       title={esVistaPrevia ? 'Detalle de Evento de Asistencia Social (Vista Previa)' : 'Detalle de Evento de Asistencia Social'}
+      bodySurface="light"
       onClose={onClose}
       actions={actions}
       maxWidth="800px"
@@ -344,7 +346,7 @@ export default function EventoAsistenciaSocialDetalleModal({
                   fontSize: '11px',
                   fontWeight: 800,
                   textTransform: 'uppercase',
-                  color: 'var(--color-primary-teal, #1B6F7D)',
+                  color: 'var(--color-primary-teal, #2D5E6E)',
                   letterSpacing: '0.5px',
                 }}
               >
@@ -392,24 +394,16 @@ export default function EventoAsistenciaSocialDetalleModal({
         </div>
 
         {!esVistaPrevia && datos.id && (
-          <div
-            style={{
-              padding: 'var(--space-4, 16px)',
-              backgroundColor: 'var(--color-white, #FFFFFF)',
-              border: '1px solid var(--border-color-neutral, #DFE3E8)',
+          <EventoAtpVinculoSection
+            tipoEntidad="EVENTO_ASISTENCIA_SOCIAL"
+            entidadId={datos.id}
+            eventoAtpId={eventoAtpIdActual}
+            readOnly={datos.estado === 'FINALIZADO' || datos.estado === 'DESCARTADO'}
+            onCambio={(nuevoEventoAtpId) => {
+              setEventoAtpIdActual(nuevoEventoAtpId);
+              onEventoAtpCambiado?.(nuevoEventoAtpId);
             }}
-          >
-            <VinculoEventoAtpPanel
-              tipoEntidad="EVENTO_ASISTENCIA_SOCIAL"
-              entidadId={datos.id}
-              eventoAtpId={eventoAtpIdActual}
-              readOnly={datos.estado === 'FINALIZADO' || datos.estado === 'DESCARTADO'}
-              onCambio={(nuevoEventoAtpId) => {
-                setEventoAtpIdActual(nuevoEventoAtpId);
-                onEventoAtpCambiado?.(nuevoEventoAtpId);
-              }}
-            />
-          </div>
+          />
         )}
 
         {/* 1. Caracterización del Caso y Daño */}
@@ -421,7 +415,7 @@ export default function EventoAsistenciaSocialDetalleModal({
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px' }}>
-            <HeartHandshake size={18} color="var(--color-primary-teal, #1B6F7D)" />
+            <HeartHandshake size={18} color="var(--color-primary-teal, #2D5E6E)" />
             <Heading as="h4" variant="h4" color="teal" noMargin>
               1. Caracterización del Caso y Daño
             </Heading>
@@ -439,7 +433,7 @@ export default function EventoAsistenciaSocialDetalleModal({
                 color: 'var(--color-text-dark, #2B2B2B)',
                 backgroundColor: 'var(--color-bg-light, #ECEFF3)',
                 padding: '12px',
-                borderLeft: '3px solid var(--color-primary-teal, #1B6F7D)',
+                borderLeft: '3px solid var(--color-primary-teal, #2D5E6E)',
                 whiteSpace: 'pre-wrap',
               }}
             >
@@ -449,7 +443,7 @@ export default function EventoAsistenciaSocialDetalleModal({
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '14px' }}>
             <div style={{ padding: '10px 12px', backgroundColor: 'var(--color-bg-light, #ECEFF3)', display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <Users size={20} color="var(--color-primary-teal, #1B6F7D)" />
+              <Users size={20} color="var(--color-primary-teal, #2D5E6E)" />
               <div>
                 <div style={{ fontSize: '11px', color: 'var(--color-text-muted, #5F676E)', fontWeight: 600 }}>
                   PERSONAS AFECTADAS
@@ -461,7 +455,7 @@ export default function EventoAsistenciaSocialDetalleModal({
             </div>
 
             <div style={{ padding: '10px 12px', backgroundColor: 'var(--color-bg-light, #ECEFF3)', display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <Home size={20} color="var(--color-primary-teal, #1B6F7D)" />
+              <Home size={20} color="var(--color-primary-teal, #2D5E6E)" />
               <div>
                 <div style={{ fontSize: '11px', color: 'var(--color-text-muted, #5F676E)', fontWeight: 600 }}>
                   HOGARES / FAMILIAS
@@ -473,7 +467,7 @@ export default function EventoAsistenciaSocialDetalleModal({
             </div>
 
             <div style={{ padding: '10px 12px', backgroundColor: 'var(--color-bg-light, #ECEFF3)', display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <LinkIcon size={20} color="var(--color-primary-teal, #1B6F7D)" />
+              <LinkIcon size={20} color="var(--color-primary-teal, #2D5E6E)" />
               <div>
                 <div style={{ fontSize: '11px', color: 'var(--color-text-muted, #5F676E)', fontWeight: 600 }}>
                   INCIDENTE VINCULADO
@@ -489,7 +483,7 @@ export default function EventoAsistenciaSocialDetalleModal({
             </div>
 
             <div style={{ padding: '10px 12px', backgroundColor: 'var(--color-bg-light, #ECEFF3)', display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <UserCheck size={20} color="var(--color-primary-teal, #1B6F7D)" />
+              <UserCheck size={20} color="var(--color-primary-teal, #2D5E6E)" />
               <div>
                 <div style={{ fontSize: '11px', color: 'var(--color-text-muted, #5F676E)', fontWeight: 600 }}>
                   ASISTENTE SOCIAL ASIGNADO
@@ -531,7 +525,7 @@ export default function EventoAsistenciaSocialDetalleModal({
                 style={{
                   fontSize: '11px',
                   fontWeight: 700,
-                  color: 'var(--color-primary-teal-dark, #14505A)',
+                  color: 'var(--color-primary-teal-dark, #1F4552)',
                   textTransform: 'uppercase',
                 }}
               >
@@ -545,7 +539,7 @@ export default function EventoAsistenciaSocialDetalleModal({
                     fontWeight: 700,
                     padding: '2px 8px',
                     backgroundColor: 'var(--color-info-bg, #E0F2F1)',
-                    color: 'var(--color-primary-teal-dark, #14505A)',
+                    color: 'var(--color-primary-teal-dark, #1F4552)',
                     border: '1px solid #80CBC4',
                   }}
                 >
@@ -699,7 +693,7 @@ export default function EventoAsistenciaSocialDetalleModal({
                   const famStyle = fam.nivelCompromisoVivienda
                     ? COMPROMISO_VIVIENDA_STYLES[fam.nivelCompromisoVivienda] || {
                         bg: 'var(--color-bg-light, #ECEFF3)',
-                        color: 'var(--color-primary-teal, #1B6F7D)',
+                        color: 'var(--color-primary-teal, #2D5E6E)',
                         border: '1px solid var(--border-color-neutral, #DFE3E8)',
                         label:
                           NIVELES_COMPROMISO_VIVIENDA.find(
@@ -715,7 +709,7 @@ export default function EventoAsistenciaSocialDetalleModal({
                         padding: '8px 10px',
                         backgroundColor: '#FFFFFF',
                         border: '1px solid var(--border-color-neutral, #DFE3E8)',
-                        borderLeft: '3px solid var(--color-primary-teal, #1B6F7D)',
+                        borderLeft: '3px solid var(--color-primary-teal, #2D5E6E)',
                         fontSize: '12px',
                         display: 'flex',
                         flexDirection: 'column',
@@ -724,7 +718,7 @@ export default function EventoAsistenciaSocialDetalleModal({
                     >
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '6px' }}>
                         <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', fontWeight: 700 }}>
-                          <Users size={13} color="var(--color-primary-teal, #1B6F7D)" />
+                          <Users size={13} color="var(--color-primary-teal, #2D5E6E)" />
                           <span>
                             Familia #{idx + 1}
                             {fam.referencia?.trim() ? ` — ${fam.referencia.trim()}` : ''}
@@ -745,7 +739,7 @@ export default function EventoAsistenciaSocialDetalleModal({
                           </span>
                         )}
                       </div>
-                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 12px', color: 'var(--color-charcoal, #3B3F45)' }}>
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 12px', color: 'var(--color-charcoal, #3B3C43)' }}>
                         <span>
                           <strong>Integrantes:</strong> {fam.nucleoFamiliarTotal}
                         </span>
@@ -818,7 +812,7 @@ export default function EventoAsistenciaSocialDetalleModal({
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px' }}>
-            <MapPin size={18} color="var(--color-primary-teal, #1B6F7D)" />
+            <MapPin size={18} color="var(--color-primary-teal, #2D5E6E)" />
             <Heading as="h4" variant="h4" color="teal" noMargin>
               2. Ubicación Georreferenciada
             </Heading>
@@ -835,8 +829,8 @@ export default function EventoAsistenciaSocialDetalleModal({
             </div>
 
             {datos.cuadranteNombre && (
-              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px', color: 'var(--color-charcoal, #3B3F45)' }}>
-                <Building2 size={15} color="var(--color-primary-teal, #1B6F7D)" />
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px', color: 'var(--color-charcoal, #3B3C43)' }}>
+                <Building2 size={15} color="var(--color-primary-teal, #2D5E6E)" />
                 <span><strong>Cuadrante Territorial:</strong> {datos.cuadranteNombre}</span>
               </div>
             )}
@@ -856,7 +850,7 @@ export default function EventoAsistenciaSocialDetalleModal({
               <div>
                 <span style={{ color: 'var(--color-text-muted, #5F676E)' }}>Coordenadas: </span>
                 {tieneCoordenadas ? (
-                  <span style={{ fontWeight: 700, color: 'var(--color-charcoal, #3B3F45)', fontFamily: 'monospace' }}>
+                  <span style={{ fontWeight: 700, color: 'var(--color-charcoal, #3B3C43)', fontFamily: 'monospace' }}>
                     {datos.latitud}, {datos.longitud}
                   </span>
                 ) : (
@@ -887,7 +881,7 @@ export default function EventoAsistenciaSocialDetalleModal({
                         alignItems: 'center',
                         gap: '4px',
                         fontSize: '12px',
-                        color: 'var(--color-primary-teal, #1B6F7D)',
+                        color: 'var(--color-primary-teal, #2D5E6E)',
                         textDecoration: 'none',
                         fontWeight: 600,
                       }}
@@ -911,7 +905,7 @@ export default function EventoAsistenciaSocialDetalleModal({
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
-            <User size={18} color="var(--color-primary-teal, #1B6F7D)" />
+            <User size={18} color="var(--color-primary-teal, #2D5E6E)" />
             <Heading as="h4" variant="h4" color="teal" noMargin>
               {tieneDesgloseFamilias
                 ? '3. Datos Preliminares de Contacto por Familia'
@@ -945,14 +939,14 @@ export default function EventoAsistenciaSocialDetalleModal({
                       padding: '10px 12px',
                       backgroundColor: 'var(--color-bg-light, #ECEFF3)',
                       border: '1px solid var(--border-color-neutral, #DFE3E8)',
-                      borderLeft: '3px solid var(--color-primary-teal, #1B6F7D)',
+                      borderLeft: '3px solid var(--color-primary-teal, #2D5E6E)',
                     }}
                   >
                     <div
                       style={{
                         fontSize: '12px',
                         fontWeight: 700,
-                        color: 'var(--color-charcoal-dark, #24272B)',
+                        color: 'var(--color-charcoal-dark, #24252A)',
                         marginBottom: '6px',
                       }}
                     >
@@ -1024,7 +1018,7 @@ export default function EventoAsistenciaSocialDetalleModal({
                 <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--color-text-dark, #2B2B2B)', marginTop: '2px', display: 'flex', alignItems: 'center', gap: '4px' }}>
                   {datos.contactoTelefono ? (
                     <>
-                      <Phone size={13} color="var(--color-primary-teal, #1B6F7D)" />
+                      <Phone size={13} color="var(--color-primary-teal, #2D5E6E)" />
                       <span>{formatearTelefonoVisual(datos.contactoTelefono)}</span>
                     </>
                   ) : (
@@ -1040,7 +1034,7 @@ export default function EventoAsistenciaSocialDetalleModal({
                 <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--color-text-dark, #2B2B2B)', marginTop: '2px', display: 'flex', alignItems: 'center', gap: '4px' }}>
                   {datos.contactoRut ? (
                     <>
-                      <FileText size={13} color="var(--color-primary-teal, #1B6F7D)" />
+                      <FileText size={13} color="var(--color-primary-teal, #2D5E6E)" />
                       <span>{formatearRutVisual(datos.contactoRut)}</span>
                     </>
                   ) : (
@@ -1108,7 +1102,7 @@ export default function EventoAsistenciaSocialDetalleModal({
             style={{
               padding: '14px 16px',
               backgroundColor: 'var(--color-info-bg, #E0F2F1)',
-              border: '1px solid var(--color-primary-teal, #1B6F7D)',
+              border: '1px solid var(--color-primary-teal, #2D5E6E)',
               display: 'flex',
               flexDirection: 'column',
               gap: '10px',
@@ -1128,7 +1122,7 @@ export default function EventoAsistenciaSocialDetalleModal({
                   fontSize: '12px',
                   fontWeight: 800,
                   textTransform: 'uppercase',
-                  color: 'var(--color-primary-teal-dark, #14505A)',
+                  color: 'var(--color-primary-teal-dark, #1F4552)',
                   letterSpacing: '0.4px',
                 }}
               >
@@ -1136,7 +1130,7 @@ export default function EventoAsistenciaSocialDetalleModal({
               </span>
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
                 {datos.fibeRegistradaEn && (
-                  <span style={{ fontSize: '11px', color: 'var(--color-primary-teal-dark, #14505A)' }}>
+                  <span style={{ fontSize: '11px', color: 'var(--color-primary-teal-dark, #1F4552)' }}>
                     Registrada el {formatearFechaHoraChile(datos.fibeRegistradaEn)}
                   </span>
                 )}
@@ -1188,7 +1182,7 @@ export default function EventoAsistenciaSocialDetalleModal({
 
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '12px' }}>
               <div>
-                <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--color-primary-teal-dark, #14505A)', textTransform: 'uppercase' }}>
+                <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--color-primary-teal-dark, #1F4552)', textTransform: 'uppercase' }}>
                   Folio Oficial FIBE
                 </div>
                 <div style={{ fontSize: '14px', fontWeight: 800, fontFamily: 'monospace', color: 'var(--color-text-dark, #2B2B2B)', marginTop: '2px' }}>
@@ -1197,7 +1191,7 @@ export default function EventoAsistenciaSocialDetalleModal({
               </div>
 
               <div>
-                <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--color-primary-teal-dark, #14505A)', textTransform: 'uppercase' }}>
+                <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--color-primary-teal-dark, #1F4552)', textTransform: 'uppercase' }}>
                   Integrantes Evaluados (FIBE)
                 </div>
                 <div style={{ fontSize: '14px', fontWeight: 800, color: 'var(--color-text-dark, #2B2B2B)', marginTop: '2px' }}>
@@ -1208,7 +1202,7 @@ export default function EventoAsistenciaSocialDetalleModal({
               </div>
 
               <div>
-                <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--color-primary-teal-dark, #14505A)', textTransform: 'uppercase' }}>
+                <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--color-primary-teal-dark, #1F4552)', textTransform: 'uppercase' }}>
                   Nivel de Daño en Vivienda
                 </div>
                 <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--color-text-dark, #2B2B2B)', marginTop: '2px' }}>
@@ -1222,7 +1216,7 @@ export default function EventoAsistenciaSocialDetalleModal({
 
             {datos.observacionesFibe && (
               <div>
-                <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--color-primary-teal-dark, #14505A)', textTransform: 'uppercase' }}>
+                <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--color-primary-teal-dark, #1F4552)', textTransform: 'uppercase' }}>
                   Observaciones Sociales de Terreno
                 </div>
                 <div style={{ fontSize: '13px', color: 'var(--color-text-dark, #2B2B2B)', marginTop: '2px', lineHeight: 1.45 }}>
@@ -1237,7 +1231,7 @@ export default function EventoAsistenciaSocialDetalleModal({
                 style={{
                   marginTop: '6px',
                   paddingTop: '10px',
-                  borderTop: '1px solid var(--color-primary-teal, #1B6F7D)',
+                  borderTop: '1px solid var(--color-primary-teal, #2D5E6E)',
                   display: 'flex',
                   flexDirection: 'column',
                   gap: '10px',

@@ -2,22 +2,29 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, usePathname, useRouter } from 'next/navigation';
-import { Pencil, Trash2 } from 'lucide-react';
+import { FileText, Pencil, Trash2 } from 'lucide-react';
 import { Breadcrumbs } from '@/components/common/Breadcrumbs';
 import CommonAccesoDenegadoState from '@/components/common/AccesoDenegadoState';
 import PageTitleCard from '@/components/common/PageTitleCard';
 import Button from '@/components/ui/Button';
-import Heading from '@/components/ui/Heading';
 import InlineNotice from '@/components/ui/InlineNotice';
 import { useToast } from '@/components/ui/Toast';
 import { getSocket } from '@/lib/socket/client';
 import { suscribirSalasSocket } from '@/lib/socket/roomManager';
 import EventoAtpEliminarModal from '@/components/admin/eventos-atp/EventoAtpEliminarModal';
+import EventoAtpEstadoChip from '@/components/admin/eventos-atp/EventoAtpEstadoChip';
+import EventoAtpNivelBadge from '@/components/admin/eventos-atp/EventoAtpNivelBadge';
+import EventoAtpMetaInfo from '@/components/admin/eventos-atp/EventoAtpMetaInfo';
+import EventoAtpKpiStrip from '@/components/admin/eventos-atp/EventoAtpKpiStrip';
+import EventoAtpEntidadesManager, {
+  type CandidatoEntidadAtp,
+} from '@/components/admin/eventos-atp/EventoAtpEntidadesManager';
 import { useEstadoSesionEventoAtp } from '@/hooks/usePermisoEventoAtp';
 import { usePuedeVincularEventoAtp } from '@/hooks/usePuedeVincularEventoAtp';
 import { usePuedeLeerEventoAtp } from '@/hooks/usePuedeLeerEventoAtp';
 import { usePuedeEditarEventoAtp } from '@/hooks/usePuedeEditarEventoAtp';
 import { usePuedeEliminarEventoAtp } from '@/hooks/usePuedeEliminarEventoAtp';
+import { usePuedeExportarSenapred } from '@/hooks/usePuedeExportarSenapred';
 import { useEventoAtpActualizadoSocket } from '@/hooks/useEventoAtpActualizadoSocket';
 import { useEventoAtpEliminadoSocket } from '@/hooks/useEventoAtpEliminadoSocket';
 import detailStyles from '@/components/admin/eventos-atp/EventoAtpDetalle.module.css';
@@ -34,44 +41,11 @@ import {
   ESTADO_EVENTO_ATP_LABEL,
   obtenerEtiquetaNivelAlerta,
   obtenerEtiquetaTipoAmenaza,
+  type ContadoresEntidadesEventoAtp,
   type EventoAtpDetalleCompleto,
   type TipoEntidadVinculable,
   type VincularEntidadesInputParcial,
 } from '@/types/eventoAtp';
-
-interface Candidato {
-  id: string;
-  codigo: string;
-  nombre: string;
-  eventoAtpId: string | null;
-}
-
-const GRUPOS: Array<{
-  tipo: TipoEntidadVinculable;
-  titulo: string;
-  clave: keyof VincularEntidadesInputParcial;
-  campoVinculos: keyof EventoAtpDetalleCompleto['vinculos'];
-}> = [
-  { tipo: 'INCIDENTE', titulo: 'Incidentes', clave: 'incidenteIds', campoVinculos: 'incidentes' },
-  {
-    tipo: 'EVENTO_PREVENCION',
-    titulo: 'Eventos de prevención',
-    clave: 'eventoPrevencionIds',
-    campoVinculos: 'eventosPrevencion',
-  },
-  {
-    tipo: 'RECUPERACION',
-    titulo: 'Operativos de recuperación',
-    clave: 'recuperacionIds',
-    campoVinculos: 'recuperaciones',
-  },
-  {
-    tipo: 'EVENTO_ASISTENCIA_SOCIAL',
-    titulo: 'Casos de asistencia social',
-    clave: 'eventoAsistenciaSocialIds',
-    campoVinculos: 'eventosAsistenciaSocial',
-  },
-];
 
 export default function DetalleEventoAtpPage() {
   const params = useParams<{ id: string }>();
@@ -83,6 +57,7 @@ export default function DetalleEventoAtpPage() {
   const puedeLeer = usePuedeLeerEventoAtp();
   const puedeEditar = usePuedeEditarEventoAtp();
   const puedeEliminar = usePuedeEliminarEventoAtp();
+  const puedeExportarSenapred = usePuedeExportarSenapred();
   const toast = useToast();
   const basePath = pathname.startsWith('/gestion')
     ? '/gestion/admin/eventos-atp'
@@ -91,8 +66,8 @@ export default function DetalleEventoAtpPage() {
   const puedeVer = !cargandoSesion && puedeLeer;
 
   const [detalle, setDetalle] = useState<EventoAtpDetalleCompleto | null>(null);
-  const [candidatos, setCandidatos] = useState<Record<string, Candidato[]>>({});
-  const [seleccion, setSeleccion] = useState<Record<string, Set<string>>>({});
+  const [candidatos, setCandidatos] = useState<Record<string, CandidatoEntidadAtp[]>>({});
+  const [categoriaActiva, setCategoriaActiva] = useState<TipoEntidadVinculable>('INCIDENTE');
   const [cargando, setCargando] = useState(true);
   const [procesando, setProcesando] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -124,7 +99,6 @@ export default function DetalleEventoAtpPage() {
 
       if (!puedeVincular) {
         setCandidatos({});
-        setSeleccion({});
         setCargando(false);
         return;
       }
@@ -143,6 +117,7 @@ export default function DetalleEventoAtpPage() {
                 id: item.id,
                 codigo: item.codigo,
                 nombre: item.tipoAfectacion,
+                estado: item.estado,
                 eventoAtpId: item.eventoAtpId,
               }))
             : [],
@@ -152,6 +127,7 @@ export default function DetalleEventoAtpPage() {
                 id: item.id,
                 codigo: item.codigo,
                 nombre: item.nombre,
+                estado: item.estado,
                 eventoAtpId: item.eventoAtpId ?? null,
               }))
             : [],
@@ -161,6 +137,7 @@ export default function DetalleEventoAtpPage() {
                 id: item.id,
                 codigo: item.codigo,
                 nombre: item.nombre,
+                estado: item.estado,
                 eventoAtpId: item.eventoAtpId ?? null,
               }))
             : [],
@@ -170,6 +147,7 @@ export default function DetalleEventoAtpPage() {
                 id: item.id,
                 codigo: item.codigo,
                 nombre: item.descripcion,
+                estado: item.estado,
                 eventoAtpId: item.eventoAtpId,
               }))
             : [],
@@ -237,14 +215,6 @@ export default function DetalleEventoAtpPage() {
 
   const eliminacionProcesadaRef = useRef<string | null>(null);
 
-  /**
-   * Finaliza la baja lógica de un Evento ATP desde el detalle.
-   *
-   * La acción local y el eco del evento Socket.io `evento_atp:eliminado` se
-   * atienden con un único manejador idempotente: se muestra un solo aviso y
-   * se redirige una sola vez al catálogo, sin confundir una baja ejecutada
-   * por el propio usuario con una baja remota.
-   */
   const finalizarEliminacion = useCallback(
     (payload: { id: string; codigo: string }, propia: boolean) => {
       if (eliminacionProcesadaRef.current === payload.id) return;
@@ -282,80 +252,76 @@ export default function DetalleEventoAtpPage() {
     finalizarEliminacion(payload, true);
   };
 
-  const toggleSeleccion = (clave: string, id: string) => {
-    setSeleccion((prev) => {
-      const actual = new Set(prev[clave] ?? []);
-      if (actual.has(id)) actual.delete(id);
-      else actual.add(id);
-      return { ...prev, [clave]: actual };
-    });
-  };
+  const handleVincularLote = useCallback(
+    async (input: VincularEntidadesInputParcial): Promise<boolean> => {
+      if (!eventoAtpId) return false;
+      setProcesando(true);
+      setError(null);
+      setMensaje(null);
 
-  const seleccionadosPorGrupo = useMemo(() => {
-    return GRUPOS.map((grupo) => ({
-      ...grupo,
-      ids: Array.from(seleccion[grupo.clave] ?? []),
-    }));
-  }, [seleccion]);
-
-  const totalSeleccionados = seleccionadosPorGrupo.reduce(
-    (total, grupo) => total + grupo.ids.length,
-    0
+      try {
+        const resultado = await vincularEntidadesEventoAtp(eventoAtpId, input);
+        const msg = `Se vincularon entidades correctamente. Reasignadas: ${resultado.reasignadas.length}. No encontradas: ${resultado.noEncontradas.length}.`;
+        setMensaje(msg);
+        toast.showSuccess(msg);
+        await cargar();
+        return true;
+      } catch (err: unknown) {
+        const msg =
+          err instanceof Error ? err.message : 'No fue posible vincular las entidades.';
+        setError(msg);
+        toast.showError(msg);
+        return false;
+      } finally {
+        setProcesando(false);
+      }
+    },
+    [eventoAtpId, cargar, toast]
   );
 
-  const construirInput = (): VincularEntidadesInputParcial => {
-    const input: VincularEntidadesInputParcial = {};
-    for (const grupo of seleccionadosPorGrupo) {
-      if (grupo.ids.length > 0) {
-        input[grupo.clave] = grupo.ids;
+  const handleDesvincularLote = useCallback(
+    async (input: VincularEntidadesInputParcial): Promise<boolean> => {
+      if (!puedeVincular || !eventoAtpId) return false;
+      setProcesando(true);
+      setError(null);
+      setMensaje(null);
+
+      try {
+        const resultado = await desvincularEntidadesEventoAtp(eventoAtpId, input);
+        const msg = `Se desvincularon entidades correctamente. No desvinculadas: ${resultado.noDesvinculadas.length}.`;
+        setMensaje(msg);
+        toast.showSuccess(msg);
+        await cargar();
+        return true;
+      } catch (err: unknown) {
+        const msg =
+          err instanceof Error ? err.message : 'No fue posible desvincular las entidades.';
+        setError(msg);
+        toast.showError(msg);
+        return false;
+      } finally {
+        setProcesando(false);
       }
-    }
-    return input;
-  };
+    },
+    [puedeVincular, eventoAtpId, cargar, toast]
+  );
 
-  const handleVincular = async () => {
-    if (!eventoAtpId || totalSeleccionados === 0) return;
-    setProcesando(true);
-    setError(null);
-    setMensaje(null);
-
-    try {
-      const resultado = await vincularEntidadesEventoAtp(eventoAtpId, construirInput());
-      const mensaje = `Se vincularon entidades correctamente. Reasignadas: ${resultado.reasignadas.length}. No encontradas: ${resultado.noEncontradas.length}.`;
-      setMensaje(mensaje);
-      toast.showSuccess(mensaje);
-      setSeleccion({});
-      await cargar();
-    } catch (err: unknown) {
-      const mensaje = err instanceof Error ? err.message : 'No fue posible vincular las entidades.';
-      setError(mensaje);
-      toast.showError(mensaje);
-    } finally {
-      setProcesando(false);
-    }
-  };
-
-  const handleDesvincular = async () => {
-    if (!puedeVincular || !eventoAtpId || totalSeleccionados === 0) return;
-    setProcesando(true);
-    setError(null);
-    setMensaje(null);
-
-    try {
-      const resultado = await desvincularEntidadesEventoAtp(eventoAtpId, construirInput());
-      const mensaje = `Se desvincularon entidades correctamente. No desvinculadas: ${resultado.noDesvinculadas.length}.`;
-      setMensaje(mensaje);
-      toast.showSuccess(mensaje);
-      setSeleccion({});
-      await cargar();
-    } catch (err: unknown) {
-      const mensaje = err instanceof Error ? err.message : 'No fue posible desvincular las entidades.';
-      setError(mensaje);
-      toast.showError(mensaje);
-    } finally {
-      setProcesando(false);
-    }
-  };
+  const contadoresDetalle = useMemo<ContadoresEntidadesEventoAtp>(() => {
+    const incidentes = detalle?.vinculos?.incidentes?.length ?? 0;
+    const eventosPrevencion = detalle?.vinculos?.eventosPrevencion?.length ?? 0;
+    const recuperaciones = detalle?.vinculos?.recuperaciones?.length ?? 0;
+    const eventosAsistenciaSocial = detalle?.vinculos?.eventosAsistenciaSocial?.length ?? 0;
+    const total =
+      detalle?.totalVinculados ??
+      incidentes + eventosPrevencion + recuperaciones + eventosAsistenciaSocial;
+    return {
+      incidentes,
+      eventosPrevencion,
+      recuperaciones,
+      eventosAsistenciaSocial,
+      total,
+    };
+  }, [detalle]);
 
   if (cargandoSesion) {
     return null;
@@ -401,11 +367,27 @@ export default function DetalleEventoAtpPage() {
       {detalle && (
         <PageTitleCard
           title={`${detalle.codigo} · ${detalle.nombre}`}
-          badge={ESTADO_EVENTO_ATP_LABEL[detalle.estado]}
+          badge={
+            <div className={detailStyles.headerBadgesRow}>
+              <EventoAtpEstadoChip estado={detalle.estado} size="sm" />
+              <EventoAtpNivelBadge nivel={detalle.nivelAlerta} />
+            </div>
+          }
           description={`${obtenerEtiquetaTipoAmenaza(detalle.tipoAmenaza)} · Alerta ${obtenerEtiquetaNivelAlerta(detalle.nivelAlerta)} · ${detalle.totalVinculados} entidades vinculadas`}
           actionSlot={
             <>
-              {puedeEditar && detalle.estado === 'ACTIVO' ? (
+              {puedeExportarSenapred ? (
+                <Button
+                  href={`/gestion/reportes?eventoAtpId=${detalle.id}`}
+                  variant="outline"
+                  size="md"
+                  icon={<FileText size={16} />}
+                  data-testid="btn-generar-alfa-evento-atp-detalle"
+                >
+                  Generar Informe ALFA
+                </Button>
+              ) : null}
+              {puedeEditar && esAtpActivo ? (
                 <Button
                   href={`${basePath}/${detalle.id}/editar`}
                   variant="primary"
@@ -445,98 +427,27 @@ export default function DetalleEventoAtpPage() {
         <p className={detailStyles.loadingText}>Cargando detalle del Evento ATP...</p>
       ) : detalle ? (
         <>
-          {puedeVincular ? (
-            <div className={detailStyles.actions}>
-              <Button
-                variant="primary"
-                onClick={handleVincular}
-                disabled={
-                  totalSeleccionados === 0 || procesando || !esAtpActivo
-                }
-              >
-                Vincular seleccionados ({totalSeleccionados})
-              </Button>
-              <Button
-                variant="secondary"
-                onClick={handleDesvincular}
-                disabled={totalSeleccionados === 0 || procesando}
-              >
-                Desvincular seleccionados
-              </Button>
-            </div>
-          ) : null}
+          <EventoAtpKpiStrip
+            contadores={contadoresDetalle}
+            variant="page"
+            activeCategoria={categoriaActiva}
+            onSelectCategoria={setCategoriaActiva}
+          />
 
-          {GRUPOS.map((grupo) => {
-            const vinculadas = detalle.vinculos[grupo.campoVinculos] ?? [];
-            const vinculadasIds = new Set(vinculadas.map((item) => item.id));
-            const disponibles = puedeVincular
-              ? (candidatos[grupo.tipo] ?? []).filter(
-                  (item) => !vinculadasIds.has(item.id)
-                )
-              : [];
+          <EventoAtpMetaInfo evento={detalle} mostrarAuditoria />
 
-            return (
-              <section key={grupo.tipo} className={detailStyles.section}>
-                <Heading as="h2" variant="h4" color="teal" noMargin>
-                  {grupo.titulo} ({vinculadas.length} vinculadas)
-                </Heading>
-
-                {puedeVincular ? (
-                  vinculadas.length === 0 && disponibles.length === 0 ? (
-                    <p className={detailStyles.emptyText}>
-                      Sin entidades disponibles.
-                    </p>
-                  ) : (
-                    <div className={detailStyles.groupGrid}>
-                      {vinculadas.map((item) => (
-                        <label key={`v-${item.id}`} className={detailStyles.item}>
-                          <input
-                            type="checkbox"
-                            checked={(seleccion[grupo.clave] ?? new Set()).has(item.id)}
-                            onChange={() => toggleSeleccion(grupo.clave, item.id)}
-                            disabled={procesando}
-                          />
-                          <span>
-                            <strong>{item.codigo}</strong> · {item.nombre ?? 'Sin nombre'}
-                            <em className={detailStyles.linkVinculada}>(vinculada)</em>
-                          </span>
-                        </label>
-                      ))}
-
-                      {disponibles.map((item) => (
-                        <label key={`d-${item.id}`} className={detailStyles.item}>
-                          <input
-                            type="checkbox"
-                            checked={(seleccion[grupo.clave] ?? new Set()).has(item.id)}
-                            onChange={() => toggleSeleccion(grupo.clave, item.id)}
-                            disabled={procesando || !esAtpActivo}
-                          />
-                          <span>
-                            <strong>{item.codigo}</strong> · {item.nombre ?? 'Sin nombre'}
-                            {item.eventoAtpId && item.eventoAtpId !== eventoAtpId && (
-                              <em className={detailStyles.linkOtroEvento}>(otro evento ATP)</em>
-                            )}
-                          </span>
-                        </label>
-                      ))}
-                    </div>
-                  )
-                ) : vinculadas.length === 0 ? (
-                  <p className={detailStyles.emptyText}>
-                    Sin entidades vinculadas.
-                  </p>
-                ) : (
-                  <div className={detailStyles.groupGrid}>
-                    {vinculadas.map((item) => (
-                      <div key={`v-${item.id}`} className={detailStyles.itemReadonly}>
-                        <strong>{item.codigo}</strong> · {item.nombre ?? 'Sin nombre'}
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </section>
-            );
-          })}
+          <EventoAtpEntidadesManager
+            eventoAtpId={eventoAtpId}
+            esAtpActivo={esAtpActivo}
+            puedeVincular={puedeVincular}
+            procesando={procesando}
+            vinculos={detalle.vinculos}
+            candidatos={candidatos}
+            categoriaActiva={categoriaActiva}
+            onCategoriaChange={setCategoriaActiva}
+            onVincularLote={handleVincularLote}
+            onDesvincularLote={handleDesvincularLote}
+          />
         </>
       ) : null}
 
@@ -547,9 +458,11 @@ export default function DetalleEventoAtpPage() {
         onEliminado={handleEliminadoExitoso}
       />
 
-      <Button href={basePath} variant="ghost" size="sm">
-        ← Volver al listado de Eventos ATP
-      </Button>
+      <div>
+        <Button href={basePath} variant="ghost" size="sm">
+          ← Volver al listado de Eventos ATP
+        </Button>
+      </div>
     </div>
   );
 }
