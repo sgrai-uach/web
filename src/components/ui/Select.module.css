@@ -177,7 +177,7 @@
 /* Desplegable en Portal (siempre por encima de modales y drawers) */
 .portalDropdown {
   position: fixed;
-  z-index: calc(var(--z-modal, 2010) + 100);
+  z-index: var(--z-select-portal, 11000);
   background-color: var(--color-white, #FFFFFF);
   border: 1px solid var(--border-color-dark, #3B3C43);
   border-radius: var(--radius-none, 0);

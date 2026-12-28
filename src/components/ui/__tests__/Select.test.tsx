@@ -188,4 +188,35 @@ describe('Select (Combobox institucional Flat UI con Portal)', () => {
     const uniqueControl = screen.getByLabelText(/Evento ATP/i);
     expect(uniqueControl.tagName).toBe('SELECT');
   });
+
+  it('detiene la propagación de Escape en captura para no cerrar un Modal padre', () => {
+    const windowEscapeListener = vi.fn();
+    window.addEventListener('keydown', windowEscapeListener);
+
+    try {
+      render(
+        <Select
+          id="sel-esc"
+          label="Recurso"
+          searchable
+          value=""
+          onChange={vi.fn()}
+          options={[
+            { value: '', label: '-- Seleccionar --' },
+            { value: 'r1', label: 'Frazada' },
+          ]}
+        />
+      );
+
+      fireEvent.click(screen.getByRole('button', { name: '-- Seleccionar --' }));
+      expect(screen.getByRole('listbox', { name: 'Recurso' })).toBeInTheDocument();
+
+      fireEvent.keyDown(window, { key: 'Escape' });
+
+      expect(screen.queryByRole('listbox', { name: 'Recurso' })).not.toBeInTheDocument();
+      expect(windowEscapeListener).not.toHaveBeenCalled();
+    } finally {
+      window.removeEventListener('keydown', windowEscapeListener);
+    }
+  });
 });

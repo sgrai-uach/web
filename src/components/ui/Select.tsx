@@ -248,6 +248,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
 
     const internalSelectRef = useRef<HTMLSelectElement | null>(null);
     const wrapperRef = useRef<HTMLDivElement>(null);
+    const triggerContainerRef = useRef<HTMLDivElement>(null);
     const triggerRef = useRef<HTMLButtonElement>(null);
     const portalRef = useRef<HTMLDivElement>(null);
     const searchInputRef = useRef<HTMLInputElement>(null);
@@ -341,7 +342,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
 
     const openDropdown = useCallback(() => {
       if (disabled) return;
-      const nextPos = calculatePortalPosition(triggerRef.current);
+      const nextPos = calculatePortalPosition(triggerContainerRef.current ?? triggerRef.current);
       setPortalPos(nextPos);
       setBusqueda('');
       const selectedIdx = normalizedOptions.findIndex(
@@ -414,18 +415,28 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
       };
 
       const handleViewportChange = () => {
-        const nextPos = calculatePortalPosition(triggerRef.current);
+        const nextPos = calculatePortalPosition(triggerContainerRef.current ?? triggerRef.current);
         if (nextPos) {
           setPortalPos(nextPos);
         }
       };
 
+      const handleWindowEscape = (event: KeyboardEvent) => {
+        if (event.key === 'Escape') {
+          event.preventDefault();
+          event.stopImmediatePropagation();
+          closeDropdown(true);
+        }
+      };
+
       document.addEventListener('mousedown', handleOutsideMouseDown);
+      window.addEventListener('keydown', handleWindowEscape, true);
       window.addEventListener('resize', handleViewportChange);
       window.addEventListener('scroll', handleViewportChange, true);
 
       return () => {
         document.removeEventListener('mousedown', handleOutsideMouseDown);
+        window.removeEventListener('keydown', handleWindowEscape, true);
         window.removeEventListener('resize', handleViewportChange);
         window.removeEventListener('scroll', handleViewportChange, true);
       };
@@ -714,6 +725,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
 
         {/* Disparador visual institucional Flat UI */}
         <div
+          ref={triggerContainerRef}
           className={[
             styles.triggerContainer,
             isOpen ? styles.triggerOpen : '',
@@ -731,7 +743,6 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
             aria-haspopup="listbox"
             aria-expanded={isOpen}
             aria-controls={listboxId}
-            title={`Desplegar opciones de ${accessibleName}`}
             data-select-trigger={selectId || undefined}
             className={styles.triggerButton}
             onClick={() => {
