@@ -17,7 +17,7 @@ describe('Select (Combobox institucional Flat UI con Portal)', () => {
 
     render(<Select id="sel-corto" label="Prioridad" options={options} value="" onChange={vi.fn()} />);
 
-    fireEvent.click(screen.getByRole('button', { name: /Abrir lista de Prioridad/i }));
+    fireEvent.click(screen.getByRole('button', { name: '-- Seleccionar --' }));
     expect(screen.getByRole('listbox', { name: 'Prioridad' })).toBeInTheDocument();
     expect(screen.queryByLabelText(/Buscar en Prioridad/i)).not.toBeInTheDocument();
   });
@@ -30,7 +30,7 @@ describe('Select (Combobox institucional Flat UI con Portal)', () => {
 
     render(<Select id="sel-largo" label="Inventario" options={options} value="" onChange={vi.fn()} />);
 
-    fireEvent.click(screen.getByRole('button', { name: /Abrir lista de Inventario/i }));
+    fireEvent.click(screen.getByRole('button', { name: '-- Seleccionar --' }));
     expect(screen.getByLabelText(/Buscar en Inventario/i)).toBeInTheDocument();
   });
 
@@ -67,7 +67,7 @@ describe('Select (Combobox institucional Flat UI con Portal)', () => {
       />
     );
 
-    fireEvent.click(screen.getByRole('button', { name: /Abrir lista de Recurso adicional/i }));
+    fireEvent.click(screen.getByRole('button', { name: '-- Seleccionar recurso --' }));
 
     const listbox = screen.getByRole('listbox', { name: 'Recurso adicional' });
     expect(within(listbox).getByText('Bajo stock')).toBeInTheDocument();
@@ -107,7 +107,7 @@ describe('Select (Combobox institucional Flat UI con Portal)', () => {
       />
     );
 
-    const trigger = screen.getByRole('button', { name: /Abrir lista de Unidad/i });
+    const trigger = screen.getByRole('button', { name: 'Alfa' });
     fireEvent.click(trigger);
 
     const searchInput = screen.getByLabelText(/Buscar en Unidad/i);
@@ -144,7 +144,7 @@ describe('Select (Combobox institucional Flat UI con Portal)', () => {
       />
     );
 
-    fireEvent.click(screen.getByRole('button', { name: /Limpiar selección de Elemento/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Limpiar selección' }));
     expect(handleChange).toHaveBeenCalledTimes(1);
     expect(selectedValues).toEqual(['']);
   });
@@ -163,8 +163,29 @@ describe('Select (Combobox institucional Flat UI con Portal)', () => {
     fireEvent.change(hiddenSelect, { target: { value: 'cuad-1' } });
     expect(handleChange).toHaveBeenCalledTimes(1);
 
-    fireEvent.click(screen.getByRole('button', { name: /Abrir lista de Cuadrilla/i }));
+    fireEvent.click(screen.getByRole('button', { name: '-- Seleccionar --' }));
     const listbox = screen.getByRole('listbox', { name: 'Cuadrilla' });
     expect(within(listbox).getByText('Cuadrilla Norte (6 integrantes)')).toBeInTheDocument();
+  });
+
+  it('no colisiona con getByLabelText sobre el select nativo sincronizado', () => {
+    const handleChange = vi.fn();
+    render(
+      <Select
+        id="sel-unique"
+        label="Evento ATP"
+        clearable
+        searchable
+        value="atp-1"
+        onChange={handleChange}
+        options={[
+          { value: '', label: 'Ninguno' },
+          { value: 'atp-1', label: 'Temporal Julio' },
+        ]}
+      />
+    );
+
+    const uniqueControl = screen.getByLabelText(/Evento ATP/i);
+    expect(uniqueControl.tagName).toBe('SELECT');
   });
 });

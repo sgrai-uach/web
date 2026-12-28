@@ -731,7 +731,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
             aria-haspopup="listbox"
             aria-expanded={isOpen}
             aria-controls={listboxId}
-            aria-label={`Abrir lista de ${accessibleName}`}
+            title={`Desplegar opciones de ${accessibleName}`}
             data-select-trigger={selectId || undefined}
             className={styles.triggerButton}
             onClick={() => {
@@ -759,7 +759,8 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
             <button
               type="button"
               className={styles.clearBtn}
-              aria-label={`Limpiar selección de ${accessibleName}`}
+              aria-label="Limpiar selección"
+              title="Limpiar selección"
               onClick={() => {
                 emitChange('');
                 if (isOpen) {
