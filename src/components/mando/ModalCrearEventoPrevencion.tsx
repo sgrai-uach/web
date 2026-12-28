@@ -361,6 +361,8 @@ export const ModalCrearEventoPrevencion: React.FC<ModalCrearEventoPrevencionProp
           <Select
             label="Cuadrante Territorial Municipal"
             id="prevencion-cuadrante"
+            searchable
+            searchPlaceholder="Buscar cuadrante..."
             requiredIndicator
             value={cuadranteId}
             onChange={(e) => setCuadranteId(e.target.value)}
@@ -431,6 +433,9 @@ export const ModalCrearEventoPrevencion: React.FC<ModalCrearEventoPrevencionProp
           <Select
             label="Punto Crítico Preexistente (Catálogo Municipal)"
             id="prevencion-punto-critico"
+            searchable
+            clearable
+            searchPlaceholder="Buscar punto crítico por código, nombre o cuadrante..."
             value={puntoCriticoId}
             onChange={(e) => handlePuntoCriticoChange(e.target.value)}
             disabled={isSubmitting}

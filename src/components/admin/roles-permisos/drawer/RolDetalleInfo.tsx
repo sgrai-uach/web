@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import type { RolItem } from '@/types/seguridad';
 import Button from '@/components/ui/Button';
+import { Select } from '@/components/ui/Select';
 import InlineNotice from '@/components/ui/InlineNotice';
 import { useToast } from '@/components/ui/Toast';
 import { useCatalogos } from '@/hooks/useCatalogos';
@@ -214,25 +215,19 @@ export default function RolDetalleInfo({ rol, onRolActualizado }: RolDetalleInfo
                 Existen <strong>{usuariosSinCuadrante}</strong> funcionario(s) con este rol sin cuadrante asignado. Seleccione el cuadrante por defecto que se les asignará al pasar a <strong>Por Cuadrante</strong>:
               </p>
               <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
-                <select
-                  aria-label="Cuadrante por defecto"
-                  value={cuadranteIdPorDefecto}
-                  onChange={(e) => setCuadranteIdPorDefecto(e.target.value)}
-                  style={{
-                    flex: '1 1 200px',
-                    padding: '0.45rem 0.65rem',
-                    border: '1px solid #CCD2D9',
-                    backgroundColor: '#FFFFFF',
-                    fontSize: '0.8125rem',
-                  }}
-                >
-                  <option value="">Seleccione un cuadrante...</option>
-                  {cuadrantes.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.nombre}
-                    </option>
-                  ))}
-                </select>
+                <div style={{ flex: '1 1 200px', minWidth: 0 }}>
+                  <Select
+                    aria-label="Cuadrante por defecto"
+                    searchable
+                    searchPlaceholder="Buscar cuadrante..."
+                    value={cuadranteIdPorDefecto}
+                    onChange={(e) => setCuadranteIdPorDefecto(e.target.value)}
+                    options={[
+                      { value: '', label: 'Seleccione un cuadrante...' },
+                      ...cuadrantes.map((c) => ({ value: c.id, label: c.nombre })),
+                    ]}
+                  />
+                </div>
                 <Button
                   type="button"
                   variant="outline"

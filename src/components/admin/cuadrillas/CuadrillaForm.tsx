@@ -405,6 +405,8 @@ export default function CuadrillaForm({ onSuccess, onCancel }: CuadrillaFormProp
             <Select
               id="cuadrante-base"
               name="cuadranteId"
+              searchable
+              searchPlaceholder="Buscar cuadrante..."
               value={cuadranteId}
               onChange={(e) => {
                 setCuadranteId(e.target.value);

@@ -102,8 +102,8 @@ describe('AsignarPatrullaModal (HU-20: Despacho de Patrulla Verificadora)', () =
       expect(screen.getByRole('combobox')).toBeInTheDocument();
     });
 
-    expect(screen.getByText(/Patrulla Ánimas Norte 1/i)).toBeInTheDocument();
-    expect(screen.getByText(/Patrulla Centro 2/i)).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: /Patrulla Ánimas Norte 1/i })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: /Patrulla Centro 2/i })).toBeInTheDocument();
   });
 
   it('despacha exitosamente la patrulla seleccionada', async () => {

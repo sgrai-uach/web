@@ -3090,7 +3090,7 @@ describe('Componente IncidenteDetalleDrawer e integración HU-17', () => {
 
     await waitFor(() => expect(select.value).toBe(eventoAtpId));
     expect(
-      screen.getByText(/ATP-2026-0001 · Sistema Frontal Mayo 2026/)
+      screen.getByRole('option', { name: /ATP-2026-0001 · Sistema Frontal Mayo 2026/ })
     ).toBeDefined();
     expect(
       screen.getByText(/Actualmente vinculado a ATP-2026-0001/i)

@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { Select } from '@/components/ui/Select';
 import {
   AlertCircle,
   RotateCcw,
@@ -310,28 +311,19 @@ export default function PuntoCriticoEditarModal({
             >
               Cuadrante Territorial
             </label>
-            <select
+            <Select
               id="edit-punto-cuadrante"
+              searchable
+              clearable
+              searchPlaceholder="Buscar cuadrante..."
               value={formData.cuadranteId}
               onChange={(e) => handleFieldChange('cuadranteId', e.target.value)}
               disabled={isSubmitting}
-              style={{
-                width: '100%',
-                padding: '8px 12px',
-                fontSize: '13px',
-                fontFamily: 'inherit',
-                border: '1px solid var(--border-color-neutral, #DFE3E8)',
-                borderRadius: 'var(--radius-none, 0px)',
-                backgroundColor: 'var(--color-white, #FFFFFF)',
-              }}
-            >
-              <option value="">Central Comunal (Sin cuadrante asignado)</option>
-              {cuadrantes.map((del) => (
-                <option key={del.id} value={del.id}>
-                  {del.nombre}
-                </option>
-              ))}
-            </select>
+              options={[
+                { value: '', label: 'Central Comunal (Sin cuadrante asignado)' },
+                ...cuadrantes.map((del) => ({ value: del.id, label: del.nombre })),
+              ]}
+            />
           </div>
 
           {/* Descripción Técnica */}

@@ -581,6 +581,9 @@ export const ModalCrearEventoRecuperacion: React.FC<ModalCrearEventoRecuperacion
           <Select
             label="Cuadrante Territorial"
             id="recuperacion-cuadrante"
+            searchable
+            clearable
+            searchPlaceholder="Buscar cuadrante..."
             value={cuadranteId}
             onChange={(e) => setCuadranteId(e.target.value)}
             disabled={isSubmitting}
@@ -702,6 +705,8 @@ export const ModalCrearEventoRecuperacion: React.FC<ModalCrearEventoRecuperacion
 
           <Select
             id="recuperacion-patrulla"
+            searchable
+            searchPlaceholder="Buscar patrulla por nombre o cuadrante..."
             value={patrullaId}
             onChange={(e) => setPatrullaId(e.target.value)}
             error={erroresCampos.patrullaId}

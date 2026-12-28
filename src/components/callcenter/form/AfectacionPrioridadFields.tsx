@@ -53,6 +53,8 @@ export default function AfectacionPrioridadFields({
         <Select
           id="tipoAfectacion"
           label="2. Tipo de Afectación"
+          searchable
+          searchPlaceholder="Buscar tipo de afectación..."
           requiredIndicator
           value={tipoAfectacion}
           onChange={(e) => setTipoAfectacion(e.target.value)}

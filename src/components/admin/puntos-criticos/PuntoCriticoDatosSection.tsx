@@ -3,6 +3,7 @@
 import React from 'react';
 import { Tag, FileText } from 'lucide-react';
 import Heading from '@/components/ui/Heading';
+import { Select } from '@/components/ui/Select';
 import { TIPOS_RIESGO_CANONICOS } from '@/types/puntoCritico';
 import type { PrioridadPuntoCritico } from '@/types/puntoCritico';
 import { obtenerNombreCuadrante } from '@/lib/utils/cuadranteUtils';
@@ -156,18 +157,14 @@ export default function PuntoCriticoDatosSection({
           <label htmlFor="select-tipo-riesgo" style={labelStyle}>
             Tipo de Amenaza / Riesgo <span style={{ color: 'var(--color-danger, #D32F2F)' }}>*</span>
           </label>
-          <select
+          <Select
             id="select-tipo-riesgo"
+            searchable
+            searchPlaceholder="Buscar tipo de riesgo..."
             value={tipoRiesgoSelect}
             onChange={(e) => onChangeTipoRiesgoSelect(e.target.value)}
-            style={inputStyle(Boolean(errorTipoRiesgo))}
-          >
-            {TIPOS_RIESGO_CANONICOS.map((tr) => (
-              <option key={tr} value={tr}>
-                {tr}
-              </option>
-            ))}
-          </select>
+            options={TIPOS_RIESGO_CANONICOS.map((tr) => ({ value: tr, label: tr }))}
+          />
         </div>
 
         {/* Input condicional si selecciona "Otro" */}
@@ -223,25 +220,23 @@ export default function PuntoCriticoDatosSection({
           <label htmlFor="select-cuadrante" style={labelStyle}>
             Cuadrante Territorial Asociada
           </label>
-          <select
+          <Select
             id="select-cuadrante"
+            searchable
+            clearable
+            searchPlaceholder="Buscar cuadrante..."
             value={cuadranteId}
             onChange={(e) => onChangeCuadranteId(e.target.value)}
             disabled={cargandoCatalogos}
-            style={inputStyle(Boolean(errorCuadrante))}
-          >
-            <option value="">-- General Comunal / Sin Cuadrante --</option>
-            {cuadrantes.map((d) => (
-              <option key={d.id} value={d.id}>
-                {obtenerNombreCuadrante(d.nombre || d.codigo, d.nombre)}
-              </option>
-            ))}
-          </select>
-          {errorCuadrante && (
-            <span style={{ fontSize: '12px', color: 'var(--color-danger, #D32F2F)', fontWeight: 600 }}>
-              {errorCuadrante}
-            </span>
-          )}
+            error={errorCuadrante}
+            options={[
+              { value: '', label: '-- General Comunal / Sin Cuadrante --' },
+              ...cuadrantes.map((d) => ({
+                value: d.id,
+                label: obtenerNombreCuadrante(d.nombre || d.codigo, d.nombre),
+              })),
+            ]}
+          />
         </div>
       </div>
 
