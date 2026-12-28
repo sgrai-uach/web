@@ -58,3 +58,16 @@ export function obtenerNombreCuadrante(
 
   return limpio;
 }
+
+/**
+ * Formatea un cuadrante para subtítulos o cabeceras garantizando el prefijo
+ * "Cuadrante " una única vez (evita "Cuadrante Cuadrante ...").
+ */
+export function formatearEtiquetaCuadrante(
+  idOCodigoONombre?: string | null,
+  fallback = 'Sin cuadrante asignado'
+): string {
+  const resuelto = obtenerNombreCuadrante(idOCodigoONombre, '');
+  if (!resuelto) return fallback;
+  return /^cuadrante\s+/i.test(resuelto) ? resuelto : `Cuadrante ${resuelto}`;
+}

@@ -3,37 +3,28 @@
 import React, { useEffect, useState, useMemo, useRef } from 'react';
 import { getSocket } from '@/lib/socket/client';
 import { suscribirSalasSocket } from '@/lib/socket/roomManager';
-import { formatearRutVisual } from '@/lib/validations/rut';
-import {
-  formatearTelefonoVisual,
-  normalizarTelefonoParaEnvio,
-} from '@/lib/validations/telefono';
 import {
   HardHat,
-  Users,
   Wrench,
-  Pencil,
   AlertCircle,
-  AlertTriangle,
-  Trash2,
-  Phone,
-  Clock,
-  ExternalLink,
-  MapPin,
-  Mail,
 } from 'lucide-react';
 import type { CuadrillaItem, EstadoCuadrilla } from '@/types/cuadrilla';
 import { cuadrillasService, CuadrillaServiceError } from '@/services/cuadrillasService';
 import { obtenerVarianteChipEstadoCuadrilla } from '@/lib/utils/chipVariants';
-import Button from '@/components/ui/Button';
+import { formatearEtiquetaCuadrante } from '@/lib/utils/cuadranteUtils';
 import Chip from '@/components/ui/Chip';
 import {
   DetailDrawer,
-  DetailSectionCard,
   DetailAlertBanner,
   DetailAuditMeta,
 } from '@/components/common/drawer';
-import styles from './CuadrillaDetalleDrawer.module.css';
+import {
+  UnidadMisionActivaBanner,
+  UnidadResponsableCard,
+  UnidadIntegrantesSection,
+  UnidadRecursosSection,
+  UnidadDrawerFooterActions,
+} from '@/components/common/unidad-operativa';
 
 export interface CuadrillaDetalleDrawerProps {
   cuadrilla?: CuadrillaItem | null;
@@ -236,6 +227,37 @@ function CuadrillaDetalleDrawerContent({
     return cuadrilla.misionActiva;
   }, [cuadrilla]);
 
+  const integrantesMapped = useMemo(
+    () =>
+      (cuadrilla?.trabajadores || []).map((t) => ({
+        id: t.id,
+        rowTestId: `integrante-row-${t.personalId}`,
+        telTestId: `tel-link-${t.personalId}`,
+        nombre: t.nombre,
+        rut: t.rut,
+        cargo: t.cargo || 'Operario',
+        especialidad: t.especialidad,
+        telefono: t.telefono,
+      })),
+    [cuadrilla]
+  );
+
+  const recursosMapped = useMemo(
+    () =>
+      (cuadrilla?.recursos || []).map((r) => ({
+        id: r.id,
+        cardTestId: `recurso-card-${r.recursoId}`,
+        nombre: r.nombre,
+        tipoLabel: r.esIndividual
+          ? 'Vehículo / Activo Individual'
+          : 'Insumo / Herramienta a Granel',
+        badgeLabel: `${r.cantidadAsignada} ${r.cantidadAsignada === 1 ? 'unidad' : 'unidades'}`,
+        descripcion: r.descripcion,
+        especificaciones: r.especificaciones,
+      })),
+    [cuadrilla]
+  );
+
   const estadoInfo = cuadrilla ? obtenerEtiquetaEstadoCuadrilla(cuadrilla.estado) : null;
 
   const tieneAccionesFooter =
@@ -255,7 +277,7 @@ function CuadrillaDetalleDrawerContent({
       title={cuadrilla?.nombre || 'Ficha Técnica de Cuadrilla'}
       subtitle={
         cuadrilla?.cuadrante?.nombre
-          ? `Cuadrante ${cuadrilla.cuadrante.nombre}`
+          ? formatearEtiquetaCuadrante(cuadrilla.cuadrante.nombre)
           : 'Dotación operativa y recursos municipales'
       }
       headerBadges={
@@ -286,48 +308,31 @@ function CuadrillaDetalleDrawerContent({
       closeButtonLabel="Cerrar panel de detalle"
       footerActions={
         tieneAccionesFooter && cuadrilla ? (
-          <>
-            {puedeEliminar && onDesactivar && (
-              <Button
-                variant="destructive"
-                size="sm"
-                disabled={bloqueadaPorMision}
-                icon={<Trash2 size={15} aria-hidden="true" />}
-                onClick={() => {
-                  onDesactivar(cuadrilla);
-                }}
-                title={
-                  bloqueadaPorMision
-                    ? 'No se puede desactivar una cuadrilla asignada a una misión activa'
-                    : 'Desactivar esta cuadrilla'
-                }
-                aria-label="Desactivar Cuadrilla"
-              >
-                Desactivar
-              </Button>
-            )}
-
-            {puedeEditar && onEditar && (
-              <Button
-                variant="primary"
-                size="sm"
-                disabled={bloqueadaPorMision}
-                icon={<Pencil size={15} aria-hidden="true" />}
-                onClick={() => {
-                  onCerrar();
-                  onEditar(cuadrilla);
-                }}
-                title={
-                  bloqueadaPorMision
-                    ? 'No se puede editar una cuadrilla que se encuentra en misión activa'
-                    : 'Editar composición de la cuadrilla'
-                }
-                aria-label="Editar Cuadrilla"
-              >
-                Editar Cuadrilla
-              </Button>
-            )}
-          </>
+          <UnidadDrawerFooterActions
+            puedeDesactivar={Boolean(puedeEliminar && onDesactivar)}
+            onDesactivar={() => onDesactivar?.(cuadrilla)}
+            desactivarLabel="Desactivar"
+            desactivarDisabled={bloqueadaPorMision}
+            desactivarTitle={
+              bloqueadaPorMision
+                ? 'No se puede desactivar una cuadrilla asignada a una misión activa'
+                : 'Desactivar esta cuadrilla'
+            }
+            desactivarAriaLabel="Desactivar Cuadrilla"
+            puedeEditar={Boolean(puedeEditar && onEditar)}
+            onEditar={() => {
+              onCerrar();
+              onEditar?.(cuadrilla);
+            }}
+            editarLabel="Editar Cuadrilla"
+            editarDisabled={bloqueadaPorMision}
+            editarTitle={
+              bloqueadaPorMision
+                ? 'No se puede editar una cuadrilla que se encuentra en misión activa'
+                : 'Editar composición de la cuadrilla'
+            }
+            editarAriaLabel="Editar Cuadrilla"
+          />
         ) : undefined
       }
     >
@@ -345,237 +350,46 @@ function CuadrillaDetalleDrawerContent({
           )}
 
           {bloqueadaPorMision && (
-            <DetailAlertBanner
-              variant="warning"
-              icon={<AlertTriangle size={16} aria-hidden="true" />}
+            <UnidadMisionActivaBanner
               title="Cuadrilla en Misión Activa"
-              meta={
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                  <Clock size={12} aria-hidden="true" />
-                  <span>
-                    Despachada hace:{' '}
-                    {formatearTiempoTranscurrido(
-                      misionActiva?.tiempoTranscurridoMinutos,
-                      misionActiva?.fechaDespacho
-                    )}
-                  </span>
-                </span>
-              }
-              testId="cuadrilla-mision-activa-card"
-              action={
-                misionActiva?.incidente ? (
-                  onSelectIncidente ? (
-                    <Button
-                      type="button"
-                      variant="teal"
-                      size="sm"
-                      icon={<ExternalLink size={13} />}
-                      onClick={() => {
-                        if (misionActiva.incidente?.id) {
-                          onCerrar();
-                          onSelectIncidente(misionActiva.incidente.id);
-                        }
-                      }}
-                      data-testid="btn-ver-incidente-mision"
-                    >
-                      Ver Incidente
-                    </Button>
-                  ) : (
-                    <Button
-                      href={`/gestion/centro-incidentes?incidenteId=${misionActiva.incidente.id}`}
-                      variant="teal"
-                      size="sm"
-                      icon={<ExternalLink size={13} />}
-                      onClick={onCerrar}
-                      data-testid="link-ver-incidente-mision"
-                    >
-                      Ver Incidente
-                    </Button>
-                  )
-                ) : undefined
-              }
-            >
-              {misionActiva ? (
-                <div>
-                  <div className={styles.misionTitulo}>
-                    {misionActiva.codigo}: {misionActiva.titulo}
-                  </div>
-                  {misionActiva.incidente && (
-                    <div className={styles.misionIncidenteInfo}>
-                      <strong>Incidente:</strong> {misionActiva.incidente.codigo}
-                      {misionActiva.incidente.tipo && ` — ${misionActiva.incidente.tipo}`}
-                      {misionActiva.incidente.direccion && (
-                        <div className={styles.misionIncidenteDireccion}>
-                          <MapPin size={11} aria-hidden="true" />
-                          <span>{misionActiva.incidente.direccion}</span>
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </div>
-              ) : (
-                <span>
-                  La cuadrilla se encuentra despachada a una misión activa en terreno. Sus datos y recursos están protegidos contra modificaciones operativas.
-                </span>
+              codigo={misionActiva?.codigo}
+              tituloMision={misionActiva?.titulo}
+              tiempoTranscurridoTexto={formatearTiempoTranscurrido(
+                misionActiva?.tiempoTranscurridoMinutos,
+                misionActiva?.fechaDespacho
               )}
-            </DetailAlertBanner>
+              incidente={misionActiva?.incidente}
+              onSelectIncidente={onSelectIncidente}
+              onNavigateAction={onCerrar}
+              fallbackMensaje="La cuadrilla se encuentra despachada a una misión activa en terreno. Sus datos y recursos están protegidos contra modificaciones operativas."
+              testId="cuadrilla-mision-activa-card"
+            />
           )}
-          <DetailSectionCard
+
+          <UnidadResponsableCard
             title="Delegado a Cargo en Terreno"
-            icon={<Users size={16} />}
-          >
-            <div className={styles.delegadoContainer}>
-              <div className={styles.delegadoAvatar} aria-hidden="true">
-                {cuadrilla.delegado?.nombre
-                  ? cuadrilla.delegado.nombre.charAt(0).toUpperCase()
-                  : 'D'}
-              </div>
-              <div className={styles.delegadoDetails}>
-                <span className={styles.delegadoNombre}>
-                  {cuadrilla.delegado?.nombre || 'Sin delegado asignado'}
-                </span>
-                <div className={styles.delegadoMeta}>
-                  {cuadrilla.delegado?.email && (
-                    <span className={styles.delegadoEmail}>
-                      <Mail size={12} aria-hidden="true" />
-                      <span>{cuadrilla.delegado.email}</span>
-                    </span>
-                  )}
-                  {cuadrilla.delegado?.rut && (
-                    <Chip variant="neutral" size="sm">
-                      RUT: {formatearRutVisual(cuadrilla.delegado.rut)}
-                    </Chip>
-                  )}
-                  {cuadrilla.delegado?.telefono && (
-                    <a
-                      href={`tel:${normalizarTelefonoParaEnvio(cuadrilla.delegado.telefono)}`}
-                      className={styles.telefonoLink}
-                      title={`Llamar a ${cuadrilla.delegado.nombre}`}
-                    >
-                      <Phone size={12} aria-hidden="true" />
-                      <span>{formatearTelefonoVisual(cuadrilla.delegado.telefono)}</span>
-                    </a>
-                  )}
-                </div>
-              </div>
-            </div>
-          </DetailSectionCard>
+            nombre={cuadrilla.delegado?.nombre}
+            emptyNombre="Sin delegado asignado"
+            email={cuadrilla.delegado?.email}
+            rut={cuadrilla.delegado?.rut}
+            telefono={cuadrilla.delegado?.telefono}
+          />
 
-          <DetailSectionCard
+          <UnidadIntegrantesSection
             title="Nómina de Integrantes"
-            icon={<Users size={16} />}
-            badge={cuadrilla.trabajadores?.length || 0}
-          >
-            {cuadrilla.trabajadores && cuadrilla.trabajadores.length > 0 ? (
-              <div className={styles.trabajadoresList} data-testid="cuadrilla-trabajadores-lista">
-                {cuadrilla.trabajadores.map((t) => (
-                  <div
-                    key={t.id}
-                    className={styles.trabajadorRow}
-                    data-testid={`integrante-row-${t.personalId}`}
-                  >
-                    <div className={styles.trabajadorMain}>
-                      <span className={styles.trabajadorNombre}>{t.nombre}</span>
-                      <div className={styles.trabajadorCargoGroup}>
-                        <Chip variant="teal" size="sm">
-                          {t.cargo || 'Operario'}
-                        </Chip>
-                        {t.especialidad && (
-                          <span className={styles.especialidadText}>• {t.especialidad}</span>
-                        )}
-                      </div>
-                    </div>
+            integrantes={integrantesMapped}
+            emptyText="No hay trabajadores operativos asignados a esta cuadrilla."
+            listTestId="cuadrilla-trabajadores-lista"
+            mostrarSinTelefono
+          />
 
-                    <div className={styles.trabajadorContact}>
-                      {t.rut && (
-                        <Chip variant="neutral" size="sm">
-                          {formatearRutVisual(t.rut)}
-                        </Chip>
-                      )}
-                      {t.telefono ? (
-                        <a
-                          href={`tel:${normalizarTelefonoParaEnvio(t.telefono)}`}
-                          className={styles.telefonoLink}
-                          title={`Llamar a ${t.nombre}`}
-                          data-testid={`tel-link-${t.personalId}`}
-                        >
-                          <Phone size={12} aria-hidden="true" />
-                          <span>{formatearTelefonoVisual(t.telefono)}</span>
-                        </a>
-                      ) : (
-                        <span className={styles.sinTelefono}>Sin teléfono</span>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <p className={styles.emptyText}>
-                No hay trabajadores operativos asignados a esta cuadrilla.
-              </p>
-            )}
-          </DetailSectionCard>
-
-          <DetailSectionCard
+          <UnidadRecursosSection
             title="Equipamiento y Vehículos"
             icon={<Wrench size={16} />}
-            badge={cuadrilla.recursos?.length || 0}
-          >
-            {cuadrilla.recursos && cuadrilla.recursos.length > 0 ? (
-              <div className={styles.recursosList} data-testid="cuadrilla-recursos-lista">
-                {cuadrilla.recursos.map((r) => {
-                  const especificaciones = r.especificaciones || null;
-                  const tieneSpecs =
-                    especificaciones && Object.keys(especificaciones).length > 0;
-
-                  return (
-                    <div
-                      key={r.id}
-                      className={styles.recursoCard}
-                      data-testid={`recurso-card-${r.recursoId}`}
-                    >
-                      <div className={styles.recursoHeaderRow}>
-                        <div>
-                          <div className={styles.recursoNombre}>{r.nombre}</div>
-                          <div className={styles.recursoTipo}>
-                            {r.esIndividual
-                              ? 'Vehículo / Activo Individual'
-                              : 'Insumo / Herramienta a Granel'}
-                          </div>
-                        </div>
-                        <Chip variant="neutral" size="sm">
-                          {r.cantidadAsignada}{' '}
-                          {r.cantidadAsignada === 1 ? 'unidad' : 'unidades'}
-                        </Chip>
-                      </div>
-
-                      {r.descripcion && (
-                        <p className={styles.recursoDescripcion}>{r.descripcion}</p>
-                      )}
-
-                      {tieneSpecs && (
-                        <div
-                          className={styles.especificacionesContainer}
-                          data-testid="especificaciones-container"
-                        >
-                          {Object.entries(especificaciones).map(([clave, valor]) => (
-                            <div key={clave} className={styles.especificacionItem}>
-                              <span className={styles.especificacionClave}>{clave}:</span>{' '}
-                              <span>{String(valor)}</span>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            ) : (
-              <p className={styles.emptyText}>
-                No hay recursos logísticos ni vehículos asignados a esta cuadrilla.
-              </p>
-            )}
-          </DetailSectionCard>
+            recursos={recursosMapped}
+            emptyText="No hay recursos logísticos ni vehículos asignados a esta cuadrilla."
+            listTestId="cuadrilla-recursos-lista"
+          />
 
           <DetailAuditMeta
             creadoEn={cuadrilla.creadoEn}

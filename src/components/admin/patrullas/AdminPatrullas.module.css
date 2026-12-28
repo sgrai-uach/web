@@ -69,11 +69,3 @@
   background-color: var(--color-danger-bg, #FFEBEE);
   color: var(--color-danger, #D32F2F);
 }
-
-/* --- Grid de Patrullas Verificadoras --- */
-.patrullasGrid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
-  gap: var(--space-4, 16px);
-  align-items: stretch;
-}

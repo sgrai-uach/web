@@ -19,8 +19,10 @@ import {
   Trash2,
 } from 'lucide-react';
 import Button from '@/components/ui/Button';
+import Chip from '@/components/ui/Chip';
 import type { PatrullaVerificadoraDTO, EstadoPatrullaEnum } from '@/types/patrullas';
 import { formatearPrioridad } from '@/lib/utils/estadoUtils';
+import { obtenerVarianteChipEstadoPatrulla } from '@/lib/utils/chipVariants';
 import { formatearHoraChile } from '@/lib/utils/timeUtils';
 import { obtenerNombreCuadrante } from '@/lib/utils/cuadranteUtils';
 import styles from './PanelPatrullas.module.css';
@@ -108,13 +110,14 @@ export const PatrullaCard: React.FC<PatrullaCardProps> = ({
           <Car size={18} color="var(--color-primary-teal, #1B6F7D)" aria-hidden="true" />
           <span>{patrulla.nombre}</span>
         </h4>
-        <span
-          className={`${styles.badgeEstado} ${configEstado.classNameBadge}`}
+        <Chip
+          variant={obtenerVarianteChipEstadoPatrulla(patrulla.estado)}
+          size="sm"
+          icon={<IconoEstado size={12} aria-hidden="true" />}
           data-testid={`badge-estado-${patrulla.estado.toLowerCase()}`}
         >
-          <IconoEstado size={12} aria-hidden="true" />
-          <span>{configEstado.etiqueta}</span>
-        </span>
+          {configEstado.etiqueta}
+        </Chip>
       </header>
 
       {/* Cuerpo con datos institucionales */}

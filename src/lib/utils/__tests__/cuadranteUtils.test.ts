@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { obtenerNombreCuadrante } from '../cuadranteUtils';
+import { obtenerNombreCuadrante, formatearEtiquetaCuadrante } from '../cuadranteUtils';
 
 describe('obtenerNombreCuadrante', () => {
   it('resuelve UUIDs conocidos a sus nombres oficiales', () => {
@@ -29,5 +29,23 @@ describe('obtenerNombreCuadrante', () => {
     expect(obtenerNombreCuadrante(null)).toBe('');
     expect(obtenerNombreCuadrante(undefined, 'Sin cuadrante')).toBe('Sin cuadrante');
     expect(obtenerNombreCuadrante('', 'No asignada')).toBe('No asignada');
+  });
+});
+
+describe('formatearEtiquetaCuadrante', () => {
+  it('evita duplicar la palabra Cuadrante si ya viene incluida', () => {
+    expect(formatearEtiquetaCuadrante('Cuadrante Costa')).toBe('Cuadrante Costa');
+    expect(formatearEtiquetaCuadrante('cuadrante sur')).toBe('Cuadrante Sur');
+    expect(formatearEtiquetaCuadrante('cuadrante poniente')).toBe('cuadrante poniente');
+  });
+
+  it('antepone Cuadrante cuando recibe solo el nombre o código', () => {
+    expect(formatearEtiquetaCuadrante('Costa')).toBe('Cuadrante Costa');
+    expect(formatearEtiquetaCuadrante('CUA_NORTE')).toBe('Cuadrante Norte');
+  });
+
+  it('retorna el fallback cuando está vacío', () => {
+    expect(formatearEtiquetaCuadrante(null)).toBe('Sin cuadrante asignado');
+    expect(formatearEtiquetaCuadrante('', 'Sin cuadrante')).toBe('Sin cuadrante');
   });
 });

@@ -60,7 +60,8 @@ describe('PatrullaDetalleDrawer (sobre DetailDrawer común)', () => {
 
     expect(screen.getByTestId('patrulla-detalle-drawer')).toBeInTheDocument();
     expect(screen.getByTestId('drawer-estado-badge')).toHaveTextContent('Disponible');
-    expect(screen.getByText(/Centro/)).toBeInTheDocument();
+    expect(screen.getByText(/Cuadrante Centro · Código: PAT-01/)).toBeInTheDocument();
+    expect(screen.queryByText('Asignación Territorial')).toBeNull();
     expect(screen.getByText(/Camioneta 4x4 Municipal — Patente: ABCD-12/)).toBeInTheDocument();
 
     const integrantes = screen.getAllByText(/María López|Juan Pérez/);

@@ -1,41 +1,33 @@
 'use client';
 
 import React, { useMemo } from 'react';
-import { formatearRutVisual } from '@/lib/validations/rut';
-import {
-  formatearTelefonoVisual,
-  normalizarTelefonoParaEnvio,
-} from '@/lib/validations/telefono';
 import {
   Car,
   CheckCircle2,
-  MapPin,
-  Users,
-  Edit,
   Clock,
   Compass,
   Activity,
   ShieldAlert,
   XCircle,
-  AlertTriangle,
   UserCheck,
   Shield,
-  Trash2,
-  Phone,
 } from 'lucide-react';
-import Button from '@/components/ui/Button';
 import Chip from '@/components/ui/Chip';
 import {
   DetailDrawer,
-  DetailSectionCard,
-  DetailKeyValueGrid,
-  DetailAlertBanner,
   DetailAuditMeta,
 } from '@/components/common/drawer';
-import { obtenerNombreCuadrante } from '@/lib/utils/cuadranteUtils';
+import {
+  UnidadMisionActivaBanner,
+  UnidadResponsableCard,
+  UnidadIntegrantesSection,
+  UnidadRecursosSection,
+  UnidadDrawerFooterActions,
+} from '@/components/common/unidad-operativa';
+import { formatearEtiquetaCuadrante } from '@/lib/utils/cuadranteUtils';
 import { obtenerVarianteChipEstadoPatrulla } from '@/lib/utils/chipVariants';
+import { formatearEstado } from '@/lib/utils/estadoUtils';
 import type { PatrullaVerificadoraDTO, EstadoPatrullaEnum } from '@/types/patrullas';
-import styles from './PatrullaDetalleDrawer.module.css';
 
 export interface PatrullaDetalleDrawerProps {
   patrulla: PatrullaVerificadoraDTO | null;
@@ -44,6 +36,8 @@ export interface PatrullaDetalleDrawerProps {
   puedeEditar?: boolean;
   onDesactivar?: (patrulla: PatrullaVerificadoraDTO) => void;
   puedeDesactivar?: boolean;
+  onSelectIncidente?: (incidenteId: string) => void;
+  onSelectMision?: (misionId: string) => void;
 }
 
 const CONFIG_ESTADOS: Record<
@@ -86,16 +80,61 @@ export const PatrullaDetalleDrawer: React.FC<PatrullaDetalleDrawerProps> = ({
   puedeEditar = true,
   onDesactivar,
   puedeDesactivar = false,
+  onSelectIncidente,
+  onSelectMision,
 }) => {
-  const integrantesOrdenados = useMemo(() => {
+  const integrantesMapped = useMemo(() => {
     if (!patrulla?.integrantes) return [];
-    return [...patrulla.integrantes].sort((a, b) => {
+    const ordenados = [...patrulla.integrantes].sort((a, b) => {
       const aLider = patrulla.lider?.id === a.usuarioId || patrulla.lider?.id === a.id;
       const bLider = patrulla.lider?.id === b.usuarioId || patrulla.lider?.id === b.id;
       if (aLider && !bLider) return -1;
       if (!aLider && bLider) return 1;
       return 0;
     });
+
+    return ordenados.map((m) => {
+      const esLider =
+        patrulla.lider?.id === m.usuarioId || patrulla.lider?.id === m.id;
+      return {
+        id: m.id,
+        nombre: m.nombre,
+        rut: m.rut,
+        cargo: m.cargo || 'Evaluador de Terreno',
+        especialidad: m.especialidad,
+        telefono: m.telefono,
+        destacado: esLider,
+        rolBadge: esLider
+          ? {
+              label: 'Líder',
+              variant: 'teal' as const,
+              icon: <Shield size={11} />,
+            }
+          : {
+              label: 'Integrante',
+              variant: 'neutral' as const,
+              icon: <UserCheck size={11} />,
+            },
+      };
+    });
+  }, [patrulla]);
+
+  const vehiculoRecursos = useMemo(() => {
+    if (!patrulla?.vehiculo?.nombre) return [];
+    const patente = patrulla.vehiculo.detalles?.patente
+      ? String(patrulla.vehiculo.detalles.patente)
+      : null;
+    return [
+      {
+        id: patrulla.vehiculo.id || 'vehiculo-patrulla',
+        nombre: `${patrulla.vehiculo.nombre}${patente ? ` — Patente: ${patente}` : ''}`,
+        tipoLabel: 'Vehículo Institucional',
+        badgeLabel: patrulla.vehiculo.estado
+          ? formatearEstado(patrulla.vehiculo.estado)
+          : undefined,
+        especificaciones: patrulla.vehiculo.detalles || null,
+      },
+    ];
   }, [patrulla]);
 
   if (!patrulla) return null;
@@ -106,13 +145,14 @@ export const PatrullaDetalleDrawer: React.FC<PatrullaDetalleDrawerProps> = ({
     patrulla.estado !== 'DISPONIBLE' || Boolean(patrulla.misionActiva);
   const misionActiva = patrulla.misionActiva;
 
-  const vehiculoTexto = patrulla.vehiculo?.nombre
-    ? `${patrulla.vehiculo.nombre}${
-        patrulla.vehiculo?.detalles?.patente
-          ? ` — Patente: ${String(patrulla.vehiculo.detalles.patente)}`
-          : ''
-      }`
-    : 'Sin vehículo (Despliegue pedestre / a pie)';
+  const msgBloqueoEditar =
+    'No es posible editar la patrulla mientras se encuentre en verificación o en misión activa';
+  const msgBloqueoDesactivar =
+    'No es posible desactivar la patrulla mientras se encuentre en verificación o en misión activa';
+  const cuadranteLabel = formatearEtiquetaCuadrante(
+    patrulla.cuadrante?.nombre || patrulla.cuadrante?.codigo,
+    'Sin cuadrante asignado'
+  );
 
   return (
     <DetailDrawer
@@ -124,8 +164,8 @@ export const PatrullaDetalleDrawer: React.FC<PatrullaDetalleDrawerProps> = ({
       title={patrulla.nombre}
       subtitle={
         patrulla.codigo
-          ? `Código: ${patrulla.codigo}`
-          : 'Unidad municipal de verificación en terreno'
+          ? `${cuadranteLabel} · Código: ${patrulla.codigo}`
+          : cuadranteLabel
       }
       titleId="patrulla-drawer-title"
       testId="patrulla-detalle-drawer"
@@ -142,152 +182,83 @@ export const PatrullaDetalleDrawer: React.FC<PatrullaDetalleDrawerProps> = ({
       }
       footerActions={
         puedeEditar || puedeDesactivar ? (
-          <>
-            {puedeEditar && (
-              <span
-                title={
-                  estaBloqueada
-                    ? 'No es posible editar la patrulla mientras se encuentre en verificación o en misión activa'
-                    : 'Modificar cuadrante, vehículo o personal asignado'
-                }
-              >
-                <Button
-                  type="button"
-                  variant="primary"
-                  size="sm"
-                  disabled={estaBloqueada}
-                  onClick={() => onEditar?.(patrulla)}
-                  icon={<Edit size={15} aria-hidden="true" />}
-                  data-testid="btn-drawer-editar-patrulla"
-                  aria-label={
-                    estaBloqueada
-                      ? 'No es posible editar la patrulla mientras se encuentre en verificación o en misión activa'
-                      : 'Editar Patrulla'
-                  }
-                >
-                  Editar Patrulla
-                </Button>
-              </span>
-            )}
-
-            {puedeDesactivar && (
-              <span
-                title={
-                  estaBloqueada
-                    ? 'No es posible desactivar la patrulla mientras se encuentre en verificación o en misión activa'
-                    : 'Dar de baja lógica la patrulla y liberar recursos asignados'
-                }
-              >
-                <Button
-                  type="button"
-                  variant="destructive"
-                  size="sm"
-                  disabled={estaBloqueada}
-                  onClick={() => onDesactivar?.(patrulla)}
-                  icon={<Trash2 size={15} aria-hidden="true" />}
-                  data-testid="btn-drawer-desactivar-patrulla"
-                  aria-label={
-                    estaBloqueada
-                      ? 'No es posible desactivar la patrulla mientras se encuentre en verificación o en misión activa'
-                      : 'Desactivar Patrulla'
-                  }
-                >
-                  Desactivar Patrulla
-                </Button>
-              </span>
-            )}
-          </>
+          <UnidadDrawerFooterActions
+            puedeDesactivar={Boolean(puedeDesactivar && onDesactivar)}
+            onDesactivar={() => onDesactivar?.(patrulla)}
+            desactivarLabel="Desactivar Patrulla"
+            desactivarDisabled={estaBloqueada}
+            desactivarTitle={
+              estaBloqueada
+                ? msgBloqueoDesactivar
+                : 'Dar de baja lógica la patrulla y liberar recursos asignados'
+            }
+            desactivarAriaLabel={
+              estaBloqueada ? msgBloqueoDesactivar : 'Desactivar Patrulla'
+            }
+            desactivarTestId="btn-drawer-desactivar-patrulla"
+            puedeEditar={Boolean(puedeEditar && onEditar)}
+            onEditar={() => onEditar?.(patrulla)}
+            editarLabel="Editar Patrulla"
+            editarDisabled={estaBloqueada}
+            editarTitle={
+              estaBloqueada
+                ? msgBloqueoEditar
+                : 'Modificar cuadrante, vehículo o personal asignado'
+            }
+            editarAriaLabel={estaBloqueada ? msgBloqueoEditar : 'Editar Patrulla'}
+            editarTestId="btn-drawer-editar-patrulla"
+          />
         ) : undefined
       }
     >
       {misionActiva && (
-        <DetailAlertBanner
-          variant="warning"
-          icon={<AlertTriangle size={16} aria-hidden="true" />}
+        <UnidadMisionActivaBanner
           title={`Misión Táctica en Curso: ${misionActiva.codigo}`}
-        >
-          <div className={styles.misionTitulo}>{misionActiva.titulo}</div>
-          {misionActiva.incidenteDireccion && (
-            <div className={styles.misionLugar}>
-              Lugar: {misionActiva.incidenteDireccion}
-            </div>
-          )}
-        </DetailAlertBanner>
-      )}
-      <DetailSectionCard
-        title="Asignación Territorial y Móvil"
-        icon={<MapPin size={16} />}
-      >
-        <DetailKeyValueGrid
-          columns={1}
-          items={[
-            {
-              label: 'Cuadrante Base',
-              value: obtenerNombreCuadrante(
-                patrulla.cuadrante?.nombre || patrulla.cuadrante?.codigo,
-                'Sin cuadrante asignado'
-              ),
-            },
-            {
-              label: 'Vehículo Institucional',
-              value: vehiculoTexto,
-            },
-          ]}
+          codigo={misionActiva.codigo}
+          tituloMision={misionActiva.titulo}
+          misionId={misionActiva.id}
+          incidente={
+            misionActiva.incidenteId ||
+            misionActiva.incidenteCodigo ||
+            misionActiva.incidenteDireccion
+              ? {
+                  id: misionActiva.incidenteId,
+                  codigo: misionActiva.incidenteCodigo,
+                  tipo: misionActiva.incidenteTipoAfectacion,
+                  direccion: misionActiva.incidenteDireccion,
+                }
+              : null
+          }
+          onSelectIncidente={onSelectIncidente}
+          onSelectMision={onSelectMision}
+          onNavigateAction={onClose}
+          testId="patrulla-mision-activa-card"
         />
-      </DetailSectionCard>
+      )}
 
-      <DetailSectionCard
+      <UnidadRecursosSection
+        title="Vehículo Institucional"
+        icon={<Car size={16} />}
+        recursos={vehiculoRecursos}
+        emptyText="Sin vehículo (Despliegue pedestre / a pie)"
+        mostrarBadgeCantidad={false}
+      />
+
+      {patrulla.lider && (
+        <UnidadResponsableCard
+          title="Líder de Patrulla"
+          nombre={patrulla.lider.nombre}
+          email={patrulla.lider.email}
+          rut={patrulla.lider.rut}
+          telefono={patrulla.lider.telefono}
+        />
+      )}
+
+      <UnidadIntegrantesSection
         title="Dotación Asignada"
-        icon={<Users size={16} />}
-        badge={integrantesOrdenados.length}
-      >
-        {integrantesOrdenados.length === 0 ? (
-          <p className={styles.emptyText}>
-            No se registran funcionarios asignados a esta unidad.
-          </p>
-        ) : (
-          <div className={styles.dotacionList}>
-            {integrantesOrdenados.map((m) => {
-              const esLider =
-                patrulla.lider?.id === m.usuarioId || patrulla.lider?.id === m.id;
-              return (
-                <div
-                  key={m.id}
-                  className={`${styles.integranteRow} ${esLider ? styles.integranteLider : ''}`.trim()}
-                >
-                  <div className={styles.integranteMain}>
-                    <div className={styles.integranteNombre}>
-                      {m.nombre} {m.rut ? `(${formatearRutVisual(m.rut)})` : ''}
-                    </div>
-                    <div className={styles.integranteMeta}>
-                      <span>{m.cargo || 'Evaluador de Terreno'}</span>
-                      {m.telefono && (
-                        <a
-                          href={`tel:${normalizarTelefonoParaEnvio(m.telefono)}`}
-                          className={styles.telefonoLink}
-                        >
-                          <Phone size={12} aria-hidden="true" />
-                          <span>{formatearTelefonoVisual(m.telefono)}</span>
-                        </a>
-                      )}
-                    </div>
-                  </div>
-
-                  {esLider ? (
-                    <Chip variant="teal" size="sm" icon={<Shield size={11} />}>
-                      Líder
-                    </Chip>
-                  ) : (
-                    <Chip variant="neutral" size="sm" icon={<UserCheck size={11} />}>
-                      Integrante
-                    </Chip>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </DetailSectionCard>
+        integrantes={integrantesMapped}
+        emptyText="No se registran funcionarios asignados a esta unidad."
+      />
 
       <DetailAuditMeta
         creadoEn={patrulla.creadoEn}

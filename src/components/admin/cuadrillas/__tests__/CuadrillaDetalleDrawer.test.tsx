@@ -188,7 +188,7 @@ describe('CuadrillaDetalleDrawer (HU-22 & H80)', () => {
 
     // Esperar a que se resuelva la consulta
     expect(await screen.findByText('Cuadrilla Vías y Despeje Urbano')).toBeInTheDocument();
-    expect(screen.getByText('Cuadrante Cuadrante Norte')).toBeInTheDocument();
+    expect(screen.getByText('Cuadrante Norte')).toBeInTheDocument();
     expect(screen.getByTestId('cuadrilla-badge-disponible')).toHaveTextContent('Disponible');
 
     // Delegado a cargo
@@ -426,5 +426,22 @@ describe('CuadrillaDetalleDrawer (HU-22 & H80)', () => {
 
     liberarTabla();
     expect(socket.emit).toHaveBeenCalledWith('leave', 'encargado');
+  });
+
+  it('no duplica "Cuadrante Cuadrante" en el subtítulo cuando el nombre ya incluye el prefijo', async () => {
+    vi.spyOn(cuadrillasService, 'obtenerCuadrillaPorId').mockResolvedValue(
+      mockCuadrillaDisponible
+    );
+
+    render(
+      <CuadrillaDetalleDrawer
+        cuadrilla={mockCuadrillaDisponible}
+        isOpen={true}
+        onCerrar={vi.fn()}
+      />
+    );
+
+    expect(await screen.findByText('Cuadrante Norte')).toBeInTheDocument();
+    expect(screen.queryByText(/Cuadrante Cuadrante/i)).toBeNull();
   });
 });
