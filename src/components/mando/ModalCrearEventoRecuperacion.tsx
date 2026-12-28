@@ -728,7 +728,7 @@ export const ModalCrearEventoRecuperacion: React.FC<ModalCrearEventoRecuperacion
 
           {!cargandoCatalogos && patrullasFiltradas.length === 0 && (
             <div style={{ fontSize: '12px', color: 'var(--color-warning, #E65100)' }}>
-              No hay patrullas verificadoras en estado DISPONIBLE. Desmarque el filtro para ver todas las patrullas.
+              No hay patrullas verificadoras en estado Disponible. Desmarque el filtro para ver todas las patrullas.
             </div>
           )}
         </div>

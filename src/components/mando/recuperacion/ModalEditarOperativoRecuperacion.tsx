@@ -573,7 +573,7 @@ export const ModalEditarOperativoRecuperacion: React.FC<
                   patrullas.filter(
                     (p) => p.id !== operativo.patrulla?.id && p.estado === 'DISPONIBLE'
                   ).length === 0
-                ? 'No hay otras patrullas en estado DISPONIBLE para reasignar en este momento.'
+                ? 'No hay otras patrullas en estado Disponible para reasignar en este momento.'
                 : 'Si selecciona otra patrulla disponible, la patrulla actual quedará liberada automáticamente.'
             }
             disabled={isSubmitting || cargandoCatalogos || esEstadoCerrado}

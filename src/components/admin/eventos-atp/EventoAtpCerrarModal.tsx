@@ -82,7 +82,7 @@ export default function EventoAtpCerrarModal({
         <InlineNotice variant="warning" title="Cierre oficial del evento">
           <div>
             El Evento ATP <strong>{codigo}</strong> · <strong>{nombre}</strong>{' '}
-            quedará en estado <strong>FINALIZADO</strong>. No estará disponible
+            quedará en estado <strong>Finalizado</strong>. No estará disponible
             para nuevas vinculaciones activas, pero conservará todas sus
             asociaciones históricas para auditoría y reportería.
           </div>

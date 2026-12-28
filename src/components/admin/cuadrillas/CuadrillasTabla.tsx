@@ -62,7 +62,7 @@ function BadgeEstadoCuadrilla({ estado }: { estado: EstadoCuadrilla }) {
 
   return (
     <Chip variant="neutral" size="md" dot>
-      NO DISPONIBLE
+      No disponible
     </Chip>
   );
 }

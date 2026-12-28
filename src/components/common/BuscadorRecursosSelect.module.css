@@ -126,8 +126,18 @@
   padding: 2px 6px;
   background-color: #ECEFF3;
   color: var(--color-charcoal, #3B3C43);
+  border: 1px solid var(--border-color-neutral-dark, #CCD2D9);
   border-radius: 0px;
   white-space: nowrap;
+  transition: background-color 0.12s ease-in-out, border-color 0.12s ease-in-out, color 0.12s ease-in-out;
+}
+
+.dropdownItem:hover .recursoStockBadge,
+.dropdownItemHighlighted .recursoStockBadge,
+.dropdownItemSelected .recursoStockBadge {
+  background-color: var(--color-white, #FFFFFF);
+  border-color: var(--color-primary-teal, #2D5E6E);
+  color: var(--color-primary-teal-dark, #1F4552);
 }
 
 .emptyResults {

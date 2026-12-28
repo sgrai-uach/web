@@ -201,7 +201,7 @@ export const ModalCerrarOperativoRecuperacion: React.FC<
       );
 
       const detallePatrulla = respuesta.data.patrullaLiberada
-        ? ` Patrulla "${respuesta.data.patrullaLiberada.nombre}" liberada a DISPONIBLE.`
+        ? ` Patrulla "${respuesta.data.patrullaLiberada.nombre}" liberada a Disponible.`
         : '';
 
       toast?.showSuccess(
@@ -299,7 +299,7 @@ export const ModalCerrarOperativoRecuperacion: React.FC<
           <span className={styles.metaNombre}>{operativo.nombre}</span>
           {operativo.patrulla && (
             <span className={styles.metaPatrulla}>
-              Patrulla asignada: <strong>{operativo.patrulla.nombre}</strong> (se liberará a DISPONIBLE)
+              Patrulla asignada: <strong>{operativo.patrulla.nombre}</strong> (se liberará a Disponible)
             </span>
           )}
         </div>

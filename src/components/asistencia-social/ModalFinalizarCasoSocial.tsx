@@ -150,7 +150,7 @@ export default function ModalFinalizarCasoSocial({
         </div>
 
         <InlineNotice variant="warning" title="Confirmación irreversible">
-          Al finalizar, el caso quedará en estado <strong>FINALIZADO</strong> y archivado
+          Al finalizar, el caso quedará en estado <strong>Finalizado</strong> y archivado
           como lectura. No se modificarán los incidentes operativos vinculados.
         </InlineNotice>
 

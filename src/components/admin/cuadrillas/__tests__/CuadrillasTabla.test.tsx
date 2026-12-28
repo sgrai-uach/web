@@ -148,7 +148,7 @@ describe('CuadrillasTabla (H81)', () => {
     expect(onDetalle).toHaveBeenCalledTimes(1);
   });
 
-  it('debe renderizar el badge NO DISPONIBLE con etiqueta neutra', () => {
+  it('debe renderizar el badge No disponible con etiqueta neutra', () => {
     const cuadrillaNoDisponible: CuadrillaItem = {
       ...mockCuadrillas[0],
       id: 'cuadrilla-3',
@@ -166,7 +166,8 @@ describe('CuadrillasTabla (H81)', () => {
       />
     );
 
-    expect(screen.getByText('NO DISPONIBLE')).toBeDefined();
+    expect(screen.getByText('No disponible')).toBeDefined();
+    expect(screen.queryByText('NO DISPONIBLE')).toBeNull();
   });
 
   it('debe mostrar el botón Limpiar filtros en el estado vacío con filtros activos', () => {

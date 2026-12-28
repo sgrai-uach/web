@@ -54,7 +54,7 @@ export const HistorialMisionesTabla: React.FC<HistorialMisionesTablaProps> = ({
         description={
           hayFiltrosActivos
             ? 'No hay misiones completadas que coincidan con los filtros seleccionados.'
-            : 'Aún no se registran misiones en estado COMPLETADA en el sistema.'
+            : 'Aún no se registran misiones en estado Completada en el sistema.'
         }
         action={
           hayFiltrosActivos ? (

@@ -201,11 +201,11 @@ export const ModalCerrarEventoPrevencion: React.FC<ModalCerrarEventoPrevencionPr
         (respuesta.data.patrullaLiberada ? [respuesta.data.patrullaLiberada] : []);
       for (const patrulla of patrullasLiberadas) {
         detallesUnidades.push(
-          `Patrulla "${patrulla.nombre}" liberada a DISPONIBLE.`
+          `Patrulla "${patrulla.nombre}" liberada a Disponible.`
         );
       }
       for (const cuadrilla of respuesta.data.cuadrillasLiberadas) {
-        detallesUnidades.push(`Cuadrilla "${cuadrilla.nombre}" liberada a DISPONIBLE.`);
+        detallesUnidades.push(`Cuadrilla "${cuadrilla.nombre}" liberada a Disponible.`);
       }
 
       toast?.showSuccess(

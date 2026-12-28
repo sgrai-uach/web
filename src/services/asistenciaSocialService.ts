@@ -794,7 +794,7 @@ export async function derivarIncidenteAAsistenciaSocial(
     if (statusCode === 422) {
       throw new AsistenciaSocialServiceError(
         errorBody.message ||
-          'El incidente debe encontrarse en estado RESUELTO y registrar personas afectadas o marca FIBE para derivar.',
+          'El incidente debe encontrarse en estado Resuelto y registrar personas afectadas o marca FIBE para derivar.',
         { statusCode: 422 }
       );
     }

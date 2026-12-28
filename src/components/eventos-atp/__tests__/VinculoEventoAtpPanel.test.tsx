@@ -5,6 +5,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { VinculoEventoAtpPanel } from '../VinculoEventoAtpPanel';
 import * as eventosAtpService from '@/services/eventosAtpService';
 import * as permisoHook from '@/hooks/usePuedeVincularEventoAtp';
+import * as toastModule from '@/components/ui/Toast';
 import { EventoAtpServiceError } from '@/services/eventosAtpService';
 import type { EventoAtpResumen, ResultadoVinculacion } from '@/types/eventoAtp';
 
@@ -73,10 +74,15 @@ describe('VinculoEventoAtpPanel (H60)', () => {
     });
   });
 
-  it('vincula la entidad al Evento ATP seleccionado', async () => {
+  it('vincula la entidad al Evento ATP seleccionado vía toast sin InlineNotice redundante', async () => {
     const vincular = vi
       .spyOn(eventosAtpService, 'vincularEntidadesEventoAtp')
       .mockResolvedValueOnce(resultado);
+    const showSuccess = vi.fn();
+    vi.spyOn(toastModule, 'useOptionalToast').mockReturnValue({
+      showSuccess,
+      showError: vi.fn(),
+    } as unknown as ReturnType<typeof toastModule.useOptionalToast>);
     const onCambio = vi.fn();
 
     render(
@@ -102,15 +108,23 @@ describe('VinculoEventoAtpPanel (H60)', () => {
       })
     );
     expect(onCambio).toHaveBeenCalledWith(eventoAtpId);
+    expect(showSuccess).toHaveBeenCalledWith(
+      'Entidad vinculada al Evento ATP exitosamente.'
+    );
     expect(
-      await screen.findByText(/Entidad vinculada al Evento ATP exitosamente/i)
-    ).toBeInTheDocument();
+      screen.queryByText(/Entidad vinculada al Evento ATP exitosamente/i)
+    ).not.toBeInTheDocument();
   });
 
-  it('desvincula la entidad del Evento ATP actual', async () => {
+  it('desvincula la entidad del Evento ATP actual sin duplicar el código vinculado debajo', async () => {
     const desvincular = vi
       .spyOn(eventosAtpService, 'desvincularEntidadesEventoAtp')
       .mockResolvedValueOnce({ ...resultado, accion: 'DESVINCULADO' });
+    const showSuccess = vi.fn();
+    vi.spyOn(toastModule, 'useOptionalToast').mockReturnValue({
+      showSuccess,
+      showError: vi.fn(),
+    } as unknown as ReturnType<typeof toastModule.useOptionalToast>);
     const onCambio = vi.fn();
 
     render(
@@ -123,9 +137,16 @@ describe('VinculoEventoAtpPanel (H60)', () => {
       />
     );
 
-    await waitFor(() =>
-      expect(screen.getByText(/Actualmente vinculado a ATP-2026-0001/i)).toBeInTheDocument()
-    );
+    const select = (await screen.findByLabelText(
+      /Evento ATP vinculado/i
+    )) as HTMLSelectElement;
+    await waitFor(() => expect(select.value).toBe(eventoAtpId));
+    expect(
+      screen.queryByText(/Actualmente vinculado a ATP-2026-0001/i)
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByText(/La opción seleccionada corresponde al Evento ATP actualmente vinculado/i)
+    ).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /Desvincular/i }));
 
@@ -135,15 +156,26 @@ describe('VinculoEventoAtpPanel (H60)', () => {
       })
     );
     expect(onCambio).toHaveBeenCalledWith(null);
+    expect(showSuccess).toHaveBeenCalledWith(
+      'Entidad desvinculada del Evento ATP exitosamente.'
+    );
+    expect(
+      screen.queryByText(/Entidad desvinculada del Evento ATP exitosamente/i)
+    ).not.toBeInTheDocument();
   });
 
-  it('muestra el error de dominio al fallar la vinculación', async () => {
+  it('muestra el error de dominio en el selector y vía toast al fallar la vinculación', async () => {
     vi.spyOn(eventosAtpService, 'vincularEntidadesEventoAtp').mockRejectedValueOnce(
       new EventoAtpServiceError({
-        message: 'El Evento ATP no está ACTIVO.',
+        message: 'El Evento ATP no está Activo.',
         statusCode: 409,
       })
     );
+    const showError = vi.fn();
+    vi.spyOn(toastModule, 'useOptionalToast').mockReturnValue({
+      showSuccess: vi.fn(),
+      showError,
+    } as unknown as ReturnType<typeof toastModule.useOptionalToast>);
 
     render(
       <VinculoEventoAtpPanel
@@ -161,9 +193,10 @@ describe('VinculoEventoAtpPanel (H60)', () => {
     fireEvent.change(select, { target: { value: eventoAtpId } });
     fireEvent.click(screen.getByRole('button', { name: /Vincular Evento ATP/i }));
 
-    expect(
-      await screen.findByText('El Evento ATP no está ACTIVO.')
-    ).toBeInTheDocument();
+    const alerta = await screen.findByRole('alert');
+    expect(alerta).toHaveTextContent('El Evento ATP no está Activo.');
+    expect(select).toHaveAttribute('aria-invalid', 'true');
+    expect(showError).toHaveBeenCalledWith('El Evento ATP no está Activo.');
   });
 
   it('oculta los controles cuando el usuario no puede vincular', () => {
@@ -238,8 +271,13 @@ describe('VinculoEventoAtpPanel (H60)', () => {
     expect(screen.queryByText(eventoAtpId)).not.toBeInTheDocument();
   });
 
-  it('reinicia selección y mensajes al cambiar de entidadId mientras permanece montado', async () => {
-    vi.spyOn(eventosAtpService, 'vincularEntidadesEventoAtp').mockResolvedValueOnce(resultado);
+  it('reinicia selección y errores al cambiar de entidadId mientras permanece montado', async () => {
+    vi.spyOn(eventosAtpService, 'vincularEntidadesEventoAtp').mockRejectedValueOnce(
+      new EventoAtpServiceError({
+        message: 'Error de prueba al vincular.',
+        statusCode: 409,
+      })
+    );
 
     const { rerender } = render(
       <VinculoEventoAtpPanel
@@ -256,9 +294,9 @@ describe('VinculoEventoAtpPanel (H60)', () => {
 
     fireEvent.change(select, { target: { value: eventoAtpId } });
     fireEvent.click(screen.getByRole('button', { name: /Vincular Evento ATP/i }));
-    expect(
-      await screen.findByText(/Entidad vinculada al Evento ATP exitosamente/i)
-    ).toBeInTheDocument();
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Error de prueba al vincular.'
+    );
 
     rerender(
       <VinculoEventoAtpPanel
@@ -269,9 +307,7 @@ describe('VinculoEventoAtpPanel (H60)', () => {
     );
 
     await waitFor(() => {
-      expect(
-        screen.queryByText(/Entidad vinculada al Evento ATP exitosamente/i)
-      ).not.toBeInTheDocument();
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     });
     expect(select.value).toBe('');
   });
@@ -287,7 +323,7 @@ describe('VinculoEventoAtpPanel (H60)', () => {
     );
 
     const select = (await screen.findByLabelText(
-      /Reasignar a Evento ATP activo/i
+      /Evento ATP vinculado/i
     )) as HTMLSelectElement;
 
     await waitFor(() =>
@@ -342,7 +378,7 @@ describe('VinculoEventoAtpPanel (H60)', () => {
     );
 
     const select = (await screen.findByLabelText(
-      /Reasignar a Evento ATP activo/i
+      /Evento ATP vinculado/i
     )) as HTMLSelectElement;
 
     expect(
@@ -365,7 +401,7 @@ describe('VinculoEventoAtpPanel (H60)', () => {
     );
 
     const select = (await screen.findByLabelText(
-      /Reasignar a Evento ATP activo/i
+      /Evento ATP vinculado/i
     )) as HTMLSelectElement;
 
     await waitFor(() => expect(select.value).toBe(eventoAtpId));
@@ -380,5 +416,52 @@ describe('VinculoEventoAtpPanel (H60)', () => {
     );
 
     await waitFor(() => expect(select.value).toBe(eventos[1].id));
+  });
+
+  it('oculta el heading interno cuando ocultarTitulo=true tanto en modo editable como readOnly', async () => {
+    const { rerender } = render(
+      <VinculoEventoAtpPanel
+        tipoEntidad="INCIDENTE"
+        entidadId={entidadId}
+        eventoAtpId={null}
+        ocultarTitulo
+      />
+    );
+
+    await screen.findByLabelText(/Vincular a Evento ATP activo/i);
+    expect(
+      screen.queryByRole('heading', { name: 'Evento ATP' })
+    ).not.toBeInTheDocument();
+
+    rerender(
+      <VinculoEventoAtpPanel
+        tipoEntidad="INCIDENTE"
+        entidadId={entidadId}
+        eventoAtpId={null}
+        readOnly
+        ocultarTitulo
+      />
+    );
+
+    expect(
+      screen.queryByRole('heading', { name: 'Evento ATP' })
+    ).not.toBeInTheDocument();
+    expect(screen.getByText(/Sin Evento ATP vinculado\./i)).toBeInTheDocument();
+  });
+
+  it('no duplica "Sin Evento ATP vinculado" en modo editable y no expone ACTIVO en ayudas', async () => {
+    render(
+      <VinculoEventoAtpPanel
+        tipoEntidad="INCIDENTE"
+        entidadId={entidadId}
+        eventoAtpId={null}
+      />
+    );
+
+    await screen.findByLabelText(/Vincular a Evento ATP activo/i);
+    expect(screen.queryByText('Sin Evento ATP vinculado.')).not.toBeInTheDocument();
+    const ayuda = screen.getByText(/Solo se muestran Eventos ATP en estado Activo\./i);
+    expect(ayuda).toBeInTheDocument();
+    expect(ayuda.textContent).not.toContain('ACTIVO');
   });
 });

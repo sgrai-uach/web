@@ -51,7 +51,7 @@ export default function RecursoInventarioSection({
             color: 'var(--color-primary-teal-dark)',
           }}
         >
-          <strong>Cantidad fijada en 1:</strong> Al ser un vehículo o maquinaria, el inventario se registra por unidad única. Su estado inicial será calculado automáticamente como <code>DISPONIBLE</code>.
+          <strong>Cantidad fijada en 1:</strong> Al ser un vehículo o maquinaria, el inventario se registra por unidad única. Su estado inicial será calculado automáticamente como <strong>Disponible</strong>.
         </div>
       ) : (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '16px' }}>

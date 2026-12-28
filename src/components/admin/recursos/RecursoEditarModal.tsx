@@ -412,7 +412,7 @@ export default function RecursoEditarModal({
                     }}
                   />
                   <span style={{ fontSize: '11px', color: 'var(--color-charcoal)' }}>
-                    Al descender a esta cantidad, el recurso pasa automáticamente a alerta <code>BAJO_STOCK</code>.
+                    Al descender a esta cantidad, el recurso pasa automáticamente a alerta <strong>Bajo stock</strong>.
                   </span>
                 </div>
               </div>
