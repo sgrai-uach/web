@@ -5,6 +5,7 @@ import { Check, Copy } from 'lucide-react';
 import styles from '@/styles/seguimiento.module.css';
 import Button from '@/components/ui/Button';
 import { Chip, type ChipVariant } from '@/components/ui/Chip';
+import InlineNotice from '@/components/ui/InlineNotice';
 import { formatearEstado, formatearTipologia } from '@/lib/utils/estadoUtils';
 import type { DatosSeguimiento, EstadoIncidente } from '@/services/seguimientoService';
 
@@ -43,7 +44,10 @@ export const SeguimientoResumenCard: React.FC<SeguimientoResumenCardProps> = ({
 
   const getChipVariant = (estado: EstadoIncidente): ChipVariant => {
     switch (estado) {
+      case 'PENDIENTE_VERIFICACION':
+        return 'warning';
       case 'REPORTADO':
+      case 'DERIVADO_CUADRANTE':
         return 'info';
       case 'VERIFICANDO':
         return 'warning';
@@ -56,6 +60,17 @@ export const SeguimientoResumenCard: React.FC<SeguimientoResumenCardProps> = ({
       default:
         return 'neutral';
     }
+  };
+
+  const obtenerEtiquetaEstadoCiudadano = (
+    estado: EstadoIncidente,
+    estadoEtiqueta?: string | null
+  ): string => {
+    const limpia = typeof estadoEtiqueta === 'string' ? estadoEtiqueta.trim() : '';
+    if (limpia && !/^[A-Z0-9_]+$/.test(limpia)) {
+      return limpia;
+    }
+    return formatearEstado(estado, 'Reportado');
   };
 
   return (
@@ -98,7 +113,7 @@ export const SeguimientoResumenCard: React.FC<SeguimientoResumenCardProps> = ({
             size="md"
             className={actualizadoEnVivo ? styles.pulseAnimated : undefined}
           >
-            {formatearEstado(datos.estado, datos.estadoEtiqueta || 'Reportado')}
+            {obtenerEtiquetaEstadoCiudadano(datos.estado, datos.estadoEtiqueta)}
           </Chip>
           {actualizadoEnVivo && (
             <div className={styles.liveIndicator}>
@@ -115,6 +130,19 @@ export const SeguimientoResumenCard: React.FC<SeguimientoResumenCardProps> = ({
           {datos.estadoDescripcion}
         </p>
       </div>
+
+      {/* Justificación oficial cuando el reporte o incidente fue cerrado como No Abordable */}
+      {datos.estado === 'NO_ABORDABLE' && (
+        <InlineNotice
+          variant="error"
+          title="Justificación de cierre (No Abordable)"
+          className={styles.noAbordableNotice}
+        >
+          {datos.motivoNoAbordable && datos.motivoNoAbordable.trim().length > 0
+            ? datos.motivoNoAbordable.trim()
+            : 'No se registró una justificación detallada adicional para este cierre. Para más información, puedes comunicarte con la central municipal.'}
+        </InlineNotice>
+      )}
 
       {/* Aviso institucional si el reporte reforzó un caso duplicado en el sector */}
       {datos.esDuplicado && (

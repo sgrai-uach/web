@@ -2526,10 +2526,10 @@ export interface paths {
                                 /** @description Código numérico de 8 dígitos entregado al informante */
                                 codigoSeguimiento: string;
                                 /**
-                                 * @description Estado del incidente en el ciclo de vida ICS
+                                 * @description Estado del reporte o incidente en el flujo de seguimiento ciudadano
                                  * @enum {string}
                                  */
-                                estado: "REPORTADO" | "DERIVADO_CUADRANTE" | "VERIFICANDO" | "EN_ATENCION" | "NO_ABORDABLE" | "RESUELTO";
+                                estado: "PENDIENTE_VERIFICACION" | "REPORTADO" | "DERIVADO_CUADRANTE" | "VERIFICANDO" | "EN_ATENCION" | "NO_ABORDABLE" | "RESUELTO";
                                 /** @description Nombre comprensible para el ciudadano: ej. 'En Atención' */
                                 estadoEtiqueta: string;
                                 /** @description Explicación amigable y clara del estado actual sin jerga técnica */
@@ -2540,6 +2540,8 @@ export interface paths {
                                 direccionAproximada: string;
                                 /** @description Detalle o notas proporcionadas por el informante */
                                 descripcion: string | null;
+                                /** @description Justificación oficial entregada cuando el reporte o incidente fue cerrado como No Abordable */
+                                motivoNoAbordable?: string | null;
                                 /** @description Fecha y hora en que se ingresó el reporte */
                                 creadoEn: string;
                                 /** @description Fecha y hora de la última actualización de estado */
@@ -20639,10 +20641,10 @@ export interface components {
             /** @description Código numérico de 8 dígitos entregado al informante */
             codigoSeguimiento: string;
             /**
-             * @description Estado del incidente en el ciclo de vida ICS
+             * @description Estado del reporte o incidente en el flujo de seguimiento ciudadano
              * @enum {string}
              */
-            estado: "REPORTADO" | "DERIVADO_CUADRANTE" | "VERIFICANDO" | "EN_ATENCION" | "NO_ABORDABLE" | "RESUELTO";
+            estado: "PENDIENTE_VERIFICACION" | "REPORTADO" | "DERIVADO_CUADRANTE" | "VERIFICANDO" | "EN_ATENCION" | "NO_ABORDABLE" | "RESUELTO";
             /** @description Nombre comprensible para el ciudadano: ej. 'En Atención' */
             estadoEtiqueta: string;
             /** @description Explicación amigable y clara del estado actual sin jerga técnica */
@@ -20653,6 +20655,8 @@ export interface components {
             direccionAproximada: string;
             /** @description Detalle o notas proporcionadas por el informante */
             descripcion: string | null;
+            /** @description Justificación oficial entregada cuando el reporte o incidente fue cerrado como No Abordable */
+            motivoNoAbordable?: string | null;
             /** @description Fecha y hora en que se ingresó el reporte */
             creadoEn: string;
             /** @description Fecha y hora de la última actualización de estado */
@@ -22037,7 +22041,7 @@ export interface components {
             motivoNoAbordable?: string | null;
             motivo_no_abordable?: string | null;
             /**
-             * @description Resumen técnico consolidado del siniestro constatado en terreno (obligatorio, mínimo 10 caracteres)
+             * @description Resumen técnico consolidado del siniestro constatado en terreno. Obligatorio (mínimo 10 caracteres) para REQUIERE_CUADRILLA; opcional para NO_ABORDABLE.
              * @example Se constata obstrucción completa de sumidero y socavón en berma norte; requiere cuadrilla vial con motobomba.
              */
             resumenTecnico?: string;
@@ -25980,7 +25984,7 @@ export interface components {
             longitud?: number;
         };
         RechazarMisionResponse: {
-            /** @example Misión rechazada exitosamente. La unidad ha vuelto a estado DISPONIBLE y el incidente ha retornado para su reasignación. */
+            /** @example Misión rechazada exitosamente. La unidad ha vuelto a estado Disponible y el incidente ha retornado para su reasignación. */
             message: string;
             data: {
                 mision: {
@@ -32097,7 +32101,7 @@ export interface components {
             contacto: string;
             /** @example 7/7/2026 */
             fechaOcurrencia: string;
-            /** @example 5:00 AM */
+            /** @example 05:00 */
             horaOcurrencia: string;
             tipoEvento: components["schemas"]["TipoEventoSenapred"];
             tipoEventoOtro?: string | null;

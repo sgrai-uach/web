@@ -73,6 +73,45 @@ describe('useSeguimientoSocket', () => {
     expect(result.current.actualizadoEnVivo).toBe(true);
   });
 
+  it('debe desempaquetar el envoltorio { evento, datos, emitidoEn } emitido por sgrai-api con motivoNoAbordable', () => {
+    const onActualizado = vi.fn();
+    let listenerHandler: ((payload: unknown) => void) | undefined;
+
+    mockSocket.on.mockImplementation((event: string, handler: (payload: unknown) => void) => {
+      if (event === 'incidente:estado_actualizado') {
+        listenerHandler = handler;
+      }
+      return mockSocket;
+    });
+
+    const { result } = renderHook(() =>
+      useSeguimientoSocket({
+        codigo: '58291045',
+        onEstadoActualizado: onActualizado,
+      })
+    );
+
+    const datosEvento = {
+      codigoSeguimiento: '58291045',
+      estado: 'NO_ABORDABLE' as const,
+      estadoEtiqueta: 'No Abordable',
+      estadoDescripcion: 'Caso cerrado sin intervención municipal.',
+      actualizadoEn: '2026-09-20T12:15:00.000Z',
+      motivoNoAbordable: 'No se constató afectación en el lugar.',
+    };
+
+    act(() => {
+      listenerHandler?.({
+        evento: 'incidente:estado_actualizado',
+        datos: datosEvento,
+        emitidoEn: '2026-09-20T12:15:00.000Z',
+      });
+    });
+
+    expect(onActualizado).toHaveBeenCalledWith(datosEvento);
+    expect(result.current.actualizadoEnVivo).toBe(true);
+  });
+
   it('debe desuscribirse y emitir salir al desmontar', () => {
     const { unmount } = renderHook(() =>
       useSeguimientoSocket({ codigo: '58291045' })

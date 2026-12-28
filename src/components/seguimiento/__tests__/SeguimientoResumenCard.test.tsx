@@ -29,15 +29,82 @@ describe('SeguimientoResumenCard', () => {
     render(<SeguimientoResumenCard datos={mockDatos} />);
 
     expect(screen.getByText('58291045')).toBeDefined();
-    expect(screen.getByText('En atención')).toBeDefined();
+    expect(screen.getByText('En Atención')).toBeDefined();
     expect(screen.getByText(mockDatos.estadoDescripcion)).toBeDefined();
     expect(screen.getByText('Anegamiento')).toBeDefined();
     expect(screen.getByText('Av. Alemania 550')).toBeDefined();
     expect(screen.getByText('Acumulación de agua frente al paradero')).toBeDefined();
+    expect(screen.queryByText(/Justificación de cierre/i)).toBeNull();
 
     // Comprobar ausencia de datos personales sensibles
     expect(screen.queryByText(/RUT/i)).toBeNull();
     expect(screen.queryByText(/Teléfono/i)).toBeNull();
+  });
+
+  it('debe respetar las etiquetas ciudadanas para PENDIENTE_VERIFICACION y REPORTADO', () => {
+    const { rerender } = render(
+      <SeguimientoResumenCard
+        datos={{
+          ...mockDatos,
+          estado: 'PENDIENTE_VERIFICACION',
+          estadoEtiqueta: 'Pendiente de Revisión (Call Center)',
+          estadoDescripcion: 'Pendiente de revisión en Call Center.',
+        }}
+      />
+    );
+
+    expect(screen.getByText('Pendiente de Revisión (Call Center)')).toBeDefined();
+
+    rerender(
+      <SeguimientoResumenCard
+        datos={{
+          ...mockDatos,
+          estado: 'REPORTADO',
+          estadoEtiqueta: 'Pendiente de Derivación',
+          estadoDescripcion: 'Validado por Call Center, pendiente de derivación.',
+        }}
+      />
+    );
+
+    expect(screen.getByText('Pendiente de Derivación')).toBeDefined();
+  });
+
+  it('debe mostrar la justificación cuando el estado es NO_ABORDABLE con motivo informado', () => {
+    render(
+      <SeguimientoResumenCard
+        datos={{
+          ...mockDatos,
+          estado: 'NO_ABORDABLE',
+          estadoEtiqueta: 'No Abordable',
+          estadoDescripcion: 'El caso fue cerrado sin intervención en terreno.',
+          motivoNoAbordable: 'Corresponde a red eléctrica interior de propiedad privada.',
+        }}
+      />
+    );
+
+    expect(screen.getByText('Justificación de cierre (No Abordable)')).toBeDefined();
+    expect(
+      screen.getByText('Corresponde a red eléctrica interior de propiedad privada.')
+    ).toBeDefined();
+  });
+
+  it('debe mostrar mensaje de respaldo cuando NO_ABORDABLE no tiene motivo registrado', () => {
+    render(
+      <SeguimientoResumenCard
+        datos={{
+          ...mockDatos,
+          estado: 'NO_ABORDABLE',
+          estadoEtiqueta: 'No Abordable',
+          estadoDescripcion: 'El caso fue cerrado sin intervención en terreno.',
+          motivoNoAbordable: null,
+        }}
+      />
+    );
+
+    expect(screen.getByText('Justificación de cierre (No Abordable)')).toBeDefined();
+    expect(
+      screen.getByText(/No se registró una justificación detallada adicional/i)
+    ).toBeDefined();
   });
 
   it('debe copiar el código al portapapeles al presionar el botón de copiado', () => {

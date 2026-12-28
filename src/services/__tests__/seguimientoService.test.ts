@@ -62,6 +62,52 @@ describe('consultarSeguimientoIncidente', () => {
     });
   });
 
+  it('debe soportar respuesta 200 con estado PENDIENTE_VERIFICACION y NO_ABORDABLE con motivoNoAbordable', async () => {
+    const mockPendiente = {
+      codigoSeguimiento: '12345678',
+      estado: 'PENDIENTE_VERIFICACION' as const,
+      estadoEtiqueta: 'Pendiente de Revisión (Call Center)',
+      estadoDescripcion: 'Pendiente de revisión por Call Center.',
+      tipoAfectacion: 'Anegamiento',
+      direccionAproximada: 'Av. Simpson 1200',
+      descripcion: null,
+      motivoNoAbordable: null,
+      creadoEn: '2026-09-20T10:15:00.000Z',
+      actualizadoEn: '2026-09-20T10:15:00.000Z',
+      esDuplicado: false,
+    };
+
+    (apiClient.GET as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+      data: { message: 'Reporte encontrado exitosamente.', data: mockPendiente },
+      error: undefined,
+      response: { ok: true, status: 200 } as Response,
+    });
+
+    const resPendiente = await consultarSeguimientoIncidente('12345678');
+    expect(resPendiente.exito).toBe(true);
+    expect(resPendiente.datos?.estado).toBe('PENDIENTE_VERIFICACION');
+
+    const mockNoAbordable = {
+      ...mockPendiente,
+      codigoSeguimiento: '87654321',
+      estado: 'NO_ABORDABLE' as const,
+      estadoEtiqueta: 'No Abordable',
+      estadoDescripcion: 'Caso cerrado sin intervención municipal.',
+      motivoNoAbordable: 'Falla eléctrica interior en domicilio.',
+    };
+
+    (apiClient.GET as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+      data: { message: 'Reporte encontrado exitosamente.', data: mockNoAbordable },
+      error: undefined,
+      response: { ok: true, status: 200 } as Response,
+    });
+
+    const resNoAbordable = await consultarSeguimientoIncidente('87654321');
+    expect(resNoAbordable.exito).toBe(true);
+    expect(resNoAbordable.datos?.estado).toBe('NO_ABORDABLE');
+    expect(resNoAbordable.datos?.motivoNoAbordable).toBe('Falla eléctrica interior en domicilio.');
+  });
+
   it('debe retornar mensaje amigable de código no encontrado ante HTTP 404', async () => {
     (apiClient.GET as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
       data: undefined,
