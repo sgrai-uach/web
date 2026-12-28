@@ -47,8 +47,8 @@
   --color-warning: #E65100;
   --color-warning-bg: #FFF3E0;
   --color-warning-border: #FFE0B2;
-  /* Amarillo oscuro con contraste >= 3:1 sobre blanco para marcos de alta prioridad */
-  --color-priority-alta: #B8860B;
+  /* Amarillo institucional para fondo de tarjetas de prioridad alta (texto oscuro) */
+  --color-priority-alta: #F1C40F;
 
   --color-info: var(--color-primary-teal);
   --color-info-bg: #E0F2F1;

@@ -45,8 +45,8 @@ const OPCIONES_PRIORIDAD = [
 ] as const;
 
 const OPCIONES_ORDEN_NIVEL_AMENAZA = [
-  { valor: 'operativo', etiqueta: 'Orden operativo (predeterminado)' },
-  { valor: 'prioridad', etiqueta: 'Nivel de amenaza (crítica primero)' },
+  { valor: 'prioridad', etiqueta: 'Nivel de amenaza (crítica primero, predeterminado)' },
+  { valor: 'operativo', etiqueta: 'Orden operativo' },
 ] as const;
 
 const OPCIONES_AFECTACION_BASE = [
@@ -278,12 +278,12 @@ export const KanbanFiltros: React.FC<KanbanFiltrosProps> = ({
     });
   }
 
-  if (filtros.ordenNivelAmenaza === 'prioridad') {
+  if (filtros.ordenNivelAmenaza === 'operativo') {
     chipsActivos.push({
       id: 'ordenNivelAmenaza',
       etiqueta: 'Orden',
-      valorVisible: 'Nivel de amenaza',
-      onRemove: () => handleOrdenNivelAmenazaChange('operativo'),
+      valorVisible: 'Operativo',
+      onRemove: () => handleOrdenNivelAmenazaChange('prioridad'),
     });
   }
 
@@ -343,7 +343,7 @@ export const KanbanFiltros: React.FC<KanbanFiltrosProps> = ({
         <FilterSelect
           id="filtro-incidente-orden"
           label="Ordenar por:"
-          value={filtros.ordenNivelAmenaza ?? 'operativo'}
+          value={filtros.ordenNivelAmenaza ?? 'prioridad'}
           options={OPCIONES_ORDEN_NIVEL_AMENAZA}
           onChange={handleOrdenNivelAmenazaChange}
         />

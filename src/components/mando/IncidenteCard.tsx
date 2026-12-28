@@ -137,16 +137,22 @@ export const IncidenteCard: React.FC<IncidenteCardProps> = ({
 
   const totalReportes = Number(incidente.totalReportesTerreno ?? 0);
   const prioridadNormalizada = normalizarPrioridadIncidente(incidente.prioridad);
-  const claseMarcoPrioridad =
+  const claseFondoPrioridad =
     prioridadNormalizada === 'CRITICA'
       ? styles.incidentePrioridadCritica
       : prioridadNormalizada === 'ALTA'
         ? styles.incidentePrioridadAlta
         : '';
+  const colorTitulo =
+    prioridadNormalizada === 'CRITICA'
+      ? 'white'
+      : prioridadNormalizada === 'ALTA'
+        ? 'charcoal-dark'
+        : 'charcoal';
 
   return (
     <div
-      className={`${styles.incidenteCard} ${claseMarcoPrioridad} ${estaVerificado ? styles.incidenteVerificado : ''} ${tieneFaenasFinalizadas ? styles.incidenteFaenasFinalizadas : ''} ${requiereCuadrillaAdicional ? styles.incidenteApoyoSolicitado : apoyoSoloAmbar ? styles.incidenteApoyoAmbar : ''}`}
+      className={`${styles.incidenteCard} ${claseFondoPrioridad} ${estaVerificado ? styles.incidenteVerificado : ''} ${tieneFaenasFinalizadas ? styles.incidenteFaenasFinalizadas : ''} ${requiereCuadrillaAdicional ? styles.incidenteApoyoSolicitado : apoyoSoloAmbar ? styles.incidenteApoyoAmbar : ''}`}
       data-prioridad={prioridadNormalizada.toLowerCase()}
       onClick={() => onClick(incidente)}
       onKeyDown={handleKeyDown}
@@ -158,7 +164,7 @@ export const IncidenteCard: React.FC<IncidenteCardProps> = ({
         <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
           <span className={styles.cardCodigo}>{incidente.codigo}</span>
           {incidente.codigoSeguimiento && (
-            <span style={{ fontSize: '0.7rem', color: '#14505A', fontWeight: 600 }}>
+            <span className={styles.cardCodigoSeguimiento}>
               Seg. {incidente.codigoSeguimiento}
             </span>
           )}
@@ -185,7 +191,7 @@ export const IncidenteCard: React.FC<IncidenteCardProps> = ({
         </div>
       </div>
 
-      <Heading as="h4" variant="h4" color="charcoal" className={styles.cardTipoAfectacion} noMargin>
+      <Heading as="h4" variant="h4" color={colorTitulo} className={styles.cardTipoAfectacion} noMargin>
         {formatearTipologia(incidente.tipoAfectacion)}
       </Heading>
 

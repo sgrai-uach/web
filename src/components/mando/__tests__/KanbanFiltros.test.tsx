@@ -180,7 +180,7 @@ describe('KanbanFiltros', () => {
     );
   });
 
-  it('debe emitir el criterio de orden por nivel de amenaza desde el selector', async () => {
+  it('usa el orden por nivel de amenaza como predeterminado y permite cambiarlo', async () => {
     const onFiltrosChange = vi.fn();
 
     await renderFiltros(
@@ -200,18 +200,18 @@ describe('KanbanFiltros', () => {
     );
 
     const selectOrden = screen.getByLabelText(/Ordenar por/i) as HTMLSelectElement;
-    expect(selectOrden.value).toBe('operativo');
+    expect(selectOrden.value).toBe('prioridad');
 
-    fireEvent.change(selectOrden, { target: { value: 'prioridad' } });
+    fireEvent.change(selectOrden, { target: { value: 'operativo' } });
 
     expect(onFiltrosChange).toHaveBeenCalledWith(
       expect.objectContaining({
-        ordenNivelAmenaza: 'prioridad',
+        ordenNivelAmenaza: 'operativo',
       })
     );
   });
 
-  it('muestra chip del orden por nivel de amenaza y permite volver al orden operativo', async () => {
+  it('muestra chip cuando se elige orden operativo y permite volver al orden por nivel de amenaza', async () => {
     const onFiltrosChange = vi.fn();
 
     await renderFiltros(
@@ -223,18 +223,18 @@ describe('KanbanFiltros', () => {
           prioridad: '',
           tipoAfectacion: '',
           fuenteOrigen: '',
-          ordenNivelAmenaza: 'prioridad',
+          ordenNivelAmenaza: 'operativo',
         }}
         onFiltrosChange={onFiltrosChange}
       />
     );
 
-    expect(screen.getByText(/Orden: Nivel de amenaza/i)).toBeInTheDocument();
+    expect(screen.getByText(/Orden: Operativo/i)).toBeInTheDocument();
     const btnQuitar = screen.getByTitle(/Quitar filtro de orden/i);
     fireEvent.click(btnQuitar);
 
     expect(onFiltrosChange).toHaveBeenCalledWith(
-      expect.objectContaining({ ordenNivelAmenaza: 'operativo' })
+      expect.objectContaining({ ordenNivelAmenaza: 'prioridad' })
     );
   });
 

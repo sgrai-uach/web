@@ -37,7 +37,7 @@ describe('IncidenteCard', () => {
     expect(screen.getByText('Isla Teja')).toBeDefined();
   });
 
-  it('debe destacar con marco rojo la prioridad crítica y amarillo la prioridad alta', () => {
+  it('debe destacar con fondo rojo la prioridad crítica y amarillo la prioridad alta', () => {
     const { container, unmount } = render(
       <IncidenteCard incidente={mockIncidente} onClick={vi.fn()} />
     );
@@ -62,7 +62,7 @@ describe('IncidenteCard', () => {
     expect(cardAlta.getAttribute('data-prioridad')).toBe('alta');
   });
 
-  it('no debe aplicar marco de nivel de amenaza a prioridades media o baja', () => {
+  it('no debe aplicar fondo de nivel de amenaza a prioridades media o baja', () => {
     const { container, rerender } = render(
       <IncidenteCard
         incidente={{ ...mockIncidente, prioridad: 'MEDIA' }}
@@ -92,7 +92,7 @@ describe('IncidenteCard', () => {
     );
   });
 
-  it('conserva el marco de prioridad junto a los indicadores de verificación y apoyo', () => {
+  it('conserva el fondo de prioridad junto a los indicadores de verificación y apoyo', () => {
     const { container } = render(
       <IncidenteCard
         incidente={{

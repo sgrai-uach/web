@@ -92,7 +92,7 @@ describe('orden por nivel de amenaza del tablero Kanban', () => {
       }),
     ];
 
-    const ordenados = ordenarIncidentesColumna(incidentes, 'EN_ATENCION', 'prioridad');
+    const ordenados = ordenarIncidentesColumna(incidentes, 'EN_ATENCION');
 
     expect(ordenados.map((inc) => inc.id)).toEqual([
       'critica',
@@ -103,7 +103,7 @@ describe('orden por nivel de amenaza del tablero Kanban', () => {
     ]);
   });
 
-  it('solicita ordenarPor=prioridad a la API y ordena cada columna al activar el criterio', async () => {
+  it('solicita ordenarPor=prioridad a la API y ordena cada columna por defecto', async () => {
     const incidentesReportado = [
       crearIncidente('baja', 'BAJA'),
       crearIncidente('critica', 'CRITICA', { creadoEn: '2026-11-02T10:00:00Z' }),
@@ -128,19 +128,6 @@ describe('orden por nivel de amenaza del tablero Kanban', () => {
     });
 
     const { result } = renderHook(() => useIncidentesKanban());
-
-    await waitFor(() => {
-      expect(result.current.columnas.REPORTADO).toHaveLength(3);
-    });
-
-    vi.mocked(incidentesService.listarIncidentes).mockClear();
-
-    act(() => {
-      result.current.setFiltros((prev) => ({
-        ...prev,
-        ordenNivelAmenaza: 'prioridad',
-      }));
-    });
 
     await waitFor(() => {
       expect(result.current.columnas.REPORTADO.map((inc) => inc.id)).toEqual([
@@ -182,17 +169,6 @@ describe('orden por nivel de amenaza del tablero Kanban', () => {
     }));
 
     const { result } = renderHook(() => useIncidentesKanban());
-
-    await waitFor(() => {
-      expect(result.current.columnas.REPORTADO).toHaveLength(3);
-    });
-
-    act(() => {
-      result.current.setFiltros((prev) => ({
-        ...prev,
-        ordenNivelAmenaza: 'prioridad',
-      }));
-    });
 
     await waitFor(() => {
       expect(result.current.columnas.REPORTADO.map((inc) => inc.id)).toEqual([

@@ -77,7 +77,7 @@ export interface FiltrosKanban {
   cuadranteId?: string;
   soloHoy?: boolean;
   eventoAtpId?: string;
-  /** Criterio de orden dentro de cada columna; 'operativo' conserva el comportamiento histórico. */
+  /** Criterio de orden dentro de cada columna; por defecto prioridad (crítica primero). */
   ordenNivelAmenaza?: OrdenNivelAmenaza;
 }
 
@@ -133,7 +133,7 @@ function compararIncidentesPorCriterioOperativo(
 export function ordenarIncidentesColumna(
   incidentes: IncidenteResumen[],
   estado: EstadoIncidente,
-  ordenNivelAmenaza: OrdenNivelAmenaza = 'operativo'
+  ordenNivelAmenaza: OrdenNivelAmenaza = 'prioridad'
 ): IncidenteResumen[] {
   if (ordenNivelAmenaza !== 'prioridad' && estado !== 'VERIFICANDO' && estado !== 'EN_ATENCION') {
     return incidentes;
@@ -270,7 +270,7 @@ export function useIncidentesKanban(options?: UseIncidentesKanbanOptions | strin
   });
 
   const ordenNivelAmenaza: OrdenNivelAmenaza =
-    filtros.ordenNivelAmenaza === 'prioridad' ? 'prioridad' : 'operativo';
+    filtros.ordenNivelAmenaza === 'operativo' ? 'operativo' : 'prioridad';
   const ordenNivelAmenazaRef = useRef<OrdenNivelAmenaza>(ordenNivelAmenaza);
   useEffect(() => {
     ordenNivelAmenazaRef.current = ordenNivelAmenaza;

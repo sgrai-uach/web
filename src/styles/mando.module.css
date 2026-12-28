@@ -385,13 +385,16 @@
 
 /* --- Tarjeta de Incidente (IncidenteCard) --- */
 .incidenteCard {
-  --incidente-frame-color: #CBD5E1;
-  --incidente-frame-hover-color: var(--color-primary-teal, #2D5E6E);
+  --incidente-bg: var(--color-white, #FFFFFF);
+  --incidente-bg-hover: #F8FAFC;
+  --incidente-border: #CBD5E1;
+  --incidente-border-hover: var(--color-primary-teal, #2D5E6E);
   --incidente-status-accent: transparent;
-  background-color: var(--color-white, #FFFFFF);
-  border: 2px solid var(--incidente-frame-color);
+  background-color: var(--incidente-bg);
+  border: 1px solid var(--incidente-border);
   border-radius: 0;
   padding: 0.95rem;
+  color: var(--color-charcoal, #3B3C43);
   cursor: pointer;
   display: flex;
   flex-direction: column;
@@ -405,7 +408,7 @@
   flex-shrink: 0;
 }
 
-/* Franja interior de estado para no interferir con el marco de prioridad */
+/* Franja interior de estado operativo */
 .incidenteCard::before {
   content: '';
   position: absolute;
@@ -415,16 +418,21 @@
   pointer-events: none;
 }
 
-/* Marco de nivel de amenaza: crítico (rojo) y alto (amarillo) */
+/* Fondo completo de tarjeta según nivel de amenaza, sin marco adicional */
 .incidentePrioridadCritica {
-  --incidente-frame-color: var(--color-danger, #D32F2F);
-  --incidente-frame-hover-color: var(--color-danger, #D32F2F);
-  border-width: 3px;
+  --incidente-bg: var(--color-danger, #D32F2F);
+  --incidente-bg-hover: var(--color-danger-dark, #B71C1C);
+  --incidente-border: transparent;
+  --incidente-border-hover: transparent;
+  color: var(--color-white, #FFFFFF);
 }
 
 .incidentePrioridadAlta {
-  --incidente-frame-color: var(--color-priority-alta, #B8860B);
-  --incidente-frame-hover-color: var(--color-priority-alta, #B8860B);
+  --incidente-bg: var(--color-priority-alta, #F1C40F);
+  --incidente-bg-hover: #DDB80C;
+  --incidente-border: transparent;
+  --incidente-border-hover: transparent;
+  color: var(--color-charcoal-dark, #24252A);
 }
 
 /* Indicador de incidente verificado (Recomendación táctica H21 / ICS) */
@@ -461,8 +469,39 @@
 }
 
 .incidenteCard:hover {
-  border-color: var(--incidente-frame-hover-color);
-  background-color: #F8FAFC;
+  border-color: var(--incidente-border-hover);
+  background-color: var(--incidente-bg-hover);
+}
+
+.incidentePrioridadCritica .cardCodigo,
+.incidentePrioridadCritica .cardCodigoSeguimiento,
+.incidentePrioridadCritica .cardTipoAfectacion,
+.incidentePrioridadCritica .cardDireccion,
+.incidentePrioridadCritica .cardFooter,
+.incidentePrioridadCritica .cardCuadrante {
+  color: var(--color-white, #FFFFFF);
+}
+
+.incidentePrioridadCritica .cardDireccion {
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.incidentePrioridadCritica .cardFooter {
+  color: rgba(255, 255, 255, 0.9);
+  border-top-color: rgba(255, 255, 255, 0.35);
+}
+
+.incidentePrioridadAlta .cardCodigo,
+.incidentePrioridadAlta .cardCodigoSeguimiento,
+.incidentePrioridadAlta .cardTipoAfectacion,
+.incidentePrioridadAlta .cardDireccion,
+.incidentePrioridadAlta .cardFooter,
+.incidentePrioridadAlta .cardCuadrante {
+  color: var(--color-charcoal-dark, #24252A);
+}
+
+.incidentePrioridadAlta .cardFooter {
+  border-top-color: rgba(36, 37, 42, 0.25);
 }
 
 .cardTopRow {
@@ -481,6 +520,12 @@
   letter-spacing: -0.01em;
   min-width: 0;
   overflow-wrap: anywhere;
+}
+
+.cardCodigoSeguimiento {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: #14505A;
 }
 
 /* Badges de Prioridad Estándar (alineados con Chip sm: 20px / 11px) */
