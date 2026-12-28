@@ -131,7 +131,7 @@ export default function CuadrillaDesactivarModal({
                 , quedando disponibles en el inventario central y dotación libre.
               </li>
               <li>
-                <strong>Líder operativo:</strong> El delegado asignado ({cuadrilla.delegado?.nombre || 'N/A'}) revertirá su rol institucional a Brigadista si no encabeza otra cuadrilla activa.
+                <strong>Líder operativo:</strong> El delegado asignado ({cuadrilla.delegado?.nombre || 'N/A'}) quedará liberado de la jefatura operativa de esta cuadrilla si no encabeza otra cuadrilla activa, conservando su rol y permisos institucionales.
               </li>
               <li>
                 <strong>Historial inmutable:</strong> Se preservará el registro completo de atenciones e informes técnicos previos para auditoría y reportes SENAPRED.

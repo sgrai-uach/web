@@ -9,6 +9,7 @@ interface PermisosAgrupadosProps {
   modoEdicion?: boolean;
   seleccionados?: Set<string>;
   permisosBloqueados?: Set<string>;
+  implicadoPor?: Map<string, string[]>;
   onToggle?: (id: string) => void;
   onMarcarModulo?: (ids: string[]) => void;
   onDesmarcarModulo?: (ids: string[]) => void;
@@ -19,6 +20,7 @@ export default function PermisosAgrupados({
   modoEdicion = false,
   seleccionados,
   permisosBloqueados,
+  implicadoPor,
   onToggle,
   onMarcarModulo,
   onDesmarcarModulo,
@@ -39,6 +41,7 @@ export default function PermisosAgrupados({
           modoEdicion={modoEdicion}
           seleccionados={seleccionados}
           permisosBloqueados={permisosBloqueados}
+          implicadoPor={implicadoPor}
           onToggle={onToggle}
           onMarcarModulo={onMarcarModulo}
           onDesmarcarModulo={onDesmarcarModulo}

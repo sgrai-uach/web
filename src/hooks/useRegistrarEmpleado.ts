@@ -83,10 +83,7 @@ export function useRegistrarEmpleado({
   // Detección de perfil de terreno y alcance global según catálogo
   const rolSeleccionado = catalogos.roles.find((r) => r.id === rolId);
   const esRolGlobal = Boolean(rolSeleccionado?.esGlobal);
-  const esRolTerreno = Boolean(
-    rolSeleccionado &&
-      ['PATRULLA_VERIFICADORA', 'DELEGADO_CUADRILLA', 'BRIGADISTA'].includes(rolSeleccionado.codigo)
-  );
+  const esRolTerreno = Boolean(rolSeleccionado?.esTerreno);
 
   const handleSetRolId = useCallback(
     (nuevoRolId: string) => {

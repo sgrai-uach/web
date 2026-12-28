@@ -5,7 +5,7 @@ import {
   limpiarAlmacenamientoNavegador,
   handleUnauthorizedSession,
 } from '@/lib/api/client';
-import { obtenerRutaPorRol } from '@/components/auth/LoginForm';
+import { resolverRutaInicioUsuario } from '@/components/auth/LoginForm';
 import { incidentesService } from '@/services/incidentesService';
 import { proxy, config as proxyConfig } from '@/proxy';
 import {
@@ -15,7 +15,10 @@ import {
 
 const TEST_JWT_SECRET = 'secreto-prueba-web-minimo-32-caracteres-123456';
 
-function firmarTokenPrueba(rolCodigo: string): string {
+function firmarTokenPrueba(
+  rolCodigo: string,
+  extraClaims: Record<string, unknown> = {}
+): string {
   const b64 = (obj: Record<string, unknown>) =>
     Buffer.from(JSON.stringify(obj)).toString('base64url');
   const header = b64({ alg: 'HS256', typ: 'JWT' });
@@ -30,6 +33,7 @@ function firmarTokenPrueba(rolCodigo: string): string {
     aud: 'sgrai-clients',
     iat: Math.floor(Date.now() / 1000),
     exp: Math.floor(Date.now() / 1000) + 3600,
+    ...extraClaims,
   });
   const sig = createHmac('sha256', TEST_JWT_SECRET)
     .update(`${header}.${payload}`)
@@ -74,14 +78,14 @@ describe('Regresión Sesiones Aisladas, Proxy y Derivación en sgrai-web', () =>
     expect(window.sessionStorage.getItem('sgrai_chat_draft')).toBe('{"paso":2}');
   });
 
-  it('obtenerRutaPorRol respeta returnUrl seguro bajo /gestion para roles de oficina', () => {
+  it('resolverRutaInicioUsuario respeta returnUrl seguro bajo /gestion para usuarios web', () => {
     expect(
-      obtenerRutaPorRol('ENCARGADO', '/gestion/centro-incidentes?tab=activos')
+      resolverRutaInicioUsuario({ soloTerreno: false }, '/gestion/centro-incidentes?tab=activos')
     ).toBe('/gestion/centro-incidentes?tab=activos');
-    expect(obtenerRutaPorRol('ENCARGADO', 'https://evil.example')).toBe('/gestion');
-    expect(obtenerRutaPorRol('ENCARGADO', '//evil.example')).toBe('/gestion');
+    expect(resolverRutaInicioUsuario({ soloTerreno: false }, 'https://evil.example')).toBe('/gestion');
+    expect(resolverRutaInicioUsuario({ soloTerreno: false }, '//evil.example')).toBe('/gestion');
     expect(
-      obtenerRutaPorRol('PATRULLA_VERIFICADORA', '/terreno/misiones/123')
+      resolverRutaInicioUsuario({ soloTerreno: true }, '/terreno/misiones/123')
     ).toBe('/terreno/misiones/123');
   });
 
@@ -131,7 +135,10 @@ describe('Regresión Sesiones Aisladas, Proxy y Derivación en sgrai-web', () =>
       'https://sgrai.inf.uach.cl/terreno/login?returnUrl=%2Fterreno'
     );
 
-    const tokenTerreno = firmarTokenPrueba('PATRULLA_VERIFICADORA');
+    const tokenTerreno = firmarTokenPrueba('PATRULLA_VERIFICADORA', {
+      puedeAccederTerreno: true,
+      soloTerreno: true,
+    });
     const reqTerrenoConSuCookie = new NextRequest('http://grupo1_frontend:3001/terreno', {
       headers: {
         'x-forwarded-proto': 'https',

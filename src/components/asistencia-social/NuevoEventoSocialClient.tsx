@@ -18,22 +18,7 @@ export default function NuevoEventoSocialClient({
   const { usuarioActivo, hasPermission } = useSimulatedSession();
   const auth = useContext(AuthContext);
 
-  const esEncargadoComunal =
-    usuarioActivo.rol === 'Encargado Comunal' ||
-    usuarioActivo.rol === 'Supervisor Estratégico' ||
-    usuarioActivo.rol === 'Supervisor' ||
-    auth?.usuario?.rolNombre === 'Encargado Comunal' ||
-    auth?.usuario?.rolCodigo === 'SUPERVISOR';
-
-  const esEncargadoOperaciones =
-    usuarioActivo.rol === 'Encargado de Operaciones' ||
-    usuarioActivo.rol === 'Encargado' ||
-    auth?.usuario?.rolNombre === 'Encargado de Operaciones' ||
-    auth?.usuario?.rolNombre === 'Encargado' ||
-    auth?.usuario?.rolCodigo === 'ENCARGADO';
-
   const esAdmin =
-    usuarioActivo.rol === 'Administrador' ||
     Boolean(usuarioActivo.esAdmin) ||
     auth?.usuario?.rolCodigo === 'ADMIN';
 
@@ -41,7 +26,7 @@ export default function NuevoEventoSocialClient({
     hasPermission('asistencia_social:crear') ||
     Boolean(auth?.tienePermiso && auth.tienePermiso('asistencia_social:crear'));
 
-  const puedeCrear = esEncargadoComunal || esEncargadoOperaciones || esAdmin || tienePermisoCrear;
+  const puedeCrear = esAdmin || tienePermisoCrear;
 
   if (!puedeCrear) {
     return (

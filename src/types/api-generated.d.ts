@@ -2526,10 +2526,10 @@ export interface paths {
                                 /** @description Código numérico de 8 dígitos entregado al informante */
                                 codigoSeguimiento: string;
                                 /**
-                                 * @description Estado del incidente en el ciclo de vida ICS
+                                 * @description Estado del reporte o incidente en el flujo de seguimiento ciudadano
                                  * @enum {string}
                                  */
-                                estado: "REPORTADO" | "DERIVADO_CUADRANTE" | "VERIFICANDO" | "EN_ATENCION" | "NO_ABORDABLE" | "RESUELTO";
+                                estado: "PENDIENTE_VERIFICACION" | "REPORTADO" | "DERIVADO_CUADRANTE" | "VERIFICANDO" | "EN_ATENCION" | "NO_ABORDABLE" | "RESUELTO";
                                 /** @description Nombre comprensible para el ciudadano: ej. 'En Atención' */
                                 estadoEtiqueta: string;
                                 /** @description Explicación amigable y clara del estado actual sin jerga técnica */
@@ -2540,6 +2540,8 @@ export interface paths {
                                 direccionAproximada: string;
                                 /** @description Detalle o notas proporcionadas por el informante */
                                 descripcion: string | null;
+                                /** @description Justificación oficial entregada cuando el reporte o incidente fue cerrado como No Abordable */
+                                motivoNoAbordable?: string | null;
                                 /** @description Fecha y hora en que se ingresó el reporte */
                                 creadoEn: string;
                                 /** @description Fecha y hora de la última actualización de estado */
@@ -3480,6 +3482,8 @@ export interface paths {
                     /** @description Filtrar por código de rol canónico (ej. ASISTENTE_SOCIAL) */
                     rolCodigo?: string;
                     rol_codigo?: string;
+                    /** @description Filtrar por uno o más códigos de permiso RBAC separados por coma (ej. terreno:patrulla:asignable) */
+                    permiso?: string;
                     /** @description Filtrar por estado operativo (disponibilidad actual) del funcionario */
                     estadoOperativo?: "disponible" | "en_mision" | "en_patrulla" | "descanso" | "licencia" | "inactivo";
                     estado_operativo?: "disponible" | "en_mision" | "en_patrulla" | "descanso" | "licencia" | "inactivo";
@@ -4195,6 +4199,8 @@ export interface paths {
                                     codigo: string;
                                     nombre: string;
                                     esGlobal?: boolean;
+                                    esTerreno?: boolean;
+                                    puedeAccederTerreno?: boolean;
                                 }[];
                                 cuadrantes: {
                                     /** Format: uuid */
@@ -14226,7 +14232,7 @@ export interface paths {
                                 /** @example 3 */
                                 trabajadoresDesvinculados: number;
                                 /** @example true */
-                                delegadoRevertido: boolean;
+                                delegadoLiberado: boolean;
                                 eliminadoEn: string;
                                 /** Format: uuid */
                                 eliminadoPorId?: string | null;
@@ -18753,6 +18759,8 @@ export interface components {
                     codigo: string;
                     nombre: string;
                     esGlobal?: boolean;
+                    esTerreno?: boolean;
+                    puedeAccederTerreno?: boolean;
                 }[];
                 cuadrantes: {
                     /** Format: uuid */
@@ -20163,6 +20171,16 @@ export interface components {
              * @example Recursos y Personal
              */
             modulo: string;
+            /**
+             * @description UUIDs de los subpermisos entregados automáticamente por implicación transitiva
+             * @default []
+             */
+            subpermisosIds: string[];
+            /**
+             * @description Códigos de los subpermisos entregados automáticamente por implicación transitiva
+             * @default []
+             */
+            subpermisosCodigos: string[];
         };
         ListarPermisosResponse: {
             /** @description Colección completa de permisos clasificados por módulo funcional */
@@ -20244,6 +20262,18 @@ export interface components {
              */
             permisos: string[];
             /**
+             * @description Indica si el usuario tiene acceso a la aplicación de terreno (terreno:app:acceder)
+             * @default false
+             * @example false
+             */
+            puedeAccederTerreno: boolean;
+            /**
+             * @description Indica si el usuario opera exclusivamente en la aplicación de terreno (sin acceso web de gestión)
+             * @default false
+             * @example false
+             */
+            soloTerreno: boolean;
+            /**
              * Format: uuid
              * @description UUID de la unidad táctica u operativa asignada (patrulla o cuadrilla)
              * @example 40000000-0000-4000-8000-000000000001
@@ -20255,10 +20285,21 @@ export interface components {
              */
             unidadNombre?: string | null;
             /**
+             * @description Tipo de unidad operativa asignada al usuario en terreno
+             * @example PATRULLA
+             * @enum {string|null}
+             */
+            unidadTipo?: "PATRULLA" | "CUADRILLA" | null;
+            /**
              * @description Indica si la unidad operativa se encuentra activa (false si fue dada de baja mediante baja lógica)
              * @example true
              */
             unidadActiva?: boolean;
+            /**
+             * @description Indica si el usuario es líder o delegado titular de la unidad operativa asignada
+             * @example true
+             */
+            esLiderUnidad?: boolean;
         };
         /** @description Información del rol institucional asignado */
         UsuarioActivoRol: {
@@ -20395,6 +20436,18 @@ export interface components {
              */
             permisos: string[];
             /**
+             * @description Indica si el usuario tiene acceso a la aplicación de terreno (terreno:app:acceder)
+             * @default false
+             * @example false
+             */
+            puedeAccederTerreno: boolean;
+            /**
+             * @description Indica si el usuario opera exclusivamente en la aplicación de terreno (sin acceso web de gestión)
+             * @default false
+             * @example false
+             */
+            soloTerreno: boolean;
+            /**
              * Format: uuid
              * @description UUID de la unidad táctica u operativa asignada (patrulla o cuadrilla)
              * @example 40000000-0000-4000-8000-000000000001
@@ -20406,10 +20459,21 @@ export interface components {
              */
             unidadNombre?: string | null;
             /**
+             * @description Tipo de unidad operativa asignada al usuario en terreno
+             * @example PATRULLA
+             * @enum {string|null}
+             */
+            unidadTipo?: "PATRULLA" | "CUADRILLA" | null;
+            /**
              * @description Indica si la unidad operativa se encuentra activa (false si fue dada de baja mediante baja lógica)
              * @example true
              */
             unidadActiva?: boolean;
+            /**
+             * @description Indica si el usuario es líder o delegado titular de la unidad operativa asignada
+             * @example true
+             */
+            esLiderUnidad?: boolean;
         };
         AvisosPaginadosResponse: {
             /** @example Avisos obtenidos exitosamente */
@@ -20639,10 +20703,10 @@ export interface components {
             /** @description Código numérico de 8 dígitos entregado al informante */
             codigoSeguimiento: string;
             /**
-             * @description Estado del incidente en el ciclo de vida ICS
+             * @description Estado del reporte o incidente en el flujo de seguimiento ciudadano
              * @enum {string}
              */
-            estado: "REPORTADO" | "DERIVADO_CUADRANTE" | "VERIFICANDO" | "EN_ATENCION" | "NO_ABORDABLE" | "RESUELTO";
+            estado: "PENDIENTE_VERIFICACION" | "REPORTADO" | "DERIVADO_CUADRANTE" | "VERIFICANDO" | "EN_ATENCION" | "NO_ABORDABLE" | "RESUELTO";
             /** @description Nombre comprensible para el ciudadano: ej. 'En Atención' */
             estadoEtiqueta: string;
             /** @description Explicación amigable y clara del estado actual sin jerga técnica */
@@ -20653,6 +20717,8 @@ export interface components {
             direccionAproximada: string;
             /** @description Detalle o notas proporcionadas por el informante */
             descripcion: string | null;
+            /** @description Justificación oficial entregada cuando el reporte o incidente fue cerrado como No Abordable */
+            motivoNoAbordable?: string | null;
             /** @description Fecha y hora en que se ingresó el reporte */
             creadoEn: string;
             /** @description Fecha y hora de la última actualización de estado */
@@ -22037,7 +22103,7 @@ export interface components {
             motivoNoAbordable?: string | null;
             motivo_no_abordable?: string | null;
             /**
-             * @description Resumen técnico consolidado del siniestro constatado en terreno (obligatorio, mínimo 10 caracteres)
+             * @description Resumen técnico consolidado del siniestro constatado en terreno. Obligatorio (mínimo 10 caracteres) para REQUIERE_CUADRILLA; opcional para NO_ABORDABLE.
              * @example Se constata obstrucción completa de sumidero y socavón en berma norte; requiere cuadrilla vial con motobomba.
              */
             resumenTecnico?: string;
@@ -25980,7 +26046,7 @@ export interface components {
             longitud?: number;
         };
         RechazarMisionResponse: {
-            /** @example Misión rechazada exitosamente. La unidad ha vuelto a estado DISPONIBLE y el incidente ha retornado para su reasignación. */
+            /** @example Misión rechazada exitosamente. La unidad ha vuelto a estado Disponible y el incidente ha retornado para su reasignación. */
             message: string;
             data: {
                 mision: {
@@ -32097,7 +32163,7 @@ export interface components {
             contacto: string;
             /** @example 7/7/2026 */
             fechaOcurrencia: string;
-            /** @example 5:00 AM */
+            /** @example 05:00 */
             horaOcurrencia: string;
             tipoEvento: components["schemas"]["TipoEventoSenapred"];
             tipoEventoOtro?: string | null;

@@ -93,9 +93,7 @@ export function useEmpleadoForm({ usuario, onEmpleadoActualizado }: UseEmpleadoF
   const rolSeleccionado = catalogos.roles.find((r) => r.id === rolId);
   const esRolGlobal = Boolean(rolSeleccionado?.esGlobal);
   const esRolTerreno = Boolean(
-    rolSeleccionado
-      ? ['PATRULLA_VERIFICADORA', 'DELEGADO_CUADRILLA', 'BRIGADISTA'].includes(rolSeleccionado.codigo)
-      : usuario.es_personal
+    rolSeleccionado ? rolSeleccionado.esTerreno : usuario.es_personal
   );
 
   const handleSetRolId = (nuevoRolId: string) => {

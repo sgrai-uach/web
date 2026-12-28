@@ -48,7 +48,7 @@ function esRutaPublica(pathname: string): boolean {
 
 export function decodificarPayloadJwt(
   token?: string
-): { rolCodigo?: unknown; exp?: unknown } | null {
+): { rolCodigo?: unknown; puedeAccederTerreno?: unknown; soloTerreno?: unknown; exp?: unknown } | null {
   if (!token) return null;
   try {
     const partes = token.split('.');
@@ -60,7 +60,12 @@ export function decodificarPayloadJwt(
     const jsonPayload = atob(padded);
     const parsed = JSON.parse(jsonPayload);
     if (!parsed || typeof parsed !== 'object') return null;
-    return parsed as { rolCodigo?: unknown; exp?: unknown };
+    return parsed as {
+      rolCodigo?: unknown;
+      puedeAccederTerreno?: unknown;
+      soloTerreno?: unknown;
+      exp?: unknown;
+    };
   } catch {
     return null;
   }
@@ -76,23 +81,6 @@ export function esTokenExpirado(
   const payload = decodificarPayloadJwt(token);
   if (!payload || typeof payload.exp !== 'number') return true;
   return payload.exp <= nowSeconds;
-}
-
-export function obtenerRolDesdeToken(token?: string): string | null {
-  const payload = decodificarPayloadJwt(token);
-  if (!payload || typeof payload.rolCodigo !== 'string') return null;
-  const trimmed = payload.rolCodigo.trim().toUpperCase();
-  return trimmed || null;
-}
-
-export function esRolDeTerreno(rolCodigo: string | null): boolean {
-  if (!rolCodigo) return false;
-  return (
-    rolCodigo === 'PATRULLA_VERIFICADORA' ||
-    rolCodigo === 'PATRULLA' ||
-    rolCodigo === 'DELEGADO_CUADRILLA' ||
-    rolCodigo === 'CUADRILLA'
-  );
 }
 
 export async function proxy(request: NextRequest) {
@@ -123,10 +111,7 @@ export async function proxy(request: NextRequest) {
     const verificacionTerreno = await verificarTokenJwtEnProxy(terrenoToken);
     const terrenoValido = verificacionTerreno.valido;
     const terrenoInvalido = Boolean(terrenoToken && !terrenoValido);
-    const rolTerreno =
-      terrenoValido && typeof verificacionTerreno.payload?.rolCodigo === 'string'
-        ? verificacionTerreno.payload.rolCodigo.trim().toUpperCase() || null
-        : null;
+    const puedeAccederTerreno = verificacionTerreno.payload?.puedeAccederTerreno === true;
 
     if (!terrenoValido) {
       const returnUrl = encodeURIComponent(pathname + search);
@@ -142,10 +127,10 @@ export async function proxy(request: NextRequest) {
       return res;
     }
 
-    if (rolTerreno !== null && !esRolDeTerreno(rolTerreno)) {
+    if (!puedeAccederTerreno) {
       const returnUrl = encodeURIComponent(pathname + search);
       return NextResponse.redirect(
-        new URL(`/terreno/login?motivo=rol_no_terreno&returnUrl=${returnUrl}`, origenPublico)
+        new URL(`/terreno/login?motivo=sin_permiso_terreno&returnUrl=${returnUrl}`, origenPublico)
       );
     }
 
@@ -157,10 +142,7 @@ export async function proxy(request: NextRequest) {
   const verificacion = await verificarTokenJwtEnProxy(token);
   const sesionValida = verificacion.valido;
   const tokenInvalidoOExpirado = Boolean(token && !sesionValida);
-  const rolCodigo =
-    sesionValida && typeof verificacion.payload?.rolCodigo === 'string'
-      ? verificacion.payload.rolCodigo.trim().toUpperCase() || null
-      : null;
+  const soloTerreno = verificacion.payload?.soloTerreno === true;
 
   if (pathname === '/login') {
     if (!token) {
@@ -174,7 +156,7 @@ export async function proxy(request: NextRequest) {
     }
 
     const returnUrl = request.nextUrl.searchParams.get('returnUrl');
-    if (esRolDeTerreno(rolCodigo)) {
+    if (soloTerreno) {
       if (esReturnUrlSeguro(returnUrl, '/terreno')) {
         return NextResponse.redirect(new URL(returnUrl!, origenPublico));
       }
@@ -200,14 +182,14 @@ export async function proxy(request: NextRequest) {
     return res;
   }
 
-  // 6. Rol de terreno intentando entrar a /gestion o /eventos-atp
+  // 6. Perfil exclusivo de terreno intentando entrar a /gestion o /eventos-atp
   if (
     pathname === '/gestion' ||
     pathname.startsWith('/gestion/') ||
     pathname === '/eventos-atp' ||
     pathname.startsWith('/eventos-atp/')
   ) {
-    if (esRolDeTerreno(rolCodigo)) {
+    if (soloTerreno) {
       return NextResponse.redirect(new URL('/terreno', origenPublico));
     }
   }

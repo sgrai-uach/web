@@ -3,7 +3,7 @@
 import React, { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
-import { obtenerRutaPorRol, RUTA_INICIO_GESTION } from '@/components/auth/LoginForm';
+import { resolverRutaInicioUsuario, RUTA_INICIO_GESTION } from '@/components/auth/LoginForm';
 import GestionWelcomeBanner from '@/components/gestion/GestionWelcomeBanner';
 import GestionResumenEstados from '@/components/gestion/GestionResumenEstados';
 import GestionModulosGrid from '@/components/gestion/GestionModulosGrid';
@@ -13,18 +13,18 @@ export default function GestionHomePage() {
   const router = useRouter();
 
   useEffect(() => {
-    if (estaAutenticado && usuario?.rolCodigo) {
-      const rutaRol = obtenerRutaPorRol(usuario.rolCodigo);
-      if (rutaRol !== RUTA_INICIO_GESTION) {
+    if (estaAutenticado && usuario) {
+      const rutaInicio = resolverRutaInicioUsuario(usuario);
+      if (rutaInicio !== RUTA_INICIO_GESTION) {
         if (process.env.NODE_ENV === 'test') {
-          router.push(rutaRol);
+          router.push(rutaInicio);
         }
         try {
           if (typeof window !== 'undefined' && window.location) {
-            window.location.assign(rutaRol);
+            window.location.assign(rutaInicio);
           }
         } catch {
-          router.push(rutaRol);
+          router.push(rutaInicio);
         }
       }
     }

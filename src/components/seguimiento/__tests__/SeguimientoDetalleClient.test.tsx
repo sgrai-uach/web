@@ -59,7 +59,7 @@ describe('SeguimientoDetalleClient', () => {
 
     await waitFor(() => {
       expect(screen.getByText('58291045')).toBeDefined();
-      expect(screen.getByText('En atención')).toBeDefined();
+      expect(screen.getByText('En Atención')).toBeDefined();
     });
 
     expect(screen.getByText('El incidente fue confirmado en terreno.')).toBeDefined();
@@ -99,7 +99,7 @@ describe('SeguimientoDetalleClient', () => {
     render(<SeguimientoDetalleClient codigo="58291045" />);
 
     await waitFor(() => {
-      expect(screen.getByText('En verificación')).toBeDefined();
+      expect(screen.getByText('Verificando')).toBeDefined();
     });
 
     // Simular evento en tiempo real recibido desde Socket.io
@@ -116,6 +116,58 @@ describe('SeguimientoDetalleClient', () => {
     await waitFor(() => {
       expect(screen.getByText('Resuelto')).toBeDefined();
       expect(screen.getByText('El árbol fue retirado de la calzada con apoyo de cuadrilla.')).toBeDefined();
+    });
+  });
+
+  it('debe mostrar la justificación al recibir en vivo transición a NO_ABORDABLE', async () => {
+    let socketCallback: ((payload: socketHook.EstadoActualizadoPayload) => void) | undefined;
+
+    vi.spyOn(seguimientoApi, 'consultarSeguimientoIncidente').mockResolvedValueOnce({
+      exito: true,
+      datos: {
+        codigoSeguimiento: '58291045',
+        estado: 'VERIFICANDO',
+        estadoEtiqueta: 'En Verificación',
+        estadoDescripcion: 'Patrulla verificadora en camino.',
+        tipoAfectacion: 'Corte de energía',
+        direccionAproximada: 'Los Robles 120',
+        descripcion: null,
+        motivoNoAbordable: null,
+        creadoEn: '2026-09-20T10:00:00.000Z',
+        actualizadoEn: '2026-09-20T10:30:00.000Z',
+        esDuplicado: false,
+      },
+      mensaje: 'Reporte encontrado',
+    });
+
+    vi.spyOn(socketHook, 'useSeguimientoSocket').mockImplementation((options) => {
+      socketCallback = options.onEstadoActualizado;
+      return {
+        conectado: true,
+        actualizadoEnVivo: true,
+      };
+    });
+
+    render(<SeguimientoDetalleClient codigo="58291045" />);
+
+    await waitFor(() => {
+      expect(screen.getByText('En Verificación')).toBeDefined();
+    });
+
+    act(() => {
+      socketCallback?.({
+        codigoSeguimiento: '58291045',
+        estado: 'NO_ABORDABLE',
+        estadoEtiqueta: 'No Abordable',
+        estadoDescripcion: 'Caso fuera de competencia municipal.',
+        actualizadoEn: '2026-09-20T12:10:00.000Z',
+        motivoNoAbordable: 'Corresponde a la empresa distribuidora eléctrica.',
+      });
+    });
+
+    await waitFor(() => {
+      expect(screen.getByText('Justificación de cierre (No Abordable)')).toBeDefined();
+      expect(screen.getByText('Corresponde a la empresa distribuidora eléctrica.')).toBeDefined();
     });
   });
 });

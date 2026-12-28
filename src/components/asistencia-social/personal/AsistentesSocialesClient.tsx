@@ -33,21 +33,12 @@ export default function AsistentesSocialesClient({
   const { usuarioActivo, hasPermission } = useSimulatedSession();
   const auth = useContext(AuthContext);
 
-  const esEncargado =
-    usuarioActivo.rol === 'Encargado' ||
-    auth?.usuario?.rolNombre === 'Encargado' ||
-    auth?.usuario?.rolCodigo === 'ENCARGADO';
-
   const esAdmin =
-    usuarioActivo.rol === 'Administrador' ||
     Boolean(usuarioActivo.esAdmin) ||
     auth?.usuario?.rolCodigo === 'ADMIN';
 
   const tienePermisoLectura =
-    esEncargado ||
     esAdmin ||
-    usuarioActivo.rol === 'Asistente Social' ||
-    auth?.usuario?.rolNombre === 'Asistente Social' ||
     hasPermission('asistencia_social:leer') ||
     Boolean(auth?.tienePermiso && auth.tienePermiso('asistencia_social:leer'));
 

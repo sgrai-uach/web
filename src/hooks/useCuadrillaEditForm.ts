@@ -97,7 +97,7 @@ export function useCuadrillaEditForm({
             rut: cuadrilla.delegado.rut || '',
             email: cuadrilla.delegado.email || '',
             rolNombre: 'Delegado de Cuadrilla',
-            rolCodigo: 'DELEGADO_CUADRILLA',
+            rolCodigo: '',
             cuadranteNombre: cuadrilla.cuadrante?.nombre || undefined,
             estadoOperativo: 'disponible',
           });

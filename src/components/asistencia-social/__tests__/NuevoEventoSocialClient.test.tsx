@@ -26,14 +26,14 @@ describe('NuevoEventoSocialClient — RBAC', () => {
     vi.clearAllMocks();
   });
 
-  it('permite acceso al Encargado para registrar eventos sociales', () => {
+  it('deniega acceso a Encargado si no posee el permiso asistencia_social:crear ni es Administrador', () => {
     mockRol = 'Encargado';
-    mockHasPermission = vi.fn(() => false); // Incluso si hasPermission no tiene el permiso explícito, Encargado tiene rol autorizado
+    mockHasPermission = vi.fn(() => false);
 
     render(<NuevoEventoSocialClient basePath="/gestion/asistente-social" />);
 
-    expect(screen.getByTestId('mock-evento-form')).toBeDefined();
-    expect(screen.getByText(/Nuevo Evento de Asistencia Social/i)).toBeDefined();
+    expect(screen.queryByTestId('mock-evento-form')).toBeNull();
+    expect(screen.getByText(/Acceso Restringido/i)).toBeDefined();
   });
 
   it('permite acceso a cualquier usuario que cuente con el permiso asistencia_social:crear', () => {
