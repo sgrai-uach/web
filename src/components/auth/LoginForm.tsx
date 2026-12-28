@@ -39,20 +39,15 @@ import {
 } from '@/lib/constants/routes';
 
 /**
- * Determina la ruta destino post-autenticación según el rol canónico.
- * Regla de negocio crítica (§1.1):
- * - Roles de Terreno (PATRULLA_VERIFICADORA, DELEGADO_CUADRILLA) -> /terreno (PWA)
- * - Roles de Oficina (ADMIN, ENCARGADO, CALL_CENTER, etc.) -> /gestion
+ * Determina la ruta destino post-autenticación según las capacidades del usuario:
+ * - Si el usuario es exclusivamente de terreno (`soloTerreno === true`) -> /terreno (PWA)
+ * - Si posee capacidades web -> /gestion
  */
-export function obtenerRutaPorRol(rolCodigo?: string | null, returnUrl?: string | null): string {
-  const codigo = (rolCodigo || '').trim().toUpperCase();
-
-  if (
-    codigo === 'PATRULLA_VERIFICADORA' ||
-    codigo === 'PATRULLA' ||
-    codigo === 'DELEGADO_CUADRILLA' ||
-    codigo === 'CUADRILLA'
-  ) {
+export function resolverRutaInicioUsuario(
+  usuario?: { soloTerreno?: boolean } | null,
+  returnUrl?: string | null
+): string {
+  if (usuario?.soloTerreno === true) {
     if (esReturnUrlSeguro(returnUrl, '/terreno')) {
       return returnUrl!;
     }
@@ -105,7 +100,7 @@ export default function LoginForm() {
   useEffect(() => {
     if (estaAutenticado && usuario && !navegandoRef.current) {
       navegandoRef.current = true;
-      const destino = obtenerRutaPorRol(usuario.rolCodigo, returnUrl);
+      const destino = resolverRutaInicioUsuario(usuario, returnUrl);
       navegarADestino(destino, router);
     }
   }, [estaAutenticado, usuario, returnUrl, router]);
@@ -163,7 +158,7 @@ export default function LoginForm() {
         password,
       });
 
-      const destino = obtenerRutaPorRol(user?.rolCodigo, returnUrl);
+      const destino = resolverRutaInicioUsuario(user, returnUrl);
       navegandoRef.current = true;
       navegarADestino(destino, router);
     } catch (err: unknown) {

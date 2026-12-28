@@ -65,6 +65,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         permisos: Array.isArray(detalle.permisos)
           ? detalle.permisos
           : detalle.rol?.permisos || [],
+        puedeAccederTerreno: Boolean(detalle.puedeAccederTerreno),
+        soloTerreno: Boolean(detalle.soloTerreno),
+        unidadTipo: detalle.unidadTipo ?? null,
       };
     },
     []

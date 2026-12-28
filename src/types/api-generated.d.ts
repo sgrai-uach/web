@@ -3480,6 +3480,8 @@ export interface paths {
                     /** @description Filtrar por código de rol canónico (ej. ASISTENTE_SOCIAL) */
                     rolCodigo?: string;
                     rol_codigo?: string;
+                    /** @description Filtrar por uno o más códigos de permiso RBAC separados por coma (ej. terreno:patrulla:asignable) */
+                    permiso?: string;
                     /** @description Filtrar por estado operativo (disponibilidad actual) del funcionario */
                     estadoOperativo?: "disponible" | "en_mision" | "en_patrulla" | "descanso" | "licencia" | "inactivo";
                     estado_operativo?: "disponible" | "en_mision" | "en_patrulla" | "descanso" | "licencia" | "inactivo";
@@ -4195,6 +4197,8 @@ export interface paths {
                                     codigo: string;
                                     nombre: string;
                                     esGlobal?: boolean;
+                                    esTerreno?: boolean;
+                                    puedeAccederTerreno?: boolean;
                                 }[];
                                 cuadrantes: {
                                     /** Format: uuid */
@@ -14226,7 +14230,7 @@ export interface paths {
                                 /** @example 3 */
                                 trabajadoresDesvinculados: number;
                                 /** @example true */
-                                delegadoRevertido: boolean;
+                                delegadoLiberado: boolean;
                                 eliminadoEn: string;
                                 /** Format: uuid */
                                 eliminadoPorId?: string | null;
@@ -18753,6 +18757,8 @@ export interface components {
                     codigo: string;
                     nombre: string;
                     esGlobal?: boolean;
+                    esTerreno?: boolean;
+                    puedeAccederTerreno?: boolean;
                 }[];
                 cuadrantes: {
                     /** Format: uuid */
@@ -20163,6 +20169,16 @@ export interface components {
              * @example Recursos y Personal
              */
             modulo: string;
+            /**
+             * @description UUIDs de los subpermisos entregados automáticamente por implicación transitiva
+             * @default []
+             */
+            subpermisosIds: string[];
+            /**
+             * @description Códigos de los subpermisos entregados automáticamente por implicación transitiva
+             * @default []
+             */
+            subpermisosCodigos: string[];
         };
         ListarPermisosResponse: {
             /** @description Colección completa de permisos clasificados por módulo funcional */
@@ -20244,6 +20260,18 @@ export interface components {
              */
             permisos: string[];
             /**
+             * @description Indica si el usuario tiene acceso a la aplicación de terreno (terreno:app:acceder)
+             * @default false
+             * @example false
+             */
+            puedeAccederTerreno: boolean;
+            /**
+             * @description Indica si el usuario opera exclusivamente en la aplicación de terreno (sin acceso web de gestión)
+             * @default false
+             * @example false
+             */
+            soloTerreno: boolean;
+            /**
              * Format: uuid
              * @description UUID de la unidad táctica u operativa asignada (patrulla o cuadrilla)
              * @example 40000000-0000-4000-8000-000000000001
@@ -20255,10 +20283,21 @@ export interface components {
              */
             unidadNombre?: string | null;
             /**
+             * @description Tipo de unidad operativa asignada al usuario en terreno
+             * @example PATRULLA
+             * @enum {string|null}
+             */
+            unidadTipo?: "PATRULLA" | "CUADRILLA" | null;
+            /**
              * @description Indica si la unidad operativa se encuentra activa (false si fue dada de baja mediante baja lógica)
              * @example true
              */
             unidadActiva?: boolean;
+            /**
+             * @description Indica si el usuario es líder o delegado titular de la unidad operativa asignada
+             * @example true
+             */
+            esLiderUnidad?: boolean;
         };
         /** @description Información del rol institucional asignado */
         UsuarioActivoRol: {
@@ -20395,6 +20434,18 @@ export interface components {
              */
             permisos: string[];
             /**
+             * @description Indica si el usuario tiene acceso a la aplicación de terreno (terreno:app:acceder)
+             * @default false
+             * @example false
+             */
+            puedeAccederTerreno: boolean;
+            /**
+             * @description Indica si el usuario opera exclusivamente en la aplicación de terreno (sin acceso web de gestión)
+             * @default false
+             * @example false
+             */
+            soloTerreno: boolean;
+            /**
              * Format: uuid
              * @description UUID de la unidad táctica u operativa asignada (patrulla o cuadrilla)
              * @example 40000000-0000-4000-8000-000000000001
@@ -20406,10 +20457,21 @@ export interface components {
              */
             unidadNombre?: string | null;
             /**
+             * @description Tipo de unidad operativa asignada al usuario en terreno
+             * @example PATRULLA
+             * @enum {string|null}
+             */
+            unidadTipo?: "PATRULLA" | "CUADRILLA" | null;
+            /**
              * @description Indica si la unidad operativa se encuentra activa (false si fue dada de baja mediante baja lógica)
              * @example true
              */
             unidadActiva?: boolean;
+            /**
+             * @description Indica si el usuario es líder o delegado titular de la unidad operativa asignada
+             * @example true
+             */
+            esLiderUnidad?: boolean;
         };
         AvisosPaginadosResponse: {
             /** @example Avisos obtenidos exitosamente */

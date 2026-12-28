@@ -43,7 +43,7 @@ export const nuevaPatrullaSchema = z.object({
     .optional(),
   personalIds: z
     .array(z.string().uuid())
-    .min(1, 'Debe asignar al menos un funcionario con rol PATRULLA_VERIFICADORA a la dotación.'),
+    .min(1, 'Debe asignar al menos un funcionario elegible para patrulla a la dotación.'),
   usuarioLiderId: z
     .string()
     .uuid('El líder de patrulla debe ser un UUID válido.')
@@ -130,7 +130,7 @@ export function useNuevaPatrullaForm() {
       const [catRes, recursosRes, personalRes, patrullasRes] = await Promise.allSettled([
         catalogosService.getCatalogos(),
         getRecursos({ pagina: 1, limite: 100, esIndividual: true }),
-        empleadosService.getEmpleadosPaginado({ limite: 100 }),
+        empleadosService.getEmpleadosPaginado({ limite: 100, permiso: 'terreno:patrulla:asignable' }),
         typeof patrullasService?.listar === 'function'
           ? patrullasService.listar({ limit: 100 }).catch(() => ({ exito: false, data: [] }))
           : Promise.resolve({ exito: false, data: [] }),
@@ -149,11 +149,10 @@ export function useNuevaPatrullaForm() {
         setVehiculosDisponibles(vehiculos);
       }
 
-      // 3. Personal elegible (con rol PATRULLA_VERIFICADORA y ficha operativa)
+      // 3. Personal elegible (con permiso terreno:patrulla:asignable y ficha operativa)
       if (personalRes.status === 'fulfilled' && personalRes.value?.data) {
         const personal = personalRes.value.data.filter(
           (p: EmpleadoUsuario) =>
-            p.rol_codigo === 'PATRULLA_VERIFICADORA' &&
             p.personal_id !== null &&
             p.usuario_activo !== false
         );

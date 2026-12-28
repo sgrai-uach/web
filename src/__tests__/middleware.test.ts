@@ -118,7 +118,11 @@ describe('Middleware de Autenticación y Perímetro de Portales', () => {
 
   it('debe preservar el retorno hacia /terreno si un usuario autenticado accede a /login con returnUrl de terreno', async () => {
     const req = createMockRequest('http://localhost:3000/login?returnUrl=%2Fterreno%2Fpatrulla%2Fmisiones', {
-      [AUTH_COOKIE_NAME]: crearJwtMock({ rolCodigo: 'PATRULLA_VERIFICADORA' }),
+      [AUTH_COOKIE_NAME]: crearJwtMock({
+        rolCodigo: 'PATRULLA_VERIFICADORA',
+        puedeAccederTerreno: true,
+        soloTerreno: true,
+      }),
     });
     const res = await middleware(req);
 

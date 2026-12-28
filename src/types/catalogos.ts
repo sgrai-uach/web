@@ -7,6 +7,8 @@ export interface CatalogoItem {
   codigo: string;
   nombre: string;
   esGlobal?: boolean;
+  esTerreno?: boolean;
+  puedeAccederTerreno?: boolean;
   color?: string;
   textura?: string;
 }
