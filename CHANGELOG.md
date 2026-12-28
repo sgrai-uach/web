@@ -8,7 +8,7 @@ y los mensajes de commit siguen [Conventional Commits](https://www.conventionalc
 
 ### Añadido — Tablero del Centro de Mando: fondo por prioridad y orden por nivel de amenaza
 
-- Fondo rojo completo para tarjetas de prioridad `CRITICA` y fondo amarillo para prioridad `ALTA`, sin marco adicional.
+- Fondo rojo claro para tarjetas de prioridad `CRITICA` y fondo amarillo tenue para prioridad `ALTA`, con texto oscuro y sin marco adicional.
 - Franja interior para indicadores operativos existentes.
 - Selector “Ordenar por” con “Nivel de amenaza (crítica primero)” como predeterminado y opción de orden operativo.
 - Ordenamiento por prioridad en cada columna, manteniendo los desempates operativos y la actualización en tiempo real.

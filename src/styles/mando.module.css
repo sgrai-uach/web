@@ -420,16 +420,16 @@
 
 /* Fondo completo de tarjeta según nivel de amenaza, sin marco adicional */
 .incidentePrioridadCritica {
-  --incidente-bg: var(--color-danger, #D32F2F);
-  --incidente-bg-hover: var(--color-danger-dark, #B71C1C);
+  --incidente-bg: var(--color-priority-critica, #F1948A);
+  --incidente-bg-hover: var(--color-priority-critica-hover, #EC8377);
   --incidente-border: transparent;
   --incidente-border-hover: transparent;
-  color: var(--color-white, #FFFFFF);
+  color: var(--color-charcoal-dark, #24252A);
 }
 
 .incidentePrioridadAlta {
-  --incidente-bg: var(--color-priority-alta, #F1C40F);
-  --incidente-bg-hover: #DDB80C;
+  --incidente-bg: var(--color-priority-alta, #F9E79F);
+  --incidente-bg-hover: var(--color-priority-alta-hover, #F5DC7A);
   --incidente-border: transparent;
   --incidente-border-hover: transparent;
   color: var(--color-charcoal-dark, #24252A);
@@ -478,19 +478,7 @@
 .incidentePrioridadCritica .cardTipoAfectacion,
 .incidentePrioridadCritica .cardDireccion,
 .incidentePrioridadCritica .cardFooter,
-.incidentePrioridadCritica .cardCuadrante {
-  color: var(--color-white, #FFFFFF);
-}
-
-.incidentePrioridadCritica .cardDireccion {
-  color: rgba(255, 255, 255, 0.92);
-}
-
-.incidentePrioridadCritica .cardFooter {
-  color: rgba(255, 255, 255, 0.9);
-  border-top-color: rgba(255, 255, 255, 0.35);
-}
-
+.incidentePrioridadCritica .cardCuadrante,
 .incidentePrioridadAlta .cardCodigo,
 .incidentePrioridadAlta .cardCodigoSeguimiento,
 .incidentePrioridadAlta .cardTipoAfectacion,
@@ -500,6 +488,7 @@
   color: var(--color-charcoal-dark, #24252A);
 }
 
+.incidentePrioridadCritica .cardFooter,
 .incidentePrioridadAlta .cardFooter {
   border-top-color: rgba(36, 37, 42, 0.25);
 }

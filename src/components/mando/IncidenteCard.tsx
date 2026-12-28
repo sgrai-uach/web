@@ -144,11 +144,9 @@ export const IncidenteCard: React.FC<IncidenteCardProps> = ({
         ? styles.incidentePrioridadAlta
         : '';
   const colorTitulo =
-    prioridadNormalizada === 'CRITICA'
-      ? 'white'
-      : prioridadNormalizada === 'ALTA'
-        ? 'charcoal-dark'
-        : 'charcoal';
+    prioridadNormalizada === 'CRITICA' || prioridadNormalizada === 'ALTA'
+      ? 'charcoal-dark'
+      : 'charcoal';
 
   return (
     <div
