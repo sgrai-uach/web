@@ -121,7 +121,7 @@ export interface DesactivarCuadrillaData {
   estado: EstadoCuadrilla;
   recursosDesvinculados: number;
   trabajadoresDesvinculados: number;
-  delegadoRevertido: boolean;
+  delegadoLiberado: boolean;
   eliminadoEn: string;
   eliminadoPorId: string;
 }

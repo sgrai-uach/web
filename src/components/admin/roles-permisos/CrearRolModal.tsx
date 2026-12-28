@@ -1,13 +1,18 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { CheckSquare, Plus, ShieldCheck, Square, X } from 'lucide-react';
+import { CheckSquare, Lock, Plus, ShieldCheck, Square, X } from 'lucide-react';
 import Heading from '@/components/ui/Heading';
 import Button from '@/components/ui/Button';
 import {
   agruparCatalogoPorModulo,
   obtenerCatalogoPermisos,
 } from '@/services/seguridadService';
+import {
+  aplicarToggleConImplicaciones,
+  calcularImplicacionesPermisos,
+  tieneAccesoAppTerreno,
+} from '@/lib/utils/permisosImplicacion';
 import type { CrearRolPayload, PermisoCatalogoItem } from '@/types/seguridad';
 
 interface CrearRolModalProps {
@@ -55,12 +60,20 @@ export default function CrearRolModal({
 
   const modulos = useMemo(() => agruparCatalogoPorModulo(catalogo), [catalogo]);
   const seleccionadosSet = useMemo(() => new Set(permisoIds), [permisoIds]);
+  const { implicadoPor } = useMemo(
+    () => calcularImplicacionesPermisos(permisoIds, catalogo),
+    [permisoIds, catalogo]
+  );
+  const accesoAppTerreno = useMemo(
+    () => tieneAccesoAppTerreno(permisoIds, catalogo),
+    [permisoIds, catalogo]
+  );
 
   if (!abierto) return null;
 
   const togglePermiso = (id: string) => {
     setPermisoIds((prev) =>
-      prev.includes(id) ? prev.filter((p) => p !== id) : [...prev, id]
+      Array.from(aplicarToggleConImplicaciones(new Set(prev), id, catalogo))
     );
   };
 
@@ -68,9 +81,19 @@ export default function CrearRolModal({
     const idsModulo = items.map((i) => i.id);
     const todosMarcados = idsModulo.every((id) => seleccionadosSet.has(id));
     if (todosMarcados) {
-      setPermisoIds((prev) => prev.filter((id) => !idsModulo.includes(id)));
+      setPermisoIds((prev) => {
+        let next = new Set(prev);
+        for (const id of idsModulo) {
+          next = aplicarToggleConImplicaciones(next, id, catalogo);
+        }
+        return Array.from(next);
+      });
     } else {
-      setPermisoIds((prev) => Array.from(new Set([...prev, ...idsModulo])));
+      setPermisoIds((prev) =>
+        Array.from(
+          calcularImplicacionesPermisos([...prev, ...idsModulo], catalogo).todosActivos
+        )
+      );
     }
   };
 
@@ -345,6 +368,19 @@ export default function CrearRolModal({
                 <Heading as="h3" variant="h4" color="teal" noMargin>
                   Permisos Iniciales ({permisoIds.length} seleccionados)
                 </Heading>
+                <span
+                  style={{
+                    backgroundColor: accesoAppTerreno ? '#E3F2FD' : '#F5F5F5',
+                    color: accesoAppTerreno ? '#1565C0' : '#455A64',
+                    border: `1px solid ${accesoAppTerreno ? '#90CAF9' : '#CFD8DC'}`,
+                    padding: '0.2rem 0.5rem',
+                    fontSize: '0.75rem',
+                    fontWeight: 700,
+                    textTransform: 'uppercase',
+                  }}
+                >
+                  {accesoAppTerreno ? 'Acceso App Terreno' : 'Solo Plataforma Web'}
+                </span>
               </div>
 
               {cargandoCatalogo ? (
@@ -405,6 +441,8 @@ export default function CrearRolModal({
                         >
                           {items.map((perm) => {
                             const marcado = seleccionadosSet.has(perm.id);
+                            const padresImplicantes = implicadoPor.get(perm.id) ?? [];
+                            const esImplicado = padresImplicantes.length > 0;
                             return (
                               <label
                                 key={perm.id}
@@ -415,13 +453,14 @@ export default function CrearRolModal({
                                   padding: '0.35rem',
                                   backgroundColor: marcado ? '#E0F2F1' : '#F8FAFC',
                                   border: `1px solid ${marcado ? '#1B6F7D' : '#E2E8F0'}`,
-                                  cursor: 'pointer',
+                                  cursor: esImplicado ? 'not-allowed' : 'pointer',
                                   fontSize: '0.8125rem',
                                 }}
                               >
                                 <input
                                   type="checkbox"
                                   checked={marcado}
+                                  disabled={esImplicado}
                                   onChange={() => togglePermiso(perm.id)}
                                   style={{ position: 'absolute', opacity: 0, width: 0, height: 0 }}
                                 />
@@ -451,6 +490,26 @@ export default function CrearRolModal({
                                   >
                                     {perm.codigo}
                                   </span>
+                                  {esImplicado && (
+                                    <span
+                                      style={{
+                                        display: 'inline-flex',
+                                        alignItems: 'flex-start',
+                                        gap: '4px',
+                                        fontSize: '0.6875rem',
+                                        color: '#14505A',
+                                        fontWeight: 600,
+                                        marginTop: '2px',
+                                      }}
+                                    >
+                                      <Lock
+                                        size={12}
+                                        aria-hidden="true"
+                                        style={{ flexShrink: 0, marginTop: '2px' }}
+                                      />
+                                      <span>Incluido por: {padresImplicantes.join(', ')}</span>
+                                    </span>
+                                  )}
                                 </span>
                               </label>
                             );

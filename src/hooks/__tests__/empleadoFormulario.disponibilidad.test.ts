@@ -9,8 +9,8 @@ vi.mock('@/hooks/useCatalogos', () => ({
   useCatalogos: () => ({
     catalogos: {
       roles: [
-        { id: 'rol-admin', codigo: 'ADMIN', nombre: 'Administrador' },
-        { id: 'rol-terreno', codigo: 'BRIGADISTA', nombre: 'Brigadista' },
+        { id: 'rol-admin', codigo: 'ADMIN', nombre: 'Administrador', esTerreno: false },
+        { id: 'rol-terreno', codigo: 'BRIGADISTA', nombre: 'Brigadista', esTerreno: true },
       ],
       cuadrantes: [{ id: 'del-1', codigo: 'CUA_NORTE', nombre: 'Norte' }],
       especialidades: ['Motosierrista'],
@@ -52,8 +52,8 @@ describe('Formularios de personal (H11 - disponibilidad)', () => {
     vi.restoreAllMocks();
     vi.spyOn(empleadosService, 'getCatalogos').mockResolvedValue({
       roles: [
-        { id: 'rol-admin', codigo: 'ADMIN', nombre: 'Administrador' },
-        { id: 'rol-terreno', codigo: 'BRIGADISTA', nombre: 'Brigadista' },
+        { id: 'rol-admin', codigo: 'ADMIN', nombre: 'Administrador', esTerreno: false },
+        { id: 'rol-terreno', codigo: 'BRIGADISTA', nombre: 'Brigadista', esTerreno: true },
       ],
       cuadrantes: [{ id: 'del-1', codigo: 'CUA_NORTE', nombre: 'Norte' }],
       especialidades: ['Motosierrista'],

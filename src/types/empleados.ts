@@ -82,6 +82,7 @@ export interface EmpleadosQueryParams {
   cuadranteNombre?: string;
   rol_id?: string;
   rolNombre?: string;
+  permiso?: string;
   estado_operativo?: EstadoOperativo | string;
   estadoOperativo?: EstadoOperativo | string;
   cargo?: string;

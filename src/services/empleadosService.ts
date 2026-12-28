@@ -126,6 +126,7 @@ export const empleadosService = {
         ...(limit ? { limit } : {}),
         ...(delId ? { cuadrante_id: delId } : {}),
         ...(params.rol_id ? { rol_id: params.rol_id } : {}),
+        ...(params.permiso ? { permiso: params.permiso } : {}),
         ...(estOp && estOp !== 'TODOS'
           ? { estadoOperativo: estOp as ListarPersonalQuery['estadoOperativo'] }
           : {}),

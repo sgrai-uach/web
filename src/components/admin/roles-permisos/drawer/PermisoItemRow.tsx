@@ -12,6 +12,7 @@ interface PermisoItemRowProps {
   modoEdicion?: boolean;
   seleccionado?: boolean;
   bloqueado?: boolean;
+  implicadoPor?: string[];
   onToggle?: (id: string) => void;
 }
 
@@ -21,8 +22,10 @@ export default function PermisoItemRow({
   modoEdicion = false,
   seleccionado = true,
   bloqueado = false,
+  implicadoPor = [],
   onToggle,
 }: PermisoItemRowProps) {
+  const esImplicado = !bloqueado && implicadoPor.length > 0;
   return (
     <div
       style={{
@@ -64,9 +67,28 @@ export default function PermisoItemRow({
                   aria-label={`Permiso ${permiso.nombre} protegido`}
                 />
               </label>
-              <span style={{ fontSize: '0.6875rem', color: 'var(--color-warning, #E65100)', display: 'inline-flex', alignItems: 'center', gap: '2px' }}>
-                <Lock size={10} aria-hidden="true" />
-                No revocable
+              <span style={{ fontSize: '0.6875rem', color: 'var(--color-warning, #E65100)', display: 'inline-flex', alignItems: 'flex-start', gap: '4px' }}>
+                <Lock size={12} aria-hidden="true" style={{ flexShrink: 0, marginTop: '2px' }} />
+                <span>No revocable</span>
+              </span>
+            </>
+          ) : esImplicado ? (
+            <>
+              <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', cursor: 'not-allowed' }}>
+                <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--color-primary-teal-dark, #14505A)' }}>
+                  Incluido
+                </span>
+                <input
+                  type="checkbox"
+                  checked={true}
+                  disabled
+                  style={{ width: '16px', height: '16px', borderRadius: 0, cursor: 'not-allowed' }}
+                  aria-label={`Permiso ${permiso.nombre} incluido automáticamente`}
+                />
+              </label>
+              <span style={{ fontSize: '0.6875rem', color: '#455A64', display: 'inline-flex', alignItems: 'flex-start', gap: '4px', textAlign: 'right' }}>
+                <Lock size={12} aria-hidden="true" style={{ flexShrink: 0, marginTop: '2px' }} />
+                <span>Incluido por: {implicadoPor.join(', ')}</span>
               </span>
             </>
           ) : (

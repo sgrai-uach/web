@@ -67,6 +67,8 @@ export interface PermisoCatalogoItem {
   nombre: string;
   descripcion: string | null;
   modulo: string;
+  subpermisosIds?: string[];
+  subpermisosCodigos?: string[];
 }
 
 export type PermisosCatalogoPorModulo = Record<string, PermisoCatalogoItem[]>;
@@ -222,6 +224,9 @@ export interface UsuarioPerfilSesion {
   cuadranteId: string | null;
   cuadranteNombre?: string | null;
   permisos: string[];
+  puedeAccederTerreno?: boolean;
+  soloTerreno?: boolean;
+  unidadTipo?: 'PATRULLA' | 'CUADRILLA' | null;
 }
 
 export interface LoginResponseData {
@@ -257,5 +262,8 @@ export interface UsuarioActivoDetalle {
     nombre: string;
   } | null;
   permisos: string[];
+  puedeAccederTerreno?: boolean;
+  soloTerreno?: boolean;
+  unidadTipo?: 'PATRULLA' | 'CUADRILLA' | null;
 }
 

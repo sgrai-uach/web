@@ -8,6 +8,7 @@ import { useToast } from '@/components/ui/Toast';
 import { useCatalogos } from '@/hooks/useCatalogos';
 import { actualizarAlcanceRol } from '@/services/seguridadService';
 import { getErrorMessage } from '@/lib/utils/errorUtils';
+import { tieneAccesoAppTerreno } from '@/lib/utils/permisosImplicacion';
 
 interface RolDetalleInfoProps {
   rol: RolItem;
@@ -113,6 +114,22 @@ export default function RolDetalleInfo({ rol, onRolActualizado }: RolDetalleInfo
           >
             {rol.activo ? 'Estado Activo' : 'Inactivo'}
           </span>
+
+          {(() => {
+            const accesoTerreno = tieneAccesoAppTerreno(rol.permisos ?? []);
+            return (
+              <span
+                style={{
+                  backgroundColor: accesoTerreno ? '#E3F2FD' : '#F5F5F5',
+                  color: accesoTerreno ? '#1565C0' : '#455A64',
+                  fontSize: '0.725rem', fontWeight: 700, textTransform: 'uppercase',
+                  padding: '0.25rem 0.55rem', border: `1px solid ${accesoTerreno ? '#90CAF9' : '#CFD8DC'}`,
+                }}
+              >
+                {accesoTerreno ? 'Acceso App Terreno' : 'Solo Plataforma Web'}
+              </span>
+            );
+          })()}
         </div>
 
         <span style={{ fontSize: '0.75rem', color: '#777', fontFamily: 'monospace' }}>
