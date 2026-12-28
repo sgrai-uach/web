@@ -137,7 +137,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
           flexDirection: 'column',
           gap: '0.75rem',
           maxWidth: '440px',
-          width: 'calc(100vw - 3rem)',
+          width: 'calc(100vw / var(--ui-scale, 1) - 3rem)',
           pointerEvents: 'none',
         }}
       >

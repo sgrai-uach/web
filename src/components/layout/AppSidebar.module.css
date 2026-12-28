@@ -279,9 +279,9 @@
     left: 0;
     height: calc(100vh / var(--ui-scale, 1));
     height: calc(100dvh / var(--ui-scale, 1));
-    width: min(var(--sidebar-width, 240px), 85vw);
-    min-width: min(var(--sidebar-width, 240px), 85vw);
-    max-width: 85vw;
+    width: min(var(--sidebar-width, 240px), calc(85vw / var(--ui-scale, 1)));
+    min-width: min(var(--sidebar-width, 240px), calc(85vw / var(--ui-scale, 1)));
+    max-width: calc(85vw / var(--ui-scale, 1));
     z-index: var(--z-drawer, 1000);
     border-right: 2px solid var(--color-brand-green, #A0D0AD);
   }

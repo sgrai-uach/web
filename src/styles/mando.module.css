@@ -1232,7 +1232,7 @@
   box-shadow: var(--shadow-md, 0 4px 12px rgba(0, 0, 0, 0.08));
   z-index: var(--z-dropdown, 500);
   min-width: 240px;
-  max-width: calc(100vw - 32px);
+  max-width: calc(100vw / var(--ui-scale, 1) - 32px);
   display: flex;
   flex-direction: column;
   padding: 4px 0;

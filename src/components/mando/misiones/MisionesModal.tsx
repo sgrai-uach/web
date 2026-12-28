@@ -55,10 +55,7 @@ export const MisionesModal: React.FC<MisionesModalProps> = ({
       aria-labelledby="misiones-modal-title"
       style={{
         position: 'fixed',
-        top: 0,
-        left: 0,
-        width: '100vw',
-        height: 'calc(100vh / var(--ui-scale, 1))',
+        inset: 0,
         backgroundColor: 'rgba(0, 0, 0, 0.5)',
         zIndex: 2000,
         display: 'flex',
