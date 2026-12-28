@@ -24,6 +24,8 @@ export interface RenderCuadrantesLayerOptions {
   mostrarConteoIncidentes?: boolean;
   conteoIncidentesPorCuadrante?: Record<string, number>;
   permitirClickEnMapa?: boolean;
+  cuadranteResaltadoId?: string | null;
+  onCuadranteClick?: (cuadranteId: string) => void;
   paneName?: string;
   leafletInstance?: typeof import('leaflet');
 }
@@ -65,6 +67,8 @@ export function renderizarCapaCuadrantesLeaflet(
     mostrarConteoIncidentes = false,
     conteoIncidentesPorCuadrante,
     permitirClickEnMapa = false,
+    cuadranteResaltadoId = null,
+    onCuadranteClick,
     paneName = 'cuadrantesPane',
   } = options;
 
@@ -111,14 +115,23 @@ export function renderizarCapaCuadrantesLeaflet(
     const textura = normalizarTexturaCuadrante(cuadrante.textura);
     const texturaCfg = TEXTURAS_CUADRANTE_CONFIG[textura];
     const patId = obtenerPatternId(cuadrante.id, modoDaltonismo);
+    const estaResaltado = Boolean(
+      cuadranteResaltadoId && cuadrante.id === cuadranteResaltadoId
+    );
 
     const estiloBase: L.PathOptions = {
       color,
       fillColor: svgEl ? `url(#${patId})` : color,
-      weight: modoDaltonismo ? 3 : 2,
-      opacity: modoDaltonismo ? 0.95 : 0.85,
+      weight: estaResaltado ? (modoDaltonismo ? 4.5 : 4) : modoDaltonismo ? 3 : 2,
+      opacity: estaResaltado ? 1 : modoDaltonismo ? 0.95 : 0.85,
       dashArray: texturaCfg.dashArray,
-      fillOpacity: modoDaltonismo ? 0.85 : 0.75,
+      fillOpacity: estaResaltado
+        ? modoDaltonismo
+          ? 0.92
+          : 0.88
+        : modoDaltonismo
+          ? 0.85
+          : 0.75,
     };
 
     const feature: GeoJSON.Feature<GeoJSON.Polygon | GeoJSON.MultiPolygon> = {
@@ -200,6 +213,13 @@ export function renderizarCapaCuadrantesLeaflet(
                 containerPoint: e.containerPoint,
                 originalEvent: e.originalEvent,
               });
+            });
+          } else if (typeof onCuadranteClick === 'function') {
+            polyLayer.on('click', (e: L.LeafletMouseEvent) => {
+              if (e.originalEvent) {
+                L.DomEvent.stopPropagation(e.originalEvent);
+              }
+              onCuadranteClick(cuadrante.id);
             });
           }
         },

@@ -292,7 +292,8 @@ describe('IncidenteCard', () => {
     ).toBeDefined();
   });
 
-  it('debe mostrar indicador de prioridad ajustada manualmente y tooltip con justificación cuando prioridad difiere de prioridadSugerida (HU-38)', () => {
+  it('debe mostrar ícono compacto de prioridad ajustada (sin etiqueta "Ajustada") y tooltip con motivo al hacer hover/focus o cerrar con Escape (HU-38)', () => {
+    const handleClickCard = vi.fn();
     const incidenteConPrioridadAjustada: IncidenteResumen = {
       ...mockIncidente,
       prioridad: 'CRITICA',
@@ -302,21 +303,89 @@ describe('IncidenteCard', () => {
       verificado: true,
     };
 
-    render(<IncidenteCard incidente={incidenteConPrioridadAjustada} onClick={vi.fn()} />);
+    render(
+      <IncidenteCard
+        incidente={incidenteConPrioridadAjustada}
+        onClick={handleClickCard}
+      />
+    );
 
     const indicadorAjustada = screen.getByTestId('indicador-prioridad-ajustada');
     expect(indicadorAjustada).toBeDefined();
-    expect(indicadorAjustada.textContent).toContain('Ajustada');
-    expect(indicadorAjustada.getAttribute('title')).toContain(
-      'Prioridad ajustada manualmente en terreno: Crítica (Sugerida por sistema: Alta)'
-    );
-    expect(indicadorAjustada.getAttribute('title')).toContain(
+    expect(indicadorAjustada.textContent).toBe('');
+    expect(screen.queryByText('Ajustada')).toBeNull();
+    expect(
+      indicadorAjustada.querySelector('svg.lucide-sliders-horizontal')
+    ).not.toBeNull();
+
+    // Hover muestra el tooltip con la comparativa y el motivo
+    fireEvent.mouseEnter(indicadorAjustada);
+    const tooltip = screen.getByRole('tooltip');
+    expect(tooltip.textContent).toContain('Prioridad ajustada manualmente');
+    expect(tooltip.textContent).toContain('Sugerida: Alta → Asignada: Crítica');
+    expect(tooltip.textContent).toContain(
       'Avance rápido del agua hacia dormitorio de adulto mayor postrado.'
     );
+
+    // Clic sobre el ícono no debe abrir el drawer de la tarjeta
+    fireEvent.click(indicadorAjustada);
+    expect(handleClickCard).not.toHaveBeenCalled();
+
+    // Al volver a enfocar y presionar Escape, el tooltip se cierra
+    fireEvent.focus(indicadorAjustada);
+    expect(screen.getByRole('tooltip')).toBeInTheDocument();
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.queryByRole('tooltip')).toBeNull();
 
     const badgeReportes = screen.getByTestId('badge-total-reportes-terreno');
     expect(badgeReportes).toBeDefined();
     expect(badgeReportes.textContent).toContain('2 reportes · Rectificado');
+  });
+
+  it('muestra botón directo "Derivar a Cuadrante" solo en estado REPORTADO con permiso y sin propagar clic a la tarjeta', () => {
+    const handleClick = vi.fn();
+    const handleDerivar = vi.fn();
+    const { rerender } = render(
+      <IncidenteCard
+        incidente={{ ...mockIncidente, estado: 'REPORTADO' }}
+        onClick={handleClick}
+        onDerivarCuadrante={handleDerivar}
+        puedeDerivarCuadrante
+      />
+    );
+
+    const btnDerivar = screen.getByRole('button', {
+      name: /Derivar a cuadrante el incidente INC-58291045/i,
+    });
+    fireEvent.click(btnDerivar);
+    expect(handleDerivar).toHaveBeenCalledTimes(1);
+    expect(handleClick).not.toHaveBeenCalled();
+
+    // Sin permiso -> oculto
+    rerender(
+      <IncidenteCard
+        incidente={{ ...mockIncidente, estado: 'REPORTADO' }}
+        onClick={handleClick}
+        onDerivarCuadrante={handleDerivar}
+        puedeDerivarCuadrante={false}
+      />
+    );
+    expect(
+      screen.queryByRole('button', { name: /Derivar a cuadrante el incidente/i })
+    ).toBeNull();
+
+    // En otro estado -> oculto
+    rerender(
+      <IncidenteCard
+        incidente={{ ...mockIncidente, estado: 'VERIFICANDO' }}
+        onClick={handleClick}
+        onDerivarCuadrante={handleDerivar}
+        puedeDerivarCuadrante
+      />
+    );
+    expect(
+      screen.queryByRole('button', { name: /Derivar a cuadrante el incidente/i })
+    ).toBeNull();
   });
 
   it('debe mostrar chip "No Abordable" y motivo de descarte cuando el incidente está en estado NO_ABORDABLE (H39)', () => {
