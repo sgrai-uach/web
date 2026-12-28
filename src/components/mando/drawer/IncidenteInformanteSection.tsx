@@ -1,45 +1,99 @@
 'use client';
 
 import React from 'react';
-import { UserRound } from 'lucide-react';
+import { Phone, UserRound } from 'lucide-react';
 import type { IncidenteDetalle } from '@/services/incidentesService';
-import { DrawerSectionHeader } from './DrawerSectionHeader';
-import { formatearTelefonoVisual } from '@/lib/validations/telefono';
-import styles from '@/styles/mando.module.css';
+import {
+  DetailSectionCard,
+  DetailKeyValueGrid,
+  type DetailKeyValueItem,
+} from '@/components/common/drawer';
+import { formatearRutVisual } from '@/lib/validations/rut';
+import {
+  formatearTelefonoVisual,
+  normalizarTelefonoParaEnvio,
+} from '@/lib/validations/telefono';
 
 interface IncidenteInformanteSectionProps {
   detalle: IncidenteDetalle;
+  titulo?: string;
+  mostrarRut?: boolean;
+  collapsible?: boolean;
+  defaultOpen?: boolean;
+  testId?: string;
 }
 
-export const IncidenteInformanteSection: React.FC<IncidenteInformanteSectionProps> = ({ detalle }) => {
+export const IncidenteInformanteSection: React.FC<IncidenteInformanteSectionProps> = ({
+  detalle,
+  titulo = 'Informante y Operador',
+  mostrarRut = false,
+  collapsible = false,
+  defaultOpen = true,
+  testId,
+}) => {
+  const telefonoRaw = detalle.informante?.telefono;
+  const telefonoEnmascarado = Boolean(telefonoRaw && telefonoRaw.includes('*'));
+  const telefonoFormateado = telefonoRaw ? formatearTelefonoVisual(telefonoRaw) : 'No registrado';
+  const telefonoHref =
+    telefonoRaw && !telefonoEnmascarado ? normalizarTelefonoParaEnvio(telefonoRaw) : '';
+
+  const items: DetailKeyValueItem[] = [
+    {
+      label: 'Nombre Informante',
+      value: detalle.informante?.nombre || 'Anónimo',
+    },
+  ];
+
+  if (mostrarRut || detalle.informante?.rut) {
+    items.push({
+      label: 'RUT Informante',
+      value: detalle.informante?.rut
+        ? formatearRutVisual(detalle.informante.rut)
+        : 'No registrado',
+    });
+  }
+
+  items.push(
+    {
+      label: 'Teléfono Contacto',
+      value: telefonoHref ? (
+        <a
+          href={`tel:${telefonoHref}`}
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '4px',
+            color: 'var(--color-primary-teal, #2D5E6E)',
+            fontWeight: 600,
+            textDecoration: 'none',
+          }}
+        >
+          <Phone size={12} aria-hidden="true" />
+          <span>{telefonoFormateado}</span>
+        </a>
+      ) : (
+        telefonoFormateado
+      ),
+    },
+    {
+      label: 'Registrado Por',
+      value: detalle.creadoPor?.nombre || 'Sistema Automatizado',
+    },
+    {
+      label: 'Encargado Asignado',
+      value: detalle.encargado?.nombre || 'Sin encargado designado',
+    }
+  );
+
   return (
-    <div className={styles.drawerSection}>
-      <DrawerSectionHeader
-        icono={<UserRound size={18} />}
-        titulo="Informante y Operador"
-      />
-      <div className={styles.drawerDataGrid}>
-        <div>
-          <span className={styles.drawerDataLabel}>Nombre Informante</span>
-          <span className={styles.drawerDataValue}>{detalle.informante?.nombre || 'Anónimo'}</span>
-        </div>
-        <div>
-          <span className={styles.drawerDataLabel}>Teléfono Contacto</span>
-          <span className={styles.drawerDataValue}>
-            {detalle.informante?.telefono
-              ? formatearTelefonoVisual(detalle.informante.telefono)
-              : 'No registrado'}
-          </span>
-        </div>
-        <div>
-          <span className={styles.drawerDataLabel}>Registrado Por</span>
-          <span className={styles.drawerDataValue}>{detalle.creadoPor?.nombre || 'Sistema Automatizado'}</span>
-        </div>
-        <div>
-          <span className={styles.drawerDataLabel}>Encargado Asignado</span>
-          <span className={styles.drawerDataValue}>{detalle.encargado?.nombre || 'Sin encargado designado'}</span>
-        </div>
-      </div>
-    </div>
+    <DetailSectionCard
+      title={titulo}
+      icon={<UserRound size={16} />}
+      collapsible={collapsible}
+      defaultOpen={defaultOpen}
+      testId={testId}
+    >
+      <DetailKeyValueGrid items={items} />
+    </DetailSectionCard>
   );
 };

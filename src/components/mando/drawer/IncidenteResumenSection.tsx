@@ -10,18 +10,25 @@ import {
   formatearTipologia,
   fueTipologiaModificada,
 } from '@/lib/utils/estadoUtils';
-import { DrawerSectionHeader } from './DrawerSectionHeader';
+import {
+  DetailSectionCard,
+  DetailKeyValueGrid,
+  type DetailKeyValueItem,
+} from '@/components/common/drawer';
 import Chip from '@/components/ui/Chip';
-
 import styles from '@/styles/mando.module.css';
 
 interface IncidenteResumenSectionProps {
   detalle: IncidenteDetalle;
+  cuadranteNombre?: string;
+  tiempoTranscurrido?: { texto: string; esCerrado: boolean } | null;
   onVerReporteCambioAfectacion?: (misionId: string, reporteId: string) => void;
 }
 
 export const IncidenteResumenSection: React.FC<IncidenteResumenSectionProps> = ({
   detalle,
+  cuadranteNombre,
+  tiempoTranscurrido,
   onVerReporteCambioAfectacion,
 }) => {
   // Determinar si hubo cambio de tipo de afectación y a qué misión/reporte vincula
@@ -73,76 +80,103 @@ export const IncidenteResumenSection: React.FC<IncidenteResumenSectionProps> = (
         : `Tipo de afectación reclasificado en terreno (${cambioAfectacion.tipoNuevo}). Click para ver el reporte en la misión ${cambioAfectacion.misionCodigo}`
     : '';
 
-  return (
-    <div className={styles.drawerSection}>
-      <DrawerSectionHeader
-        icono={<FileText size={18} />}
-        titulo="Resumen del Incidente"
-      />
-      <div className={styles.drawerDataGrid}>
-        <div>
-          <span className={styles.drawerDataLabel}>Tipo de Afectación</span>
-          <span
-            className={styles.drawerDataValue}
-            style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}
-          >
-            <span>{formatearTipologia(detalle.tipoAfectacion)}</span>
-            {cambioAfectacion && onVerReporteCambioAfectacion && (
-              <Chip
-                data-testid="btn-ver-cambio-afectacion"
-                variant={huboCambioTipologia ? 'teal' : 'success'}
-                size="sm"
-                icon={huboCambioTipologia ? <GitCompareArrows size={12} /> : <CheckCircle2 size={12} />}
-                onClick={() =>
-                  onVerReporteCambioAfectacion(
-                    cambioAfectacion.misionId,
-                    cambioAfectacion.reporteId
-                  )
-                }
-                title={tooltipCambio}
-                aria-label={tooltipCambio}
-              >
-                {!huboCambioTipologia
-                  ? 'Confirmada sin cambios'
-                  : cambioAfectacion.tipoAnterior
-                    ? `Antes: ${cambioAfectacion.tipoAnterior}`
-                    : 'Reclasificado'}
-              </Chip>
-            )}
-          </span>
-        </div>
-        <div>
-          <span className={styles.drawerDataLabel}>Código de Seguimiento</span>
-          <span className={styles.drawerDataValue}>{detalle.codigoSeguimiento}</span>
-        </div>
-        <div>
-          <span className={styles.drawerDataLabel}>Origen del Reporte</span>
-          <span className={styles.drawerDataValue}>
-            {formatearFuenteOrigen(detalle.fuenteOrigen)}
-          </span>
-        </div>
-        <div>
-          <span className={styles.drawerDataLabel}>Fecha de Ingreso</span>
-          <span className={styles.drawerDataValue}>
-            {formatearFechaHoraDrawer(detalle.creadoEn)}
-          </span>
-        </div>
-        {detalle.estado === 'RESUELTO' && detalle.fechaCierre && (
-          <div>
-            <span className={styles.drawerDataLabel}>Fecha de Cierre</span>
-            <span className={styles.drawerDataValue} data-testid="resumen-fecha-cierre">
-              {formatearFechaHoraDrawer(detalle.fechaCierre)}
-            </span>
-          </div>
-        )}
-      </div>
+  const items: DetailKeyValueItem[] = [
+    {
+      label: 'Tipo de Afectación',
+      value: (
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+          <span>{formatearTipologia(detalle.tipoAfectacion)}</span>
+          {cambioAfectacion && onVerReporteCambioAfectacion && (
+            <Chip
+              data-testid="btn-ver-cambio-afectacion"
+              variant={huboCambioTipologia ? 'teal' : 'success'}
+              size="sm"
+              icon={
+                huboCambioTipologia ? (
+                  <GitCompareArrows size={12} />
+                ) : (
+                  <CheckCircle2 size={12} />
+                )
+              }
+              onClick={() =>
+                onVerReporteCambioAfectacion(
+                  cambioAfectacion.misionId,
+                  cambioAfectacion.reporteId
+                )
+              }
+              title={tooltipCambio}
+              aria-label={tooltipCambio}
+            >
+              {!huboCambioTipologia
+                ? 'Confirmada sin cambios'
+                : cambioAfectacion.tipoAnterior
+                  ? `Antes: ${cambioAfectacion.tipoAnterior}`
+                  : 'Reclasificado'}
+            </Chip>
+          )}
+        </span>
+      ),
+    },
+    {
+      label: 'Código de Seguimiento',
+      value: detalle.codigoSeguimiento,
+    },
+    {
+      label: 'Origen del Reporte',
+      value: formatearFuenteOrigen(detalle.fuenteOrigen),
+    },
+    {
+      label: 'Fecha de Ingreso',
+      value: formatearFechaHoraDrawer(detalle.creadoEn),
+    },
+  ];
 
-      <div style={{ marginTop: '0.75rem' }}>
-        <span className={styles.drawerDataLabel}>Descripción del Relato</span>
-        <p className={styles.drawerDataValue} style={{ margin: '0.25rem 0' }}>
-          {detalle.descripcion || 'Sin descripción detallada ingresada.'}
-        </p>
-      </div>
-    </div>
+  if (cuadranteNombre) {
+    items.push({
+      label: 'Cuadrante territorial',
+      value: cuadranteNombre,
+    });
+  }
+
+  if (tiempoTranscurrido) {
+    items.push({
+      label: tiempoTranscurrido.esCerrado ? 'Duración total al cierre' : 'Tiempo transcurrido',
+      testId: 'drawer-tiempo-transcurrido',
+      value: (
+        <span>
+          <strong>{tiempoTranscurrido.texto}</strong>
+          {detalle.fechaCierre ? ` · Cierre: ${formatearFechaHoraDrawer(detalle.fechaCierre)}` : ''}
+        </span>
+      ),
+    });
+  } else if (detalle.estado === 'RESUELTO' && detalle.fechaCierre) {
+    items.push({
+      label: 'Fecha de Cierre',
+      testId: 'resumen-fecha-cierre',
+      value: formatearFechaHoraDrawer(detalle.fechaCierre),
+    });
+  }
+
+  if (typeof detalle.personasAfectadas === 'number') {
+    items.push({
+      label: 'Personas afectadas',
+      value: detalle.personasAfectadas,
+    });
+  }
+
+  items.push({
+    label: 'Descripción del Relato',
+    fullWidth: true,
+    value: (
+      <p className={styles.drawerDataValue} style={{ margin: 0 }}>
+        {detalle.descripcion || 'Sin descripción detallada ingresada.'}
+      </p>
+    ),
+  });
+
+  return (
+    <DetailSectionCard title="Resumen del Incidente" icon={<FileText size={16} />}>
+      <DetailKeyValueGrid items={items} />
+    </DetailSectionCard>
   );
 };

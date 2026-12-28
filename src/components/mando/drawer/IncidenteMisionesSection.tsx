@@ -19,7 +19,7 @@ import {
 } from 'lucide-react';
 import Button from '@/components/ui/Button';
 import Chip from '@/components/ui/Chip';
-import { DrawerSectionHeader } from './DrawerSectionHeader';
+import { DetailSectionCard } from '@/components/common/drawer';
 import type {
   IncidenteDetalle,
   ReporteEvaluacionTerreno,
@@ -100,6 +100,7 @@ interface IncidenteMisionesSectionProps {
   botonDespachoLabel?: string;
   permitirMultiplesDespachos?: boolean;
   descripcionDespacho?: string;
+  ocultarBotonDespachoInterno?: boolean;
 }
 
 export const IncidenteMisionesSection: React.FC<IncidenteMisionesSectionProps> = ({
@@ -115,6 +116,7 @@ export const IncidenteMisionesSection: React.FC<IncidenteMisionesSectionProps> =
   botonDespachoLabel = 'Despachar Patrulla Verificadora',
   permitirMultiplesDespachos = false,
   descripcionDespacho = 'Este incidente está pendiente de evaluación inicial. Despache una patrulla disponible para verificar en terreno las necesidades reales.',
+  ocultarBotonDespachoInterno = false,
 }) => {
   const [, setRealtimeTick] = useState(0);
 
@@ -173,6 +175,7 @@ export const IncidenteMisionesSection: React.FC<IncidenteMisionesSectionProps> =
   );
 
   const mostrarBotonDespacho =
+    !ocultarBotonDespachoInterno &&
     (incidenteEstado === 'DERIVADO_CUADRANTE' || permitirMultiplesDespachos) &&
     (permitirMultiplesDespachos || !tieneVerificacionActiva) &&
     incidenteEstado !== 'COMPLETADA' &&
@@ -1144,14 +1147,14 @@ export const IncidenteMisionesSection: React.FC<IncidenteMisionesSectionProps> =
   };
 
   return (
-    <div className={styles.drawerSection}>
-      <DrawerSectionHeader
-        icono={<Route size={18} />}
-        titulo={`${tituloSeccion} (${misiones.length})`}
-      />
-
+    <DetailSectionCard
+      title={tituloSeccion}
+      icon={<Route size={16} />}
+      badge={misiones.length}
+    >
       {(mostrarBotonDespacho ||
-        (tieneMisionDespachada &&
+        (!ocultarBotonDespachoInterno &&
+          tieneMisionDespachada &&
           incidenteEstado === 'DERIVADO_CUADRANTE' &&
           Boolean(onAsignarPatrulla) &&
           puedeAsignar)) && (
@@ -1295,6 +1298,6 @@ export const IncidenteMisionesSection: React.FC<IncidenteMisionesSectionProps> =
           )}
         </div>
       )}
-    </div>
+    </DetailSectionCard>
   );
 };

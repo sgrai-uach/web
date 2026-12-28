@@ -147,3 +147,33 @@ export function obtenerVarianteChipEstadoSocial(estado?: string | null): ChipVar
       return 'neutral';
   }
 }
+
+export function obtenerVarianteChipEstadoCuadrilla(estado?: string | null): ChipVariant {
+  const norm = (estado || '').trim().toUpperCase();
+  switch (norm) {
+    case 'DISPONIBLE':
+      return 'success';
+    case 'EN_MISION':
+      return 'warning';
+    case 'NO_DISPONIBLE':
+    default:
+      return 'neutral';
+  }
+}
+
+export function obtenerVarianteChipEstadoPatrulla(estado?: string | null): ChipVariant {
+  const norm = (estado || '').trim().toUpperCase();
+  switch (norm) {
+    case 'DISPONIBLE':
+      return 'success';
+    case 'EN_VERIFICACION':
+    case 'EN_MISION':
+      return 'warning';
+    case 'EN_PREVENCION':
+    case 'EN_RECUPERACION':
+      return 'info';
+    case 'NO_DISPONIBLE':
+    default:
+      return 'danger';
+  }
+}

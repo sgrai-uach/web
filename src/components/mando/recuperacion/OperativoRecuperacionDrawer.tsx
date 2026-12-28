@@ -42,6 +42,7 @@ import {
   formatearFechaChilena,
 } from './recuperacionLabels';
 import styles from './OperativoRecuperacionDrawer.module.css';
+import tableStyles from '@/components/common/StandardTable.module.css';
 
 export interface OperativoRecuperacionDrawerProps {
   operativoId: string | null;
@@ -275,7 +276,7 @@ export const OperativoRecuperacionDrawer: React.FC<OperativoRecuperacionDrawerPr
                   disabled={esEstadoBloqueado}
                   title={
                     esEstadoBloqueado
-                      ? 'No se permite editar operativos en estado COMPLETADA o CANCELADA.'
+                      ? 'No se permite editar operativos en estado Completada o Cancelada.'
                       : 'Editar planificación del operativo'
                   }
                   onClick={() => setModalEditarAbierto(true)}
@@ -486,50 +487,56 @@ export const OperativoRecuperacionDrawer: React.FC<OperativoRecuperacionDrawerPr
                 {(detalle.recursos ?? []).length === 0 ? (
                   <p className={styles.infoLabel}>No hay insumos registrados en este operativo.</p>
                 ) : (
-                  <table className={styles.recursosTable}>
-                    <thead>
-                      <tr>
-                        <th>Recurso</th>
-                        <th>{mostrarBalanceCierre ? 'Asignado' : 'Cantidad asignada'}</th>
-                        {mostrarBalanceCierre && (
-                          <>
-                            <th>Consumido</th>
-                            <th>Devuelto a bodega</th>
-                            <th>Reintegro</th>
-                          </>
-                        )}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {(detalle.recursos ?? []).map((rec) => (
-                        <tr key={rec.recursoId}>
-                          <td>{rec.nombre}</td>
-                          <td>{rec.cantidadAsignada}</td>
+                  <div className={tableStyles.tableWrapper}>
+                    <table className={`${tableStyles.table} ${tableStyles.tableCompact}`}>
+                      <thead>
+                        <tr>
+                          <th>Recurso</th>
+                          <th className={tableStyles.thCenter}>
+                            {mostrarBalanceCierre ? 'Asignado' : 'Cantidad asignada'}
+                          </th>
                           {mostrarBalanceCierre && (
                             <>
-                              <td>
-                                {rec.cantidadConsumida !== null &&
-                                rec.cantidadConsumida !== undefined
-                                  ? rec.cantidadConsumida
-                                  : '—'}
-                              </td>
-                              <td>
-                                {rec.cantidadDevuelta !== null &&
-                                rec.cantidadDevuelta !== undefined
-                                  ? rec.cantidadDevuelta
-                                  : '—'}
-                              </td>
-                              <td>
-                                {rec.devueltoEn
-                                  ? formatearFechaChilena(rec.devueltoEn)
-                                  : '—'}
-                              </td>
+                              <th className={tableStyles.thCenter}>Consumido</th>
+                              <th className={tableStyles.thCenter}>Devuelto a bodega</th>
+                              <th>Reintegro</th>
                             </>
                           )}
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                      </thead>
+                      <tbody>
+                        {(detalle.recursos ?? []).map((rec) => (
+                          <tr key={rec.recursoId}>
+                            <td>
+                              <span className={tableStyles.cellPrimary}>{rec.nombre}</span>
+                            </td>
+                            <td className={tableStyles.thCenter}>{rec.cantidadAsignada}</td>
+                            {mostrarBalanceCierre && (
+                              <>
+                                <td className={tableStyles.thCenter}>
+                                  {rec.cantidadConsumida !== null &&
+                                  rec.cantidadConsumida !== undefined
+                                    ? rec.cantidadConsumida
+                                    : '—'}
+                                </td>
+                                <td className={tableStyles.thCenter}>
+                                  {rec.cantidadDevuelta !== null &&
+                                  rec.cantidadDevuelta !== undefined
+                                    ? rec.cantidadDevuelta
+                                    : '—'}
+                                </td>
+                                <td>
+                                  {rec.devueltoEn
+                                    ? formatearFechaChilena(rec.devueltoEn)
+                                    : '—'}
+                                </td>
+                              </>
+                            )}
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
                 )}
               </section>
 

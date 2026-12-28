@@ -548,18 +548,4 @@
   .direccionSub {
     max-width: 100%;
   }
-
-  .drawerPanel {
-    width: 100vw;
-    border-left: none;
-  }
-
-  .dataGrid {
-    grid-template-columns: 1fr;
-  }
-
-  .drawerFooter {
-    flex-direction: column;
-    align-items: stretch;
-  }
 }

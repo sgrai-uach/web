@@ -1,0 +1,88 @@
+/* ==========================================================================
+   PatrullaDetalleDrawer.module.css
+   Estilos específicos de la Ficha Técnica de Patrulla Verificadora sobre DetailDrawer
+   Tokens: src/styles/tokens.css (Manual de Marca 2021 — Flat UI 0px)
+   ========================================================================== */
+
+.misionTitulo {
+  font-size: var(--font-size-sm, 13px);
+  font-weight: var(--font-weight-bold, 700);
+  color: var(--color-charcoal, #3B3C43);
+}
+
+.misionLugar {
+  font-size: var(--font-size-xs, 12px);
+  color: var(--color-text-muted, #5F676E);
+  margin-top: 2px;
+}
+
+.dotacionList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2, 8px);
+}
+
+.integranteRow {
+  padding: var(--space-3, 12px);
+  background-color: var(--color-bg-light, #ECEFF3);
+  border: 1px solid var(--border-color-neutral, #DFE3E8);
+  border-left: 3px solid transparent;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-2, 8px);
+}
+
+.integranteLider {
+  background-color: var(--color-info-bg, #E0F2F1);
+  border-left: 3px solid var(--color-primary-teal, #2D5E6E);
+}
+
+.integranteMain {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.integranteNombre {
+  font-size: var(--font-size-sm, 13px);
+  font-weight: var(--font-weight-semibold, 600);
+  color: var(--color-charcoal, #3B3C43);
+}
+
+.integranteMeta {
+  font-size: var(--font-size-xs, 12px);
+  color: var(--color-text-muted, #5F676E);
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2, 8px);
+}
+
+.telefonoLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--color-primary-teal, #2D5E6E);
+  font-weight: var(--font-weight-semibold, 600);
+  text-decoration: none;
+}
+
+.telefonoLink:hover {
+  text-decoration: underline;
+}
+
+.emptyText {
+  font-size: var(--font-size-sm, 13px);
+  color: var(--color-text-muted, #5F676E);
+  margin: 0;
+}
+
+.footerActions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2, 8px);
+  flex-wrap: wrap;
+}
