@@ -562,6 +562,8 @@ export const ModalEditarOperativoRecuperacion: React.FC<
           </div>
           <Select
             aria-label="Patrulla verificadora asignada"
+            searchable
+            searchPlaceholder="Buscar patrulla..."
             value={patrullaId}
             onChange={(e) => setPatrullaId(e.target.value)}
             options={opcionesPatrulla}
@@ -611,6 +613,8 @@ export const ModalEditarOperativoRecuperacion: React.FC<
                     <Select
                       label={idx === 0 ? 'Recurso / Insumo' : undefined}
                       aria-label={`Recurso fila ${idx + 1}`}
+                      searchable
+                      searchPlaceholder="Buscar recurso o insumo..."
                       value={fila.recursoId}
                       onChange={(e) =>
                         handleCambiarRecurso(fila.idTemporal, 'recursoId', e.target.value)

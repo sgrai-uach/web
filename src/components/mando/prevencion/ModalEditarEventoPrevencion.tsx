@@ -568,27 +568,29 @@ export const ModalEditarEventoPrevencion: React.FC<ModalEditarEventoPrevencionPr
                 return (
                   <tr key={fila.idTemporal}>
                     <td>
-                      <select
+                      <Select
                         aria-label="Recurso material"
-                        className={styles.recursoSelect}
+                        searchable
+                        searchPlaceholder="Buscar recurso por nombre..."
                         value={fila.recursoId}
                         onChange={(e) =>
                           handleCambiarRecursoFila(idx, fila.idTemporal, e.target.value)
                         }
                         disabled={isSubmitting || cargandoInventario || bloqueadoPorEstado}
-                      >
-                        <option value="">
-                          {cargandoInventario
-                            ? 'Cargando inventario...'
-                            : 'Seleccione un recurso...'}
-                        </option>
-                        {opcionesInventario.map((item) => (
-                          <option key={item.id} value={item.id}>
-                            {item.nombre}
-                            {item.stockInfo ? ` (${item.stockInfo})` : ''}
-                          </option>
-                        ))}
-                      </select>
+                        options={[
+                          {
+                            value: '',
+                            label: cargandoInventario
+                              ? 'Cargando inventario...'
+                              : 'Seleccione un recurso...',
+                          },
+                          ...opcionesInventario.map((item) => ({
+                            value: item.id,
+                            label: item.nombre,
+                            description: item.stockInfo || undefined,
+                          })),
+                        ]}
+                      />
                       {errRecurso && <span className={styles.rowError}>{errRecurso}</span>}
                     </td>
                     <td>

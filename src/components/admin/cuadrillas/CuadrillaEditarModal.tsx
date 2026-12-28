@@ -19,6 +19,7 @@ import {
 import type { CuadrillaItem } from '@/types/cuadrilla';
 import { useCuadrillaEditForm } from '@/hooks/useCuadrillaEditForm';
 import Button from '@/components/ui/Button';
+import { Select } from '@/components/ui/Select';
 
 interface CuadrillaEditarModalProps {
   isOpen: boolean;
@@ -372,38 +373,19 @@ export default function CuadrillaEditarModal({
                 >
                   Cuadrante Base <span style={{ color: 'var(--color-danger)' }}>*</span>
                 </label>
-                <select
+                <Select
                   id="cuadrilla-cuadrante"
+                  searchable
+                  searchPlaceholder="Buscar cuadrante..."
                   value={cuadranteId}
                   disabled={estaEnMision || guardando}
                   onChange={(e) => setCuadranteId(e.target.value)}
-                  style={{
-                    width: '100%',
-                    height: '38px',
-                    padding: '8px 12px',
-                    fontSize: '13px',
-                    fontFamily: 'inherit',
-                    border: errores.cuadranteId
-                      ? '1px solid var(--color-danger)'
-                      : '1px solid var(--border-color-neutral-dark)',
-                    borderRadius: '0px',
-                    outline: 'none',
-                    backgroundColor: estaEnMision ? '#F1F3F5' : 'var(--color-white)',
-                    cursor: estaEnMision ? 'not-allowed' : 'pointer',
-                  }}
-                >
-                  <option value="">Seleccione un cuadrante</option>
-                  {cuadrantes.map((d) => (
-                    <option key={d.id} value={d.id}>
-                      {d.nombre}
-                    </option>
-                  ))}
-                </select>
-                {errores.cuadranteId && (
-                  <span style={{ fontSize: '11px', color: 'var(--color-danger)', marginTop: '4px', display: 'block' }}>
-                    {errores.cuadranteId}
-                  </span>
-                )}
+                  error={errores.cuadranteId}
+                  options={[
+                    { value: '', label: 'Seleccione un cuadrante' },
+                    ...cuadrantes.map((d) => ({ value: d.id, label: d.nombre })),
+                  ]}
+                />
               </div>
             </div>
           </div>
@@ -607,29 +589,25 @@ export default function CuadrillaEditarModal({
 
             {/* Selector de adición de trabajadores */}
             {!estaEnMision && (
-              <div style={{ display: 'flex', gap: '8px' }}>
-                <select
-                  value={trabajadorSeleccionadoId}
-                  onChange={(e) => setTrabajadorSeleccionadoId(e.target.value)}
-                  aria-label="Seleccionar personal operativo disponible"
-                  style={{
-                    flex: 1,
-                    height: '38px',
-                    padding: '8px 12px',
-                    fontSize: '13px',
-                    fontFamily: 'inherit',
-                    border: '1px solid var(--border-color-neutral-dark)',
-                    borderRadius: '0px',
-                    backgroundColor: 'var(--color-white)',
-                  }}
-                >
-                  <option value="">Seleccionar funcionario operativo disponible...</option>
-                  {personalAptoParaAgregar.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.nombre} {p.rut ? `(${formatearRutVisual(p.rut)})` : ''} — {p.cargo || 'Operario'} ({p.especialidad || 'General'})
-                    </option>
-                  ))}
-                </select>
+              <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <Select
+                    searchable
+                    searchPlaceholder="Buscar funcionario por nombre o RUT..."
+                    value={trabajadorSeleccionadoId}
+                    onChange={(e) => setTrabajadorSeleccionadoId(e.target.value)}
+                    aria-label="Seleccionar personal operativo disponible"
+                    options={[
+                      { value: '', label: 'Seleccionar funcionario operativo disponible...' },
+                      ...personalAptoParaAgregar.map((p) => ({
+                        value: p.id,
+                        label: p.nombre,
+                        description: `${p.cargo || 'Operario'} (${p.especialidad || 'General'})${p.rut ? ` · ${formatearRutVisual(p.rut)}` : ''}`,
+                        searchText: [p.rut, p.cargo, p.especialidad].filter(Boolean).join(' '),
+                      })),
+                    ]}
+                  />
+                </div>
                 <Button
                   type="button"
                   variant="secondary"
@@ -730,31 +708,32 @@ export default function CuadrillaEditarModal({
             {/* Selector de adición de recursos */}
             {!estaEnMision && (
               <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-                <select
-                  value={recursoSeleccionadoId}
-                  onChange={(e) => {
-                    setRecursoSeleccionadoId(e.target.value);
-                    setCantidadRecurso(1);
-                  }}
-                  aria-label="Seleccionar recurso o vehículo disponible"
-                  style={{
-                    flex: 1,
-                    height: '38px',
-                    padding: '8px 12px',
-                    fontSize: '13px',
-                    fontFamily: 'inherit',
-                    border: '1px solid var(--border-color-neutral-dark)',
-                    borderRadius: '0px',
-                    backgroundColor: 'var(--color-white)',
-                  }}
-                >
-                  <option value="">Seleccionar recurso del inventario municipal...</option>
-                  {recursosDisponibles.map((r) => (
-                    <option key={r.id} value={r.id}>
-                      {r.nombre} {r.esIndividual ? '(Vehículo / Activo 1 unidad)' : `(Stock Disp: ${r.cantidadDisponible ?? r.cantidadInventario})`}
-                    </option>
-                  ))}
-                </select>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <Select
+                    searchable
+                    clearable
+                    searchPlaceholder="Buscar recurso o vehículo..."
+                    value={recursoSeleccionadoId}
+                    onChange={(e) => {
+                      setRecursoSeleccionadoId(e.target.value);
+                      setCantidadRecurso(1);
+                    }}
+                    aria-label="Seleccionar recurso o vehículo disponible"
+                    options={[
+                      { value: '', label: 'Seleccionar recurso del inventario municipal...' },
+                      ...recursosDisponibles.map((r) => ({
+                        value: r.id,
+                        label: r.nombre,
+                        description: r.esIndividual
+                          ? 'Vehículo / Activo 1 unidad'
+                          : `Stock Disp: ${r.cantidadDisponible ?? r.cantidadInventario}`,
+                        badges: r.esIndividual
+                          ? [{ label: 'Individual', tone: 'info' as const }]
+                          : [{ label: `Disp: ${r.cantidadDisponible ?? r.cantidadInventario}`, tone: 'neutral' as const }],
+                      })),
+                    ]}
+                  />
+                </div>
 
                 {/* Cantidad si no es individual */}
                 {recursoSeleccionadoObj && !recursoSeleccionadoObj.esIndividual && (
