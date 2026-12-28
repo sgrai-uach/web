@@ -54,6 +54,22 @@ interface IncidenteCardProps {
   trazabilidadNotificacion?: EstadoTrazabilidadNotificacion;
 }
 
+function obtenerClaseFondoPrioridad(prioridad?: string | null): string {
+  switch ((prioridad || '').trim().toUpperCase()) {
+    case 'CRITICA':
+    case 'CRÍTICA':
+      return styles.incidentePrioridadCritica;
+    case 'ALTA':
+      return styles.incidentePrioridadAlta;
+    case 'MEDIA':
+      return styles.incidentePrioridadMedia;
+    case 'BAJA':
+      return styles.incidentePrioridadBaja;
+    default:
+      return '';
+  }
+}
+
 export const IncidenteCard: React.FC<IncidenteCardProps> = ({
   incidente,
   onClick,
@@ -135,10 +151,12 @@ export const IncidenteCard: React.FC<IncidenteCardProps> = ({
       : `Prioridad: ${formatearPrioridad(incidente.prioridad)}`;
 
   const totalReportes = Number(incidente.totalReportesTerreno ?? 0);
+  const claseFondoPrioridad = obtenerClaseFondoPrioridad(incidente.prioridad);
 
   return (
     <div
-      className={`${styles.incidenteCard} ${estaVerificado ? styles.incidenteVerificado : ''} ${tieneFaenasFinalizadas ? styles.incidenteFaenasFinalizadas : ''} ${requiereCuadrillaAdicional ? styles.incidenteApoyoSolicitado : apoyoSoloAmbar ? styles.incidenteApoyoAmbar : ''}`}
+      data-prioridad={incidente.prioridad}
+      className={`${styles.incidenteCard} ${claseFondoPrioridad} ${estaVerificado ? styles.incidenteVerificado : ''} ${tieneFaenasFinalizadas ? styles.incidenteFaenasFinalizadas : ''} ${requiereCuadrillaAdicional ? styles.incidenteApoyoSolicitado : apoyoSoloAmbar ? styles.incidenteApoyoAmbar : ''}`}
       onClick={() => onClick(incidente)}
       onKeyDown={handleKeyDown}
       role="button"

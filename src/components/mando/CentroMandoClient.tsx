@@ -1147,6 +1147,7 @@ export const CentroMandoClient: React.FC = () => {
     esForbidden,
     filtros,
     setFiltros,
+    errorRangoFechas,
     estadosVisibles,
     limpiarFiltros,
     cargarMas,
@@ -1623,11 +1624,15 @@ export const CentroMandoClient: React.FC = () => {
           ...filtros,
           estado,
           soloHoy: true,
+          fechaDesde: undefined,
+          fechaHasta: undefined,
         });
       } else if (!filtros.soloHoy) {
         setFiltros({
           ...filtros,
           soloHoy: true,
+          fechaDesde: undefined,
+          fechaHasta: undefined,
         });
       }
 
@@ -1746,6 +1751,7 @@ export const CentroMandoClient: React.FC = () => {
                 onRecargar={handleRefrescoCompleto}
                 contadoresPorEstado={contadoresPorEstado}
                 cargando={cargando}
+                errorRangoFechas={errorRangoFechas}
               />
             </>
           )}

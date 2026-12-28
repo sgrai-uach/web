@@ -62,6 +62,7 @@ import {
   esSolicitudApoyoCuadrilla,
   fueTipologiaModificada,
 } from '@/lib/utils/estadoUtils';
+import { validarRangoFechasFiltrosSupervisor } from '@/types/supervisorFiltros';
 
 export interface FiltrosKanban {
   busqueda: string;
@@ -72,6 +73,8 @@ export interface FiltrosKanban {
   fuenteOrigen: string; // '', 'CHATBOT', 'LLAMADA_TELEFONICA', 'FUNCIONARIO_TERRENO', 'WEB'
   cuadranteId?: string;
   soloHoy?: boolean;
+  fechaDesde?: string;
+  fechaHasta?: string;
   eventoAtpId?: string;
 }
 
@@ -92,27 +95,42 @@ export interface UseIncidentesKanbanOptions {
   onEventoAtpVinculado?: (payload: unknown) => void;
 }
 
+const PESO_PRIORIDAD_KANBAN: Record<string, number> = {
+  CRITICA: 4,
+  ALTA: 3,
+  MEDIA: 2,
+  BAJA: 1,
+};
+
+function obtenerPesoPrioridad(prioridad?: string | null): number {
+  return PESO_PRIORIDAD_KANBAN[(prioridad || '').trim().toUpperCase()] ?? 0;
+}
+
 /**
- * Ordena incidentes para una columna del Kanban.
- * En la columna 'VERIFICANDO', los incidentes ya verificados por patrulla
- * aparecen siempre primero en la parte superior.
+ * Ordena incidentes para cualquier columna del Kanban:
+ * 1. Prioridad (CRITICA -> ALTA -> MEDIA -> BAJA).
+ * 2. Señal táctica propia de la columna (verificado en VERIFICANDO; apoyo/faenas en EN_ATENCION).
+ * 3. Fecha de creación descendente.
  */
 function ordenarIncidentesColumna(
   incidentes: IncidenteResumen[],
   estado: EstadoIncidente
 ): IncidenteResumen[] {
-  if (estado === 'VERIFICANDO') {
-    return [...incidentes].sort((a, b) => {
+  return [...incidentes].sort((a, b) => {
+    const pesoDiff = obtenerPesoPrioridad(b.prioridad) - obtenerPesoPrioridad(a.prioridad);
+    if (pesoDiff !== 0) {
+      return pesoDiff;
+    }
+
+    if (estado === 'VERIFICANDO') {
       const aVerif = a.verificado ? 1 : 0;
       const bVerif = b.verificado ? 1 : 0;
       if (aVerif !== bVerif) {
         return bVerif - aVerif; // Verificados (1) primero
       }
-      return new Date(b.creadoEn).getTime() - new Date(a.creadoEn).getTime();
-    });
-  }
-  if (estado === 'EN_ATENCION') {
-    return [...incidentes].sort((a, b) => {
+    }
+
+    if (estado === 'EN_ATENCION') {
       const aApoyo = a.apoyoSolicitado ? (a.requiereCuadrillaAdicional ? 2 : 1) : 0;
       const bApoyo = b.apoyoSolicitado ? (b.requiereCuadrillaAdicional ? 2 : 1) : 0;
       if (aApoyo !== bApoyo) {
@@ -123,10 +141,10 @@ function ordenarIncidentesColumna(
       if (aFin !== bFin) {
         return bFin - aFin; // Faenas finalizadas (1) primero
       }
-      return new Date(b.creadoEn).getTime() - new Date(a.creadoEn).getTime();
-    });
-  }
-  return incidentes;
+    }
+
+    return new Date(b.creadoEn).getTime() - new Date(a.creadoEn).getTime();
+  });
 }
 
 export function useIncidentesKanban(options?: UseIncidentesKanbanOptions | string) {
@@ -293,10 +311,23 @@ export function useIncidentesKanban(options?: UseIncidentesKanbanOptions | strin
     return ESTADOS_KANBAN;
   }, [filtros.estado]);
 
+  const errorRangoFechas = useMemo(
+    () =>
+      validarRangoFechasFiltrosSupervisor(
+        filtros.fechaDesde ?? '',
+        filtros.fechaHasta ?? ''
+      ),
+    [filtros.fechaDesde, filtros.fechaHasta]
+  );
+
   // Carga inicial o recarga completa por columnas
   const ejecutarConsulta = useCallback(
     async (mostrarCargando: boolean = false) => {
       if (!enabled) {
+        setCargando(false);
+        return;
+      }
+      if (errorRangoFechas) {
         setCargando(false);
         return;
       }
@@ -328,6 +359,8 @@ export function useIncidentesKanban(options?: UseIncidentesKanbanOptions | strin
               tipoAfectacion: filtros.tipoAfectacion || undefined,
               busqueda: filtros.busqueda.trim() || undefined,
               soloHoy: filtros.soloHoy ? true : undefined,
+              fechaDesde: !filtros.soloHoy && filtros.fechaDesde ? filtros.fechaDesde : undefined,
+              fechaHasta: !filtros.soloHoy && filtros.fechaHasta ? filtros.fechaHasta : undefined,
               eventoAtpId: filtros.eventoAtpId || undefined,
             },
             userId
@@ -465,7 +498,7 @@ export function useIncidentesKanban(options?: UseIncidentesKanbanOptions | strin
         setCargando(false);
       }
     },
-    [filtros, userId, enabled]
+    [filtros, userId, enabled, errorRangoFechas]
   );
 
   const cargarTablero = useCallback(() => {
@@ -490,6 +523,7 @@ export function useIncidentesKanban(options?: UseIncidentesKanbanOptions | strin
   // Cargar más registros en una columna específica (Paginación histórica)
   const cargarMas = useCallback(
     async (estado: EstadoIncidente) => {
+      if (errorRangoFechas) return;
       const meta = paginacionColumna[estado];
       if (!meta || !meta.tieneSiguiente || cargandoColumna[estado]) return;
 
@@ -512,6 +546,8 @@ export function useIncidentesKanban(options?: UseIncidentesKanbanOptions | strin
             tipoAfectacion: filtros.tipoAfectacion || undefined,
             busqueda: filtros.busqueda.trim() || undefined,
             soloHoy: filtros.soloHoy ? true : undefined,
+            fechaDesde: !filtros.soloHoy && filtros.fechaDesde ? filtros.fechaDesde : undefined,
+            fechaHasta: !filtros.soloHoy && filtros.fechaHasta ? filtros.fechaHasta : undefined,
             eventoAtpId: filtros.eventoAtpId || undefined,
           },
           userId
@@ -531,7 +567,7 @@ export function useIncidentesKanban(options?: UseIncidentesKanbanOptions | strin
         setCargandoColumna((prev) => ({ ...prev, [estado]: false }));
       }
     },
-    [cargandoColumna, filtros, paginacionColumna, userId]
+    [cargandoColumna, filtros, paginacionColumna, userId, errorRangoFechas]
   );
 
   const limpiarFiltros = useCallback(() => {
@@ -544,6 +580,9 @@ export function useIncidentesKanban(options?: UseIncidentesKanbanOptions | strin
       fuenteOrigen: '',
       cuadranteId: undefined,
       soloHoy: false,
+      fechaDesde: undefined,
+      fechaHasta: undefined,
+      eventoAtpId: undefined,
     });
   }, []);
 
@@ -553,9 +592,9 @@ export function useIncidentesKanban(options?: UseIncidentesKanbanOptions | strin
       const { datos } = payload;
       if (!datos || !datos.id) return;
 
-      // Con un filtro de Evento ATP activo no se puede inferir el vínculo del
-      // payload de creación: se recarga el tablero filtrado desde la API.
-      if (filtros.eventoAtpId) {
+      // Con un filtro de Evento ATP o rango de fechas activo se recarga el tablero
+      // filtrado desde la API para no mostrar incidentes fuera de los criterios activos.
+      if (filtros.eventoAtpId || filtros.fechaDesde || filtros.fechaHasta) {
         cargarTablero();
         optionsObj.onIncidenteCreadoSocket?.(payload);
         return;
@@ -590,7 +629,10 @@ export function useIncidentesKanban(options?: UseIncidentesKanbanOptions | strin
       if (!columnasRef.current.REPORTADO.some((i) => i.id === nuevoResumen.id)) {
         columnasRef.current = {
           ...columnasRef.current,
-          REPORTADO: [nuevoResumen, ...columnasRef.current.REPORTADO],
+          REPORTADO: ordenarIncidentesColumna(
+            [nuevoResumen, ...columnasRef.current.REPORTADO],
+            'REPORTADO'
+          ),
         };
       }
 
@@ -600,7 +642,10 @@ export function useIncidentesKanban(options?: UseIncidentesKanbanOptions | strin
         if (yaExiste) return prev;
         return {
           ...prev,
-          REPORTADO: [nuevoResumen, ...prev.REPORTADO],
+          REPORTADO: ordenarIncidentesColumna(
+            [nuevoResumen, ...prev.REPORTADO],
+            'REPORTADO'
+          ),
         };
       });
 
@@ -618,7 +663,7 @@ export function useIncidentesKanban(options?: UseIncidentesKanbanOptions | strin
 
       optionsObj.onIncidenteCreadoSocket?.(payload);
     },
-    [optionsObj, filtros.eventoAtpId, cargarTablero]
+    [optionsObj, filtros.eventoAtpId, filtros.fechaDesde, filtros.fechaHasta, cargarTablero]
   );
 
   const handleIncidenteActualizado = useCallback(
@@ -1030,8 +1075,11 @@ export function useIncidentesKanban(options?: UseIncidentesKanbanOptions | strin
         if (columnaOrigen === nuevoEstado) {
           return {
             ...prev,
-            [columnaOrigen]: prev[columnaOrigen].map((i) =>
-              i.id === incidenteId ? incidenteEncontrado! : i
+            [columnaOrigen]: ordenarIncidentesColumna(
+              prev[columnaOrigen].map((i) =>
+                i.id === incidenteId ? incidenteEncontrado! : i
+              ),
+              columnaOrigen
             ),
           };
         }
@@ -1039,7 +1087,10 @@ export function useIncidentesKanban(options?: UseIncidentesKanbanOptions | strin
         return {
           ...prev,
           [columnaOrigen!]: prev[columnaOrigen!].filter((i) => i.id !== incidenteId),
-          [nuevoEstado]: [incidenteEncontrado, ...prev[nuevoEstado]],
+          [nuevoEstado]: ordenarIncidentesColumna(
+            [incidenteEncontrado, ...prev[nuevoEstado]],
+            nuevoEstado
+          ),
         };
       });
 
@@ -1054,10 +1105,13 @@ export function useIncidentesKanban(options?: UseIncidentesKanbanOptions | strin
             [columnaOrigenDetectada]: columnasRef.current[columnaOrigenDetectada].filter(
               (i) => i.id !== incidenteId
             ),
-            [nuevoEstado]: [
-              { ...incRef, estado: nuevoEstado, prioridad: prioridad || incRef.prioridad },
-              ...columnasRef.current[nuevoEstado],
-            ],
+            [nuevoEstado]: ordenarIncidentesColumna(
+              [
+                { ...incRef, estado: nuevoEstado, prioridad: prioridad || incRef.prioridad },
+                ...columnasRef.current[nuevoEstado],
+              ],
+              nuevoEstado
+            ),
           };
         }
       }
@@ -1164,8 +1218,11 @@ export function useIncidentesKanban(options?: UseIncidentesKanbanOptions | strin
           if (columnaOrigen === destinoFinal) {
             return {
               ...prev,
-              [destinoFinal]: prev[destinoFinal].map((i) =>
-                i.id === payload.incidenteId ? incidenteEncontrado! : i
+              [destinoFinal]: ordenarIncidentesColumna(
+                prev[destinoFinal].map((i) =>
+                  i.id === payload.incidenteId ? incidenteEncontrado! : i
+                ),
+                destinoFinal
               ),
             };
           }
@@ -1699,6 +1756,7 @@ export function useIncidentesKanban(options?: UseIncidentesKanbanOptions | strin
     esForbidden,
     filtros,
     setFiltros,
+    errorRangoFechas,
     estadosVisibles,
     limpiarFiltros,
     cargarMas,

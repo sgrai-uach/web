@@ -863,4 +863,41 @@ describe('IncidenteCard', () => {
       screen.getByRole('button', { name: /Asignar Asistente Social al incidente INC-2026-0008/i })
     ).toBeInTheDocument();
   });
+
+  it('aplica data-prioridad y clase de fondo semántico para cada nivel sin perder clases tácticas', () => {
+    const casos: Array<{
+      prioridad: IncidenteResumen['prioridad'];
+      claseEsperada: string;
+    }> = [
+      { prioridad: 'CRITICA', claseEsperada: 'incidentePrioridadCritica' },
+      { prioridad: 'ALTA', claseEsperada: 'incidentePrioridadAlta' },
+      { prioridad: 'MEDIA', claseEsperada: 'incidentePrioridadMedia' },
+      { prioridad: 'BAJA', claseEsperada: 'incidentePrioridadBaja' },
+    ];
+
+    const { container, rerender } = render(
+      <IncidenteCard incidente={{ ...mockIncidente, prioridad: 'CRITICA' }} onClick={vi.fn()} />
+    );
+
+    for (const caso of casos) {
+      rerender(
+        <IncidenteCard
+          incidente={{
+            ...mockIncidente,
+            prioridad: caso.prioridad,
+            verificado: true,
+            apoyoSolicitado: caso.prioridad === 'ALTA',
+          }}
+          onClick={vi.fn()}
+        />
+      );
+      const card = container.firstChild as HTMLElement;
+      expect(card.getAttribute('data-prioridad')).toBe(caso.prioridad);
+      expect(card.className).toContain(caso.claseEsperada);
+      expect(card.className).toContain('incidenteVerificado');
+      if (caso.prioridad === 'ALTA') {
+        expect(card.className).toContain('incidenteApoyoAmbar');
+      }
+    }
+  });
 });
