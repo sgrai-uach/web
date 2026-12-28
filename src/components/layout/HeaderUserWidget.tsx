@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { LogOut, LogIn } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import Button from '@/components/ui/Button';
+import Chip from '@/components/ui/Chip';
 import { obtenerNombreCuadrante } from '@/lib/utils/cuadranteUtils';
 import styles from './HeaderUserWidget.module.css';
 
@@ -61,7 +62,9 @@ export default function HeaderUserWidget() {
           </span>
         </div>
         <div className={styles.userRoleRow}>
-          <span className={styles.userRoleBadge}>{usuario.rolNombre}</span>
+          <Chip variant="sage" size="sm">
+            {usuario.rolNombre}
+          </Chip>
           {(usuario.cuadranteNombre || usuario.cuadranteId) && (
             <span className={styles.userDelegation}>
               &bull; {usuario.cuadranteNombre || obtenerNombreCuadrante(usuario.cuadranteId)}

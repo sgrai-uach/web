@@ -220,6 +220,7 @@ export default function EventoAtpEliminarModal({
     <Modal
       isOpen={isOpen}
       title="Dar de baja Evento ATP"
+      tone="danger"
       onClose={handleCerrar}
       maxWidth="620px"
       actions={

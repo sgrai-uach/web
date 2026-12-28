@@ -7,8 +7,7 @@
   position: fixed;
   inset: 0;
   z-index: var(--z-drawer, 1000);
-  background-color: rgba(20, 80, 90, 0.45);
-  backdrop-filter: blur(2px);
+  background-color: rgba(36, 37, 42, 0.55);
   display: flex;
   justify-content: flex-end;
   align-items: stretch;

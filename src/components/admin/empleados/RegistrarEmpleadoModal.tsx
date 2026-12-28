@@ -145,15 +145,18 @@ export default function RegistrarEmpleadoModal({
   return (
     <Modal
       isOpen={isOpen}
+      icon={<UserPlus size={20} />}
       title="Registrar Nuevo Funcionario Municipal"
+      bodySurface="light"
       onClose={handleClose}
+      onSubmit={(e) => handleSubmit(e)}
+      formNoValidate
+      busy={guardando}
       actions={actions}
       maxWidth="780px"
     >
-      <form
-        onSubmit={(e) => handleSubmit(e)}
-        style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6, 24px)' }}
-        noValidate
+      <div
+        style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-5, 20px)' }}
       >
         {/* Alerta general en caso de error de API */}
         {errorGeneral && (
@@ -174,7 +177,7 @@ export default function RegistrarEmpleadoModal({
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <User size={18} color="var(--color-primary-teal, #1B6F7D)" />
+            <User size={18} color="var(--color-primary-teal, #2D5E6E)" />
             <Heading as="h4" variant="h4" color="teal-dark" noMargin>
               1. Identificación y Datos Personales
             </Heading>
@@ -273,7 +276,7 @@ export default function RegistrarEmpleadoModal({
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <Shield size={18} color="var(--color-primary-teal, #1B6F7D)" />
+            <Shield size={18} color="var(--color-primary-teal, #2D5E6E)" />
             <Heading as="h4" variant="h4" color="teal-dark" noMargin>
               2. Asignación Institucional
             </Heading>
@@ -373,7 +376,7 @@ export default function RegistrarEmpleadoModal({
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <Lock size={18} color="var(--color-primary-teal, #1B6F7D)" />
+            <Lock size={18} color="var(--color-primary-teal, #2D5E6E)" />
             <Heading as="h4" variant="h4" color="teal-dark" noMargin>
               3. Credenciales de Inicio de Sesión
             </Heading>
@@ -495,7 +498,7 @@ export default function RegistrarEmpleadoModal({
             style={{
               backgroundColor: 'var(--color-bg-light, #ECEFF3)',
               border: '1px solid var(--border-color-neutral, #DFE3E8)',
-              borderLeft: '4px solid var(--color-accent-mint, #4FAE9B)',
+              borderLeft: '4px solid var(--color-accent-mint, #2E7D6B)',
               padding: 'var(--space-4, 16px)',
               display: 'flex',
               flexDirection: 'column',
@@ -503,7 +506,7 @@ export default function RegistrarEmpleadoModal({
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <Briefcase size={18} color="var(--color-primary-teal, #1B6F7D)" />
+              <Briefcase size={18} color="var(--color-primary-teal, #2D5E6E)" />
               <Heading as="h4" variant="h4" color="teal-dark" noMargin>
                 4. Ficha Operativa de Terreno
               </Heading>
@@ -583,7 +586,7 @@ export default function RegistrarEmpleadoModal({
                       width: '18px',
                       height: '18px',
                       borderRadius: 0,
-                      accentColor: 'var(--color-accent-mint, #4FAE9B)',
+                      accentColor: 'var(--color-accent-mint, #2E7D6B)',
                     }}
                   />
                   Habilitado y disponible para despliegue y misiones en terreno
@@ -604,7 +607,7 @@ export default function RegistrarEmpleadoModal({
             </div>
           </section>
         )}
-      </form>
+      </div>
     </Modal>
   );
 }

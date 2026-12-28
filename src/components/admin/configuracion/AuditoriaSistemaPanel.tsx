@@ -11,7 +11,6 @@ import {
   FilterX,
   RefreshCw,
   ShieldAlert,
-  X,
 } from 'lucide-react';
 import {
   ActiveFilterChips,
@@ -21,6 +20,7 @@ import {
   type ActiveChipItem,
 } from '@/components/common/filters';
 import EmptyState from '@/components/common/EmptyState';
+import { Modal } from '@/components/common/modal';
 import { formatearEstado } from '@/lib/utils/estadoUtils';
 import Pagination from '@/components/common/Pagination';
 import SortableTableHeader, {
@@ -769,34 +769,31 @@ export default function AuditoriaSistemaPanel() {
       />
 
       {/* Modal de detalle */}
-      {eventoDetalle && (
-        <div
-          className={styles.modalOverlay}
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setEventoDetalle(null);
-          }}
-          role="dialog"
-          aria-modal="true"
-          aria-label="Detalle de evento de auditoría"
-        >
-          <div className={styles.modalBoxWide}>
-            <div className={styles.modalHeader}>
-              <Heading as="h3" variant="h4" color="white" noMargin>
-                Detalle de Auditoría · {formatearEventoAuditoria(eventoDetalle.evento)}
-              </Heading>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={() => setEventoDetalle(null)}
-                aria-label="Cerrar detalle"
-                style={{ color: '#FFFFFF' }}
-              >
-                <X size={18} aria-hidden="true" />
-              </Button>
-            </div>
-
-            <div className={styles.modalBody}>
+      <Modal
+        isOpen={Boolean(eventoDetalle)}
+        onClose={() => setEventoDetalle(null)}
+        size="lg"
+        icon={<ClipboardList size={18} />}
+        title={
+          eventoDetalle
+            ? `Detalle de Auditoría · ${formatearEventoAuditoria(eventoDetalle.evento)}`
+            : 'Detalle de Auditoría'
+        }
+        ariaLabel="Detalle de evento de auditoría"
+        closeButtonLabel="Cerrar detalle"
+        footerActions={
+          <Button
+            type="button"
+            variant="primary"
+            size="sm"
+            onClick={() => setEventoDetalle(null)}
+          >
+            Cerrar
+          </Button>
+        }
+      >
+        {eventoDetalle && (
+          <>
               <dl className={styles.detailGrid}>
                 <div>
                   <dt className={styles.detailTerm}>Fecha / Hora</dt>
@@ -885,21 +882,9 @@ export default function AuditoriaSistemaPanel() {
                   </pre>
                 </div>
               )}
-            </div>
-
-            <div className={styles.modalFooter}>
-              <Button
-                type="button"
-                variant="primary"
-                size="sm"
-                onClick={() => setEventoDetalle(null)}
-              >
-                Cerrar
-              </Button>
-            </div>
-          </div>
-        </div>
-      )}
+          </>
+        )}
+      </Modal>
     </div>
   );
 }

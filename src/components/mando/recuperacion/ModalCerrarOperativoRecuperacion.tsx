@@ -255,9 +255,10 @@ export const ModalCerrarOperativoRecuperacion: React.FC<
     <Modal
       isOpen={isOpen}
       title="Declarar Conclusión de Operativo"
-      onClose={() => {
-        if (!isSubmitting) onClose();
-      }}
+      onClose={onClose}
+      onSubmit={handleSubmit}
+      formNoValidate
+      busy={isSubmitting}
       maxWidth="660px"
       actions={
         <div className={styles.actionsRow}>
@@ -272,7 +273,6 @@ export const ModalCerrarOperativoRecuperacion: React.FC<
           </Button>
           <Button
             type="submit"
-            form="form-cerrar-operativo-recuperacion"
             variant="primary"
             size="md"
             disabled={isSubmitting || esConflictoEstado || esNotFound}
@@ -285,12 +285,7 @@ export const ModalCerrarOperativoRecuperacion: React.FC<
         </div>
       }
     >
-      <form
-        id="form-cerrar-operativo-recuperacion"
-        onSubmit={handleSubmit}
-        className={styles.form}
-        noValidate
-      >
+      <div className={styles.form}>
         <div className={styles.metaBanner}>
           <div className={styles.metaHeaderRow}>
             <span className={styles.metaCodigo}>{operativo.codigo}</span>
@@ -437,7 +432,7 @@ export const ModalCerrarOperativoRecuperacion: React.FC<
             </>
           )}
         </div>
-      </form>
+      </div>
     </Modal>
   );
 };

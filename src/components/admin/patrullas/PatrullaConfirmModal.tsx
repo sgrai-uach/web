@@ -1,9 +1,9 @@
 'use client';
 
 import React, { useMemo } from 'react';
-import { Car, X, AlertTriangle } from 'lucide-react';
+import { Car, AlertTriangle } from 'lucide-react';
+import { Modal, ModalAlertBox, ModalFooterActions } from '@/components/common/modal';
 import Button from '@/components/ui/Button';
-import Heading from '@/components/ui/Heading';
 import { obtenerNombreCuadrante } from '@/lib/utils/cuadranteUtils';
 import type { CatalogoItem } from '@/types/catalogos';
 import type { RecursoItem } from '@/types/recurso';
@@ -73,51 +73,51 @@ export const PatrullaConfirmModal: React.FC<PatrullaConfirmModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="confirm-modal-title"
-      className={styles.modalBackdrop}
-      onClick={onClose}
-    >
-      <div className={styles.modalBox} onClick={(e) => e.stopPropagation()}>
-        <div className={styles.modalHeader}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <Car size={20} color="var(--color-accent-mint, #4FAE9B)" />
-            <Heading as="h3" variant="h3" color="white" noMargin id="confirm-modal-title">
-              Confirmar Alta de Patrulla Verificadora
-            </Heading>
-          </div>
-          <button
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      size="md"
+      icon={<Car size={20} />}
+      title="Confirmar Alta de Patrulla Verificadora"
+      titleId="confirm-modal-title"
+      busy={isSubmitting}
+      closeButtonLabel="Cerrar modal de confirmación"
+      footerActions={
+        <ModalFooterActions>
+          <Button
             type="button"
+            variant="outline"
+            size="md"
             onClick={onClose}
-            aria-label="Cerrar modal de confirmación"
-            style={{
-              background: 'none',
-              border: 'none',
-              color: '#FFFFFF',
-              cursor: 'pointer',
-              padding: '4px',
-            }}
+            disabled={isSubmitting}
           >
-            <X size={18} />
-          </button>
-        </div>
-
-        <div className={styles.modalBody}>
-          <p style={{ margin: 0, fontSize: '14px', color: 'var(--color-text-dark, #2B2B2B)' }}>
-            Revise los datos de la unidad antes de formalizar su registro en el sistema:
-          </p>
-
-          <div
-            style={{
-              backgroundColor: 'var(--color-bg-light, #ECEFF3)',
-              padding: '16px',
-              border: '1px solid var(--border-color-neutral, #DFE3E8)',
-            }}
+            Cancelar
+          </Button>
+          <Button
+            type="button"
+            variant="primary"
+            size="md"
+            onClick={onConfirm}
+            loading={isSubmitting}
           >
-            <div className={styles.resumenItem}>
-              <span className={styles.resumenLabel}>Código Identificador:</span>
+            Confirmar y Dar de Alta
+          </Button>
+        </ModalFooterActions>
+      }
+    >
+      <p style={{ margin: 0, fontSize: '14px', color: 'var(--color-text-dark, #2B2B2B)' }}>
+        Revise los datos de la unidad antes de formalizar su registro en el sistema:
+      </p>
+
+      <div
+        style={{
+          backgroundColor: 'var(--color-bg-light, #ECEFF3)',
+          padding: '16px',
+          border: '1px solid var(--border-color-neutral, #DFE3E8)',
+        }}
+      >
+        <div className={styles.resumenItem}>
+          <span className={styles.resumenLabel}>Código Identificador:</span>
               <span className={styles.resumenValue}>{formData.codigo.toUpperCase()}</span>
             </div>
 
@@ -179,61 +179,26 @@ export const PatrullaConfirmModal: React.FC<PatrullaConfirmModalProps> = ({
             </div>
           </div>
 
-          {/* Avisos si hay vehículo o personal compartido */}
-          {(otrasPatrullasVehiculo.length > 0 || integrantesConOtrasPatrullas.length > 0) && (
-            <div
-              style={{
-                marginTop: '12px',
-                padding: '10px 14px',
-                backgroundColor: 'var(--color-warning-bg, #FFF3E0)',
-                border: '1px solid rgba(230, 81, 0, 0.3)',
-                fontSize: '13px',
-                color: 'var(--color-charcoal, #3B3F45)',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '6px',
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontWeight: 600, color: 'var(--color-warning, #E65100)' }}>
-                <AlertTriangle size={15} />
-                <span>Asignaciones compartidas detectadas:</span>
-              </div>
-              {otrasPatrullasVehiculo.length > 0 && (
-                <div>
-                  • <strong>Vehículo:</strong> asignado también en {otrasPatrullasVehiculo.map((p) => p.nombre).join(', ')}.
-                </div>
-              )}
-              {integrantesConOtrasPatrullas.length > 0 && (
-                <div>
-                  • <strong>Dotación:</strong> {integrantesConOtrasPatrullas.map((item) => `${item.funcionario?.nombres || 'Funcionario'} (en ${item.otrasPat.map((p) => p.nombre).join(', ')})`).join('; ')}.
-                </div>
-              )}
+      {/* Avisos si hay vehículo o personal compartido */}
+      {(otrasPatrullasVehiculo.length > 0 || integrantesConOtrasPatrullas.length > 0) && (
+        <ModalAlertBox
+          variant="warning"
+          icon={<AlertTriangle size={16} aria-hidden="true" />}
+          title="Asignaciones compartidas detectadas"
+        >
+          {otrasPatrullasVehiculo.length > 0 && (
+            <div>
+              • <strong>Vehículo:</strong> asignado también en {otrasPatrullasVehiculo.map((p) => p.nombre).join(', ')}.
             </div>
           )}
-        </div>
-
-        <div className={styles.modalFooter}>
-          <Button
-            type="button"
-            variant="outline"
-            size="md"
-            onClick={onClose}
-            disabled={isSubmitting}
-          >
-            Cancelar
-          </Button>
-          <Button
-            type="button"
-            variant="primary"
-            size="md"
-            onClick={onConfirm}
-            loading={isSubmitting}
-          >
-            Confirmar y Dar de Alta
-          </Button>
-        </div>
-      </div>
-    </div>
+          {integrantesConOtrasPatrullas.length > 0 && (
+            <div>
+              • <strong>Dotación:</strong> {integrantesConOtrasPatrullas.map((item) => `${item.funcionario?.nombres || 'Funcionario'} (en ${item.otrasPat.map((p) => p.nombre).join(', ')})`).join('; ')}.
+            </div>
+          )}
+        </ModalAlertBox>
+      )}
+    </Modal>
   );
 };
 

@@ -10,8 +10,10 @@ import {
 } from 'lucide-react';
 import Modal from '@/components/common/Modal';
 import Button from '@/components/ui/Button';
+import Chip from '@/components/ui/Chip';
 import { useAsistentesSociales } from '@/hooks/useAsistentesSociales';
 import { formatearPrioridad } from '@/lib/utils/estadoUtils';
+import { obtenerVarianteChipPrioridad } from '@/lib/utils/chipVariants';
 import {
   asignarAsistenteSocial,
   AsistenciaSocialServiceError,
@@ -138,10 +140,12 @@ export default function ModalAsignarAsistenteSocial({
       <div className={styles.resumenEvento}>
         <div className={styles.resumenTop}>
           <span className={styles.codigoEvento}>{evento.codigo}</span>
-          <span className={styles.prioridadTag}>Prioridad {formatearPrioridad(evento.prioridad)}</span>
+          <Chip variant={obtenerVarianteChipPrioridad(evento.prioridad)} size="sm">
+            Prioridad {formatearPrioridad(evento.prioridad)}
+          </Chip>
         </div>
         <div className={styles.direccionTexto}>
-          <MapPin size={14} color="var(--color-primary-teal, #1B6F7D)" />
+          <MapPin size={14} color="var(--color-primary-teal, #2D5E6E)" />
           <span>
             {evento.direccionTexto}
             {evento.cuadranteNombre ? ` (${evento.cuadranteNombre})` : ''}
@@ -226,7 +230,9 @@ export default function ModalAsignarAsistenteSocial({
                 <div className={styles.opcionInfo}>
                   <div className={styles.opcionHeader}>
                     <span className={styles.nombreProfesional}>{asistente.nombreCompleto}</span>
-                    <span className={styles.badgeDisponible}>Disponible</span>
+                    <Chip variant="success" size="sm">
+                      Disponible
+                    </Chip>
                   </div>
                   <div className={styles.metaProfesional}>
                     <span>RUT: {asistente.rut}</span>

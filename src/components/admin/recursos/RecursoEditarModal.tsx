@@ -82,48 +82,22 @@ export default function RecursoEditarModal({
     <Modal
       isOpen={isOpen}
       title={`Editar Recurso: ${recurso.nombre}`}
+      bodySurface="light"
       onClose={onCerrar}
+      onSubmit={handleSubmit}
+      formNoValidate
+      loading={cargandoDetalle}
+      loadingText="Cargando especificaciones del recurso..."
+      busy={isSubmitting}
       actions={actions}
       maxWidth="820px"
     >
-      {cargandoDetalle ? (
+      {formData ? (
         <div
           style={{
-            padding: '40px 20px',
-            textAlign: 'center',
             display: 'flex',
             flexDirection: 'column',
-            alignItems: 'center',
-            gap: '12px',
-          }}
-        >
-          <div
-            style={{
-              width: '32px',
-              height: '32px',
-              border: '3px solid var(--color-bg-light)',
-              borderTopColor: 'var(--color-primary-teal)',
-              borderRadius: '50%',
-              animation: 'spin 1s linear infinite',
-            }}
-          />
-          <span style={{ fontSize: '14px', color: 'var(--color-charcoal)' }}>
-            Cargando especificaciones del recurso...
-          </span>
-          <style>{`
-            @keyframes spin {
-              to { transform: rotate(360deg); }
-            }
-          `}</style>
-        </div>
-      ) : formData ? (
-        <form
-          onSubmit={handleSubmit}
-          noValidate
-          style={{
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '24px',
+            gap: '20px',
           }}
         >
           {/* Mensajes de Error del Servidor */}
@@ -515,7 +489,7 @@ export default function RecursoEditarModal({
             onCenterValdivia={handleCenterValdivia}
             onBlur={handleBlur}
           />
-        </form>
+        </div>
       ) : null}
     </Modal>
   );

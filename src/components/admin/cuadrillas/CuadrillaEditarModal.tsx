@@ -4,7 +4,6 @@ import React, { useState, useRef, useEffect } from 'react';
 import { formatearEstado } from '@/lib/utils/estadoUtils';
 import { formatearRutVisual } from '@/lib/validations/rut';
 import {
-  X,
   Save,
   HardHat,
   Search,
@@ -18,7 +17,9 @@ import {
 } from 'lucide-react';
 import type { CuadrillaItem } from '@/types/cuadrilla';
 import { useCuadrillaEditForm } from '@/hooks/useCuadrillaEditForm';
+import { Modal, ModalAlertBox, ModalFooterActions } from '@/components/common/modal';
 import Button from '@/components/ui/Button';
+import Chip from '@/components/ui/Chip';
 
 interface CuadrillaEditarModalProps {
   isOpen: boolean;
@@ -86,17 +87,6 @@ export default function CuadrillaEditarModal({
     return () => document.removeEventListener('mousedown', handleClickAfuera);
   }, []);
 
-  // Escuchar tecla Escape para cerrar modal
-  useEffect(() => {
-    function handleKeyDown(e: KeyboardEvent) {
-      if (e.key === 'Escape' && isOpen && !guardando) {
-        onCerrar();
-      }
-    }
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, guardando, onCerrar]);
-
   if (!isOpen || !cuadrilla) return null;
 
   // Filtrar candidatos a delegado según búsqueda
@@ -138,178 +128,64 @@ export default function CuadrillaEditarModal({
   };
 
   return (
-    <div
-      style={{
-        position: 'fixed',
-        inset: 0,
-        zIndex: 'var(--z-modal, 2010)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: '24px',
-        overflowY: 'auto',
-      }}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="modal-title"
-    >
-      {/* Backdrop */}
-      <div
-        onClick={() => !guardando && onCerrar()}
-        style={{
-          position: 'fixed',
-          inset: 0,
-          backgroundColor: 'rgba(0, 0, 0, 0.55)',
-          backdropFilter: 'blur(3px)',
-          zIndex: -1,
-        }}
-      />
-
-      {/* Contenedor Modal */}
-      <div
-        style={{
-          width: '100%',
-          maxWidth: '760px',
-          maxHeight: '92vh',
-          backgroundColor: 'var(--color-white)',
-          boxShadow: 'var(--shadow-md)',
-          display: 'flex',
-          flexDirection: 'column',
-          overflow: 'hidden',
-          borderRadius: '0px',
-          borderTop: '4px solid var(--color-primary-teal)',
-        }}
-      >
-        {/* Cabecera del Modal */}
-        <div
-          style={{
-            padding: '18px 24px',
-            backgroundColor: 'var(--color-primary-teal-dark, #14505A)',
-            color: 'var(--color-white)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <HardHat size={22} style={{ color: 'var(--color-accent-mint)' }} />
-            <div>
-              <span
-                id="modal-title"
-                style={{
-                  fontSize: '17px',
-                  fontWeight: 800,
-                  display: 'block',
-                  color: 'var(--color-white)',
-                }}
-              >
-                Editar Cuadrilla Operativa y Dotación
-              </span>
-              <span style={{ fontSize: '12px', color: '#CCD2D9' }}>
-                Actualización de responsables, maquinaria y funcionarios asignados
-              </span>
-            </div>
-          </div>
-
-          <button
+    <Modal
+      isOpen={isOpen}
+      onClose={onCerrar}
+      size="lg"
+      icon={<HardHat size={20} />}
+      title="Editar Cuadrilla Operativa y Dotación"
+      subtitle="Actualización de responsables, maquinaria y funcionarios asignados"
+      titleId="modal-title"
+      loading={cargandoCatalogos}
+      loadingText="Cargando dotación, catálogo de personal y recursos disponibles..."
+      busy={guardando}
+      closeButtonLabel="Cerrar modal"
+      footerActions={
+        <ModalFooterActions>
+          <Button
             type="button"
+            variant="outline"
+            size="md"
             onClick={onCerrar}
             disabled={guardando}
-            aria-label="Cerrar modal"
-            style={{
-              background: 'transparent',
-              border: 'none',
-              color: 'var(--color-white)',
-              cursor: guardando ? 'not-allowed' : 'pointer',
-              padding: '6px',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
           >
-            <X size={20} />
-          </button>
-        </div>
+            Cancelar
+          </Button>
 
-        {/* Contenido scrolleable */}
-        <div
-          style={{
-            padding: '24px',
-            overflowY: 'auto',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '24px',
-          }}
+          <Button
+            type="button"
+            variant="primary"
+            size="md"
+            onClick={handleSubmit}
+            loading={guardando}
+            disabled={guardando || estaEnMision || cargandoCatalogos}
+            icon={<Save size={16} />}
+          >
+            {guardando ? 'Guardando Cambios...' : 'Guardar Cambios'}
+          </Button>
+        </ModalFooterActions>
+      }
+    >
+      {/* Bloqueo si está en misión */}
+      {estaEnMision && (
+        <ModalAlertBox
+          variant="warning"
+          icon={<AlertTriangle size={20} aria-hidden="true" />}
+          title="Modificación Bloqueada (409 Conflict)"
         >
-          {cargandoCatalogos ? (
-            <div
-              style={{
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                justifyContent: 'center',
-                padding: '64px 24px',
-                gap: '16px',
-              }}
-            >
-              <div
-                style={{
-                  width: '36px',
-                  height: '36px',
-                  border: '3px solid var(--color-bg-light)',
-                  borderTop: '3px solid var(--color-primary-teal)',
-                  borderRadius: '50%',
-                  animation: 'spin 0.8s linear infinite',
-                }}
-              />
-              <span style={{ fontSize: '14px', fontWeight: 600, color: 'var(--color-text-dark)' }}>
-                Cargando dotación, catálogo de personal y recursos disponibles...
-              </span>
-              <span style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>
-                Por favor espere un momento mientras se obtienen los datos.
-              </span>
-            </div>
-          ) : (
-            <>
-              {/* Bloqueo si está en misión */}
-          {estaEnMision && (
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'flex-start',
-                gap: '12px',
-                padding: '14px 16px',
-                backgroundColor: 'var(--color-warning-bg, #FFF3E0)',
-                border: '1px solid #FFE0B2',
-                color: 'var(--color-warning, #E65100)',
-                fontSize: '13px',
-              }}
-            >
-              <AlertTriangle size={20} style={{ flexShrink: 0, marginTop: '2px' }} />
-              <div>
-                <strong>Modificación Bloqueada (409 Conflict):</strong> La cuadrilla se encuentra actualmente en misión activa en terreno ({formatearEstado(cuadrilla.estado)}). Para preservar la integridad de las faenas operativas, no se permite modificar su dotación hasta que sea liberada.
-              </div>
-            </div>
-          )}
+          La cuadrilla se encuentra actualmente en misión activa en terreno ({formatearEstado(cuadrilla.estado)}). Para preservar la integridad de las faenas operativas, no se permite modificar su dotación hasta que sea liberada.
+        </ModalAlertBox>
+      )}
 
-          {/* Error general */}
-          {errorGeneral && (
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'flex-start',
-                gap: '10px',
-                padding: '12px 16px',
-                backgroundColor: 'var(--color-danger-bg, #FFEBEE)',
-                border: '1px solid #FFCDD2',
-                color: 'var(--color-danger, #D32F2F)',
-                fontSize: '13px',
-              }}
-            >
-              <AlertCircle size={18} style={{ flexShrink: 0, marginTop: '1px' }} />
-              <div>{errorGeneral}</div>
-            </div>
-          )}
+      {/* Error general */}
+      {errorGeneral && (
+        <ModalAlertBox
+          variant="danger"
+          icon={<AlertCircle size={18} aria-hidden="true" />}
+        >
+          {errorGeneral}
+        </ModalAlertBox>
+      )}
 
           {/* SECCIÓN 1: DATOS GENERALES */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
@@ -823,17 +699,9 @@ export default function CuadrillaEditarModal({
 
                       <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                         {r.esIndividual ? (
-                          <span
-                            style={{
-                              fontSize: '12px',
-                              fontWeight: 700,
-                              backgroundColor: 'var(--color-bg-light)',
-                              padding: '2px 8px',
-                              border: '1px solid var(--border-color-neutral)',
-                            }}
-                          >
+                          <Chip variant="neutral" size="sm">
                             1 unidad
-                          </span>
+                          </Chip>
                         ) : (
                           <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                             <span style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>Cant:</span>
@@ -901,47 +769,6 @@ export default function CuadrillaEditarModal({
               </span>
             )}
           </div>
-            </>
-          )}
-        </div>
-
-        {/* Pie del Modal con Acciones */}
-        <div
-          style={{
-            padding: '16px 24px',
-            backgroundColor: 'var(--color-bg-light)',
-            borderTop: '1px solid var(--border-color-neutral)',
-            display: 'flex',
-            justifyContent: 'flex-end',
-            gap: '12px',
-          }}
-        >
-          <Button
-            type="button"
-            variant="outline"
-            size="md"
-            onClick={onCerrar}
-            disabled={guardando}
-          >
-            Cancelar
-          </Button>
-
-          <Button
-            type="button"
-            variant="primary"
-            size="md"
-            onClick={handleSubmit}
-            disabled={guardando || estaEnMision || cargandoCatalogos}
-            icon={<Save size={16} />}
-            style={{
-              opacity: (estaEnMision || cargandoCatalogos) ? 0.6 : 1,
-              cursor: (estaEnMision || cargandoCatalogos) ? 'not-allowed' : 'pointer',
-            }}
-          >
-            {guardando ? 'Guardando Cambios...' : 'Guardar Cambios'}
-          </Button>
-        </div>
-      </div>
-    </div>
+    </Modal>
   );
 }

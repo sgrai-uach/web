@@ -1,9 +1,13 @@
 'use client';
 
 import React from 'react';
+import { PhoneCall } from 'lucide-react';
 import type { AvisoItem, TipoIncidenteOpcion } from '@/types/avisos';
 import { useAvisoDetalleModal } from '@/hooks/useAvisoDetalleModal';
-import AvisoDetalleHeader from './modal/AvisoDetalleHeader';
+import { Modal } from '@/components/common/modal';
+import Chip from '@/components/ui/Chip';
+import { formatearEstado } from '@/lib/utils/estadoUtils';
+import { obtenerVarianteChipEstadoIncidente } from '@/lib/utils/chipVariants';
 import AvisoDetalleInformante from './modal/AvisoDetalleInformante';
 import AvisoDetalleUbicacion from './modal/AvisoDetalleUbicacion';
 import AvisoDetalleEvidencia from './modal/AvisoDetalleEvidencia';
@@ -23,23 +27,6 @@ interface AvisoDetalleModalProps {
   onAccionLocalIniciada?: (avisoId: string) => void;
   onAccionLocalFallida?: (avisoId: string) => void;
 }
-
-const overlayStyle: React.CSSProperties = {
-  position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
-  backgroundColor: 'rgba(20, 40, 45, 0.65)', display: 'flex',
-  alignItems: 'center', justifyContent: 'center', zIndex: 9000, padding: '1rem',
-};
-
-const containerStyle: React.CSSProperties = {
-  backgroundColor: 'var(--color-white, #FFFFFF)', width: '100%', maxWidth: '920px',
-  maxHeight: '90vh', display: 'flex', flexDirection: 'column',
-  boxShadow: 'var(--shadow-md)', border: '1px solid #DFE3E8', position: 'relative',
-};
-
-const bodyStyle: React.CSSProperties = {
-  padding: '1.5rem', overflowY: 'auto', flex: 1, display: 'flex',
-  flexDirection: 'column', gap: '1.25rem',
-};
 
 function AvisoDetalleModalContent({
   aviso,
@@ -66,51 +53,68 @@ function AvisoDetalleModalContent({
   });
   const datosInf = m.detalle?.datosInformante || {};
   const adjuntos = m.detalle?.adjuntos || [];
+  const busy = m.procesandoVerificacion || m.procesandoDescarte;
 
   return (
-    <div role="dialog" aria-modal="true" aria-labelledby="modal-titulo" style={overlayStyle}>
-      <div style={containerStyle}>
-        <AvisoDetalleHeader aviso={aviso} onClose={onClose} />
-        <div style={bodyStyle}>
-          {m.cargandoDetalle && !m.detalle && (
-            <div style={{ padding: '1rem', backgroundColor: 'var(--color-bg-light, #ECEFF3)', fontSize: '0.875rem', color: '#555', textAlign: 'center' }}>
-              Cargando evidencia adjunta e información del informante...
-            </div>
-          )}
-
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))', gap: '1.25rem' }}>
-            <AvisoDetalleInformante datosInf={datosInf} aviso={aviso} />
-            <AvisoDetalleUbicacion aviso={aviso} datosInf={datosInf} />
-          </div>
-
-          <AvisoDetalleEvidencia adjuntos={adjuntos} />
-
-          {!m.modoDescarte ? (
-            <AvisoDetalleVerificacionForm
-              tipoIncidenteId={m.tipoIncidenteId}
-              onTipoIncidenteChange={m.setTipoIncidenteId}
-              cargandoTipos={m.cargandoTipos}
-              tiposDisponibles={m.tiposDisponibles}
-              descripcionAjustada={m.descripcionAjustada}
-              onDescripcionChange={m.setDescripcionAjustada}
-              requiereAsistenciaSocial={m.requiereAsistenciaSocial}
-              onRequiereAsistenciaSocialChange={m.setRequiereAsistenciaSocial}
-              procesandoVerificacion={m.procesandoVerificacion}
-              onVerificar={m.handleVerificar}
-              onActivarDescarte={() => m.setModoDescarte(true)}
-            />
-          ) : (
-            <AvisoDetalleDescarteForm
-              motivoDescarte={m.motivoDescarte}
-              onMotivoChange={m.setMotivoDescarte}
-              procesandoDescarte={m.procesandoDescarte}
-              onDescartar={m.handleDescartar}
-              onCancelarDescarte={() => m.setModoDescarte(false)}
-            />
-          )}
+    <Modal
+      isOpen={true}
+      onClose={onClose}
+      size="xl"
+      maxWidth="920px"
+      bodySurface="light"
+      icon={<PhoneCall size={20} />}
+      title={`Detalle de Aviso ${aviso.codigoSeguimiento}`}
+      titleId="modal-titulo"
+      busy={busy}
+      closeButtonLabel="Cerrar detalle del aviso"
+      headerBadges={
+        <>
+          <Chip variant={obtenerVarianteChipEstadoIncidente(aviso.estado)} size="sm">
+            {formatearEstado(aviso.estado)}
+          </Chip>
+          <Chip variant="inverse" size="sm">
+            {aviso.codigoSeguimiento}
+          </Chip>
+        </>
+      }
+    >
+      {m.cargandoDetalle && !m.detalle && (
+        <div style={{ padding: '1rem', backgroundColor: 'var(--color-white, #FFFFFF)', border: '1px solid var(--border-color-neutral, #DFE3E8)', fontSize: '0.875rem', color: 'var(--color-text-muted, #5F676E)', textAlign: 'center' }}>
+          Cargando evidencia adjunta e información del informante...
         </div>
+      )}
+
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))', gap: '1.25rem' }}>
+        <AvisoDetalleInformante datosInf={datosInf} aviso={aviso} />
+        <AvisoDetalleUbicacion aviso={aviso} datosInf={datosInf} />
       </div>
-    </div>
+
+      <AvisoDetalleEvidencia adjuntos={adjuntos} />
+
+      {!m.modoDescarte ? (
+        <AvisoDetalleVerificacionForm
+          tipoIncidenteId={m.tipoIncidenteId}
+          onTipoIncidenteChange={m.setTipoIncidenteId}
+          cargandoTipos={m.cargandoTipos}
+          tiposDisponibles={m.tiposDisponibles}
+          descripcionAjustada={m.descripcionAjustada}
+          onDescripcionChange={m.setDescripcionAjustada}
+          requiereAsistenciaSocial={m.requiereAsistenciaSocial}
+          onRequiereAsistenciaSocialChange={m.setRequiereAsistenciaSocial}
+          procesandoVerificacion={m.procesandoVerificacion}
+          onVerificar={m.handleVerificar}
+          onActivarDescarte={() => m.setModoDescarte(true)}
+        />
+      ) : (
+        <AvisoDetalleDescarteForm
+          motivoDescarte={m.motivoDescarte}
+          onMotivoChange={m.setMotivoDescarte}
+          procesandoDescarte={m.procesandoDescarte}
+          onDescartar={m.handleDescartar}
+          onCancelarDescarte={() => m.setModoDescarte(false)}
+        />
+      )}
+    </Modal>
   );
 }
 

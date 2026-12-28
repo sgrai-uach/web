@@ -245,7 +245,10 @@ export default function RegistrarFichaFibeModal({
           ? `Editar Ficha FIBE — ${evento.codigo}`
           : `Registrar Ficha FIBE — ${evento.codigo}`
       }
-      onClose={guardando ? () => {} : onClose}
+      onClose={onClose}
+      onSubmit={handleSubmit}
+      formNoValidate
+      busy={guardando}
       maxWidth="1080px"
       actions={
         <div className={styles.actionsRow}>
@@ -300,7 +303,6 @@ export default function RegistrarFichaFibeModal({
             )}
             <Button
               type="submit"
-              form="form-registrar-ficha-fibe"
               variant="primary"
               size="md"
               disabled={guardando}
@@ -324,7 +326,7 @@ export default function RegistrarFichaFibeModal({
           </Chip>
         </div>
         <div className={styles.direccionTexto}>
-          <MapPin size={14} color="var(--color-primary-teal, #1B6F7D)" />
+          <MapPin size={14} color="var(--color-primary-teal, #2D5E6E)" />
           <span>{evento.direccionTexto}</span>
         </div>
       </div>
@@ -351,12 +353,7 @@ export default function RegistrarFichaFibeModal({
         }))}
       />
 
-      <form
-        id="form-registrar-ficha-fibe"
-        onSubmit={handleSubmit}
-        className={styles.formGrid}
-        noValidate
-      >
+      <div className={styles.formGrid}>
         {pestanaActiva === 0 && (
           <FibeSeccionCabeceraDireccion
             folioFibe={folioFibe}
@@ -410,7 +407,7 @@ export default function RegistrarFichaFibeModal({
             guardando={guardando}
           />
         )}
-      </form>
+      </div>
     </Modal>
   );
 }

@@ -170,6 +170,7 @@ export function obtenerVarianteChipEstadoPatrulla(estado?: string | null): ChipV
     case 'EN_MISION':
       return 'warning';
     case 'EN_PREVENCION':
+      return 'teal';
     case 'EN_RECUPERACION':
       return 'info';
     case 'NO_DISPONIBLE':

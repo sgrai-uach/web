@@ -17,82 +17,110 @@ interface MisionDetalleHeaderProps {
   onCerrar: () => void;
 }
 
+function formatFechaHeader(isoString?: string | null): string {
+  if (!isoString) return 'No registrado';
+  try {
+    const d = new Date(isoString);
+    return d.toLocaleDateString('es-CL', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+      hourCycle: 'h23',
+    });
+  } catch {
+    return isoString;
+  }
+}
+
+export function obtenerTituloMisionSincronizado(mision: MisionDetalleCompleto): string {
+  return mision.tipoMision === 'VERIFICACION' &&
+    mision.incidente?.tipoAfectacion &&
+    mision.incidente?.codigo
+    ? `Verificación: ${mision.incidente.tipoAfectacion} - ${mision.incidente.codigo}`
+    : mision.titulo;
+}
+
+export const MisionDetalleHeaderBadges: React.FC<{ mision: MisionDetalleCompleto }> = ({
+  mision,
+}) => (
+  <>
+    <Chip variant="inverse" size="sm" title="Código Oficial de la Misión">
+      {mision.codigo}
+    </Chip>
+    <Chip variant="neutral" size="sm" title="Tipo de Misión Táctica">
+      {formatearTipoMision(mision.tipoMision)}
+    </Chip>
+    <Chip
+      variant={obtenerVarianteChipEstadoMision(mision.estado)}
+      size="sm"
+      title={`Estado operativo: ${obtenerBadgeEstadoMision(mision.estado).label}`}
+    >
+      {obtenerBadgeEstadoMision(mision.estado).label}
+    </Chip>
+    <Chip
+      variant={obtenerVarianteChipPrioridad(mision.prioridad)}
+      size="sm"
+      title={`Prioridad: ${formatearPrioridad(mision.prioridad)}`}
+    >
+      {formatearPrioridad(mision.prioridad)}
+    </Chip>
+  </>
+);
+
+export const MisionDetalleHeaderMeta: React.FC<{ mision: MisionDetalleCompleto }> = ({
+  mision,
+}) => (
+  <>
+    <span
+      title="Fecha de Despacho / Creación"
+      className={styles.headerMetaItem}
+    >
+      <Calendar size={14} aria-hidden="true" />
+      <span>Creada: {formatFechaHeader(mision.creadoEn)}</span>
+    </span>
+
+    {mision.fechaInicio && (
+      <span
+        title="Inicio de Operaciones en Terreno"
+        className={styles.headerMetaItem}
+      >
+        <Clock size={14} aria-hidden="true" />
+        <span>Inicio: {formatFechaHeader(mision.fechaInicio)}</span>
+      </span>
+    )}
+
+    {mision.fechaCierre && (
+      <span
+        title="Cierre de Misión"
+        className={styles.headerMetaItem}
+      >
+        <Clock size={14} aria-hidden="true" />
+        <span>Cierre: {formatFechaHeader(mision.fechaCierre)}</span>
+      </span>
+    )}
+  </>
+);
+
 export const MisionDetalleHeader: React.FC<MisionDetalleHeaderProps> = ({
   mision,
   onCerrar,
 }) => {
-  const formatFecha = (isoString?: string | null) => {
-    if (!isoString) return 'No registrado';
-    try {
-      const d = new Date(isoString);
-      return d.toLocaleDateString('es-CL', {
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-        hour12: false,
-        hourCycle: 'h23',
-      });
-    } catch {
-      return isoString;
-    }
-  };
-
-  const tituloMisionSincronizado =
-    mision.tipoMision === 'VERIFICACION' && mision.incidente?.tipoAfectacion && mision.incidente?.codigo
-      ? `Verificación: ${mision.incidente.tipoAfectacion} - ${mision.incidente.codigo}`
-      : mision.titulo;
-
   return (
     <header className={styles.modalHeader}>
       <div className={styles.headerInfo}>
         <div className={styles.headerTopRow}>
-          <span className={styles.codigoBadge} title="Código Oficial de la Misión">
-            {mision.codigo}
-          </span>
-          <Chip variant="neutral" size="md" title="Tipo de Misión Táctica">
-            {formatearTipoMision(mision.tipoMision)}
-          </Chip>
-          <Chip
-            variant={obtenerVarianteChipEstadoMision(mision.estado)}
-            size="md"
-            title={`Estado operativo: ${obtenerBadgeEstadoMision(mision.estado).label}`}
-          >
-            {obtenerBadgeEstadoMision(mision.estado).label}
-          </Chip>
-          <Chip
-            variant={obtenerVarianteChipPrioridad(mision.prioridad)}
-            size="md"
-            title={`Prioridad: ${formatearPrioridad(mision.prioridad)}`}
-          >
-            {formatearPrioridad(mision.prioridad)}
-          </Chip>
+          <MisionDetalleHeaderBadges mision={mision} />
         </div>
 
         <h2 className={styles.headerTitle} id="mision-detalle-titulo">
-          {tituloMisionSincronizado}
+          {obtenerTituloMisionSincronizado(mision)}
         </h2>
 
         <div className={styles.headerMetaRow}>
-          <span title="Fecha de Despacho / Creación" style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-            <Calendar size={14} aria-hidden="true" />
-            <span>Creada: {formatFecha(mision.creadoEn)}</span>
-          </span>
-
-          {mision.fechaInicio && (
-            <span title="Inicio de Operaciones en Terreno" style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-              <Clock size={14} aria-hidden="true" />
-              <span>Inicio: {formatFecha(mision.fechaInicio)}</span>
-            </span>
-          )}
-
-          {mision.fechaCierre && (
-            <span title="Cierre de Misión" style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-              <Clock size={14} aria-hidden="true" />
-              <span>Cierre: {formatFecha(mision.fechaCierre)}</span>
-            </span>
-          )}
+          <MisionDetalleHeaderMeta mision={mision} />
         </div>
       </div>
 

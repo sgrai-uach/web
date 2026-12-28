@@ -53,6 +53,7 @@ export default function PuntoCriticoEliminarModal({
     <Modal
       isOpen={isOpen}
       title="Eliminar Punto Crítico"
+      tone="danger"
       onClose={onClose}
       actions={actions}
       maxWidth="580px"
@@ -125,7 +126,7 @@ export default function PuntoCriticoEliminarModal({
                 fontFamily: 'monospace',
                 fontSize: '12px',
                 fontWeight: 700,
-                color: 'var(--color-primary-teal, #1B6F7D)',
+                color: 'var(--color-primary-teal, #2D5E6E)',
                 backgroundColor: 'var(--color-info-bg, #E0F2F1)',
                 padding: '2px 6px',
                 border: '1px solid #B2DFDB',
@@ -133,7 +134,7 @@ export default function PuntoCriticoEliminarModal({
             >
               {punto.codigo}
             </span>
-            <span style={{ fontWeight: 700, fontSize: '14px', color: 'var(--color-primary-teal-dark, #14505A)' }}>
+            <span style={{ fontWeight: 700, fontSize: '14px', color: 'var(--color-primary-teal-dark, #1F4552)' }}>
               {punto.nombre}
             </span>
           </div>
@@ -155,19 +156,19 @@ export default function PuntoCriticoEliminarModal({
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <AlertCircle size={13} style={{ color: 'var(--color-primary-teal, #1B6F7D)' }} aria-hidden="true" />
+              <AlertCircle size={13} style={{ color: 'var(--color-primary-teal, #2D5E6E)' }} aria-hidden="true" />
               <span style={{ color: 'var(--color-text-muted, #5F676E)' }}>Riesgo: </span>
-              <strong style={{ color: 'var(--color-charcoal, #3B3F45)' }}>{punto.tipoRiesgo || 'No especificado'}</strong>
+              <strong style={{ color: 'var(--color-charcoal, #3B3C43)' }}>{punto.tipoRiesgo || 'No especificado'}</strong>
             </div>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <Building2 size={13} style={{ color: 'var(--color-primary-teal, #1B6F7D)' }} aria-hidden="true" />
+              <Building2 size={13} style={{ color: 'var(--color-primary-teal, #2D5E6E)' }} aria-hidden="true" />
               <span style={{ color: 'var(--color-text-muted, #5F676E)' }}>Cuadrante: </span>
-              <strong style={{ color: 'var(--color-charcoal, #3B3F45)' }}>{punto.cuadrante?.nombre || 'Central Comunal'}</strong>
+              <strong style={{ color: 'var(--color-charcoal, #3B3C43)' }}>{punto.cuadrante?.nombre || 'Central Comunal'}</strong>
             </div>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <MapPin size={13} style={{ color: 'var(--color-primary-teal, #1B6F7D)' }} aria-hidden="true" />
+              <MapPin size={13} style={{ color: 'var(--color-primary-teal, #2D5E6E)' }} aria-hidden="true" />
               <span style={{ color: 'var(--color-text-muted, #5F676E)' }}>Coordenadas: </span>
               <span style={{ fontFamily: 'monospace', fontWeight: 600 }}>
                 {punto.latitud.toFixed(4)}, {punto.longitud.toFixed(4)}

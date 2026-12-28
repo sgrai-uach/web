@@ -42,6 +42,7 @@ export default function EmpleadoBajaModal({
     <Modal
       isOpen={Boolean(empleado)}
       title="Confirmar Baja de Funcionario"
+      tone="danger"
       onClose={onCancelar}
       maxWidth="540px"
       actions={

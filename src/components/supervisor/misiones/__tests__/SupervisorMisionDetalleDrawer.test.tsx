@@ -281,7 +281,7 @@ describe('SupervisorMisionDetalleDrawer (H48)', () => {
     expect(screen.queryByText('Punto Crítico Preventivo Asociado')).toBeNull();
   });
 
-  it('BUG-H48-WEB-03: misión VERIFICACION formatea CAIDA_ARBOL en h2 y usa chips size=md en cabecera', async () => {
+  it('BUG-H48-WEB-03: misión VERIFICACION formatea CAIDA_ARBOL en h2 y usa chips size=sm en cabecera', async () => {
     vi.mocked(misionesServiceModule.obtenerDetalleMision).mockResolvedValueOnce({
       exito: true,
       mensaje: 'OK',
@@ -332,7 +332,7 @@ describe('SupervisorMisionDetalleDrawer (H48)', () => {
     expect(screen.queryByText(/CAIDA_ARBOL/)).toBeNull();
 
     const soloLecturaBadge = screen.getByText('Solo lectura').parentElement;
-    expect(soloLecturaBadge?.className).toMatch(/md/);
+    expect(soloLecturaBadge?.className).toMatch(/sm/);
   });
 
   it('cierra con Escape y maneja errores 403 y 404', async () => {

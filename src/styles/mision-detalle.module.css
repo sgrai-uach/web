@@ -6,14 +6,13 @@
 .modalOverlay {
   position: fixed;
   inset: 0;
-  background-color: rgba(36, 39, 43, 0.7);
+  background-color: rgba(36, 37, 42, 0.55);
   display: flex;
   align-items: center;
   justify-content: center;
   padding: var(--space-4, 16px);
   z-index: var(--z-modal-backdrop, 2000);
   animation: fadeIn 0.2s ease-out;
-  backdrop-filter: blur(2px);
 }
 
 .modalContent {
@@ -25,7 +24,7 @@
   flex-direction: column;
   border: 1px solid var(--border-color-neutral-dark, #CCD2D9);
   border-radius: var(--radius-none, 0px);
-  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.16);
+  box-shadow: none;
   z-index: var(--z-modal, 2010);
   overflow: hidden;
   animation: scaleIn 0.2s ease-out;
@@ -93,6 +92,12 @@
   gap: var(--space-3, 12px);
   font-size: var(--font-size-sm, 13px);
   color: var(--color-sage, #A0D0AD);
+}
+
+.headerMetaItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
 }
 
 .headerCloseBtn {
@@ -357,39 +362,6 @@
   line-height: 1.4;
   overflow-wrap: anywhere;
   word-break: break-word;
-}
-
-/* Tabla de Recursos Asignados */
-.recursosTableContainer {
-  overflow-x: auto;
-  margin-top: var(--space-2, 8px);
-}
-
-.recursosTable {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: var(--font-size-sm, 13px);
-  text-align: left;
-}
-
-.recursosTable th {
-  background-color: var(--color-charcoal, #3B3C43);
-  color: var(--color-white, #FFFFFF);
-  padding: 8px 12px;
-  font-weight: 700;
-  font-size: var(--font-size-xs, 12px);
-  text-transform: uppercase;
-  letter-spacing: 0.4px;
-}
-
-.recursosTable td {
-  padding: 8px 12px;
-  border-bottom: 1px solid var(--border-color-neutral, #DFE3E8);
-  color: var(--color-text-dark, #2B2B2B);
-}
-
-.recursosTable tr:nth-child(even) {
-  background-color: var(--color-bg-light, #ECEFF3);
 }
 
 /* Bitácora de Tiempos */
@@ -795,7 +767,7 @@
   max-width: 100%;
   max-height: 80vh;
   object-fit: contain;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+  box-shadow: none;
   border: 1px solid rgba(255, 255, 255, 0.2);
 }
 

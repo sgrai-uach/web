@@ -380,7 +380,11 @@ export const ModalEditarEventoPrevencion: React.FC<ModalEditarEventoPrevencionPr
     <Modal
       isOpen={isOpen}
       title={`Editar Preventivo — ${evento.codigo}`}
-      onClose={isSubmitting ? () => {} : onClose}
+      onClose={onClose}
+      onSubmit={handleSubmit}
+      formId="form-editar-evento-prevencion"
+      formNoValidate
+      busy={isSubmitting}
       maxWidth="720px"
       actions={
         <div className={styles.actionsFooter}>
@@ -394,7 +398,6 @@ export const ModalEditarEventoPrevencion: React.FC<ModalEditarEventoPrevencionPr
           </Button>
           <Button
             type="submit"
-            form="form-editar-evento-prevencion"
             variant="primary"
             disabled={isSubmitting || bloqueadoPorEstado}
           >
@@ -403,12 +406,7 @@ export const ModalEditarEventoPrevencion: React.FC<ModalEditarEventoPrevencionPr
         </div>
       }
     >
-      <form
-        id="form-editar-evento-prevencion"
-        onSubmit={handleSubmit}
-        className={styles.formContainer}
-        noValidate
-      >
+      <div className={styles.formContainer}>
         <div className={styles.bannerResumen}>
           <span className={styles.bannerCodigo}>
             Código: {evento.codigo}
@@ -623,7 +621,7 @@ export const ModalEditarEventoPrevencion: React.FC<ModalEditarEventoPrevencionPr
             </tbody>
           </table>
         )}
-      </form>
+      </div>
     </Modal>
   );
 };

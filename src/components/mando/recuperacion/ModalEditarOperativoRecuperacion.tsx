@@ -476,7 +476,10 @@ export const ModalEditarOperativoRecuperacion: React.FC<
     <Modal
       isOpen={isOpen}
       title="Editar Planificación del Operativo"
-      onClose={isSubmitting ? () => {} : onClose}
+      onClose={onClose}
+      onSubmit={handleSubmit}
+      formNoValidate
+      busy={isSubmitting}
       maxWidth="660px"
       actions={
         <div className={styles.actionsRow}>
@@ -491,7 +494,6 @@ export const ModalEditarOperativoRecuperacion: React.FC<
           </Button>
           <Button
             type="submit"
-            form="form-editar-operativo-recuperacion"
             variant="primary"
             size="md"
             disabled={isSubmitting || cargandoCatalogos || esEstadoCerrado}
@@ -501,12 +503,7 @@ export const ModalEditarOperativoRecuperacion: React.FC<
         </div>
       }
     >
-      <form
-        id="form-editar-operativo-recuperacion"
-        className={styles.form}
-        onSubmit={handleSubmit}
-        noValidate
-      >
+      <div className={styles.form}>
         <div className={styles.metaBanner}>
           <span className={styles.metaCodigo}>{operativo.codigo}</span>
           <span className={styles.metaNombre}>{operativo.nombre}</span>
@@ -658,7 +655,7 @@ export const ModalEditarOperativoRecuperacion: React.FC<
             </span>
           )}
         </div>
-      </form>
+      </div>
     </Modal>
   );
 };

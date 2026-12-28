@@ -315,7 +315,7 @@ export const IncidenteMisionesSection: React.FC<IncidenteMisionesSectionProps> =
               color: 'var(--color-text-dark, #2B2B2B)',
             }}
           >
-            <Car size={14} color="var(--color-primary-teal, #1B6F7D)" aria-hidden="true" style={{ flexShrink: 0 }} />
+            <Car size={14} color="var(--color-primary-teal, #2D5E6E)" aria-hidden="true" style={{ flexShrink: 0 }} />
             <span>
               <strong>Patrulla:</strong> {mision.patrulla.nombre}{' '}
               <span style={{ color: 'var(--color-text-muted, #5F676E)' }}>
@@ -336,7 +336,7 @@ export const IncidenteMisionesSection: React.FC<IncidenteMisionesSectionProps> =
               color: 'var(--color-text-dark, #2B2B2B)',
             }}
           >
-            <Users size={14} color="var(--color-primary-teal, #1B6F7D)" aria-hidden="true" style={{ flexShrink: 0 }} />
+            <Users size={14} color="var(--color-primary-teal, #2D5E6E)" aria-hidden="true" style={{ flexShrink: 0 }} />
             <span>
               <strong>Cuadrilla:</strong> {mision.cuadrilla.nombre}{' '}
               <span style={{ color: 'var(--color-text-muted, #5F676E)' }}>
@@ -718,7 +718,7 @@ export const IncidenteMisionesSection: React.FC<IncidenteMisionesSectionProps> =
                 padding: '10px 12px',
                 backgroundColor: 'var(--color-white, #FFFFFF)',
                 border: '1px solid var(--border-color-neutral, #DFE3E8)',
-                borderLeft: '3px solid var(--color-primary-teal, #1B6F7D)',
+                borderLeft: '3px solid var(--color-primary-teal, #2D5E6E)',
               }}
             >
               <div
@@ -734,13 +734,13 @@ export const IncidenteMisionesSection: React.FC<IncidenteMisionesSectionProps> =
                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                   <ClipboardCheck
                     size={14}
-                    color="var(--color-primary-teal, #1B6F7D)"
+                    color="var(--color-primary-teal, #2D5E6E)"
                     aria-hidden="true"
                   />
                   <strong
                     style={{
                       fontSize: '0.75rem',
-                      color: 'var(--color-primary-teal-dark, #14505A)',
+                      color: 'var(--color-primary-teal-dark, #1F4552)',
                       textTransform: 'uppercase',
                       letterSpacing: '0.3px',
                     }}
@@ -923,7 +923,7 @@ export const IncidenteMisionesSection: React.FC<IncidenteMisionesSectionProps> =
                           fontWeight: 700,
                           color: prioridadAjustadaManual
                             ? 'var(--color-warning, #E65100)'
-                            : 'var(--color-primary-teal-dark, #14505A)',
+                            : 'var(--color-primary-teal-dark, #1F4552)',
                         }}
                       >
                         {formatearPrioridad(ultimoReporte.prioridadAsignada)}

@@ -1,9 +1,9 @@
 'use client';
 
 import React from 'react';
-import { Trash2, Pencil } from 'lucide-react';
+import { Package, Trash2, Pencil } from 'lucide-react';
 import type { RecursoItem } from '@/types/recurso';
-import Modal from '@/components/common/Modal';
+import { Modal, ModalFooterActions } from '@/components/common/modal';
 import Button from '@/components/ui/Button';
 import RecursoDetalleResumen from './detalle/RecursoDetalleResumen';
 import RecursoDetalleSpecs from './detalle/RecursoDetalleSpecs';
@@ -26,8 +26,8 @@ export default function RecursoDetalleModal({
 }: RecursoDetalleModalProps) {
   if (!recurso) return null;
 
-  const actions = (
-    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', gap: '12px' }}>
+  const footerActions = (
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', gap: '12px', flexWrap: 'wrap' }}>
       <div>
         {puedeEliminar && onEliminar && (
           <Button
@@ -46,25 +46,19 @@ export default function RecursoDetalleModal({
         )}
       </div>
 
-      <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+      <ModalFooterActions>
         {onEditar && (
           <Button
             type="button"
             variant="primary"
+            size="md"
             onClick={() => {
               onEditar(recurso);
               onCerrar();
             }}
-            style={{
-              backgroundColor: 'var(--color-accent-mint)',
-              color: 'var(--color-white)',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '6px',
-            }}
+            icon={<Pencil size={15} aria-hidden="true" />}
           >
-            <Pencil size={15} aria-hidden="true" />
-            <span>Editar Recurso</span>
+            Editar Recurso
           </Button>
         )}
         <Button
@@ -75,26 +69,27 @@ export default function RecursoDetalleModal({
         >
           Cerrar Ficha
         </Button>
-      </div>
+      </ModalFooterActions>
     </div>
   );
 
   return (
     <Modal
       isOpen={Boolean(recurso)}
+      icon={<Package size={20} />}
       title="Ficha Técnica de Inventario"
+      subtitle={recurso.nombre}
+      bodySurface="light"
       onClose={onCerrar}
-      actions={actions}
+      footerActions={footerActions}
       maxWidth="750px"
     >
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
-        <RecursoDetalleResumen recurso={recurso} />
-        <RecursoDetalleSpecs detalles={recurso.detalles} />
-        <RecursoDetalleUbicacion
-          latitud={recurso.latitud}
-          longitud={recurso.longitud}
-        />
-      </div>
+      <RecursoDetalleResumen recurso={recurso} />
+      <RecursoDetalleSpecs detalles={recurso.detalles} />
+      <RecursoDetalleUbicacion
+        latitud={recurso.latitud}
+        longitud={recurso.longitud}
+      />
     </Modal>
   );
 }

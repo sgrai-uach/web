@@ -280,6 +280,9 @@ export const ModalCrearEventoPrevencion: React.FC<ModalCrearEventoPrevencionProp
     <Modal
       isOpen={isOpen}
       onClose={onClose}
+      onSubmit={handleSubmit}
+      formNoValidate
+      busy={isSubmitting}
       title="Nuevo Evento de Prevención"
       maxWidth="820px"
       actions={
@@ -289,7 +292,6 @@ export const ModalCrearEventoPrevencion: React.FC<ModalCrearEventoPrevencionProp
           </Button>
           <Button
             type="submit"
-            form="form-crear-prevencion"
             variant="primary"
             size="md"
             disabled={isSubmitting}
@@ -299,7 +301,7 @@ export const ModalCrearEventoPrevencion: React.FC<ModalCrearEventoPrevencionProp
         </>
       }
     >
-      <form id="form-crear-prevencion" onSubmit={handleSubmit} className={styles.formContainer} noValidate>
+      <div className={styles.formContainer}>
         {/* Banner de conflicto 409 (patrulla ocupada o stock insuficiente) */}
         {bannerConflicto && (
           <div className={styles.bannerConflicto} role="alert">
@@ -393,7 +395,7 @@ export const ModalCrearEventoPrevencion: React.FC<ModalCrearEventoPrevencionProp
         </div>
 
         <div style={{ padding: '10px 12px', backgroundColor: '#F8FAFC', border: '1px solid #DFE3E8' }}>
-          <label style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', cursor: 'pointer', fontSize: '13px', fontWeight: 600, color: '#14505A' }}>
+          <label style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', cursor: 'pointer', fontSize: '13px', fontWeight: 600, color: '#1F4552' }}>
             <input
               type="checkbox"
               checked={esCompromisoCogrid}
@@ -458,7 +460,7 @@ export const ModalCrearEventoPrevencion: React.FC<ModalCrearEventoPrevencionProp
                 {puntoCriticoSeleccionado.descripcion}
               </p>
             )}
-            <div style={{ fontSize: '12px', color: 'var(--color-primary-teal, #1B6F7D)' }}>
+            <div style={{ fontSize: '12px', color: 'var(--color-primary-teal, #2D5E6E)' }}>
               Riesgo: <strong>{puntoCriticoSeleccionado.tipoRiesgo}</strong> | Coordenadas fijadas automáticamente.
             </div>
           </div>
@@ -510,7 +512,7 @@ export const ModalCrearEventoPrevencion: React.FC<ModalCrearEventoPrevencionProp
             </span>
           )}
         </div>
-      </form>
+      </div>
     </Modal>
   );
 };

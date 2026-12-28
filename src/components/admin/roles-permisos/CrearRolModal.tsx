@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { CheckSquare, Lock, Plus, ShieldCheck, Square, X } from 'lucide-react';
+import { CheckSquare, Lock, Plus, ShieldCheck, Square } from 'lucide-react';
+import { Modal, ModalFooterActions } from '@/components/common/modal';
 import Heading from '@/components/ui/Heading';
 import Button from '@/components/ui/Button';
 import {
@@ -124,84 +125,29 @@ export default function CrearRolModal({
   };
 
   return (
-    <div
-      style={{
-        position: 'fixed',
-        inset: 0,
-        zIndex: 9999,
-        backgroundColor: 'rgba(20, 80, 90, 0.45)',
-        display: 'flex',
-        justifyContent: 'center',
-        alignItems: 'center',
-        padding: '1rem',
-      }}
-      onClick={(e) => {
-        if (e.target === e.currentTarget && !guardando) onCerrar();
-      }}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="crear-rol-title"
-    >
-      <div
-        style={{
-          width: '100%',
-          maxWidth: '720px',
-          maxHeight: '90vh',
-          backgroundColor: '#FFFFFF',
-          border: '1px solid #DFE3E8',
-          display: 'flex',
-          flexDirection: 'column',
-          overflow: 'hidden',
-        }}
-      >
-        <div
-          style={{
-            backgroundColor: 'var(--color-primary-teal-dark, #14505A)',
-            color: '#FFFFFF',
-            padding: '1rem 1.25rem',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-            <ShieldCheck size={20} aria-hidden="true" />
-            <Heading as="h2" variant="h3" color="white" id="crear-rol-title" noMargin>
-              Crear Nuevo Rol
-            </Heading>
-          </div>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={onCerrar}
-            disabled={guardando}
-            aria-label="Cerrar modal"
-            style={{ color: '#FFFFFF' }}
-          >
-            <X size={18} aria-hidden="true" />
+    <Modal
+      isOpen={abierto}
+      onClose={onCerrar}
+      size="lg"
+      maxWidth="720px"
+      bodySurface="light"
+      icon={<ShieldCheck size={20} />}
+      title="Crear Nuevo Rol"
+      titleId="crear-rol-title"
+      busy={guardando}
+      closeButtonLabel="Cerrar modal"
+      onSubmit={handleSubmit}
+      footerActions={
+        <ModalFooterActions>
+          <Button type="button" variant="outline" onClick={onCerrar} disabled={guardando}>
+            Cancelar
           </Button>
-        </div>
-
-        <form
-          onSubmit={handleSubmit}
-          style={{
-            display: 'flex',
-            flexDirection: 'column',
-            flex: 1,
-            overflow: 'hidden',
-          }}
-        >
-          <div
-            style={{
-              padding: '1.25rem',
-              overflowY: 'auto',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '1rem',
-              backgroundColor: 'var(--color-bg-light, #ECEFF3)',
-            }}
-          >
+          <Button type="submit" variant="primary" loading={guardando} disabled={guardando} icon={<Plus size={16} aria-hidden="true" />}>
+            {guardando ? 'Creando Rol...' : 'Crear Rol'}
+          </Button>
+        </ModalFooterActions>
+      }
+    >
             {errorLocal && (
               <div
                 style={{
@@ -300,7 +246,7 @@ export default function CrearRolModal({
                     type="checkbox"
                     checked={esGlobal}
                     onChange={(e) => setEsGlobal(e.target.checked)}
-                    style={{ marginTop: '0.2rem', accentColor: 'var(--color-primary-teal, #1B6F7D)' }}
+                    style={{ marginTop: '0.2rem', accentColor: 'var(--color-primary-teal, #2D5E6E)' }}
                   />
                   <div>
                     <span
@@ -410,7 +356,7 @@ export default function CrearRolModal({
                           <strong
                             style={{
                               fontSize: '0.8125rem',
-                              color: 'var(--color-primary-teal-dark, #14505A)',
+                              color: 'var(--color-primary-teal-dark, #1F4552)',
                               textTransform: 'uppercase',
                             }}
                           >
@@ -422,7 +368,7 @@ export default function CrearRolModal({
                             style={{
                               background: 'none',
                               border: 'none',
-                              color: 'var(--color-primary-teal, #1B6F7D)',
+                              color: 'var(--color-primary-teal, #2D5E6E)',
                               fontSize: '0.75rem',
                               fontWeight: 700,
                               cursor: 'pointer',
@@ -452,7 +398,7 @@ export default function CrearRolModal({
                                   gap: '0.45rem',
                                   padding: '0.35rem',
                                   backgroundColor: marcado ? '#E0F2F1' : '#F8FAFC',
-                                  border: `1px solid ${marcado ? '#1B6F7D' : '#E2E8F0'}`,
+                                  border: `1px solid ${marcado ? '#2D5E6E' : '#E2E8F0'}`,
                                   cursor: esImplicado ? 'not-allowed' : 'pointer',
                                   fontSize: '0.8125rem',
                                 }}
@@ -467,7 +413,7 @@ export default function CrearRolModal({
                                 {marcado ? (
                                   <CheckSquare
                                     size={16}
-                                    color="#1B6F7D"
+                                    color="#2D5E6E"
                                     style={{ flexShrink: 0, marginTop: '2px' }}
                                   />
                                 ) : (
@@ -497,7 +443,7 @@ export default function CrearRolModal({
                                         alignItems: 'flex-start',
                                         gap: '4px',
                                         fontSize: '0.6875rem',
-                                        color: '#14505A',
+                                        color: '#1F4552',
                                         fontWeight: 600,
                                         marginTop: '2px',
                                       }}
@@ -521,28 +467,6 @@ export default function CrearRolModal({
                 </div>
               )}
             </div>
-          </div>
-
-          <div
-            style={{
-              padding: '0.9rem 1.25rem',
-              borderTop: '1px solid #DFE3E8',
-              backgroundColor: '#FFFFFF',
-              display: 'flex',
-              justifyContent: 'flex-end',
-              gap: '0.75rem',
-            }}
-          >
-            <Button type="button" variant="outline" onClick={onCerrar} disabled={guardando}>
-              Cancelar
-            </Button>
-            <Button type="submit" variant="primary" disabled={guardando}>
-              <Plus size={16} aria-hidden="true" />
-              {guardando ? 'Creando Rol...' : 'Crear Rol'}
-            </Button>
-          </div>
-        </form>
-      </div>
-    </div>
+    </Modal>
   );
 }

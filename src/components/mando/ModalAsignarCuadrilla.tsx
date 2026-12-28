@@ -430,11 +430,39 @@ export const ModalAsignarCuadrilla: React.FC<ModalAsignarCuadrillaProps> = ({
   return (
     <Modal
       isOpen={isOpen}
+      icon={<HardHat size={20} />}
       title="Despachar Cuadrilla Operativa"
       onClose={onClose}
+      onSubmit={handleSubmit}
+      busy={enviando}
       maxWidth="620px"
+      footerActions={
+        <>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={onClose}
+            disabled={enviando}
+          >
+            Cancelar
+          </Button>
+
+          <Button
+            type="submit"
+            variant="primary"
+            loading={enviando}
+            disabled={
+              !cuadrillaId ||
+              cuadrillasDisponibles.length === 0 ||
+              enviando
+            }
+          >
+            {enviando ? 'Despachando...' : 'Confirmar y Despachar'}
+          </Button>
+        </>
+      }
     >
-      <form onSubmit={handleSubmit} className={styles.container}>
+      <div className={styles.container}>
         {/* Resumen del incidente */}
         <div className={styles.incidenteInfoBox}>
           <div className={styles.incidenteInfoTitulo}>
@@ -797,31 +825,7 @@ export const ModalAsignarCuadrilla: React.FC<ModalAsignarCuadrillaProps> = ({
             />
           </div>
         </div>
-
-        {/* Acciones */}
-        <div className={styles.modalActions}>
-          <Button
-            type="button"
-            variant="secondary"
-            onClick={onClose}
-            disabled={enviando}
-          >
-            Cancelar
-          </Button>
-
-          <Button
-            type="submit"
-            variant="primary"
-            disabled={
-              !cuadrillaId ||
-              cuadrillasDisponibles.length === 0 ||
-              enviando
-            }
-          >
-            {enviando ? 'Despachando...' : 'Confirmar y Despachar'}
-          </Button>
-        </div>
-      </form>
+      </div>
     </Modal>
   );
 };

@@ -37,6 +37,7 @@ export default function CuadrillaDesactivarModal({
     <Modal
       isOpen={Boolean(cuadrilla)}
       title="Confirmar Desactivación de Cuadrilla"
+      tone="danger"
       onClose={onCancelar}
       maxWidth="560px"
       actions={
@@ -66,9 +67,9 @@ export default function CuadrillaDesactivarModal({
       }
     >
       <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-        <p style={{ margin: 0, fontSize: '14px', color: 'var(--color-charcoal, #3B3F45)', lineHeight: 1.5 }}>
+        <p style={{ margin: 0, fontSize: '14px', color: 'var(--color-charcoal, #3B3C43)', lineHeight: 1.5 }}>
           ¿Está seguro de que desea retirar de servicio activo a la cuadrilla operativa{' '}
-          <strong style={{ color: 'var(--color-primary-teal-dark, #14505A)' }}>
+          <strong style={{ color: 'var(--color-primary-teal-dark, #1F4552)' }}>
             «{cuadrilla.nombre}»
           </strong>{' '}
           (Cuadrante: {cuadrilla.cuadrante?.nombre || 'Sin cuadrante'})?
@@ -108,7 +109,7 @@ export default function CuadrillaDesactivarModal({
               border: '1px solid var(--border-color-neutral, #DFE3E8)',
               padding: '14px 16px',
               fontSize: '13px',
-              color: 'var(--color-charcoal, #3B3F45)',
+              color: 'var(--color-charcoal, #3B3C43)',
               display: 'flex',
               flexDirection: 'column',
               gap: '10px',

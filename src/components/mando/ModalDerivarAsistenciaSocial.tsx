@@ -175,7 +175,7 @@ export function ModalDerivarAsistenciaSocial({
 
         <div className={styles.metaLista}>
           <div className={styles.metaItem}>
-            <MapPin size={14} color="var(--color-primary-teal, #1B6F7D)" />
+            <MapPin size={14} color="var(--color-primary-teal, #2D5E6E)" />
             <span>
               {incidente.direccion || 'Dirección registrada en incidente'}
               {cuadranteNombre ? ` (${cuadranteNombre})` : ''}
@@ -183,7 +183,7 @@ export function ModalDerivarAsistenciaSocial({
           </div>
           {(contactoNombre || contactoTelefono) && (
             <div className={styles.metaItem}>
-              <User size={14} color="var(--color-primary-teal, #1B6F7D)" />
+              <User size={14} color="var(--color-primary-teal, #2D5E6E)" />
               <span>Contacto: {contactoNombre || 'Registrado en incidente'}</span>
               {contactoTelefono && (
                 <>

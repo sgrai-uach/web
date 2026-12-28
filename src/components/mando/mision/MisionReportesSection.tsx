@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import Heading from '@/components/ui/Heading';
 import Chip from '@/components/ui/Chip';
+import tableStyles from '@/components/common/StandardTable.module.css';
 import type {
   ReporteTerrenoDetalle,
   MisionBitacoraHito,
@@ -1053,22 +1054,22 @@ export const MisionReportesSection: React.FC<MisionReportesSectionProps> = ({
                         </span>
 
                         {materialesConsumidos.length > 0 ? (
-                          <div className={styles.recursosTableContainer}>
-                            <table className={styles.recursosTable}>
+                          <div className={tableStyles.tableWrapper}>
+                            <table className={`${tableStyles.table} ${tableStyles.tableCompact}`}>
                               <thead>
                                 <tr>
                                   <th>Material / Insumo</th>
-                                  <th style={{ textAlign: 'right' }}>Cantidad Consumida</th>
+                                  <th className={tableStyles.thRight}>Cantidad Consumida</th>
                                   <th>Observación</th>
                                 </tr>
                               </thead>
                               <tbody>
                                 {materialesConsumidos.map((mat, matIdx) => (
                                   <tr key={`${mat.recursoId}-${matIdx}`}>
-                                    <td style={{ fontWeight: 600 }}>
+                                    <td className={tableStyles.cellPrimaryDark}>
                                       {mat.nombre || `Recurso (${mat.recursoId.slice(0, 8)})`}
                                     </td>
-                                    <td style={{ textAlign: 'right', fontWeight: 700 }}>
+                                    <td className={tableStyles.thRight} style={{ fontWeight: 700 }}>
                                       {formatearCantidadMaterial(mat.cantidad, mat.unidad)}
                                     </td>
                                     <td>{mat.observacion || 'Sin observaciones'}</td>

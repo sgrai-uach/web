@@ -10,6 +10,7 @@ import {
   formatearTipoRecurso,
 } from '@/lib/utils/estadoUtils';
 import styles from '@/styles/mision-detalle.module.css';
+import tableStyles from '@/components/common/StandardTable.module.css';
 
 interface MisionEquipoSectionProps {
   cuadrilla: CuadrillaMisionDetalle | null;
@@ -86,29 +87,29 @@ export const MisionEquipoSection: React.FC<MisionEquipoSectionProps> = ({
               </span>
 
               {cuadrilla.recursos && cuadrilla.recursos.length > 0 ? (
-                <div className={styles.recursosTableContainer}>
-                  <table className={styles.recursosTable}>
+                <div className={tableStyles.tableWrapper}>
+                  <table className={`${tableStyles.table} ${tableStyles.tableCompact}`}>
                     <thead>
                       <tr>
                         <th>Nombre del Recurso</th>
                         <th>Tipo</th>
-                        <th style={{ textAlign: 'right' }}>Cantidad Asignada</th>
+                        <th className={tableStyles.thRight}>Cantidad Asignada</th>
                       </tr>
                     </thead>
                     <tbody>
                       {cuadrilla.recursos.map((rec) => (
                         <tr key={rec.id}>
-                          <td style={{ fontWeight: 600 }}>{rec.nombre}</td>
+                          <td className={tableStyles.cellPrimaryDark}>{rec.nombre}</td>
                           <td>
                             {rec.tipo}
                             {typeof rec.esIndividual === 'boolean' && (
-                              <span style={{ color: 'var(--color-text-muted, #5F676E)', fontSize: '12px' }}>
+                              <span className={tableStyles.cellSecondary}>
                                 {' '}
                                 ({rec.esIndividual ? 'Individual' : 'Granel'})
                               </span>
                             )}
                           </td>
-                          <td style={{ textAlign: 'right', fontWeight: 700 }}>
+                          <td className={tableStyles.thRight} style={{ fontWeight: 700 }}>
                             {rec.unidad
                               ? formatearCantidadMaterial(rec.cantidadAsignada, rec.unidad)
                               : rec.cantidadAsignada}
@@ -176,21 +177,21 @@ export const MisionEquipoSection: React.FC<MisionEquipoSectionProps> = ({
                 <span className={styles.dataLabel}>
                   Recursos e Insumos Asignados ({patrulla.recursos.length})
                 </span>
-                <div style={{ overflowX: 'auto', marginTop: '6px' }}>
-                  <table className={styles.recursosTable}>
+                <div className={tableStyles.tableWrapper} style={{ marginTop: '6px' }}>
+                  <table className={`${tableStyles.table} ${tableStyles.tableCompact}`}>
                     <thead>
                       <tr>
                         <th>Recurso / Activo</th>
                         <th>Tipo</th>
-                        <th style={{ textAlign: 'right' }}>Cantidad Asignada</th>
+                        <th className={tableStyles.thRight}>Cantidad Asignada</th>
                       </tr>
                     </thead>
                     <tbody>
                       {patrulla.recursos.map((rec) => (
                         <tr key={rec.id}>
-                          <td style={{ fontWeight: 600 }}>{rec.nombre}</td>
+                          <td className={tableStyles.cellPrimaryDark}>{rec.nombre}</td>
                           <td>{formatearTipoRecurso(rec.esIndividual, rec.tipo)}</td>
-                          <td style={{ textAlign: 'right', fontWeight: 700 }}>
+                          <td className={tableStyles.thRight} style={{ fontWeight: 700 }}>
                             {rec.cantidadAsignada}
                           </td>
                         </tr>

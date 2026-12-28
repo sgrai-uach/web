@@ -36,10 +36,10 @@ export default function AvisoDetalleInformante({ aviso, datosInf }: AvisoDetalle
         style={{
           fontSize: '0.875rem',
           fontWeight: 700,
-          color: 'var(--color-primary-teal, #1B6F7D)',
+          color: 'var(--color-primary-teal, #2D5E6E)',
           textTransform: 'uppercase',
           letterSpacing: '0.5px',
-          borderBottom: '2px solid var(--color-accent-mint, #4FAE9B)',
+          borderBottom: '2px solid var(--color-accent-mint, #2E7D6B)',
           paddingBottom: '0.35rem',
         }}
       >
@@ -56,7 +56,7 @@ export default function AvisoDetalleInformante({ aviso, datosInf }: AvisoDetalle
             <a
               href={`tel:${normalizarTelefonoParaEnvio(datosInf.telefono)}`}
               style={{
-                color: 'var(--color-primary-teal, #1B6F7D)',
+                color: 'var(--color-primary-teal, #2D5E6E)',
                 fontWeight: 700,
                 textDecoration: 'underline',
                 display: 'inline-flex',
@@ -90,7 +90,7 @@ export default function AvisoDetalleInformante({ aviso, datosInf }: AvisoDetalle
               display: 'inline-flex',
               alignItems: 'center',
               gap: '0.5rem',
-              backgroundColor: 'var(--color-charcoal, #3B3F45)',
+              backgroundColor: 'var(--color-charcoal, #3B3C43)',
               color: '#FFFFFF',
               padding: '0.5rem 1rem',
               fontSize: '0.8125rem',

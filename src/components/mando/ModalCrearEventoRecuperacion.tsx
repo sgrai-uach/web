@@ -473,6 +473,9 @@ export const ModalCrearEventoRecuperacion: React.FC<ModalCrearEventoRecuperacion
     <Modal
       isOpen={isOpen}
       onClose={onClose}
+      onSubmit={handleSubmit}
+      formNoValidate
+      busy={isSubmitting}
       title="Nuevo Evento de Recuperación"
       maxWidth="780px"
       actions={
@@ -482,7 +485,6 @@ export const ModalCrearEventoRecuperacion: React.FC<ModalCrearEventoRecuperacion
           </Button>
           <Button
             type="submit"
-            form="form-crear-recuperacion"
             variant="primary"
             size="md"
             disabled={isSubmitting}
@@ -492,7 +494,7 @@ export const ModalCrearEventoRecuperacion: React.FC<ModalCrearEventoRecuperacion
         </>
       }
     >
-      <form id="form-crear-recuperacion" onSubmit={handleSubmit} className={styles.formContainer} noValidate>
+      <div className={styles.formContainer}>
         {/* Banner de conflicto 409 (patrulla ocupada o stock insuficiente) */}
         {bannerConflicto && (
           <div className={styles.bannerConflicto} role="alert">
@@ -838,7 +840,7 @@ export const ModalCrearEventoRecuperacion: React.FC<ModalCrearEventoRecuperacion
             <span>Agregar otro insumo</span>
           </Button>
         </div>
-      </form>
+      </div>
     </Modal>
   );
 };

@@ -8,6 +8,11 @@ import {
   Paperclip,
   HeartHandshake,
 } from 'lucide-react';
+import {
+  Modal,
+  ModalAlertBox,
+  ModalSectionCard,
+} from '@/components/common/modal';
 import Button from '@/components/ui/Button';
 import Heading from '@/components/ui/Heading';
 import { getSocket } from '@/lib/socket/client';
@@ -43,7 +48,11 @@ import {
   normalizarMaterialesConsumidos,
 } from '@/lib/utils/estadoUtils';
 import { MisionSkeletonLoader } from './MisionSkeletonLoader';
-import { MisionDetalleHeader } from './MisionDetalleHeader';
+import {
+  MisionDetalleHeaderBadges,
+  MisionDetalleHeaderMeta,
+  obtenerTituloMisionSincronizado,
+} from './MisionDetalleHeader';
 import { MisionContextoSection } from './MisionContextoSection';
 import { MisionEquipoSection } from './MisionEquipoSection';
 import { MisionTimeline } from './MisionTimeline';
@@ -818,17 +827,7 @@ export const MisionDetalleModal: React.FC<MisionDetalleModalProps> = ({
     };
   }, [misionId, userId, aplicarMision]);
 
-  // Manejo de tecla Escape
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onCerrar();
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [onCerrar]);
+  // La tecla Escape es manejada por <Modal />
 
   const adjuntosDirectos = useMemo<AdjuntoEvidencia[]>(() => {
     if (!mision) return [];
@@ -902,171 +901,167 @@ export const MisionDetalleModal: React.FC<MisionDetalleModalProps> = ({
 
   if (!misionId) return null;
 
+  const tituloModal = cargando
+    ? 'Cargando detalle de misión...'
+    : !error && misionConTiempoReal
+      ? obtenerTituloMisionSincronizado(misionConTiempoReal)
+      : 'Detalle de Misión';
+
   return (
-    <div
-      className={styles.modalOverlay}
-      onClick={onCerrar}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="mision-detalle-titulo"
+    <Modal
+      isOpen={Boolean(misionId)}
+      onClose={onCerrar}
+      size="xl"
+      bodySurface="light"
+      title={tituloModal}
+      titleId="mision-detalle-titulo"
+      closeButtonLabel="Cerrar detalle de misión"
+      headerBadges={
+        !cargando && !error && misionConTiempoReal ? (
+          <MisionDetalleHeaderBadges mision={misionConTiempoReal} />
+        ) : undefined
+      }
+      headerMeta={
+        !cargando && !error && misionConTiempoReal ? (
+          <MisionDetalleHeaderMeta mision={misionConTiempoReal} />
+        ) : undefined
+      }
+      loading={cargando}
+      loadingContent={
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4, 16px)' }}>
+          <Heading as="h3" variant="h3" color="teal" noMargin>
+            Cargando información detallada de la misión...
+          </Heading>
+          <MisionSkeletonLoader />
+        </div>
+      }
+      footerActions={
+        !cargando && !error && misionConTiempoReal ? (
+          <Button variant="secondary" size="md" onClick={onCerrar}>
+            Cerrar Detalle
+          </Button>
+        ) : undefined
+      }
     >
-      <div
-        className={styles.modalContent}
-        onClick={(e) => e.stopPropagation()}
-        tabIndex={-1}
-      >
-        {cargando && (
-          <div style={{ padding: 'var(--space-6, 24px)' }}>
-            <div style={{ marginBottom: 'var(--space-4, 16px)' }}>
-              <Heading as="h3" variant="h3" color="teal">
-                Cargando información detallada de la misión...
-              </Heading>
-            </div>
-            <MisionSkeletonLoader />
-          </div>
-        )}
+      {error ? (
+        <ModalSectionCard>
+          <div className={styles.emptyStateContainer}>
+            {codigoError === 403 ? (
+              <ShieldAlert size={48} color="var(--color-danger, #D32F2F)" />
+            ) : codigoError === 404 ? (
+              <FileQuestion size={48} color="var(--color-warning, #E65100)" />
+            ) : (
+              <AlertTriangle size={48} color="var(--color-danger, #D32F2F)" />
+            )}
 
-        {!cargando && error && (
-          <div style={{ padding: 'var(--space-6, 24px)', display: 'flex', flexDirection: 'column', gap: 'var(--space-4, 16px)' }}>
-            <div className={styles.emptyStateContainer}>
-              {codigoError === 403 ? (
-                <ShieldAlert size={48} color="var(--color-danger, #D32F2F)" />
-              ) : codigoError === 404 ? (
-                <FileQuestion size={48} color="var(--color-warning, #E65100)" />
-              ) : (
-                <AlertTriangle size={48} color="var(--color-danger, #D32F2F)" />
-              )}
+            <Heading as="h3" variant="h3" color="charcoal">
+              {codigoError === 403
+                ? 'Acceso Restringido'
+                : codigoError === 404
+                  ? 'Misión No Encontrada'
+                  : 'Error al consultar la misión'}
+            </Heading>
 
-              <Heading as="h3" variant="h3" color="charcoal">
-                {codigoError === 403
-                  ? 'Acceso Restringido'
-                  : codigoError === 404
-                    ? 'Misión No Encontrada'
-                    : 'Error al consultar la misión'}
-              </Heading>
+            <p className={styles.emptyStateSubtitle}>{error}</p>
 
-              <p className={styles.emptyStateSubtitle}>{error}</p>
-
-              <div style={{ marginTop: 'var(--space-2, 8px)' }}>
-                <Button variant="secondary" size="md" onClick={onCerrar}>
-                  Volver al listado
-                </Button>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {!cargando && !error && misionConTiempoReal && (
-          <>
-            <MisionDetalleHeader mision={misionConTiempoReal} onCerrar={onCerrar} />
-
-            <div className={styles.modalBody}>
-              {/* Banner de Rechazo si aplica */}
-              {misionConTiempoReal.estado === 'RECHAZADA' && misionConTiempoReal.justificacionRechazo && (
-                <div className={styles.bannerRechazo} role="alert">
-                  <AlertTriangle className={styles.bannerRechazoIcon} size={20} />
-                  <div>
-                    <strong style={{ display: 'block', fontSize: '14px', marginBottom: '2px' }}>
-                      Misión Rechazada por la Unidad en Terreno
-                    </strong>
-                    <span style={{ fontSize: '13px' }}>
-                      <strong>Motivo indicado:</strong>{' '}
-                      <span>{misionConTiempoReal.justificacionRechazo}</span>
-                    </span>
-                  </div>
-                </div>
-              )}
-
-              {/* Alerta de seguimiento social H24 / derivación H25 */}
-              {alertaSocialH24 && (
-                <div
-                  className={styles.bannerAlertaSocial}
-                  role="alert"
-                  data-testid="alerta-seguimiento-social-h24"
-                >
-                  <HeartHandshake className={styles.bannerAlertaSocialIcon} size={22} />
-                  <div className={styles.bannerAlertaSocialContent}>
-                    <strong>Seguimiento social requerido — posible derivación</strong>
-                    <p>
-                      El informe técnico final constata {alertaSocialH24.motivos.join(', ')}.
-                    </p>
-                    <p>
-                      Evalúe derivar el incidente a Asistencia Social (DGRD) para el
-                      levantamiento de Ficha FIBE.
-                    </p>
-                  </div>
-                  {onVerIncidente && incidenteIdAlerta && (
-                    <Button
-                      type="button"
-                      variant="primary"
-                      size="sm"
-                      icon={<HeartHandshake size={14} />}
-                      onClick={() => onVerIncidente(incidenteIdAlerta)}
-                    >
-                      Ver incidente y derivar
-                    </Button>
-                  )}
-                </div>
-              )}
-
-              {/* Contexto: Incidente o Prevención */}
-              <MisionContextoSection
-                incidente={misionConTiempoReal.incidente}
-                prevencion={misionConTiempoReal.prevencion}
-                descripcionMision={misionConTiempoReal.descripcion}
-              />
-
-              {/* Unidad y Recursos Asignados */}
-              <MisionEquipoSection
-                cuadrilla={misionConTiempoReal.cuadrilla}
-                patrulla={misionConTiempoReal.patrulla}
-              />
-
-              {/* Línea de Tiempo Cronológica de Hitos (HU-23) */}
-              <MisionTimeline
-                misionId={misionConTiempoReal.id}
-                userId={userId}
-                onVerEnMapa={onVerEnMapa}
-                onUbicarEnMapa={onUbicarEnMapa}
-              />
-
-              {/* Reportes de Terreno y Evidencia */}
-              <MisionReportesSection
-                key={`${misionConTiempoReal.id}-${reporteDestacadoId || 'default'}`}
-                reportes={misionConTiempoReal.reportesTerreno || []}
-                bitacora={misionConTiempoReal.bitacoraTiempos || []}
-                patrulla={misionConTiempoReal.patrulla}
-                cuadrilla={misionConTiempoReal.cuadrilla}
-                incidente={misionConTiempoReal.incidente}
-                reporteDestacadoId={reporteDestacadoId}
-                seccionRef={seccionReportesRef}
-              />
-
-              {adjuntosDirectos.length > 0 && (
-                <section className={styles.seccionBloque} aria-label="Evidencias directas de la misión">
-                  <div className={styles.seccionHeader}>
-                    <div className={styles.seccionTituloGroup}>
-                      <Paperclip size={18} color="var(--color-primary-teal, #1B6F7D)" />
-                      <Heading as="h3" variant="h4" color="teal" noMargin>
-                        Evidencias de la Misión / Incidente ({adjuntosDirectos.length})
-                      </Heading>
-                    </div>
-                  </div>
-                  <div className={styles.seccionBody}>
-                    <MisionEvidenciasGallery adjuntos={adjuntosDirectos} />
-                  </div>
-                </section>
-              )}
-            </div>
-
-            <footer className={styles.modalFooter}>
+            <div style={{ marginTop: 'var(--space-2, 8px)' }}>
               <Button variant="secondary" size="md" onClick={onCerrar}>
-                Cerrar Detalle
+                Volver al listado
               </Button>
-            </footer>
-          </>
-        )}
-      </div>
-    </div>
+            </div>
+          </div>
+        </ModalSectionCard>
+      ) : misionConTiempoReal ? (
+        <>
+          {/* Banner de Rechazo si aplica */}
+          {misionConTiempoReal.estado === 'RECHAZADA' && misionConTiempoReal.justificacionRechazo && (
+            <ModalAlertBox
+              variant="danger"
+              role="alert"
+              icon={<AlertTriangle size={20} aria-hidden="true" />}
+              title="Misión Rechazada por la Unidad en Terreno"
+            >
+              <strong>Motivo indicado:</strong>{' '}
+              <span>{misionConTiempoReal.justificacionRechazo}</span>
+            </ModalAlertBox>
+          )}
+
+          {/* Alerta de seguimiento social H24 / derivación H25 */}
+          {alertaSocialH24 && (
+            <ModalAlertBox
+              variant="warning"
+              role="alert"
+              testId="alerta-seguimiento-social-h24"
+              icon={<HeartHandshake size={22} aria-hidden="true" />}
+              title="Seguimiento social requerido — posible derivación"
+              action={
+                onVerIncidente && incidenteIdAlerta ? (
+                  <Button
+                    type="button"
+                    variant="primary"
+                    size="sm"
+                    icon={<HeartHandshake size={14} />}
+                    onClick={() => onVerIncidente(incidenteIdAlerta)}
+                  >
+                    Ver incidente y derivar
+                  </Button>
+                ) : undefined
+              }
+            >
+              <p style={{ margin: '0 0 4px 0' }}>
+                El informe técnico final constata {alertaSocialH24.motivos.join(', ')}.
+              </p>
+              <p style={{ margin: 0 }}>
+                Evalúe derivar el incidente a Asistencia Social (DGRD) para el
+                levantamiento de Ficha FIBE.
+              </p>
+            </ModalAlertBox>
+          )}
+
+          {/* Contexto: Incidente o Prevención */}
+          <MisionContextoSection
+            incidente={misionConTiempoReal.incidente}
+            prevencion={misionConTiempoReal.prevencion}
+            descripcionMision={misionConTiempoReal.descripcion}
+          />
+
+          {/* Unidad y Recursos Asignados */}
+          <MisionEquipoSection
+            cuadrilla={misionConTiempoReal.cuadrilla}
+            patrulla={misionConTiempoReal.patrulla}
+          />
+
+          {/* Línea de Tiempo Cronológica de Hitos (HU-23) */}
+          <MisionTimeline
+            misionId={misionConTiempoReal.id}
+            userId={userId}
+            onVerEnMapa={onVerEnMapa}
+            onUbicarEnMapa={onUbicarEnMapa}
+          />
+
+          {/* Reportes de Terreno y Evidencia */}
+          <MisionReportesSection
+            key={`${misionConTiempoReal.id}-${reporteDestacadoId || 'default'}`}
+            reportes={misionConTiempoReal.reportesTerreno || []}
+            bitacora={misionConTiempoReal.bitacoraTiempos || []}
+            patrulla={misionConTiempoReal.patrulla}
+            cuadrilla={misionConTiempoReal.cuadrilla}
+            incidente={misionConTiempoReal.incidente}
+            reporteDestacadoId={reporteDestacadoId}
+            seccionRef={seccionReportesRef}
+          />
+
+          {adjuntosDirectos.length > 0 && (
+            <ModalSectionCard
+              title={`Evidencias de la Misión / Incidente (${adjuntosDirectos.length})`}
+              icon={<Paperclip size={18} />}
+              ariaLabel="Evidencias directas de la misión"
+            >
+              <MisionEvidenciasGallery adjuntos={adjuntosDirectos} />
+            </ModalSectionCard>
+          )}
+        </>
+      ) : null}
+    </Modal>
   );
 };

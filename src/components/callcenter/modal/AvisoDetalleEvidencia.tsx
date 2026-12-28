@@ -24,7 +24,7 @@ export default function AvisoDetalleEvidencia({ adjuntos }: AvisoDetalleEvidenci
           style={{
             fontSize: '0.875rem',
             fontWeight: 700,
-            color: 'var(--color-primary-teal, #1B6F7D)',
+            color: 'var(--color-primary-teal, #2D5E6E)',
             textTransform: 'uppercase',
             marginBottom: '0.75rem',
           }}

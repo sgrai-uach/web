@@ -1,9 +1,9 @@
 'use client';
 
 import React, { useEffect } from 'react';
-import { Car, X, Plus } from 'lucide-react';
+import { Car, Plus } from 'lucide-react';
+import { Modal, ModalFooterActions } from '@/components/common/modal';
 import Button from '@/components/ui/Button';
-import Heading from '@/components/ui/Heading';
 import InlineNotice from '@/components/ui/InlineNotice';
 import { traducirNombreCampo } from '@/lib/utils/errorUtils';
 import { useNuevaPatrullaForm } from '@/hooks/useNuevaPatrullaForm';
@@ -13,7 +13,6 @@ import PatrullaVehiculoSection from './PatrullaVehiculoSection';
 import PatrullaDotacionSection from './PatrullaDotacionSection';
 import PatrullaConfirmModal from './PatrullaConfirmModal';
 import type { PatrullaVerificadoraDTO } from '@/types/patrullas';
-import styles from './PatrullaForm.module.css';
 
 export interface PatrullaCrearModalProps {
   isOpen: boolean;
@@ -73,21 +72,6 @@ export const PatrullaCrearModal: React.FC<PatrullaCrearModalProps> = ({
     }
   }, [createdPatrulla, onPatrullaCreada, handleReset, onClose]);
 
-  // Manejar tecla Escape
-  useEffect(() => {
-    if (!isOpen) return;
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !showConfirmModal) {
-        handleReset();
-        onClose();
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, showConfirmModal, handleReset, onClose]);
-
   if (!isOpen) return null;
 
   const handleCerrar = () => {
@@ -96,49 +80,40 @@ export const PatrullaCrearModal: React.FC<PatrullaCrearModalProps> = ({
   };
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="patrulla-crear-modal-title"
-      className={styles.modalBackdrop}
-      onClick={handleCerrar}
-    >
-      <div className={styles.modalBoxCrear} onClick={(e) => e.stopPropagation()}>
-        {/* Cabecera del Modal */}
-        <header className={styles.modalHeader}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <Car size={20} color="var(--color-accent-mint, #4FAE9B)" aria-hidden="true" />
-            <Heading as="h3" variant="h3" color="white" noMargin id="patrulla-crear-modal-title">
-              Registrar Nueva Patrulla Verificadora
-            </Heading>
-          </div>
+    <>
+      <Modal
+        isOpen={isOpen}
+        onClose={handleCerrar}
+        size="lg"
+        icon={<Car size={20} />}
+        title="Registrar Nueva Patrulla Verificadora"
+        titleId="patrulla-crear-modal-title"
+        disableEscapeClose={showConfirmModal}
+        closeButtonLabel="Cerrar modal de alta de patrulla"
+        onSubmit={handleOpenConfirmModal}
+        formNoValidate
+        footerActions={
+          <ModalFooterActions>
+            <Button
+              type="button"
+              variant="outline"
+              size="md"
+              onClick={handleCerrar}
+            >
+              Cancelar
+            </Button>
 
-          <button
-            type="button"
-            onClick={handleCerrar}
-            aria-label="Cerrar modal de alta de patrulla"
-            style={{
-              background: 'none',
-              border: 'none',
-              color: '#FFFFFF',
-              cursor: 'pointer',
-              padding: '4px',
-              display: 'flex',
-              alignItems: 'center',
-            }}
-          >
-            <X size={20} />
-          </button>
-        </header>
-
-        {/* Formulario en el Cuerpo Scrolleable */}
-        <form
-          onSubmit={handleOpenConfirmModal}
-          noValidate
-          autoComplete="off"
-          style={{ display: 'flex', flexDirection: 'column', height: '100%' }}
-        >
-          <div className={styles.modalBodyScroll}>
+            <Button
+              type="submit"
+              variant="primary"
+              size="md"
+              icon={<Plus size={16} />}
+            >
+              Guardar Patrulla
+            </Button>
+          </ModalFooterActions>
+        }
+      >
             {/* Aviso de Advertencia en Carga de Catálogos */}
             {errorCatalogos && (
               <InlineNotice variant="warning" title="Advertencia de Catálogos">
@@ -232,45 +207,22 @@ export const PatrullaCrearModal: React.FC<PatrullaCrearModalProps> = ({
               onTogglePersonal={handleTogglePersonal}
               onChangeLider={handleLiderChange}
             />
-          </div>
+      </Modal>
 
-          {/* Footer del Modal */}
-          <footer className={styles.modalFooter}>
-            <Button
-              type="button"
-              variant="outline"
-              size="md"
-              onClick={handleCerrar}
-            >
-              Cancelar
-            </Button>
-
-            <Button
-              type="submit"
-              variant="primary"
-              size="md"
-              icon={<Plus size={16} />}
-            >
-              Guardar Patrulla
-            </Button>
-          </footer>
-        </form>
-
-        {/* Modal de Confirmación Previa */}
-        <PatrullaConfirmModal
-          isOpen={showConfirmModal}
-          isSubmitting={isSubmitting}
-          formData={formData}
-          cuadrantes={cuadrantes}
-          vehiculos={vehiculosDisponibles}
-          personal={personalElegible}
-          mapaPatrullasPorVehiculo={mapaPatrullasPorVehiculo}
-          mapaPatrullasPorPersonal={mapaPatrullasPorPersonal}
-          onClose={handleCloseConfirmModal}
-          onConfirm={handleConfirmSave}
-        />
-      </div>
-    </div>
+      {/* Modal de Confirmación Previa */}
+      <PatrullaConfirmModal
+        isOpen={showConfirmModal}
+        isSubmitting={isSubmitting}
+        formData={formData}
+        cuadrantes={cuadrantes}
+        vehiculos={vehiculosDisponibles}
+        personal={personalElegible}
+        mapaPatrullasPorVehiculo={mapaPatrullasPorVehiculo}
+        mapaPatrullasPorPersonal={mapaPatrullasPorPersonal}
+        onClose={handleCloseConfirmModal}
+        onConfirm={handleConfirmSave}
+      />
+    </>
   );
 };
 

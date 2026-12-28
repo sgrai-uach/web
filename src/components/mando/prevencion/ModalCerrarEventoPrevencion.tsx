@@ -261,9 +261,10 @@ export const ModalCerrarEventoPrevencion: React.FC<ModalCerrarEventoPrevencionPr
     <Modal
       isOpen={isOpen}
       title="Finalizar Mitigación del Evento Preventivo"
-      onClose={() => {
-        if (!isSubmitting) onClose();
-      }}
+      onClose={onClose}
+      onSubmit={handleSubmit}
+      formNoValidate
+      busy={isSubmitting}
       maxWidth="660px"
       actions={
         <div className={styles.actionsRow}>
@@ -278,7 +279,6 @@ export const ModalCerrarEventoPrevencion: React.FC<ModalCerrarEventoPrevencionPr
           </Button>
           <Button
             type="submit"
-            form="form-cerrar-evento-prevencion"
             variant="primary"
             size="md"
             disabled={isSubmitting || esConflictoEstado || esNotFound}
@@ -289,12 +289,7 @@ export const ModalCerrarEventoPrevencion: React.FC<ModalCerrarEventoPrevencionPr
         </div>
       }
     >
-      <form
-        id="form-cerrar-evento-prevencion"
-        onSubmit={handleSubmit}
-        className={styles.form}
-        noValidate
-      >
+      <div className={styles.form}>
         <div className={styles.metaBanner}>
           <div className={styles.metaHeaderRow}>
             <span className={styles.metaCodigo}>{evento.codigo}</span>
@@ -455,7 +450,7 @@ export const ModalCerrarEventoPrevencion: React.FC<ModalCerrarEventoPrevencionPr
             </>
           )}
         </div>
-      </form>
+      </div>
     </Modal>
   );
 };

@@ -7,9 +7,8 @@ import {
   ArrowUp,
   Plus,
   Trash2,
-  X,
 } from 'lucide-react';
-import Heading from '@/components/ui/Heading';
+import { Modal, ModalFooterActions } from '@/components/common/modal';
 import Button from '@/components/ui/Button';
 import Chip from '@/components/ui/Chip';
 import CuadrantePolygonEditorMap from './CuadrantePolygonEditorMap';
@@ -61,7 +60,7 @@ export default function CuadranteFormModal({
   const [codigoEditadoManual, setCodigoEditadoManual] = useState(Boolean(editando));
   const [direccion, setDireccion] = useState(editando?.direccion ?? '');
   const [descripcion, setDescripcion] = useState(editando?.descripcion ?? '');
-  const [color, setColor] = useState(editando?.color ?? '#1B6F7D');
+  const [color, setColor] = useState(editando?.color ?? '#2D5E6E');
   const [textura, setTextura] = useState<TexturaCuadrante>(
     editando?.textura ?? 'DIAGONAL_DER'
   );
@@ -197,68 +196,41 @@ export default function CuadranteFormModal({
   };
 
   return (
-    <div
-      style={{
-        position: 'fixed',
-        inset: 0,
-        zIndex: 9999,
-        backgroundColor: 'rgba(20, 80, 90, 0.48)',
-        display: 'flex',
-        justifyContent: 'center',
-        alignItems: 'flex-start',
-        padding: '1.5rem 1rem',
-        overflowY: 'auto',
-      }}
-      onClick={(e) => {
-        if (e.target === e.currentTarget && !guardando) onClose();
-      }}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="modal-cuadrante-titulo"
+    <Modal
+      isOpen={true}
+      onClose={onClose}
+      size="2xl"
+      maxWidth="1080px"
+      title={editando ? `Editar Cuadrante: ${editando.nombre}` : 'Nuevo Cuadrante'}
+      titleId="modal-cuadrante-titulo"
+      busy={guardando}
+      closeButtonLabel="Cerrar"
+      onSubmit={handleSubmit}
+      footerNote={
+        <span style={{ color: coordenadas.length < 4 ? '#E65100' : '#5F676E' }}>
+          {coordenadas.length < 4
+            ? `Faltan ${4 - coordenadas.length} coordenada(s) para completar el mínimo de 4.`
+            : 'Cuadrante listo para guardar.'}
+        </span>
+      }
+      footerActions={
+        <ModalFooterActions>
+          <Button type="button" variant="outline" onClick={onClose} disabled={guardando}>
+            Cancelar
+          </Button>
+          <Button type="submit" variant="primary" loading={guardando} disabled={guardando || !formularioValido}>
+            {guardando ? 'Guardando...' : editando ? 'Guardar Cambios' : 'Crear Cuadrante'}
+          </Button>
+        </ModalFooterActions>
+      }
     >
       <div
         style={{
-          width: '100%',
-          maxWidth: '1080px',
-          backgroundColor: '#FFFFFF',
-          border: '1px solid #3B3F45',
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))',
+          gap: '1.25rem',
         }}
       >
-        <div
-          style={{
-            backgroundColor: 'var(--color-primary-teal-dark, #14505A)',
-            color: '#FFFFFF',
-            padding: '0.9rem 1.25rem',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-          }}
-        >
-          <Heading id="modal-cuadrante-titulo" as="h3" variant="h4" color="white" noMargin>
-            {editando ? `Editar Cuadrante: ${editando.nombre}` : 'Nuevo Cuadrante'}
-          </Heading>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={onClose}
-            disabled={guardando}
-            aria-label="Cerrar"
-            style={{ color: '#FFFFFF' }}
-          >
-            <X size={18} aria-hidden="true" />
-          </Button>
-        </div>
-
-        <form onSubmit={handleSubmit}>
-          <div
-            style={{
-              padding: '1.25rem',
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))',
-              gap: '1.25rem',
-            }}
-          >
             {/* Columna Izquierda: Metadatos, Color, Textura y Tabla de Coordenadas */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
@@ -380,7 +352,7 @@ export default function CuadranteFormModal({
                         backgroundColor: preset.hex,
                         border:
                           color.toUpperCase() === preset.hex
-                            ? '3px solid #24272B'
+                            ? '3px solid #24252A'
                             : '1px solid #FFFFFF',
                         cursor: 'pointer',
                       }}
@@ -389,7 +361,7 @@ export default function CuadranteFormModal({
                   <input
                     type="color"
                     aria-label="Selector libre de color"
-                    value={colorValido ? color : '#1B6F7D'}
+                    value={colorValido ? color : '#2D5E6E'}
                     onChange={(e) => setColor(e.target.value.toUpperCase())}
                     style={{ width: '32px', height: '24px', border: '1px solid #CCD2D9', padding: 0, cursor: 'pointer' }}
                   />
@@ -423,7 +395,7 @@ export default function CuadranteFormModal({
                           alignItems: 'center',
                           gap: '0.35rem',
                           padding: '0.35rem 0.4rem',
-                          border: activo ? '2px solid #14505A' : '1px solid #CCD2D9',
+                          border: activo ? '2px solid #1F4552' : '1px solid #CCD2D9',
                           backgroundColor: activo ? '#E0F2F1' : '#FFFFFF',
                           fontSize: '0.7rem',
                           fontWeight: activo ? 700 : 500,
@@ -571,7 +543,7 @@ export default function CuadranteFormModal({
               <CuadrantePolygonEditorMap
                 coordenadas={coordenadas}
                 onChangeCoordenadas={setCoordenadas}
-                color={colorValido ? color : '#1B6F7D'}
+                color={colorValido ? color : '#2D5E6E'}
                 textura={textura}
                 cuadrantesReferencia={cuadrantesReferencia}
                 mostrarReferencia={mostrarReferencia}
@@ -579,35 +551,6 @@ export default function CuadranteFormModal({
               />
             </div>
           </div>
-
-          <div
-            style={{
-              padding: '0.9rem 1.25rem',
-              borderTop: '1px solid #DFE3E8',
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              flexWrap: 'wrap',
-              gap: '0.75rem',
-            }}
-          >
-            <span style={{ fontSize: '0.78rem', color: coordenadas.length < 4 ? '#E65100' : '#5F676E' }}>
-              {coordenadas.length < 4
-                ? `Faltan ${4 - coordenadas.length} coordenada(s) para completar el mínimo de 4.`
-                : 'Cuadrante listo para guardar.'}
-            </span>
-
-            <div style={{ display: 'flex', gap: '0.75rem' }}>
-              <Button type="button" variant="outline" onClick={onClose} disabled={guardando}>
-                Cancelar
-              </Button>
-              <Button type="submit" variant="primary" disabled={guardando || !formularioValido}>
-                {guardando ? 'Guardando...' : editando ? 'Guardar Cambios' : 'Crear Cuadrante'}
-              </Button>
-            </div>
-          </div>
-        </form>
-      </div>
-    </div>
+    </Modal>
   );
 }

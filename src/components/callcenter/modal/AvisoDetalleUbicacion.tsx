@@ -30,10 +30,10 @@ export default function AvisoDetalleUbicacion({
         style={{
           fontSize: '0.875rem',
           fontWeight: 700,
-          color: 'var(--color-primary-teal, #1B6F7D)',
+          color: 'var(--color-primary-teal, #2D5E6E)',
           textTransform: 'uppercase',
           letterSpacing: '0.5px',
-          borderBottom: '2px solid var(--color-accent-mint, #4FAE9B)',
+          borderBottom: '2px solid var(--color-accent-mint, #2E7D6B)',
           paddingBottom: '0.35rem',
         }}
       >

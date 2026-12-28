@@ -136,7 +136,7 @@ export default function ModalFinalizarCasoSocial({
           <div style={{ fontSize: '11px', fontWeight: 800, color: 'var(--color-text-muted, #5F676E)', textTransform: 'uppercase' }}>
             Caso social
           </div>
-          <div style={{ fontSize: '18px', fontWeight: 800, fontFamily: 'monospace', color: 'var(--color-charcoal-dark, #24272B)' }}>
+          <div style={{ fontSize: '18px', fontWeight: 800, fontFamily: 'monospace', color: 'var(--color-charcoal-dark, #24252A)' }}>
             {caso.codigo}
           </div>
           {caso.direccionTexto && (
@@ -161,7 +161,7 @@ export default function ModalFinalizarCasoSocial({
               display: 'block',
               fontSize: '12px',
               fontWeight: 700,
-              color: 'var(--color-charcoal, #3B3F45)',
+              color: 'var(--color-charcoal, #3B3C43)',
               marginBottom: '6px',
             }}
           >

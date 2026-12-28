@@ -75,7 +75,7 @@ export default function PermisoItemRow({
           ) : esImplicado ? (
             <>
               <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', cursor: 'not-allowed' }}>
-                <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--color-primary-teal-dark, #14505A)' }}>
+                <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--color-primary-teal-dark, #1F4552)' }}>
                   Incluido
                 </span>
                 <input
@@ -105,7 +105,7 @@ export default function PermisoItemRow({
                   width: '16px',
                   height: '16px',
                   borderRadius: 0,
-                  accentColor: 'var(--color-accent-mint, #4FAE9B)',
+                  accentColor: 'var(--color-accent-mint, #2E7D6B)',
                 }}
                 aria-label={`Permiso ${permiso.nombre}`}
               />
@@ -121,7 +121,7 @@ export default function PermisoItemRow({
               checked={true}
               disabled
               readOnly
-              style={{ cursor: 'default', width: '16px', height: '16px', accentColor: 'var(--color-accent-mint, #4FAE9B)' }}
+              style={{ cursor: 'default', width: '16px', height: '16px', accentColor: 'var(--color-accent-mint, #2E7D6B)' }}
               aria-label={`Permiso ${permiso.nombre} asignado`}
             />
           </label>

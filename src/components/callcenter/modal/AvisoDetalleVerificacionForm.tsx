@@ -19,7 +19,7 @@ interface AvisoDetalleVerificacionFormProps {
 
 const labelStyle: React.CSSProperties = {
   display: 'block', fontSize: '0.8125rem', fontWeight: 700,
-  color: 'var(--color-charcoal, #3B3F45)', marginBottom: '0.35rem',
+  color: 'var(--color-charcoal, #3B3C43)', marginBottom: '0.35rem',
 };
 
 const inputStyle: React.CSSProperties = {
@@ -39,8 +39,8 @@ export default function AvisoDetalleVerificacionForm({
   onActivarDescarte,
 }: AvisoDetalleVerificacionFormProps) {
   return (
-    <div style={{ border: '2px solid var(--color-accent-mint, #4FAE9B)', padding: '1.25rem', backgroundColor: '#FFFFFF' }}>
-      <div style={{ fontSize: '0.9375rem', fontWeight: 700, color: 'var(--color-primary-teal, #1B6F7D)', marginBottom: '1rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+    <div style={{ border: '2px solid var(--color-accent-mint, #2E7D6B)', padding: '1.25rem', backgroundColor: '#FFFFFF' }}>
+      <div style={{ fontSize: '0.9375rem', fontWeight: 700, color: 'var(--color-primary-teal, #2D5E6E)', marginBottom: '1rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <span>Acción: Verificar y Enviar a Operaciones (Encargado)</span>
         <Button
           type="button"

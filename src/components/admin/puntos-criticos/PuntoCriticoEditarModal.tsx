@@ -85,7 +85,7 @@ export default function PuntoCriticoEditarModal({
         onClick={handleSubmit}
         disabled={isSubmitting || cargandoDetalle}
         style={{
-          backgroundColor: 'var(--color-accent-mint, #4FAE9B)',
+          backgroundColor: 'var(--color-accent-mint, #2E7D6B)',
           color: 'var(--color-white, #FFFFFF)',
           minWidth: '150px',
         }}
@@ -100,14 +100,17 @@ export default function PuntoCriticoEditarModal({
       isOpen={isOpen}
       title={`Editar Punto Crítico: ${punto.codigo}`}
       onClose={onCerrar}
+      onSubmit={handleSubmit}
+      formNoValidate
+      busy={isSubmitting}
       actions={actions}
       maxWidth="780px"
     >
-      <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '20px' }} noValidate>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
         {/* Banner de Identificación y Código Inmutable */}
         <div
           style={{
-            borderLeft: '4px solid var(--color-primary-teal, #1B6F7D)',
+            borderLeft: '4px solid var(--color-primary-teal, #2D5E6E)',
             backgroundColor: 'var(--color-bg-light, #ECEFF3)',
             padding: '12px 16px',
             display: 'flex',
@@ -122,7 +125,7 @@ export default function PuntoCriticoEditarModal({
                   fontFamily: 'monospace',
                   fontSize: '13px',
                   fontWeight: 700,
-                  color: 'var(--color-primary-teal, #1B6F7D)',
+                  color: 'var(--color-primary-teal, #2D5E6E)',
                   backgroundColor: 'var(--color-info-bg, #E0F2F1)',
                   padding: '3px 8px',
                   border: '1px solid #B2DFDB',
@@ -493,7 +496,7 @@ export default function PuntoCriticoEditarModal({
               backgroundColor: 'var(--color-info-bg, #E0F2F1)',
               border: '1px solid #B2DFDB',
               fontSize: '12px',
-              color: 'var(--color-primary-teal, #1B6F7D)',
+              color: 'var(--color-primary-teal, #2D5E6E)',
               display: 'flex',
               alignItems: 'center',
               gap: '8px',
@@ -505,7 +508,7 @@ export default function PuntoCriticoEditarModal({
             </span>
           </div>
         </div>
-      </form>
+      </div>
     </Modal>
   );
 }
