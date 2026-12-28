@@ -20,6 +20,10 @@ import type { CuadrillaItem } from '@/types/cuadrilla';
 import { useCuadrillaEditForm } from '@/hooks/useCuadrillaEditForm';
 import Button from '@/components/ui/Button';
 import { Select } from '@/components/ui/Select';
+import {
+  construirTextoBusquedaRecurso,
+  obtenerIdentificadorTecnicoRecurso,
+} from '@/lib/utils/recursoSearch';
 
 interface CuadrillaEditarModalProps {
   isOpen: boolean;
@@ -712,7 +716,7 @@ export default function CuadrillaEditarModal({
                   <Select
                     searchable
                     clearable
-                    searchPlaceholder="Buscar recurso o vehículo..."
+                    searchPlaceholder="Buscar recurso por nombre, patente, serie o marca..."
                     value={recursoSeleccionadoId}
                     onChange={(e) => {
                       setRecursoSeleccionadoId(e.target.value);
@@ -721,16 +725,21 @@ export default function CuadrillaEditarModal({
                     aria-label="Seleccionar recurso o vehículo disponible"
                     options={[
                       { value: '', label: 'Seleccionar recurso del inventario municipal...' },
-                      ...recursosDisponibles.map((r) => ({
-                        value: r.id,
-                        label: r.nombre,
-                        description: r.esIndividual
+                      ...recursosDisponibles.map((r) => {
+                        const idTecnico = obtenerIdentificadorTecnicoRecurso(r);
+                        const baseDesc = r.esIndividual
                           ? 'Vehículo / Activo 1 unidad'
-                          : `Stock Disp: ${r.cantidadDisponible ?? r.cantidadInventario}`,
-                        badges: r.esIndividual
-                          ? [{ label: 'Individual', tone: 'info' as const }]
-                          : [{ label: `Disp: ${r.cantidadDisponible ?? r.cantidadInventario}`, tone: 'neutral' as const }],
-                      })),
+                          : `Stock Disp: ${r.cantidadDisponible ?? r.cantidadInventario}`;
+                        return {
+                          value: r.id,
+                          label: r.nombre,
+                          description: [idTecnico, baseDesc].filter(Boolean).join(' · '),
+                          badges: r.esIndividual
+                            ? [{ label: 'Individual', tone: 'info' as const }]
+                            : [{ label: `Disp: ${r.cantidadDisponible ?? r.cantidadInventario}`, tone: 'neutral' as const }],
+                          searchText: construirTextoBusquedaRecurso(r),
+                        };
+                      }),
                     ]}
                   />
                 </div>

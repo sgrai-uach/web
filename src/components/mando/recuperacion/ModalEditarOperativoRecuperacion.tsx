@@ -5,7 +5,11 @@ import { Boxes, CalendarClock, Plus, Trash2, Truck } from 'lucide-react';
 import Modal from '@/components/common/Modal';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
-import Select from '@/components/ui/Select';
+import Select, { type SelectOption } from '@/components/ui/Select';
+import {
+  construirTextoBusquedaRecurso,
+  obtenerIdentificadorTecnicoRecurso,
+} from '@/lib/utils/recursoSearch';
 import Textarea from '@/components/ui/Textarea';
 import InlineNotice from '@/components/ui/InlineNotice';
 import { useOptionalToast } from '@/components/ui/Toast';
@@ -242,9 +246,9 @@ export const ModalEditarOperativoRecuperacion: React.FC<
     return opciones;
   }, [operativo.patrulla, patrullas, patrullaId]);
 
-  const opcionesRecursos = useMemo(() => {
+  const opcionesRecursos = useMemo<SelectOption[]>(() => {
     const asignadosIds = new Set((operativo.recursos ?? []).map((r) => r.recursoId));
-    const mapa = new Map<string, { value: string; label: string }>();
+    const mapa = new Map<string, SelectOption>();
 
     for (const r of inventario) {
       const noDisponible =
@@ -254,9 +258,12 @@ export const ModalEditarOperativoRecuperacion: React.FC<
       }
       const stock = r.cantidadDisponible ?? 0;
       const etiquetaIndividual = r.esIndividual ? ' · Activo único' : '';
+      const idTecnico = obtenerIdentificadorTecnicoRecurso(r);
       mapa.set(r.id, {
         value: r.id,
         label: `${r.nombre} (Stock bodega: ${stock}${etiquetaIndividual})`,
+        description: idTecnico ?? undefined,
+        searchText: construirTextoBusquedaRecurso(r),
       });
     }
 
@@ -614,7 +621,7 @@ export const ModalEditarOperativoRecuperacion: React.FC<
                       label={idx === 0 ? 'Recurso / Insumo' : undefined}
                       aria-label={`Recurso fila ${idx + 1}`}
                       searchable
-                      searchPlaceholder="Buscar recurso o insumo..."
+                      searchPlaceholder="Buscar recurso por nombre, patente, serie o marca..."
                       value={fila.recursoId}
                       onChange={(e) =>
                         handleCambiarRecurso(fila.idTemporal, 'recursoId', e.target.value)

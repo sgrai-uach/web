@@ -219,6 +219,12 @@ export const ModalCrearEventoRecuperacion: React.FC<ModalCrearEventoRecuperacion
     return inventario.map((item) => ({
       id: item.id,
       nombre: item.nombre,
+      tipo: item.tipo,
+      clase: item.clase,
+      tipoRecurso: item.tipoRecurso,
+      descripcion: item.descripcion,
+      cuadrante: item.cuadrante,
+      detalles: item.detalles,
       cantidadDisponible: item.cantidadDisponible,
       cantidadInventario: item.cantidadInventario,
       cantidadEnUso: item.cantidadEnUso,
@@ -774,7 +780,7 @@ export const ModalCrearEventoRecuperacion: React.FC<ModalCrearEventoRecuperacion
                       onChange={(nuevoId) => handleRecursoChange(fila.idTemporal, nuevoId)}
                       disabled={isSubmitting || cargandoCatalogos}
                       ariaLabel={`Seleccionar insumo para fila ${index + 1}`}
-                      placeholder="Buscar por nombre o tipo..."
+                      placeholder="Buscar por nombre, patente, serie o marca..."
                     />
                     {errorFila && <span className={styles.fieldError}>{errorFila}</span>}
                   </td>

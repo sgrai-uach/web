@@ -5,6 +5,7 @@ import { Truck } from 'lucide-react';
 import type { RecursoItem } from '@/types/recurso';
 import InlineNotice from '@/components/ui/InlineNotice';
 import { Select } from '@/components/ui/Select';
+import { construirTextoBusquedaRecurso } from '@/lib/utils/recursoSearch';
 import styles from './PatrullaForm.module.css';
 
 export interface PatrullaResumenAsignacion {
@@ -68,7 +69,7 @@ export const PatrullaVehiculoSection: React.FC<PatrullaVehiculoSectionProps> = (
             id="patrulla-vehiculo"
             searchable
             clearable
-            searchPlaceholder="Buscar vehículo por nombre, patente o modelo..."
+            searchPlaceholder="Buscar vehículo por nombre, patente, serie o marca..."
             value={vehiculoId}
             disabled={cargando}
             onChange={(e) => onChangeVehiculo(e.target.value)}
@@ -104,9 +105,7 @@ export const PatrullaVehiculoSection: React.FC<PatrullaVehiculoSectionProps> = (
                 return {
                   value: v.id,
                   label: `${v.nombre} ${modelo} ${patente}${avisoUso}`.trim(),
-                  searchText: [v.detalles?.patente, v.detalles?.marca, v.detalles?.modelo]
-                    .filter(Boolean)
-                    .join(' '),
+                  searchText: construirTextoBusquedaRecurso(v),
                 };
               }),
             ]}

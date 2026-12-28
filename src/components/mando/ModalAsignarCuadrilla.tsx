@@ -5,6 +5,10 @@ import Modal from '@/components/common/Modal';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
 import { Select, type SelectOption } from '@/components/ui/Select';
+import {
+  construirTextoBusquedaRecurso,
+  obtenerIdentificadorTecnicoRecurso,
+} from '@/lib/utils/recursoSearch';
 import Textarea from '@/components/ui/Textarea';
 import InlineNotice from '@/components/ui/InlineNotice';
 import { cuadrillasService } from '@/services/cuadrillasService';
@@ -661,7 +665,7 @@ export const ModalAsignarCuadrilla: React.FC<ModalAsignarCuadrillaProps> = ({
                       aria-label="Recurso adicional para la cuadrilla"
                       searchable
                       clearable
-                      searchPlaceholder="Buscar recurso por nombre, tipo o patente..."
+                      searchPlaceholder="Buscar recurso por nombre, patente, serie o marca..."
                       emptySearchMessage="No se encontraron recursos coincidentes"
                       value={recursoSeleccionadoId}
                       onChange={(e) => {
@@ -690,25 +694,17 @@ export const ModalAsignarCuadrilla: React.FC<ModalAsignarCuadrillaProps> = ({
                           if (rec.estado === 'BAJO_STOCK') {
                             badges.push({ label: 'Bajo stock', tone: 'warning' });
                           }
-                          const detalles = rec.detalles as { patente?: string; marca?: string; modelo?: string } | undefined;
-                          const searchMeta = [
-                            rec.tipo,
-                            rec.clase,
-                            rec.tipoRecurso,
-                            rec.descripcion,
-                            detalles?.patente,
-                            detalles?.marca,
-                            detalles?.modelo,
-                            rec.cuadrante?.nombre,
-                          ]
-                            .filter(Boolean)
-                            .join(' ');
+                          const idTecnico = obtenerIdentificadorTecnicoRecurso(rec);
+                          const descPartes = [
+                            idTecnico,
+                            `Disp: ${rec.cantidadDisponible}${rec.esIndividual ? ' · Individual' : ''}${rec.estado === 'BAJO_STOCK' ? ' · Bajo stock' : ''}`,
+                          ].filter(Boolean);
                           return {
                             value: rec.id,
                             label: rec.nombre,
-                            description: `Disp: ${rec.cantidadDisponible}${rec.esIndividual ? ' · Individual' : ''}${rec.estado === 'BAJO_STOCK' ? ' · Bajo stock' : ''}`,
+                            description: descPartes.join(' · '),
                             badges,
-                            searchText: searchMeta,
+                            searchText: construirTextoBusquedaRecurso(rec),
                           };
                         }),
                       ]}
