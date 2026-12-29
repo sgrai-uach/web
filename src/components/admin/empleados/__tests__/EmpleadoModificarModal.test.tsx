@@ -9,7 +9,10 @@ import type { EmpleadoUsuario } from '@/types/empleados';
 vi.mock('@/hooks/useCatalogos', () => ({
   useCatalogos: () => ({
     catalogos: {
-      roles: [{ id: 'rol-1', codigo: 'ADMIN', nombre: 'Administrador' }],
+      roles: [
+        { id: 'rol-1', codigo: 'ADMIN', nombre: 'Administrador', esTerreno: false },
+        { id: 'rol-2', codigo: 'PATRULLA_VERIFICADORA', nombre: 'Patrulla Verificadora', esTerreno: true },
+      ],
       cuadrantes: [{ id: 'del-1', codigo: 'NORTE', nombre: 'Cuadrante Norte' }],
       especialidades: ['Motosierrista'],
       cargos: ['Conductor'],
@@ -165,5 +168,42 @@ describe('EmpleadoModificarModal', () => {
 
     // No debe mostrarse InlineNotice de éxito dentro del modal
     expect(screen.queryByText(/actualizados exitosamente/i)).toBeNull();
+  });
+
+  it('no expone códigos internos ni UUID de usuario y usa etiquetas legibles y estándar Modal', () => {
+    render(
+      <EmpleadoModificarModal
+        usuario={{ ...mockEmpleado, rol_id: 'rol-2', es_personal: true }}
+        isOpen={true}
+        onClose={onClose}
+        onEmpleadoActualizado={onEmpleadoActualizado}
+        onDarDeBaja={onDarDeBaja}
+      />
+    );
+
+    // No se expone el UUID crudo ni el texto "ID de Usuario"
+    expect(screen.queryByText(/ID de Usuario/i)).toBeNull();
+    expect(screen.queryByText('usr-123')).toBeNull();
+
+    // No se exponen códigos internos en los selects
+    expect(screen.queryByText(/\(ADMIN\)/)).toBeNull();
+    expect(screen.queryByText(/\(PATRULLA_VERIFICADORA\)/)).toBeNull();
+    expect(screen.queryByText(/\(NORTE\)/)).toBeNull();
+
+    // Chips de cabecera del estándar Modal
+    expect(screen.getByText('Cuenta Activa')).toBeDefined();
+    expect(screen.getByText('Personal Operativo Terreno')).toBeDefined();
+
+    // Numeración consistente de las 4 secciones (sin "3." duplicado)
+    expect(screen.getByText('1. Información Personal y Contacto')).toBeDefined();
+    expect(screen.getByText('2. Cuenta de Usuario y Asignación Institucional')).toBeDefined();
+    expect(screen.getByText('3. Disponibilidad Operacional')).toBeDefined();
+    expect(screen.getByText('4. Especialización para Personal de Terreno')).toBeDefined();
+
+    // Etiquetas humanizadas en Estado Operativo
+    const selectEstado = screen.getByLabelText(/Estado Operativo/i);
+    expect(selectEstado).toHaveTextContent('Disponible');
+    expect(selectEstado).toHaveTextContent('En Misión');
+    expect(selectEstado).toHaveTextContent('En Patrulla');
   });
 });

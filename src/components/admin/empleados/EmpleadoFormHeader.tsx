@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import Chip from '@/components/ui/Chip';
 import Heading from '@/components/ui/Heading';
 import type { EmpleadoUsuario } from '@/types/empleados';
 import { formatearRutVisual } from '@/lib/validations/rut';
@@ -42,40 +43,18 @@ export default function EmpleadoFormHeader({
             marginTop: mostrarTitulo ? '0.25rem' : 0,
           }}
         >
-          ID de Usuario: <code>{usuario.usuario_id}</code> &bull; RUT: {formatearRutVisual(usuario.rut)}
+          RUT: {formatearRutVisual(usuario.rut)}
         </div>
       </div>
 
-      <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
-        <span
-          style={{
-            backgroundColor: usuario.usuario_activo
-              ? 'var(--color-success-bg, #E8F5E9)'
-              : 'var(--color-danger-bg, #FFEBEE)',
-            color: usuario.usuario_activo
-              ? 'var(--color-success, #2E7D32)'
-              : 'var(--color-danger, #D32F2F)',
-            padding: '0.25rem 0.625rem',
-            fontSize: '0.75rem',
-            fontWeight: 700,
-            textTransform: 'uppercase',
-          }}
-        >
+      <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
+        <Chip size="sm" variant={usuario.usuario_activo ? 'success' : 'danger'}>
           {usuario.usuario_activo ? 'Cuenta Activa' : 'Cuenta Inactiva'}
-        </span>
+        </Chip>
         {esRolTerreno && (
-          <span
-            style={{
-              backgroundColor: 'var(--color-info-bg, #E0F2F1)',
-              color: 'var(--color-primary-teal, #1B6F7D)',
-              padding: '0.25rem 0.625rem',
-              fontSize: '0.75rem',
-              fontWeight: 700,
-              textTransform: 'uppercase',
-            }}
-          >
+          <Chip size="sm" variant="info">
             Personal Operativo Terreno
-          </span>
+          </Chip>
         )}
       </div>
     </div>
