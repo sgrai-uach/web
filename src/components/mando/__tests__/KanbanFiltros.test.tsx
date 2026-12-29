@@ -180,6 +180,64 @@ describe('KanbanFiltros', () => {
     );
   });
 
+  it('usa el orden por nivel de amenaza como predeterminado y permite cambiarlo', async () => {
+    const onFiltrosChange = vi.fn();
+
+    await renderFiltros(
+      <KanbanFiltros
+        filtros={{
+          busqueda: '',
+          cuadrante: 'TODAS',
+          estado: 'TODOS',
+          prioridad: '',
+          tipoAfectacion: '',
+          fuenteOrigen: '',
+        }}
+        onFiltrosChange={onFiltrosChange}
+        onRecargar={vi.fn()}
+        cargando={false}
+      />
+    );
+
+    const selectOrden = screen.getByLabelText(/Ordenar por/i) as HTMLSelectElement;
+    expect(selectOrden.value).toBe('prioridad');
+
+    fireEvent.change(selectOrden, { target: { value: 'operativo' } });
+
+    expect(onFiltrosChange).toHaveBeenCalledWith(
+      expect.objectContaining({
+        ordenNivelAmenaza: 'operativo',
+      })
+    );
+  });
+
+  it('muestra chip cuando se elige orden operativo y permite volver al orden por nivel de amenaza', async () => {
+    const onFiltrosChange = vi.fn();
+
+    await renderFiltros(
+      <KanbanFiltros
+        filtros={{
+          busqueda: '',
+          cuadrante: 'TODAS',
+          estado: 'TODOS',
+          prioridad: '',
+          tipoAfectacion: '',
+          fuenteOrigen: '',
+          ordenNivelAmenaza: 'operativo',
+        }}
+        onFiltrosChange={onFiltrosChange}
+      />
+    );
+
+    expect(screen.getByText(/Orden: Operativo/i)).toBeInTheDocument();
+    const btnQuitar = screen.getByTitle(/Quitar filtro de orden/i);
+    fireEvent.click(btnQuitar);
+
+    expect(onFiltrosChange).toHaveBeenCalledWith(
+      expect.objectContaining({ ordenNivelAmenaza: 'prioridad' })
+    );
+  });
+
   it('debe emitir estado al presionar un botón segmentado para aislar u ocultar columnas', async () => {
     const onFiltrosChange = vi.fn();
 

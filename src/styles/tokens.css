@@ -47,6 +47,11 @@
   --color-warning: #E65100;
   --color-warning-bg: #FFF3E0;
   --color-warning-border: #FFE0B2;
+  /* Fondos suaves de prioridad para conservar texto oscuro legible */
+  --color-priority-critica: #F1948A;
+  --color-priority-critica-hover: #EC8377;
+  --color-priority-alta: #F9E79F;
+  --color-priority-alta-hover: #F5DC7A;
 
   --color-info: var(--color-primary-teal);
   --color-info-bg: #E0F2F1;

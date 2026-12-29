@@ -6,6 +6,14 @@ y los mensajes de commit siguen [Conventional Commits](https://www.conventionalc
 
 ## [Unreleased]
 
+### Añadido — Tablero del Centro de Mando: fondo por prioridad y orden por nivel de amenaza
+
+- Fondo rojo claro para tarjetas de prioridad `CRITICA` y fondo amarillo tenue para prioridad `ALTA`, con texto oscuro y sin marco adicional.
+- Franja interior para indicadores operativos existentes.
+- Selector “Ordenar por” con “Nivel de amenaza (crítica primero)” como predeterminado y opción de orden operativo.
+- Ordenamiento por prioridad en cada columna, manteniendo los desempates operativos y la actualización en tiempo real.
+- Pruebas unitarias de normalización, estilos por prioridad, filtros y ordenamiento del Kanban.
+
 ### Añadido — H64: Editar Evento ATP
 
 - Ruta `/gestion/admin/eventos-atp/{id}/editar` y espejo `/admin/eventos-atp/{id}/editar`.

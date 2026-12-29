@@ -44,6 +44,11 @@ const OPCIONES_PRIORIDAD = [
   { valor: 'BAJA', etiqueta: 'Prioridad Baja' },
 ] as const;
 
+const OPCIONES_ORDEN_NIVEL_AMENAZA = [
+  { valor: 'prioridad', etiqueta: 'Nivel de amenaza (crítica primero, predeterminado)' },
+  { valor: 'operativo', etiqueta: 'Orden operativo' },
+] as const;
+
 const OPCIONES_AFECTACION_BASE = [
   { valor: '', etiqueta: 'Todos los Tipos de Afectación' },
 ] as const;
@@ -160,6 +165,13 @@ export const KanbanFiltros: React.FC<KanbanFiltrosProps> = ({
     });
   };
 
+  const handleOrdenNivelAmenazaChange = (valor: string) => {
+    onFiltrosChange({
+      ...filtros,
+      ordenNivelAmenaza: valor === 'prioridad' ? 'prioridad' : 'operativo',
+    });
+  };
+
   const handleLimpiar = () => {
     if (onLimpiarFiltros) {
       onLimpiarFiltros();
@@ -266,6 +278,15 @@ export const KanbanFiltros: React.FC<KanbanFiltrosProps> = ({
     });
   }
 
+  if (filtros.ordenNivelAmenaza === 'operativo') {
+    chipsActivos.push({
+      id: 'ordenNivelAmenaza',
+      etiqueta: 'Orden',
+      valorVisible: 'Operativo',
+      onRemove: () => handleOrdenNivelAmenazaChange('prioridad'),
+    });
+  }
+
   return (
     <FilterBar
       titulo="Filtros del Tablero"
@@ -317,6 +338,14 @@ export const KanbanFiltros: React.FC<KanbanFiltrosProps> = ({
           value={filtros.prioridad || ''}
           options={OPCIONES_PRIORIDAD}
           onChange={handlePrioridadChange}
+        />
+
+        <FilterSelect
+          id="filtro-incidente-orden"
+          label="Ordenar por:"
+          value={filtros.ordenNivelAmenaza ?? 'prioridad'}
+          options={OPCIONES_ORDEN_NIVEL_AMENAZA}
+          onChange={handleOrdenNivelAmenazaChange}
         />
 
         <FilterSelect

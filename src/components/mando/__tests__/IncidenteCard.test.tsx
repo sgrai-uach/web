@@ -37,6 +37,82 @@ describe('IncidenteCard', () => {
     expect(screen.getByText('Isla Teja')).toBeDefined();
   });
 
+  it('debe destacar con fondo rojo la prioridad crítica y amarillo la prioridad alta', () => {
+    const { container, unmount } = render(
+      <IncidenteCard incidente={mockIncidente} onClick={vi.fn()} />
+    );
+
+    const cardCritica = container.firstChild as HTMLElement;
+    expect(cardCritica.className).toContain('incidentePrioridadCritica');
+    expect(cardCritica.getAttribute('data-prioridad')).toBe('critica');
+    expect(cardCritica.getAttribute('aria-label')).toContain('prioridad Crítica');
+
+    unmount();
+
+    const { container: containerAlta } = render(
+      <IncidenteCard
+        incidente={{ ...mockIncidente, prioridad: 'ALTA' }}
+        onClick={vi.fn()}
+      />
+    );
+
+    const cardAlta = containerAlta.firstChild as HTMLElement;
+    expect(cardAlta.className).toContain('incidentePrioridadAlta');
+    expect(cardAlta.className).not.toContain('incidentePrioridadCritica');
+    expect(cardAlta.getAttribute('data-prioridad')).toBe('alta');
+  });
+
+  it('no debe aplicar fondo de nivel de amenaza a prioridades media o baja', () => {
+    const { container, rerender } = render(
+      <IncidenteCard
+        incidente={{ ...mockIncidente, prioridad: 'MEDIA' }}
+        onClick={vi.fn()}
+      />
+    );
+
+    expect((container.firstChild as HTMLElement).className).not.toContain(
+      'incidentePrioridadCritica'
+    );
+    expect((container.firstChild as HTMLElement).className).not.toContain(
+      'incidentePrioridadAlta'
+    );
+
+    rerender(
+      <IncidenteCard
+        incidente={{ ...mockIncidente, prioridad: 'BAJA' }}
+        onClick={vi.fn()}
+      />
+    );
+
+    expect((container.firstChild as HTMLElement).className).not.toContain(
+      'incidentePrioridadCritica'
+    );
+    expect((container.firstChild as HTMLElement).className).not.toContain(
+      'incidentePrioridadAlta'
+    );
+  });
+
+  it('conserva el fondo de prioridad junto a los indicadores de verificación y apoyo', () => {
+    const { container } = render(
+      <IncidenteCard
+        incidente={{
+          ...mockIncidente,
+          prioridad: 'ALTA',
+          estado: 'EN_ATENCION',
+          verificado: true,
+          apoyoSolicitado: true,
+          requiereCuadrillaAdicional: true,
+        }}
+        onClick={vi.fn()}
+      />
+    );
+
+    const card = container.firstChild as HTMLElement;
+    expect(card.className).toContain('incidentePrioridadAlta');
+    expect(card.className).toContain('incidenteVerificado');
+    expect(card.className).toContain('incidenteApoyoSolicitado');
+  });
+
   it('debe invocar onClick al hacer clic sobre la tarjeta', () => {
     const handleClick = vi.fn();
     render(<IncidenteCard incidente={mockIncidente} onClick={handleClick} />);
