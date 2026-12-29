@@ -10,7 +10,7 @@ describe('asistentesSocialesService', () => {
     vi.clearAllMocks();
   });
 
-  it('debe consultar GET /api/personal con rolCodigo=ASISTENTE_SOCIAL y mapear los datos correctamente', async () => {
+  it('debe consultar GET /api/personal con permiso=asistencia_social:asignable y mapear los datos correctamente', async () => {
     const mockApiData = {
       data: [
         {
@@ -58,7 +58,7 @@ describe('asistentesSocialesService', () => {
       expect.objectContaining({
         params: expect.objectContaining({
           query: expect.objectContaining({
-            rolCodigo: 'ASISTENTE_SOCIAL',
+            permiso: 'asistencia_social:asignable',
             cuadrante_id: '30000000-0000-4000-8000-000000000001',
             estadoOperativo: 'disponible',
             page: 1,

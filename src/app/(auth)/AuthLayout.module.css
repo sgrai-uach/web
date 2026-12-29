@@ -1,5 +1,5 @@
 .authShell {
-  min-height: 100vh;
+  min-height: calc(100vh / var(--ui-scale, 1));
   min-height: 100dvh;
   display: flex;
   flex-direction: column;

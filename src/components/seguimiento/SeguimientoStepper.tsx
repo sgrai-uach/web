@@ -11,24 +11,30 @@ interface SeguimientoStepperProps {
 }
 
 const PASOS_ICS = [
-  { id: 'REPORTADO', label: '1. Reportado' },
-  { id: 'VERIFICANDO', label: '2. Verificando' },
-  { id: 'EN_ATENCION', label: '3. En Atención' },
-  { id: 'FINAL', label: '4. Resuelto' },
+  { id: 'PENDIENTE_VERIFICACION', label: '1. Revisión Call Center' },
+  { id: 'REPORTADO', label: '2. Pendiente de Derivación' },
+  { id: 'DERIVADO_CUADRANTE', label: '3. Derivado a Cuadrante' },
+  { id: 'VERIFICANDO', label: '4. En Verificación' },
+  { id: 'EN_ATENCION', label: '5. En Atención' },
+  { id: 'FINAL', label: '6. Resuelto' },
 ];
 
 export const SeguimientoStepper: React.FC<SeguimientoStepperProps> = ({ estado }) => {
   const getIndiceEstado = (est: EstadoIncidente): number => {
     switch (est) {
-      case 'REPORTADO':
+      case 'PENDIENTE_VERIFICACION':
         return 0;
-      case 'VERIFICANDO':
+      case 'REPORTADO':
         return 1;
-      case 'EN_ATENCION':
+      case 'DERIVADO_CUADRANTE':
         return 2;
+      case 'VERIFICANDO':
+        return 3;
+      case 'EN_ATENCION':
+        return 4;
       case 'RESUELTO':
       case 'NO_ABORDABLE':
-        return 3;
+        return 5;
       default:
         return 0;
     }
@@ -37,23 +43,24 @@ export const SeguimientoStepper: React.FC<SeguimientoStepperProps> = ({ estado }
   const indiceActual = getIndiceEstado(estado);
   const esNoAbordable = estado === 'NO_ABORDABLE';
   const esResuelto = estado === 'RESUELTO';
+  const indiceFinal = PASOS_ICS.length - 1;
 
   return (
     <div className={styles.stepperContainer} role="region" aria-label="Progreso del incidente">
       <Heading as="h3" variant="h3" color="charcoal" className={styles.stepperTitle} noMargin>
         Progreso de la Atención
       </Heading>
-      <div className={styles.stepperGrid}>
+      <ol className={styles.stepperGrid}>
         {PASOS_ICS.map((paso, index) => {
-          const esCompletado = index < indiceActual || (index === 3 && esResuelto);
+          const esCompletado =
+            (!esNoAbordable && index < indiceActual) || (index === indiceFinal && esResuelto);
           const esActivo = index === indiceActual && !esResuelto && !esNoAbordable;
-          const esCierreNoAbordable = index === 3 && esNoAbordable;
-          const esCierreResuelto = index === 3 && esResuelto;
+          const esCierreNoAbordable = index === indiceFinal && esNoAbordable;
+          const esCierreResuelto = index === indiceFinal && esResuelto;
 
           let labelPaso = paso.label;
-          if (index === 3) {
-            if (esNoAbordable) labelPaso = '4. No Abordable';
-            else labelPaso = '4. Resuelto';
+          if (index === indiceFinal) {
+            labelPaso = esNoAbordable ? '6. No Abordable' : '6. Resuelto';
           }
 
           let barClass = styles.stepBar;
@@ -68,10 +75,12 @@ export const SeguimientoStepper: React.FC<SeguimientoStepperProps> = ({ estado }
 
           let labelClass = styles.stepLabel;
           if (esActivo) labelClass = styles.stepLabelActive;
-          else if (esCompletado || esCierreResuelto || esCierreNoAbordable) labelClass = styles.stepLabelCompleted;
+          else if (esCompletado || esCierreResuelto || esCierreNoAbordable) {
+            labelClass = styles.stepLabelCompleted;
+          }
 
           return (
-            <div
+            <li
               key={paso.id}
               className={styles.stepItem}
               aria-current={esActivo || esCierreResuelto || esCierreNoAbordable ? 'step' : undefined}
@@ -87,10 +96,10 @@ export const SeguimientoStepper: React.FC<SeguimientoStepperProps> = ({ estado }
                 )}
               </div>
               <span className={`${styles.stepLabel} ${labelClass}`}>{labelPaso}</span>
-            </div>
+            </li>
           );
         })}
-      </div>
+      </ol>
     </div>
   );
 };

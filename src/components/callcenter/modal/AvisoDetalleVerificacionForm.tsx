@@ -1,6 +1,7 @@
 import React from 'react';
 import { Check } from 'lucide-react';
 import Button from '@/components/ui/Button';
+import { Select } from '@/components/ui/Select';
 import type { TipoIncidenteOpcion } from '@/types/avisos';
 
 interface AvisoDetalleVerificacionFormProps {
@@ -57,18 +58,19 @@ export default function AvisoDetalleVerificacionForm({
         <label htmlFor="tipo-incidente-select" style={labelStyle}>
           Tipología Oficial del Incidente (Catálogo SENAPRED / Municipal):
         </label>
-        <select
+        <Select
           id="tipo-incidente-select"
+          searchable
+          searchPlaceholder="Buscar tipología de incidente..."
           value={tipoIncidenteId}
           onChange={(e) => onTipoIncidenteChange(e.target.value)}
           disabled={cargandoTipos}
-          style={{ ...inputStyle, backgroundColor: cargandoTipos ? '#F1F3F5' : '#FFFFFF' }}
-        >
-          {cargandoTipos && <option value="">Cargando tipos de incidente...</option>}
-          {tiposDisponibles.map((cat, idx) => (
-            <option key={`${cat.id}-${idx}`} value={cat.id}>{cat.nombre}</option>
-          ))}
-        </select>
+          options={
+            cargandoTipos
+              ? [{ value: '', label: 'Cargando tipos de incidente...' }]
+              : tiposDisponibles.map((cat) => ({ value: cat.id, label: cat.nombre }))
+          }
+        />
       </div>
 
       <div style={{ marginBottom: '1.25rem' }}>

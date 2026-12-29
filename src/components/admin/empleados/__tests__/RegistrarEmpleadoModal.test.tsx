@@ -7,21 +7,24 @@ import type { CatalogosResponse, EmpleadoUsuario } from '@/types/empleados';
 
 const mockCatalogos: CatalogosResponse = {
   roles: [
-    { id: 'rol-admin', codigo: 'ADMIN', nombre: 'Administrador' },
+    { id: 'rol-admin', codigo: 'ADMIN', nombre: 'Administrador', esTerreno: false },
     {
       id: 'rol-patrulla',
       codigo: 'PATRULLA_VERIFICADORA',
       nombre: 'Patrulla Verificadora',
+      esTerreno: true,
     },
     {
       id: 'rol-delegado',
       codigo: 'DELEGADO_CUADRILLA',
       nombre: 'Delegado de Cuadrilla',
+      esTerreno: true,
     },
     {
       id: 'rol-callcenter',
       codigo: 'CALL_CENTER',
       nombre: 'Operador Call Center',
+      esTerreno: false,
     },
   ],
   cuadrantes: [

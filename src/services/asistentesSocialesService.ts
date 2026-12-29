@@ -130,13 +130,13 @@ export const ASISTENTES_SOCIALES_MOCK: AsistenteSocialItem[] = [
 ];
 
 /**
- * Consulta la nómina de asistentes sociales al endpoint GET /api/personal?rolCodigo=ASISTENTE_SOCIAL
+ * Consulta la nómina de asistentes sociales elegibles al endpoint GET /api/personal?permiso=asistencia_social:asignable
  */
 export async function obtenerAsistentesSociales(
   filtros: FiltrosAsistentesSocialesState
 ): Promise<RespuestaAsistentesSociales> {
   const queryParams: Record<string, string | number | undefined> = {
-    rolCodigo: 'ASISTENTE_SOCIAL',
+    permiso: 'asistencia_social:asignable',
     page: filtros.pagina || 1,
     limit: filtros.limite || 20,
   };
@@ -168,7 +168,7 @@ export async function obtenerAsistentesSociales(
       params: {
         header: {} as { authorization: string },
         query: queryParams as unknown as {
-          rolCodigo: string;
+          permiso: string;
           cuadrante_id?: string;
           cuadranteId?: string;
           estadoOperativo?: EstadoOperativoPersonal;

@@ -125,6 +125,8 @@ export default function EventoAtpDatosSection({
         <Select
           id="evento-atp-tipo-amenaza"
           label="Tipo de amenaza"
+          searchable
+          searchPlaceholder="Buscar tipo de amenaza..."
           value={tipoAmenaza}
           onChange={(event) =>
             onChangeTipoAmenaza(event.target.value as TipoAmenazaEventoAtp)

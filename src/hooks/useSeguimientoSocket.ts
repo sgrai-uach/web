@@ -10,6 +10,7 @@ export interface EstadoActualizadoPayload {
   estadoEtiqueta: string;
   estadoDescripcion: string;
   actualizadoEn: string;
+  motivoNoAbordable?: string | null;
 }
 
 export interface UseSeguimientoSocketOptions {
@@ -62,8 +63,15 @@ export function useSeguimientoSocket({
       });
     }
 
-    const handleEstadoActualizado = (payload: EstadoActualizadoPayload) => {
-      if (payload.codigoSeguimiento === codigoLimpio) {
+    const handleEstadoActualizado = (
+      raw: EstadoActualizadoPayload | { evento?: string; datos?: EstadoActualizadoPayload }
+    ) => {
+      const payload: EstadoActualizadoPayload | undefined =
+        raw && typeof raw === 'object' && 'datos' in raw && raw.datos
+          ? raw.datos
+          : (raw as EstadoActualizadoPayload);
+
+      if (payload?.codigoSeguimiento === codigoLimpio) {
         setActualizadoEnVivo(true);
         if (timerRef.current) clearTimeout(timerRef.current);
         timerRef.current = setTimeout(() => {

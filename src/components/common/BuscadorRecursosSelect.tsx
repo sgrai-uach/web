@@ -2,11 +2,23 @@
 
 import React, { useState, useRef, useEffect, useMemo, useId } from 'react';
 import { Search, X, Check, Boxes } from 'lucide-react';
+import {
+  coincideBusquedaRecurso,
+  obtenerIdentificadorTecnicoRecurso,
+  type RecursoDetallesBuscables,
+} from '@/lib/utils/recursoSearch';
 import styles from './BuscadorRecursosSelect.module.css';
 
 export interface RecursoOpcionItem {
   id: string;
   nombre: string;
+  tipo?: string | null;
+  clase?: string | null;
+  tipoRecurso?: string | null;
+  descripcion?: string | null;
+  cuadranteNombre?: string | null;
+  cuadrante?: { nombre?: string | null } | null;
+  detalles?: RecursoDetallesBuscables | null;
   cantidadDisponible?: number;
   cantidadInventario?: number;
   cantidadEnUso?: number;
@@ -101,14 +113,10 @@ export const BuscadorRecursosSelect: React.FC<BuscadorRecursosSelectProps> = ({
     }
     const listaUnica = Array.from(unicos.values());
 
-    const query = terminoBusqueda.trim().toLowerCase();
+    const query = terminoBusqueda.trim();
     if (!query) return listaUnica;
 
-    return listaUnica.filter((r) => {
-      const matchNombre = r.nombre.toLowerCase().includes(query);
-      const matchEstado = r.estado?.toLowerCase().includes(query);
-      return matchNombre || matchEstado;
-    });
+    return listaUnica.filter((r) => coincideBusquedaRecurso(r, query));
   }, [recursos, terminoBusqueda]);
 
   const handleSeleccionar = (recurso: RecursoOpcionItem, estaDeshabilitado: boolean) => {
@@ -206,9 +214,16 @@ export const BuscadorRecursosSelect: React.FC<BuscadorRecursosSelectProps> = ({
                 >
                   <div style={{ display: 'flex', alignItems: 'center', gap: '6px', overflow: 'hidden' }}>
                     <Boxes size={14} color="#1B6F7D" style={{ flexShrink: 0 }} />
-                    <span className={styles.recursoNombre} title={item.nombre}>
-                      {item.nombre}
-                    </span>
+                    <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0, overflow: 'hidden' }}>
+                      <span className={styles.recursoNombre} title={item.nombre}>
+                        {item.nombre}
+                      </span>
+                      {obtenerIdentificadorTecnicoRecurso(item) && (
+                        <span style={{ fontSize: '11px', color: 'var(--color-text-muted, #5F676E)', lineHeight: 1.2 }}>
+                          {obtenerIdentificadorTecnicoRecurso(item)}
+                        </span>
+                      )}
+                    </div>
                     {item.esIndividual && (
                       <span
                         style={{

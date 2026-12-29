@@ -1,7 +1,7 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import LoginForm, { obtenerRutaPorRol } from '../LoginForm';
+import LoginForm, { resolverRutaInicioUsuario } from '../LoginForm';
 import { AuthContext, type AuthContextValue } from '@/context/AuthContext';
 
 const mockPush = vi.fn();
@@ -43,32 +43,24 @@ describe('LoginForm', () => {
     mockSearchParams = new URLSearchParams();
   });
 
-  describe('obtenerRutaPorRol', () => {
-    it('debe mapear cualquier rol de oficina a la pantalla de Inicio de Gestión (/gestion)', () => {
-      expect(obtenerRutaPorRol('ADMIN')).toBe('/gestion');
-      expect(obtenerRutaPorRol('admin')).toBe('/gestion');
-      expect(obtenerRutaPorRol('ENCARGADO')).toBe('/gestion');
-      expect(obtenerRutaPorRol('OPERACIONES')).toBe('/gestion');
-      expect(obtenerRutaPorRol('CALL_CENTER')).toBe('/gestion');
-      expect(obtenerRutaPorRol('ASISTENTE_SOCIAL')).toBe('/gestion');
-      expect(obtenerRutaPorRol('SUPERVISOR')).toBe('/gestion');
-      expect(obtenerRutaPorRol('OTRO')).toBe('/gestion');
+  describe('resolverRutaInicioUsuario', () => {
+    it('debe mapear cualquier perfil con soloTerreno=false a la pantalla de Inicio de Gestión (/gestion)', () => {
+      expect(resolverRutaInicioUsuario({ soloTerreno: false })).toBe('/gestion');
+      expect(resolverRutaInicioUsuario({ soloTerreno: undefined })).toBe('/gestion');
+      expect(resolverRutaInicioUsuario(null)).toBe('/gestion');
     });
 
-    it('debe mapear los roles de terreno hacia el Hub principal en /terreno (PWA)', () => {
-      expect(obtenerRutaPorRol('PATRULLA_VERIFICADORA')).toBe('/terreno');
-      expect(obtenerRutaPorRol('patrulla_verificadora')).toBe('/terreno');
-      expect(obtenerRutaPorRol('DELEGADO_CUADRILLA')).toBe('/terreno');
-      expect(obtenerRutaPorRol('delegado_cuadrilla')).toBe('/terreno');
+    it('debe mapear cualquier perfil con soloTerreno=true hacia el Hub principal en /terreno (PWA)', () => {
+      expect(resolverRutaInicioUsuario({ soloTerreno: true })).toBe('/terreno');
     });
 
-    it('debe respetar returnUrl cuando pertenece a /terreno para roles de terreno', () => {
-      expect(obtenerRutaPorRol('PATRULLA_VERIFICADORA', '/terreno/patrulla/misiones/m-1')).toBe(
-        '/terreno/patrulla/misiones/m-1'
-      );
-      expect(obtenerRutaPorRol('DELEGADO_CUADRILLA', '/terreno/cuadrilla/misiones/m-2')).toBe(
-        '/terreno/cuadrilla/misiones/m-2'
-      );
+    it('debe respetar returnUrl cuando pertenece a /terreno para usuarios soloTerreno', () => {
+      expect(
+        resolverRutaInicioUsuario({ soloTerreno: true }, '/terreno/patrulla/misiones/m-1')
+      ).toBe('/terreno/patrulla/misiones/m-1');
+      expect(
+        resolverRutaInicioUsuario({ soloTerreno: true }, '/terreno/cuadrilla/misiones/m-2')
+      ).toBe('/terreno/cuadrilla/misiones/m-2');
     });
   });
 
@@ -275,12 +267,13 @@ describe('LoginForm', () => {
     });
   });
 
-  describe('Enrutamiento unificado para roles de terreno (PWA /terreno)', () => {
-    it('debe redirigir al Hub principal /terreno al iniciar sesión con rol PATRULLA_VERIFICADORA', async () => {
+  describe('Enrutamiento unificado para perfiles soloTerreno (PWA /terreno)', () => {
+    it('debe redirigir al Hub principal /terreno al iniciar sesión con soloTerreno=true (patrulla o custom)', async () => {
       const mockLogin = vi.fn().mockResolvedValue({
         id: 'usr-pat-1',
         rolCodigo: 'PATRULLA_VERIFICADORA',
         nombre: 'Patrulla Norte',
+        soloTerreno: true,
       });
 
       renderLoginForm({ login: mockLogin });
@@ -299,11 +292,12 @@ describe('LoginForm', () => {
       });
     });
 
-    it('debe redirigir al Hub principal /terreno al iniciar sesión con rol DELEGADO_CUADRILLA', async () => {
+    it('debe redirigir al Hub principal /terreno al iniciar sesión con soloTerreno=true (brigadista o delegado)', async () => {
       const mockLogin = vi.fn().mockResolvedValue({
         id: 'usr-cuad-1',
-        rolCodigo: 'DELEGADO_CUADRILLA',
-        nombre: 'Delegado Cuadrilla 1',
+        rolCodigo: 'BRIGADISTA',
+        nombre: 'Brigadista Cuadrilla 1',
+        soloTerreno: true,
       });
 
       renderLoginForm({ login: mockLogin });

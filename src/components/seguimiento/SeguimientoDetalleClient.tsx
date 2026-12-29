@@ -71,6 +71,12 @@ export const SeguimientoDetalleClient: React.FC<SeguimientoDetalleClientProps> =
         estadoEtiqueta: payload.estadoEtiqueta,
         estadoDescripcion: payload.estadoDescripcion,
         actualizadoEn: payload.actualizadoEn,
+        motivoNoAbordable:
+          payload.motivoNoAbordable !== undefined
+            ? payload.motivoNoAbordable
+            : payload.estado === 'NO_ABORDABLE'
+              ? prev.motivoNoAbordable ?? null
+              : null,
       };
     });
   }, []);

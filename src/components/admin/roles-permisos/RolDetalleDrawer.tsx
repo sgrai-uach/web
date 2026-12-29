@@ -32,6 +32,7 @@ export default function RolDetalleDrawer({
     guardando,
     seleccionados,
     permisosBloqueados,
+    implicadoPor,
     modulosAgrupados,
     agregadosCount,
     revocadosCount,
@@ -148,6 +149,7 @@ export default function RolDetalleDrawer({
                   modoEdicion={true}
                   seleccionados={seleccionados}
                   permisosBloqueados={permisosBloqueados}
+                  implicadoPor={implicadoPor}
                   onToggle={togglePermiso}
                   onMarcarModulo={marcarModulo}
                   onDesmarcarModulo={desmarcarModulo}

@@ -121,7 +121,7 @@ export interface DesactivarCuadrillaData {
   estado: EstadoCuadrilla;
   recursosDesvinculados: number;
   trabajadoresDesvinculados: number;
-  delegadoRevertido: boolean;
+  delegadoLiberado: boolean;
   eliminadoEn: string;
   eliminadoPorId: string;
 }
@@ -186,6 +186,16 @@ export interface RecursoInventarioDisponible {
   id: string;
   nombre: string;
   tipo?: string;
+  clase?: string | null;
+  tipoRecurso?: string | null;
+  descripcion?: string | null;
+  detalles?: {
+    patente?: string;
+    numeroSerie?: string;
+    marca?: string;
+    modelo?: string;
+    [key: string]: unknown;
+  } | null;
   esIndividual: boolean;
   cantidadInventario: number;
   cantidadDisponible?: number;

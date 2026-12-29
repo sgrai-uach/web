@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { Select } from '@/components/ui/Select';
 import {
   X,
   Car,
@@ -334,21 +335,24 @@ export const AsignarPatrullaModal: React.FC<AsignarPatrullaModalProps> = ({
                   Actualmente no existen patrullas verificadoras en estado <strong>Disponible</strong>. Todas las unidades se encuentran asignadas o fuera de servicio.
                 </InlineNotice>
               ) : (
-                <select
+                <Select
                   id="selector-patrulla-verificadora"
-                  className={styles.selectInput}
+                  searchable
+                  searchPlaceholder="Buscar patrulla por nombre, cuadrante o líder..."
                   value={patrullaSeleccionadaId}
                   onChange={(e) => setPatrullaSeleccionadaId(e.target.value)}
                   disabled={despachando}
                   required
-                >
-                  {patrullas.map((patrulla) => (
-                    <option key={patrulla.id} value={patrulla.id}>
-                      {patrulla.nombre} — {patrulla.cuadrante?.nombre || 'Sin cuadrante'}
-                      {patrulla.lider ? ` (Líder: ${patrulla.lider.nombre})` : ''}
-                    </option>
-                  ))}
-                </select>
+                  options={patrullas.map((patrulla) => {
+                    const cuadranteNombre = patrulla.cuadrante?.nombre || 'Sin cuadrante';
+                    return {
+                      value: patrulla.id,
+                      label: patrulla.nombre,
+                      description: `${cuadranteNombre}${patrulla.lider ? ` (Líder: ${patrulla.lider.nombre})` : ''}`,
+                      searchText: [cuadranteNombre, patrulla.lider?.nombre].filter(Boolean).join(' '),
+                    };
+                  })}
+                />
               )}
             </div>
 

@@ -4,7 +4,7 @@
    ========================================================================== */
 
 .pageMain {
-  min-height: 100vh;
+  min-height: calc(100vh / var(--ui-scale, 1));
   min-height: 100dvh;
   background-color: var(--color-bg-light, #ECEFF3);
   display: flex;

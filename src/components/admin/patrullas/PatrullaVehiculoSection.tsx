@@ -4,6 +4,8 @@ import React, { useMemo } from 'react';
 import { Truck } from 'lucide-react';
 import type { RecursoItem } from '@/types/recurso';
 import InlineNotice from '@/components/ui/InlineNotice';
+import { Select } from '@/components/ui/Select';
+import { construirTextoBusquedaRecurso } from '@/lib/utils/recursoSearch';
 import styles from './PatrullaForm.module.css';
 
 export interface PatrullaResumenAsignacion {
@@ -63,54 +65,53 @@ export const PatrullaVehiculoSection: React.FC<PatrullaVehiculoSectionProps> = (
           <label htmlFor="patrulla-vehiculo" className={styles.fieldLabel}>
             Vehículo de Evaluación
           </label>
-          <select
+          <Select
             id="patrulla-vehiculo"
+            searchable
+            clearable
+            searchPlaceholder="Buscar vehículo por nombre, patente, serie o marca..."
             value={vehiculoId}
             disabled={cargando}
             onChange={(e) => onChangeVehiculo(e.target.value)}
-            className={`${styles.selectField} ${errorVehiculo ? styles.inputError : ''}`}
+            error={errorVehiculo}
             aria-describedby="help-patrulla-vehiculo"
-            aria-invalid={Boolean(errorVehiculo)}
-          >
-            <option value="">
-              {cargando
-                ? 'Cargando vehículos disponibles...'
-                : '-- Sin vehículo asignado (Despliegue pedestre / a pie) --'}
-            </option>
-            {vehiculos.map((v) => {
-              const patente = v.detalles?.patente ? `[Patente: ${v.detalles.patente}]` : '';
-              const modelo = v.detalles?.modelo ? `- ${v.detalles.modelo}` : '';
-              const rawDelVehiculo = (mapaPatrullasPorVehiculo[v.id] || []).filter(
-                (p) => p.id !== patrullaActualId
-              );
-              const seenV = new Set<string>();
-              const patrullasDelVehiculo = rawDelVehiculo.filter((p) => {
-                if (seenV.has(p.id)) return false;
-                seenV.add(p.id);
-                return true;
-              });
+            options={[
+              {
+                value: '',
+                label: cargando
+                  ? 'Cargando vehículos disponibles...'
+                  : '-- Sin vehículo asignado (Despliegue pedestre / a pie) --',
+              },
+              ...vehiculos.map((v) => {
+                const patente = v.detalles?.patente ? `[Patente: ${v.detalles.patente}]` : '';
+                const modelo = v.detalles?.modelo ? `- ${v.detalles.modelo}` : '';
+                const rawDelVehiculo = (mapaPatrullasPorVehiculo[v.id] || []).filter(
+                  (p) => p.id !== patrullaActualId
+                );
+                const seenV = new Set<string>();
+                const patrullasDelVehiculo = rawDelVehiculo.filter((p) => {
+                  if (seenV.has(p.id)) return false;
+                  seenV.add(p.id);
+                  return true;
+                });
 
-              const avisoUso =
-                patrullasDelVehiculo.length > 0
-                  ? ` (Asignado en: ${patrullasDelVehiculo
-                      .map((p) => p.codigo || p.nombre)
-                      .join(', ')})`
-                  : '';
+                const avisoUso =
+                  patrullasDelVehiculo.length > 0
+                    ? ` (Asignado en: ${patrullasDelVehiculo
+                        .map((p) => p.codigo || p.nombre)
+                        .join(', ')})`
+                    : '';
 
-              return (
-                <option key={v.id} value={v.id}>
-                  {v.nombre} {modelo} {patente}
-                  {avisoUso}
-                </option>
-              );
-            })}
-          </select>
+                return {
+                  value: v.id,
+                  label: `${v.nombre} ${modelo} ${patente}${avisoUso}`.trim(),
+                  searchText: construirTextoBusquedaRecurso(v),
+                };
+              }),
+            ]}
+          />
 
-          {errorVehiculo ? (
-            <span id="error-patrulla-vehiculo" className={styles.errorText} role="alert">
-              {errorVehiculo}
-            </span>
-          ) : (
+          {!errorVehiculo && (
             <span id="help-patrulla-vehiculo" className={styles.helperText}>
               Vehículos institucionales del inventario municipal. Si un vehículo ya está asignado a otra patrulla, puede seleccionarse para uso compartido.
             </span>

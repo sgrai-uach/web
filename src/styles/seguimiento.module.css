@@ -5,7 +5,7 @@
    ========================================================================== */
 
 .pageWrapper {
-  min-height: 100vh;
+  min-height: calc(100vh / var(--ui-scale, 1));
   display: flex;
   flex-direction: column;
   background-color: var(--color-bg-light);
@@ -24,7 +24,7 @@
 
 .mainContainer {
   flex: 1;
-  max-width: 800px;
+  max-width: 920px;
   width: 100%;
   margin: 0 auto;
   padding: 2rem 1rem 3rem;
@@ -300,8 +300,11 @@
 
 .stepperGrid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(6, 1fr);
   gap: 0.5rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
 }
 
 .stepItem {
@@ -525,6 +528,10 @@
   margin-bottom: 1.5rem;
 }
 
+.noAbordableNotice {
+  margin-bottom: 1.5rem;
+}
+
 .statusDescriptionText {
   margin: 0;
   font-size: 0.95rem;
@@ -689,11 +696,12 @@
   }
 
   .stepperGrid {
-    gap: 0.25rem;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.9rem 0.6rem;
   }
 
   .stepLabel {
-    font-size: 0.7rem;
+    font-size: 0.72rem;
   }
 
   .cardHeader {

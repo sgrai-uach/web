@@ -700,6 +700,8 @@ export default function EventoAsistenciaSocialForm({
           <div>
             <Select
               label="Tipo de Afectación Social *"
+              searchable
+              searchPlaceholder="Buscar tipo de afectación..."
               value={tipoAfectacion}
               onChange={(e) => {
                 setTipoAfectacion(e.target.value as TipoAfectacionSocial);
@@ -1174,6 +1176,9 @@ export default function EventoAsistenciaSocialForm({
           <div>
             <Select
               label="Cuadrante Territorial"
+              searchable
+              clearable
+              searchPlaceholder="Buscar cuadrante..."
               value={cuadranteId}
               onChange={(e) => setCuadranteId(e.target.value)}
               options={[
@@ -1362,6 +1367,9 @@ export default function EventoAsistenciaSocialForm({
 
         <Select
           label="Asistente Social Disponible (Opcional)"
+          searchable
+          clearable
+          searchPlaceholder="Buscar asistente social por nombre o cuadrante..."
           value={asistenteSocialId}
           onChange={(e) => setAsistenteSocialId(e.target.value)}
           disabled={cargandoAsistentes || enviando}

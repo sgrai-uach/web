@@ -2,6 +2,7 @@
 
 import React from 'react';
 import Heading from '@/components/ui/Heading';
+import { Select } from '@/components/ui/Select';
 import { Calendar } from 'lucide-react';
 import type { CatalogoItem } from '@/types/empleados';
 import { inputStyle, labelStyle } from './empleadoStyles';
@@ -56,36 +57,46 @@ export default function EmpleadoCuentaRolSection({
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '1rem' }}>
         <div>
           <label htmlFor="form-rol" style={labelStyle}>Rol y Privilegios *</label>
-          <select id="form-rol" value={rolId} onChange={(e) => setRolId(e.target.value)} style={inputStyle} required>
-            {roles.map((r) => (
-              <option key={r.id} value={r.id}>{r.nombre} ({r.codigo})</option>
-            ))}
-          </select>
+          <Select
+            id="form-rol"
+            searchable
+            searchPlaceholder="Buscar rol..."
+            value={rolId}
+            onChange={(e) => setRolId(e.target.value)}
+            required
+            options={roles.map((r) => ({
+              value: r.id,
+              label: `${r.nombre} (${r.codigo})`,
+            }))}
+          />
         </div>
 
         <div>
           <label htmlFor="form-cuadrante" style={labelStyle}>
             Cuadrante Asignado {!esRolGlobal ? '*' : ''}
           </label>
-          <select
+          <Select
             id="form-cuadrante"
+            searchable
+            searchPlaceholder="Buscar cuadrante..."
             value={esRolGlobal ? '' : cuadranteId}
             onChange={(e) => setCuadranteId(e.target.value)}
             disabled={esRolGlobal}
             required={!esRolGlobal}
-            style={{
-              ...inputStyle,
-              ...(esRolGlobal ? { backgroundColor: '#ECEFF3', color: '#5F676E', cursor: 'not-allowed' } : {}),
-              ...(!esRolGlobal && !cuadranteId ? { borderColor: 'var(--color-danger, #D32F2F)' } : {}),
-            }}
-          >
-            <option value="">
-              {esRolGlobal ? '-- No aplica (Rol Global) --' : '-- Seleccione un Cuadrante --'}
-            </option>
-            {cuadrantes.map((d) => (
-              <option key={d.id} value={d.id}>{d.nombre} ({d.codigo})</option>
-            ))}
-          </select>
+            error={!esRolGlobal && !cuadranteId ? 'Requerido' : undefined}
+            options={[
+              {
+                value: '',
+                label: esRolGlobal
+                  ? '-- No aplica (Rol Global) --'
+                  : '-- Seleccione un Cuadrante --',
+              },
+              ...cuadrantes.map((d) => ({
+                value: d.id,
+                label: `${d.nombre} (${d.codigo})`,
+              })),
+            ]}
+          />
           {esRolGlobal ? (
             <p style={{ marginTop: '0.35rem', fontSize: '0.75rem', color: '#5F676E' }}>
               {teniaCuadrante

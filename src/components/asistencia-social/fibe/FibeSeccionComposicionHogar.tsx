@@ -4,6 +4,7 @@ import React from 'react';
 import { Trash2, UserPlus } from 'lucide-react';
 import Button from '@/components/ui/Button';
 import { Chip } from '@/components/ui/Chip';
+import { Select } from '@/components/ui/Select';
 import {
   PARENTESCOS_FIBE,
   RUBROS_FIBE,
@@ -311,27 +312,19 @@ export default function FibeSeccionComposicionHogar({
                   <label htmlFor={`fibe-int-rubro-${idx}`} className={styles.label}>
                     Rubro<span className={styles.requiredMark}>*</span>
                   </label>
-                  <select
+                  <Select
                     id={`fibe-int-rubro-${idx}`}
+                    searchable
+                    searchPlaceholder="Buscar rubro..."
                     value={intg.rubro}
                     onChange={(e) => {
                       actualizarIntegrante(idx, { rubro: e.target.value });
                       limpiarErrorCampo(`${prefijoErr}.rubro`);
                     }}
                     disabled={guardando}
-                    className={`${styles.select} ${erroresCampo[`${prefijoErr}.rubro`] ? styles.inputError : ''}`}
-                  >
-                    {RUBROS_FIBE.map((r) => (
-                      <option key={r.value} value={r.value}>
-                        {r.label}
-                      </option>
-                    ))}
-                  </select>
-                  {erroresCampo[`${prefijoErr}.rubro`] && (
-                    <span role="alert" className={styles.fieldError}>
-                      {erroresCampo[`${prefijoErr}.rubro`]}
-                    </span>
-                  )}
+                    error={erroresCampo[`${prefijoErr}.rubro`]}
+                    options={RUBROS_FIBE.map((r) => ({ value: r.value, label: r.label }))}
+                  />
                 </div>
               </div>
 

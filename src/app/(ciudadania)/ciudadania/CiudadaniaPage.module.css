@@ -1,5 +1,5 @@
 .pageWrapper {
-  min-height: 100vh;
+  min-height: calc(100vh / var(--ui-scale, 1));
   display: flex;
   flex-direction: column;
   background-color: var(--color-surface, #EEF2F5);

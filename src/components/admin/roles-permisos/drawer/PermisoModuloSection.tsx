@@ -16,6 +16,7 @@ interface PermisoModuloSectionProps {
   modoEdicion?: boolean;
   seleccionados?: Set<string>;
   permisosBloqueados?: Set<string>;
+  implicadoPor?: Map<string, string[]>;
   onToggle?: (id: string) => void;
   onMarcarModulo?: (ids: string[]) => void;
   onDesmarcarModulo?: (ids: string[]) => void;
@@ -47,6 +48,7 @@ export default function PermisoModuloSection({
   modoEdicion = false,
   seleccionados,
   permisosBloqueados,
+  implicadoPor,
   onToggle,
   onMarcarModulo,
   onDesmarcarModulo,
@@ -133,6 +135,7 @@ export default function PermisoModuloSection({
             modoEdicion={modoEdicion}
             seleccionado={seleccionados?.has(permiso.id)}
             bloqueado={permisosBloqueados?.has(permiso.id)}
+            implicadoPor={implicadoPor?.get(permiso.id)}
             onToggle={onToggle}
           />
         ))}

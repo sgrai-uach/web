@@ -38,7 +38,7 @@ export const editarPatrullaSchema = z.object({
     .optional(),
   personalIds: z
     .array(z.string().uuid())
-    .min(1, 'Debe asignar al menos un funcionario con rol PATRULLA_VERIFICADORA a la dotación.'),
+    .min(1, 'Debe asignar al menos un funcionario elegible para patrulla a la dotación.'),
   usuarioLiderId: z
     .string()
     .uuid('El líder de patrulla debe ser un UUID válido.')
@@ -139,7 +139,7 @@ export function useEditarPatrullaForm(
       const [catRes, recursosRes, personalRes, patrullasRes] = await Promise.allSettled([
         catalogosService.getCatalogos(),
         getRecursos({ pagina: 1, limite: 100, esIndividual: true }),
-        empleadosService.getEmpleadosPaginado({ limite: 100 }),
+        empleadosService.getEmpleadosPaginado({ limite: 100, permiso: 'terreno:patrulla:asignable' }),
         typeof patrullasService?.listar === 'function'
           ? patrullasService.listar({ limit: 100 }).catch(() => ({ exito: false, data: [] }))
           : Promise.resolve({ exito: false, data: [] }),
@@ -202,7 +202,6 @@ export function useEditarPatrullaForm(
       if (rawPersonal.length > 0) {
         const candidatos = rawPersonal.filter(
           (p) =>
-            p.rol_codigo === 'PATRULLA_VERIFICADORA' &&
             p.personal_id !== null &&
             p.usuario_activo !== false
         );
@@ -224,9 +223,9 @@ export function useEditarPatrullaForm(
               email: integrante.email || '',
               telefono: integrante.telefono || null,
               rut: integrante.rut || '',
-              rol_id: 'rol-pv',
-              rol_codigo: 'PATRULLA_VERIFICADORA',
-              rol_nombre: 'Patrulla Verificadora',
+              rol_id: matchingEmpleado?.rol_id || '',
+              rol_codigo: matchingEmpleado?.rol_codigo || '',
+              rol_nombre: matchingEmpleado?.rol_nombre || 'Patrulla Verificadora',
               personal_id: integrante.id,
               cargo: integrante.cargo || 'Evaluador de Terreno',
               estado_operativo: (integrante.estadoOperativo as EmpleadoUsuario['estado_operativo']) || 'en_patrulla',

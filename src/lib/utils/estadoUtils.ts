@@ -24,7 +24,9 @@ export const MAPA_ESTADOS_LEGIBLES: Record<string, string> = {
   CRITICO: 'Crítico',
   INACCESIBLE: 'Inaccesible',
 
-  // Estados de Incidentes
+  // Estados de Incidentes y Avisos
+  PENDIENTE_VERIFICACION: 'Pendiente de revisión',
+  NO_VERIFICADO: 'Pendiente de revisión',
   REPORTADO: 'Reportado',
   DERIVADO_CUADRANTE: 'Derivado a Cuadrante',
   VERIFICANDO: 'En verificación',

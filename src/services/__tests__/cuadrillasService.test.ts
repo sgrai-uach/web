@@ -124,8 +124,8 @@ describe('cuadrillasService (H79)', () => {
   });
 
   describe('obtenerCandidatosDelegados', () => {
-    it('debe filtrar al personal activo operativo de terreno', async () => {
-      vi.spyOn(apiClient, 'GET').mockResolvedValueOnce({
+    it('debe consultar con permiso=terreno:cuadrilla:delegable y filtrar al personal inactivo', async () => {
+      const spyGet = vi.spyOn(apiClient, 'GET').mockResolvedValueOnce({
         data: {
           data: [
             {
@@ -167,18 +167,6 @@ describe('cuadrillasService (H79)', () => {
               personal_id: 'p-2',
             },
             {
-              usuario_id: 'u-3',
-              rut: '33.333.333-3',
-              nombres: 'Pedro',
-              apellidos: 'Ciudadano',
-              email: 'pedro@gmail.com',
-              telefono: null,
-              usuario_activo: true,
-              rol_id: 'r-3',
-              rol_codigo: 'INFORMANTE', // informante externo excluido
-              rol_nombre: 'Informante',
-            },
-            {
               usuario_id: 'u-4',
               rut: '44.444.444-4',
               nombres: 'Carla',
@@ -206,6 +194,16 @@ describe('cuadrillasService (H79)', () => {
       } as unknown as Awaited<ReturnType<typeof apiClient.GET>>);
 
       const candidatos = await cuadrillasService.obtenerCandidatosDelegados();
+      expect(spyGet).toHaveBeenCalledWith(
+        '/api/personal',
+        expect.objectContaining({
+          params: expect.objectContaining({
+            query: expect.objectContaining({
+              permiso: 'terreno:cuadrilla:delegable',
+            }),
+          }),
+        })
+      );
       expect(candidatos).toHaveLength(2);
       expect(candidatos[0].id).toBe('u-1');
       expect(candidatos[0].nombreCompleto).toBe('Juan Pérez');

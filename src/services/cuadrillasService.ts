@@ -585,6 +585,7 @@ export const cuadrillasService = {
           params: {
             query: {
               q: q || undefined,
+              permiso: 'terreno:cuadrilla:delegable',
               sinAsignacionCuadrilla: true,
               excluirCuadrillaId: excluirCuadrillaId || undefined,
             },
@@ -597,27 +598,7 @@ export const cuadrillasService = {
       // el fallback predefinido solo aplica ante fallo de comunicación.
       if (response.ok && Array.isArray(data?.data)) {
         return data.data
-          .filter((emp) => {
-            // Excluir únicamente si está explícitamente inactivo
-            if (emp.usuario_activo === false) return false;
-
-            const rolCodigo = (emp.rol_codigo || '').toUpperCase();
-            const rolNombre = (emp.rol_nombre || '').toLowerCase();
-            const cargo = (emp.cargo || '').toLowerCase();
-
-            // Admite brigadistas (se promoverán) y delegados de cuadrilla ya constituidos
-            const esBrigadista =
-              rolCodigo === 'BRIGADISTA' ||
-              rolNombre.includes('brigad') ||
-              cargo.includes('brigad');
-
-            const esDelegado =
-              rolCodigo === 'DELEGADO_CUADRILLA' ||
-              rolNombre.includes('delegad') ||
-              cargo.includes('delegad');
-
-            return esBrigadista || esDelegado;
-          })
+          .filter((emp) => emp.usuario_activo !== false)
           .map((emp) => ({
             id: emp.usuario_id,
             nombreCompleto: `${emp.nombres} ${emp.apellidos}`.trim(),
@@ -1043,6 +1024,7 @@ export const cuadrillasService = {
           params: {
             query: {
               q: q || undefined,
+              permiso: 'terreno:cuadrilla:asignable',
               estadoOperativo: 'disponible',
               soloPersonal: true,
               sinAsignacionCuadrilla: true,
@@ -1151,6 +1133,16 @@ export const cuadrillasService = {
         id: string;
         nombre: string;
         tipo: string;
+        clase?: string | null;
+        tipoRecurso?: string | null;
+        descripcion?: string | null;
+        detalles?: {
+          patente?: string;
+          numeroSerie?: string;
+          marca?: string;
+          modelo?: string;
+          [key: string]: unknown;
+        } | null;
         esIndividual?: boolean;
         cantidadDisponible?: number;
         cantidadTotal?: number;
@@ -1176,6 +1168,10 @@ export const cuadrillasService = {
           id: r.id,
           nombre: r.nombre,
           tipo: r.tipo,
+          clase: r.clase ?? null,
+          tipoRecurso: r.tipoRecurso ?? null,
+          descripcion: r.descripcion ?? null,
+          detalles: r.detalles ?? null,
           esIndividual: Boolean(r.esIndividual),
           cantidadInventario: Number(r.cantidadDisponible ?? r.cantidadTotal ?? 1),
           cantidadDisponible: Number(r.cantidadDisponible ?? 1),

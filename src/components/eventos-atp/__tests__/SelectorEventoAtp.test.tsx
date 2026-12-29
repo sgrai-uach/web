@@ -121,7 +121,9 @@ describe('SelectorEventoAtp (H60)', () => {
     render(<SelectorEventoAtp onChange={onChange} value={eventos[0].id} />);
 
     const select = await screen.findByLabelText(/Evento ATP/i);
-    await waitFor(() => expect(screen.getByText(/ATP-2026-0001/)).toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.getByRole('option', { name: /ATP-2026-0001/ })).toBeInTheDocument()
+    );
 
     fireEvent.change(select, { target: { value: '' } });
 
@@ -256,7 +258,9 @@ describe('SelectorEventoAtp (H60)', () => {
     )) as HTMLSelectElement;
 
     await waitFor(() =>
-      expect(screen.getByText(/ATP-2026-0099 · Evento histórico/)).toBeInTheDocument()
+      expect(
+        screen.getByRole('option', { name: /ATP-2026-0099 · Evento histórico/ })
+      ).toBeInTheDocument()
     );
     expect(select.value).toBe(eventoActual.id);
   });
@@ -281,12 +285,10 @@ describe('SelectorEventoAtp (H60)', () => {
     );
 
     await waitFor(() =>
-      expect(screen.getByText(/ATP-2026-0001 · Sistema Frontal Mayo 2026/)).toBeInTheDocument()
+      expect(
+        screen.getAllByRole('option', { name: /ATP-2026-0001 · Sistema Frontal Mayo 2026/ })
+      ).toHaveLength(1)
     );
-
-    expect(
-      screen.getAllByRole('option', { name: /ATP-2026-0001 · Sistema Frontal Mayo 2026/ })
-    ).toHaveLength(1);
     expect(
       screen.queryByText(/Etiqueta alternativa que no debe duplicarse/)
     ).not.toBeInTheDocument();

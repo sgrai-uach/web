@@ -6,6 +6,10 @@ import {
   obtenerCatalogoPermisos,
   PERMISOS_DEFAULT_SISTEMA,
 } from '@/services/seguridadService';
+import {
+  aplicarToggleConImplicaciones,
+  calcularImplicacionesPermisos,
+} from '@/lib/utils/permisosImplicacion';
 import type { PermisoCatalogoItem, RolItem } from '@/types/seguridad';
 
 interface UseGestionPermisosParams {
@@ -92,44 +96,44 @@ export function useGestionPermisos({ rol, usuarioId, onExito }: UseGestionPermis
     };
   }, [rol, usuarioId, showError]);
 
-  const togglePermiso = useCallback(
-    (permisoId: string) => {
-      if (permisosBloqueados.has(permisoId)) return;
-
-      setSeleccionados((prev) => {
-        const next = new Set(prev);
-        if (next.has(permisoId)) {
-          next.delete(permisoId);
-        } else {
-          next.add(permisoId);
-        }
-        return next;
-      });
-    },
-    [permisosBloqueados]
+  const { implicadoPor } = useMemo(
+    () => calcularImplicacionesPermisos(seleccionados, catalogo),
+    [seleccionados, catalogo]
   );
 
-  const marcarModulo = useCallback((permisoIds: string[]) => {
-    setSeleccionados((prev) => {
-      const next = new Set(prev);
-      permisoIds.forEach((id) => next.add(id));
-      return next;
-    });
-  }, []);
+  const togglePermiso = useCallback(
+    (permisoId: string) => {
+      setSeleccionados((prev) =>
+        aplicarToggleConImplicaciones(prev, permisoId, catalogo, permisosBloqueados)
+      );
+    },
+    [catalogo, permisosBloqueados]
+  );
+
+  const marcarModulo = useCallback(
+    (permisoIds: string[]) => {
+      setSeleccionados((prev) => {
+        const next = new Set(prev);
+        permisoIds.forEach((id) => next.add(id));
+        return calcularImplicacionesPermisos(next, catalogo).todosActivos;
+      });
+    },
+    [catalogo]
+  );
 
   const desmarcarModulo = useCallback(
     (permisoIds: string[]) => {
       setSeleccionados((prev) => {
-        const next = new Set(prev);
-        permisoIds.forEach((id) => {
-          if (!permisosBloqueados.has(id)) {
-            next.delete(id);
+        let next = new Set(prev);
+        for (const id of permisoIds) {
+          if (next.has(id) && !permisosBloqueados.has(id)) {
+            next = aplicarToggleConImplicaciones(next, id, catalogo, permisosBloqueados);
           }
-        });
+        }
         return next;
       });
     },
-    [permisosBloqueados]
+    [catalogo, permisosBloqueados]
   );
 
   const catalogoFiltrado = useMemo(() => {
@@ -209,6 +213,7 @@ export function useGestionPermisos({ rol, usuarioId, onExito }: UseGestionPermis
     guardando,
     seleccionados,
     permisosBloqueados,
+    implicadoPor,
     busqueda,
     setBusqueda,
     modulosAgrupados,

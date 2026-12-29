@@ -6,7 +6,8 @@
   display: flex;
   flex-direction: column;
   border-right: 1px solid var(--color-charcoal, #3B3C43);
-  height: 100vh;
+  height: calc(100vh / var(--ui-scale, 1));
+  height: calc(100dvh / var(--ui-scale, 1));
   position: sticky;
   top: 0;
   transition: width var(--transition-fast, 150ms ease-in-out), min-width var(--transition-fast, 150ms ease-in-out);
@@ -276,11 +277,11 @@
     position: fixed;
     top: 0;
     left: 0;
-    height: 100vh;
-    height: 100dvh;
-    width: min(var(--sidebar-width, 240px), 85vw);
-    min-width: min(var(--sidebar-width, 240px), 85vw);
-    max-width: 85vw;
+    height: calc(100vh / var(--ui-scale, 1));
+    height: calc(100dvh / var(--ui-scale, 1));
+    width: min(var(--sidebar-width, 240px), calc(85vw / var(--ui-scale, 1)));
+    min-width: min(var(--sidebar-width, 240px), calc(85vw / var(--ui-scale, 1)));
+    max-width: calc(85vw / var(--ui-scale, 1));
     z-index: var(--z-drawer, 1000);
     border-right: 2px solid var(--color-brand-green, #A0D0AD);
   }
@@ -289,8 +290,8 @@
     position: sticky;
     top: 0;
     left: auto;
-    height: 100vh;
-    height: 100dvh;
+    height: calc(100vh / var(--ui-scale, 1));
+    height: calc(100dvh / var(--ui-scale, 1));
     width: var(--sidebar-collapsed-width, 64px);
     min-width: var(--sidebar-collapsed-width, 64px);
     max-width: var(--sidebar-collapsed-width, 64px);

@@ -778,4 +778,87 @@ describe('ModalAsignarCuadrilla (HU-21 / Regla ICS §3.2)', () => {
     });
     expect(spyDespachar).not.toHaveBeenCalled();
   });
+
+  it('permite buscar recursos adicionales sin tildes y seleccionarlos desde el combobox buscable', async () => {
+    vi.spyOn(cuadrillasService, 'obtenerCuadrillas').mockResolvedValueOnce({
+      cuadrillas: mockCuadrillasDisponibles,
+      meta: { total: 2, pagina: 1, limite: 10, paginasTotales: 1 },
+    });
+
+    vi.spyOn(recursosService, 'getRecursos').mockResolvedValueOnce({
+      data: [
+        {
+          id: 'rec-1',
+          nombre: 'Frazadas Térmicas Polar',
+          tipo: 'Material o Insumo',
+          esIndividual: false,
+          estado: 'BAJO_STOCK',
+          cantidadInventario: 8,
+          cantidadEnUso: 0,
+          cantidadDisponible: 8,
+          cantidadMinima: 10,
+          latitud: -39.81,
+          longitud: -73.24,
+          descripcion: null,
+          detalles: {},
+          cuadrante: null,
+          creadoPorId: 'u1',
+          creadoEn: '2026-01-01T00:00:00Z',
+          actualizadoEn: '2026-01-01T00:00:00Z',
+        },
+        {
+          id: 'rec-2',
+          nombre: 'Motosierras de Despeje Stihl MS 382',
+          tipo: 'Vehículo o Maquinaria',
+          esIndividual: true,
+          estado: 'DISPONIBLE',
+          cantidadInventario: 1,
+          cantidadEnUso: 0,
+          cantidadDisponible: 1,
+          cantidadMinima: 0,
+          latitud: -39.81,
+          longitud: -73.24,
+          descripcion: null,
+          detalles: {},
+          cuadrante: null,
+          creadoPorId: 'u1',
+          creadoEn: '2026-01-01T00:00:00Z',
+          actualizadoEn: '2026-01-01T00:00:00Z',
+        },
+      ],
+      meta: { total: 2, pagina: 1, limite: 100, totalPaginas: 1 },
+    } as never);
+
+    render(
+      <ModalAsignarCuadrilla
+        isOpen={true}
+        onClose={vi.fn()}
+        incidente={mockIncidenteVerificacionConcluida}
+      />
+    );
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole('button', { name: /Seleccionar recurso adicional del inventario/i })
+      ).toBeInTheDocument();
+    });
+
+    fireEvent.click(
+      screen.getByRole('button', { name: /Seleccionar recurso adicional del inventario/i })
+    );
+
+    const searchInput = screen.getByLabelText(/Buscar en Recurso adicional para la cuadrilla/i);
+    fireEvent.change(searchInput, { target: { value: 'termicas' } });
+
+    const listbox = screen.getByRole('listbox', { name: /Recurso adicional para la cuadrilla/i });
+    expect(listbox.textContent).toContain('Frazadas Térmicas Polar');
+    expect(listbox.textContent).not.toContain('Motosierras de Despeje');
+
+    fireEvent.click(screen.getByText('Frazadas Térmicas Polar', { selector: 'span' }));
+    fireEvent.click(screen.getByTestId('btn-agregar-recurso-adicional'));
+
+    expect(screen.getByTestId('lista-recursos-adicionales-seleccionados').textContent).toContain(
+      'Frazadas Térmicas Polar'
+    );
+  });
 });
