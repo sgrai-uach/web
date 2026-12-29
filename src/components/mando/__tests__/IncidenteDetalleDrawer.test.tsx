@@ -184,12 +184,13 @@ describe('Componente IncidenteDetalleDrawer e integración HU-17', () => {
       />
     );
 
-    // Esperar a que cargue el incidente
+    // Esperar a que cargue el incidente y navegar a pestaña Operación
     await waitFor(() => {
       expect(screen.getByText('INC-2026-0042')).toBeDefined();
-      expect(screen.getByText('MIS-2026-0001')).toBeDefined();
-      expect(screen.getByText('Despeje de cables')).toBeDefined();
     });
+    fireEvent.click(screen.getByRole('tab', { name: /Operación/i }));
+    expect(screen.getByText('MIS-2026-0001')).toBeDefined();
+    expect(screen.getByText('Despeje de cables')).toBeDefined();
 
     // Clic en el botón "Ver Detalles" de la misión
     const btnVerDetalles = screen.getByRole('button', {
@@ -205,8 +206,8 @@ describe('Componente IncidenteDetalleDrawer e integración HU-17', () => {
       );
     });
 
-    // Cerrar el modal de misión con el botón de pie "Cerrar Detalle"
-    const btnCerrarMision = await screen.findByRole('button', { name: 'Cerrar Detalle' });
+    // Cerrar el modal de misión con el botón del header "Cerrar detalle de misión"
+    const btnCerrarMision = await screen.findByRole('button', { name: 'Cerrar detalle de misión' });
     fireEvent.click(btnCerrarMision);
 
     // El drawer de incidente sigue abierto sin pérdida de contexto
@@ -296,7 +297,7 @@ describe('Componente IncidenteDetalleDrawer e integración HU-17', () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText(/Intervención Táctica Operativa/i)).toBeDefined();
+      expect(screen.getByTestId('barra-tactica-despacho-cuadrilla')).toBeDefined();
     });
 
     const btnDespachar = screen.getByRole('button', { name: /Despachar Cuadrilla Operativa/i });
@@ -577,6 +578,9 @@ describe('Componente IncidenteDetalleDrawer e integración HU-17', () => {
     expect(screen.getByText('Prioridad: Crítica')).toBeDefined();
     expect(screen.getByText('Sugerida: Alta')).toBeDefined();
 
+    // Navegar a la pestaña Operación para inspeccionar el último reporte de la misión activa
+    fireEvent.click(screen.getByRole('tab', { name: /Operación/i }));
+
     // Verificar que se renderiza el bloque del último reporte de la misión activa
     const bloqueUltimo = screen.getByTestId(
       'ultimo-reporte-mision-m1000000-0000-4000-8000-000000000001'
@@ -684,9 +688,13 @@ describe('Componente IncidenteDetalleDrawer e integración HU-17', () => {
     expect(seccionUltimo.textContent).toContain('Corte de suministro en toda la cuadra.');
     expect(screen.getByTestId('btn-ver-detalle-ultimo-reporte')).toBeDefined();
 
-    // Verificar botón de mapa desplegable en "Ubicación Territorial"
+    // Verificar mapa desplegado por defecto y botón toggle en "Ubicación Territorial"
     const btnMapa = screen.getByTestId('btn-toggle-mapa-ubicacion');
+    expect(btnMapa.getAttribute('aria-expanded')).toBe('true');
+    expect(screen.getByTestId('contenedor-mini-mapa-incidente')).toBeDefined();
+    fireEvent.click(btnMapa);
     expect(btnMapa.getAttribute('aria-expanded')).toBe('false');
+    expect(screen.queryByTestId('contenedor-mini-mapa-incidente')).toBeNull();
     fireEvent.click(btnMapa);
     expect(btnMapa.getAttribute('aria-expanded')).toBe('true');
     expect(screen.getByTestId('contenedor-mini-mapa-incidente')).toBeDefined();
@@ -1021,6 +1029,7 @@ describe('Componente IncidenteDetalleDrawer e integración HU-17', () => {
     });
 
     const banner = screen.getByTestId('banner-incidente-no-abordable');
+    expect(banner.closest('section')).toBeNull();
     expect(banner.textContent).toContain('Caso cerrado en terreno como No Abordable');
     expect(banner.textContent).toContain('Predio privado inaccesible y sin riesgo hacia la vía pública.');
     expect(screen.queryByText('Despachar Cuadrilla')).toBeNull();
@@ -1047,6 +1056,11 @@ describe('Componente IncidenteDetalleDrawer e integración HU-17', () => {
     await waitFor(() => {
       expect(screen.getByText('INC-2026-0042')).toBeDefined();
     });
+
+    await waitFor(() => {
+      expect(screen.getByText('INC-2026-0042')).toBeDefined();
+    });
+    fireEvent.click(screen.getByRole('tab', { name: /Operación/i }));
 
     // Antes del evento, no se visualiza el badge de trazabilidad
     expect(
@@ -1112,6 +1126,7 @@ describe('Componente IncidenteDetalleDrawer e integración HU-17', () => {
     await waitFor(() => {
       expect(screen.getByText('INC-2026-0042')).toBeDefined();
     });
+    fireEvent.click(screen.getByRole('tab', { name: /Operación/i }));
 
     const badge = screen.getByTestId(
       'badge-trazabilidad-m1000000-0000-4000-8000-000000000001'
@@ -1260,6 +1275,10 @@ describe('Componente IncidenteDetalleDrawer e integración HU-17', () => {
     );
 
     await waitFor(() => {
+      expect(screen.getByText('INC-2026-0042')).toBeDefined();
+    });
+    fireEvent.click(screen.getByRole('tab', { name: /Operación/i }));
+    await waitFor(() => {
       expect(screen.getByTestId('badge-trazabilidad-m-pat-leida').textContent).toBe(
         'Leída por operador en terreno'
       );
@@ -1284,6 +1303,7 @@ describe('Componente IncidenteDetalleDrawer e integración HU-17', () => {
     expect(screen.getByTestId('badge-trazabilidad-m-pat-leida').textContent).toBe(
       'Leída por operador en terreno'
     );
+    fireEvent.click(screen.getByRole('tab', { name: /Resumen/i }));
     expect(screen.getByTestId('drawer-trazabilidad-resumen').textContent).toContain(
       'LEÍDA: Leída por operador en terreno'
     );
@@ -1332,6 +1352,10 @@ describe('Componente IncidenteDetalleDrawer e integración HU-17', () => {
     );
 
     await waitFor(() => {
+      expect(screen.getByText('INC-2026-0042')).toBeDefined();
+    });
+    fireEvent.click(screen.getByRole('tab', { name: /Operación/i }));
+    await waitFor(() => {
       expect(screen.getByTestId('badge-trazabilidad-m-cuad-live-1').textContent).toBe(
         'Alerta emitida a la cuadrilla'
       );
@@ -1353,6 +1377,7 @@ describe('Componente IncidenteDetalleDrawer e integración HU-17', () => {
     expect(screen.getByTestId('badge-trazabilidad-m-cuad-live-1').textContent).toBe(
       'Leída por la cuadrilla'
     );
+    fireEvent.click(screen.getByRole('tab', { name: /Resumen/i }));
     expect(screen.getByTestId('drawer-trazabilidad-resumen').textContent).toContain(
       'LEÍDA: Leída por la cuadrilla'
     );
@@ -1467,8 +1492,11 @@ describe('Componente IncidenteDetalleDrawer e integración HU-17', () => {
       });
     });
 
-      await waitFor(() => {
+    await waitFor(() => {
       expect(spyDetalle).toHaveBeenCalledTimes(2);
+    });
+    fireEvent.click(screen.getByRole('tab', { name: /Historial/i }));
+    await waitFor(() => {
       expect(screen.getByTestId('incidente-evidencias-section')).toBeDefined();
       expect(screen.getByText('foto_dano.webp')).toBeDefined();
     });
@@ -1686,6 +1714,10 @@ describe('Componente IncidenteDetalleDrawer e integración HU-17', () => {
       />
     );
 
+    await waitFor(() => {
+      expect(screen.getByText('INC-2026-0042')).toBeDefined();
+    });
+    fireEvent.click(screen.getByRole('tab', { name: /Operación/i }));
     await waitFor(() => {
       expect(screen.getByText('Despachada')).toBeDefined();
     });
@@ -1958,6 +1990,7 @@ describe('Componente IncidenteDetalleDrawer e integración HU-17', () => {
     expect(screen.queryByTestId('ultimo-reporte-badge-apoyo')).toBeNull();
     expect(screen.queryByTestId('ultimo-reporte-detalle-apoyo')).toBeNull();
 
+    fireEvent.click(screen.getByRole('tab', { name: /Operación/i }));
     const btnVerTodos = screen.getByRole('button', {
       name: /Ver todos los reportes de la misión MIS-2026-0099/i,
     });
@@ -2372,6 +2405,7 @@ describe('Componente IncidenteDetalleDrawer e integración HU-17', () => {
       await new Promise((r) => setTimeout(r, 150));
     });
 
+    fireEvent.click(screen.getByRole('tab', { name: /Operación/i }));
     await waitFor(() => {
       expect(screen.getByTestId('aviso-rechazo-cuadrilla-reasignacion')).toBeDefined();
     });
@@ -2442,6 +2476,7 @@ describe('Componente IncidenteDetalleDrawer e integración HU-17', () => {
     });
 
     expect(screen.queryByRole('button', { name: /Despachar Cuadrilla Operativa/i })).toBeNull();
+    fireEvent.click(screen.getByRole('tab', { name: /Operación/i }));
     expect(screen.getByTestId('aviso-rechazo-cuadrilla-reasignacion').textContent).toContain(
       'Encargado autorizado'
     );
@@ -2724,6 +2759,7 @@ describe('Componente IncidenteDetalleDrawer e integración HU-17', () => {
     await waitFor(() => {
       expect(screen.getByText('INC-2026-0042')).toBeDefined();
     });
+    fireEvent.click(screen.getByRole('tab', { name: /Historial/i }));
 
     expect(screen.getAllByText('reporte-foto.jpg')).toHaveLength(1);
 
@@ -2764,6 +2800,11 @@ describe('Componente IncidenteDetalleDrawer e integración HU-17', () => {
         onCerrar={onCerrar}
       />
     );
+
+    await waitFor(() => {
+      expect(screen.getByText('INC-2026-0042')).toBeDefined();
+    });
+    fireEvent.click(screen.getByRole('tab', { name: /Historial/i }));
 
     await waitFor(() => {
       expect(screen.getByText('evidencia-esc.jpg')).toBeDefined();
@@ -3003,7 +3044,17 @@ describe('Componente IncidenteDetalleDrawer e integración HU-17', () => {
       />
     );
 
+    await waitFor(() => {
+      expect(screen.getByText('INC-2026-0042')).toBeDefined();
+    });
+    fireEvent.click(screen.getByRole('tab', { name: /Vinculaciones/i }));
+
     const select = await screen.findByLabelText(/Vincular a Evento ATP activo/i);
+    expect(screen.getAllByRole('heading', { name: 'Evento ATP' })).toHaveLength(1);
+    expect(screen.queryByText('Sin Evento ATP vinculado.')).not.toBeInTheDocument();
+    const ayudaAtp = screen.getByText(/Solo se muestran Eventos ATP en estado Activo\./i);
+    expect(ayudaAtp.textContent).not.toContain('ACTIVO');
+
     await waitFor(() =>
       expect(screen.getByText(/ATP-2026-0001 · Sistema Frontal/)).toBeDefined()
     );
@@ -3084,8 +3135,13 @@ describe('Componente IncidenteDetalleDrawer e integración HU-17', () => {
       />
     );
 
+    await waitFor(() => {
+      expect(screen.getByText('INC-2026-0042')).toBeDefined();
+    });
+    fireEvent.click(screen.getByRole('tab', { name: /Vinculaciones/i }));
+
     const select = (await screen.findByLabelText(
-      /Reasignar a Evento ATP activo/i
+      /Evento ATP vinculado/i
     )) as HTMLSelectElement;
 
     await waitFor(() => expect(select.value).toBe(eventoAtpId));
@@ -3093,8 +3149,8 @@ describe('Componente IncidenteDetalleDrawer e integración HU-17', () => {
       screen.getByRole('option', { name: /ATP-2026-0001 · Sistema Frontal Mayo 2026/ })
     ).toBeDefined();
     expect(
-      screen.getByText(/Actualmente vinculado a ATP-2026-0001/i)
-    ).toBeDefined();
+      screen.queryByText(/Actualmente vinculado a ATP-2026-0001/i)
+    ).toBeNull();
     expect(
       screen.getByRole('button', { name: /Reasignar Evento ATP/i })
     ).toBeDisabled();
@@ -3414,6 +3470,72 @@ describe('Componente IncidenteDetalleDrawer e integración HU-17', () => {
       } finally {
         consoleErrorSpy.mockRestore();
       }
+    });
+  });
+
+  describe('Agrupación por pestañas y mejoras de usabilidad en IncidenteDetalleDrawer', () => {
+    it('resetea a la pestaña Resumen al cambiar de incidenteId y soporta colapso progresivo en Bitácora (>6 hitos)', async () => {
+      const hitosExtensos = Array.from({ length: 8 }, (_, idx) => ({
+        id: `hito-${idx + 1}`,
+        hito: 'HITO_OPERATIVO',
+        descripcion: `Registro operativo número ${idx + 1}`,
+        registradoPor: 'Operador DGRD',
+        misionCodigo: 'MIS-2026-0001',
+        creadoEn: `2026-10-02T1${idx}:00:00Z`,
+      }));
+
+      const inc1: IncidenteDetalle = {
+        ...mockDetalleIncidente,
+        id: 'inc-tab-1',
+        codigo: 'INC-2026-0101',
+        bitacoraHitos: hitosExtensos,
+      };
+      const inc2: IncidenteDetalle = {
+        ...mockDetalleIncidente,
+        id: 'inc-tab-2',
+        codigo: 'INC-2026-0202',
+        bitacoraHitos: [],
+      };
+
+      vi.spyOn(incidentesService, 'obtenerDetalleIncidente')
+        .mockResolvedValueOnce({ exito: true, datos: inc1, mensaje: 'OK' })
+        .mockResolvedValueOnce({ exito: true, datos: inc2, mensaje: 'OK' });
+
+      const { rerender } = render(
+        <IncidenteDetalleDrawer
+          incidenteId="inc-tab-1"
+          userId="user-test"
+          onCerrar={vi.fn()}
+        />
+      );
+
+      await waitFor(() => {
+        expect(screen.getByText('INC-2026-0101')).toBeDefined();
+      });
+
+      // Navegar a Historial y verificar colapso progresivo (6 visibles inicialmente de 8)
+      fireEvent.click(screen.getByRole('tab', { name: /Historial/i }));
+      expect(screen.getAllByTestId('incidente-bitacora-item-HITO_OPERATIVO')).toHaveLength(6);
+
+      fireEvent.click(screen.getByTestId('btn-toggle-bitacora-completa'));
+      expect(screen.getAllByTestId('incidente-bitacora-item-HITO_OPERATIVO')).toHaveLength(8);
+
+      // Al cambiar incidenteId, debe resetear a Resumen
+      rerender(
+        <IncidenteDetalleDrawer
+          incidenteId="inc-tab-2"
+          userId="user-test"
+          onCerrar={vi.fn()}
+        />
+      );
+
+      await waitFor(() => {
+        expect(screen.getByText('INC-2026-0202')).toBeDefined();
+      });
+      expect(screen.getByRole('tab', { name: /Resumen/i })).toHaveAttribute(
+        'aria-selected',
+        'true'
+      );
     });
   });
 

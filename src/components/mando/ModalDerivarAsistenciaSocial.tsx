@@ -2,17 +2,16 @@
 
 import React, { useState } from 'react';
 import {
-  AlertCircle,
   HeartHandshake,
   Info,
-  MapPin,
   Phone,
   User,
   UserCheck,
 } from 'lucide-react';
-import Modal from '@/components/common/Modal';
+import Modal, { ModalAlertBox, ModalFooterActions } from '@/components/common/modal';
 import Button from '@/components/ui/Button';
 import Chip from '@/components/ui/Chip';
+import Textarea from '@/components/ui/Textarea';
 import SelectorAsistenteSocialDisponible from '@/components/asistencia-social/SelectorAsistenteSocialDisponible';
 import {
   AsistenciaSocialServiceError,
@@ -128,11 +127,28 @@ export function ModalDerivarAsistenciaSocial({
   return (
     <Modal
       isOpen={isOpen}
-      title={`Derivar a Asistencia Social — ${incidente.codigo}`}
+      eyebrow={incidente.codigo}
+      title="Derivar a Asistencia Social"
+      subtitle={`${incidente.direccion || 'Dirección registrada en incidente'}${cuadranteNombre ? ` (${cuadranteNombre})` : ''}`}
+      headerBadges={
+        <>
+          <Chip variant="success" size="sm">
+            Resuelto
+          </Chip>
+          {elegibilidad.personasAfectadas > 0 && (
+            <Chip variant="warning" size="sm">
+              {elegibilidad.personasAfectadas} persona(s) damnificada(s)
+            </Chip>
+          )}
+          <Chip variant="teal" size="sm">
+            FIBE / DGRD
+          </Chip>
+        </>
+      }
       onClose={guardando ? () => {} : handleClose}
-      maxWidth="660px"
-      actions={
-        <div className={styles.actionsRow}>
+      size="lg"
+      footerActions={
+        <ModalFooterActions>
           <Button
             type="button"
             variant="outline"
@@ -148,42 +164,18 @@ export function ModalDerivarAsistenciaSocial({
             size="md"
             onClick={handleConfirmar}
             disabled={guardando || !asistenteSeleccionadoId}
+            icon={<UserCheck size={16} />}
           >
-            <UserCheck size={16} />
-            <span>{guardando ? 'Derivando...' : 'Confirmar Derivación'}</span>
+            {guardando ? 'Derivando...' : 'Confirmar Derivación'}
           </Button>
-        </div>
+        </ModalFooterActions>
       }
     >
-      <div className={styles.resumenIncidente}>
-        <div className={styles.resumenTop}>
-          <div className={styles.codigoGrupo}>
-            <span className={styles.codigoIncidente}>{incidente.codigo}</span>
-            <Chip variant="success" size="sm">
-              Resuelto
-            </Chip>
-            {elegibilidad.personasAfectadas > 0 && (
-              <Chip variant="warning" size="sm">
-                {elegibilidad.personasAfectadas} persona(s) damnificada(s)
-              </Chip>
-            )}
-          </div>
-          <Chip variant="teal" size="sm">
-            FIBE / DGRD
-          </Chip>
-        </div>
-
-        <div className={styles.metaLista}>
-          <div className={styles.metaItem}>
-            <MapPin size={14} color="var(--color-primary-teal, #1B6F7D)" />
-            <span>
-              {incidente.direccion || 'Dirección registrada en incidente'}
-              {cuadranteNombre ? ` (${cuadranteNombre})` : ''}
-            </span>
-          </div>
-          {(contactoNombre || contactoTelefono) && (
+      {(contactoNombre || contactoTelefono) && (
+        <div className={styles.resumenIncidente}>
+          <div className={styles.metaLista}>
             <div className={styles.metaItem}>
-              <User size={14} color="var(--color-primary-teal, #1B6F7D)" />
+              <User size={14} color="var(--color-primary-teal, #2D5E6E)" />
               <span>Contacto: {contactoNombre || 'Registrado en incidente'}</span>
               {contactoTelefono && (
                 <>
@@ -192,35 +184,31 @@ export function ModalDerivarAsistenciaSocial({
                 </>
               )}
             </div>
-          )}
-        </div>
-      </div>
-
-      <div className={styles.avisoInstitucional}>
-        <HeartHandshake size={16} style={{ flexShrink: 0, marginTop: '2px' }} />
-        <span>
-          Derivación exclusiva para levantamiento de Ficha Básica de Emergencia (FIBE) y gestión
-          de vulnerabilidad con la DGRD. Los datos de contacto y dirección del incidente se
-          copiarán automáticamente al evento de asistencia social.
-        </span>
-      </div>
-
-      {elegibilidad.tieneEventoPendiente && elegibilidad.eventoSocial && (
-        <div className={styles.avisoUpsert}>
-          <Info size={16} style={{ flexShrink: 0, marginTop: '2px' }} />
-          <span>
-            Este incidente ya registra un evento social pendiente (
-            <strong>{elegibilidad.eventoSocial.codigo ?? elegibilidad.eventoSocial.id}</strong>
-            ). Al confirmar, se actualizará su estado a <strong>Asignado</strong>.
-          </span>
+          </div>
         </div>
       )}
 
+      <ModalAlertBox
+        variant="info"
+        icon={<HeartHandshake size={16} aria-hidden="true" />}
+      >
+        Derivación exclusiva para levantamiento de Ficha Básica de Emergencia (FIBE) y gestión
+        de vulnerabilidad con la DGRD. Los datos de contacto y dirección del incidente se
+        copiarán automáticamente al evento de asistencia social.
+      </ModalAlertBox>
+
+      {elegibilidad.tieneEventoPendiente && elegibilidad.eventoSocial && (
+        <ModalAlertBox variant="warning" icon={<Info size={16} aria-hidden="true" />}>
+          Este incidente ya registra un evento social pendiente (
+          <strong>{elegibilidad.eventoSocial.codigo ?? elegibilidad.eventoSocial.id}</strong>
+          ). Al confirmar, se actualizará su estado a <strong>Asignado</strong>.
+        </ModalAlertBox>
+      )}
+
       {errorMensaje && (
-        <div className={styles.alertaError} role="alert">
-          <AlertCircle size={16} style={{ flexShrink: 0, marginTop: '2px' }} />
-          <span>{errorMensaje}</span>
-        </div>
+        <ModalAlertBox variant="danger" role="alert">
+          {errorMensaje}
+        </ModalAlertBox>
       )}
 
       <div className={styles.selectorSeccion}>
@@ -238,21 +226,16 @@ export function ModalDerivarAsistenciaSocial({
         />
       </div>
 
-      <div className={styles.observacionesSeccion}>
-        <label htmlFor="derivacion-social-observaciones" className={styles.fieldLabel}>
-          Observaciones para el profesional (opcional)
-        </label>
-        <textarea
-          id="derivacion-social-observaciones"
-          className={styles.textarea}
-          maxLength={1000}
-          disabled={guardando}
-          value={observaciones}
-          onChange={(e) => setObservaciones(e.target.value)}
-          placeholder="Indicaciones de acceso, grupo familiar afectado o prioridad de evaluación FIBE..."
-        />
-        <span className={styles.helperText}>{observaciones.length}/1000 caracteres</span>
-      </div>
+      <Textarea
+        id="derivacion-social-observaciones"
+        label="Observaciones para el profesional (opcional)"
+        maxLength={1000}
+        disabled={guardando}
+        value={observaciones}
+        onChange={(e) => setObservaciones(e.target.value)}
+        placeholder="Indicaciones de acceso, grupo familiar afectado o prioridad de evaluación FIBE..."
+        helperText={`${observaciones.length}/1000 caracteres`}
+      />
     </Modal>
   );
 }

@@ -145,7 +145,7 @@ export default function RolDetalleInfo({ rol, onRolActualizado }: RolDetalleInfo
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '0.75rem', backgroundColor: '#F8F9FA', padding: '0.75rem', border: '1px solid #EDF1F5', fontSize: '0.75rem' }}>
         <div>
           <span style={{ color: '#777', display: 'block' }}>Permisos asignados:</span>
-          <strong style={{ fontSize: '0.875rem', color: 'var(--color-primary-teal, #1B6F7D)' }}>
+          <strong style={{ fontSize: '0.875rem', color: 'var(--color-primary-teal, #2D5E6E)' }}>
             {rol.cantidadPermisos} {rol.cantidadPermisos === 1 ? 'permiso' : 'permisos'}
           </strong>
         </div>

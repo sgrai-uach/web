@@ -1,9 +1,12 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { CheckSquare, Lock, Plus, ShieldCheck, Square, X } from 'lucide-react';
-import Heading from '@/components/ui/Heading';
+import { CheckSquare, Lock, Plus, ShieldCheck, Square } from 'lucide-react';
+import { Modal, ModalAlertBox, ModalFooterActions, ModalSectionCard } from '@/components/common/modal';
 import Button from '@/components/ui/Button';
+import Chip from '@/components/ui/Chip';
+import Input from '@/components/ui/Input';
+import Textarea from '@/components/ui/Textarea';
 import {
   agruparCatalogoPorModulo,
   obtenerCatalogoPermisos,
@@ -124,264 +127,121 @@ export default function CrearRolModal({
   };
 
   return (
-    <div
-      style={{
-        position: 'fixed',
-        inset: 0,
-        zIndex: 9999,
-        backgroundColor: 'rgba(20, 80, 90, 0.45)',
-        display: 'flex',
-        justifyContent: 'center',
-        alignItems: 'center',
-        padding: '1rem',
-      }}
-      onClick={(e) => {
-        if (e.target === e.currentTarget && !guardando) onCerrar();
-      }}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="crear-rol-title"
-    >
-      <div
-        style={{
-          width: '100%',
-          maxWidth: '720px',
-          maxHeight: '90vh',
-          backgroundColor: '#FFFFFF',
-          border: '1px solid #DFE3E8',
-          display: 'flex',
-          flexDirection: 'column',
-          overflow: 'hidden',
-        }}
-      >
-        <div
-          style={{
-            backgroundColor: 'var(--color-primary-teal-dark, #14505A)',
-            color: '#FFFFFF',
-            padding: '1rem 1.25rem',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-            <ShieldCheck size={20} aria-hidden="true" />
-            <Heading as="h2" variant="h3" color="white" id="crear-rol-title" noMargin>
-              Crear Nuevo Rol
-            </Heading>
-          </div>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={onCerrar}
-            disabled={guardando}
-            aria-label="Cerrar modal"
-            style={{ color: '#FFFFFF' }}
-          >
-            <X size={18} aria-hidden="true" />
+    <Modal
+      isOpen={abierto}
+      onClose={onCerrar}
+      size="lg"
+      bodySurface="light"
+      icon={<ShieldCheck size={20} />}
+      title="Crear Nuevo Rol"
+      titleId="crear-rol-title"
+      busy={guardando}
+      closeButtonLabel="Cerrar modal"
+      onSubmit={handleSubmit}
+      footerActions={
+        <ModalFooterActions>
+          <Button type="button" variant="outline" onClick={onCerrar} disabled={guardando}>
+            Cancelar
           </Button>
-        </div>
-
-        <form
-          onSubmit={handleSubmit}
-          style={{
-            display: 'flex',
-            flexDirection: 'column',
-            flex: 1,
-            overflow: 'hidden',
-          }}
-        >
-          <div
-            style={{
-              padding: '1.25rem',
-              overflowY: 'auto',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '1rem',
-              backgroundColor: 'var(--color-bg-light, #ECEFF3)',
-            }}
-          >
+          <Button type="submit" variant="primary" loading={guardando} disabled={guardando} icon={<Plus size={16} aria-hidden="true" />}>
+            {guardando ? 'Creando Rol...' : 'Crear Rol'}
+          </Button>
+        </ModalFooterActions>
+      }
+    >
             {errorLocal && (
-              <div
-                style={{
-                  backgroundColor: 'var(--color-danger-bg, #FFEBEE)',
-                  color: 'var(--color-danger, #D32F2F)',
-                  border: '1px solid #EF9A9A',
-                  padding: '0.75rem',
-                  fontSize: '0.875rem',
-                }}
-              >
+              <ModalAlertBox variant="danger" role="alert">
                 {errorLocal}
-              </div>
+              </ModalAlertBox>
             )}
 
-            <div
-              style={{
-                backgroundColor: '#FFFFFF',
-                border: '1px solid #DFE3E8',
-                padding: '1rem',
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-                gap: '1rem',
-              }}
-            >
-              <div>
-                <label
-                  htmlFor="rol-nombre"
-                  style={{
-                    display: 'block',
-                    fontSize: '0.8125rem',
-                    fontWeight: 700,
-                    marginBottom: '0.35rem',
-                    color: 'var(--color-text-dark, #2B2B2B)',
-                  }}
-                >
-                  Nombre del Rol *
-                </label>
-                <input
+            <ModalSectionCard title="Identificación del Rol">
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+                  gap: '1rem',
+                }}
+              >
+                <Input
                   id="rol-nombre"
+                  label="Nombre del Rol"
+                  requiredIndicator
                   type="text"
                   required
                   value={nombre}
                   onChange={(e) => setNombre(e.target.value)}
                   placeholder="Ej: Coordinador Logístico"
-                  style={{
-                    width: '100%',
-                    padding: '0.55rem 0.75rem',
-                    border: '1px solid #CCD2D9',
-                    fontSize: '0.875rem',
-                  }}
                 />
-              </div>
 
-              <div>
-                <label
-                  htmlFor="rol-codigo"
-                  style={{
-                    display: 'block',
-                    fontSize: '0.8125rem',
-                    fontWeight: 700,
-                    marginBottom: '0.35rem',
-                    color: 'var(--color-text-dark, #2B2B2B)',
-                  }}
-                >
-                  Código (Opcional)
-                </label>
-                <input
+                <Input
                   id="rol-codigo"
+                  label="Código (Opcional)"
                   type="text"
                   value={codigo}
                   onChange={(e) => setCodigo(e.target.value)}
                   placeholder="Se genera automáticamente si se omite"
-                  style={{
-                    width: '100%',
-                    padding: '0.55rem 0.75rem',
-                    border: '1px solid #CCD2D9',
-                    fontSize: '0.875rem',
-                  }}
                 />
-              </div>
 
-              <div style={{ gridColumn: '1 / -1' }}>
-                <label
-                  style={{
-                    display: 'flex',
-                    alignItems: 'flex-start',
-                    gap: '0.6rem',
-                    cursor: 'pointer',
-                    padding: '0.65rem 0.75rem',
-                    backgroundColor: '#F8F9FA',
-                    border: '1px solid #DFE3E8',
-                  }}
-                >
-                  <input
-                    id="rol-es-global"
-                    type="checkbox"
-                    checked={esGlobal}
-                    onChange={(e) => setEsGlobal(e.target.checked)}
-                    style={{ marginTop: '0.2rem', accentColor: 'var(--color-primary-teal, #1B6F7D)' }}
+                <div style={{ gridColumn: '1 / -1' }}>
+                  <label
+                    style={{
+                      display: 'flex',
+                      alignItems: 'flex-start',
+                      gap: '0.6rem',
+                      cursor: 'pointer',
+                      padding: '0.65rem 0.75rem',
+                      backgroundColor: '#F8F9FA',
+                      border: '1px solid #DFE3E8',
+                    }}
+                  >
+                    <input
+                      id="rol-es-global"
+                      type="checkbox"
+                      checked={esGlobal}
+                      onChange={(e) => setEsGlobal(e.target.checked)}
+                      style={{ marginTop: '0.2rem', accentColor: 'var(--color-primary-teal, #2D5E6E)' }}
+                    />
+                    <div>
+                      <span
+                        style={{
+                          display: 'block',
+                          fontSize: '0.8125rem',
+                          fontWeight: 700,
+                          color: 'var(--color-text-dark, #2B2B2B)',
+                        }}
+                      >
+                        Rol global (acceso comunal a todos los cuadrantes)
+                      </span>
+                      <span style={{ fontSize: '0.75rem', color: '#5F676E' }}>
+                        Los funcionarios con este rol no tendrán un cuadrante específico asignado y verán todos los cuadrantes por defecto.
+                      </span>
+                    </div>
+                  </label>
+                </div>
+
+                <div style={{ gridColumn: '1 / -1' }}>
+                  <Textarea
+                    id="rol-descripcion"
+                    label="Descripción"
+                    rows={2}
+                    value={descripcion}
+                    onChange={(e) => setDescripcion(e.target.value)}
+                    placeholder="Responsabilidades principales de este perfil..."
                   />
-                  <div>
-                    <span
-                      style={{
-                        display: 'block',
-                        fontSize: '0.8125rem',
-                        fontWeight: 700,
-                        color: 'var(--color-text-dark, #2B2B2B)',
-                      }}
-                    >
-                      Rol global (acceso comunal a todos los cuadrantes)
-                    </span>
-                    <span style={{ fontSize: '0.75rem', color: '#5F676E' }}>
-                      Los funcionarios con este rol no tendrán un cuadrante específico asignado y verán todos los cuadrantes por defecto.
-                    </span>
-                  </div>
-                </label>
+                </div>
               </div>
+            </ModalSectionCard>
 
-              <div style={{ gridColumn: '1 / -1' }}>
-                <label
-                  htmlFor="rol-descripcion"
-                  style={{
-                    display: 'block',
-                    fontSize: '0.8125rem',
-                    fontWeight: 700,
-                    marginBottom: '0.35rem',
-                    color: 'var(--color-text-dark, #2B2B2B)',
-                  }}
-                >
-                  Descripción
-                </label>
-                <textarea
-                  id="rol-descripcion"
-                  rows={2}
-                  value={descripcion}
-                  onChange={(e) => setDescripcion(e.target.value)}
-                  placeholder="Responsabilidades principales de este perfil..."
-                  style={{
-                    width: '100%',
-                    padding: '0.55rem 0.75rem',
-                    border: '1px solid #CCD2D9',
-                    fontSize: '0.875rem',
-                    resize: 'vertical',
-                  }}
-                />
-              </div>
-            </div>
-
-            <div
-              style={{
-                backgroundColor: '#FFFFFF',
-                border: '1px solid #DFE3E8',
-                padding: '1rem',
-              }}
-            >
-              <div
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  marginBottom: '0.75rem',
-                }}
-              >
-                <Heading as="h3" variant="h4" color="teal" noMargin>
-                  Permisos Iniciales ({permisoIds.length} seleccionados)
-                </Heading>
-                <span
-                  style={{
-                    backgroundColor: accesoAppTerreno ? '#E3F2FD' : '#F5F5F5',
-                    color: accesoAppTerreno ? '#1565C0' : '#455A64',
-                    border: `1px solid ${accesoAppTerreno ? '#90CAF9' : '#CFD8DC'}`,
-                    padding: '0.2rem 0.5rem',
-                    fontSize: '0.75rem',
-                    fontWeight: 700,
-                    textTransform: 'uppercase',
-                  }}
-                >
+            <ModalSectionCard
+              title="Permisos Iniciales"
+              badge={permisoIds.length}
+              actions={
+                <Chip variant={accesoAppTerreno ? 'info' : 'neutral'} size="sm">
                   {accesoAppTerreno ? 'Acceso App Terreno' : 'Solo Plataforma Web'}
-                </span>
-              </div>
+                </Chip>
+              }
+            >
 
               {cargandoCatalogo ? (
                 <p style={{ fontSize: '0.875rem', color: '#5F676E' }}>
@@ -410,7 +270,7 @@ export default function CrearRolModal({
                           <strong
                             style={{
                               fontSize: '0.8125rem',
-                              color: 'var(--color-primary-teal-dark, #14505A)',
+                              color: 'var(--color-primary-teal-dark, #1F4552)',
                               textTransform: 'uppercase',
                             }}
                           >
@@ -422,7 +282,7 @@ export default function CrearRolModal({
                             style={{
                               background: 'none',
                               border: 'none',
-                              color: 'var(--color-primary-teal, #1B6F7D)',
+                              color: 'var(--color-primary-teal, #2D5E6E)',
                               fontSize: '0.75rem',
                               fontWeight: 700,
                               cursor: 'pointer',
@@ -452,7 +312,7 @@ export default function CrearRolModal({
                                   gap: '0.45rem',
                                   padding: '0.35rem',
                                   backgroundColor: marcado ? '#E0F2F1' : '#F8FAFC',
-                                  border: `1px solid ${marcado ? '#1B6F7D' : '#E2E8F0'}`,
+                                  border: `1px solid ${marcado ? '#2D5E6E' : '#E2E8F0'}`,
                                   cursor: esImplicado ? 'not-allowed' : 'pointer',
                                   fontSize: '0.8125rem',
                                 }}
@@ -467,7 +327,7 @@ export default function CrearRolModal({
                                 {marcado ? (
                                   <CheckSquare
                                     size={16}
-                                    color="#1B6F7D"
+                                    color="#2D5E6E"
                                     style={{ flexShrink: 0, marginTop: '2px' }}
                                   />
                                 ) : (
@@ -497,7 +357,7 @@ export default function CrearRolModal({
                                         alignItems: 'flex-start',
                                         gap: '4px',
                                         fontSize: '0.6875rem',
-                                        color: '#14505A',
+                                        color: '#1F4552',
                                         fontWeight: 600,
                                         marginTop: '2px',
                                       }}
@@ -520,29 +380,7 @@ export default function CrearRolModal({
                   })}
                 </div>
               )}
-            </div>
-          </div>
-
-          <div
-            style={{
-              padding: '0.9rem 1.25rem',
-              borderTop: '1px solid #DFE3E8',
-              backgroundColor: '#FFFFFF',
-              display: 'flex',
-              justifyContent: 'flex-end',
-              gap: '0.75rem',
-            }}
-          >
-            <Button type="button" variant="outline" onClick={onCerrar} disabled={guardando}>
-              Cancelar
-            </Button>
-            <Button type="submit" variant="primary" disabled={guardando}>
-              <Plus size={16} aria-hidden="true" />
-              {guardando ? 'Creando Rol...' : 'Crear Rol'}
-            </Button>
-          </div>
-        </form>
-      </div>
-    </div>
+            </ModalSectionCard>
+    </Modal>
   );
 }

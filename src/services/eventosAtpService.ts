@@ -216,7 +216,7 @@ function construirMensajeError(
   if (statusCode === 409) {
     return (
       apiError.message ||
-      'El Evento ATP no está ACTIVO y no admite nuevas vinculaciones.'
+      'El Evento ATP no está Activo y no admite nuevas vinculaciones.'
     );
   }
 
@@ -493,7 +493,7 @@ export async function actualizarEventoAtp(
     } else if (statusCode === 409) {
       mensaje =
         mensajeServidor ||
-        'El Evento ATP no está ACTIVO y no admite nuevas ediciones.';
+        'El Evento ATP no está Activo y no admite nuevas ediciones.';
     } else if (statusCode === 400) {
       mensaje =
         mensajeServidor || 'Datos de edición del Evento ATP inválidos.';

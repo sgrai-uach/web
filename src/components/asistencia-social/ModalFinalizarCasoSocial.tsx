@@ -1,9 +1,10 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import Modal from '@/components/common/Modal';
+import Modal, { ModalAlertBox, ModalFooterActions, ModalSummaryBox } from '@/components/common/modal';
 import Button from '@/components/ui/Button';
-import InlineNotice from '@/components/ui/InlineNotice';
+import Chip from '@/components/ui/Chip';
+import Textarea from '@/components/ui/Textarea';
 import { useOptionalToast } from '@/components/ui/Toast';
 import { CheckCircle2 } from 'lucide-react';
 import {
@@ -91,16 +92,8 @@ export default function ModalFinalizarCasoSocial({
 
   if (!caso) return null;
 
-  const actions = (
-    <div
-      style={{
-        display: 'flex',
-        justifyContent: 'flex-end',
-        gap: 'var(--space-2, 8px)',
-        width: '100%',
-        flexWrap: 'wrap',
-      }}
-    >
+  const footerActions = (
+    <ModalFooterActions>
       <Button type="button" variant="outline" size="md" onClick={handleClose} disabled={enviando}>
         Cancelar
       </Button>
@@ -114,92 +107,56 @@ export default function ModalFinalizarCasoSocial({
       >
         {enviando ? 'Finalizando caso...' : 'Finalizar Caso Social'}
       </Button>
-    </div>
+    </ModalFooterActions>
   );
 
   return (
     <Modal
       isOpen={isOpen}
+      eyebrow={caso.codigo}
       title="Finalizar Caso Social"
+      subtitle={caso.direccionTexto || undefined}
+      headerBadges={
+        <Chip variant="neutral" size="sm">
+          {`${caso.personasAfectadas ?? 0} personas · ${caso.familiasAfectadas ?? 0} familias`}
+        </Chip>
+      }
+      tone="warning"
       onClose={handleClose}
-      actions={actions}
-      maxWidth="600px"
+      footerActions={footerActions}
+      size="md"
     >
       <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4, 16px)' }}>
-        <div
-          style={{
-            padding: 'var(--space-4, 16px)',
-            backgroundColor: 'var(--color-bg-light, #ECEFF3)',
-            border: '1px solid var(--border-color-neutral, #DFE3E8)',
-          }}
-        >
-          <div style={{ fontSize: '11px', fontWeight: 800, color: 'var(--color-text-muted, #5F676E)', textTransform: 'uppercase' }}>
-            Caso social
-          </div>
-          <div style={{ fontSize: '18px', fontWeight: 800, fontFamily: 'monospace', color: 'var(--color-charcoal-dark, #24272B)' }}>
+        <ModalSummaryBox title="Caso social">
+          <div style={{ fontSize: '18px', fontWeight: 800, fontFamily: 'monospace', color: 'var(--color-charcoal-dark, #24252A)' }}>
             {caso.codigo}
           </div>
-          {caso.direccionTexto && (
-            <div style={{ fontSize: '13px', color: 'var(--color-text-muted, #5F676E)', marginTop: '4px' }}>
-              {caso.direccionTexto}
-            </div>
-          )}
-          <div style={{ fontSize: '12px', color: 'var(--color-text-muted, #5F676E)', marginTop: '6px' }}>
+          <div style={{ fontSize: '12px', color: 'var(--color-text-muted, #5F676E)', marginTop: '4px' }}>
             {caso.personasAfectadas ?? 0} personas afectadas · {caso.familiasAfectadas ?? 0} familias
           </div>
-        </div>
+        </ModalSummaryBox>
 
-        <InlineNotice variant="warning" title="Confirmación irreversible">
-          Al finalizar, el caso quedará en estado <strong>FINALIZADO</strong> y archivado
+        <ModalAlertBox variant="warning" title="Confirmación irreversible">
+          Al finalizar, el caso quedará en estado <strong>Finalizado</strong> y archivado
           como lectura. No se modificarán los incidentes operativos vinculados.
-        </InlineNotice>
+        </ModalAlertBox>
 
-        <div>
-          <label
-            htmlFor="observaciones-cierre-social"
-            style={{
-              display: 'block',
-              fontSize: '12px',
-              fontWeight: 700,
-              color: 'var(--color-charcoal, #3B3F45)',
-              marginBottom: '6px',
-            }}
-          >
-            Resumen de dictamen final (opcional)
-          </label>
-          <textarea
-            id="observaciones-cierre-social"
-            value={observaciones}
-            onChange={(event) => setObservaciones(event.target.value)}
-            maxLength={MAX_OBSERVACIONES}
-            rows={4}
-            placeholder="Ej. Se completa la evaluación FIBE en terreno y se consolida el expediente en el archivo DGRD."
-            disabled={enviando}
-            style={{
-              width: '100%',
-              resize: 'vertical',
-              padding: '10px 12px',
-              fontSize: '13px',
-              border: '1px solid var(--border-color-neutral, #DFE3E8)',
-              fontFamily: 'inherit',
-            }}
-          />
-          <div
-            style={{
-              marginTop: '4px',
-              textAlign: 'right',
-              fontSize: '11px',
-              color: 'var(--color-text-muted, #5F676E)',
-            }}
-          >
-            {observaciones.length}/{MAX_OBSERVACIONES}
-          </div>
-        </div>
+        <Textarea
+          id="observaciones-cierre-social"
+          label="Resumen de dictamen final (opcional)"
+          value={observaciones}
+          onChange={(event) => setObservaciones(event.target.value)}
+          maxLength={MAX_OBSERVACIONES}
+          rows={4}
+          placeholder="Ej. Se completa la evaluación FIBE en terreno y se consolida el expediente en el archivo DGRD."
+          disabled={enviando}
+          helperText={`${observaciones.length}/${MAX_OBSERVACIONES}`}
+        />
 
         {error && (
-          <InlineNotice variant="error" title="No se pudo finalizar el caso social">
+          <ModalAlertBox variant="danger" role="alert" title="No se pudo finalizar el caso social">
             {error}
-          </InlineNotice>
+          </ModalAlertBox>
         )}
       </div>
     </Modal>

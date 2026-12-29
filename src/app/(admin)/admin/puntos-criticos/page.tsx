@@ -36,6 +36,7 @@ export default function PuntosCriticosPage() {
   // Estados de interfaz y vista
   const [vista, setVista] = useState<'tabla' | 'mapa'>('tabla');
   const [puntoSeleccionado, setPuntoSeleccionado] = useState<PuntoCriticoItem | null>(null);
+  const [mostrarMapaEnDetalle, setMostrarMapaEnDetalle] = useState<boolean>(false);
   const [puntoParaEditar, setPuntoParaEditar] = useState<PuntoCriticoItem | null>(null);
 
   // Estados de eliminación y modal
@@ -273,7 +274,14 @@ export default function PuntosCriticosPage() {
             cargando={cargando}
             esFiltroActivo={esFiltroActivo}
             onLimpiarFiltros={handleLimpiarFiltros}
-            onSeleccionarPunto={setPuntoSeleccionado}
+            onSeleccionarPunto={(punto) => {
+              setMostrarMapaEnDetalle(false);
+              setPuntoSeleccionado(punto);
+            }}
+            onVerMapaLocal={(punto) => {
+              setMostrarMapaEnDetalle(true);
+              setPuntoSeleccionado(punto);
+            }}
             onEditar={setPuntoParaEditar}
             onEliminarPunto={handleSolicitarEliminar}
             puedeEliminar={puedeEliminar}
@@ -297,7 +305,10 @@ export default function PuntosCriticosPage() {
           <PuntosCriticosMapa
             puntos={puntosActivos}
             onEliminarPunto={handleSolicitarEliminar}
-            onSeleccionarPunto={setPuntoSeleccionado}
+            onSeleccionarPunto={(punto) => {
+              setMostrarMapaEnDetalle(false);
+              setPuntoSeleccionado(punto);
+            }}
             puedeEliminar={puedeEliminar}
           />
           <div style={{ fontSize: '12px', color: 'var(--color-text-muted, #5F676E)', paddingLeft: '4px' }}>
@@ -309,7 +320,11 @@ export default function PuntosCriticosPage() {
       {/* Modal de Detalle de Atributos del Punto Crítico */}
       <PuntoCriticoDetalleModal
         punto={puntoSeleccionado}
-        onCerrar={() => setPuntoSeleccionado(null)}
+        mostrarMapaInicial={mostrarMapaEnDetalle}
+        onCerrar={() => {
+          setPuntoSeleccionado(null);
+          setMostrarMapaEnDetalle(false);
+        }}
         onEditar={setPuntoParaEditar}
         onEliminar={handleSolicitarEliminar}
         puedeEliminar={puedeEliminar}

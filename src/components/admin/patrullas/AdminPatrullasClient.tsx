@@ -10,12 +10,20 @@ import AccesoDenegadoState from '@/components/common/AccesoDenegadoState';
 import EmptyState from '@/components/common/EmptyState';
 import Pagination from '@/components/common/Pagination';
 import Button from '@/components/ui/Button';
+import Chip from '@/components/ui/Chip';
 import InlineNotice from '@/components/ui/InlineNotice';
 import { useToast } from '@/components/ui/Toast';
 import { AuthContext } from '@/context/AuthContext';
 import { SimulatedSessionContext } from '@/context/SimulatedSessionContext';
 import { usePatrullas } from '@/hooks/usePatrullas';
-import { PatrullasFiltros, PatrullaCard, PatrullasSkeleton } from '@/components/mando/patrullas';
+import { toggleSortDirection } from '@/lib/utils/tableSortUtils';
+import type { SortDirection } from '@/components/common/SortableTableHeader';
+import {
+  PatrullasFiltros,
+  PatrullasTabla,
+  PatrullasSkeleton,
+  type CampoOrdenPatrullas,
+} from '@/components/mando/patrullas';
 import PatrullaCrearModal from './PatrullaCrearModal';
 import PatrullaEditarModal from './PatrullaEditarModal';
 import PatrullaDesactivarModal from './PatrullaDesactivarModal';
@@ -29,6 +37,8 @@ export default function AdminPatrullasClient() {
   const [patrullaAEditar, setPatrullaAEditar] = useState<PatrullaVerificadoraDTO | null>(null);
   const [patrullaADesactivarRaw, setPatrullaADesactivar] = useState<PatrullaVerificadoraDTO | null>(null);
   const [patrullaADetalleRaw, setPatrullaADetalle] = useState<PatrullaVerificadoraDTO | null>(null);
+  const [ordenarPor, setOrdenarPor] = useState<CampoOrdenPatrullas>('nombre');
+  const [orden, setOrden] = useState<SortDirection>('asc');
   const { showSuccess } = useToast();
   const router = useRouter();
   const pathname = usePathname();
@@ -116,6 +126,23 @@ export default function AdminPatrullasClient() {
     };
   }, [patrullas, patrullaADetalleRaw]);
 
+  const patrullasOrdenadas = useMemo(() => {
+    const copia = [...patrullas];
+    copia.sort((a, b) => {
+      const valA = ordenarPor === 'estado' ? a.estado : a.nombre;
+      const valB = ordenarPor === 'estado' ? b.estado : b.nombre;
+      const cmp = valA.localeCompare(valB, 'es', { sensitivity: 'base' });
+      return orden === 'asc' ? cmp : -cmp;
+    });
+    return copia;
+  }, [patrullas, ordenarPor, orden]);
+
+  const handleOrdenar = (campo: CampoOrdenPatrullas) => {
+    const next = toggleSortDirection(ordenarPor, orden, campo, ['nombre', 'estado']);
+    setOrdenarPor(next.field);
+    setOrden(next.direction);
+  };
+
   const handlePatrullaCreada = (patrulla: PatrullaVerificadoraDTO) => {
     showSuccess(`Patrulla "${patrulla.nombre}" registrada exitosamente.`);
     recargar();
@@ -184,17 +211,9 @@ export default function AdminPatrullasClient() {
         title="Patrullas Verificadoras"
         badge={
           <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
-            <span
-              style={{
-                backgroundColor: 'rgba(27, 111, 125, 0.1)',
-                color: 'var(--color-primary-teal, #1B6F7D)',
-                padding: '2px 8px',
-                fontSize: '12px',
-                fontWeight: 700,
-              }}
-            >
+            <Chip variant="teal" size="sm">
               {meta.total} {meta.total === 1 ? 'patrulla' : 'patrullas'}
-            </span>
+            </Chip>
             <ConnectionStatusBadge connected={conectado} />
           </div>
         }
@@ -289,25 +308,23 @@ export default function AdminPatrullasClient() {
             }
           />
         ) : (
-          <div className={styles.patrullasGrid} data-testid="patrullas-grid">
-            {patrullas.map((patrulla) => (
-              <PatrullaCard
-                key={patrulla.id}
-                patrulla={patrulla}
-                onSelectMision={(misionId) => {
-                  router.push(`/gestion/centro-incidentes?misionId=${encodeURIComponent(misionId)}`);
-                }}
-                onSelectIncidente={(incidenteId) => {
-                  router.push(`/gestion/centro-incidentes?incidenteId=${encodeURIComponent(incidenteId)}`);
-                }}
-                onVerDetalle={(p) => setPatrullaADetalle(p)}
-                onEditar={(p) => setPatrullaAEditar(p)}
-                puedeEditar={puedeEditar}
-                onDesactivar={(p) => setPatrullaADesactivar(p)}
-                puedeDesactivar={puedeDesactivar}
-              />
-            ))}
-          </div>
+          <PatrullasTabla
+            patrullas={patrullasOrdenadas}
+            onSelectMision={(misionId) => {
+              router.push(`/gestion/centro-incidentes?misionId=${encodeURIComponent(misionId)}`);
+            }}
+            onSelectIncidente={(incidenteId) => {
+              router.push(`/gestion/centro-incidentes?incidenteId=${encodeURIComponent(incidenteId)}`);
+            }}
+            onVerDetalle={(p) => setPatrullaADetalle(p)}
+            onEditar={(p) => setPatrullaAEditar(p)}
+            puedeEditar={puedeEditar}
+            onDesactivar={(p) => setPatrullaADesactivar(p)}
+            puedeDesactivar={puedeDesactivar}
+            ordenarPor={ordenarPor}
+            orden={orden}
+            onOrdenar={handleOrdenar}
+          />
         )}
 
         {/* Paginación */}
@@ -361,6 +378,12 @@ export default function AdminPatrullasClient() {
           setPatrullaADesactivar(p);
         }}
         puedeDesactivar={puedeDesactivar}
+        onSelectMision={(misionId) => {
+          router.push(`/gestion/centro-incidentes?misionId=${encodeURIComponent(misionId)}`);
+        }}
+        onSelectIncidente={(incidenteId) => {
+          router.push(`/gestion/centro-incidentes?incidenteId=${encodeURIComponent(incidenteId)}`);
+        }}
       />
     </div>
   );

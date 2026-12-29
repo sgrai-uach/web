@@ -223,7 +223,8 @@ describe('RegistrarFichaFibeModal (HU-71 alineado a FIBE.jpeg)', () => {
       />
     );
 
-    expect(screen.getByText(/Editar Ficha FIBE — AS-2026-0010/i)).toBeDefined();
+    expect(screen.getByText(/Editar Ficha FIBE/i)).toBeDefined();
+    expect(screen.getByText('AS-2026-0010')).toBeDefined();
     expect((screen.getByLabelText(/Folio oficial de Ficha FIBE/i) as HTMLInputElement).value).toBe(
       '01.05.000010'
     );

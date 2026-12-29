@@ -461,5 +461,6 @@ describe('EventoAtpResumenDrawer (H62)', () => {
       'href',
       `/gestion/reportes?eventoAtpId=${evento.id}`
     );
+    expect(screen.queryByRole('button', { name: /^Cerrar$/i })).toBeNull();
   });
 });

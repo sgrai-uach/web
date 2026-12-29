@@ -10,11 +10,15 @@ import styles from '@/styles/mision-detalle.module.css';
 interface MisionEvidenciasGalleryProps {
   adjuntos: AdjuntoEvidencia[];
   preparadaParaH43?: boolean;
+  ocultarTitulo?: boolean;
+  ocultarSiVacio?: boolean;
 }
 
 export const MisionEvidenciasGallery: React.FC<MisionEvidenciasGalleryProps> = ({
   adjuntos,
   preparadaParaH43 = false,
+  ocultarTitulo = false,
+  ocultarSiVacio = false,
 }) => {
   const [adjuntoSeleccionado, setAdjuntoSeleccionado] = useState<AdjuntoEvidencia | null>(null);
 
@@ -25,17 +29,20 @@ export const MisionEvidenciasGallery: React.FC<MisionEvidenciasGalleryProps> = (
   };
 
   if (!adjuntos || adjuntos.length === 0) {
+    if (ocultarSiVacio) return null;
     return (
       <div className={styles.galeriaContenedor} data-testid="seccion-evidencias-h43">
-        <span className={styles.galeriaTitulo}>
-          <ImageIcon size={14} />
-          <span>Evidencia Adjunta:</span>
-        </span>
-        <p style={{ margin: 0, fontSize: '13px', color: 'var(--color-text-muted, #5F676E)', fontStyle: 'italic' }}>
+        {!ocultarTitulo && (
+          <span className={styles.galeriaTitulo}>
+            <ImageIcon size={14} aria-hidden="true" />
+            <span>Evidencia Adjunta:</span>
+          </span>
+        )}
+        <p className={styles.textoVacioItalico}>
           Sin evidencias multimedia adjuntas
         </p>
         {preparadaParaH43 && (
-          <p style={{ margin: '4px 0 0 0', fontSize: '12px', color: 'var(--color-text-muted, #5F676E)' }}>
+          <p className={styles.textoVacioNota}>
             Sección de galería preparada para adjuntos fotográficos en terreno (HU-43).
           </p>
         )}
@@ -45,10 +52,12 @@ export const MisionEvidenciasGallery: React.FC<MisionEvidenciasGalleryProps> = (
 
   return (
     <div className={styles.galeriaContenedor} data-testid="seccion-evidencias-h43">
-      <span className={styles.galeriaTitulo}>
-        <ImageIcon size={14} />
-        <span>Evidencias y Documentación en Terreno ({adjuntos.length}):</span>
-      </span>
+      {!ocultarTitulo && (
+        <span className={styles.galeriaTitulo}>
+          <ImageIcon size={14} aria-hidden="true" />
+          <span>Evidencias y Documentación en Terreno ({adjuntos.length}):</span>
+        </span>
+      )}
 
       <div className={styles.galeriaGrid}>
         {adjuntos.map((adj) => {

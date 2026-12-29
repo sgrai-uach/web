@@ -95,7 +95,7 @@ export default function EventoAtpEditarForm({
   const opcionesEstado = [
     {
       value: 'ACTIVO',
-      label: `Activo (${ESTADO_EVENTO_ATP_LABEL.ACTIVO})`,
+      label: ESTADO_EVENTO_ATP_LABEL.ACTIVO,
     },
     {
       value: 'FINALIZADO',

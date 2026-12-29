@@ -199,7 +199,8 @@ describe('Hook usePatrullas (HU-16: Patrullas en Tiempo Real)', () => {
 
     expect(result.current.patrullas[0].estado).toBe('EN_VERIFICACION');
     expect(result.current.patrullas[0].misionActiva?.id).toBe('m-99');
-    expect(result.current.ultimoEvento).toContain('EN_VERIFICACION');
+    expect(result.current.ultimoEvento).toContain('En verificación');
+    expect(result.current.ultimoEvento).not.toContain('EN_VERIFICACION');
   });
 
   it('debe reaccionar a evento mision:asignada asignando la misión a la patrulla correspondiente', async () => {
@@ -350,7 +351,8 @@ describe('Hook usePatrullas (HU-16: Patrullas en Tiempo Real)', () => {
     });
 
     expect(result.current.patrullas[0].estado).toBe('EN_VERIFICACION');
-    expect(result.current.ultimoEvento).toContain('EN_VERIFICACION');
+    expect(result.current.ultimoEvento).toContain('En verificación');
+    expect(result.current.ultimoEvento).not.toContain('EN_VERIFICACION');
   });
 
   it('BUG-H75-WEB-04: no fuerza DISPONIBLE si recuperacion:actualizada reporta patrulla aún en EN_VERIFICACION y recarga desde API', async () => {

@@ -11,7 +11,6 @@ import {
   FilterX,
   RefreshCw,
   ShieldAlert,
-  X,
 } from 'lucide-react';
 import {
   ActiveFilterChips,
@@ -21,6 +20,7 @@ import {
   type ActiveChipItem,
 } from '@/components/common/filters';
 import EmptyState from '@/components/common/EmptyState';
+import { Modal, ModalKeyValueGrid, ModalSectionCard } from '@/components/common/modal';
 import { formatearEstado } from '@/lib/utils/estadoUtils';
 import Pagination from '@/components/common/Pagination';
 import SortableTableHeader, {
@@ -30,7 +30,6 @@ import tableStyles from '@/components/common/StandardTable.module.css';
 import TableRowActions from '@/components/common/TableRowActions';
 import Button from '@/components/ui/Button';
 import Chip, { type ChipVariant } from '@/components/ui/Chip';
-import Heading from '@/components/ui/Heading';
 import InlineNotice from '@/components/ui/InlineNotice';
 import { useToast } from '@/components/ui/Toast';
 import { getErrorMessage } from '@/lib/utils/errorUtils';
@@ -769,79 +768,85 @@ export default function AuditoriaSistemaPanel() {
       />
 
       {/* Modal de detalle */}
-      {eventoDetalle && (
-        <div
-          className={styles.modalOverlay}
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setEventoDetalle(null);
-          }}
-          role="dialog"
-          aria-modal="true"
-          aria-label="Detalle de evento de auditoría"
-        >
-          <div className={styles.modalBoxWide}>
-            <div className={styles.modalHeader}>
-              <Heading as="h3" variant="h4" color="white" noMargin>
-                Detalle de Auditoría · {formatearEventoAuditoria(eventoDetalle.evento)}
-              </Heading>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={() => setEventoDetalle(null)}
-                aria-label="Cerrar detalle"
-                style={{ color: '#FFFFFF' }}
-              >
-                <X size={18} aria-hidden="true" />
-              </Button>
-            </div>
-
-            <div className={styles.modalBody}>
-              <dl className={styles.detailGrid}>
-                <div>
-                  <dt className={styles.detailTerm}>Fecha / Hora</dt>
-                  <dd className={styles.detailValue}>
-                    {formatearFechaChile(eventoDetalle.creadoEn)}
-                  </dd>
-                </div>
-                <div>
-                  <dt className={styles.detailTerm}>Módulo / Acción</dt>
-                  <dd className={styles.detailValue}>
-                    {ETIQUETAS_MODULO[eventoDetalle.modulo] || eventoDetalle.modulo} ·{' '}
-                    {ETIQUETAS_ACCION[eventoDetalle.accion] || eventoDetalle.accion}
-                  </dd>
-                </div>
-                <div>
-                  <dt className={styles.detailTerm}>Responsable</dt>
-                  <dd className={styles.detailValue}>
-                    {eventoDetalle.usuario
+      <Modal
+        isOpen={Boolean(eventoDetalle)}
+        onClose={() => setEventoDetalle(null)}
+        size="lg"
+        bodySurface="light"
+        icon={<ClipboardList size={18} />}
+        eyebrow="Auditoría del Sistema"
+        title={
+          eventoDetalle
+            ? formatearEventoAuditoria(eventoDetalle.evento)
+            : 'Detalle de Auditoría'
+        }
+        headerBadges={
+          eventoDetalle ? (
+            <>
+              <Chip variant="teal" size="sm">
+                {ETIQUETAS_MODULO[eventoDetalle.modulo] || eventoDetalle.modulo}
+              </Chip>
+              {eventoDetalle.codigoHttp ? (
+                <Chip
+                  variant={
+                    eventoDetalle.codigoHttp >= 500
+                      ? 'danger'
+                      : eventoDetalle.codigoHttp >= 400
+                        ? 'warning'
+                        : 'success'
+                  }
+                  size="sm"
+                >
+                  HTTP {eventoDetalle.codigoHttp}
+                </Chip>
+              ) : null}
+            </>
+          ) : undefined
+        }
+        ariaLabel="Detalle de evento de auditoría"
+        closeButtonLabel="Cerrar detalle"
+      >
+        {eventoDetalle && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4, 16px)' }}>
+            <ModalSectionCard title="Contexto del Evento">
+              <ModalKeyValueGrid
+                columns={2}
+                items={[
+                  {
+                    label: 'Fecha / Hora',
+                    value: formatearFechaChile(eventoDetalle.creadoEn),
+                  },
+                  {
+                    label: 'Módulo / Acción',
+                    value: `${ETIQUETAS_MODULO[eventoDetalle.modulo] || eventoDetalle.modulo} · ${ETIQUETAS_ACCION[eventoDetalle.accion] || eventoDetalle.accion}`,
+                  },
+                  {
+                    label: 'Responsable',
+                    value: eventoDetalle.usuario
                       ? `${eventoDetalle.usuario.nombre} (${eventoDetalle.usuario.rolNombre || 'Sin rol'})`
-                      : 'Sistema / Anónimo'}
-                  </dd>
-                </div>
-                <div>
-                  <dt className={styles.detailTerm}>Entidad Afectada</dt>
-                  <dd className={styles.detailValue}>
-                    {eventoDetalle.entidadNombre
+                      : 'Sistema / Anónimo',
+                  },
+                  {
+                    label: 'Entidad Afectada',
+                    value: eventoDetalle.entidadNombre
                       ? `${eventoDetalle.entidadTipo ? `${eventoDetalle.entidadTipo}: ` : ''}${eventoDetalle.entidadNombre}`
-                      : eventoDetalle.entidadId || '—'}
-                  </dd>
-                </div>
-                <div>
-                  <dt className={styles.detailTerm}>Dirección IP</dt>
-                  <dd className={styles.detailValue}>{eventoDetalle.ip || '—'}</dd>
-                </div>
-                <div>
-                  <dt className={styles.detailTerm}>Endpoint / HTTP</dt>
-                  <dd className={styles.detailValue} style={{ wordBreak: 'break-all' }}>
-                    {eventoDetalle.metodo || '—'} {eventoDetalle.ruta || ''}{' '}
-                    {eventoDetalle.codigoHttp ? `(${eventoDetalle.codigoHttp})` : ''}
-                  </dd>
-                </div>
-              </dl>
+                      : eventoDetalle.entidadId || '—',
+                  },
+                  {
+                    label: 'Dirección IP',
+                    value: eventoDetalle.ip || '—',
+                  },
+                  {
+                    label: 'Endpoint / HTTP',
+                    value: `${eventoDetalle.metodo || '—'} ${eventoDetalle.ruta || ''} ${eventoDetalle.codigoHttp ? `(${eventoDetalle.codigoHttp})` : ''}`.trim(),
+                  },
+                ]}
+              />
+            </ModalSectionCard>
 
-              {eventoDetalle.evento === 'PERMISOS_ROL_ACTUALIZADOS' &&
-                (permisosAgregados.length > 0 || permisosRevocados.length > 0) && (
+            {eventoDetalle.evento === 'PERMISOS_ROL_ACTUALIZADOS' &&
+              (permisosAgregados.length > 0 || permisosRevocados.length > 0) && (
+                <ModalSectionCard title="Cambios de Permisos">
                   <div style={{ display: 'grid', gap: '12px' }}>
                     {permisosAgregados.length > 0 && (
                       <div>
@@ -873,33 +878,19 @@ export default function AuditoriaSistemaPanel() {
                       </div>
                     )}
                   </div>
-                )}
-
-              {eventoDetalle.detalle && (
-                <div>
-                  <div style={{ fontSize: '0.78rem', fontWeight: 700, marginBottom: '6px', color: '#3B3F45' }}>
-                    Payload Técnico Sanitizado
-                  </div>
-                  <pre className={styles.payloadPre}>
-                    {JSON.stringify(eventoDetalle.detalle, null, 2)}
-                  </pre>
-                </div>
+                </ModalSectionCard>
               )}
-            </div>
 
-            <div className={styles.modalFooter}>
-              <Button
-                type="button"
-                variant="primary"
-                size="sm"
-                onClick={() => setEventoDetalle(null)}
-              >
-                Cerrar
-              </Button>
-            </div>
+            {eventoDetalle.detalle && (
+              <ModalSectionCard title="Payload Técnico Sanitizado">
+                <pre className={styles.payloadPre}>
+                  {JSON.stringify(eventoDetalle.detalle, null, 2)}
+                </pre>
+              </ModalSectionCard>
+            )}
           </div>
-        </div>
-      )}
+        )}
+      </Modal>
     </div>
   );
 }

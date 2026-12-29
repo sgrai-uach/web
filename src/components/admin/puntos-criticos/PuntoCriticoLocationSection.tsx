@@ -137,7 +137,7 @@ export default function PuntoCriticoLocationSection({
       >
         <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
           <label htmlFor="input-lat" style={labelStyle}>
-            Latitud (WGS84) <span style={{ color: 'var(--color-danger, #D32F2F)' }}>*</span>
+            Latitud <span style={{ color: 'var(--color-danger, #D32F2F)' }}>*</span>
           </label>
           <input
             id="input-lat"
@@ -159,7 +159,7 @@ export default function PuntoCriticoLocationSection({
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
           <label htmlFor="input-lng" style={labelStyle}>
-            Longitud (WGS84) <span style={{ color: 'var(--color-danger, #D32F2F)' }}>*</span>
+            Longitud <span style={{ color: 'var(--color-danger, #D32F2F)' }}>*</span>
           </label>
           <input
             id="input-lng"

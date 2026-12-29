@@ -1,8 +1,10 @@
 'use client';
 
 import React, { useEffect, useRef } from 'react';
+import Link from 'next/link';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+import { Map as MapIcon } from 'lucide-react';
 import { useCuadrantesMapa } from '@/hooks/useCuadrantesMapa';
 import { renderizarCapaCuadrantesLeaflet } from '@/lib/maps/renderCuadrantesLayer';
 import CuadrantesMapOverlayControl from '@/components/maps/CuadrantesMapOverlayControl';
@@ -16,7 +18,10 @@ export interface PointPreviewMapInnerProps {
   height?: string;
   minHeight?: string;
   compactOverlay?: boolean;
-  showOpenStreetMapLink?: boolean;
+  internalMapLink?: {
+    href: string;
+    label?: string;
+  } | null;
   testId?: string;
   /** Por defecto false para no obstruir el pin ni el control de cuadrantes al montar */
   openPopupOnMount?: boolean;
@@ -64,7 +69,7 @@ export default function PointPreviewMapInner({
   height = '100%',
   minHeight = '240px',
   compactOverlay = true,
-  showOpenStreetMapLink = false,
+  internalMapLink = null,
   testId,
   openPopupOnMount = false,
   zoom = 16,
@@ -202,7 +207,7 @@ export default function PointPreviewMapInner({
           overflow: 'hidden',
         }}
       />
-      {showOpenStreetMapLink && (
+      {internalMapLink?.href && (
         <div
           style={{
             position: 'absolute',
@@ -213,20 +218,23 @@ export default function PointPreviewMapInner({
             padding: '2px 8px',
             fontSize: '11px',
             border: '1px solid var(--border-color-neutral-dark, #CCD2D9)',
+            borderRadius: 'var(--radius-none, 0px)',
           }}
         >
-          <a
-            href={`https://www.openstreetmap.org/?mlat=${encodeURIComponent(String(Number(latitud)))}&mlon=${encodeURIComponent(String(Number(longitud)))}#map=16/${encodeURIComponent(String(Number(latitud)))}/${encodeURIComponent(String(Number(longitud)))}`}
-            target="_blank"
-            rel="noopener noreferrer"
+          <Link
+            href={internalMapLink.href}
             style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '5px',
               color: 'var(--color-primary-teal, #2D5E6E)',
               fontWeight: 600,
               textDecoration: 'none',
             }}
           >
-            Ver en OpenStreetMap &rarr;
-          </a>
+            <MapIcon size={12} aria-hidden="true" />
+            <span>{internalMapLink.label || 'Ver en mapa'}</span>
+          </Link>
         </div>
       )}
     </div>

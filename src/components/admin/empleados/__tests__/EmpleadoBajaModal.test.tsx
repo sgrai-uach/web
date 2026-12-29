@@ -64,8 +64,8 @@ describe('HU-13: EmpleadoBajaModal', () => {
       />
     );
 
-    expect(screen.getByText(/Juan Pérez/)).toBeInTheDocument();
-    expect(screen.getByText(/12.345.678-5/)).toBeInTheDocument();
+    expect(screen.getAllByText(/Juan Pérez/).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText(/12.345.678-5/).length).toBeGreaterThanOrEqual(1);
     expect(screen.getByRole('button', { name: /Sí, dar de baja/i })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /Sí, dar de baja/i }));
@@ -87,9 +87,9 @@ describe('HU-13: EmpleadoBajaModal', () => {
 
     expect(screen.getByText(/Acción Bloqueada: Funcionario en terreno activo/i)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Sí, dar de baja/i })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /^Cerrar$/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Cerrar ventana modal/i })).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: /^Cerrar$/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Cerrar ventana modal/i }));
     expect(onCancelar).toHaveBeenCalledTimes(1);
     expect(onConfirmar).not.toHaveBeenCalled();
   });

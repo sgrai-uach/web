@@ -1,9 +1,11 @@
 'use client';
 
 import React from 'react';
+import { MapPin } from 'lucide-react';
 import styles from '@/styles/chatbot.module.css';
 import Heading from '@/components/ui/Heading';
 import Button from '@/components/ui/Button';
+import Chip from '@/components/ui/Chip';
 import type { DatosReporte } from '@/hooks/useChatbot';
 import { formatearRutVisual } from '@/lib/validations/rut';
 import { formatearTelefonoVisual } from '@/lib/validations/telefono';
@@ -34,6 +36,18 @@ export const ReportSummaryCard: React.FC<ReportSummaryCardProps> = ({
         <div className={styles.summaryItem}>
           <span className={styles.summaryLabel}>Ubicación / Dirección</span>
           <span className={styles.summaryValue}>{datos.direccion || 'No especificado'}</span>
+          {datos.latitud != null && datos.longitud != null && (
+            <div style={{ marginTop: '4px' }}>
+              <Chip
+                size="sm"
+                variant="info"
+                icon={<MapPin size={12} />}
+                title={`Coordenadas: ${datos.latitud.toFixed(5)}, ${datos.longitud.toFixed(5)}`}
+              >
+                Ubicación confirmada en mapa
+              </Chip>
+            </div>
+          )}
         </div>
         <div className={styles.summaryItem}>
           <span className={styles.summaryLabel}>Detalle Adicional</span>

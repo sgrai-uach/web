@@ -5,6 +5,7 @@ import { Check } from 'lucide-react';
 import styles from '@/styles/chatbot.module.css';
 import Heading from '@/components/ui/Heading';
 import Button from '@/components/ui/Button';
+import Chip from '@/components/ui/Chip';
 import type { ResultadoAviso } from '@/services/avisosService';
 
 interface ConfirmationCardProps {
@@ -37,13 +38,9 @@ export const ConfirmationCard: React.FC<ConfirmationCardProps> = ({
       aria-live="polite"
     >
       <div className={styles.resultHeader}>
-        <span
-          className={`${styles.resultBadge} ${
-            esDuplicado ? styles.resultBadgeDuplicate : styles.resultBadgeSuccess
-          }`}
-        >
+        <Chip variant={esDuplicado ? 'warning' : 'success'} size="sm">
           {esDuplicado ? 'Aviso Asociado' : 'Reporte Ingresado'}
-        </span>
+        </Chip>
         <Heading as="h3" variant="h3" color="charcoal" className={styles.resultTitle} noMargin>
           {esDuplicado
             ? 'Incidente Previamente Reportado'

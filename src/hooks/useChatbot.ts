@@ -277,7 +277,7 @@ export function useChatbot() {
     setPaso('DIRECCION');
 
     agregarMensajeBot(
-      'Entendido. Por favor, indica la dirección exacta o punto de referencia del incidente en la comuna de Valdivia (ej. Av. Alemania 550 o Los Boldos con Las Encinas).'
+      'Entendido. Por favor, indica la dirección exacta o punto de referencia del incidente en Valdivia (ej. Av. Alemania 550). Luego podrás confirmar o ajustar el punto en el mapa.'
     );
   }, [agregarMensajeBot, agregarMensajeUsuario]);
 
@@ -508,7 +508,7 @@ export function useChatbot() {
       pasoRef.current = 'MODIFICAR_DIRECCION';
       setPaso('MODIFICAR_DIRECCION');
       agregarMensajeBot(
-        `La dirección actual es "${datosRef.current.direccion}". Por favor ingresa la nueva dirección exacta o punto de referencia en Valdivia:`
+        `La dirección actual es "${datosRef.current.direccion}". Escribe la dirección corregida o envíala para ajustar el punto en el mapa:`
       );
     } else if (opcion === 'MOD_DESCRIPCION') {
       agregarMensajeUsuario('Modificar detalle adicional');
@@ -719,11 +719,15 @@ export function useChatbot() {
   ]);
 
   const asignarCoordenadasActuales = useCallback((latitud: number, longitud: number) => {
-    setDatos((prev) => {
-      const next = { ...prev, latitud, longitud };
-      datosRef.current = next;
-      return next;
-    });
+    const next = { ...datosRef.current, latitud, longitud };
+    datosRef.current = next;
+    setDatos(next);
+  }, []);
+
+  const limpiarCoordenadasActuales = useCallback(() => {
+    const next = { ...datosRef.current, latitud: undefined, longitud: undefined };
+    datosRef.current = next;
+    setDatos(next);
   }, []);
 
   return {
@@ -738,6 +742,7 @@ export function useChatbot() {
     seleccionarTipoAfectacion,
     enviarTexto,
     asignarCoordenadasActuales,
+    limpiarCoordenadasActuales,
     procesarDescripcion,
     confirmarYEnviarReporte,
     solicitarModificacion,

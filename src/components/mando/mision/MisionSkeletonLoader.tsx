@@ -3,23 +3,33 @@
 import React from 'react';
 import styles from '@/styles/mision-detalle.module.css';
 
-export const MisionSkeletonLoader: React.FC = () => {
+export interface MisionSkeletonLoaderProps {
+  mensaje?: string;
+}
+
+export const MisionSkeletonLoader: React.FC<MisionSkeletonLoaderProps> = ({
+  mensaje = 'Cargando información detallada de la misión...',
+}) => {
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }} data-testid="mision-skeleton-loader">
-      {/* Top Banner Skeleton */}
-      <div className={styles.skeletonBox} style={{ height: '50px', width: '100%' }} />
+    <div
+      className={styles.skeletonContainer}
+      data-testid="mision-skeleton-loader"
+      role="status"
+      aria-live="polite"
+    >
+      {mensaje && <span className={styles.skeletonStatusText}>{mensaje}</span>}
 
-      {/* Main Grid Skeleton */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '1rem' }}>
-        <div className={styles.skeletonBox} style={{ height: '140px' }} />
-        <div className={styles.skeletonBox} style={{ height: '140px' }} />
-      </div>
+      {/* Contexto Operativo */}
+      <div className={styles.skeletonBox} style={{ height: '130px', width: '100%' }} />
 
-      {/* Timeline Skeleton */}
-      <div className={styles.skeletonBox} style={{ height: '100px', width: '100%' }} />
+      {/* Unidad y Recursos */}
+      <div className={styles.skeletonBox} style={{ height: '110px', width: '100%' }} />
 
-      {/* Reports Skeleton */}
-      <div className={styles.skeletonBox} style={{ height: '180px', width: '100%' }} />
+      {/* Línea de Tiempo Operativa */}
+      <div className={styles.skeletonBox} style={{ height: '120px', width: '100%' }} />
+
+      {/* Informes Técnicos */}
+      <div className={styles.skeletonBox} style={{ height: '160px', width: '100%' }} />
     </div>
   );
 };

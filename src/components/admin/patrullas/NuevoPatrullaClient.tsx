@@ -140,7 +140,7 @@ export default function NuevoPatrullaClient() {
           }}
         >
           Complete el formulario para dar de alta una unidad de respuesta rápida y evaluación
-          primaria (triage) en terreno. Al registrarse, la patrulla quedará en estado DISPONIBLE y
+          primaria (triage) en terreno. Al registrarse, la patrulla quedará en estado Disponible y
           visible de inmediato en el Centro de Mando.
         </p>
       </div>

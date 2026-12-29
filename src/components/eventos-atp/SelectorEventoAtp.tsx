@@ -169,7 +169,7 @@ export const SelectorEventoAtp: React.FC<SelectorEventoAtpProps> = ({
       error={error}
       helperText={
         helperText ??
-        'Solo se muestran Eventos ATP en estado ACTIVO.'
+        'Solo se muestran Eventos ATP en estado Activo.'
       }
       options={opciones}
     />

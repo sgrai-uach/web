@@ -189,6 +189,13 @@
   line-height: 1.25;
   white-space: nowrap;
   border-radius: var(--radius-none, 0px);
+  transition: background-color 0.15s ease;
+}
+
+.rowInteractive:hover .cuadranteTag,
+.rowInteractive:focus-visible .cuadranteTag,
+.rowSelected .cuadranteTag {
+  background-color: var(--color-white, #FFFFFF);
 }
 
 .cuadranteTagIcon {
@@ -264,5 +271,16 @@
 .sortIconInactive {
   flex-shrink: 0;
   opacity: 0.65;
+}
+
+/* --- Variante compacta para tablas dentro de drawers/modales --- */
+.tableCompact th {
+  padding: 9px 12px;
+  font-size: var(--font-size-xs, 12px);
+}
+
+.tableCompact td {
+  padding: 9px 12px;
+  font-size: var(--font-size-sm, 13px);
 }
 

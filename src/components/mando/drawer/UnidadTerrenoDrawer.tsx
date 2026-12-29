@@ -1,8 +1,7 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import {
-  X,
   Shield,
   HardHat,
   HeartHandshake,
@@ -14,16 +13,25 @@ import {
   Mail,
   Phone,
 } from 'lucide-react';
-import Heading from '@/components/ui/Heading';
 import Chip from '@/components/ui/Chip';
 import Button from '@/components/ui/Button';
+import InlineNotice from '@/components/ui/InlineNotice';
+import {
+  DetailDrawer,
+  DetailSectionCard,
+  DetailKeyValueGrid,
+} from '@/components/common/drawer';
 import type { RecursoTerrenoMapaFeature } from '@/types/mapa';
 import type { AsistenteSocialItem } from '@/types/asistenteSocialPersonal';
 import { obtenerAsistentesSociales } from '@/services/asistentesSocialesService';
 import { obtenerEtiquetaTipoUnidadTerreno } from '../mapaIconHelpers';
 import { formatearTiempoRelativo } from '@/lib/utils/timeUtils';
 import { formatearEstado } from '@/lib/utils/estadoUtils';
-import styles from '@/styles/mando.module.css';
+import { formatearRutVisual } from '@/lib/validations/rut';
+import {
+  formatearTelefonoVisual,
+  normalizarTelefonoParaEnvio,
+} from '@/lib/validations/telefono';
 
 export interface UnidadTerrenoDrawerProps {
   unidad: RecursoTerrenoMapaFeature | null;
@@ -42,17 +50,6 @@ export const UnidadTerrenoDrawer: React.FC<UnidadTerrenoDrawerProps> = ({
   const [fichaAbierta, setFichaAbierta] = useState(false);
   const [cargandoFicha, setCargandoFicha] = useState(false);
   const [errorFicha, setErrorFicha] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!unidad) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onCerrar();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [unidad, onCerrar]);
 
   if (!unidad) return null;
 
@@ -126,210 +123,211 @@ export const UnidadTerrenoDrawer: React.FC<UnidadTerrenoDrawerProps> = ({
   };
 
   return (
-    <div
-      className={styles.drawerOverlay}
-      role="dialog"
-      aria-modal="true"
-      aria-label={`Detalle de ${tipoLabel}: ${props.nombre}`}
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onCerrar();
-      }}
+    <DetailDrawer
+      isOpen
+      onClose={onCerrar}
+      size="md"
+      entityLabel={tipoLabel}
+      entityIcon={<Icon size={13} aria-hidden="true" />}
+      title={props.nombre}
+      ariaLabel={`Detalle de ${tipoLabel}: ${props.nombre}`}
+      closeButtonLabel="Cerrar detalle de unidad"
+      headerBadges={
+        <>
+          {props.codigo && (
+            <Chip variant="neutral" size="sm">
+              {props.codigo}
+            </Chip>
+          )}
+          <Chip variant="info" size="sm">
+            {formatearEstado(props.estado)}
+          </Chip>
+          <Chip variant={props.ubicacionReciente ? 'success' : 'warning'} size="sm">
+            {props.ubicacionReciente ? 'Señal reciente' : 'Señal > 30 min'}
+          </Chip>
+        </>
+      }
+      footerActions={
+        onCentrarEnMapa ||
+        (props.tipoUnidad === 'CUADRILLA' && onSelectCuadrilla) ||
+        props.tipoUnidad === 'ASISTENTE_SOCIAL' ? (
+          <>
+            {onCentrarEnMapa && (
+              <Button
+                type="button"
+                variant="primary"
+                size="sm"
+                icon={<Crosshair size={14} />}
+                onClick={() => onCentrarEnMapa(unidad)}
+              >
+                Centrar en mapa
+              </Button>
+            )}
+
+            {props.tipoUnidad === 'CUADRILLA' && onSelectCuadrilla && (
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                icon={<ExternalLink size={14} />}
+                onClick={() => {
+                  onCerrar();
+                  onSelectCuadrilla(props.id);
+                }}
+              >
+                Ver ficha de cuadrilla
+              </Button>
+            )}
+
+            {props.tipoUnidad === 'ASISTENTE_SOCIAL' && (
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                icon={<UserCheck size={14} />}
+                onClick={() => void handleVerFichaAsistente()}
+              >
+                {fichaAbierta ? 'Ocultar ficha del asistente' : 'Ver ficha del asistente'}
+              </Button>
+            )}
+          </>
+        ) : undefined
+      }
     >
-      <aside className={styles.drawerContent}>
-        <div className={styles.drawerHeader}>
-          <div className={styles.drawerHeaderInfo}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
-              <Icon size={18} color="#FFFFFF" />
-              <span className={styles.drawerCodigo}>{tipoLabel}</span>
-            </div>
-            <Heading as="h2" variant="h3" color="white">
-              {props.nombre}
-            </Heading>
-            <div className={styles.drawerBadgesRow}>
-              {props.codigo && (
-                <Chip variant="neutral" size="sm">
-                  {props.codigo}
-                </Chip>
-              )}
-              <Chip variant="info" size="sm">
-                {formatearEstado(props.estado)}
-              </Chip>
-              <Chip variant={props.ubicacionReciente ? 'success' : 'warning'} size="sm">
-                {props.ubicacionReciente ? 'Señal reciente' : 'Señal > 30 min'}
-              </Chip>
-            </div>
-          </div>
-
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={onCerrar}
-            aria-label="Cerrar detalle de unidad"
-            className={styles.drawerCloseBtn}
-            icon={<X size={18} />}
-          />
-        </div>
-
-        <div className={styles.drawerBody}>
-          <section className={styles.drawerSection}>
-            <Heading as="h3" variant="h4" color="teal" className={styles.drawerSectionTitle}>
-              Información Operativa y Territorial
-            </Heading>
-            <div className={styles.drawerDataGrid}>
-              <div>
-                <div className={styles.drawerDataLabel}>Cuadrante Territorial</div>
-                <div className={styles.drawerDataValue}>
-                  {props.cuadranteNombre ?? 'Sin cuadrante asignado'}
-                </div>
-              </div>
-              <div>
-                <div className={styles.drawerDataLabel}>Última Ubicación</div>
-                <div className={styles.drawerDataValue} style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                  <Clock size={13} />
+      <DetailSectionCard
+        title="Información Operativa y Territorial"
+        icon={<MapPin size={16} />}
+      >
+        <DetailKeyValueGrid
+          items={[
+            {
+              label: 'Cuadrante Territorial',
+              value: props.cuadranteNombre ?? 'Sin cuadrante asignado',
+            },
+            {
+              label: 'Última Ubicación',
+              value: (
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                  <Clock size={13} aria-hidden="true" />
                   <span>{ultimaActTexto}</span>
-                </div>
-              </div>
-              <div>
-                <div className={styles.drawerDataLabel}>Coordenadas (WGS84)</div>
-                <div className={styles.drawerDataValue} style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                  <MapPin size={13} />
+                </span>
+              ),
+            },
+            {
+              label: 'Coordenadas',
+              value: (
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                  <MapPin size={13} aria-hidden="true" />
                   <span>
                     {typeof lat === 'number' ? lat.toFixed(5) : '—'},{' '}
                     {typeof lng === 'number' ? lng.toFixed(5) : '—'}
                   </span>
-                </div>
-              </div>
-              <div>
-                <div className={styles.drawerDataLabel}>Misión Activa</div>
-                <div className={styles.drawerDataValue}>
-                  {props.misionActivaId ? 'En misión asignada' : 'Sin misión activa'}
-                </div>
-              </div>
+                </span>
+              ),
+            },
+            {
+              label: 'Misión Activa',
+              value: props.misionActivaId ? 'En misión asignada' : 'Sin misión activa',
+            },
+          ]}
+        />
+      </DetailSectionCard>
+
+      {props.tipoUnidad === 'ASISTENTE_SOCIAL' && fichaAbierta && (
+        <DetailSectionCard
+          title="Ficha del Asistente Social"
+          icon={<UserCheck size={16} />}
+          ariaLabel="Ficha del asistente social"
+        >
+          {cargandoFicha ? (
+            <div style={{ fontSize: '0.8125rem', color: 'var(--color-text-muted, #5F676E)' }}>
+              Cargando ficha del asistente...
             </div>
-          </section>
-
-          <section className={styles.drawerSection}>
-            <Heading as="h3" variant="h4" color="teal" className={styles.drawerSectionTitle}>
-              Acciones Rápidas
-            </Heading>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-              {onCentrarEnMapa && (
+          ) : errorFicha ? (
+            <>
+              <InlineNotice variant="error">{errorFicha}</InlineNotice>
+              <div>
                 <Button
-                  type="button"
-                  variant="primary"
-                  size="sm"
-                  icon={<Crosshair size={14} />}
-                  onClick={() => onCentrarEnMapa(unidad)}
-                >
-                  Centrar en mapa
-                </Button>
-              )}
-
-              {props.tipoUnidad === 'CUADRILLA' && onSelectCuadrilla && (
-                <Button
-                  type="button"
-                  variant="secondary"
+                  href={`/gestion/asistente-social/personal?busqueda=${encodeURIComponent(props.nombre)}`}
+                  variant="outline"
                   size="sm"
                   icon={<ExternalLink size={14} />}
-                  onClick={() => {
-                    onCerrar();
-                    onSelectCuadrilla(props.id);
-                  }}
                 >
-                  Ver ficha de cuadrilla
+                  Abrir nómina de Asistentes Sociales
                 </Button>
-              )}
-
-              {props.tipoUnidad === 'ASISTENTE_SOCIAL' && (
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  icon={<UserCheck size={14} />}
-                  onClick={() => void handleVerFichaAsistente()}
-                >
-                  {fichaAbierta ? 'Ocultar ficha del asistente' : 'Ver ficha del asistente'}
-                </Button>
-              )}
-            </div>
-          </section>
-
-          {props.tipoUnidad === 'ASISTENTE_SOCIAL' && fichaAbierta && (
-            <section className={styles.drawerSection} aria-label="Ficha del asistente social">
-              <Heading as="h3" variant="h4" color="teal" className={styles.drawerSectionTitle}>
-                Ficha del Asistente Social
-              </Heading>
-
-              {cargandoFicha ? (
-                <div className={styles.drawerDataValue}>Cargando ficha del asistente...</div>
-              ) : errorFicha ? (
-                <div>
-                  <div className={styles.drawerDataValue} style={{ color: 'var(--color-danger, #D32F2F)', marginBottom: '10px' }}>
-                    {errorFicha}
-                  </div>
-                  <Button
-                    href={`/gestion/asistente-social/personal?busqueda=${encodeURIComponent(props.nombre)}`}
-                    variant="outline"
-                    size="sm"
-                    icon={<ExternalLink size={14} />}
-                  >
-                    Abrir nómina de Asistentes Sociales
-                  </Button>
-                </div>
-              ) : fichaAsistente ? (
-                <>
-                  <div className={styles.drawerDataGrid}>
-                    <div>
-                      <div className={styles.drawerDataLabel}>Nombre Completo</div>
-                      <div className={styles.drawerDataValue}>{fichaAsistente.nombreCompleto}</div>
-                    </div>
-                    <div>
-                      <div className={styles.drawerDataLabel}>RUT</div>
-                      <div className={styles.drawerDataValue}>{fichaAsistente.rut}</div>
-                    </div>
-                    <div>
-                      <div className={styles.drawerDataLabel}>Correo Institucional</div>
-                      <div className={styles.drawerDataValue} style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                        <Mail size={13} />
+              </div>
+            </>
+          ) : fichaAsistente ? (
+            <>
+              <DetailKeyValueGrid
+                items={[
+                  {
+                    label: 'Nombre Completo',
+                    value: fichaAsistente.nombreCompleto,
+                  },
+                  {
+                    label: 'RUT',
+                    value: formatearRutVisual(fichaAsistente.rut),
+                  },
+                  {
+                    label: 'Correo Institucional',
+                    value: (
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                        <Mail size={13} aria-hidden="true" />
                         <span>{fichaAsistente.email}</span>
-                      </div>
-                    </div>
-                    <div>
-                      <div className={styles.drawerDataLabel}>Teléfono</div>
-                      <div className={styles.drawerDataValue} style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                        <Phone size={13} />
-                        <span>{fichaAsistente.telefono ?? 'No registrado'}</span>
-                      </div>
-                    </div>
-                    <div>
-                      <div className={styles.drawerDataLabel}>Casos FIBE Asignados</div>
-                      <div className={styles.drawerDataValue} style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                        <HeartHandshake size={13} />
+                      </span>
+                    ),
+                  },
+                  {
+                    label: 'Teléfono',
+                    value: fichaAsistente.telefono ? (
+                      <a
+                        href={`tel:${normalizarTelefonoParaEnvio(fichaAsistente.telefono)}`}
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '4px',
+                          color: 'var(--color-primary-teal, #2D5E6E)',
+                          fontWeight: 600,
+                          textDecoration: 'none',
+                        }}
+                      >
+                        <Phone size={13} aria-hidden="true" />
+                        <span>{formatearTelefonoVisual(fichaAsistente.telefono)}</span>
+                      </a>
+                    ) : (
+                      'No registrado'
+                    ),
+                  },
+                  {
+                    label: 'Casos FIBE Asignados',
+                    value: (
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                        <HeartHandshake size={13} aria-hidden="true" />
                         <span>{fichaAsistente.casosFibeAsignados}</span>
-                      </div>
-                    </div>
-                    <div>
-                      <div className={styles.drawerDataLabel}>Estado en Nómina</div>
-                      <div className={styles.drawerDataValue}>{formatearEstado(fichaAsistente.estadoOperativo)}</div>
-                    </div>
-                  </div>
-                  <div style={{ marginTop: '12px' }}>
-                    <Button
-                      href={`/gestion/asistente-social/personal?busqueda=${encodeURIComponent(fichaAsistente.nombreCompleto)}`}
-                      variant="outline"
-                      size="sm"
-                      icon={<ExternalLink size={14} />}
-                    >
-                      Abrir nómina de Asistentes Sociales
-                    </Button>
-                  </div>
-                </>
-              ) : null}
-            </section>
-          )}
-        </div>
-      </aside>
-    </div>
+                      </span>
+                    ),
+                  },
+                  {
+                    label: 'Estado en Nómina',
+                    value: formatearEstado(fichaAsistente.estadoOperativo),
+                  },
+                ]}
+              />
+              <div>
+                <Button
+                  href={`/gestion/asistente-social/personal?busqueda=${encodeURIComponent(fichaAsistente.nombreCompleto)}`}
+                  variant="outline"
+                  size="sm"
+                  icon={<ExternalLink size={14} />}
+                >
+                  Abrir nómina de Asistentes Sociales
+                </Button>
+              </div>
+            </>
+          ) : null}
+        </DetailSectionCard>
+      )}
+    </DetailDrawer>
   );
 };

@@ -46,7 +46,7 @@ export default function AvisoDetalleHeader({ aviso, onClose }: AvisoDetalleHeade
             Aviso Call Center
           </span>
           {aviso.codigoSeguimiento && (
-            <span style={{ fontSize: '0.75rem', fontWeight: 700, padding: '0.15rem 0.5rem', backgroundColor: '#E0F2F1', color: '#14505A', border: '1px solid #1B6F7D' }}>
+            <span style={{ fontSize: '0.75rem', fontWeight: 700, padding: '0.15rem 0.5rem', backgroundColor: '#E0F2F1', color: '#1F4552', border: '1px solid #2D5E6E' }}>
               Seguimiento: {aviso.codigoSeguimiento}
             </span>
           )}

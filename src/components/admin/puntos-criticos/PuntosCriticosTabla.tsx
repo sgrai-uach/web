@@ -14,6 +14,7 @@ interface PuntosCriticosTablaProps {
   esFiltroActivo: boolean;
   onLimpiarFiltros: () => void;
   onSeleccionarPunto?: (punto: PuntoCriticoItem) => void;
+  onVerMapaLocal?: (punto: PuntoCriticoItem) => void;
   onEditar?: (punto: PuntoCriticoItem) => void;
   onEliminarPunto?: (punto: PuntoCriticoItem) => void;
   puedeEliminar?: boolean;
@@ -28,6 +29,7 @@ export default function PuntosCriticosTabla({
   esFiltroActivo,
   onLimpiarFiltros,
   onSeleccionarPunto,
+  onVerMapaLocal,
   onEditar,
   onEliminarPunto,
   puedeEliminar = true,
@@ -97,6 +99,7 @@ export default function PuntosCriticosTabla({
                   punto={punto}
                   indice={idx}
                   onSeleccionar={onSeleccionarPunto}
+                  onVerMapaLocal={onVerMapaLocal}
                   onEditar={onEditar}
                   onEliminar={onEliminarPunto}
                   puedeEliminar={puedeEliminar}

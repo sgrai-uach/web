@@ -1,13 +1,11 @@
 'use client';
 
 import React, { useEffect } from 'react';
-import Modal from '@/components/common/Modal';
-import Heading from '@/components/ui/Heading';
+import Modal, { ModalAlertBox, ModalFooterActions, ModalSectionCard } from '@/components/common/modal';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
 import Select from '@/components/ui/Select';
 import Textarea from '@/components/ui/Textarea';
-import InlineNotice from '@/components/ui/InlineNotice';
 import {
   UserPlus,
   User,
@@ -109,16 +107,8 @@ export default function RegistrarEmpleadoModal({
   const tieneLetra = /[a-zA-Z]/.test(password);
   const tieneNumero = /\d/.test(password);
 
-  const actions = (
-    <div
-      style={{
-        display: 'flex',
-        justifyContent: 'flex-end',
-        alignItems: 'center',
-        gap: 'var(--space-3, 12px)',
-        width: '100%',
-      }}
-    >
+  const footerActions = (
+    <ModalFooterActions>
       <Button
         type="button"
         variant="ghost"
@@ -139,46 +129,37 @@ export default function RegistrarEmpleadoModal({
       >
         {guardando ? 'Registrando Funcionario...' : 'Registrar Funcionario'}
       </Button>
-    </div>
+    </ModalFooterActions>
   );
 
   return (
     <Modal
       isOpen={isOpen}
+      icon={<UserPlus size={20} />}
       title="Registrar Nuevo Funcionario Municipal"
+      bodySurface="light"
       onClose={handleClose}
-      actions={actions}
-      maxWidth="780px"
+      onSubmit={(e) => handleSubmit(e)}
+      formNoValidate
+      busy={guardando}
+      footerActions={footerActions}
+      size="lg"
     >
-      <form
-        onSubmit={(e) => handleSubmit(e)}
-        style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6, 24px)' }}
-        noValidate
+      <div
+        style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-5, 20px)' }}
       >
         {/* Alerta general en caso de error de API */}
         {errorGeneral && (
-          <InlineNotice variant="error">{errorGeneral}</InlineNotice>
+          <ModalAlertBox variant="danger" role="alert">{errorGeneral}</ModalAlertBox>
         )}
 
         {/* =========================================================================
             BLOQUE 1: Identificación y Datos Personales
             ========================================================================= */}
-        <section
-          style={{
-            backgroundColor: 'var(--color-white, #FFFFFF)',
-            border: '1px solid var(--border-color-neutral, #DFE3E8)',
-            padding: 'var(--space-4, 16px)',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 'var(--space-4, 16px)',
-          }}
+        <ModalSectionCard
+          title="1. Identificación y Datos Personales"
+          icon={<User size={16} aria-hidden="true" />}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <User size={18} color="var(--color-primary-teal, #1B6F7D)" />
-            <Heading as="h4" variant="h4" color="teal-dark" noMargin>
-              1. Identificación y Datos Personales
-            </Heading>
-          </div>
 
           <div
             style={{
@@ -257,27 +238,15 @@ export default function RegistrarEmpleadoModal({
               />
             </div>
           </div>
-        </section>
+        </ModalSectionCard>
 
         {/* =========================================================================
             BLOQUE 2: Asignación Institucional (Rol y Cuadrante)
             ========================================================================= */}
-        <section
-          style={{
-            backgroundColor: 'var(--color-white, #FFFFFF)',
-            border: '1px solid var(--border-color-neutral, #DFE3E8)',
-            padding: 'var(--space-4, 16px)',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 'var(--space-4, 16px)',
-          }}
+        <ModalSectionCard
+          title="2. Asignación Institucional"
+          icon={<Shield size={16} aria-hidden="true" />}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <Shield size={18} color="var(--color-primary-teal, #1B6F7D)" />
-            <Heading as="h4" variant="h4" color="teal-dark" noMargin>
-              2. Asignación Institucional
-            </Heading>
-          </div>
 
           <div
             style={{
@@ -361,27 +330,15 @@ export default function RegistrarEmpleadoModal({
               </Select>
             </div>
           </div>
-        </section>
+        </ModalSectionCard>
 
         {/* =========================================================================
             BLOQUE 3: Credenciales de Inicio de Sesión
             ========================================================================= */}
-        <section
-          style={{
-            backgroundColor: 'var(--color-white, #FFFFFF)',
-            border: '1px solid var(--border-color-neutral, #DFE3E8)',
-            padding: 'var(--space-4, 16px)',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 'var(--space-4, 16px)',
-          }}
+        <ModalSectionCard
+          title="3. Credenciales de Inicio de Sesión"
+          icon={<Lock size={16} aria-hidden="true" />}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <Lock size={18} color="var(--color-primary-teal, #1B6F7D)" />
-            <Heading as="h4" variant="h4" color="teal-dark" noMargin>
-              3. Credenciales de Inicio de Sesión
-            </Heading>
-          </div>
 
           <p
             style={{
@@ -489,29 +446,17 @@ export default function RegistrarEmpleadoModal({
               </span>
             </div>
           </div>
-        </section>
+        </ModalSectionCard>
 
         {/* =========================================================================
             BLOQUE 4: Ficha Operativa de Terreno (Condicional según rol seleccionado)
             ========================================================================= */}
         {esRolTerreno && (
-          <section
-            style={{
-              backgroundColor: 'var(--color-bg-light, #ECEFF3)',
-              border: '1px solid var(--border-color-neutral, #DFE3E8)',
-              borderLeft: '4px solid var(--color-accent-mint, #4FAE9B)',
-              padding: 'var(--space-4, 16px)',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 'var(--space-4, 16px)',
-            }}
+          <ModalSectionCard
+            title="4. Ficha Operativa de Terreno"
+            icon={<Briefcase size={16} aria-hidden="true" />}
+            accent="teal"
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <Briefcase size={18} color="var(--color-primary-teal, #1B6F7D)" />
-              <Heading as="h4" variant="h4" color="teal-dark" noMargin>
-                4. Ficha Operativa de Terreno
-              </Heading>
-            </div>
 
             <p
               style={{
@@ -587,7 +532,7 @@ export default function RegistrarEmpleadoModal({
                       width: '18px',
                       height: '18px',
                       borderRadius: 0,
-                      accentColor: 'var(--color-accent-mint, #4FAE9B)',
+                      accentColor: 'var(--color-accent-mint, #2E7D6B)',
                     }}
                   />
                   Habilitado y disponible para despliegue y misiones en terreno
@@ -606,9 +551,9 @@ export default function RegistrarEmpleadoModal({
                 />
               </div>
             </div>
-          </section>
+          </ModalSectionCard>
         )}
-      </form>
+      </div>
     </Modal>
   );
 }

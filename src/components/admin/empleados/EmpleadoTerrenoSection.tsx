@@ -1,8 +1,9 @@
 'use client';
 
 import React from 'react';
-import Heading from '@/components/ui/Heading';
 import { Briefcase } from 'lucide-react';
+import { ModalSectionCard } from '@/components/common/modal';
+import Input from '@/components/ui/Input';
 
 interface EmpleadoTerrenoSectionProps {
   especialidad: string;
@@ -11,28 +12,8 @@ interface EmpleadoTerrenoSectionProps {
   setCargo: (val: string) => void;
   especialidades: string[];
   cargos: string[];
+  disabled?: boolean;
 }
-
-const inputStyle: React.CSSProperties = {
-  width: '100%',
-  padding: '0.625rem 0.875rem',
-  border: '1px solid var(--border-color-neutral, #DFE3E8)',
-  fontSize: '0.875rem',
-  color: 'var(--color-text-dark, #2B2B2B)',
-  backgroundColor: 'var(--color-white, #FFFFFF)',
-  borderRadius: 0,
-  outline: 'none',
-};
-
-const labelStyle: React.CSSProperties = {
-  display: 'block',
-  fontSize: '0.8125rem',
-  fontWeight: 700,
-  color: 'var(--color-charcoal, #3B3F45)',
-  textTransform: 'uppercase',
-  letterSpacing: '0.4px',
-  marginBottom: '0.35rem',
-};
 
 export default function EmpleadoTerrenoSection({
   especialidad,
@@ -41,43 +22,31 @@ export default function EmpleadoTerrenoSection({
   setCargo,
   especialidades,
   cargos,
+  disabled = false,
 }: EmpleadoTerrenoSectionProps) {
   return (
-    <div
-      style={{
-        backgroundColor: 'var(--color-bg-light, #ECEFF3)',
-        border: '1px solid var(--border-color-neutral, #DFE3E8)',
-        borderLeft: '4px solid var(--color-accent-mint, #4FAE9B)',
-        padding: '1.25rem',
-        marginBottom: '1.5rem',
-      }}
+    <ModalSectionCard
+      title="4. Especialización para Personal de Terreno"
+      icon={<Briefcase size={16} aria-hidden="true" />}
+      accent="teal"
     >
-      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.75rem' }}>
-        <Briefcase size={18} color="var(--color-primary-teal, #1B6F7D)" />
-        <Heading as="h3" variant="h4" color="teal-dark" noMargin>
-          3. Especialización para Personal de Terreno
-        </Heading>
-      </div>
-
       <div
         style={{
           display: 'grid',
           gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
-          gap: '1rem',
+          gap: 'var(--space-4, 16px)',
         }}
       >
         <div>
-          <label htmlFor="form-especialidad" style={labelStyle}>
-            Especialidad Operativa
-          </label>
-          <input
+          <Input
             id="form-especialidad"
+            label="Especialidad Operativa"
             type="text"
             list="datalist-especialidades"
             value={especialidad}
             onChange={(e) => setEspecialidad(e.target.value)}
             placeholder="Ej. Motosierrista, Conductor, Verificador..."
-            style={inputStyle}
+            disabled={disabled}
           />
           <datalist id="datalist-especialidades">
             {especialidades.map((esp) => (
@@ -87,17 +56,15 @@ export default function EmpleadoTerrenoSection({
         </div>
 
         <div>
-          <label htmlFor="form-cargo" style={labelStyle}>
-            Cargo en Terreno
-          </label>
-          <input
+          <Input
             id="form-cargo"
+            label="Cargo en Terreno"
             type="text"
             list="datalist-cargos"
             value={cargo}
             onChange={(e) => setCargo(e.target.value)}
             placeholder="Ej. Delegado de Cuadrilla, Brigadista..."
-            style={inputStyle}
+            disabled={disabled}
           />
           <datalist id="datalist-cargos">
             {cargos.map((cg) => (
@@ -106,6 +73,6 @@ export default function EmpleadoTerrenoSection({
           </datalist>
         </div>
       </div>
-    </div>
+    </ModalSectionCard>
   );
 }

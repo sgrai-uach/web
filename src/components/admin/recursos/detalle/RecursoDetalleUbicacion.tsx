@@ -1,6 +1,7 @@
 import React from 'react';
 import dynamic from 'next/dynamic';
-import Heading from '@/components/ui/Heading';
+import { MapPin } from 'lucide-react';
+import { ModalSectionCard } from '@/components/common/modal';
 
 const LocationPickerMap = dynamic(
   () => import('@/components/maps/LocationPickerMap'),
@@ -24,21 +25,21 @@ export default function RecursoDetalleUbicacion({
   longitud,
 }: RecursoDetalleUbicacionProps) {
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <Heading as="h5" variant="h4" color="teal-dark" noMargin>
-          Ubicación en Base Operativa
-        </Heading>
-        <span style={{ fontSize: '12px', color: 'var(--color-charcoal)' }}>
+    <ModalSectionCard
+      title="Ubicación en Base Operativa"
+      icon={<MapPin size={16} aria-hidden="true" />}
+      actions={
+        <span style={{ fontSize: '12px', color: 'var(--color-text-muted, #5F676E)' }}>
           {latitud.toFixed(6)}, {longitud.toFixed(6)}
         </span>
-      </div>
+      }
+    >
       <LocationPickerMap
         latitud={latitud}
         longitud={longitud}
         onChange={() => {}}
         readOnly
       />
-    </div>
+    </ModalSectionCard>
   );
 }

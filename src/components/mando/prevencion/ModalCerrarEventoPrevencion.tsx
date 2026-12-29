@@ -2,11 +2,10 @@
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { CheckCircle2, ClipboardCheck, PackageCheck } from 'lucide-react';
-import Modal from '@/components/common/Modal';
+import Modal, { ModalAlertBox, ModalFooterActions, ModalKeyValueGrid, ModalSectionCard, ModalSummaryBox } from '@/components/common/modal';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
 import Textarea from '@/components/ui/Textarea';
-import InlineNotice from '@/components/ui/InlineNotice';
 import { useOptionalToast } from '@/components/ui/Toast';
 import { cerrarEventoPrevencion, PrevencionServiceError } from '@/services/prevencionService';
 import { cerrarEventoPrevencionSchema } from '@/lib/validations/eventoPrevencionSchema';
@@ -201,11 +200,11 @@ export const ModalCerrarEventoPrevencion: React.FC<ModalCerrarEventoPrevencionPr
         (respuesta.data.patrullaLiberada ? [respuesta.data.patrullaLiberada] : []);
       for (const patrulla of patrullasLiberadas) {
         detallesUnidades.push(
-          `Patrulla "${patrulla.nombre}" liberada a DISPONIBLE.`
+          `Patrulla "${patrulla.nombre}" liberada a Disponible.`
         );
       }
       for (const cuadrilla of respuesta.data.cuadrillasLiberadas) {
-        detallesUnidades.push(`Cuadrilla "${cuadrilla.nombre}" liberada a DISPONIBLE.`);
+        detallesUnidades.push(`Cuadrilla "${cuadrilla.nombre}" liberada a Disponible.`);
       }
 
       toast?.showSuccess(
@@ -260,13 +259,18 @@ export const ModalCerrarEventoPrevencion: React.FC<ModalCerrarEventoPrevencionPr
   return (
     <Modal
       isOpen={isOpen}
+      eyebrow={evento.codigo}
       title="Finalizar Mitigación del Evento Preventivo"
-      onClose={() => {
-        if (!isSubmitting) onClose();
-      }}
-      maxWidth="660px"
-      actions={
-        <div className={styles.actionsRow}>
+      subtitle={evento.nombre}
+      tone="warning"
+      bodySurface="light"
+      onClose={onClose}
+      onSubmit={handleSubmit}
+      formNoValidate
+      busy={isSubmitting}
+      size="lg"
+      footerActions={
+        <ModalFooterActions>
           <Button
             type="button"
             variant="outline"
@@ -278,62 +282,68 @@ export const ModalCerrarEventoPrevencion: React.FC<ModalCerrarEventoPrevencionPr
           </Button>
           <Button
             type="submit"
-            form="form-cerrar-evento-prevencion"
             variant="primary"
             size="md"
             disabled={isSubmitting || esConflictoEstado || esNotFound}
+            icon={<CheckCircle2 size={15} />}
           >
-            <CheckCircle2 size={15} style={{ marginRight: '6px' }} />
-            <span>{isSubmitting ? 'Finalizando...' : 'Confirmar y Finalizar Mitigación'}</span>
+            {isSubmitting ? 'Finalizando...' : 'Confirmar y Finalizar Mitigación'}
           </Button>
-        </div>
+        </ModalFooterActions>
       }
     >
-      <form
-        id="form-cerrar-evento-prevencion"
-        onSubmit={handleSubmit}
-        className={styles.form}
-        noValidate
-      >
-        <div className={styles.metaBanner}>
-          <div className={styles.metaHeaderRow}>
-            <span className={styles.metaCodigo}>{evento.codigo}</span>
-            <span className={styles.metaSector}>{evento.sector || 'Valdivia'}</span>
-          </div>
-          <span className={styles.metaNombre}>{evento.nombre}</span>
-          {evento.patrulla && (
-            <span className={styles.metaUnidad}>
-              Patrulla asignada: <strong>{evento.patrulla.nombre}</strong> (se liberará a
-              DISPONIBLE)
-            </span>
-          )}
-          {evento.cuadrilla && (
-            <span className={styles.metaUnidad}>
-              Cuadrilla asignada: <strong>{evento.cuadrilla.nombre}</strong> (se liberará a
-              DISPONIBLE)
-            </span>
-          )}
-        </div>
+      <div className={styles.form}>
+        <ModalSummaryBox title={`${evento.codigo} · ${evento.nombre}`}>
+          <ModalKeyValueGrid
+            columns="auto"
+            items={[
+              { label: 'Sector', value: evento.sector || 'Valdivia' },
+              ...(evento.patrulla
+                ? [
+                    {
+                      label: 'Patrulla asignada',
+                      value: (
+                        <span>
+                          <strong>{evento.patrulla.nombre}</strong> (se liberará a DISPONIBLE)
+                        </span>
+                      ),
+                    },
+                  ]
+                : []),
+              ...(evento.cuadrilla
+                ? [
+                    {
+                      label: 'Cuadrilla asignada',
+                      value: (
+                        <span>
+                          <strong>{evento.cuadrilla.nombre}</strong> (se liberará a DISPONIBLE)
+                        </span>
+                      ),
+                    },
+                  ]
+                : []),
+            ]}
+          />
+        </ModalSummaryBox>
 
-        <InlineNotice variant="info">
+        <ModalAlertBox variant="info">
           Al confirmar, el evento pasará a estado <strong>Completada</strong>, las misiones
           preventivas se cerrarán con el hito <strong>Mitigación Concluida</strong>, las
           cuadrillas y patrullas volverán a <strong>Disponible</strong> y las herramientas no
           consumidas se restituirán automáticamente al inventario de bodega.
-        </InlineNotice>
+        </ModalAlertBox>
 
-        {errorGeneral && <InlineNotice variant="error">{errorGeneral}</InlineNotice>}
+        {errorGeneral && <ModalAlertBox variant="danger" role="alert">{errorGeneral}</ModalAlertBox>}
 
-        <div className={styles.section}>
-          <div className={styles.sectionHeader}>
-            <div className={styles.sectionLabel}>
-              <ClipboardCheck size={15} />
-              <span>Resumen de obras concluidas</span>
-            </div>
+        <ModalSectionCard
+          title="Resumen de obras concluidas"
+          icon={<ClipboardCheck size={16} aria-hidden="true" />}
+          actions={
             <span className={styles.charCounter}>
               {resumenCierre.trim().length} / 2000 caracteres
             </span>
-          </div>
+          }
+        >
           <Textarea
             id="resumen-cierre-prevencion"
             aria-label="Resumen de obras concluidas"
@@ -346,15 +356,13 @@ export const ModalCerrarEventoPrevencion: React.FC<ModalCerrarEventoPrevencionPr
             error={erroresCampos.resumenCierre}
             disabled={isSubmitting || esConflictoEstado || esNotFound}
           />
-        </div>
+        </ModalSectionCard>
 
-        <div className={styles.section}>
-          <div className={styles.sectionHeader}>
-            <div className={styles.sectionLabel}>
-              <PackageCheck size={15} />
-              <span>Balance de consumo y restitución de recursos ({recursos.length})</span>
-            </div>
-          </div>
+        <ModalSectionCard
+          title="Balance de consumo y restitución de recursos"
+          icon={<PackageCheck size={16} aria-hidden="true" />}
+          badge={recursos.length}
+        >
           <p className={styles.helperNote}>
             Indica cuántas unidades se consumieron o quedaron en terreno. La diferencia respecto
             a lo asignado se restituirá automáticamente al inventario disponible. Los activos
@@ -454,8 +462,8 @@ export const ModalCerrarEventoPrevencion: React.FC<ModalCerrarEventoPrevencionPr
               </div>
             </>
           )}
-        </div>
-      </form>
+        </ModalSectionCard>
+      </div>
     </Modal>
   );
 };

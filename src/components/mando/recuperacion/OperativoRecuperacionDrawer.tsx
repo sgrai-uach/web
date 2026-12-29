@@ -2,19 +2,22 @@
 
 import React, { useCallback, useContext, useEffect, useRef, useState } from 'react';
 import {
-  X,
   Info,
   MapPin,
   Package,
   Clock,
-  Loader2,
   Pencil,
   CheckCircle2,
+  Wrench,
 } from 'lucide-react';
-import Heading from '@/components/ui/Heading';
+import {
+  DetailDrawer,
+  DetailAlertBanner,
+  DetailKeyValueGrid,
+  DetailSectionCard,
+} from '@/components/common/drawer';
 import Button from '@/components/ui/Button';
 import { Chip } from '@/components/ui/Chip';
-import InlineNotice from '@/components/ui/InlineNotice';
 import { useOptionalToast } from '@/components/ui/Toast';
 import { obtenerVarianteChipPrioridad } from '@/lib/utils/chipVariants';
 import { formatearEstado } from '@/lib/utils/estadoUtils';
@@ -32,7 +35,7 @@ import type {
   EditarOperativoRecuperacionData,
   OperativoRecuperacionDetalle,
 } from '@/types/recuperacion';
-import { VinculoEventoAtpPanel } from '@/components/eventos-atp/VinculoEventoAtpPanel';
+import { EventoAtpVinculoSection } from '@/components/eventos-atp/EventoAtpVinculoSection';
 import { ModalEditarOperativoRecuperacion } from './ModalEditarOperativoRecuperacion';
 import { ModalCerrarOperativoRecuperacion } from './ModalCerrarOperativoRecuperacion';
 import {
@@ -42,6 +45,7 @@ import {
   formatearFechaChilena,
 } from './recuperacionLabels';
 import styles from './OperativoRecuperacionDrawer.module.css';
+import tableStyles from '@/components/common/StandardTable.module.css';
 
 export interface OperativoRecuperacionDrawerProps {
   operativoId: string | null;
@@ -169,17 +173,6 @@ export const OperativoRecuperacionDrawer: React.FC<OperativoRecuperacionDrawerPr
     }, []),
   });
 
-  useEffect(() => {
-    if (!operativoId) return;
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !modalEditarAbierto && !modalCerrarAbierto) {
-        handleCerrarDrawer();
-      }
-    };
-    document.addEventListener('keydown', handleKeyDown);
-    return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [operativoId, modalEditarAbierto, modalCerrarAbierto, handleCerrarDrawer]);
-
   const handleEdicionExitosa = (actualizado: EditarOperativoRecuperacionData) => {
     setEstadoCarga((prev) => {
       if (!prev.detalle || prev.id !== actualizado.id) return prev;
@@ -226,275 +219,220 @@ export const OperativoRecuperacionDrawer: React.FC<OperativoRecuperacionDrawerPr
 
   if (!operativoId) return null;
 
-  return (
-    <>
-      <div
-        className={styles.backdrop}
-        role="dialog"
-        aria-modal="true"
-        aria-label="Detalle de operativo de recuperación"
-        onClick={handleCerrarDrawer}
-      >
-      <aside className={styles.drawer} onClick={(e) => e.stopPropagation()}>
-        <header className={styles.header}>
-          <div className={styles.headerMeta}>
-            <span className={styles.codigoTag}>
-              {detalle?.codigo || 'OPERATIVO DE RECUPERACIÓN'}
-            </span>
-            <Heading as="h2" variant="h3" color="white">
-              {detalle?.nombre || 'Cargando detalle...'}
-            </Heading>
-          </div>
+  const footerNote =
+    !cargando && !error && detalle && (puedeEditar || puedeDeclararConcluido) ? (
+      <span>
+        {esEstadoBloqueado
+          ? 'Edición bloqueada: el operativo está finalizado o cancelado.'
+          : puedeDeclararConcluido
+          ? 'Operativo en ejecución: puedes concluirlo o ajustar planificación.'
+          : 'Planificación activa editable'}
+      </span>
+    ) : undefined;
+
+  const footerActions =
+    !cargando && !error && detalle && (puedeEditar || puedeDeclararConcluido) ? (
+      <>
+        {puedeEditar && (
           <Button
             type="button"
-            variant="ghost"
+            variant={puedeDeclararConcluido ? 'outline' : 'primary'}
             size="sm"
-            onClick={handleCerrarDrawer}
-            aria-label="Cerrar panel de detalle"
-            className={styles.closeBtn}
+            disabled={esEstadoBloqueado}
+            title={
+              esEstadoBloqueado
+                ? 'No se permite editar operativos en estado Completada o Cancelada.'
+                : 'Editar planificación del operativo'
+            }
+            onClick={() => setModalEditarAbierto(true)}
+            icon={<Pencil size={14} />}
           >
-            <X size={16} />
+            Editar Planificación
           </Button>
-        </header>
-
-        {!cargando && !error && detalle && (puedeEditar || puedeDeclararConcluido) && (
-          <div className={styles.actionBar}>
-            <span className={styles.actionBarHint}>
-              {esEstadoBloqueado
-                ? 'Edición bloqueada: el operativo está finalizado o cancelado.'
-                : puedeDeclararConcluido
-                ? 'Operativo en ejecución: puedes concluirlo o ajustar planificación.'
-                : 'Planificación activa editable'}
-            </span>
-            <div className={styles.actionBarButtons}>
-              {puedeEditar && (
-                <Button
-                  type="button"
-                  variant={puedeDeclararConcluido ? 'outline' : 'primary'}
-                  size="sm"
-                  disabled={esEstadoBloqueado}
-                  title={
-                    esEstadoBloqueado
-                      ? 'No se permite editar operativos en estado COMPLETADA o CANCELADA.'
-                      : 'Editar planificación del operativo'
-                  }
-                  onClick={() => setModalEditarAbierto(true)}
-                >
-                  <Pencil size={14} style={{ marginRight: '6px' }} />
-                  <span>Editar Planificación</span>
-                </Button>
-              )}
-
-              {puedeDeclararConcluido && (
-                <Button
-                  type="button"
-                  variant="primary"
-                  size="sm"
-                  onClick={() => setModalCerrarAbierto(true)}
-                >
-                  <CheckCircle2 size={14} style={{ marginRight: '6px' }} />
-                  <span>
-                    {detalle.reportePatrulla
-                      ? 'Confirmar Cierre'
-                      : 'Declarar Concluido'}
-                  </span>
-                </Button>
-              )}
-            </div>
-          </div>
         )}
 
-        <div className={styles.body}>
-          {cargando && (
-            <div className={styles.loadingCenter} role="status">
-              <Loader2 size={28} className={styles.spinIcon} />
-              <span>Cargando información del operativo...</span>
-            </div>
-          )}
+        {puedeDeclararConcluido && (
+          <Button
+            type="button"
+            variant="primary"
+            size="sm"
+            onClick={() => setModalCerrarAbierto(true)}
+            icon={<CheckCircle2 size={14} />}
+          >
+            {detalle.reportePatrulla
+              ? 'Confirmar Cierre'
+              : 'Declarar Concluido'}
+          </Button>
+        )}
+      </>
+    ) : undefined;
 
-          {!cargando && error && (
-            <InlineNotice variant="error">{error}</InlineNotice>
-          )}
-
-          {!cargando && !error && detalle && (
+  return (
+    <>
+      <DetailDrawer
+        isOpen={Boolean(operativoId)}
+        onClose={handleCerrarDrawer}
+        size="lg"
+        entityLabel="Operativo de Recuperación"
+        entityIcon={<Wrench size={12} aria-hidden="true" />}
+        title={detalle?.codigo || 'Operativo de Recuperación'}
+        subtitle={detalle?.nombre || 'Cargando detalle...'}
+        ariaLabel="Detalle de operativo de recuperación"
+        closeButtonLabel="Cerrar panel de detalle"
+        disableEscapeClose={modalEditarAbierto || modalCerrarAbierto}
+        loading={cargando}
+        loadingText="Cargando información del operativo..."
+        error={error}
+        headerBadges={
+          detalle ? (
             <>
-              {/* Bloque 1: Detalles generales */}
-              <section className={styles.section}>
-                <div className={styles.sectionTitleRow}>
-                  <Info size={16} />
-                  <Heading as="h3" variant="h4" color="teal">
-                    Detalles generales
-                  </Heading>
-                </div>
+              <Chip
+                variant={VARIANTE_ESTADO_RECUPERACION[detalle.estado] || 'neutral'}
+                size="sm"
+              >
+                {ETIQUETA_ESTADO_RECUPERACION[detalle.estado] || detalle.estado}
+              </Chip>
+              <Chip
+                variant={obtenerVarianteChipPrioridad(detalle.prioridad)}
+                size="sm"
+              >
+                {ETIQUETA_PRIORIDAD_RECUPERACION[detalle.prioridad] || detalle.prioridad}
+              </Chip>
+            </>
+          ) : undefined
+        }
+        footerNote={footerNote}
+        footerActions={footerActions}
+      >
+        {detalle && (
+          <>
+            {/* Bloque 1: Detalles generales */}
+            <DetailSectionCard
+              title="Detalles generales"
+              icon={<Info size={16} aria-hidden="true" />}
+              accent="teal"
+            >
+              {detalle.descripcion && (
+                <div className={styles.descripcionBox}>{detalle.descripcion}</div>
+              )}
 
-                {detalle.descripcion && (
-                  <div className={styles.descripcionBox}>{detalle.descripcion}</div>
-                )}
+              <DetailKeyValueGrid
+                items={[
+                  { label: 'Sector', value: detalle.sector },
+                  {
+                    label: 'Registrado por',
+                    value: detalle.creadoPor ? detalle.creadoPor.nombre : '—',
+                  },
+                  {
+                    label: 'Fecha de registro',
+                    value: formatearFechaChilena(detalle.creadoEn),
+                  },
+                  {
+                    label: 'Fecha estimada de término',
+                    value: formatearFechaChilena(detalle.fechaEstimadaFin),
+                  },
+                  {
+                    label: 'Fecha de cierre',
+                    value: formatearFechaChilena(detalle.fechaCierre),
+                  },
+                  {
+                    label: 'Última actualización',
+                    value: formatearFechaChilena(detalle.actualizadoEn),
+                  },
+                  ...(detalle.actualizadoPorId
+                    ? [
+                        {
+                          label: 'Actualizado por (ID)',
+                          value: detalle.actualizadoPorId,
+                        },
+                      ]
+                    : []),
+                ]}
+              />
 
-                <div className={styles.infoGrid}>
-                  <div className={styles.infoItem}>
-                    <span className={styles.infoLabel}>Estado</span>
-                    <div className={styles.infoValue}>
-                      <Chip
-                        variant={VARIANTE_ESTADO_RECUPERACION[detalle.estado] || 'neutral'}
-                        size="md"
-                      >
-                        {ETIQUETA_ESTADO_RECUPERACION[detalle.estado] || detalle.estado}
-                      </Chip>
-                    </div>
-                  </div>
-                  <div className={styles.infoItem}>
-                    <span className={styles.infoLabel}>Prioridad</span>
-                    <div className={styles.infoValue}>
-                      <Chip
-                        variant={obtenerVarianteChipPrioridad(detalle.prioridad)}
-                        size="md"
-                      >
-                        {ETIQUETA_PRIORIDAD_RECUPERACION[detalle.prioridad] || detalle.prioridad}
-                      </Chip>
-                    </div>
-                  </div>
-                  <div className={styles.infoItem}>
-                    <span className={styles.infoLabel}>Sector</span>
-                    <span className={styles.infoValue}>{detalle.sector}</span>
-                  </div>
-                  <div className={styles.infoItem}>
-                    <span className={styles.infoLabel}>Registrado por</span>
-                    <span className={styles.infoValue}>
-                      {detalle.creadoPor ? detalle.creadoPor.nombre : '—'}
-                    </span>
-                  </div>
-                  <div className={styles.infoItem}>
-                    <span className={styles.infoLabel}>Fecha de registro</span>
-                    <span className={styles.infoValue}>
-                      {formatearFechaChilena(detalle.creadoEn)}
-                    </span>
-                  </div>
-                  <div className={styles.infoItem}>
-                    <span className={styles.infoLabel}>Fecha estimada de término</span>
-                    <span className={styles.infoValue}>
-                      {formatearFechaChilena(detalle.fechaEstimadaFin)}
-                    </span>
-                  </div>
-                  <div className={styles.infoItem}>
-                    <span className={styles.infoLabel}>Fecha de cierre</span>
-                    <span className={styles.infoValue}>
-                      {formatearFechaChilena(detalle.fechaCierre)}
-                    </span>
-                  </div>
-                  <div className={styles.infoItem}>
-                    <span className={styles.infoLabel}>Última actualización</span>
-                    <span className={styles.infoValue}>
-                      {formatearFechaChilena(detalle.actualizadoEn)}
-                    </span>
-                  </div>
-                  {detalle.actualizadoPorId && (
-                    <div className={styles.infoItem}>
-                      <span className={styles.infoLabel}>Actualizado por (ID)</span>
-                      <span className={styles.infoValue}>{detalle.actualizadoPorId}</span>
-                    </div>
-                  )}
-                </div>
+              {detalle.estado === 'EN_EJECUCION' && detalle.reportePatrulla && (
+                <DetailAlertBanner
+                  variant="info"
+                  title="Reporte de cierre recibido desde terreno"
+                  meta={formatearFechaChilena(detalle.reportePatrulla.reportadoEn)}
+                >
+                  {detalle.reportePatrulla.resumen}
+                </DetailAlertBanner>
+              )}
 
-                {detalle.estado === 'EN_EJECUCION' && detalle.reportePatrulla && (
-                  <InlineNotice variant="info">
-                    <strong>Reporte de cierre recibido desde terreno</strong> (
-                    {formatearFechaChilena(detalle.reportePatrulla.reportadoEn)}):{' '}
-                    {detalle.reportePatrulla.resumen}
-                  </InlineNotice>
-                )}
+              {(detalle.estado === 'COMPLETADA' || detalle.observacionesCierre) && (
+                <DetailAlertBanner
+                  variant="success"
+                  icon={<CheckCircle2 size={15} aria-hidden="true" />}
+                  title="Conclusión formal del operativo"
+                  meta={`Cierre: ${formatearFechaChilena(detalle.fechaCierre)}`}
+                >
+                  {detalle.observacionesCierre || 'Operativo concluido formalmente.'}
+                </DetailAlertBanner>
+              )}
+            </DetailSectionCard>
 
-                {(detalle.estado === 'COMPLETADA' || detalle.observacionesCierre) && (
-                  <div className={styles.cierreCard}>
-                    <div className={styles.cierreCardHeader}>
-                      <CheckCircle2 size={15} />
-                      <span>Conclusión formal del operativo</span>
-                    </div>
-                    <div className={styles.cierreCardMeta}>
-                      <span>
-                        Fecha de cierre:{' '}
-                        <strong>{formatearFechaChilena(detalle.fechaCierre)}</strong>
-                      </span>
-                    </div>
-                    {detalle.observacionesCierre && (
-                      <p className={styles.cierreCardText}>
-                        {detalle.observacionesCierre}
-                      </p>
-                    )}
-                  </div>
-                )}
-              </section>
+            {detalle.id && (
+              <EventoAtpVinculoSection
+                tipoEntidad="RECUPERACION"
+                entidadId={detalle.id}
+                eventoAtpId={detalle.eventoAtpId ?? null}
+                onCambio={() => {
+                  setReloadNonce((prev) => prev + 1);
+                  onOperativoActualizado?.();
+                }}
+              />
+            )}
 
-              <section className={styles.section}>
-                {detalle.id && (
-                  <VinculoEventoAtpPanel
-                    tipoEntidad="RECUPERACION"
-                    entidadId={detalle.id}
-                    eventoAtpId={detalle.eventoAtpId ?? null}
-                    onCambio={() => {
-                      setReloadNonce((prev) => prev + 1);
-                      onOperativoActualizado?.();
-                    }}
-                  />
-                )}
-              </section>
+            {/* Bloque 2: Cuadrante y Misión asignada */}
+            <DetailSectionCard
+              title="Cuadrante y Misión asignada"
+              icon={<MapPin size={16} aria-hidden="true" />}
+              accent="teal"
+            >
+              <DetailKeyValueGrid
+                items={[
+                  {
+                    label: 'Cuadrante',
+                    value: detalle.cuadrante?.nombre || 'Sin cuadrante asignado',
+                  },
+                  {
+                    label: 'Misión asociada',
+                    value: detalle.mision
+                      ? `${detalle.mision.codigo} (${formatearEstado(detalle.mision.estado)})`
+                      : 'Sin misión asociada',
+                  },
+                  {
+                    label: 'Patrulla asignada',
+                    value: detalle.patrulla
+                      ? `${detalle.patrulla.nombre} (${formatearEstado(detalle.patrulla.estado)})`
+                      : 'Sin patrulla asignada',
+                  },
+                ]}
+              />
+            </DetailSectionCard>
 
-              {/* Bloque 2: Cuadrante y Misión asignada */}
-              <section className={styles.section}>
-                <div className={styles.sectionTitleRow}>
-                  <MapPin size={16} />
-                  <Heading as="h3" variant="h4" color="teal">
-                    Cuadrante y Misión asignada
-                  </Heading>
-                </div>
-
-                <div className={styles.infoGrid}>
-                  <div className={styles.infoItem}>
-                    <span className={styles.infoLabel}>Cuadrante</span>
-                    <span className={styles.infoValue}>
-                      {detalle.cuadrante?.nombre || 'Sin cuadrante asignado'}
-                    </span>
-                  </div>
-                  <div className={styles.infoItem}>
-                    <span className={styles.infoLabel}>Misión asociada</span>
-                    <span className={styles.infoValue}>
-                      {detalle.mision
-                        ? `${detalle.mision.codigo} (${formatearEstado(detalle.mision.estado)})`
-                        : 'Sin misión asociada'}
-                    </span>
-                  </div>
-                  <div className={styles.infoItem}>
-                    <span className={styles.infoLabel}>Patrulla asignada</span>
-                    <span className={styles.infoValue}>
-                      {detalle.patrulla
-                        ? `${detalle.patrulla.nombre} (${formatearEstado(detalle.patrulla.estado)})`
-                        : 'Sin patrulla asignada'}
-                    </span>
-                  </div>
-                </div>
-              </section>
-
-              {/* Bloque 3: Listado tabular de recursos/insumos */}
-              <section className={styles.section}>
-                <div className={styles.sectionTitleRow}>
-                  <Package size={16} />
-                  <Heading as="h3" variant="h4" color="teal">
-                    Recursos e insumos asignados ({(detalle.recursos ?? []).length})
-                  </Heading>
-                </div>
-
-                {(detalle.recursos ?? []).length === 0 ? (
-                  <p className={styles.infoLabel}>No hay insumos registrados en este operativo.</p>
-                ) : (
-                  <table className={styles.recursosTable}>
+            {/* Bloque 3: Listado tabular de recursos/insumos */}
+            <DetailSectionCard
+              title={`Recursos e insumos asignados (${(detalle.recursos ?? []).length})`}
+              icon={<Package size={16} aria-hidden="true" />}
+              accent="teal"
+            >
+              {(detalle.recursos ?? []).length === 0 ? (
+                <p className={styles.infoLabel}>No hay insumos registrados en este operativo.</p>
+              ) : (
+                <div className={tableStyles.tableWrapper}>
+                  <table className={`${tableStyles.table} ${tableStyles.tableCompact}`}>
                     <thead>
                       <tr>
                         <th>Recurso</th>
-                        <th>{mostrarBalanceCierre ? 'Asignado' : 'Cantidad asignada'}</th>
+                        <th className={tableStyles.thCenter}>
+                          {mostrarBalanceCierre ? 'Asignado' : 'Cantidad asignada'}
+                        </th>
                         {mostrarBalanceCierre && (
                           <>
-                            <th>Consumido</th>
-                            <th>Devuelto a bodega</th>
+                            <th className={tableStyles.thCenter}>Consumido</th>
+                            <th className={tableStyles.thCenter}>Devuelto a bodega</th>
                             <th>Reintegro</th>
                           </>
                         )}
@@ -503,17 +441,19 @@ export const OperativoRecuperacionDrawer: React.FC<OperativoRecuperacionDrawerPr
                     <tbody>
                       {(detalle.recursos ?? []).map((rec) => (
                         <tr key={rec.recursoId}>
-                          <td>{rec.nombre}</td>
-                          <td>{rec.cantidadAsignada}</td>
+                          <td>
+                            <span className={tableStyles.cellPrimary}>{rec.nombre}</span>
+                          </td>
+                          <td className={tableStyles.thCenter}>{rec.cantidadAsignada}</td>
                           {mostrarBalanceCierre && (
                             <>
-                              <td>
+                              <td className={tableStyles.thCenter}>
                                 {rec.cantidadConsumida !== null &&
                                 rec.cantidadConsumida !== undefined
                                   ? rec.cantidadConsumida
                                   : '—'}
                               </td>
-                              <td>
+                              <td className={tableStyles.thCenter}>
                                 {rec.cantidadDevuelta !== null &&
                                 rec.cantidadDevuelta !== undefined
                                   ? rec.cantidadDevuelta
@@ -530,46 +470,42 @@ export const OperativoRecuperacionDrawer: React.FC<OperativoRecuperacionDrawerPr
                       ))}
                     </tbody>
                   </table>
-                )}
-              </section>
-
-              {/* Bloque 4: Línea de tiempo cronológica */}
-              <section className={styles.section}>
-                <div className={styles.sectionTitleRow}>
-                  <Clock size={16} />
-                  <Heading as="h3" variant="h4" color="teal">
-                    Historial del operativo ({(detalle.historial ?? []).length})
-                  </Heading>
                 </div>
+              )}
+            </DetailSectionCard>
 
-                {(detalle.historial ?? []).length === 0 ? (
-                  <p className={styles.infoLabel}>Sin hitos registrados.</p>
-                ) : (
-                  <div className={styles.timeline}>
-                    {(detalle.historial ?? []).map((hito) => (
-                      <div key={hito.id} className={styles.timelineItem}>
-                        <div className={styles.timelineHeader}>
-                          <span className={styles.timelineTitle}>{hito.titulo}</span>
-                          <span className={styles.timelineDate}>
-                            {formatearFechaChilena(hito.creadoEn)}
-                          </span>
-                        </div>
-                        {hito.descripcion && (
-                          <span className={styles.timelineDesc}>{hito.descripcion}</span>
-                        )}
-                        <span className={styles.timelineAutor}>
-                          Por: {hito.registradoPor?.nombre || 'Sistema'}
+            {/* Bloque 4: Línea de tiempo cronológica */}
+            <DetailSectionCard
+              title={`Historial del operativo (${(detalle.historial ?? []).length})`}
+              icon={<Clock size={16} aria-hidden="true" />}
+              accent="teal"
+            >
+              {(detalle.historial ?? []).length === 0 ? (
+                <p className={styles.infoLabel}>Sin hitos registrados.</p>
+              ) : (
+                <div className={styles.timeline}>
+                  {(detalle.historial ?? []).map((hito) => (
+                    <div key={hito.id} className={styles.timelineItem}>
+                      <div className={styles.timelineHeader}>
+                        <span className={styles.timelineTitle}>{hito.titulo}</span>
+                        <span className={styles.timelineDate}>
+                          {formatearFechaChilena(hito.creadoEn)}
                         </span>
                       </div>
-                    ))}
-                  </div>
-                )}
-              </section>
-            </>
-          )}
-        </div>
-      </aside>
-      </div>
+                      {hito.descripcion && (
+                        <span className={styles.timelineDesc}>{hito.descripcion}</span>
+                      )}
+                      <span className={styles.timelineAutor}>
+                        Por: {hito.registradoPor?.nombre || 'Sistema'}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </DetailSectionCard>
+          </>
+        )}
+      </DetailDrawer>
 
       {detalle && (
         <>

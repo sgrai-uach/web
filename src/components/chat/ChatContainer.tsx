@@ -13,6 +13,7 @@ export const ChatContainer: React.FC = () => {
   const {
     paso,
     mensajes,
+    datos,
     isBotTyping,
     errorInput,
     seleccionarTipoAfectacion,
@@ -24,6 +25,13 @@ export const ChatContainer: React.FC = () => {
     actualizarTipoModificado,
     reiniciarReporte,
   } = useChatbot();
+
+  const coordenadasActuales =
+    datos?.latitud != null && datos?.longitud != null
+      ? { latitud: datos.latitud, longitud: datos.longitud }
+      : null;
+  const direccionInicial =
+    paso === 'MODIFICAR_DIRECCION' ? (datos?.direccion ?? '') : '';
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
@@ -107,6 +115,8 @@ export const ChatContainer: React.FC = () => {
             errorMensaje={errorInput}
             onEnviar={enviarTexto}
             onUbicacionObtenida={asignarCoordenadasActuales}
+            coordenadasActuales={coordenadasActuales}
+            direccionInicial={direccionInicial}
           />
         </section>
       </main>

@@ -149,7 +149,15 @@ export default function EmpleadoTabla({
                 return (
                   <tr
                     key={usr.usuario_id}
+                    tabIndex={0}
+                    aria-label={`Ver detalle de ${usr.nombres} ${usr.apellidos}`}
                     onClick={() => onSelectUsuario(usr)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        onSelectUsuario(usr);
+                      }
+                    }}
                     className={`${tableStyles.rowInteractive} ${
                       estaSeleccionado ? tableStyles.rowSelected : ''
                     }`.trim()}

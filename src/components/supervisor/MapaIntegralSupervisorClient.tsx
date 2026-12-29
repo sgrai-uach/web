@@ -1,6 +1,7 @@
 'use client';
 
-import React from 'react';
+import React, { useCallback, useMemo } from 'react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Eye, MapPinOff } from 'lucide-react';
 import { Breadcrumbs } from '@/components/common/Breadcrumbs';
 import PageTitleCard from '@/components/common/PageTitleCard';
@@ -17,13 +18,31 @@ import { useMapaIntegralSupervisor } from '@/hooks/useMapaIntegralSupervisor';
 import { useFiltrosSupervisor } from '@/hooks/useFiltrosSupervisor';
 import { OPCIONES_ESTADO_MAPA_SUPERVISOR } from '@/types/supervisorFiltros';
 import { RUTA_INICIO_GESTION } from '@/lib/constants/routes';
+import { parsearPuntoEnfocadoDesdeSearchParams } from '@/lib/maps/mapaLinks';
 import { formatearTiempoRelativo } from '@/lib/utils/timeUtils';
 import styles from './MapaIntegralSupervisor.module.css';
 
 const ESTADOS_MAPA_PERMITIDOS = OPCIONES_ESTADO_MAPA_SUPERVISOR.map((op) => op.valor);
 
 export default function MapaIntegralSupervisorClient() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
   const { cargandoSesion, tienePermiso, rolUsuario } = usePermisoMapaIntegral();
+  const puntoEnfocado = useMemo(
+    () => parsearPuntoEnfocadoDesdeSearchParams(searchParams),
+    [searchParams]
+  );
+
+  const handleLimpiarPuntoEnfocado = useCallback(() => {
+    const params = new URLSearchParams(searchParams?.toString() ?? '');
+    params.delete('lat');
+    params.delete('lng');
+    params.delete('etiqueta');
+    const qs = params.toString();
+    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+  }, [pathname, router, searchParams]);
+
   const {
     filtros: filtrosSupervisor,
     filtrosAplicados,
@@ -34,6 +53,7 @@ export default function MapaIntegralSupervisorClient() {
   } = useFiltrosSupervisor({
     vista: 'mapa',
     estadosPermitidos: ESTADOS_MAPA_PERMITIDOS,
+    clavesExtrasAlLimpiar: ['lat', 'lng', 'etiqueta'],
   });
 
   const {
@@ -201,6 +221,8 @@ export default function MapaIntegralSupervisorClient() {
             erroresPorCapa={erroresPorCapa}
             cuadrantesCatalogo={cuadrantesCatalogo}
             cuadranteIdFiltro={filtrosAplicados.cuadranteId}
+            puntoEnfocado={puntoEnfocado}
+            onLimpiarPuntoEnfocado={handleLimpiarPuntoEnfocado}
             onRefrescar={() => {
               void refrescarTodo();
             }}

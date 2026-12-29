@@ -33,7 +33,15 @@ export default function RecursoRow({
 
   return (
     <tr
+      tabIndex={0}
+      aria-label={`Ver ficha técnica de ${recurso.nombre}`}
       onClick={() => onSeleccionar(recurso)}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          onSeleccionar(recurso);
+        }
+      }}
       className={tableStyles.rowInteractive}
     >
       {/* Nombre e Identificador */}

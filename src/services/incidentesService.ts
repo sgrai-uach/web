@@ -594,7 +594,7 @@ export const incidentesService = {
           exito: true,
           datos: data.data,
           mensaje:
-            data.message || 'Incidente declarado RESUELTO exitosamente.',
+            data.message || 'Incidente declarado Resuelto exitosamente.',
         };
       }
 

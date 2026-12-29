@@ -347,7 +347,7 @@ export function createPrevencionPopupHtml(
       : `<li class="${styles.popupListItem}">Equipamiento táctico estándar</li>`;
 
   const patrullaHtml = prev.patrulla
-    ? `${escapeHtml(prev.patrulla.nombre)} (<strong>${escapeHtml(prev.patrulla.estado)}</strong>)`
+    ? `${escapeHtml(prev.patrulla.nombre)} (<strong>${escapeHtml(formatearEstado(prev.patrulla.estado))}</strong>)`
     : 'Sin patrulla asignada';
 
   const enlaceDetalle = readOnly
@@ -361,7 +361,7 @@ export function createPrevencionPopupHtml(
       <div class="${styles.popupHeader} ${styles.popupHeaderWarning}">
         <strong class="${styles.popupCode} ${styles.popupCodeWarning}">${escapeHtml(prev.codigo)}</strong>
         <span class="${styles.popupBadge} ${obtenerClaseBadgePrioridad(prev.prioridad)}">
-          ${escapeHtml(prev.prioridad)}
+          ${escapeHtml(formatearPrioridad(prev.prioridad))}
         </span>
       </div>
 
@@ -375,7 +375,7 @@ export function createPrevencionPopupHtml(
       <div class="${styles.popupMetaBox} ${styles.popupMetaBoxWarning}">
         <strong>Patrulla Asignada:</strong>
         <span>${patrullaHtml}</span>
-        ${prev.mision ? `<span>Misión: <strong>${escapeHtml(prev.mision.codigo)}</strong> (${escapeHtml(prev.mision.estado)})</span>` : ''}
+        ${prev.mision ? `<span>Misión: <strong>${escapeHtml(prev.mision.codigo)}</strong> (${escapeHtml(formatearEstado(prev.mision.estado))})</span>` : ''}
       </div>
 
       <div class="${styles.popupMuted}">
@@ -421,7 +421,7 @@ export function createRecuperacionPopupHtml(
       <div class="${styles.popupHeader} ${styles.popupHeaderTeal}">
         <strong class="${styles.popupCode} ${styles.popupCodeTeal}">${escapeHtml(rec.codigo)}</strong>
         <span class="${styles.popupBadge} ${obtenerClaseBadgePrioridad(rec.prioridad)}">
-          ${escapeHtml(rec.prioridad)}
+          ${escapeHtml(formatearPrioridad(rec.prioridad))}
         </span>
       </div>
 
@@ -433,8 +433,8 @@ export function createRecuperacionPopupHtml(
 
       <div class="${styles.popupMetaBox} ${styles.popupMetaBoxSuccess}">
         <strong>Patrulla Asignada:</strong>
-        <span>${escapeHtml(rec.patrulla?.nombre) || 'Patrulla'} (${escapeHtml(rec.patrulla?.estado) || 'EN_RECUPERACION'})</span>
-        ${rec.mision ? `<span>Misión: <strong>${escapeHtml(rec.mision.codigo)}</strong> (${escapeHtml(rec.mision.estado)})</span>` : ''}
+        <span>${escapeHtml(rec.patrulla?.nombre) || 'Patrulla'} (${escapeHtml(formatearEstado(rec.patrulla?.estado, 'En recuperación'))})</span>
+        ${rec.mision ? `<span>Misión: <strong>${escapeHtml(rec.mision.codigo)}</strong> (${escapeHtml(formatearEstado(rec.mision.estado))})</span>` : ''}
       </div>
 
       ${

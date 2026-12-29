@@ -25,7 +25,7 @@ interface PermisoModuloSectionProps {
 function obtenerColorModulo(modulo: string): string {
   switch (modulo.toLowerCase()) {
     case 'seguridad':
-      return 'var(--color-primary-teal, #1B6F7D)';
+      return 'var(--color-primary-teal, #2D5E6E)';
     case 'incidentes':
       return '#0288D1';
     case 'recursos y personal':

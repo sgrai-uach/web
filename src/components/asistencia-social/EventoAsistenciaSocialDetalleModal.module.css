@@ -1,0 +1,136 @@
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4, 16px);
+}
+
+.fieldLabel {
+  display: block;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--color-text-muted, #5F676E);
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+.descriptionBox {
+  margin: 6px 0 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--color-text-dark, #2B2B2B);
+  background-color: var(--color-bg-light, #ECEFF3);
+  padding: 12px;
+  border-left: 3px solid var(--color-primary-teal, #2D5E6E);
+  white-space: pre-wrap;
+}
+
+.subCard {
+  margin-top: 14px;
+  padding: 12px;
+  background-color: var(--color-bg-light, #ECEFF3);
+  border: 1px solid var(--border-color-neutral, #DFE3E8);
+}
+
+.subCardHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+
+.subCardNote {
+  font-size: 12px;
+  color: var(--color-text-muted, #5F676E);
+  margin: 0 0 10px;
+}
+
+.whiteBox {
+  padding: 10px 12px;
+  background-color: var(--color-white, #FFFFFF);
+  border: 1px solid var(--border-color-neutral, #DFE3E8);
+}
+
+.twoColGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
+
+.chipList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.familyList {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.familyCard {
+  padding: 12px;
+  background-color: var(--color-white, #FFFFFF);
+  border: 1px solid var(--border-color-neutral, #DFE3E8);
+}
+
+.familyHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+
+.familyTitle {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--color-charcoal-dark, #24252A);
+}
+
+.mutedText {
+  font-size: 12px;
+  color: var(--color-text-muted, #5F676E);
+}
+
+.iconRow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.linkAction {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--color-primary-teal, #2D5E6E);
+  text-decoration: none;
+}
+
+.linkAction:hover {
+  text-decoration: underline;
+}
+
+.copyButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background-color: var(--color-bg-light, #ECEFF3);
+  border: 1px solid var(--border-color-neutral, #DFE3E8);
+  padding: 4px 8px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--color-charcoal, #3B3C43);
+  cursor: pointer;
+}
+
+.copyButton:hover {
+  background-color: var(--border-color-neutral, #DFE3E8);
+}

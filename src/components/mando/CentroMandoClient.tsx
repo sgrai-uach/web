@@ -99,6 +99,7 @@ import {
 } from '@/hooks/usePermisosMando';
 import { extraerEstadoInicialNotificacion } from '@/lib/socket/trazabilidadConfig';
 import { setTrazabilidadEstado } from '@/lib/socket/trazabilidadStore';
+import { parsearPuntoEnfocadoDesdeSearchParams } from '@/lib/maps/mapaLinks';
 import InlineNotice from '@/components/ui/InlineNotice';
 import styles from '@/styles/mando.module.css';
 import { formatearFechaHoraChile } from '@/lib/utils/timeUtils';
@@ -116,10 +117,26 @@ export const CentroMandoClient: React.FC = () => {
   const { showInfo, showWarning, showSuccess, showError } = useToast();
   const setIncidenteSeleccionadoIdRef = React.useRef<(id: string | null) => void>(() => {});
   const refrescarKpisRef = React.useRef<(silent?: boolean) => void>(() => {});
-  const [puntoEnfocadoMapa, setPuntoEnfocadoMapa] = useState<PuntoEnfocadoMapa | null>(null);
-  const [alertasApoyoActivas, setAlertasApoyoActivas] = useState<MisionApoyoSolicitadoPayload[]>([]);
   const searchParams = useSearchParams();
   const pathname = usePathname();
+  const puntoEnfocadoDesdeUrl = useMemo(
+    () => parsearPuntoEnfocadoDesdeSearchParams(searchParams),
+    [searchParams]
+  );
+  const claveUrlFoco = searchParams
+    ? `${searchParams.get('lat') ?? ''}|${searchParams.get('lng') ?? ''}|${searchParams.get('etiqueta') ?? ''}`
+    : '';
+  const [focoUrlPrevio, setFocoUrlPrevio] = useState<string>(claveUrlFoco);
+  const [puntoEnfocadoMapa, setPuntoEnfocadoMapa] = useState<PuntoEnfocadoMapa | null>(
+    () => puntoEnfocadoDesdeUrl
+  );
+  if (claveUrlFoco !== focoUrlPrevio) {
+    setFocoUrlPrevio(claveUrlFoco);
+    if (puntoEnfocadoDesdeUrl) {
+      setPuntoEnfocadoMapa(puntoEnfocadoDesdeUrl);
+    }
+  }
+  const [alertasApoyoActivas, setAlertasApoyoActivas] = useState<MisionApoyoSolicitadoPayload[]>([]);
   const vistaParam = searchParams?.get('vista');
   const tabParam = searchParams?.get('tab');
   const tabInicial: VistaCentroMando =
@@ -169,6 +186,12 @@ export const CentroMandoClient: React.FC = () => {
           'ordenarPor',
           'orden',
         ].forEach((k) => params.delete(k));
+      }
+
+      if (nuevaVista !== 'mapa') {
+        params.delete('lat');
+        params.delete('lng');
+        params.delete('etiqueta');
       }
 
       const qs = params.toString();
@@ -1673,6 +1696,17 @@ export const CentroMandoClient: React.FC = () => {
     setRefreshKeyPrevencion((k) => k + 1);
   };
 
+  const handleLimpiarPuntoEnfocado = useCallback(() => {
+    setPuntoEnfocadoMapa(null);
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    params.delete('lat');
+    params.delete('lng');
+    params.delete('etiqueta');
+    const qs = params.toString();
+    window.history.replaceState(null, '', qs ? `${pathname}?${qs}` : pathname);
+  }, [pathname]);
+
   const handleVerEnMapaHito = useCallback(
     (coordenada: CoordenadaHitoMapa) => {
       setMisionSeleccionadaId(null);
@@ -1911,6 +1945,7 @@ export const CentroMandoClient: React.FC = () => {
                   eventosRecuperacion={eventosRecuperacion}
                   cuadrillas={cuadrillasOperativas}
                   puntoEnfocado={puntoEnfocadoMapa}
+                  onLimpiarPuntoEnfocado={handleLimpiarPuntoEnfocado}
                   patrullas={patrullasOperativas}
                   cuadrantes={cuadrantes}
                   cuadranteId={cuadranteId}

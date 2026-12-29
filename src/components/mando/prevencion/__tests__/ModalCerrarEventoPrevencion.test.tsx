@@ -270,7 +270,7 @@ describe('ModalCerrarEventoPrevencion (H78)', () => {
       'Mitigación Concluida'
     );
     expect(mockShowSuccess).toHaveBeenCalledWith(
-      expect.stringContaining('Patrulla "Patrulla Alfa" liberada a DISPONIBLE'),
+      expect.stringContaining('Patrulla "Patrulla Alfa" liberada a Disponible'),
       'Mitigación Concluida'
     );
   });

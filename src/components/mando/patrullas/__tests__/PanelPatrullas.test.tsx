@@ -126,9 +126,9 @@ describe('Componente PanelPatrullasModal y PatrullaCard (HU-16: Visualizar Patru
     });
 
     // Comprobar resumen de dotación
-    expect(screen.getByText('Total registradas:')).toBeInTheDocument();
-    expect(screen.getByText('Disponibles:')).toBeInTheDocument();
-    expect(screen.getByText('En Misión / Verificación:')).toBeInTheDocument();
+    expect(screen.getByText('Total registradas')).toBeInTheDocument();
+    expect(screen.getByText('Disponibles')).toBeInTheDocument();
+    expect(screen.getByText('En Misión / Verificación')).toBeInTheDocument();
   });
 
   it('debe renderizar la tarjeta con datos de líder, cuadrante y badge canónico sin emojis', () => {

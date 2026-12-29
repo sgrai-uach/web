@@ -120,8 +120,9 @@ describe('SupervisorMisionDetalleDrawer (H48)', () => {
       'Falla mecánica en camión grúa impide el desplazamiento.'
     );
 
-    // Bitácora de hitos
-    expect(screen.getByText('Bitácora Cronológica de Operaciones (2)')).toBeInTheDocument();
+    // Línea de tiempo unificada (MisionTimeline en modo estático)
+    expect(screen.getByTestId('mision-timeline-section')).toBeInTheDocument();
+    expect(screen.getByText('Línea de Tiempo Operativa')).toBeInTheDocument();
     expect(screen.getByText('Cuadrilla despachada a terreno')).toBeInTheDocument();
 
     // Informe técnico final
@@ -281,7 +282,7 @@ describe('SupervisorMisionDetalleDrawer (H48)', () => {
     expect(screen.queryByText('Punto Crítico Preventivo Asociado')).toBeNull();
   });
 
-  it('BUG-H48-WEB-03: misión VERIFICACION formatea CAIDA_ARBOL en h2 y usa chips size=md en cabecera', async () => {
+  it('BUG-H48-WEB-03: misión VERIFICACION formatea CAIDA_ARBOL en h2 y usa chips size=sm en cabecera', async () => {
     vi.mocked(misionesServiceModule.obtenerDetalleMision).mockResolvedValueOnce({
       exito: true,
       mensaje: 'OK',
@@ -332,7 +333,7 @@ describe('SupervisorMisionDetalleDrawer (H48)', () => {
     expect(screen.queryByText(/CAIDA_ARBOL/)).toBeNull();
 
     const soloLecturaBadge = screen.getByText('Solo lectura').parentElement;
-    expect(soloLecturaBadge?.className).toMatch(/md/);
+    expect(soloLecturaBadge?.className).toMatch(/sm/);
   });
 
   it('cierra con Escape y maneja errores 403 y 404', async () => {
@@ -367,5 +368,102 @@ describe('SupervisorMisionDetalleDrawer (H48)', () => {
     await waitFor(() => {
       expect(screen.getByText('Acceso Restringido')).toBeInTheDocument();
     });
+  });
+
+  it('evita duplicados visuales (Instrucciones, Código en Recuperación y subtítulo de Evidencias) y muestra alerta social H24 sin botón de derivación', async () => {
+    vi.mocked(misionesServiceModule.obtenerDetalleMision).mockResolvedValueOnce({
+      exito: true,
+      mensaje: 'OK',
+      datos: {
+        id: 'm-reg-drawer',
+        codigo: 'MIS-2026-9901',
+        titulo: 'Recuperación en Sector Norte',
+        descripcion: 'Reponer luminarias y despejar vereda.',
+        tipoMision: 'RECUPERACION',
+        estado: 'COMPLETADA',
+        prioridad: 'ALTA',
+        justificacionRechazo: null,
+        fechaInicio: '2026-12-02T09:00:00.000Z',
+        fechaCierre: '2026-12-02T17:00:00.000Z',
+        creadoEn: '2026-12-02T08:00:00.000Z',
+        actualizadoEn: '2026-12-02T17:00:00.000Z',
+        creadoPor: null,
+        encargado: null,
+        incidente: null,
+        prevencion: null,
+        recuperacion: {
+          id: 'rec-reg',
+          codigo: 'REC-2026-0099',
+          nombre: 'Reposición Luminarias Norte',
+          estado: 'COMPLETADA',
+          sector: 'Las Ánimas',
+          recursos: [],
+          reportePatrulla: null,
+        },
+        cuadrilla: null,
+        patrulla: null,
+        bitacoraTiempos: [],
+        adjuntos: [
+          {
+            id: 'adj-dir-1',
+            nombreArchivo: 'evidencia_directa.jpg',
+            url: '/uploads/evidencia_directa.jpg',
+            tipoMime: 'image/jpeg',
+            tamanoBytes: 12000,
+            creadoEn: '2026-12-02T16:00:00.000Z',
+          },
+        ],
+        reportesTerreno: [
+          {
+            id: 'rep-fin-1',
+            misionId: 'm-reg-drawer',
+            tipoReporte: 'REPORTE_CUADRILLA',
+            requiereAsistenciaSocial: true,
+            evaluador: {
+              id: 'u-1',
+              nombre: 'Carlos Gómez',
+              email: 'carlos@valdivia.cl',
+            },
+            resumenTecnico: 'Trabajos finalizados.',
+            accionesRealizadas: 'Luminarias instaladas.',
+            requiereApoyoAdicional: false,
+            danosEstimados: null,
+            observaciones: null,
+            personasAfectadas: 3,
+            estadoTerreno: 'CONTROLADO',
+            horasHombre: 4,
+            materialesConsumidos: [],
+            adjuntos: [],
+            creadoEn: '2026-12-02T16:50:00.000Z',
+            actualizadoEn: '2026-12-02T16:50:00.000Z',
+          },
+        ],
+      },
+    });
+
+    render(
+      <SupervisorMisionDetalleDrawer misionId="m-reg-drawer" userId="sup-1" onCerrar={vi.fn()} />
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('MIS-2026-9901')).toBeInTheDocument();
+    });
+
+    // No debe duplicar el título "Instrucciones de la Misión" dentro de una caja interna
+    expect(screen.getAllByText('Instrucciones de la Misión')).toHaveLength(1);
+
+    // No debe repetir etiqueta "Código" dentro de la grilla de Operativo de Recuperación
+    const secRec = screen.getByTestId('drawer-recuperacion-section');
+    expect(secRec).toHaveTextContent('Operativo de Recuperación (REC-2026-0099)');
+    expect(secRec.querySelectorAll('span')).not.toBeNull();
+    expect(screen.queryByText('Código')).toBeNull();
+
+    // Evidencias directas no duplican subtítulo
+    expect(screen.getByText('Evidencias de la Misión (1)')).toBeInTheDocument();
+    expect(screen.queryByText(/Evidencias y Documentación en Terreno/i)).toBeNull();
+
+    // Alerta social H24 visible en modo informativo, sin botón de derivación
+    expect(screen.getByTestId('alerta-seguimiento-social-h24')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Ver incidente y derivar/i })).toBeNull();
   });
 });

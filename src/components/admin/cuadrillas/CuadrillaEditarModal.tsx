@@ -4,7 +4,6 @@ import React, { useState, useRef, useEffect } from 'react';
 import { formatearEstado } from '@/lib/utils/estadoUtils';
 import { formatearRutVisual } from '@/lib/validations/rut';
 import {
-  X,
   Save,
   HardHat,
   Search,
@@ -18,8 +17,11 @@ import {
 } from 'lucide-react';
 import type { CuadrillaItem } from '@/types/cuadrilla';
 import { useCuadrillaEditForm } from '@/hooks/useCuadrillaEditForm';
+import { Modal, ModalAlertBox, ModalFooterActions, ModalSectionCard } from '@/components/common/modal';
 import Button from '@/components/ui/Button';
-import { Select } from '@/components/ui/Select';
+import Chip from '@/components/ui/Chip';
+import Input from '@/components/ui/Input';
+import Select from '@/components/ui/Select';
 import {
   construirTextoBusquedaRecurso,
   obtenerIdentificadorTecnicoRecurso,
@@ -91,17 +93,6 @@ export default function CuadrillaEditarModal({
     return () => document.removeEventListener('mousedown', handleClickAfuera);
   }, []);
 
-  // Escuchar tecla Escape para cerrar modal
-  useEffect(() => {
-    function handleKeyDown(e: KeyboardEvent) {
-      if (e.key === 'Escape' && isOpen && !guardando) {
-        onCerrar();
-      }
-    }
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, guardando, onCerrar]);
-
   if (!isOpen || !cuadrilla) return null;
 
   // Filtrar candidatos a delegado según búsqueda
@@ -143,272 +134,101 @@ export default function CuadrillaEditarModal({
   };
 
   return (
-    <div
-      style={{
-        position: 'fixed',
-        inset: 0,
-        zIndex: 'var(--z-modal, 2010)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: '24px',
-        overflowY: 'auto',
-      }}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="modal-title"
-    >
-      {/* Backdrop */}
-      <div
-        onClick={() => !guardando && onCerrar()}
-        style={{
-          position: 'fixed',
-          inset: 0,
-          backgroundColor: 'rgba(0, 0, 0, 0.55)',
-          backdropFilter: 'blur(3px)',
-          zIndex: -1,
-        }}
-      />
-
-      {/* Contenedor Modal */}
-      <div
-        style={{
-          width: '100%',
-          maxWidth: '760px',
-          maxHeight: '92vh',
-          backgroundColor: 'var(--color-white)',
-          boxShadow: 'var(--shadow-md)',
-          display: 'flex',
-          flexDirection: 'column',
-          overflow: 'hidden',
-          borderRadius: '0px',
-          borderTop: '4px solid var(--color-primary-teal)',
-        }}
-      >
-        {/* Cabecera del Modal */}
-        <div
-          style={{
-            padding: '18px 24px',
-            backgroundColor: 'var(--color-primary-teal-dark, #14505A)',
-            color: 'var(--color-white)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <HardHat size={22} style={{ color: 'var(--color-accent-mint)' }} />
-            <div>
-              <span
-                id="modal-title"
-                style={{
-                  fontSize: '17px',
-                  fontWeight: 800,
-                  display: 'block',
-                  color: 'var(--color-white)',
-                }}
-              >
-                Editar Cuadrilla Operativa y Dotación
-              </span>
-              <span style={{ fontSize: '12px', color: '#CCD2D9' }}>
-                Actualización de responsables, maquinaria y funcionarios asignados
-              </span>
-            </div>
-          </div>
-
-          <button
+    <Modal
+      isOpen={isOpen}
+      onClose={onCerrar}
+      size="lg"
+      bodySurface="light"
+      icon={<HardHat size={20} />}
+      title="Editar Cuadrilla Operativa y Dotación"
+      subtitle="Actualización de responsables, maquinaria y funcionarios asignados"
+      titleId="modal-title"
+      loading={cargandoCatalogos}
+      loadingText="Cargando dotación, catálogo de personal y recursos disponibles..."
+      busy={guardando}
+      closeButtonLabel="Cerrar modal"
+      footerActions={
+        <ModalFooterActions>
+          <Button
             type="button"
+            variant="outline"
+            size="md"
             onClick={onCerrar}
             disabled={guardando}
-            aria-label="Cerrar modal"
-            style={{
-              background: 'transparent',
-              border: 'none',
-              color: 'var(--color-white)',
-              cursor: guardando ? 'not-allowed' : 'pointer',
-              padding: '6px',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
           >
-            <X size={20} />
-          </button>
-        </div>
+            Cancelar
+          </Button>
 
-        {/* Contenido scrolleable */}
-        <div
-          style={{
-            padding: '24px',
-            overflowY: 'auto',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '24px',
-          }}
+          <Button
+            type="button"
+            variant="primary"
+            size="md"
+            onClick={handleSubmit}
+            loading={guardando}
+            disabled={guardando || estaEnMision || cargandoCatalogos}
+            icon={<Save size={16} />}
+          >
+            {guardando ? 'Guardando Cambios...' : 'Guardar Cambios'}
+          </Button>
+        </ModalFooterActions>
+      }
+    >
+      {/* Bloqueo si está en misión */}
+      {estaEnMision && (
+        <ModalAlertBox
+          variant="warning"
+          icon={<AlertTriangle size={20} aria-hidden="true" />}
+          title="Modificación Bloqueada (409 Conflict)"
         >
-          {cargandoCatalogos ? (
-            <div
-              style={{
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                justifyContent: 'center',
-                padding: '64px 24px',
-                gap: '16px',
-              }}
-            >
-              <div
-                style={{
-                  width: '36px',
-                  height: '36px',
-                  border: '3px solid var(--color-bg-light)',
-                  borderTop: '3px solid var(--color-primary-teal)',
-                  borderRadius: '50%',
-                  animation: 'spin 0.8s linear infinite',
-                }}
-              />
-              <span style={{ fontSize: '14px', fontWeight: 600, color: 'var(--color-text-dark)' }}>
-                Cargando dotación, catálogo de personal y recursos disponibles...
-              </span>
-              <span style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>
-                Por favor espere un momento mientras se obtienen los datos.
-              </span>
-            </div>
-          ) : (
-            <>
-              {/* Bloqueo si está en misión */}
-          {estaEnMision && (
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'flex-start',
-                gap: '12px',
-                padding: '14px 16px',
-                backgroundColor: 'var(--color-warning-bg, #FFF3E0)',
-                border: '1px solid #FFE0B2',
-                color: 'var(--color-warning, #E65100)',
-                fontSize: '13px',
-              }}
-            >
-              <AlertTriangle size={20} style={{ flexShrink: 0, marginTop: '2px' }} />
-              <div>
-                <strong>Modificación Bloqueada (409 Conflict):</strong> La cuadrilla se encuentra actualmente en misión activa en terreno ({formatearEstado(cuadrilla.estado)}). Para preservar la integridad de las faenas operativas, no se permite modificar su dotación hasta que sea liberada.
-              </div>
-            </div>
-          )}
+          La cuadrilla se encuentra actualmente en misión activa en terreno ({formatearEstado(cuadrilla.estado)}). Para preservar la integridad de las faenas operativas, no se permite modificar su dotación hasta que sea liberada.
+        </ModalAlertBox>
+      )}
 
-          {/* Error general */}
-          {errorGeneral && (
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'flex-start',
-                gap: '10px',
-                padding: '12px 16px',
-                backgroundColor: 'var(--color-danger-bg, #FFEBEE)',
-                border: '1px solid #FFCDD2',
-                color: 'var(--color-danger, #D32F2F)',
-                fontSize: '13px',
-              }}
-            >
-              <AlertCircle size={18} style={{ flexShrink: 0, marginTop: '1px' }} />
-              <div>{errorGeneral}</div>
-            </div>
-          )}
+      {/* Error general */}
+      {errorGeneral && (
+        <ModalAlertBox
+          variant="danger"
+          icon={<AlertCircle size={18} aria-hidden="true" />}
+        >
+          {errorGeneral}
+        </ModalAlertBox>
+      )}
 
           {/* SECCIÓN 1: DATOS GENERALES */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-            <span
-              style={{
-                fontSize: '14px',
-                fontWeight: 700,
-                color: 'var(--color-primary-teal)',
-                borderBottom: '1px solid var(--border-color-neutral)',
-                paddingBottom: '6px',
-                textTransform: 'uppercase',
-                letterSpacing: '0.4px',
-              }}
-            >
-              1. Datos de Identificación y Jurisdicción
-            </span>
-
+          <ModalSectionCard title="1. Datos de Identificación y Jurisdicción">
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
-              {/* Nombre de la cuadrilla */}
-              <div>
-                <label
-                  htmlFor="cuadrilla-nombre"
-                  style={{ display: 'block', fontSize: '13px', fontWeight: 600, marginBottom: '6px' }}
-                >
-                  Nombre de la Cuadrilla <span style={{ color: 'var(--color-danger)' }}>*</span>
-                </label>
-                <input
-                  id="cuadrilla-nombre"
-                  type="text"
-                  value={nombre}
-                  disabled={estaEnMision || guardando}
-                  onChange={(e) => setNombre(e.target.value)}
-                  placeholder="Ej. Cuadrilla Vías y Despeje Urbano"
-                  style={{
-                    width: '100%',
-                    height: '38px',
-                    padding: '8px 12px',
-                    fontSize: '13px',
-                    fontFamily: 'inherit',
-                    border: errores.nombre
-                      ? '1px solid var(--color-danger)'
-                      : '1px solid var(--border-color-neutral-dark)',
-                    borderRadius: '0px',
-                    outline: 'none',
-                    backgroundColor: estaEnMision ? '#F1F3F5' : 'var(--color-white)',
-                  }}
-                />
-                {errores.nombre && (
-                  <span style={{ fontSize: '11px', color: 'var(--color-danger)', marginTop: '4px', display: 'block' }}>
-                    {errores.nombre}
-                  </span>
-                )}
-              </div>
+              <Input
+                id="cuadrilla-nombre"
+                label="Nombre de la Cuadrilla"
+                requiredIndicator
+                type="text"
+                value={nombre}
+                disabled={estaEnMision || guardando}
+                onChange={(e) => setNombre(e.target.value)}
+                placeholder="Ej. Cuadrilla Vías y Despeje Urbano"
+                error={errores.nombre}
+              />
 
-              {/* Cuadrante base */}
-              <div>
-                <label
-                  htmlFor="cuadrilla-cuadrante"
-                  style={{ display: 'block', fontSize: '13px', fontWeight: 600, marginBottom: '6px' }}
-                >
-                  Cuadrante Base <span style={{ color: 'var(--color-danger)' }}>*</span>
-                </label>
-                <Select
-                  id="cuadrilla-cuadrante"
-                  searchable
-                  searchPlaceholder="Buscar cuadrante..."
-                  value={cuadranteId}
-                  disabled={estaEnMision || guardando}
-                  onChange={(e) => setCuadranteId(e.target.value)}
-                  error={errores.cuadranteId}
-                  options={[
-                    { value: '', label: 'Seleccione un cuadrante' },
-                    ...cuadrantes.map((d) => ({ value: d.id, label: d.nombre })),
-                  ]}
-                />
-              </div>
+              <Select
+                id="cuadrilla-cuadrante"
+                label="Cuadrante Base"
+                requiredIndicator
+                searchable
+                searchPlaceholder="Buscar cuadrante..."
+                value={cuadranteId}
+                disabled={estaEnMision || guardando}
+                onChange={(e) => setCuadranteId(e.target.value)}
+                error={errores.cuadranteId}
+                options={[
+                  { value: '', label: 'Seleccione un cuadrante' },
+                  ...cuadrantes.map((d) => ({ value: d.id, label: d.nombre })),
+                ]}
+              />
             </div>
-          </div>
+          </ModalSectionCard>
 
           {/* SECCIÓN 2: DELEGADO RESPONSABLE */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-            <span
-              style={{
-                fontSize: '14px',
-                fontWeight: 700,
-                color: 'var(--color-primary-teal)',
-                borderBottom: '1px solid var(--border-color-neutral)',
-                paddingBottom: '6px',
-                textTransform: 'uppercase',
-                letterSpacing: '0.4px',
-              }}
-            >
-              2. Delegado Responsable de Cuadrilla
-            </span>
+          <ModalSectionCard title="2. Delegado Responsable de Cuadrilla">
 
             {delegadoSeleccionado ? (
               <div
@@ -462,41 +282,19 @@ export default function CuadrillaEditarModal({
               </div>
             ) : (
               <div ref={delegadoDropdownRef} style={{ position: 'relative' }}>
-                <div style={{ position: 'relative' }}>
-                  <Search
-                    size={16}
-                    style={{
-                      position: 'absolute',
-                      left: '12px',
-                      top: '50%',
-                      transform: 'translateY(-50%)',
-                      color: 'var(--color-text-muted)',
-                      pointerEvents: 'none',
-                    }}
-                  />
-                  <input
-                    type="text"
-                    placeholder="Buscar brigadista por nombre o RUT..."
-                    value={busquedaDelegado}
-                    onFocus={() => setDesplegableDelegadoAbierto(true)}
-                    onChange={(e) => {
-                      setBusquedaDelegado(e.target.value);
-                      setDesplegableDelegadoAbierto(true);
-                    }}
-                    style={{
-                      width: '100%',
-                      height: '38px',
-                      padding: '8px 12px 8px 36px',
-                      fontSize: '13px',
-                      fontFamily: 'inherit',
-                      border: errores.usuarioDelegadoId
-                        ? '1px solid var(--color-danger)'
-                        : '1px solid var(--border-color-neutral-dark)',
-                      borderRadius: '0px',
-                      outline: 'none',
-                    }}
-                  />
-                </div>
+                <Input
+                  type="text"
+                  placeholder="Buscar brigadista por nombre o RUT..."
+                  aria-label="Buscar brigadista por nombre o RUT"
+                  value={busquedaDelegado}
+                  onFocus={() => setDesplegableDelegadoAbierto(true)}
+                  onChange={(e) => {
+                    setBusquedaDelegado(e.target.value);
+                    setDesplegableDelegadoAbierto(true);
+                  }}
+                  error={errores.usuarioDelegadoId}
+                  leftIcon={<Search size={16} />}
+                />
 
                 {/* Dropdown flotante de candidatos */}
                 {desplegableDelegadoAbierto && (
@@ -569,27 +367,14 @@ export default function CuadrillaEditarModal({
                 {errores.usuarioDelegadoId}
               </span>
             )}
-          </div>
+          </ModalSectionCard>
 
           {/* SECCIÓN 3: TRABAJADORES OPERATIVOS (cuadrilla_personal) */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid var(--border-color-neutral)', paddingBottom: '6px' }}>
-              <span
-                style={{
-                  fontSize: '14px',
-                  fontWeight: 700,
-                  color: 'var(--color-primary-teal)',
-                  textTransform: 'uppercase',
-                  letterSpacing: '0.4px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                }}
-              >
-                <Users size={16} />
-                3. Dotación de Trabajadores ({trabajadoresSeleccionados.length})
-              </span>
-            </div>
+          <ModalSectionCard
+            title="3. Dotación de Trabajadores"
+            icon={<Users size={16} aria-hidden="true" />}
+            badge={trabajadoresSeleccionados.length}
+          >
 
             {/* Selector de adición de trabajadores */}
             {!estaEnMision && (
@@ -687,27 +472,14 @@ export default function CuadrillaEditarModal({
                 {errores.trabajadores}
               </span>
             )}
-          </div>
+          </ModalSectionCard>
 
           {/* SECCIÓN 4: RECURSOS Y VEHÍCULOS (cuadrilla_recurso) */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid var(--border-color-neutral)', paddingBottom: '6px' }}>
-              <span
-                style={{
-                  fontSize: '14px',
-                  fontWeight: 700,
-                  color: 'var(--color-primary-teal)',
-                  textTransform: 'uppercase',
-                  letterSpacing: '0.4px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                }}
-              >
-                <Wrench size={16} />
-                4. Recursos Materiales y Vehículos ({recursosSeleccionados.length})
-              </span>
-            </div>
+          <ModalSectionCard
+            title="4. Recursos Materiales y Vehículos"
+            icon={<Wrench size={16} aria-hidden="true" />}
+            badge={recursosSeleccionados.length}
+          >
 
             {/* Selector de adición de recursos */}
             {!estaEnMision && (
@@ -746,21 +518,15 @@ export default function CuadrillaEditarModal({
 
                 {/* Cantidad si no es individual */}
                 {recursoSeleccionadoObj && !recursoSeleccionadoObj.esIndividual && (
-                  <input
+                  <Input
                     type="number"
                     min={1}
                     max={recursoSeleccionadoObj.cantidadInventario || 99}
                     value={cantidadRecurso}
                     onChange={(e) => setCantidadRecurso(Math.max(1, parseInt(e.target.value, 10) || 1))}
-                    style={{
-                      width: '70px',
-                      height: '38px',
-                      padding: '8px',
-                      fontSize: '13px',
-                      border: '1px solid var(--border-color-neutral-dark)',
-                      borderRadius: '0px',
-                    }}
+                    style={{ width: '70px' }}
                     title="Cantidad a asignar"
+                    aria-label="Cantidad a asignar"
                   />
                 )}
 
@@ -811,26 +577,19 @@ export default function CuadrillaEditarModal({
 
                       <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                         {r.esIndividual ? (
-                          <span
-                            style={{
-                              fontSize: '12px',
-                              fontWeight: 700,
-                              backgroundColor: 'var(--color-bg-light)',
-                              padding: '2px 8px',
-                              border: '1px solid var(--border-color-neutral)',
-                            }}
-                          >
+                          <Chip variant="neutral" size="sm">
                             1 unidad
-                          </span>
+                          </Chip>
                         ) : (
                           <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                             <span style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>Cant:</span>
-                            <input
+                            <Input
                               type="number"
                               min={1}
                               max={r.maxDisponible || undefined}
                               disabled={estaEnMision}
                               value={r.cantidad}
+                              aria-label={`Cantidad para ${r.nombre}`}
                               onChange={(e) => {
                                 const val = parseInt(e.target.value, 10) || 1;
                                 const finalVal = r.maxDisponible ? Math.min(val, r.maxDisponible) : val;
@@ -839,14 +598,7 @@ export default function CuadrillaEditarModal({
                                   Math.max(1, finalVal)
                                 );
                               }}
-                              style={{
-                                width: '60px',
-                                height: '28px',
-                                fontSize: '12px',
-                                padding: '2px 6px',
-                                border: '1px solid var(--border-color-neutral-dark)',
-                                borderRadius: '0px',
-                              }}
+                              style={{ width: '64px' }}
                             />
                             {r.maxDisponible !== undefined && (
                               <span style={{ fontSize: '11px', color: 'var(--color-text-muted)', whiteSpace: 'nowrap' }}>
@@ -888,48 +640,7 @@ export default function CuadrillaEditarModal({
                 {errores.recursos}
               </span>
             )}
-          </div>
-            </>
-          )}
-        </div>
-
-        {/* Pie del Modal con Acciones */}
-        <div
-          style={{
-            padding: '16px 24px',
-            backgroundColor: 'var(--color-bg-light)',
-            borderTop: '1px solid var(--border-color-neutral)',
-            display: 'flex',
-            justifyContent: 'flex-end',
-            gap: '12px',
-          }}
-        >
-          <Button
-            type="button"
-            variant="outline"
-            size="md"
-            onClick={onCerrar}
-            disabled={guardando}
-          >
-            Cancelar
-          </Button>
-
-          <Button
-            type="button"
-            variant="primary"
-            size="md"
-            onClick={handleSubmit}
-            disabled={guardando || estaEnMision || cargandoCatalogos}
-            icon={<Save size={16} />}
-            style={{
-              opacity: (estaEnMision || cargandoCatalogos) ? 0.6 : 1,
-              cursor: (estaEnMision || cargandoCatalogos) ? 'not-allowed' : 'pointer',
-            }}
-          >
-            {guardando ? 'Guardando Cambios...' : 'Guardar Cambios'}
-          </Button>
-        </div>
-      </div>
-    </div>
+          </ModalSectionCard>
+    </Modal>
   );
 }

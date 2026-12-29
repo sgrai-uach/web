@@ -1398,7 +1398,7 @@ export default function EventoAsistenciaSocialForm({
               marginBottom: 0,
             }}
           >
-            No existen asistentes sociales en estado disponible en este momento. El evento puede guardarse igualmente y quedará en estado PENDIENTE.
+            No existen asistentes sociales en estado disponible en este momento. El evento puede guardarse igualmente y quedará en estado Pendiente.
           </p>
         ) : (
           <p
@@ -1409,7 +1409,7 @@ export default function EventoAsistenciaSocialForm({
               marginBottom: 0,
             }}
           >
-            Si selecciona un profesional disponible, el evento se registrará directamente en estado ASIGNADO. De lo contrario, quedará en la bandeja de PENDIENTES.
+            Si selecciona un profesional disponible, el evento se registrará directamente en estado Asignado. De lo contrario, quedará en la bandeja de Pendientes.
           </p>
         )}
       </div>

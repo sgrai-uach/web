@@ -182,6 +182,11 @@
   letter-spacing: 0.5px;
   background-color: var(--color-bg-light, #ECEFF3);
   color: var(--color-charcoal, #3B3C43);
+  border: 1px solid var(--border-color-neutral-dark, #CCD2D9);
+}
+
+.personalCardDisabled .personalBadge {
+  background-color: var(--color-white, #FFFFFF);
 }
 
 .badgeLider {
@@ -192,17 +197,6 @@
 .badgeOperativo {
   background-color: #E8F5E9;
   color: #2E7D32;
-}
-
-.personalCardDisabled {
-  background-color: var(--color-bg-light, #ECEFF3);
-  opacity: 0.65;
-  cursor: not-allowed;
-  border-color: var(--border-color-neutral, #DFE3E8);
-}
-
-.personalCardDisabled:hover {
-  border-color: var(--border-color-neutral, #DFE3E8);
 }
 
 .badgeAdvertencia {
