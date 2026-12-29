@@ -1,0 +1,76 @@
+.contenedor {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  font-family: var(--font-noto-sans, inherit);
+}
+
+.encabezado {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.codigoIncidente {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--color-primary-teal-dark, #1F4552);
+}
+
+.direccion {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--color-text-muted, #5F676E);
+}
+
+.descripcion {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.45;
+  color: var(--color-text-dark, #2B2B2B);
+}
+
+.campoCuadrante {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.mapaWrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.mapaPlaceholder {
+  height: 260px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--color-bg-light, #ECEFF3);
+  color: var(--color-text-muted, #5F676E);
+  font-size: 0.82rem;
+  border: 1px solid var(--border-color-neutral-dark, #CCD2D9);
+  border-radius: var(--radius-none, 0px);
+}
+
+.mapaAyuda {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--color-text-muted, #5F676E);
+}
+
+.mapaSinCoords {
+  padding: 0.75rem;
+  background-color: var(--color-bg-light, #ECEFF3);
+  border: 1px solid var(--border-color-neutral, #DFE3E8);
+  font-size: 0.8125rem;
+  color: var(--color-text-muted, #5F676E);
+}
+
+.acciones {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 0.25rem;
+}

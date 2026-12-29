@@ -20,6 +20,9 @@ export interface PointPreviewMapInnerProps {
   testId?: string;
   /** Por defecto false para no obstruir el pin ni el control de cuadrantes al montar */
   openPopupOnMount?: boolean;
+  zoom?: number;
+  cuadranteResaltadoId?: string | null;
+  onCuadranteClick?: (cuadranteId: string) => void;
 }
 
 function getPinColors(prioridad?: string): { outer: string; inner: string } {
@@ -64,6 +67,9 @@ export default function PointPreviewMapInner({
   showOpenStreetMapLink = false,
   testId,
   openPopupOnMount = false,
+  zoom = 16,
+  cuadranteResaltadoId = null,
+  onCuadranteClick,
 }: PointPreviewMapInnerProps) {
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
   const mapInstanceRef = useRef<L.Map | null>(null);
@@ -90,7 +96,7 @@ export default function PointPreviewMapInner({
 
     const map = L.map(mapContainerRef.current, {
       center: [lat, lng],
-      zoom: 16,
+      zoom,
       zoomControl: true,
       attributionControl: true,
     });
@@ -158,7 +164,7 @@ export default function PointPreviewMapInner({
       mapInstanceRef.current = null;
       cuadrantesLayerRef.current = null;
     };
-  }, [latitud, longitud, titulo, direccion, prioridad, openPopupOnMount]);
+  }, [latitud, longitud, titulo, direccion, prioridad, openPopupOnMount, zoom]);
 
   useEffect(() => {
     const map = mapInstanceRef.current;
@@ -169,8 +175,10 @@ export default function PointPreviewMapInner({
       mostrarCuadrantes,
       modoDaltonismo,
       mostrarConteoIncidentes: false,
+      cuadranteResaltadoId,
+      onCuadranteClick,
     });
-  }, [cuadrantes, mostrarCuadrantes, modoDaltonismo]);
+  }, [cuadrantes, mostrarCuadrantes, modoDaltonismo, cuadranteResaltadoId, onCuadranteClick]);
 
   return (
     <div style={{ position: 'relative', width: '100%', height: height === '100%' ? '100%' : undefined }}>

@@ -232,7 +232,7 @@
   overflow: hidden;
 }
 
-.noAbordableRail {
+.kanbanColumnRail {
   flex: 0 0 44px;
   min-height: 420px;
   background-color: var(--color-white, #FFFFFF);
@@ -249,11 +249,16 @@
   transition: background-color 0.15s ease;
 }
 
-.noAbordableRail:hover {
+.kanbanColumnRail:hover {
   background-color: #F8FAFC;
 }
 
-.noAbordableRailLabel {
+.kanbanColumnRail:focus-visible {
+  outline: 2px solid var(--color-primary-teal, #2D5E6E);
+  outline-offset: 2px;
+}
+
+.kanbanColumnRailLabel {
   writing-mode: vertical-rl;
   transform: rotate(180deg);
   font-size: 0.8125rem;
@@ -264,7 +269,7 @@
   white-space: nowrap;
 }
 
-.noAbordableRailCount {
+.kanbanColumnRailCount {
   font-size: 0.75rem;
   font-weight: 700;
   padding: 2px 6px;
@@ -273,10 +278,12 @@
   border: 1px solid #CBD5E1;
 }
 
-.noAbordableCollapseBtn {
+.columnCollapseBtn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  min-width: 24px;
+  min-height: 24px;
   background: transparent;
   border: 1px solid var(--border-color-neutral, #DFE3E8);
   border-radius: 0;
@@ -285,8 +292,13 @@
   cursor: pointer;
 }
 
-.noAbordableCollapseBtn:hover {
+.columnCollapseBtn:hover {
   background-color: var(--color-surface, #EEF2F5);
+}
+
+.columnCollapseBtn:focus-visible {
+  outline: 2px solid var(--color-primary-teal, #2D5E6E);
+  outline-offset: 1px;
 }
 
 .columnHeader {
@@ -493,13 +505,169 @@
   border-top-color: rgba(36, 37, 42, 0.25);
 }
 
+.incidenteCard:focus-visible {
+  outline: 2px solid var(--color-primary-teal, #2D5E6E);
+  outline-offset: 2px;
+}
+
+/* Fondos planos semánticos por prioridad (Flat UI + contraste WCAG AA) */
+.incidentePrioridadCritica {
+  background-color: var(--color-danger-bg, #FFEBEE);
+  border-color: #EF9A9A;
+}
+
+.incidentePrioridadCritica:hover {
+  background-color: #FFE0E5;
+  border-color: var(--color-danger, #D32F2F);
+}
+
+.incidentePrioridadAlta {
+  background-color: var(--color-warning-bg, #FFF3E0);
+  border-color: #FFCC80;
+}
+
+.incidentePrioridadAlta:hover {
+  background-color: #FFE8C7;
+  border-color: var(--color-warning, #E65100);
+}
+
+.incidentePrioridadMedia {
+  background-color: var(--color-info-bg, #E0F2F1);
+  border-color: var(--color-info-border, #B2DFDB);
+}
+
+.incidentePrioridadMedia:hover {
+  background-color: #D1ECEA;
+  border-color: var(--color-primary-teal, #2D5E6E);
+}
+
+.incidentePrioridadBaja {
+  background-color: var(--color-success-bg, #E8F5E9);
+  border-color: var(--color-success-border, #A5D6A7);
+}
+
+.incidentePrioridadBaja:hover {
+  background-color: #DCF0DE;
+  border-color: var(--color-success, #2E7D32);
+}
+
+@media (forced-colors: active) {
+  .incidenteCard {
+    border: 1px solid CanvasText;
+  }
+
+  .incidenteCard:focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+}
+
 .cardTopRow {
   display: flex;
   justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0.35rem 0.5rem;
+  align-items: flex-start;
+  flex-wrap: nowrap;
+  gap: 0.5rem;
   min-width: 0;
+}
+
+.cardCodigoGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.cardPrioridadGroup {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: nowrap;
+  flex-shrink: 0;
+}
+
+.prioridadAjustadaTrigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border-radius: var(--radius-none, 0px);
+  border: 1px solid #FFCC80;
+  background-color: var(--color-warning-bg, #FFF3E0);
+  color: var(--color-warning, #E65100);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.prioridadAjustadaTrigger:hover {
+  background-color: #FFE0B2;
+  border-color: var(--color-warning, #E65100);
+}
+
+.prioridadAjustadaTrigger:focus-visible {
+  outline: 2px solid var(--color-primary-teal, #2D5E6E);
+  outline-offset: 1px;
+}
+
+.prioridadAjustadaTooltip {
+  position: fixed;
+  z-index: var(--z-select-portal, 11000);
+  max-width: 260px;
+  width: max-content;
+  padding: 8px 10px;
+  background-color: var(--color-charcoal-dark, #24252A);
+  color: var(--color-white, #FFFFFF);
+  border: 1px solid var(--color-warning, #E65100);
+  border-radius: var(--radius-none, 0px);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.75rem;
+  line-height: 1.35;
+  box-sizing: border-box;
+}
+
+.prioridadAjustadaTooltipTop {
+  transform: translateY(-100%);
+}
+
+.prioridadAjustadaTooltipBottom {
+  transform: translateY(0);
+}
+
+.prioridadAjustadaTooltipTitle {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #FFCC80;
+}
+
+.prioridadAjustadaTooltipMeta {
+  font-size: 0.72rem;
+  color: #E2E8F0;
+}
+
+.prioridadAjustadaTooltipMotivo {
+  font-size: 0.72rem;
+  color: var(--color-white, #FFFFFF);
+  overflow-wrap: anywhere;
+}
+
+@media (forced-colors: active) {
+  .prioridadAjustadaTooltip {
+    background-color: Canvas;
+    color: CanvasText;
+    border: 1px solid CanvasText;
+  }
+
+  .prioridadAjustadaTooltipTitle,
+  .prioridadAjustadaTooltipMeta,
+  .prioridadAjustadaTooltipMotivo {
+    color: CanvasText;
+  }
 }
 
 .cardCodigo {
@@ -595,7 +763,7 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 0.4rem 0.5rem;
-  border-top: 1px solid #E2E8F0;
+  border-top: 1px solid rgba(36, 37, 42, 0.14);
   padding-top: 0.5rem;
   margin-top: 0.25rem;
   font-size: 0.75rem;
@@ -1467,6 +1635,22 @@
   padding: var(--space-2, 8px) var(--space-4, 16px);
   border-bottom: 1px solid var(--border-color-neutral, #DFE3E8);
   background-color: var(--color-white, #FFFFFF);
+}
+
+.derivarCuadrantePanel {
+  gap: var(--space-2, 8px);
+}
+
+.derivarCuadranteActions {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-2, 8px);
+  flex-wrap: wrap;
+}
+
+.derivarCuadranteSelect {
+  flex: 1 1 220px;
+  min-width: 180px;
 }
 
 .btnWarningSolid {

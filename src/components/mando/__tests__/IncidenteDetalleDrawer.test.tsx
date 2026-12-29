@@ -3416,4 +3416,75 @@ describe('Componente IncidenteDetalleDrawer e integración HU-17', () => {
       }
     });
   });
+
+  describe('Derivación manual a cuadrante desde IncidenteDetalleDrawer', () => {
+    it('permite seleccionar un cuadrante distinto del actual y llamar a derivarCuadrante con el ID elegido', async () => {
+      vi.spyOn(incidentesService, 'obtenerDetalleIncidente').mockResolvedValue({
+        exito: true,
+        datos: {
+          ...mockDetalleIncidente,
+          estado: 'REPORTADO',
+          cuadrante: { id: 'del-01', nombre: 'Norte', descripcion: null },
+        },
+        mensaje: 'OK',
+      });
+      const derivarSpy = vi
+        .spyOn(incidentesService.incidentesService, 'derivarCuadrante')
+        .mockResolvedValue({
+          exito: true,
+          mensaje: 'Incidente derivado al Sur exitosamente.',
+          estado: 'DERIVADO_CUADRANTE',
+          cuadranteId: 'del-02',
+          cuadranteNombre: 'Sur',
+        });
+
+      const onActualizado = vi.fn();
+      const authMock = {
+        estaAutenticado: true,
+        cargando: false,
+        usuario: {
+          id: 'user-test',
+          nombre: 'Encargado Test',
+          email: 'encargado@valdivia.cl',
+          rolCodigo: 'ENCARGADO',
+          rolNombre: 'Encargado',
+          permisos: ['incidentes:derivar_cuadrante'],
+        },
+        tienePermiso: (p: string) => p === 'incidentes:derivar_cuadrante',
+      };
+      render(
+        <AuthContext.Provider value={authMock as never}>
+          <IncidenteDetalleDrawer
+            incidenteId={mockDetalleIncidente.id}
+            userId="user-test"
+            onCerrar={vi.fn()}
+            onIncidenteActualizado={onActualizado}
+          />
+        </AuthContext.Provider>
+      );
+
+      await waitFor(() => {
+        expect(screen.getByTestId('barra-derivar-cuadrante')).toBeInTheDocument();
+      });
+
+      const select = screen.getByLabelText(/Cuadrante destino/i) as HTMLSelectElement;
+      const opciones = Array.from(select.options).filter((o) => o.value !== '');
+      expect(opciones.length).toBeGreaterThanOrEqual(2);
+      const opcionAlternativa = opciones[1];
+
+      fireEvent.change(select, { target: { value: opcionAlternativa.value } });
+      fireEvent.click(screen.getByRole('button', { name: /Derivar a Cuadrante/i }));
+
+      await waitFor(() => {
+        expect(derivarSpy).toHaveBeenCalledWith(
+          mockDetalleIncidente.id,
+          opcionAlternativa.value
+        );
+      });
+      expect(onActualizado).toHaveBeenCalledWith(
+        mockDetalleIncidente.id,
+        'DERIVADO_CUADRANTE'
+      );
+    });
+  });
 });

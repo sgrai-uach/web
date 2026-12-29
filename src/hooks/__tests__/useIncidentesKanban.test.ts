@@ -3683,4 +3683,200 @@ describe('useIncidentesKanban - HU-20 y BUG-04', () => {
     expect(actualizado.tieneMisionEnCurso).toBe(false);
     expect(actualizado.cuadrillaAceptada).toBe(false);
   });
+
+  it('ordena automáticamente por prioridad (CRITICA -> ALTA -> MEDIA -> BAJA) y reordena ante eventos en vivo', async () => {
+    const baseIncidente: incidentesService.IncidenteResumen = {
+      id: 'inc-baja',
+      codigo: 'INC-2026-0101',
+      codigoSeguimiento: '10100101',
+      tipoAfectacion: 'Anegamiento',
+      descripcion: null,
+      direccion: 'Sector Sur',
+      latitud: -39.82,
+      longitud: -73.24,
+      estado: 'REPORTADO',
+      prioridad: 'BAJA',
+      requiereAsistenciaSocial: false,
+      fuenteOrigen: 'WEB',
+      informanteNombre: null,
+      cuadranteNombre: 'Sur',
+      totalMisiones: 0,
+      creadoEn: '2026-12-05T15:00:00Z',
+      actualizadoEn: '2026-12-05T15:00:00Z',
+    };
+
+    const incAlta: incidentesService.IncidenteResumen = {
+      ...baseIncidente,
+      id: 'inc-alta',
+      codigo: 'INC-2026-0102',
+      prioridad: 'ALTA',
+      creadoEn: '2026-12-05T12:00:00Z',
+    };
+
+    const incMedia: incidentesService.IncidenteResumen = {
+      ...baseIncidente,
+      id: 'inc-media',
+      codigo: 'INC-2026-0103',
+      prioridad: 'MEDIA',
+      creadoEn: '2026-12-05T14:00:00Z',
+    };
+
+    const incCritica: incidentesService.IncidenteResumen = {
+      ...baseIncidente,
+      id: 'inc-critica',
+      codigo: 'INC-2026-0104',
+      prioridad: 'CRITICA',
+      creadoEn: '2026-12-05T10:00:00Z',
+    };
+
+    vi.mocked(incidentesService.listarIncidentes).mockImplementation(async (query) => ({
+      exito: true,
+      incidentes:
+        query.estado === 'REPORTADO' ? [baseIncidente, incMedia, incAlta, incCritica] : [],
+      paginacion: {
+        total: query.estado === 'REPORTADO' ? 4 : 0,
+        pagina: 1,
+        limite: 20,
+        totalPaginas: 1,
+        tieneSiguiente: false,
+        tieneAnterior: false,
+      },
+      mensaje: 'OK',
+    }));
+
+    const { result } = renderHook(() => useIncidentesKanban());
+
+    await waitFor(() => {
+      expect(result.current.columnas.REPORTADO).toHaveLength(4);
+    });
+
+    expect(result.current.columnas.REPORTADO.map((i) => i.id)).toEqual([
+      'inc-critica',
+      'inc-alta',
+      'inc-media',
+      'inc-baja',
+    ]);
+
+    // Al subir la prioridad de un incidente existente por socket, debe reordenarse arriba
+    act(() => {
+      socketCallbacks.onIncidenteActualizado?.({
+        evento: 'incidente:actualizado',
+        datos: {
+          id: 'inc-baja',
+          codigo: 'INC-2026-0101',
+          nuevoEstado: 'REPORTADO',
+          prioridad: 'CRITICA',
+          actualizadoEn: '2026-12-05T16:00:00Z',
+        },
+        emitidoEn: '2026-12-05T16:00:00Z',
+      });
+    });
+
+    expect(result.current.columnas.REPORTADO.map((i) => i.id)).toEqual([
+      'inc-baja',
+      'inc-critica',
+      'inc-alta',
+      'inc-media',
+    ]);
+
+    // Al crear un incidente MEDIA vía socket, debe ubicarse debajo de CRITICA y ALTA
+    act(() => {
+      socketCallbacks.onIncidenteCreado?.({
+        evento: 'incidente:creado',
+        datos: {
+          id: 'inc-media-nueva',
+          codigo: 'INC-2026-0105',
+          tipoAfectacion: 'Derrumbe',
+          direccion: 'Av. Picarte 100',
+          latitud: -39.81,
+          longitud: -73.23,
+          prioridad: 'MEDIA',
+          creadoEn: '2026-12-05T17:00:00Z',
+        },
+        emitidoEn: '2026-12-05T17:00:00Z',
+      });
+    });
+
+    expect(result.current.columnas.REPORTADO.map((i) => i.id)).toEqual([
+      'inc-baja',
+      'inc-critica',
+      'inc-alta',
+      'inc-media-nueva',
+      'inc-media',
+    ]);
+  });
+
+  it('envía fechaDesde/fechaHasta al listar y cargar más, y bloquea peticiones ante rango inválido', async () => {
+    vi.mocked(incidentesService.listarIncidentes).mockResolvedValue({
+      exito: true,
+      incidentes: [],
+      paginacion: {
+        total: 25,
+        pagina: 1,
+        limite: 20,
+        totalPaginas: 2,
+        tieneSiguiente: true,
+        tieneAnterior: false,
+      },
+      mensaje: 'OK',
+    });
+
+    const { result } = renderHook(() => useIncidentesKanban());
+
+    await waitFor(() => {
+      expect(incidentesService.listarIncidentes).toHaveBeenCalled();
+    });
+
+    vi.mocked(incidentesService.listarIncidentes).mockClear();
+
+    act(() => {
+      result.current.setFiltros((prev) => ({
+        ...prev,
+        soloHoy: false,
+        fechaDesde: '2026-10-01',
+        fechaHasta: '2026-10-15',
+      }));
+    });
+
+    await waitFor(() => {
+      expect(incidentesService.listarIncidentes).toHaveBeenCalledWith(
+        expect.objectContaining({
+          fechaDesde: '2026-10-01',
+          fechaHasta: '2026-10-15',
+        }),
+        expect.any(String)
+      );
+    });
+
+    expect(result.current.errorRangoFechas).toBeNull();
+
+    vi.mocked(incidentesService.listarIncidentes).mockClear();
+    await act(async () => {
+      await result.current.cargarMas('REPORTADO');
+    });
+
+    expect(incidentesService.listarIncidentes).toHaveBeenCalledWith(
+      expect.objectContaining({
+        page: 2,
+        estado: 'REPORTADO',
+        fechaDesde: '2026-10-01',
+        fechaHasta: '2026-10-15',
+      }),
+      expect.any(String)
+    );
+
+    vi.mocked(incidentesService.listarIncidentes).mockClear();
+    act(() => {
+      result.current.setFiltros((prev) => ({
+        ...prev,
+        fechaDesde: '2026-11-20',
+        fechaHasta: '2026-11-01',
+      }));
+    });
+
+    await waitFor(() => {
+      expect(result.current.errorRangoFechas).toContain('no puede ser posterior');
+    });
+    expect(incidentesService.listarIncidentes).not.toHaveBeenCalled();
+  });
 });
