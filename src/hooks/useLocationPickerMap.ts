@@ -13,6 +13,7 @@ export interface UseLocationPickerMapParams {
   cuadrantes?: CuadranteLimiteItem[];
   mostrarCuadrantes?: boolean;
   modoDaltonismo?: boolean;
+  zoomInicial?: number;
 }
 
 function parseCoord(coord: number | string | null | undefined): number | null {
@@ -37,6 +38,7 @@ export function useLocationPickerMap({
   cuadrantes = [],
   mostrarCuadrantes = true,
   modoDaltonismo = false,
+  zoomInicial = 14,
 }: UseLocationPickerMapParams) {
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<LeafletMap | null>(null);
@@ -56,10 +58,16 @@ export function useLocationPickerMap({
   };
 
   const initialCoordsRef = useRef({ latitud, longitud });
+  const zoomInicialRef = useRef(zoomInicial);
+
+  useEffect(() => {
+    zoomInicialRef.current = zoomInicial;
+  }, [zoomInicial]);
 
   useEffect(() => {
     if (typeof window === 'undefined' || !mapContainerRef.current) return;
     let isMounted = true;
+    let invalidateTimer: ReturnType<typeof setTimeout> | null = null;
 
     import('leaflet').then((L) => {
       if (!isMounted || !mapContainerRef.current) return;
@@ -74,7 +82,7 @@ export function useLocationPickerMap({
       if (!mapInstanceRef.current) {
         const map = L.map(mapContainerRef.current, {
           center: [hasCoords ? numLat : -39.81422, hasCoords ? numLng : -73.24589],
-          zoom: 14,
+          zoom: hasCoords ? zoomInicialRef.current : 14,
           scrollWheelZoom: false,
         });
 
@@ -105,11 +113,17 @@ export function useLocationPickerMap({
           });
         }
         mapInstanceRef.current = map;
+        invalidateTimer = setTimeout(() => {
+          if (isMounted) map.invalidateSize();
+        }, 220);
       }
     });
 
     return () => {
       isMounted = false;
+      if (invalidateTimer) {
+        clearTimeout(invalidateTimer);
+      }
       if (mapInstanceRef.current) {
         mapInstanceRef.current.remove();
         mapInstanceRef.current = null;
@@ -142,11 +156,16 @@ export function useLocationPickerMap({
     if (!mapInstanceRef.current) return;
 
     if (hasValidCoords) {
+      const targetZoom = zoomInicialRef.current;
       if (markerRef.current) {
         const currentPos = markerRef.current.getLatLng();
         if (Math.abs(currentPos.lat - numLat) > 0.00001 || Math.abs(currentPos.lng - numLng) > 0.00001) {
           markerRef.current.setLatLng([numLat, numLng]);
-          mapInstanceRef.current.panTo([numLat, numLng], { animate: true });
+          if (targetZoom > 14) {
+            mapInstanceRef.current.setView([numLat, numLng], Math.max(mapInstanceRef.current.getZoom(), targetZoom), { animate: true });
+          } else {
+            mapInstanceRef.current.panTo([numLat, numLng], { animate: true });
+          }
         }
       } else if (leafletModuleRef.current && pinIconRef.current) {
         const marker = leafletModuleRef.current.marker([numLat, numLng], {
@@ -155,7 +174,11 @@ export function useLocationPickerMap({
         }).addTo(mapInstanceRef.current);
         if (!readOnly) bindMarkerDrag(marker, notifyChange);
         markerRef.current = marker;
-        mapInstanceRef.current.panTo([numLat, numLng], { animate: true });
+        if (targetZoom > 14) {
+          mapInstanceRef.current.setView([numLat, numLng], Math.max(mapInstanceRef.current.getZoom(), targetZoom), { animate: true });
+        } else {
+          mapInstanceRef.current.panTo([numLat, numLng], { animate: true });
+        }
       }
     } else if (markerRef.current) {
       markerRef.current.remove();

@@ -298,6 +298,54 @@
   padding: 0.85rem 1.25rem;
 }
 
+.gpsActionBar {
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.confirmMapAddress {
+  padding: 8px 10px;
+  background-color: var(--color-bg-light, #ECEFF3);
+  border: 1px solid var(--border-color-neutral, #DFE3E8);
+  border-left: 3px solid var(--color-primary-teal, #2D5E6E);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--color-text-dark, #2B2B2B);
+  word-break: break-word;
+}
+
+.confirmMapCanvas {
+  width: 100%;
+}
+
+.confirmMapStatus {
+  font-size: 0.8125rem;
+  color: var(--color-primary-teal-dark, #1F4552);
+  font-weight: 600;
+  min-height: 20px;
+}
+
+.confirmMapFooter {
+  width: 100%;
+  justify-content: flex-end;
+}
+
+.mapLoading {
+  height: 280px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--color-bg-light, #ECEFF3);
+  border: 1px solid var(--border-color-neutral-dark, #CCD2D9);
+  font-size: 0.8125rem;
+  color: var(--color-text-muted, #5F676E);
+}
+
 .inputForm {
   display: flex;
   gap: 0.5rem;
@@ -649,6 +697,16 @@
 
   .inputArea {
     padding: 0.6rem 0.75rem;
+  }
+
+  .confirmMapFooter {
+    flex-direction: column-reverse;
+    width: 100%;
+  }
+
+  .confirmMapFooter > button {
+    width: 100%;
+    min-height: 44px;
   }
 
   .textInput {
