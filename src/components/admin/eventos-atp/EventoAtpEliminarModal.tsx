@@ -2,11 +2,10 @@
 
 import React, { useCallback, useRef, useState } from 'react';
 import { AlertTriangle, Trash2 } from 'lucide-react';
-import Modal from '@/components/common/Modal';
+import Modal, { ModalAlertBox, ModalFooterActions, ModalKeyValueGrid, ModalSectionCard, ModalSummaryBox } from '@/components/common/modal';
 import Button from '@/components/ui/Button';
 import Chip, { type ChipVariant } from '@/components/ui/Chip';
 import Heading from '@/components/ui/Heading';
-import InlineNotice from '@/components/ui/InlineNotice';
 import {
   eliminarEventoAtp,
   EventoAtpServiceError,
@@ -219,94 +218,112 @@ export default function EventoAtpEliminarModal({
   return (
     <Modal
       isOpen={isOpen}
+      eyebrow={evento.codigo}
       title="Dar de baja Evento ATP"
+      subtitle={evento.nombre}
       tone="danger"
       onClose={handleCerrar}
-      maxWidth="620px"
-      actions={
-        <>
-          <Button
-            type="button"
-            variant="outline"
-            size="md"
-            onClick={handleCerrar}
-            disabled={eliminando}
-            data-testid="btn-cancelar-eliminar-evento-atp"
-          >
-            {dependencias ? 'Entendido' : 'Cancelar'}
-          </Button>
-          <Button
-            type="button"
-            variant="destructive"
-            size="md"
-            onClick={handleConfirmar}
-            loading={eliminando}
-            disabled={eliminando || Boolean(dependencias)}
-            icon={<Trash2 size={16} />}
-            data-testid="btn-confirmar-eliminar-evento-atp"
-          >
-            {eliminando ? 'Eliminando...' : 'Sí, dar de baja'}
-          </Button>
-        </>
+      size="lg"
+      bodySurface="light"
+      footerActions={
+        !dependencias ? (
+          <ModalFooterActions>
+            <Button
+              type="button"
+              variant="outline"
+              size="md"
+              onClick={handleCerrar}
+              disabled={eliminando}
+              data-testid="btn-cancelar-eliminar-evento-atp"
+            >
+              Cancelar
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              size="md"
+              onClick={handleConfirmar}
+              loading={eliminando}
+              disabled={eliminando}
+              icon={<Trash2 size={16} />}
+              data-testid="btn-confirmar-eliminar-evento-atp"
+            >
+              {eliminando ? 'Eliminando...' : 'Sí, dar de baja'}
+            </Button>
+          </ModalFooterActions>
+        ) : undefined
       }
     >
       <div
         className={styles.content}
         data-testid="evento-atp-eliminar-modal"
       >
-        <div className={styles.warningBanner} role="alert">
-          <AlertTriangle size={20} aria-hidden="true" />
-          <div>
-            <strong>Baja lógica con protección de historial</strong>
-            <p>
-              El Evento ATP dejará de estar disponible para nuevas vinculaciones
-              y consultas operativas. La baja se bloqueará únicamente si mantiene
-              operaciones activas en curso; los incidentes y operaciones ya
-              cerrados se conservan como historial para auditoría y reportería
-              SENAPRED.
-            </p>
-          </div>
-        </div>
+        <ModalAlertBox
+          variant="warning"
+          role="alert"
+          icon={<AlertTriangle size={20} aria-hidden="true" />}
+          title="Baja lógica con protección de historial"
+        >
+          El Evento ATP dejará de estar disponible para nuevas vinculaciones
+          y consultas operativas. La baja se bloqueará únicamente si mantiene
+          operaciones activas en curso; los incidentes y operaciones ya
+          cerrados se conservan como historial para auditoría y reportería
+          SENAPRED.
+        </ModalAlertBox>
 
-        <div className={styles.resumenCard}>
-          <div className={styles.resumenRow}>
-            <span className={styles.resumenLabel}>Evento ATP</span>
-            <span className={styles.resumenValue}>
-              <strong>{evento.codigo}</strong> · {evento.nombre}
-            </span>
-          </div>
-          <div className={styles.resumenRow}>
-            <span className={styles.resumenLabel}>Estado</span>
-            <span className={styles.resumenValue}>
-              {ESTADO_EVENTO_ATP_LABEL[evento.estado]}
-            </span>
-          </div>
-        </div>
+        <ModalSummaryBox title="Resumen del Evento ATP">
+          <ModalKeyValueGrid
+            columns="auto"
+            items={[
+              {
+                label: 'Evento ATP',
+                value: (
+                  <span>
+                    <strong>{evento.codigo}</strong> · {evento.nombre}
+                  </span>
+                ),
+              },
+              {
+                label: 'Estado',
+                value: ESTADO_EVENTO_ATP_LABEL[evento.estado],
+              },
+            ]}
+          />
+        </ModalSummaryBox>
 
         {errorMensaje && (
-          <InlineNotice
-            variant={dependencias ? 'warning' : 'error'}
+          <ModalAlertBox
+            variant={dependencias ? 'warning' : 'danger'}
+            role="alert"
             title={
               dependencias
                 ? 'Operaciones activas impiden la baja (HTTP 409)'
                 : 'No fue posible dar de baja el Evento ATP'
             }
-            onClose={() => {
-              // Se oculta el aviso, pero se conserva el detalle de operaciones
-              // activas para mantener bloqueada la confirmación.
-              if (!eliminando) {
-                setErrorMensaje(null);
-              }
-            }}
+            action={
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  if (!eliminando) {
+                    setErrorMensaje(null);
+                  }
+                }}
+                aria-label="Cerrar notificación"
+              >
+                Cerrar notificación
+              </Button>
+            }
           >
             {errorMensaje}
-          </InlineNotice>
+          </ModalAlertBox>
         )}
 
         {dependencias && (
-          <section
-            className={styles.dependenciasSection}
-            aria-label="Operaciones activas que impiden la baja"
+          <ModalSectionCard
+            accent="danger"
+            ariaLabel="Operaciones activas que impiden la baja"
           >
             <p className={styles.dependenciasIntro}>
               Para continuar, resuelva o desvincule las siguientes operaciones
@@ -359,7 +376,7 @@ export default function EventoAtpEliminarModal({
             <p className={styles.totalDependencias}>
               Total de operaciones activas: {dependencias.total}
             </p>
-          </section>
+          </ModalSectionCard>
         )}
       </div>
     </Modal>

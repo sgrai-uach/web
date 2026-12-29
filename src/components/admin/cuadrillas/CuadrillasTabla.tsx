@@ -164,7 +164,15 @@ export default function CuadrillasTabla({
             return (
               <tr
                 key={cuadrilla.id}
+                tabIndex={0}
+                aria-label={`Ver ficha técnica de ${cuadrilla.nombre}`}
                 onClick={() => onVerDetalle(cuadrilla)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    onVerDetalle(cuadrilla);
+                  }
+                }}
                 className={tableStyles.rowInteractive}
               >
                 {/* Nombre de la Cuadrilla */}
@@ -186,7 +194,10 @@ export default function CuadrillasTabla({
                     </div>
                     <div className={tableStyles.cellStack}>
                       <span
-                        onClick={() => onVerDetalle(cuadrilla)}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onVerDetalle(cuadrilla);
+                        }}
                         className={tableStyles.cellPrimary}
                         style={{ cursor: 'pointer', textDecoration: 'none' }}
                         role="button"
@@ -194,6 +205,7 @@ export default function CuadrillasTabla({
                         onKeyDown={(e) => {
                           if (e.key === 'Enter' || e.key === ' ') {
                             e.preventDefault();
+                            e.stopPropagation();
                             onVerDetalle(cuadrilla);
                           }
                         }}

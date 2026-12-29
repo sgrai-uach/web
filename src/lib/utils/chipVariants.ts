@@ -178,3 +178,42 @@ export function obtenerVarianteChipEstadoPatrulla(estado?: string | null): ChipV
       return 'danger';
   }
 }
+
+export function obtenerVarianteChipEstadoRecurso(estado?: string | null): ChipVariant {
+  const norm = (estado || '').trim().toUpperCase();
+  switch (norm) {
+    case 'DISPONIBLE':
+      return 'success';
+    case 'ASIGNADO':
+      return 'info';
+    case 'EN_MANTENCION':
+    case 'MANTENCION':
+    case 'BAJO_STOCK':
+      return 'warning';
+    case 'NO_DISPONIBLE':
+    case 'BAJA':
+    default:
+      return 'danger';
+  }
+}
+
+export function obtenerVarianteChipCompromisoVivienda(compromiso?: string | null): ChipVariant {
+  const norm = (compromiso || '').trim().toUpperCase();
+  switch (norm) {
+    case 'SIN_DANO':
+    case 'NO_AFECTADA':
+      return 'success';
+    case 'LEVE':
+    case 'DANO_MENOR':
+      return 'info';
+    case 'MODERADO':
+    case 'DANO_MODERADO':
+      return 'warning';
+    case 'GRAVE_INHABITABLE':
+    case 'DANO_MAYOR':
+    case 'DESTRUIDA':
+      return 'danger';
+    default:
+      return 'neutral';
+  }
+}

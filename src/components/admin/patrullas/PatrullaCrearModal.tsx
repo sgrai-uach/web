@@ -2,9 +2,8 @@
 
 import React, { useEffect } from 'react';
 import { Car, Plus } from 'lucide-react';
-import { Modal, ModalFooterActions } from '@/components/common/modal';
+import { Modal, ModalAlertBox, ModalFooterActions, ModalSectionCard } from '@/components/common/modal';
 import Button from '@/components/ui/Button';
-import InlineNotice from '@/components/ui/InlineNotice';
 import { traducirNombreCampo } from '@/lib/utils/errorUtils';
 import { useNuevaPatrullaForm } from '@/hooks/useNuevaPatrullaForm';
 import PatrullaIdentificacionSection from './PatrullaIdentificacionSection';
@@ -85,6 +84,7 @@ export const PatrullaCrearModal: React.FC<PatrullaCrearModalProps> = ({
         isOpen={isOpen}
         onClose={handleCerrar}
         size="lg"
+        bodySurface="light"
         icon={<Car size={20} />}
         title="Registrar Nueva Patrulla Verificadora"
         titleId="patrulla-crear-modal-title"
@@ -116,22 +116,23 @@ export const PatrullaCrearModal: React.FC<PatrullaCrearModalProps> = ({
       >
             {/* Aviso de Advertencia en Carga de Catálogos */}
             {errorCatalogos && (
-              <InlineNotice variant="warning" title="Advertencia de Catálogos">
+              <ModalAlertBox variant="warning" title="Advertencia de Catálogos">
                 {errorCatalogos}
-              </InlineNotice>
+              </ModalAlertBox>
             )}
 
             {/* Aviso de Error General de Formulario */}
             {clientFormError && (
-              <InlineNotice variant="error" title="Formulario incompleto">
+              <ModalAlertBox variant="danger" role="alert" title="Formulario incompleto">
                 {clientFormError}
-              </InlineNotice>
+              </ModalAlertBox>
             )}
 
             {/* Alerta de Error de Servidor o Conflicto (409) */}
             {serverError && (
-              <InlineNotice
-                variant="error"
+              <ModalAlertBox
+                variant="danger"
+                role="alert"
                 title="No fue posible dar de alta la patrulla verificadora"
               >
                 <div>
@@ -153,60 +154,68 @@ export const PatrullaCrearModal: React.FC<PatrullaCrearModalProps> = ({
                     <span>{serverError}</span>
                   )}
                 </div>
-              </InlineNotice>
+              </ModalAlertBox>
             )}
 
             {/* SECCIÓN 1: Identificación (Código identificador y nombre) */}
-            <PatrullaIdentificacionSection
-              codigo={formData.codigo}
-              nombre={formData.nombre}
-              errorCodigo={
-                (touched.codigo ? clientErrors.codigo : undefined) ||
-                serverFieldErrors.find((e) => e.campo === 'codigo')?.mensaje
-              }
-              errorNombre={touched.nombre ? clientErrors.nombre : undefined}
-              onChangeCodigo={handleCodigoChange}
-              onChangeNombre={handleNombreChange}
-              onBlurCodigo={() => handleBlur('codigo')}
-            />
+            <ModalSectionCard>
+              <PatrullaIdentificacionSection
+                codigo={formData.codigo}
+                nombre={formData.nombre}
+                errorCodigo={
+                  (touched.codigo ? clientErrors.codigo : undefined) ||
+                  serverFieldErrors.find((e) => e.campo === 'codigo')?.mensaje
+                }
+                errorNombre={touched.nombre ? clientErrors.nombre : undefined}
+                onChangeCodigo={handleCodigoChange}
+                onChangeNombre={handleNombreChange}
+                onBlurCodigo={() => handleBlur('codigo')}
+              />
+            </ModalSectionCard>
 
             {/* SECCIÓN 2: Cuadrante Base */}
-            <PatrullaCuadranteSection
-              cuadranteId={formData.cuadranteId}
-              cuadrantes={cuadrantes}
-              cargando={cargandoCatalogos}
-              errorCuadrante={
-                (touched.cuadranteId ? clientErrors.cuadranteId : undefined) ||
-                serverFieldErrors.find((e) => e.campo === 'cuadranteId')?.mensaje
-              }
-              onChangeCuadrante={handleCuadranteChange}
-              onBlurCuadrante={() => handleBlur('cuadranteId')}
-            />
+            <ModalSectionCard>
+              <PatrullaCuadranteSection
+                cuadranteId={formData.cuadranteId}
+                cuadrantes={cuadrantes}
+                cargando={cargandoCatalogos}
+                errorCuadrante={
+                  (touched.cuadranteId ? clientErrors.cuadranteId : undefined) ||
+                  serverFieldErrors.find((e) => e.campo === 'cuadranteId')?.mensaje
+                }
+                onChangeCuadrante={handleCuadranteChange}
+                onBlurCuadrante={() => handleBlur('cuadranteId')}
+              />
+            </ModalSectionCard>
 
             {/* SECCIÓN 3: Vehículo Institucional Asignado */}
-            <PatrullaVehiculoSection
-              vehiculoId={formData.vehiculoId}
-              vehiculos={vehiculosDisponibles}
-              cargando={cargandoCatalogos}
-              mapaPatrullasPorVehiculo={mapaPatrullasPorVehiculo}
-              errorVehiculo={serverFieldErrors.find((e) => e.campo === 'vehiculoId')?.mensaje}
-              onChangeVehiculo={handleVehiculoChange}
-            />
+            <ModalSectionCard>
+              <PatrullaVehiculoSection
+                vehiculoId={formData.vehiculoId}
+                vehiculos={vehiculosDisponibles}
+                cargando={cargandoCatalogos}
+                mapaPatrullasPorVehiculo={mapaPatrullasPorVehiculo}
+                errorVehiculo={serverFieldErrors.find((e) => e.campo === 'vehiculoId')?.mensaje}
+                onChangeVehiculo={handleVehiculoChange}
+              />
+            </ModalSectionCard>
 
             {/* SECCIÓN 4: Dotación y Personal Asignado */}
-            <PatrullaDotacionSection
-              personalElegible={personalElegible}
-              personalSeleccionadoIds={formData.personalIds}
-              usuarioLiderId={formData.usuarioLiderId}
-              cargando={cargandoCatalogos}
-              mapaPatrullasPorPersonal={mapaPatrullasPorPersonal}
-              errorPersonal={
-                (touched.personalIds ? clientErrors.personalIds : undefined) ||
-                serverFieldErrors.find((e) => e.campo === 'personalIds')?.mensaje
-              }
-              onTogglePersonal={handleTogglePersonal}
-              onChangeLider={handleLiderChange}
-            />
+            <ModalSectionCard>
+              <PatrullaDotacionSection
+                personalElegible={personalElegible}
+                personalSeleccionadoIds={formData.personalIds}
+                usuarioLiderId={formData.usuarioLiderId}
+                cargando={cargandoCatalogos}
+                mapaPatrullasPorPersonal={mapaPatrullasPorPersonal}
+                errorPersonal={
+                  (touched.personalIds ? clientErrors.personalIds : undefined) ||
+                  serverFieldErrors.find((e) => e.campo === 'personalIds')?.mensaje
+                }
+                onTogglePersonal={handleTogglePersonal}
+                onChangeLider={handleLiderChange}
+              />
+            </ModalSectionCard>
       </Modal>
 
       {/* Modal de Confirmación Previa */}

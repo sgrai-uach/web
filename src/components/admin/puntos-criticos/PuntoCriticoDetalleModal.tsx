@@ -8,7 +8,8 @@ import {
   Calendar,
   Copy,
   Check,
-  ExternalLink,
+  Map as MapIcon,
+  ChevronUp,
   Pencil,
   Trash2,
 } from 'lucide-react';
@@ -22,6 +23,8 @@ import {
 } from '@/components/common/modal';
 import Button from '@/components/ui/Button';
 import Chip, { type ChipVariant } from '@/components/ui/Chip';
+import PointPreviewMap from '@/components/maps/PointPreviewMap';
+import { useDestinoMapaInterno } from '@/hooks/useDestinoMapaInterno';
 
 interface PuntoCriticoDetalleModalProps {
   punto: PuntoCriticoItem | null;
@@ -29,6 +32,7 @@ interface PuntoCriticoDetalleModalProps {
   onEditar?: (punto: PuntoCriticoItem) => void;
   onEliminar?: (punto: PuntoCriticoItem) => void;
   puedeEliminar?: boolean;
+  mostrarMapaInicial?: boolean;
 }
 
 const PRIORIDAD_LABEL: Record<PrioridadPuntoCritico, string> = {
@@ -51,10 +55,20 @@ export default function PuntoCriticoDetalleModal({
   onEditar,
   onEliminar,
   puedeEliminar = true,
+  mostrarMapaInicial = false,
 }: PuntoCriticoDetalleModalProps) {
   const [copiado, setCopiado] = useState(false);
+  const { etiquetaDestino, construirUrl } = useDestinoMapaInterno('integral');
+  const [mapaLocalOverride, setMapaLocalOverride] = useState<{
+    clave: string;
+    abierto: boolean;
+  } | null>(null);
 
   if (!punto) return null;
+
+  const clavePunto = `${punto.id}:${mostrarMapaInicial ? '1' : '0'}`;
+  const mostrarMapaLocal =
+    mapaLocalOverride?.clave === clavePunto ? mapaLocalOverride.abierto : mostrarMapaInicial;
 
   const prioridadLabel = PRIORIDAD_LABEL[punto.prioridad] || 'Media';
   const prioridadVariant = PRIORIDAD_CHIP_VARIANT[punto.prioridad] || 'warning';
@@ -83,7 +97,11 @@ export default function PuntoCriticoDetalleModal({
     }
   };
 
-  const urlMapa = `https://www.openstreetmap.org/?mlat=${punto.latitud}&mlon=${punto.longitud}#map=16/${punto.latitud}/${punto.longitud}`;
+  const urlMapa = construirUrl({
+    latitud: punto.latitud,
+    longitud: punto.longitud,
+    etiqueta: `${punto.codigo} — ${punto.nombre}`,
+  });
 
   const footerActions = (
     <ModalFooterActions>
@@ -116,25 +134,40 @@ export default function PuntoCriticoDetalleModal({
           Eliminar
         </Button>
       )}
-      <Button
-        type="button"
-        variant="outline"
-        size="md"
-        href={urlMapa}
-        target="_blank"
-        rel="noopener noreferrer"
-        icon={<ExternalLink size={14} aria-hidden="true" />}
-      >
-        Ver en Mapa
-      </Button>
-      <Button
-        type="button"
-        variant="secondary"
-        size="md"
-        onClick={onCerrar}
-      >
-        Cerrar Ficha
-      </Button>
+      {urlMapa && etiquetaDestino ? (
+        <Button
+          type="button"
+          variant="outline"
+          size="md"
+          href={urlMapa}
+          icon={<MapIcon size={14} aria-hidden="true" />}
+        >
+          Ver en {etiquetaDestino}
+        </Button>
+      ) : (
+        <Button
+          type="button"
+          variant="outline"
+          size="md"
+          data-testid="btn-toggle-mini-mapa-punto-critico"
+          aria-expanded={mostrarMapaLocal}
+          onClick={() =>
+            setMapaLocalOverride({
+              clave: clavePunto,
+              abierto: !mostrarMapaLocal,
+            })
+          }
+          icon={
+            mostrarMapaLocal ? (
+              <ChevronUp size={14} aria-hidden="true" />
+            ) : (
+              <MapIcon size={14} aria-hidden="true" />
+            )
+          }
+        >
+          {mostrarMapaLocal ? 'Ocultar mapa' : 'Ver mapa'}
+        </Button>
+      )}
     </ModalFooterActions>
   );
 
@@ -142,14 +175,12 @@ export default function PuntoCriticoDetalleModal({
     <Modal
       isOpen={Boolean(punto)}
       icon={<ShieldAlert size={20} />}
+      eyebrow={punto.codigo || undefined}
       title="Ficha Detallada de Punto Crítico"
       subtitle={punto.nombre}
       bodySurface="light"
       headerBadges={
         <>
-          <Chip variant="inverse" size="sm">
-            {punto.codigo}
-          </Chip>
           <Chip variant={prioridadVariant} size="sm">
             Prioridad {prioridadLabel}
           </Chip>
@@ -160,7 +191,7 @@ export default function PuntoCriticoDetalleModal({
       }
       onClose={onCerrar}
       footerActions={footerActions}
-      maxWidth="680px"
+      size="lg"
     >
       {punto.descripcion && (
         <ModalSummaryBox title="Descripción de Vulnerabilidad">
@@ -213,7 +244,7 @@ export default function PuntoCriticoDetalleModal({
       </div>
 
       <ModalSectionCard
-        title="Coordenadas Geográficas (PostGIS WGS 84)"
+        title="Coordenadas Geográficas"
         icon={<MapPin size={16} aria-hidden="true" />}
         accent="teal"
         actions={
@@ -249,6 +280,21 @@ export default function PuntoCriticoDetalleModal({
             },
           ]}
         />
+        {!urlMapa && mostrarMapaLocal && (
+          <div data-testid="contenedor-mini-mapa-punto-critico" style={{ marginTop: '12px' }}>
+            <PointPreviewMap
+              latitud={punto.latitud}
+              longitud={punto.longitud}
+              titulo={`${punto.codigo} — ${punto.nombre}`}
+              direccion={punto.cuadrante?.nombre || 'Central Comunal'}
+              prioridad={punto.prioridad}
+              height="220px"
+              minHeight="220px"
+              compactOverlay
+              testId="punto-critico-mini-mapa"
+            />
+          </div>
+        )}
       </ModalSectionCard>
 
       {punto.creadoEn && (

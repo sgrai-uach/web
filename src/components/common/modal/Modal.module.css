@@ -400,6 +400,14 @@
   flex-shrink: 0;
 }
 
+.bodyLight .summaryBox {
+  background-color: var(--color-white, #FFFFFF);
+}
+
+.sectionCard .summaryBox {
+  background-color: var(--color-bg-light, #ECEFF3);
+}
+
 .summaryHeader {
   display: flex;
   align-items: center;

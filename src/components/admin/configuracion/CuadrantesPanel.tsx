@@ -10,7 +10,7 @@ import {
   type ActiveChipItem,
 } from '@/components/common/filters';
 import EmptyState from '@/components/common/EmptyState';
-import Modal from '@/components/common/Modal';
+import Modal, { ModalAlertBox, ModalFooterActions } from '@/components/common/modal';
 import SortableTableHeader, {
   type SortDirection,
 } from '@/components/common/SortableTableHeader';
@@ -396,12 +396,15 @@ export default function CuadrantesPanel({
 
       <Modal
         isOpen={Boolean(confirmarToggle)}
+        size="sm"
+        tone={confirmarToggle?.activo ? 'warning' : 'institutional'}
+        eyebrow={confirmarToggle?.codigo}
         title={confirmarToggle?.activo ? 'Confirmar desactivación' : 'Confirmar activación'}
         onClose={() => {
           if (!actualizandoEstado) setConfirmarToggle(null);
         }}
-        actions={
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', width: '100%' }}>
+        footerActions={
+          <ModalFooterActions>
             <Button
               type="button"
               variant="outline"
@@ -422,7 +425,7 @@ export default function CuadrantesPanel({
                   ? 'Confirmar Desactivación'
                   : 'Confirmar Activación'}
             </Button>
-          </div>
+          </ModalFooterActions>
         }
       >
         <p style={{ margin: 0, fontSize: '0.875rem', color: '#3B3F45' }}>
@@ -433,12 +436,15 @@ export default function CuadrantesPanel({
 
       <Modal
         isOpen={Boolean(confirmarEliminar)}
+        size="sm"
+        tone="danger"
+        eyebrow={confirmarEliminar?.codigo}
         title="Confirmar eliminación"
         onClose={() => {
           if (!eliminando) setConfirmarEliminar(null);
         }}
-        actions={
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', width: '100%' }}>
+        footerActions={
+          <ModalFooterActions>
             <Button
               type="button"
               variant="outline"
@@ -455,21 +461,22 @@ export default function CuadrantesPanel({
             >
               {eliminando ? 'Eliminando...' : 'Eliminar Cuadrante'}
             </Button>
-          </div>
+          </ModalFooterActions>
         }
       >
-        <p style={{ margin: 0, fontSize: '0.875rem', color: '#3B3F45' }}>
-          ¿Está seguro de eliminar el cuadrante <strong>{confirmarEliminar?.nombre}</strong> (
-          <code>{confirmarEliminar?.codigo}</code>)?
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+          <p style={{ margin: 0, fontSize: '0.875rem', color: '#3B3F45' }}>
+            ¿Está seguro de eliminar el cuadrante <strong>{confirmarEliminar?.nombre}</strong> (
+            <code>{confirmarEliminar?.codigo}</code>)?
+          </p>
           {confirmarEliminar && confirmarEliminar.totalReferencias > 0 && (
-            <>
-              {' '}
+            <ModalAlertBox variant="warning">
               Este cuadrante tiene <strong>{confirmarEliminar.totalReferencias}</strong>{' '}
               registro(s) asociado(s), por lo que el sistema bloqueará su eliminación física y
               deberá desactivarlo en su lugar.
-            </>
+            </ModalAlertBox>
           )}
-        </p>
+        </div>
       </Modal>
     </div>
   );

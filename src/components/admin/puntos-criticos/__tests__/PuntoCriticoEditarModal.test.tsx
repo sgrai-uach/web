@@ -88,7 +88,8 @@ describe('PuntoCriticoEditarModal', () => {
       />
     );
 
-    expect(screen.getByText('Editar Punto Crítico: PC-ANG-01')).toBeInTheDocument();
+    expect(screen.getByText('Editar Punto Crítico')).toBeInTheDocument();
+    expect(screen.getAllByText('PC-ANG-01').length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText('Código institucional inmutable')).toBeInTheDocument();
     expect(screen.getByDisplayValue('Sector Humedal Angachilla')).toBeInTheDocument();
     expect(screen.getByDisplayValue('Inundación')).toBeInTheDocument();
@@ -154,8 +155,8 @@ describe('PuntoCriticoEditarModal', () => {
     const btnMover = screen.getByText('Mover Marcador en Mapa');
     fireEvent.click(btnMover);
 
-    const inputLat = screen.getByLabelText(/Latitud \(GPS\)/i) as HTMLInputElement;
-    const inputLng = screen.getByLabelText(/Longitud \(GPS\)/i) as HTMLInputElement;
+    const inputLat = screen.getByLabelText(/^Latitud/i) as HTMLInputElement;
+    const inputLng = screen.getByLabelText(/^Longitud/i) as HTMLInputElement;
 
     expect(inputLat.value).toBe('-39.85');
     expect(inputLng.value).toBe('-73.25');

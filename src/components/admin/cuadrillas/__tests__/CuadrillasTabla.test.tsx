@@ -256,4 +256,24 @@ describe('CuadrillasTabla (H81)', () => {
     expect(screen.getByText('Sin cuadrante')).toBeDefined();
     expect(screen.getByText('Sin delegado asignado')).toBeDefined();
   });
+
+  it('dispara onVerDetalle una sola vez al hacer clic en el nombre y soporta Enter en la fila', () => {
+    const onDetalle = vi.fn();
+    render(
+      <CuadrillasTabla
+        cuadrillas={[mockCuadrillas[0]]}
+        cargando={false}
+        onEditarCuadrilla={vi.fn()}
+        onVerDetalle={onDetalle}
+        puedeEditar={true}
+      />
+    );
+
+    fireEvent.click(screen.getByText('Cuadrilla Vías y Despeje'));
+    expect(onDetalle).toHaveBeenCalledTimes(1);
+
+    const fila = screen.getByText('Cuadrilla Vías y Despeje').closest('tr') as HTMLElement;
+    fireEvent.keyDown(fila, { key: 'Enter' });
+    expect(onDetalle).toHaveBeenCalledTimes(2);
+  });
 });

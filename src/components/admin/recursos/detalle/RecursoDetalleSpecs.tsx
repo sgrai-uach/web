@@ -1,6 +1,7 @@
 import React from 'react';
+import { Wrench } from 'lucide-react';
+import { ModalKeyValueGrid, ModalSectionCard, type ModalKeyValueItem } from '@/components/common/modal';
 import type { DetallesRecursoTecnico } from '@/types/recurso';
-import Heading from '@/components/ui/Heading';
 
 interface RecursoDetalleSpecsProps {
   detalles: DetallesRecursoTecnico;
@@ -10,29 +11,32 @@ export default function RecursoDetalleSpecs({ detalles: d }: RecursoDetalleSpecs
   const tieneSpecs = Object.keys(d).length > 0;
   if (!tieneSpecs) return null;
 
+  const items: ModalKeyValueItem[] = [];
+  if (d.patente) items.push({ label: 'Patente', value: String(d.patente) });
+  if (d.numeroSerie) items.push({ label: 'Nº Serie', value: String(d.numeroSerie) });
+  if (d.marca) items.push({ label: 'Marca', value: String(d.marca) });
+  if (d.modelo) items.push({ label: 'Modelo', value: String(d.modelo) });
+  if (d.anio) items.push({ label: 'Año', value: String(d.anio) });
+  if (d.kilometraje !== undefined) items.push({ label: 'Kilometraje', value: `${String(d.kilometraje)} km` });
+  if (d.tipoCombustible) items.push({ label: 'Combustible', value: String(d.tipoCombustible) });
+  if (d.capacidadPasajeros) items.push({ label: 'Pasajeros', value: String(d.capacidadPasajeros) });
+  if (d.numeroChasis) items.push({ label: 'VIN/Chasis', value: String(d.numeroChasis) });
+  if (d.capacidadCargaKg) items.push({ label: 'Capacidad', value: `${String(d.capacidadCargaKg)} kg` });
+  if (d.alcanceMaximoMetros) items.push({ label: 'Alcance', value: `${String(d.alcanceMaximoMetros)} m` });
+  if (d.tipoGrua) items.push({ label: 'Tipo Grúa', value: String(d.tipoGrua) });
+  if (d.horometro !== undefined) items.push({ label: 'Horómetro', value: `${String(d.horometro)} hrs` });
+  if (d.caudalMaximoLpm) items.push({ label: 'Caudal', value: `${String(d.caudalMaximoLpm)} L/min` });
+  if (d.diametroPulgadas) items.push({ label: 'Diámetro', value: `${String(d.diametroPulgadas)}"` });
+  if (d.potenciaHp) items.push({ label: 'Potencia', value: `${String(d.potenciaHp)} HP` });
+
+  if (items.length === 0) return null;
+
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-      <Heading as="h5" variant="h4" color="teal-dark" noMargin>
-        Especificaciones Técnicas
-      </Heading>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '8px', fontSize: '13px', backgroundColor: 'var(--color-bg-light)', padding: '12px' }}>
-        {d.patente && <div><strong>Patente:</strong> {String(d.patente)}</div>}
-        {d.numeroSerie && <div><strong>Nº Serie:</strong> {String(d.numeroSerie)}</div>}
-        {d.marca && <div><strong>Marca:</strong> {String(d.marca)}</div>}
-        {d.modelo && <div><strong>Modelo:</strong> {String(d.modelo)}</div>}
-        {d.anio && <div><strong>Año:</strong> {String(d.anio)}</div>}
-        {d.kilometraje !== undefined && <div><strong>Kilometraje:</strong> {String(d.kilometraje)} km</div>}
-        {d.tipoCombustible && <div><strong>Combustible:</strong> {String(d.tipoCombustible)}</div>}
-        {d.capacidadPasajeros && <div><strong>Pasajeros:</strong> {String(d.capacidadPasajeros)}</div>}
-        {d.numeroChasis && <div><strong>VIN/Chasis:</strong> {String(d.numeroChasis)}</div>}
-        {d.capacidadCargaKg && <div><strong>Capacidad:</strong> {String(d.capacidadCargaKg)} kg</div>}
-        {d.alcanceMaximoMetros && <div><strong>Alcance:</strong> {String(d.alcanceMaximoMetros)} m</div>}
-        {d.tipoGrua && <div><strong>Tipo Grúa:</strong> {String(d.tipoGrua)}</div>}
-        {d.horometro !== undefined && <div><strong>Horómetro:</strong> {String(d.horometro)} hrs</div>}
-        {d.caudalMaximoLpm && <div><strong>Caudal:</strong> {String(d.caudalMaximoLpm)} L/min</div>}
-        {d.diametroPulgadas && <div><strong>Diámetro:</strong> {String(d.diametroPulgadas)}&quot;</div>}
-        {d.potenciaHp && <div><strong>Potencia:</strong> {String(d.potenciaHp)} HP</div>}
-      </div>
-    </div>
+    <ModalSectionCard
+      title="Especificaciones Técnicas"
+      icon={<Wrench size={16} aria-hidden="true" />}
+    >
+      <ModalKeyValueGrid columns="auto" items={items} />
+    </ModalSectionCard>
   );
 }

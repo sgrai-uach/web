@@ -1,7 +1,7 @@
 import React from 'react';
+import { Package } from 'lucide-react';
+import { ModalSectionCard, ModalSummaryBox } from '@/components/common/modal';
 import type { RecursoItem } from '@/types/recurso';
-import BadgeEstado from '../BadgeEstado';
-import Heading from '@/components/ui/Heading';
 
 interface RecursoDetalleResumenProps {
   recurso: RecursoItem;
@@ -9,23 +9,15 @@ interface RecursoDetalleResumenProps {
 
 export default function RecursoDetalleResumen({ recurso }: RecursoDetalleResumenProps) {
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
-        <div>
-          <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--color-primary-teal)', textTransform: 'uppercase' }}>
-            {recurso.tipo}
-          </span>
-          <Heading as="h4" variant="h3" color="teal-dark" noMargin style={{ marginTop: '2px' }}>
-            {recurso.nombre}
-          </Heading>
-        </div>
-        <BadgeEstado estado={recurso.estado} />
-      </div>
-
+    <ModalSectionCard
+      title="Resumen e Inventario"
+      icon={<Package size={16} aria-hidden="true" />}
+      accent="teal"
+    >
       {recurso.descripcion && (
-        <p style={{ margin: 0, fontSize: '13px', color: 'var(--color-charcoal)' }}>
+        <ModalSummaryBox title="Descripción">
           {recurso.descripcion}
-        </p>
+        </ModalSummaryBox>
       )}
 
       {/* Tarjetas de stock */}
@@ -47,6 +39,6 @@ export default function RecursoDetalleResumen({ recurso }: RecursoDetalleResumen
           <div style={{ fontSize: '18px', fontWeight: 800, color: '#9B1C1C' }}>{recurso.cantidadMinima}</div>
         </div>
       </div>
-    </div>
+    </ModalSectionCard>
   );
 }

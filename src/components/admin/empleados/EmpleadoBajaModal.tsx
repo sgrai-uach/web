@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { AlertTriangle } from 'lucide-react';
-import Modal from '@/components/common/Modal';
+import Modal, { ModalAlertBox, ModalFooterActions } from '@/components/common/modal';
 import Button from '@/components/ui/Button';
 import type { EmpleadoUsuario } from '@/types/empleados';
 import { formatearRutVisual } from '@/lib/validations/rut';
@@ -41,22 +41,24 @@ export default function EmpleadoBajaModal({
   return (
     <Modal
       isOpen={Boolean(empleado)}
+      eyebrow={`RUT ${formatearRutVisual(empleado.rut)}`}
       title="Confirmar Baja de Funcionario"
+      subtitle={`${empleado.nombres} ${empleado.apellidos}`}
       tone="danger"
       onClose={onCancelar}
-      maxWidth="540px"
-      actions={
-        <>
-          <Button
-            type="button"
-            variant="secondary"
-            size="md"
-            onClick={onCancelar}
-            disabled={eliminando}
-          >
-            {estaEnTerrenoActivo ? 'Cerrar' : 'Cancelar'}
-          </Button>
-          {!estaEnTerrenoActivo && (
+      size="md"
+      footerActions={
+        !estaEnTerrenoActivo ? (
+          <ModalFooterActions>
+            <Button
+              type="button"
+              variant="secondary"
+              size="md"
+              onClick={onCancelar}
+              disabled={eliminando}
+            >
+              Cancelar
+            </Button>
             <Button
               type="button"
               variant="destructive"
@@ -67,8 +69,8 @@ export default function EmpleadoBajaModal({
             >
               {eliminando ? 'Dando de baja...' : 'Sí, dar de baja'}
             </Button>
-          )}
-        </>
+          </ModalFooterActions>
+        ) : undefined
       }
     >
       <p style={{ margin: '0 0 1rem 0', fontSize: '0.875rem', color: '#4B5563', lineHeight: 1.5 }}>
@@ -80,51 +82,23 @@ export default function EmpleadoBajaModal({
       </p>
 
       {estaEnTerrenoActivo ? (
-        <div
+        <ModalAlertBox
+          variant="warning"
           role="alert"
-          style={{
-            backgroundColor: '#FFFBEB',
-            borderLeft: '4px solid #F59E0B',
-            padding: '0.85rem',
-            fontSize: '0.8125rem',
-            color: '#92400E',
-            lineHeight: 1.45,
-            display: 'flex',
-            gap: '0.75rem',
-            alignItems: 'flex-start',
-            borderRadius: '0 4px 4px 0',
-          }}
+          icon={<AlertTriangle size={20} />}
+          title={`Acción Bloqueada: Funcionario en terreno activo (${estadoTexto})`}
         >
-          <AlertTriangle size={20} style={{ color: '#D97706', flexShrink: 0, marginTop: '2px' }} />
-          <div>
-            <strong style={{ display: 'block', marginBottom: '0.25rem', color: '#B45309' }}>
-              Acción Bloqueada: Funcionario en terreno activo ({estadoTexto})
-            </strong>
-            <span>
-              El sistema impide la baja lógica de funcionarios que forman parte de una cuadrilla o patrulla
-              desplegada en terreno. Para proceder, primero debe finalizarse o reasignarse la misión en curso.
-            </span>
-          </div>
-        </div>
+          El sistema impide la baja lógica de funcionarios que forman parte de una cuadrilla o patrulla
+          desplegada en terreno. Para proceder, primero debe finalizarse o reasignarse la misión en curso.
+        </ModalAlertBox>
       ) : (
-        <div
-          style={{
-            backgroundColor: '#FEF2F2',
-            borderLeft: '4px solid #EF4444',
-            padding: '0.75rem',
-            fontSize: '0.8125rem',
-            color: '#991B1B',
-            lineHeight: 1.4,
-            borderRadius: '0 4px 4px 0',
-          }}
-        >
-          <strong>Efectos de la baja lógica:</strong>
+        <ModalAlertBox variant="danger" title="Efectos de la baja lógica:">
           <ul style={{ margin: '0.35rem 0 0 1.25rem', padding: 0 }}>
             <li>El usuario no podrá volver a iniciar sesión en el sistema.</li>
             <li>Su estado operativo y disponibilidad territorial quedarán desactivados.</li>
             <li>Se conservará la integridad referencial de misiones e incidentes pasados.</li>
           </ul>
-        </div>
+        </ModalAlertBox>
       )}
     </Modal>
   );

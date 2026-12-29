@@ -3,10 +3,11 @@
 import React from 'react';
 import { Truck, Package, Wrench, AlertTriangle } from 'lucide-react';
 import type { RecursoItem } from '@/types/recurso';
-import Modal from '@/components/common/Modal';
+import Modal, { ModalAlertBox, ModalFooterActions, ModalSectionCard, ModalSummaryBox } from '@/components/common/modal';
 import Button from '@/components/ui/Button';
-import Heading from '@/components/ui/Heading';
-import InlineNotice from '@/components/ui/InlineNotice';
+import Chip from '@/components/ui/Chip';
+import Input from '@/components/ui/Input';
+import Textarea from '@/components/ui/Textarea';
 import { useRecursoEditForm } from '@/hooks/useRecursoEditForm';
 import RecursoEspecificacionesSection from './RecursoEspecificacionesSection';
 import RecursoUbicacionSection from './RecursoUbicacionSection';
@@ -50,8 +51,8 @@ export default function RecursoEditarModal({
 
   if (!isOpen || !recurso) return null;
 
-  const actions = (
-    <>
+  const footerActions = (
+    <ModalFooterActions>
       <Button
         type="button"
         variant="outline"
@@ -67,21 +68,18 @@ export default function RecursoEditarModal({
         size="md"
         onClick={handleSubmit}
         disabled={isSubmitting || cargandoDetalle}
-        style={{
-          backgroundColor: 'var(--color-accent-mint)',
-          color: 'var(--color-white)',
-          minWidth: '150px',
-        }}
       >
         {isSubmitting ? 'Guardando...' : 'Guardar Cambios'}
       </Button>
-    </>
+    </ModalFooterActions>
   );
 
   return (
     <Modal
       isOpen={isOpen}
-      title={`Editar Recurso: ${recurso.nombre}`}
+      eyebrow={recurso.tipo}
+      title="Editar Recurso"
+      subtitle={recurso.nombre}
       bodySurface="light"
       onClose={onCerrar}
       onSubmit={handleSubmit}
@@ -89,8 +87,8 @@ export default function RecursoEditarModal({
       loading={cargandoDetalle}
       loadingText="Cargando especificaciones del recurso..."
       busy={isSubmitting}
-      actions={actions}
-      maxWidth="820px"
+      footerActions={footerActions}
+      size="lg"
     >
       {formData ? (
         <div
@@ -102,7 +100,7 @@ export default function RecursoEditarModal({
         >
           {/* Mensajes de Error del Servidor */}
           {serverError && (
-            <InlineNotice variant="error" title="Error al actualizar el recurso">
+            <ModalAlertBox variant="danger" role="alert" title="Error al actualizar el recurso">
               <div>{serverError}</div>
               {serverFieldErrors && serverFieldErrors.length > 0 && (
                 <ul style={{ margin: '6px 0 0 0', paddingLeft: '18px' }}>
@@ -114,159 +112,55 @@ export default function RecursoEditarModal({
                   ))}
                 </ul>
               )}
-            </InlineNotice>
+            </ModalAlertBox>
           )}
 
           {/* SECCIÓN 1: Información Básica y Naturaleza Inmutable */}
-          <section style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-            <div
-              style={{
-                borderBottom: '2px solid var(--color-primary-teal)',
-                paddingBottom: '8px',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '8px',
-              }}
-            >
-              <span style={{ color: 'var(--color-primary-teal)', fontWeight: 'bold', fontSize: '18px' }}>
-                1.
-              </span>
-              <Heading as="h2" variant="h3" color="teal-dark" noMargin>
-                Información General
-              </Heading>
-            </div>
+          <ModalSectionCard title="1. Información General" accent="teal">
 
             {/* Badge de Inmutabilidad del Tipo de Recurso */}
-            <div
-              style={{
-                padding: '12px 16px',
-                backgroundColor: 'var(--color-bg-light)',
-                borderLeft: '4px solid var(--color-primary-teal)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                flexWrap: 'wrap',
-                gap: '8px',
-              }}
+            <ModalSummaryBox
+              title={`Clasificación: ${formData.tipo}`}
+              icon={formData.esIndividual ? <Truck size={16} /> : <Package size={16} />}
+              badges={
+                <Chip variant="neutral" size="sm">
+                  Solo Lectura
+                </Chip>
+              }
             >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <span
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    width: '28px',
-                    height: '28px',
-                    backgroundColor: formData.esIndividual ? '#E0F2FE' : '#F3F4F6',
-                    color: formData.esIndividual ? '#0369A1' : '#374151',
-                  }}
-                >
-                  {formData.esIndividual ? <Truck size={16} /> : <Package size={16} />}
-                </span>
-                <div>
-                  <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--color-primary-teal-dark)' }}>
-                    Clasificación: {formData.tipo}
-                  </div>
-                  <div style={{ fontSize: '12px', color: 'var(--color-charcoal)' }}>
-                    La naturaleza del activo ({formData.esIndividual ? 'Activo Físico Individual' : 'Material Fungible / Granel'}) es inmutable.
-                  </div>
-                </div>
+              <div style={{ fontSize: '12px', color: 'var(--color-charcoal)' }}>
+                La naturaleza del activo ({formData.esIndividual ? 'Activo Físico Individual' : 'Material Fungible / Granel'}) es inmutable.
               </div>
-              <span
-                style={{
-                  fontSize: '11px',
-                  fontWeight: 700,
-                  padding: '4px 8px',
-                  backgroundColor: '#DFE3E8',
-                  color: '#2B2B2B',
-                  letterSpacing: '0.5px',
-                  textTransform: 'uppercase',
-                }}
-              >
-                Solo Lectura
-              </span>
-            </div>
+            </ModalSummaryBox>
 
             {/* Nombre del Recurso */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-              <label
-                htmlFor="edit-nombre"
-                style={{ fontSize: '14px', fontWeight: 600, color: 'var(--color-text-dark)' }}
-              >
-                Nombre del Recurso <span style={{ color: '#C81E1E' }}>*</span>
-              </label>
-              <input
-                id="edit-nombre"
-                type="text"
-                required
-                autoComplete="off"
-                value={formData.nombre}
-                onChange={(e) => handleFieldChange('nombre', e.target.value)}
-                onBlur={() => handleBlur('nombre')}
-                placeholder="Ej. Sacos de arena, Motobomba 3 HP, Camioneta Rescate 4x4"
-                style={{
-                  padding: '10px 12px',
-                  fontSize: '14px',
-                  border: touched.nombre && clientErrors.nombre ? '2px solid #C81E1E' : '1px solid var(--color-charcoal)',
-                  borderRadius: 0,
-                  outline: 'none',
-                  backgroundColor: 'var(--color-white)',
-                  color: 'var(--color-text-dark)',
-                }}
-              />
-              {touched.nombre && clientErrors.nombre && (
-                <span style={{ fontSize: '12px', color: '#C81E1E', fontWeight: 500 }}>
-                  {clientErrors.nombre}
-                </span>
-              )}
-            </div>
+            <Input
+              id="edit-nombre"
+              label="Nombre del Recurso"
+              requiredIndicator
+              type="text"
+              required
+              autoComplete="off"
+              value={formData.nombre}
+              onChange={(e) => handleFieldChange('nombre', e.target.value)}
+              onBlur={() => handleBlur('nombre')}
+              placeholder="Ej. Sacos de arena, Motobomba 3 HP, Camioneta Rescate 4x4"
+              error={touched.nombre ? clientErrors.nombre : undefined}
+            />
 
             {/* Descripción */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-              <label
-                htmlFor="edit-descripcion"
-                style={{ fontSize: '14px', fontWeight: 600, color: 'var(--color-text-dark)' }}
-              >
-                Descripción u Observaciones (Opcional)
-              </label>
-              <textarea
-                id="edit-descripcion"
-                rows={3}
-                value={formData.descripcion}
-                onChange={(e) => handleFieldChange('descripcion', e.target.value)}
-                placeholder="Especificaciones adicionales, condiciones operativas..."
-                style={{
-                  padding: '10px 12px',
-                  fontSize: '14px',
-                  border: '1px solid var(--color-charcoal)',
-                  borderRadius: 0,
-                  outline: 'none',
-                  backgroundColor: 'var(--color-white)',
-                  color: 'var(--color-text-dark)',
-                  resize: 'vertical',
-                }}
-              />
-            </div>
-          </section>
+            <Textarea
+              id="edit-descripcion"
+              label="Descripción u Observaciones (Opcional)"
+              rows={3}
+              value={formData.descripcion}
+              onChange={(e) => handleFieldChange('descripcion', e.target.value)}
+              placeholder="Especificaciones adicionales, condiciones operativas..."
+            />
+          </ModalSectionCard>
 
           {/* SECCIÓN 2: Inventario, Stock y Mantenimiento */}
-          <section style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-            <div
-              style={{
-                borderBottom: '2px solid var(--color-primary-teal)',
-                paddingBottom: '8px',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '8px',
-              }}
-            >
-              <span style={{ color: 'var(--color-primary-teal)', fontWeight: 'bold', fontSize: '18px' }}>
-                2.
-              </span>
-              <Heading as="h2" variant="h3" color="teal-dark" noMargin>
-                Inventario, Stock y Mantenimiento
-              </Heading>
-            </div>
+          <ModalSectionCard title="2. Inventario, Stock y Mantenimiento">
 
             {formData.esIndividual ? (
               <div
@@ -312,7 +206,7 @@ export default function RecursoEditarModal({
                       </span>
                     )}
                   </div>
-                  <input
+                  <Input
                     id="edit-cantidadInventario"
                     type="text"
                     inputMode="numeric"
@@ -330,65 +224,36 @@ export default function RecursoEditarModal({
                     }}
                     onBlur={() => handleBlur('cantidadInventario')}
                     placeholder="Ej. 100"
-                    style={{
-                      padding: '10px 12px',
-                      fontSize: '14px',
-                      border:
-                        touched.cantidadInventario && clientErrors.cantidadInventario
-                          ? '2px solid #C81E1E'
-                          : '1px solid var(--color-charcoal)',
-                      borderRadius: 0,
-                      outline: 'none',
-                    }}
+                    error={touched.cantidadInventario ? clientErrors.cantidadInventario : undefined}
+                    helperText={
+                      formData.cantidadEnUso > 0
+                        ? `El stock no puede ser inferior a las ${formData.cantidadEnUso} unidades actualmente en uso.`
+                        : undefined
+                    }
                   />
-                  {touched.cantidadInventario && clientErrors.cantidadInventario ? (
-                    <span style={{ fontSize: '12px', color: '#C81E1E', fontWeight: 500 }}>
-                      {clientErrors.cantidadInventario}
-                    </span>
-                  ) : formData.cantidadEnUso > 0 ? (
-                    <span style={{ fontSize: '11px', color: 'var(--color-charcoal)' }}>
-                      El stock no puede ser inferior a las {formData.cantidadEnUso} unidades actualmente en uso.
-                    </span>
-                  ) : null}
                 </div>
 
                 {/* Cantidad Mínima */}
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                  <label
-                    htmlFor="edit-cantidadMinima"
-                    style={{ fontSize: '14px', fontWeight: 600, color: 'var(--color-text-dark)' }}
-                  >
-                    Cantidad Mínima (Umbral Bajo Stock)
-                  </label>
-                  <input
-                    id="edit-cantidadMinima"
-                    type="text"
-                    inputMode="numeric"
-                    pattern="[0-9]*"
-                    autoComplete="off"
-                    value={formData.cantidadMinima}
-                    onKeyDown={handleIntegerKeyDown}
-                    onChange={(e) => {
-                      const digitsOnly = e.target.value.replace(/\D/g, '');
-                      handleFieldChange(
-                        'cantidadMinima',
-                        digitsOnly === '' ? '' : parseInt(digitsOnly, 10)
-                      );
-                    }}
-                    onBlur={() => handleBlur('cantidadMinima')}
-                    placeholder="Ej. 10 (0 para desactivar)"
-                    style={{
-                      padding: '10px 12px',
-                      fontSize: '14px',
-                      border: '1px solid var(--color-charcoal)',
-                      borderRadius: 0,
-                      outline: 'none',
-                    }}
-                  />
-                  <span style={{ fontSize: '11px', color: 'var(--color-charcoal)' }}>
-                    Al descender a esta cantidad, el recurso pasa automáticamente a alerta <strong>Bajo stock</strong>.
-                  </span>
-                </div>
+                <Input
+                  id="edit-cantidadMinima"
+                  label="Cantidad Mínima (Umbral Bajo Stock)"
+                  type="text"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  autoComplete="off"
+                  value={formData.cantidadMinima}
+                  onKeyDown={handleIntegerKeyDown}
+                  onChange={(e) => {
+                    const digitsOnly = e.target.value.replace(/\D/g, '');
+                    handleFieldChange(
+                      'cantidadMinima',
+                      digitsOnly === '' ? '' : parseInt(digitsOnly, 10)
+                    );
+                  }}
+                  onBlur={() => handleBlur('cantidadMinima')}
+                  placeholder="Ej. 10 (0 para desactivar)"
+                  helperText="Al descender a esta cantidad, el recurso pasa automáticamente a alerta Bajo stock."
+                />
               </div>
             )}
 
@@ -464,31 +329,35 @@ export default function RecursoEditarModal({
                 </div>
               )}
             </div>
-          </section>
+          </ModalSectionCard>
 
           {/* SECCIÓN 3: Especificaciones Técnicas (Solo si es individual) */}
           {formData.esIndividual && (
-            <RecursoEspecificacionesSection
-              subtipoDetalle={formData.subtipoDetalle}
-              detalles={formData.detalles}
-              onChangeSubtipo={(val) => handleFieldChange('subtipoDetalle', val)}
-              onChangeDetalle={handleDetalleChange}
-            />
+            <ModalSectionCard>
+              <RecursoEspecificacionesSection
+                subtipoDetalle={formData.subtipoDetalle}
+                detalles={formData.detalles}
+                onChangeSubtipo={(val) => handleFieldChange('subtipoDetalle', val)}
+                onChangeDetalle={handleDetalleChange}
+              />
+            </ModalSectionCard>
           )}
 
           {/* SECCIÓN 4: Ubicación Geográfica */}
-          <RecursoUbicacionSection
-            sectionNumber={formData.esIndividual ? '4.' : '3.'}
-            latitud={formData.latitud}
-            longitud={formData.longitud}
-            errorLatitud={touched.latitud ? clientErrors.latitud : undefined}
-            errorLongitud={touched.longitud ? clientErrors.longitud : undefined}
-            onChangeCoords={handleCoordsChange}
-            onChangeLatitud={(val) => handleFieldChange('latitud', val)}
-            onChangeLongitud={(val) => handleFieldChange('longitud', val)}
-            onCenterValdivia={handleCenterValdivia}
-            onBlur={handleBlur}
-          />
+          <ModalSectionCard>
+            <RecursoUbicacionSection
+              sectionNumber={formData.esIndividual ? '4.' : '3.'}
+              latitud={formData.latitud}
+              longitud={formData.longitud}
+              errorLatitud={touched.latitud ? clientErrors.latitud : undefined}
+              errorLongitud={touched.longitud ? clientErrors.longitud : undefined}
+              onChangeCoords={handleCoordsChange}
+              onChangeLatitud={(val) => handleFieldChange('latitud', val)}
+              onChangeLongitud={(val) => handleFieldChange('longitud', val)}
+              onCenterValdivia={handleCenterValdivia}
+              onBlur={handleBlur}
+            />
+          </ModalSectionCard>
         </div>
       ) : null}
     </Modal>

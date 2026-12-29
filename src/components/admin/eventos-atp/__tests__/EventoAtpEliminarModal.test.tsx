@@ -49,7 +49,7 @@ describe('EventoAtpEliminarModal (H63)', () => {
     expect(
       screen.getByText(/Baja lógica con protección de historial/i)
     ).toBeInTheDocument();
-    expect(screen.getByText(/ATP-2026-0001/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/ATP-2026-0001/i).length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText(/Activo/i)).toBeInTheDocument();
   });
 
@@ -211,8 +211,8 @@ describe('EventoAtpEliminarModal (H63)', () => {
     );
     expect(screen.getByText(/Total de operaciones activas: 5/i)).toBeInTheDocument();
     expect(
-      screen.getByRole('button', { name: /Sí, dar de baja/i })
-    ).toBeDisabled();
+      screen.queryByRole('button', { name: /Sí, dar de baja/i })
+    ).not.toBeInTheDocument();
   });
 
   it('muestra un error institucional ante un 404', async () => {
@@ -317,8 +317,8 @@ describe('EventoAtpEliminarModal (H63)', () => {
       'INC-2026-0001'
     );
     expect(
-      screen.getByRole('button', { name: /Sí, dar de baja/i })
-    ).toBeDisabled();
+      screen.queryByRole('button', { name: /Sí, dar de baja/i })
+    ).not.toBeInTheDocument();
   });
 
   it('BUG-H63-WEB-04: envía una sola petición ante doble clic rápido', async () => {
@@ -390,8 +390,8 @@ describe('EventoAtpEliminarModal (H63)', () => {
       screen.getByText(/Total de operaciones activas: 1/i)
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('button', { name: /Sí, dar de baja/i })
-    ).toBeDisabled();
+      screen.queryByRole('button', { name: /Sí, dar de baja/i })
+    ).not.toBeInTheDocument();
   });
 
   it('BUG-H63-WEB-05: muestra los estados en Sentence Case con Chip plano', async () => {

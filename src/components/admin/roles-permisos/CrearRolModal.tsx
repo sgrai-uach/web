@@ -2,9 +2,11 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import { CheckSquare, Lock, Plus, ShieldCheck, Square } from 'lucide-react';
-import { Modal, ModalFooterActions } from '@/components/common/modal';
-import Heading from '@/components/ui/Heading';
+import { Modal, ModalAlertBox, ModalFooterActions, ModalSectionCard } from '@/components/common/modal';
 import Button from '@/components/ui/Button';
+import Chip from '@/components/ui/Chip';
+import Input from '@/components/ui/Input';
+import Textarea from '@/components/ui/Textarea';
 import {
   agruparCatalogoPorModulo,
   obtenerCatalogoPermisos,
@@ -129,7 +131,6 @@ export default function CrearRolModal({
       isOpen={abierto}
       onClose={onCerrar}
       size="lg"
-      maxWidth="720px"
       bodySurface="light"
       icon={<ShieldCheck size={20} />}
       title="Crear Nuevo Rol"
@@ -149,185 +150,98 @@ export default function CrearRolModal({
       }
     >
             {errorLocal && (
-              <div
-                style={{
-                  backgroundColor: 'var(--color-danger-bg, #FFEBEE)',
-                  color: 'var(--color-danger, #D32F2F)',
-                  border: '1px solid #EF9A9A',
-                  padding: '0.75rem',
-                  fontSize: '0.875rem',
-                }}
-              >
+              <ModalAlertBox variant="danger" role="alert">
                 {errorLocal}
-              </div>
+              </ModalAlertBox>
             )}
 
-            <div
-              style={{
-                backgroundColor: '#FFFFFF',
-                border: '1px solid #DFE3E8',
-                padding: '1rem',
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-                gap: '1rem',
-              }}
-            >
-              <div>
-                <label
-                  htmlFor="rol-nombre"
-                  style={{
-                    display: 'block',
-                    fontSize: '0.8125rem',
-                    fontWeight: 700,
-                    marginBottom: '0.35rem',
-                    color: 'var(--color-text-dark, #2B2B2B)',
-                  }}
-                >
-                  Nombre del Rol *
-                </label>
-                <input
+            <ModalSectionCard title="Identificación del Rol">
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+                  gap: '1rem',
+                }}
+              >
+                <Input
                   id="rol-nombre"
+                  label="Nombre del Rol"
+                  requiredIndicator
                   type="text"
                   required
                   value={nombre}
                   onChange={(e) => setNombre(e.target.value)}
                   placeholder="Ej: Coordinador Logístico"
-                  style={{
-                    width: '100%',
-                    padding: '0.55rem 0.75rem',
-                    border: '1px solid #CCD2D9',
-                    fontSize: '0.875rem',
-                  }}
                 />
-              </div>
 
-              <div>
-                <label
-                  htmlFor="rol-codigo"
-                  style={{
-                    display: 'block',
-                    fontSize: '0.8125rem',
-                    fontWeight: 700,
-                    marginBottom: '0.35rem',
-                    color: 'var(--color-text-dark, #2B2B2B)',
-                  }}
-                >
-                  Código (Opcional)
-                </label>
-                <input
+                <Input
                   id="rol-codigo"
+                  label="Código (Opcional)"
                   type="text"
                   value={codigo}
                   onChange={(e) => setCodigo(e.target.value)}
                   placeholder="Se genera automáticamente si se omite"
-                  style={{
-                    width: '100%',
-                    padding: '0.55rem 0.75rem',
-                    border: '1px solid #CCD2D9',
-                    fontSize: '0.875rem',
-                  }}
                 />
-              </div>
 
-              <div style={{ gridColumn: '1 / -1' }}>
-                <label
-                  style={{
-                    display: 'flex',
-                    alignItems: 'flex-start',
-                    gap: '0.6rem',
-                    cursor: 'pointer',
-                    padding: '0.65rem 0.75rem',
-                    backgroundColor: '#F8F9FA',
-                    border: '1px solid #DFE3E8',
-                  }}
-                >
-                  <input
-                    id="rol-es-global"
-                    type="checkbox"
-                    checked={esGlobal}
-                    onChange={(e) => setEsGlobal(e.target.checked)}
-                    style={{ marginTop: '0.2rem', accentColor: 'var(--color-primary-teal, #2D5E6E)' }}
+                <div style={{ gridColumn: '1 / -1' }}>
+                  <label
+                    style={{
+                      display: 'flex',
+                      alignItems: 'flex-start',
+                      gap: '0.6rem',
+                      cursor: 'pointer',
+                      padding: '0.65rem 0.75rem',
+                      backgroundColor: '#F8F9FA',
+                      border: '1px solid #DFE3E8',
+                    }}
+                  >
+                    <input
+                      id="rol-es-global"
+                      type="checkbox"
+                      checked={esGlobal}
+                      onChange={(e) => setEsGlobal(e.target.checked)}
+                      style={{ marginTop: '0.2rem', accentColor: 'var(--color-primary-teal, #2D5E6E)' }}
+                    />
+                    <div>
+                      <span
+                        style={{
+                          display: 'block',
+                          fontSize: '0.8125rem',
+                          fontWeight: 700,
+                          color: 'var(--color-text-dark, #2B2B2B)',
+                        }}
+                      >
+                        Rol global (acceso comunal a todos los cuadrantes)
+                      </span>
+                      <span style={{ fontSize: '0.75rem', color: '#5F676E' }}>
+                        Los funcionarios con este rol no tendrán un cuadrante específico asignado y verán todos los cuadrantes por defecto.
+                      </span>
+                    </div>
+                  </label>
+                </div>
+
+                <div style={{ gridColumn: '1 / -1' }}>
+                  <Textarea
+                    id="rol-descripcion"
+                    label="Descripción"
+                    rows={2}
+                    value={descripcion}
+                    onChange={(e) => setDescripcion(e.target.value)}
+                    placeholder="Responsabilidades principales de este perfil..."
                   />
-                  <div>
-                    <span
-                      style={{
-                        display: 'block',
-                        fontSize: '0.8125rem',
-                        fontWeight: 700,
-                        color: 'var(--color-text-dark, #2B2B2B)',
-                      }}
-                    >
-                      Rol global (acceso comunal a todos los cuadrantes)
-                    </span>
-                    <span style={{ fontSize: '0.75rem', color: '#5F676E' }}>
-                      Los funcionarios con este rol no tendrán un cuadrante específico asignado y verán todos los cuadrantes por defecto.
-                    </span>
-                  </div>
-                </label>
+                </div>
               </div>
+            </ModalSectionCard>
 
-              <div style={{ gridColumn: '1 / -1' }}>
-                <label
-                  htmlFor="rol-descripcion"
-                  style={{
-                    display: 'block',
-                    fontSize: '0.8125rem',
-                    fontWeight: 700,
-                    marginBottom: '0.35rem',
-                    color: 'var(--color-text-dark, #2B2B2B)',
-                  }}
-                >
-                  Descripción
-                </label>
-                <textarea
-                  id="rol-descripcion"
-                  rows={2}
-                  value={descripcion}
-                  onChange={(e) => setDescripcion(e.target.value)}
-                  placeholder="Responsabilidades principales de este perfil..."
-                  style={{
-                    width: '100%',
-                    padding: '0.55rem 0.75rem',
-                    border: '1px solid #CCD2D9',
-                    fontSize: '0.875rem',
-                    resize: 'vertical',
-                  }}
-                />
-              </div>
-            </div>
-
-            <div
-              style={{
-                backgroundColor: '#FFFFFF',
-                border: '1px solid #DFE3E8',
-                padding: '1rem',
-              }}
-            >
-              <div
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  marginBottom: '0.75rem',
-                }}
-              >
-                <Heading as="h3" variant="h4" color="teal" noMargin>
-                  Permisos Iniciales ({permisoIds.length} seleccionados)
-                </Heading>
-                <span
-                  style={{
-                    backgroundColor: accesoAppTerreno ? '#E3F2FD' : '#F5F5F5',
-                    color: accesoAppTerreno ? '#1565C0' : '#455A64',
-                    border: `1px solid ${accesoAppTerreno ? '#90CAF9' : '#CFD8DC'}`,
-                    padding: '0.2rem 0.5rem',
-                    fontSize: '0.75rem',
-                    fontWeight: 700,
-                    textTransform: 'uppercase',
-                  }}
-                >
+            <ModalSectionCard
+              title="Permisos Iniciales"
+              badge={permisoIds.length}
+              actions={
+                <Chip variant={accesoAppTerreno ? 'info' : 'neutral'} size="sm">
                   {accesoAppTerreno ? 'Acceso App Terreno' : 'Solo Plataforma Web'}
-                </span>
-              </div>
+                </Chip>
+              }
+            >
 
               {cargandoCatalogo ? (
                 <p style={{ fontSize: '0.875rem', color: '#5F676E' }}>
@@ -466,7 +380,7 @@ export default function CrearRolModal({
                   })}
                 </div>
               )}
-            </div>
+            </ModalSectionCard>
     </Modal>
   );
 }

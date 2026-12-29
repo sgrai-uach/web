@@ -16,7 +16,6 @@ import {
 } from '@/components/common/modal';
 import Button from '@/components/ui/Button';
 import Chip from '@/components/ui/Chip';
-import InlineNotice from '@/components/ui/InlineNotice';
 import { patrullasService } from '@/services/patrullasService';
 import { formatearEstado } from '@/lib/utils/estadoUtils';
 import type { PatrullaVerificadoraDTO } from '@/types/patrullas';
@@ -124,6 +123,7 @@ export const PatrullaDesactivarModal: React.FC<PatrullaDesactivarModalProps> = (
       isOpen={isOpen}
       onClose={handleCerrar}
       size="md"
+      bodySurface="light"
       tone="danger"
       icon={<Trash2 size={20} />}
       title="Desactivar Patrulla Verificadora"
@@ -186,13 +186,18 @@ export const PatrullaDesactivarModal: React.FC<PatrullaDesactivarModalProps> = (
 
       {/* Mensaje de error / conflicto retornado por el backend */}
       {errorMensaje && (
-        <InlineNotice
-          variant={esConflicto ? 'warning' : 'error'}
+        <ModalAlertBox
+          variant={esConflicto ? 'warning' : 'danger'}
+          role="alert"
           title={esConflicto ? 'Conflicto Operativo (HTTP 409)' : 'Error de Solicitud'}
-          onClose={() => setErrorMensaje(null)}
+          action={
+            <Button type="button" variant="ghost" size="sm" onClick={() => setErrorMensaje(null)}>
+              Ocultar
+            </Button>
+          }
         >
           {errorMensaje}
-        </InlineNotice>
+        </ModalAlertBox>
       )}
 
       {/* Ficha Resumen de la Patrulla */}

@@ -8,9 +8,11 @@ import {
   Plus,
   Trash2,
 } from 'lucide-react';
-import { Modal, ModalFooterActions } from '@/components/common/modal';
+import { Modal, ModalFooterActions, ModalSectionCard } from '@/components/common/modal';
 import Button from '@/components/ui/Button';
 import Chip from '@/components/ui/Chip';
+import Input from '@/components/ui/Input';
+import Textarea from '@/components/ui/Textarea';
 import CuadrantePolygonEditorMap from './CuadrantePolygonEditorMap';
 import {
   COLORES_CUADRANTE_PRESETS,
@@ -200,7 +202,8 @@ export default function CuadranteFormModal({
       isOpen={true}
       onClose={onClose}
       size="2xl"
-      maxWidth="1080px"
+      bodySurface="light"
+      eyebrow={editando?.codigo || undefined}
       title={editando ? `Editar Cuadrante: ${editando.nombre}` : 'Nuevo Cuadrante'}
       titleId="modal-cuadrante-titulo"
       busy={guardando}
@@ -232,88 +235,60 @@ export default function CuadranteFormModal({
         }}
       >
             {/* Columna Izquierda: Metadatos, Color, Textura y Tabla de Coordenadas */}
+            <ModalSectionCard title="Metadatos y Coordenadas">
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
-                <div>
-                  <label
-                    htmlFor="cuadrante-nombre"
-                    style={{ display: 'block', fontSize: '0.8125rem', fontWeight: 700, marginBottom: '0.3rem' }}
-                  >
-                    Nombre *
-                  </label>
-                  <input
-                    id="cuadrante-nombre"
-                    type="text"
-                    required
-                    minLength={2}
-                    maxLength={150}
-                    value={nombre}
-                    onChange={(e) => handleNombreChange(e.target.value)}
-                    placeholder="Ej: Cuadrante Isla Teja"
-                    style={{ width: '100%', padding: '0.5rem 0.65rem', border: '1px solid #CCD2D9', fontSize: '0.875rem' }}
-                  />
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="cuadrante-codigo"
-                    style={{ display: 'block', fontSize: '0.8125rem', fontWeight: 700, marginBottom: '0.3rem' }}
-                  >
-                    Código *
-                  </label>
-                  <input
-                    id="cuadrante-codigo"
-                    type="text"
-                    required
-                    minLength={2}
-                    maxLength={50}
-                    pattern="^[A-Za-z0-9_-]+$"
-                    value={codigo}
-                    onChange={(e) => {
-                      setCodigoEditadoManual(true);
-                      setCodigo(e.target.value.toUpperCase());
-                    }}
-                    placeholder="Ej: CUA_ISLA_TEJA"
-                    style={{ width: '100%', padding: '0.5rem 0.65rem', border: '1px solid #CCD2D9', fontSize: '0.875rem', fontFamily: 'monospace' }}
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label
-                  htmlFor="cuadrante-direccion"
-                  style={{ display: 'block', fontSize: '0.8125rem', fontWeight: 700, marginBottom: '0.3rem' }}
-                >
-                  Sede / Referencia territorial
-                </label>
-                <input
-                  id="cuadrante-direccion"
+                <Input
+                  id="cuadrante-nombre"
+                  label="Nombre"
+                  requiredIndicator
                   type="text"
-                  maxLength={255}
-                  value={direccion}
-                  onChange={(e) => setDireccion(e.target.value)}
-                  placeholder="Ej: Isla Teja, Valdivia"
-                  style={{ width: '100%', padding: '0.5rem 0.65rem', border: '1px solid #CCD2D9', fontSize: '0.875rem' }}
+                  required
+                  minLength={2}
+                  maxLength={150}
+                  value={nombre}
+                  onChange={(e) => handleNombreChange(e.target.value)}
+                  placeholder="Ej: Cuadrante Isla Teja"
+                />
+
+                <Input
+                  id="cuadrante-codigo"
+                  label="Código"
+                  requiredIndicator
+                  type="text"
+                  required
+                  minLength={2}
+                  maxLength={50}
+                  pattern="^[A-Za-z0-9_-]+$"
+                  value={codigo}
+                  onChange={(e) => {
+                    setCodigoEditadoManual(true);
+                    setCodigo(e.target.value.toUpperCase());
+                  }}
+                  placeholder="Ej: CUA_ISLA_TEJA"
+                  style={{ fontFamily: 'monospace' }}
                 />
               </div>
 
-              <div>
-                <label
-                  htmlFor="cuadrante-descripcion"
-                  style={{ display: 'block', fontSize: '0.8125rem', fontWeight: 700, marginBottom: '0.3rem' }}
-                >
-                  Descripción
-                </label>
-                <textarea
-                  id="cuadrante-descripcion"
-                  rows={2}
-                  maxLength={1000}
-                  value={descripcion}
-                  onChange={(e) => setDescripcion(e.target.value)}
-                  placeholder="Jurisdicción y cobertura territorial..."
-                  style={{ width: '100%', padding: '0.5rem 0.65rem', border: '1px solid #CCD2D9', fontSize: '0.875rem' }}
-                />
-              </div>
+              <Input
+                id="cuadrante-direccion"
+                label="Sede / Referencia territorial"
+                type="text"
+                maxLength={255}
+                value={direccion}
+                onChange={(e) => setDireccion(e.target.value)}
+                placeholder="Ej: Isla Teja, Valdivia"
+              />
+
+              <Textarea
+                id="cuadrante-descripcion"
+                label="Descripción"
+                rows={2}
+                maxLength={1000}
+                value={descripcion}
+                onChange={(e) => setDescripcion(e.target.value)}
+                placeholder="Jurisdicción y cobertura territorial..."
+              />
 
               {/* Color y Textura (Accesibilidad Daltónica) */}
               <div
@@ -537,9 +512,10 @@ export default function CuadranteFormModal({
                 </div>
               </div>
             </div>
+            </ModalSectionCard>
 
             {/* Columna Derecha: Mapa Interactivo de Delimitación */}
-            <div>
+            <ModalSectionCard title="Delimitación en Mapa">
               <CuadrantePolygonEditorMap
                 coordenadas={coordenadas}
                 onChangeCoordenadas={setCoordenadas}
@@ -549,7 +525,7 @@ export default function CuadranteFormModal({
                 mostrarReferencia={mostrarReferencia}
                 onToggleReferencia={() => setMostrarReferencia((prev) => !prev)}
               />
-            </div>
+            </ModalSectionCard>
           </div>
     </Modal>
   );

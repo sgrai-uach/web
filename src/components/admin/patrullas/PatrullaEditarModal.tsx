@@ -12,9 +12,9 @@ import {
   Users,
   UserCheck,
 } from 'lucide-react';
-import { Modal, ModalFooterActions } from '@/components/common/modal';
+import { Modal, ModalAlertBox, ModalFooterActions, ModalSectionCard, ModalSummaryBox } from '@/components/common/modal';
 import Button from '@/components/ui/Button';
-import InlineNotice from '@/components/ui/InlineNotice';
+import Input from '@/components/ui/Input';
 import { obtenerNombreCuadrante } from '@/lib/utils/cuadranteUtils';
 import { traducirNombreCampo } from '@/lib/utils/errorUtils';
 import { useEditarPatrullaForm } from '@/hooks/useEditarPatrullaForm';
@@ -143,6 +143,7 @@ const PatrullaEditarModalInner: React.FC<PatrullaEditarModalInnerProps> = ({
         isOpen={true}
         onClose={onClose}
         size="lg"
+        bodySurface="light"
         icon={<Car size={20} />}
         title={`Editar Patrulla Verificadora: ${patrulla.codigo || patrulla.nombre}`}
         titleId="patrulla-editar-modal-title"
@@ -177,28 +178,30 @@ const PatrullaEditarModalInner: React.FC<PatrullaEditarModalInnerProps> = ({
       >
             {/* Bloqueo Operativo Preventivo */}
             {estaBloqueada && (
-              <InlineNotice
-                variant="error"
+              <ModalAlertBox
+                variant="danger"
+                role="alert"
                 title="Modificación Bloqueada por Estado Operativo"
               >
                 <div data-testid="bloqueo-aviso-edicion">
                   {mensajeBloqueo ||
                     'No es posible editar la patrulla mientras se encuentre en verificación o en misión activa.'}
                 </div>
-              </InlineNotice>
+              </ModalAlertBox>
             )}
 
             {/* Advertencia de Carga de Catálogos */}
             {errorCatalogos && (
-              <InlineNotice variant="warning" title="Advertencia de Catálogos">
+              <ModalAlertBox variant="warning" title="Advertencia de Catálogos">
                 {errorCatalogos}
-              </InlineNotice>
+              </ModalAlertBox>
             )}
 
             {/* Error de Servidor o Conflicto (409) */}
             {serverError && (
-              <InlineNotice
-                variant="error"
+              <ModalAlertBox
+                variant="danger"
+                role="alert"
                 title={
                   esConflicto
                     ? 'Bloqueo Operativo: Conflicto al Modificar'
@@ -224,111 +227,83 @@ const PatrullaEditarModalInner: React.FC<PatrullaEditarModalInnerProps> = ({
                     <span>{serverError}</span>
                   )}
                 </div>
-              </InlineNotice>
+              </ModalAlertBox>
             )}
 
             {/* SECCIÓN 1: Identificación y Código Fijo */}
-            <section className={styles.section} aria-labelledby="seccion-identificacion-edit">
-              <div className={styles.sectionHeader}>
-                <Car size={20} color="var(--color-primary-teal, #2D5E6E)" aria-hidden="true" />
-                <h2 id="seccion-identificacion-edit" className={styles.sectionTitle}>
-                  Identificación de la Patrulla
-                </h2>
-              </div>
-
+            <ModalSectionCard
+              title="Identificación de la Patrulla"
+              icon={<Car size={18} aria-hidden="true" />}
+              ariaLabel="Identificación de la Patrulla"
+            >
               <div className={styles.fieldGrid}>
-                {/* Código Táctico (Inmutable) */}
-                <div className={styles.fieldGroup}>
-                  <label htmlFor="patrulla-codigo-fijo" className={styles.fieldLabel}>
-                    Código Identificador (Inmutable)
-                  </label>
-                  <input
-                    id="patrulla-codigo-fijo"
-                    type="text"
-                    value={patrulla.codigo || patrulla.id.slice(0, 8).toUpperCase()}
-                    readOnly
-                    disabled
-                    className={styles.inputField}
-                    style={{
-                      backgroundColor: 'var(--color-bg-light, #ECEFF3)',
-                      color: 'var(--color-charcoal, #3B3C43)',
-                      cursor: 'not-allowed',
-                      fontWeight: 700,
-                    }}
-                    aria-describedby="help-codigo-fijo"
-                  />
-                  <span id="help-codigo-fijo" className={styles.helperText}>
-                    El código táctico es inmutable para asegurar la trazabilidad histórica de las
-                    misiones.
-                  </span>
-                </div>
+                <Input
+                  id="patrulla-codigo-fijo"
+                  label="Código Identificador (Inmutable)"
+                  type="text"
+                  value={patrulla.codigo || patrulla.id.slice(0, 8).toUpperCase()}
+                  readOnly
+                  disabled
+                  helperText="El código táctico es inmutable para asegurar la trazabilidad histórica de las misiones."
+                />
 
-                {/* Nombre Descriptivo */}
-                <div className={styles.fieldGroup}>
-                  <label htmlFor="patrulla-nombre-edit" className={styles.fieldLabel}>
-                    Nombre de la Patrulla
-                  </label>
-                  <input
-                    id="patrulla-nombre-edit"
-                    type="text"
-                    value={formData.nombre}
-                    disabled={estaBloqueada}
-                    onChange={(e) => handleNombreChange(e.target.value)}
-                    onBlur={() => handleBlur('nombre')}
-                    placeholder="Ej. Patrulla Costa 01 - Reforzada"
-                    className={`${styles.inputField} ${
-                      touched.nombre && clientErrors.nombre ? styles.inputFieldError : ''
-                    }`}
-                    aria-describedby="help-nombre-edit"
-                  />
-                  {touched.nombre && clientErrors.nombre && (
-                    <span className={styles.errorText} role="alert">
-                      {clientErrors.nombre}
-                    </span>
-                  )}
-                  <span id="help-nombre-edit" className={styles.helperText}>
-                    Denominación legible de la unidad operativa (máx. 100 caracteres).
-                  </span>
-                </div>
+                <Input
+                  id="patrulla-nombre-edit"
+                  label="Nombre de la Patrulla"
+                  type="text"
+                  value={formData.nombre}
+                  disabled={estaBloqueada}
+                  onChange={(e) => handleNombreChange(e.target.value)}
+                  onBlur={() => handleBlur('nombre')}
+                  placeholder="Ej. Patrulla Costa 01 - Reforzada"
+                  error={touched.nombre ? clientErrors.nombre : undefined}
+                  helperText="Denominación legible de la unidad operativa (máx. 100 caracteres)."
+                />
               </div>
-            </section>
+            </ModalSectionCard>
 
             {/* SECCIÓN 2: Cuadrante Base */}
-            <PatrullaCuadranteSection
-              cuadranteId={formData.cuadranteId}
-              cuadrantes={cuadrantes}
-              cargando={cargandoCatalogos || estaBloqueada}
-              errorCuadrante={touched.cuadranteId ? clientErrors.cuadranteId : undefined}
-              onChangeCuadrante={handleCuadranteChange}
-              onBlurCuadrante={() => handleBlur('cuadranteId')}
-            />
+            <ModalSectionCard>
+              <PatrullaCuadranteSection
+                cuadranteId={formData.cuadranteId}
+                cuadrantes={cuadrantes}
+                cargando={cargandoCatalogos || estaBloqueada}
+                errorCuadrante={touched.cuadranteId ? clientErrors.cuadranteId : undefined}
+                onChangeCuadrante={handleCuadranteChange}
+                onBlurCuadrante={() => handleBlur('cuadranteId')}
+              />
+            </ModalSectionCard>
 
             {/* SECCIÓN 3: Vehículo Institucional Asignado */}
-            <PatrullaVehiculoSection
-              vehiculoId={formData.vehiculoId}
-              vehiculos={vehiculosDisponibles}
-              cargando={cargandoCatalogos || estaBloqueada}
-              mapaPatrullasPorVehiculo={mapaPatrullasPorVehiculo}
-              patrullaActualId={patrulla.id}
-              errorVehiculo={serverFieldErrors.find((e) => e.campo === 'vehiculoId')?.mensaje}
-              onChangeVehiculo={handleVehiculoChange}
-            />
+            <ModalSectionCard>
+              <PatrullaVehiculoSection
+                vehiculoId={formData.vehiculoId}
+                vehiculos={vehiculosDisponibles}
+                cargando={cargandoCatalogos || estaBloqueada}
+                mapaPatrullasPorVehiculo={mapaPatrullasPorVehiculo}
+                patrullaActualId={patrulla.id}
+                errorVehiculo={serverFieldErrors.find((e) => e.campo === 'vehiculoId')?.mensaje}
+                onChangeVehiculo={handleVehiculoChange}
+              />
+            </ModalSectionCard>
 
             {/* SECCIÓN 4: Dotación y Personal Asignado */}
-            <PatrullaDotacionSection
-              personalElegible={personalElegible}
-              personalSeleccionadoIds={formData.personalIds}
-              usuarioLiderId={formData.usuarioLiderId}
-              cargando={cargandoCatalogos || estaBloqueada}
-              mapaPatrullasPorPersonal={mapaPatrullasPorPersonal}
-              patrullaActualId={patrulla.id}
-              errorPersonal={
-                (touched.personalIds && clientErrors.personalIds) ||
-                serverFieldErrors.find((e) => e.campo === 'personalIds')?.mensaje
-              }
-              onTogglePersonal={estaBloqueada ? () => {} : handleTogglePersonal}
-              onChangeLider={estaBloqueada ? () => {} : handleLiderChange}
-            />
+            <ModalSectionCard>
+              <PatrullaDotacionSection
+                personalElegible={personalElegible}
+                personalSeleccionadoIds={formData.personalIds}
+                usuarioLiderId={formData.usuarioLiderId}
+                cargando={cargandoCatalogos || estaBloqueada}
+                mapaPatrullasPorPersonal={mapaPatrullasPorPersonal}
+                patrullaActualId={patrulla.id}
+                errorPersonal={
+                  (touched.personalIds && clientErrors.personalIds) ||
+                  serverFieldErrors.find((e) => e.campo === 'personalIds')?.mensaje
+                }
+                onTogglePersonal={estaBloqueada ? () => {} : handleTogglePersonal}
+                onChangeLider={estaBloqueada ? () => {} : handleLiderChange}
+              />
+            </ModalSectionCard>
       </Modal>
 
       {/* Modal de Confirmación de Edición */}
@@ -373,7 +348,7 @@ const PatrullaEditarModalInner: React.FC<PatrullaEditarModalInnerProps> = ({
           <strong className={styles.codigoBadge}>{patrulla.codigo || patrulla.nombre}</strong>?
         </p>
 
-        <div className={styles.confirmCard}>
+        <ModalSummaryBox title="Resumen de Cambios">
                   <div className={styles.confirmRow}>
                     <span className={styles.confirmRowLabel}>
                       <Shield size={15} color="var(--color-primary-teal, #2D5E6E)" aria-hidden="true" />
@@ -437,44 +412,34 @@ const PatrullaEditarModalInner: React.FC<PatrullaEditarModalInnerProps> = ({
                         : 'No asignado'}
                     </span>
                   </div>
-                </div>
+                </ModalSummaryBox>
 
                 {/* Avisos si hay vehículo o personal compartido */}
                 {(otrasPatrullasVehiculo.length > 0 || integrantesConOtrasPatrullas.length > 0) && (
-                  <div
-                    style={{
-                      marginTop: '12px',
-                      padding: '10px 14px',
-                      backgroundColor: 'var(--color-warning-bg, #FFF3E0)',
-                      border: '1px solid rgba(230, 81, 0, 0.3)',
-                      fontSize: '13px',
-                      color: 'var(--color-charcoal, #3B3C43)',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: '6px',
-                    }}
+                  <ModalAlertBox
+                    variant="warning"
+                    title="Asignaciones compartidas detectadas:"
+                    icon={<AlertTriangle size={15} />}
                   >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontWeight: 600, color: 'var(--color-warning, #E65100)' }}>
-                      <AlertTriangle size={15} />
-                      <span>Asignaciones compartidas detectadas:</span>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '13px' }}>
+                      {otrasPatrullasVehiculo.length > 0 && (
+                        <div>
+                          • <strong>Vehículo:</strong> asignado también en {otrasPatrullasVehiculo.map((p) => p.nombre).join(', ')}.
+                        </div>
+                      )}
+                      {integrantesConOtrasPatrullas.length > 0 && (
+                        <div>
+                          • <strong>Personal:</strong>{' '}
+                          {integrantesConOtrasPatrullas.map((item, idx) => (
+                            <span key={item.id}>
+                              {idx > 0 ? '; ' : ''}
+                              <strong>{item.nombre}</strong> está en {item.patrullas.map((p) => p.nombre).join(', ')}
+                            </span>
+                          ))}
+                        </div>
+                      )}
                     </div>
-                    {otrasPatrullasVehiculo.length > 0 && (
-                      <div>
-                        • <strong>Vehículo:</strong> asignado también en {otrasPatrullasVehiculo.map((p) => p.nombre).join(', ')}.
-                      </div>
-                    )}
-                    {integrantesConOtrasPatrullas.length > 0 && (
-                      <div>
-                        • <strong>Personal:</strong>{' '}
-                        {integrantesConOtrasPatrullas.map((item, idx) => (
-                          <span key={item.id}>
-                            {idx > 0 ? '; ' : ''}
-                            <strong>{item.nombre}</strong> está en {item.patrullas.map((p) => p.nombre).join(', ')}
-                          </span>
-                        ))}
-                      </div>
-                    )}
-                  </div>
+                  </ModalAlertBox>
                 )}
       </Modal>
     </>

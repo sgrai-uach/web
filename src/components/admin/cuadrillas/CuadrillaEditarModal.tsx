@@ -17,9 +17,11 @@ import {
 } from 'lucide-react';
 import type { CuadrillaItem } from '@/types/cuadrilla';
 import { useCuadrillaEditForm } from '@/hooks/useCuadrillaEditForm';
-import { Modal, ModalAlertBox, ModalFooterActions } from '@/components/common/modal';
+import { Modal, ModalAlertBox, ModalFooterActions, ModalSectionCard } from '@/components/common/modal';
 import Button from '@/components/ui/Button';
 import Chip from '@/components/ui/Chip';
+import Input from '@/components/ui/Input';
+import Select from '@/components/ui/Select';
 
 interface CuadrillaEditarModalProps {
   isOpen: boolean;
@@ -132,6 +134,7 @@ export default function CuadrillaEditarModal({
       isOpen={isOpen}
       onClose={onCerrar}
       size="lg"
+      bodySurface="light"
       icon={<HardHat size={20} />}
       title="Editar Cuadrilla Operativa y Dotación"
       subtitle="Actualización de responsables, maquinaria y funcionarios asignados"
@@ -188,117 +191,41 @@ export default function CuadrillaEditarModal({
       )}
 
           {/* SECCIÓN 1: DATOS GENERALES */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-            <span
-              style={{
-                fontSize: '14px',
-                fontWeight: 700,
-                color: 'var(--color-primary-teal)',
-                borderBottom: '1px solid var(--border-color-neutral)',
-                paddingBottom: '6px',
-                textTransform: 'uppercase',
-                letterSpacing: '0.4px',
-              }}
-            >
-              1. Datos de Identificación y Jurisdicción
-            </span>
-
+          <ModalSectionCard title="1. Datos de Identificación y Jurisdicción">
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
-              {/* Nombre de la cuadrilla */}
-              <div>
-                <label
-                  htmlFor="cuadrilla-nombre"
-                  style={{ display: 'block', fontSize: '13px', fontWeight: 600, marginBottom: '6px' }}
-                >
-                  Nombre de la Cuadrilla <span style={{ color: 'var(--color-danger)' }}>*</span>
-                </label>
-                <input
-                  id="cuadrilla-nombre"
-                  type="text"
-                  value={nombre}
-                  disabled={estaEnMision || guardando}
-                  onChange={(e) => setNombre(e.target.value)}
-                  placeholder="Ej. Cuadrilla Vías y Despeje Urbano"
-                  style={{
-                    width: '100%',
-                    height: '38px',
-                    padding: '8px 12px',
-                    fontSize: '13px',
-                    fontFamily: 'inherit',
-                    border: errores.nombre
-                      ? '1px solid var(--color-danger)'
-                      : '1px solid var(--border-color-neutral-dark)',
-                    borderRadius: '0px',
-                    outline: 'none',
-                    backgroundColor: estaEnMision ? '#F1F3F5' : 'var(--color-white)',
-                  }}
-                />
-                {errores.nombre && (
-                  <span style={{ fontSize: '11px', color: 'var(--color-danger)', marginTop: '4px', display: 'block' }}>
-                    {errores.nombre}
-                  </span>
-                )}
-              </div>
+              <Input
+                id="cuadrilla-nombre"
+                label="Nombre de la Cuadrilla"
+                requiredIndicator
+                type="text"
+                value={nombre}
+                disabled={estaEnMision || guardando}
+                onChange={(e) => setNombre(e.target.value)}
+                placeholder="Ej. Cuadrilla Vías y Despeje Urbano"
+                error={errores.nombre}
+              />
 
-              {/* Cuadrante base */}
-              <div>
-                <label
-                  htmlFor="cuadrilla-cuadrante"
-                  style={{ display: 'block', fontSize: '13px', fontWeight: 600, marginBottom: '6px' }}
-                >
-                  Cuadrante Base <span style={{ color: 'var(--color-danger)' }}>*</span>
-                </label>
-                <select
-                  id="cuadrilla-cuadrante"
-                  value={cuadranteId}
-                  disabled={estaEnMision || guardando}
-                  onChange={(e) => setCuadranteId(e.target.value)}
-                  style={{
-                    width: '100%',
-                    height: '38px',
-                    padding: '8px 12px',
-                    fontSize: '13px',
-                    fontFamily: 'inherit',
-                    border: errores.cuadranteId
-                      ? '1px solid var(--color-danger)'
-                      : '1px solid var(--border-color-neutral-dark)',
-                    borderRadius: '0px',
-                    outline: 'none',
-                    backgroundColor: estaEnMision ? '#F1F3F5' : 'var(--color-white)',
-                    cursor: estaEnMision ? 'not-allowed' : 'pointer',
-                  }}
-                >
-                  <option value="">Seleccione un cuadrante</option>
-                  {cuadrantes.map((d) => (
-                    <option key={d.id} value={d.id}>
-                      {d.nombre}
-                    </option>
-                  ))}
-                </select>
-                {errores.cuadranteId && (
-                  <span style={{ fontSize: '11px', color: 'var(--color-danger)', marginTop: '4px', display: 'block' }}>
-                    {errores.cuadranteId}
-                  </span>
-                )}
-              </div>
+              <Select
+                id="cuadrilla-cuadrante"
+                label="Cuadrante Base"
+                requiredIndicator
+                value={cuadranteId}
+                disabled={estaEnMision || guardando}
+                onChange={(e) => setCuadranteId(e.target.value)}
+                error={errores.cuadranteId}
+              >
+                <option value="">Seleccione un cuadrante</option>
+                {cuadrantes.map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.nombre}
+                  </option>
+                ))}
+              </Select>
             </div>
-          </div>
+          </ModalSectionCard>
 
           {/* SECCIÓN 2: DELEGADO RESPONSABLE */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-            <span
-              style={{
-                fontSize: '14px',
-                fontWeight: 700,
-                color: 'var(--color-primary-teal)',
-                borderBottom: '1px solid var(--border-color-neutral)',
-                paddingBottom: '6px',
-                textTransform: 'uppercase',
-                letterSpacing: '0.4px',
-              }}
-            >
-              2. Delegado Responsable de Cuadrilla
-            </span>
+          <ModalSectionCard title="2. Delegado Responsable de Cuadrilla">
 
             {delegadoSeleccionado ? (
               <div
@@ -352,41 +279,19 @@ export default function CuadrillaEditarModal({
               </div>
             ) : (
               <div ref={delegadoDropdownRef} style={{ position: 'relative' }}>
-                <div style={{ position: 'relative' }}>
-                  <Search
-                    size={16}
-                    style={{
-                      position: 'absolute',
-                      left: '12px',
-                      top: '50%',
-                      transform: 'translateY(-50%)',
-                      color: 'var(--color-text-muted)',
-                      pointerEvents: 'none',
-                    }}
-                  />
-                  <input
-                    type="text"
-                    placeholder="Buscar brigadista por nombre o RUT..."
-                    value={busquedaDelegado}
-                    onFocus={() => setDesplegableDelegadoAbierto(true)}
-                    onChange={(e) => {
-                      setBusquedaDelegado(e.target.value);
-                      setDesplegableDelegadoAbierto(true);
-                    }}
-                    style={{
-                      width: '100%',
-                      height: '38px',
-                      padding: '8px 12px 8px 36px',
-                      fontSize: '13px',
-                      fontFamily: 'inherit',
-                      border: errores.usuarioDelegadoId
-                        ? '1px solid var(--color-danger)'
-                        : '1px solid var(--border-color-neutral-dark)',
-                      borderRadius: '0px',
-                      outline: 'none',
-                    }}
-                  />
-                </div>
+                <Input
+                  type="text"
+                  placeholder="Buscar brigadista por nombre o RUT..."
+                  aria-label="Buscar brigadista por nombre o RUT"
+                  value={busquedaDelegado}
+                  onFocus={() => setDesplegableDelegadoAbierto(true)}
+                  onChange={(e) => {
+                    setBusquedaDelegado(e.target.value);
+                    setDesplegableDelegadoAbierto(true);
+                  }}
+                  error={errores.usuarioDelegadoId}
+                  leftIcon={<Search size={16} />}
+                />
 
                 {/* Dropdown flotante de candidatos */}
                 {desplegableDelegadoAbierto && (
@@ -459,53 +364,32 @@ export default function CuadrillaEditarModal({
                 {errores.usuarioDelegadoId}
               </span>
             )}
-          </div>
+          </ModalSectionCard>
 
           {/* SECCIÓN 3: TRABAJADORES OPERATIVOS (cuadrilla_personal) */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid var(--border-color-neutral)', paddingBottom: '6px' }}>
-              <span
-                style={{
-                  fontSize: '14px',
-                  fontWeight: 700,
-                  color: 'var(--color-primary-teal)',
-                  textTransform: 'uppercase',
-                  letterSpacing: '0.4px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                }}
-              >
-                <Users size={16} />
-                3. Dotación de Trabajadores ({trabajadoresSeleccionados.length})
-              </span>
-            </div>
+          <ModalSectionCard
+            title="3. Dotación de Trabajadores"
+            icon={<Users size={16} aria-hidden="true" />}
+            badge={trabajadoresSeleccionados.length}
+          >
 
             {/* Selector de adición de trabajadores */}
             {!estaEnMision && (
-              <div style={{ display: 'flex', gap: '8px' }}>
-                <select
-                  value={trabajadorSeleccionadoId}
-                  onChange={(e) => setTrabajadorSeleccionadoId(e.target.value)}
-                  aria-label="Seleccionar personal operativo disponible"
-                  style={{
-                    flex: 1,
-                    height: '38px',
-                    padding: '8px 12px',
-                    fontSize: '13px',
-                    fontFamily: 'inherit',
-                    border: '1px solid var(--border-color-neutral-dark)',
-                    borderRadius: '0px',
-                    backgroundColor: 'var(--color-white)',
-                  }}
-                >
-                  <option value="">Seleccionar funcionario operativo disponible...</option>
-                  {personalAptoParaAgregar.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.nombre} {p.rut ? `(${formatearRutVisual(p.rut)})` : ''} — {p.cargo || 'Operario'} ({p.especialidad || 'General'})
-                    </option>
-                  ))}
-                </select>
+              <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                <div style={{ flex: 1 }}>
+                  <Select
+                    value={trabajadorSeleccionadoId}
+                    onChange={(e) => setTrabajadorSeleccionadoId(e.target.value)}
+                    aria-label="Seleccionar personal operativo disponible"
+                  >
+                    <option value="">Seleccionar funcionario operativo disponible...</option>
+                    {personalAptoParaAgregar.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.nombre} {p.rut ? `(${formatearRutVisual(p.rut)})` : ''} — {p.cargo || 'Operario'} ({p.especialidad || 'General'})
+                      </option>
+                    ))}
+                  </Select>
+                </div>
                 <Button
                   type="button"
                   variant="secondary"
@@ -581,74 +465,47 @@ export default function CuadrillaEditarModal({
                 {errores.trabajadores}
               </span>
             )}
-          </div>
+          </ModalSectionCard>
 
           {/* SECCIÓN 4: RECURSOS Y VEHÍCULOS (cuadrilla_recurso) */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid var(--border-color-neutral)', paddingBottom: '6px' }}>
-              <span
-                style={{
-                  fontSize: '14px',
-                  fontWeight: 700,
-                  color: 'var(--color-primary-teal)',
-                  textTransform: 'uppercase',
-                  letterSpacing: '0.4px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                }}
-              >
-                <Wrench size={16} />
-                4. Recursos Materiales y Vehículos ({recursosSeleccionados.length})
-              </span>
-            </div>
+          <ModalSectionCard
+            title="4. Recursos Materiales y Vehículos"
+            icon={<Wrench size={16} aria-hidden="true" />}
+            badge={recursosSeleccionados.length}
+          >
 
             {/* Selector de adición de recursos */}
             {!estaEnMision && (
               <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-                <select
-                  value={recursoSeleccionadoId}
-                  onChange={(e) => {
-                    setRecursoSeleccionadoId(e.target.value);
-                    setCantidadRecurso(1);
-                  }}
-                  aria-label="Seleccionar recurso o vehículo disponible"
-                  style={{
-                    flex: 1,
-                    height: '38px',
-                    padding: '8px 12px',
-                    fontSize: '13px',
-                    fontFamily: 'inherit',
-                    border: '1px solid var(--border-color-neutral-dark)',
-                    borderRadius: '0px',
-                    backgroundColor: 'var(--color-white)',
-                  }}
-                >
-                  <option value="">Seleccionar recurso del inventario municipal...</option>
-                  {recursosDisponibles.map((r) => (
-                    <option key={r.id} value={r.id}>
-                      {r.nombre} {r.esIndividual ? '(Vehículo / Activo 1 unidad)' : `(Stock Disp: ${r.cantidadDisponible ?? r.cantidadInventario})`}
-                    </option>
-                  ))}
-                </select>
+                <div style={{ flex: 1 }}>
+                  <Select
+                    value={recursoSeleccionadoId}
+                    onChange={(e) => {
+                      setRecursoSeleccionadoId(e.target.value);
+                      setCantidadRecurso(1);
+                    }}
+                    aria-label="Seleccionar recurso o vehículo disponible"
+                  >
+                    <option value="">Seleccionar recurso del inventario municipal...</option>
+                    {recursosDisponibles.map((r) => (
+                      <option key={r.id} value={r.id}>
+                        {r.nombre} {r.esIndividual ? '(Vehículo / Activo 1 unidad)' : `(Stock Disp: ${r.cantidadDisponible ?? r.cantidadInventario})`}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
 
                 {/* Cantidad si no es individual */}
                 {recursoSeleccionadoObj && !recursoSeleccionadoObj.esIndividual && (
-                  <input
+                  <Input
                     type="number"
                     min={1}
                     max={recursoSeleccionadoObj.cantidadInventario || 99}
                     value={cantidadRecurso}
                     onChange={(e) => setCantidadRecurso(Math.max(1, parseInt(e.target.value, 10) || 1))}
-                    style={{
-                      width: '70px',
-                      height: '38px',
-                      padding: '8px',
-                      fontSize: '13px',
-                      border: '1px solid var(--border-color-neutral-dark)',
-                      borderRadius: '0px',
-                    }}
+                    style={{ width: '70px' }}
                     title="Cantidad a asignar"
+                    aria-label="Cantidad a asignar"
                   />
                 )}
 
@@ -705,12 +562,13 @@ export default function CuadrillaEditarModal({
                         ) : (
                           <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                             <span style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>Cant:</span>
-                            <input
+                            <Input
                               type="number"
                               min={1}
                               max={r.maxDisponible || undefined}
                               disabled={estaEnMision}
                               value={r.cantidad}
+                              aria-label={`Cantidad para ${r.nombre}`}
                               onChange={(e) => {
                                 const val = parseInt(e.target.value, 10) || 1;
                                 const finalVal = r.maxDisponible ? Math.min(val, r.maxDisponible) : val;
@@ -719,14 +577,7 @@ export default function CuadrillaEditarModal({
                                   Math.max(1, finalVal)
                                 );
                               }}
-                              style={{
-                                width: '60px',
-                                height: '28px',
-                                fontSize: '12px',
-                                padding: '2px 6px',
-                                border: '1px solid var(--border-color-neutral-dark)',
-                                borderRadius: '0px',
-                              }}
+                              style={{ width: '64px' }}
                             />
                             {r.maxDisponible !== undefined && (
                               <span style={{ fontSize: '11px', color: 'var(--color-text-muted)', whiteSpace: 'nowrap' }}>
@@ -768,7 +619,7 @@ export default function CuadrillaEditarModal({
                 {errores.recursos}
               </span>
             )}
-          </div>
+          </ModalSectionCard>
     </Modal>
   );
 }

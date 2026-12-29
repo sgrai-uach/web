@@ -2,10 +2,9 @@
 
 import React from 'react';
 import { AlertTriangle } from 'lucide-react';
-import Modal from '@/components/common/Modal';
+import Modal, { ModalAlertBox, ModalFooterActions } from '@/components/common/modal';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
-import InlineNotice from '@/components/ui/InlineNotice';
 import { traducirCampoEventoAtp } from '@/lib/validations/eventoAtp';
 import type { ApiFieldError } from '@/types/common';
 import styles from './EventoAtpCerrarModal.module.css';
@@ -51,11 +50,14 @@ export default function EventoAtpCerrarModal({
   return (
     <Modal
       isOpen={isOpen}
+      eyebrow={codigo}
       title="Finalizar Evento ATP"
+      subtitle={nombre}
+      tone="warning"
       onClose={isSubmitting ? () => {} : onCancel}
-      maxWidth="560px"
-      actions={
-        <div className={styles.modalActions}>
+      size="md"
+      footerActions={
+        <ModalFooterActions>
           <Button
             type="button"
             variant="outline"
@@ -75,34 +77,31 @@ export default function EventoAtpCerrarModal({
           >
             {isSubmitting ? 'Finalizando...' : 'Confirmar cierre'}
           </Button>
-        </div>
+        </ModalFooterActions>
       }
     >
       <div className={styles.modalBody}>
-        <InlineNotice variant="warning" title="Cierre oficial del evento">
-          <div>
-            El Evento ATP <strong>{codigo}</strong> · <strong>{nombre}</strong>{' '}
-            quedará en estado <strong>Finalizado</strong>. No estará disponible
-            para nuevas vinculaciones activas, pero conservará todas sus
-            asociaciones históricas para auditoría y reportería.
-          </div>
-        </InlineNotice>
+        <ModalAlertBox variant="warning" title="Cierre oficial del evento">
+          El Evento ATP <strong>{codigo}</strong> · <strong>{nombre}</strong>{' '}
+          quedará en estado <strong>Finalizado</strong>. No estará disponible
+          para nuevas vinculaciones activas, pero conservará todas sus
+          asociaciones históricas para auditoría y reportería.
+        </ModalAlertBox>
 
         {bloqueado ? (
-          <InlineNotice
+          <ModalAlertBox
             variant="warning"
             title="El Evento ATP quedó en solo lectura"
           >
-            <div>
-              El Evento ATP fue finalizado o modificado por otro usuario durante
-              el cierre. Cierre este diálogo para revisar el estado vigente.
-            </div>
-          </InlineNotice>
+            El Evento ATP fue finalizado o modificado por otro usuario durante
+            el cierre. Cierre este diálogo para revisar el estado vigente.
+          </ModalAlertBox>
         ) : null}
 
         {serverError ? (
-          <InlineNotice
-            variant="error"
+          <ModalAlertBox
+            variant="danger"
+            role="alert"
             title="No fue posible finalizar el Evento ATP"
           >
             <div className={styles.modalServerErrorText}>{serverError}</div>
@@ -128,16 +127,16 @@ export default function EventoAtpCerrarModal({
                 </ul>
               </div>
             ) : null}
-          </InlineNotice>
+          </ModalAlertBox>
         ) : null}
 
-        <div className={styles.modalWarning}>
-          <AlertTriangle size={18} aria-hidden="true" />
-          <span>
-            Esta acción es explícita e irreversible desde este formulario. Una
-            vez finalizado, el evento queda en modo solo lectura.
-          </span>
-        </div>
+        <ModalAlertBox
+          variant="warning"
+          icon={<AlertTriangle size={18} aria-hidden="true" />}
+        >
+          Esta acción es explícita e irreversible desde este formulario. Una
+          vez finalizado, el evento queda en modo solo lectura.
+        </ModalAlertBox>
 
         <Input
           id="evento-atp-fecha-termino-real"
