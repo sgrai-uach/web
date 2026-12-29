@@ -29,6 +29,9 @@ interface IncidentesKpiCardsProps {
   estadoSeleccionado: EstadoIncidente | null;
   onSelectEstado: (estado: EstadoIncidente) => void;
   conectado?: boolean;
+  esRestringidoACuadrante?: boolean;
+  cuadranteFijoNombre?: string | null;
+  ocultarReportados?: boolean;
 }
 
 interface TarjetaConfig {
@@ -123,6 +126,9 @@ export const IncidentesKpiCards: React.FC<IncidentesKpiCardsProps> = ({
   onRefrescar,
   estadoSeleccionado,
   onSelectEstado,
+  esRestringidoACuadrante = false,
+  cuadranteFijoNombre = null,
+  ocultarReportados = false,
 }) => {
   const isMounted = React.useSyncExternalStore(
     () => () => {},
@@ -167,24 +173,30 @@ export const IncidentesKpiCards: React.FC<IncidentesKpiCardsProps> = ({
         </div>
 
         <div className={styles.kpiControlsGroup}>
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-            <MapPin size={15} color="var(--color-primary-teal, #1B6F7D)" />
-            <div style={{ minWidth: '220px' }}>
-              <Select
-                id="kpis-selector-cuadrante"
-                aria-label="Filtrar KPIs por cuadrante territorial"
-                searchable
-                clearable
-                searchPlaceholder="Buscar cuadrante..."
-                value={cuadranteId}
-                onChange={(e) => onCuadranteChange(e.target.value)}
-                options={[
-                  { value: '', label: 'Toda la Comuna (Valdivia)' },
-                  ...cuadrantes.map((d) => ({ value: d.id, label: d.nombre })),
-                ]}
-              />
+          {esRestringidoACuadrante ? (
+            <Chip variant="info" size="md">
+              {cuadranteFijoNombre || 'Cuadrante Asignado'}
+            </Chip>
+          ) : (
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+              <MapPin size={15} color="var(--color-primary-teal, #1B6F7D)" />
+              <div style={{ minWidth: '220px' }}>
+                <Select
+                  id="kpis-selector-cuadrante"
+                  aria-label="Filtrar KPIs por cuadrante territorial"
+                  searchable
+                  clearable
+                  searchPlaceholder="Buscar cuadrante..."
+                  value={cuadranteId}
+                  onChange={(e) => onCuadranteChange(e.target.value)}
+                  options={[
+                    { value: '', label: 'Toda la Comuna (Valdivia)' },
+                    ...cuadrantes.map((d) => ({ value: d.id, label: d.nombre })),
+                  ]}
+                />
+              </div>
             </div>
-          </div>
+          )}
 
           <Button
             type="button"
@@ -203,7 +215,9 @@ export const IncidentesKpiCards: React.FC<IncidentesKpiCardsProps> = ({
       </div>
 
       <div className={styles.kpiGrid} role="region" aria-label="Tarjetas de estados de incidentes">
-        {TARJETAS_CONFIG.map((tarjeta) => {
+        {TARJETAS_CONFIG.filter(
+          (tarjeta) => !(ocultarReportados && tarjeta.estado === 'REPORTADO')
+        ).map((tarjeta) => {
           const IconComponent = tarjeta.icon;
           const cantidad = contadores[tarjeta.campoContador] ?? 0;
           const estaActiva = estadoSeleccionado === tarjeta.estado;

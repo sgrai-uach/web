@@ -6,7 +6,7 @@ import { AlertTriangle, ChevronLeft, ChevronRight } from 'lucide-react';
 import {
   useIncidentesKanban,
 } from '@/hooks/useIncidentesKanban';
-import { useAplicarCuadranteInicial } from '@/hooks/useCuadranteInicialUsuario';
+import { useAplicarCuadranteInicial, useCuadranteInicialUsuario } from '@/hooks/useCuadranteInicialUsuario';
 import { useIncidentesKpis } from '@/hooks/useIncidentesKpis';
 import { usePrevencionSocket } from '@/hooks/usePrevencionSocket';
 import { useRecuperacionSocket } from '@/hooks/useRecuperacionSocket';
@@ -57,6 +57,9 @@ import { KanbanColumn } from './KanbanColumn';
 import { IncidentesKpiCards } from './IncidentesKpiCards';
 import { IncidenteDetalleDrawer } from './IncidenteDetalleDrawer';
 import { ModalResolverIncidente } from './ModalResolverIncidente';
+import { ModalDerivarCuadrante } from './ModalDerivarCuadrante';
+import { ModalSolicitarApoyoRecurso } from './apoyo/ModalSolicitarApoyoRecurso';
+import { SolicitudesApoyoView } from './apoyo/SolicitudesApoyoView';
 import AccesoDenegadoState from '@/components/common/AccesoDenegadoState';
 import { MisionesModal } from './misiones/MisionesModal';
 import { MisionDetalleModal } from './mision/MisionDetalleModal';
@@ -94,6 +97,10 @@ import {
   usePuedeLeerIncidentesSupervisor,
   usePuedeResolverIncidente,
   usePuedeVerMapaEncargado,
+  usePuedeDerivarCuadrante,
+  usePuedeLeerSolicitudesApoyo,
+  usePuedeCrearSolicitudApoyo,
+  usePuedeGestionarSolicitudesApoyo,
 } from '@/hooks/usePermisosMando';
 import { extraerEstadoInicialNotificacion } from '@/lib/socket/trazabilidadConfig';
 import { setTrazabilidadEstado } from '@/lib/socket/trazabilidadStore';
@@ -125,11 +132,13 @@ export const CentroMandoClient: React.FC = () => {
       ? 'prevencion'
       : vistaParam === 'recuperacion' || tabParam === 'recuperacion'
         ? 'recuperacion'
-        : vistaParam === 'historial'
-          ? 'historial'
-          : tabParam === 'mapa' || vistaParam === 'mapa'
-            ? 'mapa'
-            : 'kanban';
+        : vistaParam === 'apoyo' || tabParam === 'apoyo'
+          ? 'apoyo'
+          : vistaParam === 'historial'
+            ? 'historial'
+            : tabParam === 'mapa' || vistaParam === 'mapa'
+              ? 'mapa'
+              : 'kanban';
   const [vistaActiva, setVistaActiva] = useState<VistaCentroMando>(tabInicial);
   const [refreshKeyPrevencion, setRefreshKeyPrevencion] = useState<number>(0);
 
@@ -195,9 +204,23 @@ export const CentroMandoClient: React.FC = () => {
   const [incidenteParaResolver, setIncidenteParaResolver] = useState<IncidenteResumen | null>(null);
   const [incidenteParaDerivarSocial, setIncidenteParaDerivarSocial] =
     useState<IncidenteResumen | null>(null);
+  const [incidenteParaDerivarCuadrante, setIncidenteParaDerivarCuadrante] =
+    useState<IncidenteResumen | null>(null);
+  const [modalSolicitarApoyoAbierto, setModalSolicitarApoyoAbierto] = useState(false);
+  const [solicitudesApoyoRefreshSignal, setSolicitudesApoyoRefreshSignal] = useState(0);
   const [noAbordableExpandido, setNoAbordableExpandido] = useState(false);
+  const {
+    esRestringidoACuadrante,
+    cuadranteIdUsuario,
+    cuadranteNombreUsuario,
+  } = useCuadranteInicialUsuario();
   const puedeAsignar = usePuedeAsignarMision();
   const puedeResolverIncidente = usePuedeResolverIncidente();
+  const puedeDerivarCuadrante = usePuedeDerivarCuadrante();
+  const puedeLeerSolicitudesApoyo = usePuedeLeerSolicitudesApoyo();
+  const puedeCrearSolicitudApoyo = usePuedeCrearSolicitudApoyo();
+  const puedeGestionarSolicitudesApoyo = usePuedeGestionarSolicitudesApoyo();
+  const ocultarReportados = esRestringidoACuadrante && !puedeDerivarCuadrante;
   const puedeDerivarSocial = usePuedeDerivarAsistenciaSocial();
   const puedeCrearEventoAtp = usePuedeCrearEventoAtp();
   const puedeLeerEventoAtp = usePuedeLeerEventoAtp();
@@ -215,6 +238,8 @@ export const CentroMandoClient: React.FC = () => {
           return puedeVerKanban;
         case 'mapa':
           return puedeVerMapa;
+        case 'apoyo':
+          return puedeLeerSolicitudesApoyo;
         case 'recuperacion':
           return puedeLeerRecuperacion;
         case 'prevencion':
@@ -235,11 +260,13 @@ export const CentroMandoClient: React.FC = () => {
       ? 'kanban'
       : puedeVerMapa
         ? 'mapa'
-        : puedeLeerRecuperacion
-          ? 'recuperacion'
-          : puedeLeerPrevencion
-            ? 'prevencion'
-            : null;
+        : puedeLeerSolicitudesApoyo
+          ? 'apoyo'
+          : puedeLeerRecuperacion
+            ? 'recuperacion'
+            : puedeLeerPrevencion
+              ? 'prevencion'
+              : null;
 
     if (vistaFallback) {
       queueMicrotask(() => cambiarVistaActiva(vistaFallback));
@@ -247,6 +274,7 @@ export const CentroMandoClient: React.FC = () => {
   }, [
     puedeVerKanban,
     puedeVerMapa,
+    puedeLeerSolicitudesApoyo,
     puedeLeerRecuperacion,
     puedeLeerPrevencion,
     puedeLeerMisiones,
@@ -1136,6 +1164,10 @@ export const CentroMandoClient: React.FC = () => {
     },
     [showSuccess]
   );
+  const handleSolicitudApoyoSocket = React.useCallback(() => {
+    setSolicitudesApoyoRefreshSignal((prev) => prev + 1);
+  }, []);
+
   const {
     userId,
     setUserId,
@@ -1162,6 +1194,12 @@ export const CentroMandoClient: React.FC = () => {
     trazabilidadPorIncidente,
   } = useIncidentesKanban({
     enabled: puedeVerKanban,
+    esRestringidoACuadrante,
+    cuadranteRestringidoId: cuadranteIdUsuario,
+    ocultarReportados,
+    puedeGestionarSolicitudesApoyo,
+    onSolicitudApoyoCreada: handleSolicitudApoyoSocket,
+    onSolicitudApoyoActualizada: handleSolicitudApoyoSocket,
     onMisionRechazada: handleMisionRechazadaSocket,
     onMisionAceptada: handleMisionAceptadaSocket,
     onMisionActualizada: handleMisionActualizadaSocket,
@@ -1266,7 +1304,12 @@ export const CentroMandoClient: React.FC = () => {
     cuadrantes,
     refrescarKpis,
     conectado: conectadoKpis,
-  } = useIncidentesKpis({ userId, enabled: puedeVerKanban });
+  } = useIncidentesKpis({
+    userId,
+    enabled: puedeVerKanban,
+    esRestringidoACuadrante,
+    cuadranteRestringidoId: cuadranteIdUsuario,
+  });
 
   useAplicarCuadranteInicial({
     onAplicar: ({ cuadranteId: cuadranteInicial }) => {
@@ -1599,6 +1642,7 @@ export const CentroMandoClient: React.FC = () => {
 
   // Manejo de cambio de cuadrante sincronizado entre KPIs y Kanban
   const handleCuadranteChange = (nuevaCuadranteId: string) => {
+    if (esRestringidoACuadrante) return;
     setCuadranteId(nuevaCuadranteId);
     setFiltros({
       ...filtros,
@@ -1698,10 +1742,19 @@ export const CentroMandoClient: React.FC = () => {
         }
         puedeVerEventosAtp={puedeLeerEventoAtp}
         puedeCrearEventoAtp={puedeCrearEventoAtp}
+        cuadranteRestringidoNombre={
+          esRestringidoACuadrante ? cuadranteNombreUsuario : null
+        }
+        onAbrirSolicitarApoyo={
+          puedeCrearSolicitudApoyo
+            ? () => setModalSolicitarApoyoAbierto(true)
+            : undefined
+        }
       />
 
       {esForbidden &&
         vistaActiva === 'kanban' &&
+        !puedeLeerSolicitudesApoyo &&
         !puedeLeerRecuperacion &&
         !puedeVerMapa &&
         !puedeLeerPrevencion &&
@@ -1720,6 +1773,7 @@ export const CentroMandoClient: React.FC = () => {
             onCambiarVista={cambiarVistaActiva}
             mostrarKanban={puedeVerKanban}
             mostrarMapa={puedeVerMapa}
+            mostrarApoyo={puedeLeerSolicitudesApoyo}
             mostrarPrevencion={puedeLeerPrevencion}
             mostrarRecuperacion={puedeVerKanban || puedeLeerRecuperacion}
             mostrarHistorial={puedeLeerMisiones}
@@ -1730,13 +1784,20 @@ export const CentroMandoClient: React.FC = () => {
               <IncidentesKpiCards
                 kpis={kpis}
                 cargando={cargandoKpis}
-                cuadranteId={cuadranteId}
+                cuadranteId={
+                  esRestringidoACuadrante && cuadranteIdUsuario
+                    ? cuadranteIdUsuario
+                    : cuadranteId
+                }
                 onCuadranteChange={handleCuadranteChange}
                 cuadrantes={cuadrantes}
                 onRefrescar={handleRefrescoCompleto}
                 estadoSeleccionado={estadoEnfocado}
                 onSelectEstado={handleSelectEstado}
                 conectado={conectadoKpis || conectado}
+                esRestringidoACuadrante={esRestringidoACuadrante}
+                cuadranteFijoNombre={cuadranteNombreUsuario}
+                ocultarReportados={ocultarReportados}
               />
 
               <KanbanFiltros
@@ -1746,6 +1807,8 @@ export const CentroMandoClient: React.FC = () => {
                 onRecargar={handleRefrescoCompleto}
                 contadoresPorEstado={contadoresPorEstado}
                 cargando={cargando}
+                esRestringidoACuadrante={esRestringidoACuadrante}
+                ocultarReportados={ocultarReportados}
               />
             </>
           )}
@@ -1840,7 +1903,35 @@ export const CentroMandoClient: React.FC = () => {
             </div>
           )}
 
-          {vistaActiva === 'recuperacion' ? (
+          {vistaActiva === 'apoyo' ? (
+            puedeLeerSolicitudesApoyo ? (
+              <main>
+                <SolicitudesApoyoView
+                  puedeGestionar={puedeGestionarSolicitudesApoyo}
+                  puedeCrear={puedeCrearSolicitudApoyo}
+                  esRestringidoACuadrante={esRestringidoACuadrante}
+                  onAbrirSolicitar={
+                    puedeCrearSolicitudApoyo
+                      ? () => setModalSolicitarApoyoAbierto(true)
+                      : undefined
+                  }
+                  refreshSignal={solicitudesApoyoRefreshSignal}
+                  onSeleccionarIncidente={
+                    puedeVerKanban
+                      ? (incId) => setIncidenteSeleccionadoId(incId)
+                      : undefined
+                  }
+                />
+              </main>
+            ) : (
+              <AccesoDenegadoState
+                modulo="las Solicitudes de Apoyo"
+                mensajePersonalizado="No cuenta con los permisos necesarios para acceder a esta sección. Si requiere acceso, puede solicitarlos a un administrador."
+                botonVolverHref="/callcenter"
+                botonVolverTexto="Ir a Bandeja de Avisos"
+              />
+            )
+          ) : vistaActiva === 'recuperacion' ? (
             <main>
               <OperativosRecuperacionView
                 cuadrantes={cuadrantes}
@@ -1893,8 +1984,13 @@ export const CentroMandoClient: React.FC = () => {
                   puntoEnfocado={puntoEnfocadoMapa}
                   patrullas={patrullasOperativas}
                   cuadrantes={cuadrantes}
-                  cuadranteId={cuadranteId}
+                  cuadranteId={
+                    esRestringidoACuadrante && cuadranteIdUsuario
+                      ? cuadranteIdUsuario
+                      : cuadranteId
+                  }
                   onCuadranteChange={handleCuadranteChange}
+                  esRestringidoACuadrante={esRestringidoACuadrante}
                   puedeAsignarPatrulla={puedeAsignar}
                   coordenadaCentrarSolicitud={hitoMapaCentrar}
                   onLimpiarCoordenadaCentrada={() => setHitoMapaCentrar(null)}
@@ -2040,6 +2136,8 @@ export const CentroMandoClient: React.FC = () => {
                       onSeleccionarIncidente={(inc) => setIncidenteSeleccionadoId(inc.id)}
                       onAsignarPatrulla={(inc) => setIncidenteParaAsignar(inc)}
                       puedeAsignarPatrulla={puedeAsignar}
+                      onDerivarCuadrante={(inc) => setIncidenteParaDerivarCuadrante(inc)}
+                      puedeDerivarCuadrante={puedeDerivarCuadrante}
                       onResolver={(inc) => setIncidenteParaResolver(inc)}
                       puedeResolver={puedeResolverIncidente}
                       onDerivarAsistenciaSocial={(inc) => setIncidenteParaDerivarSocial(inc)}
@@ -2251,6 +2349,29 @@ export const CentroMandoClient: React.FC = () => {
                 cambiarVistaActiva('mapa');
               }
               handleRefrescoCompleto();
+            }}
+          />
+
+          <ModalDerivarCuadrante
+            isOpen={Boolean(incidenteParaDerivarCuadrante)}
+            onClose={() => setIncidenteParaDerivarCuadrante(null)}
+            incidente={incidenteParaDerivarCuadrante}
+            cuadrantes={cuadrantes}
+            onSuccess={(incidenteId) => {
+              moverIncidenteAEstado(incidenteId, 'DERIVADO_CUADRANTE');
+              recargar();
+              refrescarKpis();
+              setIncidenteParaDerivarCuadrante(null);
+            }}
+          />
+
+          <ModalSolicitarApoyoRecurso
+            isOpen={modalSolicitarApoyoAbierto}
+            onClose={() => setModalSolicitarApoyoAbierto(false)}
+            incidentesActivos={todosLosIncidentes}
+            onSuccess={() => {
+              setSolicitudesApoyoRefreshSignal((prev) => prev + 1);
+              setModalSolicitarApoyoAbierto(false);
             }}
           />
 

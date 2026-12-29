@@ -31,6 +31,8 @@ export interface NavItem {
   disabled?: boolean;
   requiredPermissions?: string[];
   publico?: boolean;
+  /** Si es true, solo se muestra a usuarios con rol global (es_global = true) o Administrador. */
+  soloGlobal?: boolean;
 }
 
 export interface NavGroup {
@@ -95,6 +97,7 @@ export const NAV_GROUPS: NavGroup[] = [
         href: '/gestion/supervisor/misiones',
         icon: Compass,
         requiredPermissions: ['misiones:leer'],
+        soloGlobal: true,
       },
       {
         id: 'supervisor-incidentes',
@@ -102,6 +105,7 @@ export const NAV_GROUPS: NavGroup[] = [
         href: RUTA_SUPERVISOR_INCIDENTES,
         icon: FileSearch,
         requiredPermissions: ['incidentes:leer', 'incidentes:kanban'],
+        soloGlobal: true,
       },
       {
         id: 'supervisor-mapa',
@@ -109,6 +113,7 @@ export const NAV_GROUPS: NavGroup[] = [
         href: RUTA_MAPA_SUPERVISOR,
         icon: Map,
         requiredPermissions: ['geolocalizacion:mapa:leer'],
+        soloGlobal: true,
       },
       {
         id: 'dashboard',
@@ -141,6 +146,7 @@ export const NAV_GROUPS: NavGroup[] = [
           'personal:leer',
           'seguridad:roles:gestionar',
         ],
+        soloGlobal: true,
       },
       {
         id: 'recursos',
@@ -154,7 +160,7 @@ export const NAV_GROUPS: NavGroup[] = [
         label: 'Cuadrillas',
         href: '/gestion/admin/cuadrillas',
         icon: HardHat,
-        requiredPermissions: ['recursos:crear', 'recursos:leer'],
+        requiredPermissions: ['cuadrillas:leer', 'recursos:crear', 'recursos:leer'],
       },
       {
         id: 'patrullas-admin',

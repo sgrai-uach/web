@@ -16,6 +16,7 @@ import {
   AlertTriangle,
   Plus,
   ChevronDown,
+  LifeBuoy,
 } from 'lucide-react';
 import {
   RUTA_EVENTOS_ATP,
@@ -36,6 +37,10 @@ interface CentroMandoHeaderProps {
   puedeVerEventosAtp?: boolean;
   /** Indica si el usuario puede registrar Eventos ATP (H61). */
   puedeCrearEventoAtp?: boolean;
+  /** Nombre del cuadrante cuando el usuario opera en vista restringida territorialmente. */
+  cuadranteRestringidoNombre?: string | null;
+  /** Acción para abrir el modal de solicitud de apoyo de recursos. */
+  onAbrirSolicitarApoyo?: () => void;
 }
 
 export const CentroMandoHeader: React.FC<CentroMandoHeaderProps> = ({
@@ -47,6 +52,8 @@ export const CentroMandoHeader: React.FC<CentroMandoHeaderProps> = ({
   onOpenCrearRecuperacion,
   puedeVerEventosAtp = false,
   puedeCrearEventoAtp = false,
+  cuadranteRestringidoNombre = null,
+  onAbrirSolicitarApoyo,
 }) => {
   const [menuNuevoEventoAbierto, setMenuNuevoEventoAbierto] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -88,6 +95,11 @@ export const CentroMandoHeader: React.FC<CentroMandoHeaderProps> = ({
         title="Centro de Mando"
         badge={
           <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+            <Chip variant={cuadranteRestringidoNombre ? 'info' : 'neutral'} size="md">
+              {cuadranteRestringidoNombre
+                ? `${cuadranteRestringidoNombre} — Vista de Cuadrante`
+                : 'Vista Centralizada Comunal'}
+            </Chip>
             <Chip variant="neutral" size="md">
               {`${totalIncidentesVisibles} ${totalIncidentesVisibles === 1 ? 'incidente' : 'incidentes'}`}
             </Chip>
@@ -97,6 +109,18 @@ export const CentroMandoHeader: React.FC<CentroMandoHeaderProps> = ({
         description="Coordinación operativa de incidentes, monitoreo en mapa, eventos preventivos, recuperación e historial de misiones en tiempo real."
         actionSlot={
           <div className={styles.headerActionsGroup}>
+            {onAbrirSolicitarApoyo && (
+              <Button
+                type="button"
+                variant="primary"
+                size="sm"
+                onClick={onAbrirSolicitarApoyo}
+                icon={<LifeBuoy size={14} />}
+                title="Solicitar apoyo de recursos a la bandeja centralizada"
+              >
+                <span>Solicitar Apoyo</span>
+              </Button>
+            )}
             {onAbrirMisiones && (
               <Button
                 type="button"

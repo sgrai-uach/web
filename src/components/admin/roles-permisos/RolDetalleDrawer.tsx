@@ -9,6 +9,7 @@ import RolDetalleHeader from './drawer/RolDetalleHeader';
 import RolDetalleInfo from './drawer/RolDetalleInfo';
 import RolDetalleFooter from './drawer/RolDetalleFooter';
 import Heading from '@/components/ui/Heading';
+import InlineNotice from '@/components/ui/InlineNotice';
 import { useGestionPermisos } from '@/hooks/useGestionPermisos';
 
 interface RolDetalleDrawerProps {
@@ -107,6 +108,22 @@ export default function RolDetalleDrawer({
           }}
         >
           <RolDetalleInfo rol={rol} onRolActualizado={onRolActualizado} />
+
+          {!rol.esGlobal &&
+            (modoEdicion
+              ? Object.values(modulosAgrupados)
+                  .flat()
+                  .some(
+                    (p) =>
+                      p.codigo === 'solicitudes_apoyo:gestionar' && seleccionados.has(p.id)
+                  )
+              : rol.permisos.some((p) => p.codigo === 'solicitudes_apoyo:gestionar')) && (
+              <InlineNotice variant="info" title="Recomendación sobre Solicitudes de Apoyo">
+                El permiso <strong>Recibir y resolver solicitudes de apoyo</strong> está
+                recomendado para roles con <strong>Alcance Global</strong>, ya que requiere
+                evaluar disponibilidad, carga activa y proximidad en todos los cuadrantes.
+              </InlineNotice>
+            )}
 
           <div>
             <div

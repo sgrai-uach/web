@@ -57,10 +57,14 @@ export default function AppSidebar({
           return true;
         }
         // 2. Administrador total: acceso irrestricto
-        if (usuario?.rolCodigo === 'ADMIN') {
+        if (usuario?.rolCodigo === 'ADMIN' || usuario?.rolCodigo === 'ADMINISTRADOR') {
           return true;
         }
-        // 3. Comprobar si el usuario posee al menos uno de los permisos requeridos
+        // 3. Ocultar enlaces exclusivamente comunales a roles restringidos por cuadrante
+        if (item.soloGlobal && usuario?.rolEsGlobal === false) {
+          return false;
+        }
+        // 4. Comprobar si el usuario posee al menos uno de los permisos requeridos
         return tieneAlgunPermiso(item.requiredPermissions);
       });
 

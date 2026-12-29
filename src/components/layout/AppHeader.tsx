@@ -3,6 +3,7 @@
 import React from 'react';
 import { usePathname } from 'next/navigation';
 import HeaderUserWidget from './HeaderUserWidget';
+import NotificacionesBellWidget from './NotificacionesBellWidget';
 import styles from './AppHeader.module.css';
 
 export default function AppHeader() {
@@ -54,7 +55,8 @@ export default function AppHeader() {
             <span className={styles.sectionTitle}>{getSectionTitle()}</span>
           </div>
 
-          <div className={styles.headerRight}>
+          <div className={styles.headerRight} style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <NotificacionesBellWidget />
             <HeaderUserWidget />
           </div>
         </div>

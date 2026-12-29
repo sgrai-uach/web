@@ -339,6 +339,7 @@ export type MisionDetalleResponse = Omit<MisionDetalle200, 'data'> & {
 export interface RecursoAdicionalDespachoDTO {
   recursoId: string;
   cantidad: number;
+  asignacionTemporalId?: string | null;
 }
 
 /** DTO de entrada para despachar cuadrilla operativa a un incidente (HU-21 / HU-44) */

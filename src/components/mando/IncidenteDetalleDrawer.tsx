@@ -23,12 +23,19 @@ import { ModalAsignarCuadrilla } from './ModalAsignarCuadrilla';
 import { ModalResolverIncidente } from './ModalResolverIncidente';
 import { AsignarPatrullaModal } from './patrullas/AsignarPatrullaModal';
 import ModalDerivarAsistenciaSocial from './ModalDerivarAsistenciaSocial';
+import { ModalSolicitarApoyoRecurso } from './apoyo/ModalSolicitarApoyoRecurso';
+import { ModalCerrarSolicitudApoyo } from './apoyo/ModalCerrarSolicitudApoyo';
+import { listarSolicitudesApoyo } from '@/services/solicitudesApoyoService';
+import type { SolicitudApoyoDTO } from '@/types/solicitudApoyo';
 import { useOptionalAuth } from '@/context/AuthContext';
 import { useOptionalToast } from '@/components/ui/Toast';
 import { usePuedeAsignarMision } from '@/hooks/usePuedeAsignarMision';
 import {
   usePuedeDerivarCuadrante,
   usePuedeResolverIncidente,
+  usePuedeLeerSolicitudesApoyo,
+  usePuedeCrearSolicitudApoyo,
+  usePuedeGestionarSolicitudesApoyo,
 } from '@/hooks/usePermisosMando';
 import { usePuedeDerivarAsistenciaSocial } from '@/hooks/usePuedeDerivarAsistenciaSocial';
 import { evaluarElegibilidadDerivacionSocial } from '@/lib/utils/asistenciaSocialIncidenteUtils';
@@ -78,7 +85,7 @@ import {
   type DictamenAtencionTerreno,
 } from '@/types/misiones';
 import type { EstadoIncidente } from '@/services/incidentesService';
-import { HardHat, CheckCircle2, Ban, AlertTriangle, HeartHandshake, ArrowRight } from 'lucide-react';
+import { HardHat, CheckCircle2, Ban, AlertTriangle, HeartHandshake, ArrowRight, LifeBuoy, RotateCcw } from 'lucide-react';
 import styles from '@/styles/mando.module.css';
 
 export interface IncidenteDetalleDrawerProps {
@@ -117,11 +124,18 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
   const [modalAsignarPatrullaAbierto, setModalAsignarPatrullaAbierto] = useState<boolean>(false);
   const [modalResolverAbierto, setModalResolverAbierto] = useState<boolean>(false);
   const [modalDerivarSocialAbierto, setModalDerivarSocialAbierto] = useState<boolean>(false);
+  const [modalSolicitarApoyoAbierto, setModalSolicitarApoyoAbierto] = useState<boolean>(false);
+  const [solicitudApoyoACerrar, setSolicitudApoyoACerrar] = useState<SolicitudApoyoDTO | null>(null);
+  const [solicitudesApoyo, setSolicitudesApoyo] = useState<SolicitudApoyoDTO[]>([]);
+  const [cargandoApoyos, setCargandoApoyos] = useState<boolean>(false);
   const [derivandoCuadrante, setDerivandoCuadrante] = useState<boolean>(false);
   const puedeAsignar = usePuedeAsignarMision();
   const puedeResolverPorPermiso = usePuedeResolverIncidente();
   const puedeDerivarCuadrante = usePuedeDerivarCuadrante();
   const puedeDerivarSocial = usePuedeDerivarAsistenciaSocial();
+  const puedeLeerApoyos = usePuedeLeerSolicitudesApoyo();
+  const puedeCrearApoyo = usePuedeCrearSolicitudApoyo();
+  const puedeGestionarApoyo = usePuedeGestionarSolicitudesApoyo();
   const detalleRef = useRef<IncidenteDetalle | null>(null);
   const solicitudDetalleSeqRef = useRef<number>(0);
   const incidenteIdActualRef = useRef<string | null>(incidenteId);
@@ -137,6 +151,32 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
       solicitudDetalleSeqRef.current += 1;
     };
   }, [incidenteId]);
+
+  const cargarApoyosIncidente = useCallback(async (targetIncidenteId: string) => {
+    if (!puedeLeerApoyos) {
+      setSolicitudesApoyo([]);
+      return;
+    }
+    setCargandoApoyos(true);
+    try {
+      const res = await listarSolicitudesApoyo({ incidenteId: targetIncidenteId, limit: 50 });
+      setSolicitudesApoyo(res.data ?? []);
+    } catch {
+      setSolicitudesApoyo([]);
+    } finally {
+      setCargandoApoyos(false);
+    }
+  }, [puedeLeerApoyos]);
+
+  useEffect(() => {
+    queueMicrotask(() => {
+      if (!incidenteId || !puedeLeerApoyos) {
+        setSolicitudesApoyo([]);
+        return;
+      }
+      void cargarApoyosIncidente(incidenteId);
+    });
+  }, [incidenteId, puedeLeerApoyos, cargarApoyosIncidente]);
 
   const puedeCrearEventoFibe = Boolean(
     auth &&
@@ -1686,6 +1726,157 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
                 <IncidenteEvidenciasSection adjuntos={adjuntosConsolidados} />
                 <IncidenteBitacoraSection bitacoraHitos={detalle.bitacoraHitos} />
                 <IncidenteRecursosSection recursos={detalle.recursosAsociados} />
+
+                {/* Sección de Apoyos y recursos temporales inter-cuadrante */}
+                {(puedeLeerApoyos || puedeCrearApoyo) && (
+                  <section
+                    data-testid="seccion-apoyos-incidente"
+                    style={{
+                      marginTop: 'var(--space-4, 16px)',
+                      padding: 'var(--space-3, 12px)',
+                      border: '1px solid var(--color-border, #D6DCE2)',
+                      backgroundColor: 'var(--color-surface, #FFFFFF)',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '10px',
+                    }}
+                  >
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: '8px',
+                        flexWrap: 'wrap',
+                      }}
+                    >
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <LifeBuoy size={16} aria-hidden="true" />
+                        <strong style={{ fontSize: '0.875rem' }}>
+                          Apoyos y recursos temporales
+                        </strong>
+                      </div>
+                      {puedeCrearApoyo &&
+                        ['DERIVADO_CUADRANTE', 'VERIFICANDO', 'EN_ATENCION'].includes(
+                          detalle.estado
+                        ) && (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            icon={<LifeBuoy size={14} />}
+                            onClick={() => setModalSolicitarApoyoAbierto(true)}
+                          >
+                            Solicitar apoyo de recursos
+                          </Button>
+                        )}
+                    </div>
+
+                    {cargandoApoyos ? (
+                      <span style={{ fontSize: '0.8125rem', color: 'var(--color-text-muted, #5F676E)' }}>
+                        Cargando solicitudes de apoyo...
+                      </span>
+                    ) : solicitudesApoyo.length === 0 ? (
+                      <span style={{ fontSize: '0.8125rem', color: 'var(--color-text-muted, #5F676E)' }}>
+                        No hay solicitudes de apoyo asociadas a este incidente.
+                      </span>
+                    ) : (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                        {solicitudesApoyo.map((sol) => {
+                          const puedeCerrarSol =
+                            ['APROBADA', 'PENDIENTE'].includes(sol.estado) &&
+                            (puedeCrearApoyo || puedeGestionarApoyo);
+                          const estadoVariant =
+                            sol.estado === 'PENDIENTE'
+                              ? 'warning'
+                              : sol.estado === 'APROBADA'
+                                ? 'info'
+                                : sol.estado === 'RECHAZADA'
+                                  ? 'danger'
+                                  : sol.estado === 'COMPLETADA'
+                                    ? 'success'
+                                    : 'neutral';
+                          return (
+                            <div
+                              key={sol.id}
+                              style={{
+                                border: '1px solid var(--color-border, #D6DCE2)',
+                                padding: '8px 10px',
+                                display: 'flex',
+                                flexDirection: 'column',
+                                gap: '6px',
+                              }}
+                            >
+                              <div
+                                style={{
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'space-between',
+                                  gap: '8px',
+                                  flexWrap: 'wrap',
+                                }}
+                              >
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                                  <strong style={{ fontSize: '0.8125rem' }}>{sol.codigo}</strong>
+                                  <Chip variant={estadoVariant} size="sm">
+                                    {sol.estado === 'PENDIENTE'
+                                      ? 'Pendiente'
+                                      : sol.estado === 'APROBADA'
+                                        ? 'Aprobada'
+                                        : sol.estado === 'RECHAZADA'
+                                          ? 'Rechazada'
+                                          : sol.estado === 'COMPLETADA'
+                                            ? 'Finalizada'
+                                            : 'Cancelada'}
+                                  </Chip>
+                                  <span style={{ fontSize: '0.75rem', color: 'var(--color-text-muted, #5F676E)' }}>
+                                    {sol.claseRecurso} / {sol.tipoRecurso} × {sol.cantidadSolicitada}
+                                  </span>
+                                </div>
+                                {puedeCerrarSol && (
+                                  <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    icon={<RotateCcw size={13} />}
+                                    onClick={() => setSolicitudApoyoACerrar(sol)}
+                                  >
+                                    Finalizar apoyo / Devolver
+                                  </Button>
+                                )}
+                              </div>
+                              {sol.asignaciones.length > 0 && (
+                                <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                                  {sol.asignaciones.map((asig) => (
+                                    <div
+                                      key={asig.id}
+                                      style={{
+                                        fontSize: '0.75rem',
+                                        color: 'var(--color-text-secondary, #374151)',
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        gap: '6px',
+                                        flexWrap: 'wrap',
+                                      }}
+                                    >
+                                      <Chip variant={asig.esConsumible ? 'warning' : 'info'} size="sm">
+                                        {asig.esConsumible ? 'Consumible' : 'Retornable'}
+                                      </Chip>
+                                      <span>
+                                        <strong>{asig.recursoNombre}</strong> ({asig.cantidadAsignada} u.) — Origen:{' '}
+                                        {asig.cuadranteOrigenNombre ?? 'Bodega Central'}
+                                      </span>
+                                    </div>
+                                  ))}
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </section>
+                )}
               </>
             )}
           </div>
@@ -1771,6 +1962,62 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
       />
 
       {/* Modal de Derivación a Asistencia Social post-incidente (HU-25) */}
+      <ModalSolicitarApoyoRecurso
+        isOpen={modalSolicitarApoyoAbierto}
+        onClose={() => setModalSolicitarApoyoAbierto(false)}
+        incidentePreseleccionadoId={detalle?.id ?? null}
+        incidentesActivos={
+          detalle
+            ? [
+                {
+                  id: detalle.id,
+                  codigo: detalle.codigo,
+                  codigoSeguimiento: detalle.codigoSeguimiento,
+                  tipoAfectacion: detalle.tipoAfectacion,
+                  descripcion: detalle.descripcion,
+                  direccion: detalle.direccion,
+                  latitud: detalle.latitud,
+                  longitud: detalle.longitud,
+                  estado: detalle.estado,
+                  prioridad: detalle.prioridad,
+                  requiereAsistenciaSocial: detalle.requiereAsistenciaSocial,
+                  fuenteOrigen: detalle.fuenteOrigen,
+                  informanteNombre: detalle.informante?.nombre ?? null,
+                  cuadranteNombre: detalle.cuadrante?.nombre ?? null,
+                  totalMisiones: detalle.misiones.length,
+                  eventoAtpId: detalle.eventoAtpId,
+                  verificado: detalle.verificado ?? false,
+                  cuadrillaAceptada: false,
+                  apoyoSolicitado: detalle.apoyoSolicitado ?? false,
+                  requiereCuadrillaAdicional: detalle.requiereCuadrillaAdicional ?? false,
+                  creadoEn: detalle.creadoEn,
+                  actualizadoEn: detalle.actualizadoEn,
+                },
+              ]
+            : []
+        }
+        onSuccess={() => {
+          if (detalle?.id) {
+            void cargarApoyosIncidente(detalle.id);
+          }
+          setModalSolicitarApoyoAbierto(false);
+        }}
+      />
+
+      <ModalCerrarSolicitudApoyo
+        isOpen={Boolean(solicitudApoyoACerrar)}
+        solicitud={solicitudApoyoACerrar}
+        onClose={() => setSolicitudApoyoACerrar(null)}
+        onSuccess={() => {
+          setSolicitudApoyoACerrar(null);
+          if (detalle?.id) {
+            void cargarApoyosIncidente(detalle.id);
+          }
+          cargarDetalle(true);
+          onIncidenteActualizado?.();
+        }}
+      />
+
       <ModalDerivarAsistenciaSocial
         key={`derivar-social-${detalle?.id ?? 'sin-incidente'}`}
         isOpen={modalDerivarSocialAbierto}

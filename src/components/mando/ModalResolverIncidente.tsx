@@ -1,9 +1,10 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import Modal from '@/components/common/Modal';
 import Button from '@/components/ui/Button';
 import Chip from '@/components/ui/Chip';
+import Input from '@/components/ui/Input';
 import InlineNotice from '@/components/ui/InlineNotice';
 import { useOptionalToast } from '@/components/ui/Toast';
 import { CheckCircle2, XCircle } from 'lucide-react';
@@ -15,6 +16,8 @@ import {
   type MisionAbiertaResolucion,
   type ResolucionIncidenteData,
 } from '@/services/incidentesService';
+import { listarSolicitudesApoyo } from '@/services/solicitudesApoyoService';
+import type { AsignacionTemporalDTO } from '@/types/solicitudApoyo';
 import styles from './ModalResolverIncidente.module.css';
 
 export interface MisionResolubleResumen {
@@ -59,6 +62,40 @@ export const ModalResolverIncidente: React.FC<ModalResolverIncidenteProps> = ({
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [misionesAbiertas, setMisionesAbiertas] = useState<MisionAbiertaResolucion[]>([]);
+  const [asignacionesActivas, setAsignacionesActivas] = useState<AsignacionTemporalDTO[]>([]);
+  const [devoluciones, setDevoluciones] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    if (!isOpen || !incidente?.id) {
+      queueMicrotask(() => {
+        setAsignacionesActivas([]);
+        setDevoluciones({});
+      });
+      return;
+    }
+    let activo = true;
+    listarSolicitudesApoyo({ incidenteId: incidente.id, estado: 'APROBADA', limit: 50 })
+      .then((res) => {
+        if (!activo) return;
+        const todas = res.data.flatMap((s) =>
+          s.asignaciones.filter((a) => ['ACTIVA', 'EN_CUADRILLA'].includes(a.estado))
+        );
+        setAsignacionesActivas(todas);
+        const ini: Record<string, string> = {};
+        for (const a of todas) {
+          if (a.esConsumible) {
+            ini[a.id] = String(Math.max(0, a.cantidadAsignada - a.cantidadConsumida));
+          }
+        }
+        setDevoluciones(ini);
+      })
+      .catch(() => {
+        if (activo) setAsignacionesActivas([]);
+      });
+    return () => {
+      activo = false;
+    };
+  }, [isOpen, incidente?.id]);
 
   const handleClose = () => {
     if (enviando) return;
@@ -89,11 +126,32 @@ export const ModalResolverIncidente: React.FC<ModalResolverIncidenteProps> = ({
   const handleConfirmar = async () => {
     if (!incidente || enviando) return;
 
+    const devolucionesPayload = [];
+    for (const asig of asignacionesActivas) {
+      if (asig.esConsumible) {
+        const saldo = Math.max(0, asig.cantidadAsignada - asig.cantidadConsumida);
+        const val = Number(devoluciones[asig.id] ?? saldo);
+        if (!Number.isInteger(val) || val < 0 || val > saldo) {
+          setError(
+            `Para '${asig.recursoNombre}', ingrese una cantidad no utilizada entre 0 y ${saldo}.`
+          );
+          return;
+        }
+        devolucionesPayload.push({
+          asignacionTemporalId: asig.id,
+          cantidadNoUtilizada: val,
+        });
+      }
+    }
+
     setEnviando(true);
     setError(null);
     setMisionesAbiertas([]);
 
-    const resultado = await resolverIncidente(incidente.id);
+    const resultado =
+      devolucionesPayload.length > 0
+        ? await resolverIncidente(incidente.id, undefined, devolucionesPayload)
+        : await resolverIncidente(incidente.id);
     setEnviando(false);
 
     if (resultado.exito && resultado.datos) {
@@ -182,11 +240,80 @@ export const ModalResolverIncidente: React.FC<ModalResolverIncidenteProps> = ({
           <InlineNotice variant="info" title="Validación previa">
             El sistema verificará que todas las misiones tácticas estén en estado{' '}
             <strong>Completada</strong> o <strong>Cancelada</strong>. Las misiones
-            históricas en estado <strong>Rechazada</strong> no bloquean la resolución. Si
-            existe una misión abierta, la resolución será rechazada con{' '}
-            <strong>409 Conflict</strong>.
+            históricas en estado <strong>Rechazada</strong> no bloquean la resolución.
           </InlineNotice>
 
+          {asignacionesActivas.length > 0 && (
+            <div
+              style={{
+                border: '1px solid #CFD8DC',
+                padding: '12px',
+                backgroundColor: '#F4F9F9',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '8px',
+              }}
+            >
+              <strong style={{ fontSize: '0.84rem', color: '#1F4552' }}>
+                Retorno automático de recursos en préstamo temporal ({asignacionesActivas.length})
+              </strong>
+              {asignacionesActivas.map((asig) => {
+                const saldo = Math.max(0, asig.cantidadAsignada - asig.cantidadConsumida);
+                const noUsado = Math.max(
+                  0,
+                  Math.min(saldo, Math.floor(Number(devoluciones[asig.id] ?? saldo)))
+                );
+                return (
+                  <div
+                    key={asig.id}
+                    style={{
+                      padding: '8px',
+                      border: '1px solid #CFD8DC',
+                      backgroundColor: '#FFFFFF',
+                      fontSize: '0.78rem',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '4px',
+                    }}
+                  >
+                    <div>
+                      <strong>{asig.recursoNombre}</strong> — Origen: {asig.cuadranteOrigenNombre} (
+                      {asig.esConsumible ? 'Consumible' : 'Retornable'})
+                    </div>
+                    {asig.esConsumible ? (
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                        <label htmlFor={`res-dev-${asig.id}`}>
+                          No utilizados que retornan (0 a {saldo}):
+                        </label>
+                        <Input
+                          id={`res-dev-${asig.id}`}
+                          type="number"
+                          min={0}
+                          max={saldo}
+                          step={1}
+                          value={devoluciones[asig.id] ?? String(saldo)}
+                          onChange={(e) =>
+                            setDevoluciones((prev) => ({
+                              ...prev,
+                              [asig.id]: e.target.value,
+                            }))
+                          }
+                          style={{ width: '90px' }}
+                        />
+                        <span style={{ color: '#5F676E' }}>
+                          Consumo final: <strong>{asig.cantidadConsumida + (saldo - noUsado)}</strong>
+                        </span>
+                      </div>
+                    ) : (
+                      <div style={{ color: '#1F4552' }}>
+                        Retornará íntegramente a <strong>Disponible</strong> en {asig.cuadranteOrigenNombre}.
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
           {misionesCerradas.length > 0 && (
             <div className={styles.seccionMisiones}>
               <span className={styles.tituloSeccion}>

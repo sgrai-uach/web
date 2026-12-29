@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useRef } from 'react';
 import { getSocket } from '@/lib/socket/client';
-import { suscribirSalasSocket } from '@/lib/socket/roomManager';
+import { suscribirSalasSocket, type SalaSuscripcionConfig } from '@/lib/socket/roomManager';
 import { esPayloadTrazabilidadValido } from '@/lib/socket/trazabilidadConfig';
 import { setTrazabilidadEstado } from '@/lib/socket/trazabilidadStore';
 import {
@@ -198,15 +198,18 @@ export interface UseEncargadoKanbanSocketOptions {
   onAsistenciaSocialCreada?: (payload: AsistenciaSocialSocketPayload) => void;
   onAsistenciaSocialActualizada?: (payload: AsistenciaSocialSocketPayload) => void;
   onEventoAtpVinculado?: (payload: unknown) => void;
+  onSolicitudApoyoCreada?: (payload: unknown) => void;
+  onSolicitudApoyoActualizada?: (payload: unknown) => void;
+  esRestringidoACuadrante?: boolean;
+  cuadranteRestringidoId?: string | null;
+  puedeGestionarSolicitudesApoyo?: boolean;
   enabled?: boolean;
 }
 
 /**
  * Hook para la conexión en tiempo real del Encargado de Centro de Mando.
- * Se une a la sala 'sala:encargados' y escucha la creación y actualización de incidentes,
- * aceptación y actualización de misiones (H36/H40), llegada a terreno (H42),
- * solicitudes de apoyo adicional (H44), rechazos (H41/H69), cierres (H68), trazabilidad (H35),
- * disponibilidad de cuadrillas, inventario y derivaciones de asistencia social (FIBE).
+ * Se une a salas globales (para roles globales) o únicamente a `cuadrante:<id>` (para roles por cuadrante),
+ * y opcionalmente a `solicitudes_apoyo:bandeja` cuando el actor gestiona solicitudes de apoyo.
  */
 export function useEncargadoKanbanSocket({
   onIncidenteCreado,
@@ -221,6 +224,11 @@ export function useEncargadoKanbanSocket({
   onAsistenciaSocialCreada,
   onAsistenciaSocialActualizada,
   onEventoAtpVinculado,
+  onSolicitudApoyoCreada,
+  onSolicitudApoyoActualizada,
+  esRestringidoACuadrante = false,
+  cuadranteRestringidoId = null,
+  puedeGestionarSolicitudesApoyo = false,
   enabled = true,
 }: UseEncargadoKanbanSocketOptions = {}) {
   const [conectado, setConectado] = useState(false);
@@ -297,11 +305,24 @@ export function useEncargadoKanbanSocket({
       socket.connect();
     }
 
-    const desuscribirSalas = suscribirSalasSocket(socket, [
-      { sala: 'encargado', eventosJoin: ['join'], eventosLeave: ['leave'] },
-      { sala: 'sala:encargados', eventosJoin: ['unirse'], eventosLeave: ['salir'] },
-      { sala: 'mapa', eventosJoin: ['join', 'unirse'], eventosLeave: ['leave', 'salir'] },
-    ]);
+    const salasSuscribir: SalaSuscripcionConfig[] =
+      esRestringidoACuadrante && cuadranteRestringidoId
+        ? [{ sala: `cuadrante:${cuadranteRestringidoId}`, eventosJoin: ['join', 'unirse'], eventosLeave: ['leave', 'salir'] }]
+        : [
+            { sala: 'encargado', eventosJoin: ['join'], eventosLeave: ['leave'] },
+            { sala: 'sala:encargados', eventosJoin: ['unirse'], eventosLeave: ['salir'] },
+            { sala: 'mapa', eventosJoin: ['join', 'unirse'], eventosLeave: ['leave', 'salir'] },
+          ];
+
+    if (puedeGestionarSolicitudesApoyo) {
+      salasSuscribir.push({
+        sala: 'solicitudes_apoyo:bandeja',
+        eventosJoin: ['join', 'unirse'],
+        eventosLeave: ['leave', 'salir'],
+      });
+    }
+
+    const desuscribirSalas = suscribirSalasSocket(socket, salasSuscribir);
 
     const onConnect = () => {
       setConectado(true);
@@ -1507,9 +1528,18 @@ export function useEncargadoKanbanSocket({
     socket.on('mision:hito_registrado', handleMisionHitoRegistrado);
     socket.on('mision:apoyo_solicitado', handleApoyoSolicitado);
     socket.on('asistencia_social:creada', handleAsistenciaSocialCreada);
+    const handleSolicitudApoyoCreadaEvt = (payload: unknown) => {
+      onSolicitudApoyoCreada?.(payload);
+    };
+    const handleSolicitudApoyoActualizadaEvt = (payload: unknown) => {
+      onSolicitudApoyoActualizada?.(payload);
+    };
+
     socket.on('asistencia_social:actualizada', handleAsistenciaSocialActualizada);
     socket.on('evento_atp:vinculado', handleEventoAtpVinculado);
     socket.on('evento_atp:eliminado', handleEventoAtpEliminado);
+    socket.on('solicitud_apoyo:creada', handleSolicitudApoyoCreadaEvt);
+    socket.on('solicitud_apoyo:actualizada', handleSolicitudApoyoActualizadaEvt);
 
     return () => {
       socket.off('connect', onConnect);
@@ -1528,9 +1558,18 @@ export function useEncargadoKanbanSocket({
       socket.off('asistencia_social:actualizada', handleAsistenciaSocialActualizada);
       socket.off('evento_atp:vinculado', handleEventoAtpVinculado);
       socket.off('evento_atp:eliminado', handleEventoAtpEliminado);
+      socket.off('solicitud_apoyo:creada', handleSolicitudApoyoCreadaEvt);
+      socket.off('solicitud_apoyo:actualizada', handleSolicitudApoyoActualizadaEvt);
       desuscribirSalas();
     };
-  }, [enabled]);
+  }, [
+    enabled,
+    esRestringidoACuadrante,
+    cuadranteRestringidoId,
+    puedeGestionarSolicitudesApoyo,
+    onSolicitudApoyoCreada,
+    onSolicitudApoyoActualizada,
+  ]);
 
   return {
     conectado,

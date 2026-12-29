@@ -9,7 +9,7 @@ import {
 import type { IncidentesKpisData, CuadranteOpcion } from '@/types/incidentesKpis';
 import { CUADRANTES_VALDIVIA_DEFAULT } from '@/types/incidentesKpis';
 import { getSocket } from '@/lib/socket/client';
-import { suscribirSalasSocket } from '@/lib/socket/roomManager';
+import { suscribirSalasSocket, type SalaSuscripcionConfig } from '@/lib/socket/roomManager';
 import { useSimulatedSession } from '@/context/SimulatedSessionContext';
 
 export interface UseIncidentesKpisOptions {
@@ -17,10 +17,19 @@ export interface UseIncidentesKpisOptions {
   fecha?: string;
   userId?: string;
   enabled?: boolean;
+  esRestringidoACuadrante?: boolean;
+  cuadranteRestringidoId?: string | null;
 }
 
 export function useIncidentesKpis(options: UseIncidentesKpisOptions = {}) {
-  const { initialCuadranteId = '', fecha, userId: propUserId, enabled = true } = options;
+  const {
+    initialCuadranteId = '',
+    fecha,
+    userId: propUserId,
+    enabled = true,
+    esRestringidoACuadrante = false,
+    cuadranteRestringidoId = null,
+  } = options;
 
   let sessionUserId: string | undefined;
   try {
@@ -54,6 +63,11 @@ export function useIncidentesKpis(options: UseIncidentesKpisOptions = {}) {
     };
   }, []);
 
+  const cuadranteEfectivo =
+    esRestringidoACuadrante && cuadranteRestringidoId
+      ? cuadranteRestringidoId
+      : cuadranteId;
+
   // Función de consulta de KPIs
   const refrescarKpis = useCallback(
     async (mostrarCargando: boolean = false) => {
@@ -67,7 +81,7 @@ export function useIncidentesKpis(options: UseIncidentesKpisOptions = {}) {
         const res = await obtenerKpisIncidentes(
           {
             fecha: fecha || undefined,
-            cuadranteId: cuadranteId.trim() ? cuadranteId.trim() : undefined,
+            cuadranteId: cuadranteEfectivo.trim() ? cuadranteEfectivo.trim() : undefined,
           },
           userId
         );
@@ -93,7 +107,7 @@ export function useIncidentesKpis(options: UseIncidentesKpisOptions = {}) {
         setCargando(false);
       }
     },
-    [enabled, fecha, cuadranteId, userId]
+    [enabled, fecha, cuadranteEfectivo, userId]
   );
 
   // Consulta inicial y ante cambios de cuadranteId o fecha
@@ -115,10 +129,14 @@ export function useIncidentesKpis(options: UseIncidentesKpisOptions = {}) {
 
     const socket = getSocket();
 
-    const desuscribirSalas = suscribirSalasSocket(socket, [
-      { sala: 'sala:encargados', eventosJoin: ['join', 'unirse'], eventosLeave: ['leave', 'salir'] },
-      { sala: 'encargado', eventosJoin: ['join', 'unirse'], eventosLeave: ['leave', 'salir'] },
-    ]);
+    const salasKpis: SalaSuscripcionConfig[] =
+      esRestringidoACuadrante && cuadranteRestringidoId
+        ? [{ sala: `cuadrante:${cuadranteRestringidoId}`, eventosJoin: ['join', 'unirse'], eventosLeave: ['leave', 'salir'] }]
+        : [
+            { sala: 'sala:encargados', eventosJoin: ['join', 'unirse'], eventosLeave: ['leave', 'salir'] },
+            { sala: 'encargado', eventosJoin: ['join', 'unirse'], eventosLeave: ['leave', 'salir'] },
+          ];
+    const desuscribirSalas = suscribirSalasSocket(socket, salasKpis);
 
     const handleConnect = () => {
       setConectado(true);
@@ -161,7 +179,7 @@ export function useIncidentesKpis(options: UseIncidentesKpisOptions = {}) {
       socket.off('mision:rechazada', handleActualizacionIncidente);
       socket.off('mision:asignada', handleActualizacionIncidente);
     };
-  }, [enabled]);
+  }, [enabled, esRestringidoACuadrante, cuadranteRestringidoId]);
 
   return {
     kpis,

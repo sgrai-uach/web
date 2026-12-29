@@ -48,6 +48,8 @@ interface IncidenteCardProps {
   onClick: (incidente: IncidenteResumen) => void;
   onAsignarPatrulla?: (incidente: IncidenteResumen) => void;
   puedeAsignarPatrulla?: boolean;
+  onDerivarCuadrante?: (incidente: IncidenteResumen) => void;
+  puedeDerivarCuadrante?: boolean;
   onResolver?: (incidente: IncidenteResumen) => void;
   puedeResolver?: boolean;
   onDerivarAsistenciaSocial?: (incidente: IncidenteResumen) => void;
@@ -60,6 +62,8 @@ export const IncidenteCard: React.FC<IncidenteCardProps> = ({
   onClick,
   onAsignarPatrulla,
   puedeAsignarPatrulla = true,
+  onDerivarCuadrante,
+  puedeDerivarCuadrante = false,
   onResolver,
   puedeResolver = false,
   onDerivarAsistenciaSocial,
@@ -484,6 +488,31 @@ export const IncidenteCard: React.FC<IncidenteCardProps> = ({
               : `card-trazabilidad-pendiente-${incidente.id}`
           }
         />
+      )}
+
+      {incidente.estado === 'REPORTADO' && onDerivarCuadrante && puedeDerivarCuadrante && (
+        <div
+          style={{
+            marginTop: '0.625rem',
+            paddingTop: '0.5rem',
+            borderTop: '1px solid var(--border-color-neutral, #DFE3E8)',
+          }}
+        >
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={(e) => {
+              e.stopPropagation();
+              onDerivarCuadrante(incidente);
+            }}
+            style={{ width: '100%', justifyContent: 'center' }}
+            title={`Derivar incidente ${incidente.codigo} a un cuadrante territorial`}
+            aria-label={`Derivar incidente ${incidente.codigo} a cuadrante`}
+          >
+            <span>Derivar a Cuadrante</span>
+          </Button>
+        </div>
       )}
 
       {incidente.estado === 'DERIVADO_CUADRANTE' &&

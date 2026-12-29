@@ -25,6 +25,8 @@ interface KanbanColumnProps {
   onSeleccionarIncidente: (incidente: IncidenteResumen) => void;
   onAsignarPatrulla?: (incidente: IncidenteResumen) => void;
   puedeAsignarPatrulla?: boolean;
+  onDerivarCuadrante?: (incidente: IncidenteResumen) => void;
+  puedeDerivarCuadrante?: boolean;
   onResolver?: (incidente: IncidenteResumen) => void;
   puedeResolver?: boolean;
   onDerivarAsistenciaSocial?: (incidente: IncidenteResumen) => void;
@@ -45,6 +47,8 @@ export const KanbanColumn: React.FC<KanbanColumnProps> = ({
   onSeleccionarIncidente,
   onAsignarPatrulla,
   puedeAsignarPatrulla = true,
+  onDerivarCuadrante,
+  puedeDerivarCuadrante = false,
   onResolver,
   puedeResolver = false,
   onDerivarAsistenciaSocial,
@@ -103,6 +107,8 @@ export const KanbanColumn: React.FC<KanbanColumnProps> = ({
               onClick={onSeleccionarIncidente}
               onAsignarPatrulla={onAsignarPatrulla}
               puedeAsignarPatrulla={puedeAsignarPatrulla}
+              onDerivarCuadrante={onDerivarCuadrante}
+              puedeDerivarCuadrante={puedeDerivarCuadrante}
               onResolver={onResolver}
               puedeResolver={puedeResolver}
               onDerivarAsistenciaSocial={onDerivarAsistenciaSocial}

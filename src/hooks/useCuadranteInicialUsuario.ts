@@ -52,6 +52,11 @@ export function useCuadranteInicialUsuario() {
   const sesionCargada = auth ? !auth.cargando : true;
   const usuarioId = usuario?.id ?? null;
   const esRolGlobal = Boolean(usuario?.rolEsGlobal);
+  const esAdmin =
+    usuario?.rolCodigo === 'ADMIN' || usuario?.rolCodigo === 'ADMINISTRADOR';
+  const esRestringidoACuadrante = Boolean(
+    usuario && !esRolGlobal && !esAdmin && !usuario.soloTerreno
+  );
 
   const cuadranteIdUsuario = useMemo(() => {
     if (!usuario || esRolGlobal) return null;
@@ -71,6 +76,7 @@ export function useCuadranteInicialUsuario() {
     usuarioId,
     sesionCargada,
     esRolGlobal,
+    esRestringidoACuadrante,
     cuadranteIdUsuario,
     cuadranteNombreUsuario,
   };

@@ -84,6 +84,12 @@ export interface FiltrosKanban {
 export interface UseIncidentesKanbanOptions {
   initialUserId?: string;
   enabled?: boolean;
+  esRestringidoACuadrante?: boolean;
+  cuadranteRestringidoId?: string | null;
+  ocultarReportados?: boolean;
+  puedeGestionarSolicitudesApoyo?: boolean;
+  onSolicitudApoyoCreada?: (payload: unknown) => void;
+  onSolicitudApoyoActualizada?: (payload: unknown) => void;
   onMisionRechazada?: (payload: MisionRechazadaPayload) => void;
   onMisionAceptada?: (payload: MisionActualizadaPayload) => void;
   onMisionActualizada?: (payload: MisionActualizadaPayload) => void;
@@ -162,6 +168,11 @@ export function useIncidentesKanban(options?: UseIncidentesKanbanOptions | strin
   );
   const initialUserId = optionsObj.initialUserId;
   const enabled = optionsObj.enabled ?? true;
+  const esRestringidoACuadrante = optionsObj.esRestringidoACuadrante ?? false;
+  const cuadranteRestringidoId = optionsObj.cuadranteRestringidoId ?? null;
+  const ocultarReportados = optionsObj.ocultarReportados ?? false;
+  const puedeGestionarSolicitudesApoyo =
+    optionsObj.puedeGestionarSolicitudesApoyo ?? false;
 
   const onMisionRechazadaRef = useRef(optionsObj.onMisionRechazada);
   useEffect(() => {
@@ -316,14 +327,17 @@ export function useIncidentesKanban(options?: UseIncidentesKanbanOptions | strin
     };
   }, []);
 
-  // Columnas visibles según el filtro de Estado (permite ocultar columnas)
+  // Columnas visibles según el filtro de Estado y alcance territorial
   const estadosVisibles: EstadoIncidente[] = useMemo(() => {
+    const base = ocultarReportados
+      ? ESTADOS_KANBAN.filter((e) => e !== 'REPORTADO')
+      : ESTADOS_KANBAN;
     if (filtros.estado && filtros.estado !== 'TODOS') {
-      const match = ESTADOS_KANBAN.find((e) => e === filtros.estado);
+      const match = base.find((e) => e === filtros.estado);
       if (match) return [match];
     }
-    return ESTADOS_KANBAN;
-  }, [filtros.estado]);
+    return base;
+  }, [filtros.estado, ocultarReportados]);
 
   // Carga inicial o recarga completa por columnas
   const ejecutarConsulta = useCallback(
@@ -340,13 +354,22 @@ export function useIncidentesKanban(options?: UseIncidentesKanbanOptions | strin
 
       try {
         const cuadranteIdResuelta =
+          (esRestringidoACuadrante && cuadranteRestringidoId
+            ? cuadranteRestringidoId
+            : undefined) ||
           filtros.cuadranteId?.trim() ||
           catalogosService.resolverCuadranteId(filtros.cuadrante) ||
           undefined;
 
-        const columnasAConsultar = filtros.estado && filtros.estado !== 'TODOS'
-          ? [filtros.estado as EstadoIncidente]
+        const baseEstados = ocultarReportados
+          ? ESTADOS_KANBAN.filter((e) => e !== 'REPORTADO')
           : ESTADOS_KANBAN;
+        const columnasAConsultar =
+          filtros.estado &&
+          filtros.estado !== 'TODOS' &&
+          baseEstados.includes(filtros.estado as EstadoIncidente)
+            ? [filtros.estado as EstadoIncidente]
+            : baseEstados;
 
         const promesas = columnasAConsultar.map((estado) =>
           listarIncidentes(
@@ -502,7 +525,15 @@ export function useIncidentesKanban(options?: UseIncidentesKanbanOptions | strin
         setCargando(false);
       }
     },
-    [filtros, ordenNivelAmenaza, userId, enabled]
+    [
+      filtros,
+      ordenNivelAmenaza,
+      userId,
+      enabled,
+      esRestringidoACuadrante,
+      cuadranteRestringidoId,
+      ocultarReportados,
+    ]
   );
 
   const cargarTablero = useCallback(() => {
@@ -534,6 +565,9 @@ export function useIncidentesKanban(options?: UseIncidentesKanbanOptions | strin
 
       try {
         const cuadranteIdResuelta =
+          (esRestringidoACuadrante && cuadranteRestringidoId
+            ? cuadranteRestringidoId
+            : undefined) ||
           filtros.cuadranteId?.trim() ||
           catalogosService.resolverCuadranteId(filtros.cuadrante) ||
           undefined;
@@ -575,7 +609,15 @@ export function useIncidentesKanban(options?: UseIncidentesKanbanOptions | strin
         setCargandoColumna((prev) => ({ ...prev, [estado]: false }));
       }
     },
-    [cargandoColumna, filtros, ordenNivelAmenaza, paginacionColumna, userId]
+    [
+      cargandoColumna,
+      filtros,
+      ordenNivelAmenaza,
+      paginacionColumna,
+      userId,
+      esRestringidoACuadrante,
+      cuadranteRestringidoId,
+    ]
   );
 
   const limpiarFiltros = useCallback(() => {
@@ -594,6 +636,7 @@ export function useIncidentesKanban(options?: UseIncidentesKanbanOptions | strin
   // Manejo de eventos de Socket en tiempo real
   const handleIncidenteCreado = useCallback(
     (payload: IncidenteCreadoPayload) => {
+      if (ocultarReportados) return;
       const { datos } = payload;
       if (!datos || !datos.id) return;
 
@@ -670,7 +713,7 @@ export function useIncidentesKanban(options?: UseIncidentesKanbanOptions | strin
 
       optionsObj.onIncidenteCreadoSocket?.(payload);
     },
-    [optionsObj, filtros.eventoAtpId, cargarTablero]
+    [optionsObj, filtros.eventoAtpId, cargarTablero, ocultarReportados]
   );
 
   const handleIncidenteActualizado = useCallback(
@@ -1746,6 +1789,11 @@ export function useIncidentesKanban(options?: UseIncidentesKanbanOptions | strin
     onAsistenciaSocialCreada: handleAsistenciaSocialCreada,
     onAsistenciaSocialActualizada: handleAsistenciaSocialActualizada,
     onEventoAtpVinculado: optionsObj.onEventoAtpVinculado,
+    onSolicitudApoyoCreada: optionsObj.onSolicitudApoyoCreada,
+    onSolicitudApoyoActualizada: optionsObj.onSolicitudApoyoActualizada,
+    esRestringidoACuadrante,
+    cuadranteRestringidoId,
+    puedeGestionarSolicitudesApoyo,
     enabled: !esForbidden,
   });
 

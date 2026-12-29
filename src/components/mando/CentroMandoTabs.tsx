@@ -1,12 +1,13 @@
 'use client';
 
 import React, { useMemo } from 'react';
-import { History, Kanban, MapPin, PackageCheck, ShieldAlert } from 'lucide-react';
+import { History, Kanban, LifeBuoy, MapPin, PackageCheck, ShieldAlert } from 'lucide-react';
 import PageTabs, { type PageTabItem } from '@/components/common/PageTabs';
 
 export type VistaCentroMando =
   | 'kanban'
   | 'mapa'
+  | 'apoyo'
   | 'prevencion'
   | 'recuperacion'
   | 'historial';
@@ -18,6 +19,7 @@ interface CentroMandoTabsProps {
   onCambiarVista: (vista: VistaCentroMando) => void;
   mostrarKanban?: boolean;
   mostrarMapa?: boolean;
+  mostrarApoyo?: boolean;
   mostrarPrevencion?: boolean;
   mostrarRecuperacion?: boolean;
   mostrarHistorial?: boolean;
@@ -29,6 +31,7 @@ export const CentroMandoTabs: React.FC<CentroMandoTabsProps> = ({
   onCambiarVista,
   mostrarKanban = true,
   mostrarMapa = true,
+  mostrarApoyo = false,
   mostrarPrevencion = true,
   mostrarRecuperacion = true,
   mostrarHistorial = true,
@@ -49,6 +52,13 @@ export const CentroMandoTabs: React.FC<CentroMandoTabsProps> = ({
         id: 'mapa',
         label: 'Mapa Operativo',
         icon: <MapPin size={15} />,
+      });
+    }
+    if (mostrarApoyo) {
+      lista.push({
+        id: 'apoyo',
+        label: 'Solicitudes de Apoyo',
+        icon: <LifeBuoy size={15} />,
       });
     }
     if (mostrarPrevencion) {
@@ -77,6 +87,7 @@ export const CentroMandoTabs: React.FC<CentroMandoTabsProps> = ({
   }, [
     mostrarKanban,
     mostrarMapa,
+    mostrarApoyo,
     mostrarPrevencion,
     mostrarRecuperacion,
     mostrarHistorial,

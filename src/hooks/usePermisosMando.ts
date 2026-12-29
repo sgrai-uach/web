@@ -113,3 +113,27 @@ export function usePuedeLeerIncidentesSupervisor(): boolean {
 export function usePuedeDerivarCuadrante(): boolean {
   return useTieneAlgunPermiso(['incidentes:derivar_cuadrante'], true);
 }
+
+/**
+ * Evalúa si el usuario activo puede consultar solicitudes de apoyo de recursos.
+ */
+export function usePuedeLeerSolicitudesApoyo(): boolean {
+  return useTieneAlgunPermiso(
+    ['solicitudes_apoyo:leer', 'solicitudes_apoyo:crear', 'solicitudes_apoyo:gestionar'],
+    true
+  );
+}
+
+/**
+ * Evalúa si el usuario activo puede enviar solicitudes de apoyo de recursos desde su cuadrante.
+ */
+export function usePuedeCrearSolicitudApoyo(): boolean {
+  return useTieneAlgunPermiso(['solicitudes_apoyo:crear'], true);
+}
+
+/**
+ * Evalúa si el usuario activo recibe y gestiona la bandeja centralizada de solicitudes de apoyo.
+ */
+export function usePuedeGestionarSolicitudesApoyo(): boolean {
+  return useTieneAlgunPermiso(['solicitudes_apoyo:gestionar'], true);
+}

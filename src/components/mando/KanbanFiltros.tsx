@@ -24,6 +24,8 @@ interface KanbanFiltrosProps {
   cargando?: boolean;
   onAbrirMisiones?: () => void;
   contadoresPorEstado?: Record<string, number>;
+  esRestringidoACuadrante?: boolean;
+  ocultarReportados?: boolean;
 }
 
 const OPCIONES_ESTADO = [
@@ -66,6 +68,8 @@ export const KanbanFiltros: React.FC<KanbanFiltrosProps> = ({
   onFiltrosChange,
   onLimpiarFiltros,
   contadoresPorEstado,
+  esRestringidoACuadrante = false,
+  ocultarReportados = false,
 }) => {
   const { nombresCuadrantes } = useCatalogos();
   // Catálogo de Eventos ATP vigentes sincronizado en vivo (H63 + H64).
@@ -117,11 +121,13 @@ export const KanbanFiltros: React.FC<KanbanFiltrosProps> = ({
   );
 
   const opcionesEstadoConContador = React.useMemo(() => {
-    return OPCIONES_ESTADO.map((opt) => ({
+    return OPCIONES_ESTADO.filter(
+      (opt) => !(ocultarReportados && opt.valor === 'REPORTADO')
+    ).map((opt) => ({
       ...opt,
       contador: contadoresPorEstado ? contadoresPorEstado[opt.valor] ?? 0 : undefined,
     }));
-  }, [contadoresPorEstado]);
+  }, [contadoresPorEstado, ocultarReportados]);
 
   const handleBusquedaChange = (valor: string) => {
     onFiltrosChange({
@@ -324,13 +330,15 @@ export const KanbanFiltros: React.FC<KanbanFiltrosProps> = ({
           debounceMs={300}
         />
 
-        <FilterSelect
-          id="filtro-incidente-cuadrante"
-          label="Cuadrante Territorial:"
-          value={filtros.cuadrante || 'TODAS'}
-          options={opcionesCuadrante}
-          onChange={handleCuadranteChange}
-        />
+        {!esRestringidoACuadrante && (
+          <FilterSelect
+            id="filtro-incidente-cuadrante"
+            label="Cuadrante Territorial:"
+            value={filtros.cuadrante || 'TODAS'}
+            options={opcionesCuadrante}
+            onChange={handleCuadranteChange}
+          />
+        )}
 
         <FilterSelect
           id="filtro-incidente-prioridad"

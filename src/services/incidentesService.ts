@@ -491,7 +491,12 @@ export const incidentesService = {
    */
   async resolverIncidente(
     id: string,
-    userId: string = DEFAULT_ENCARGADO_ID
+    userId: string = DEFAULT_ENCARGADO_ID,
+    devolucionesRecursos?: Array<{
+      asignacionTemporalId: string;
+      cantidadNoUtilizada: number;
+      observacion?: string | null;
+    }>
   ): Promise<ResultadoResolucionIncidente> {
     // El API autentica con Authorization Bearer (JWT); se conserva userId por compatibilidad.
     void userId;
@@ -505,13 +510,17 @@ export const incidentesService = {
     }
 
     try {
+      const bodyPayload: Record<string, unknown> = { estado: 'RESUELTO' };
+      if (devolucionesRecursos && devolucionesRecursos.length > 0) {
+        bodyPayload.devolucionesRecursos = devolucionesRecursos;
+      }
+
       const { data, error, response } = await apiClient.PATCH('/api/incidentes/{id}', {
         params: {
           path: { id: id.trim() },
         },
-        body: {
-          estado: 'RESUELTO',
-        },
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        body: bodyPayload as any,
       });
 
       const status = response?.status ?? 500;

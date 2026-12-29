@@ -247,6 +247,33 @@ export interface RecursoItem {
   descripcion: string | null;
   detalles: DetallesRecursoTecnico;
   cuadrante: CuadranteResumen | null;
+  asignacionTemporal?: {
+    id: string;
+    solicitudApoyoId: string;
+    solicitudCodigo: string;
+    incidenteId: string;
+    incidenteCodigo: string | null;
+    cuadranteOrigenId: string | null;
+    cuadranteOrigenNombre: string;
+    cuadranteDestinoId: string;
+    cuadranteDestinoNombre: string;
+    esConsumible: boolean;
+    cantidadAsignada: number;
+    cantidadEnCuadrilla: number;
+    cantidadConsumida: number;
+    cantidadDisponiblePrestamo: number;
+    estado: string;
+    fechaEstimadaRetorno: string | null;
+  } | null;
+  prestamosSalientes?: Array<{
+    id: string;
+    solicitudApoyoId: string;
+    solicitudCodigo: string;
+    cuadranteDestinoId: string;
+    cuadranteDestinoNombre: string;
+    cantidadAsignada: number;
+    estado: string;
+  }>;
   creadoPorId: string;
   creadoEn: string;
   actualizadoEn: string;

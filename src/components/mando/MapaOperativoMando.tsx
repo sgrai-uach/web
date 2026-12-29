@@ -134,6 +134,7 @@ export interface MapaOperativoMandoProps {
   onCrearRecuperacion?: () => void;
   onCrearPrevencion?: () => void;
   height?: string;
+  esRestringidoACuadrante?: boolean;
 }
 
 const DynamicMapaOperativoInner = dynamic(() => import('./MapaOperativoMandoInner'), {
@@ -182,6 +183,7 @@ export const MapaOperativoMando: React.FC<MapaOperativoMandoProps> = ({
   onSelectIncidente,
   onSelectCuadrilla,
   height = '520px',
+  esRestringidoACuadrante = false,
 }) => {
   // Capas en modo H19 (Centro de Mando)
   const [mostrarIncidentes, setMostrarIncidentes] = useState(true);
@@ -607,7 +609,7 @@ export const MapaOperativoMando: React.FC<MapaOperativoMandoProps> = ({
           </div>
 
           <div className={styles.actionsGroup}>
-            {onCambiarCuadranteFiltro && (
+            {onCambiarCuadranteFiltro && !esRestringidoACuadrante && (
               <div className={styles.cuadranteFilterGroup}>
                 <label htmlFor="filtro-cuadrante-mapa" className={styles.cuadranteFilterLabel}>
                   <Filter size={13} aria-hidden="true" />

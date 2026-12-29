@@ -65,6 +65,8 @@ interface RecursoAdicionalSeleccionado {
   cantidad: number;
   cantidadDisponible: number;
   esIndividual: boolean;
+  asignacionTemporalId?: string | null;
+  cuadranteOrigenNombre?: string | null;
 }
 
 export const ModalAsignarCuadrilla: React.FC<ModalAsignarCuadrillaProps> = ({
@@ -268,14 +270,18 @@ export const ModalAsignarCuadrilla: React.FC<ModalAsignarCuadrillaProps> = ({
     const recursosEnCuadrilla = new Set(
       (cuadrillaSeleccionada?.recursos || []).map((cr) => cr.recursoId)
     );
-    return recursosInventario.filter(
-      (rec) =>
-        rec.cantidadDisponible > 0 &&
+    return recursosInventario.filter((rec) => {
+      const dispEfectivo = rec.asignacionTemporal
+        ? rec.asignacionTemporal.cantidadDisponiblePrestamo
+        : rec.cantidadDisponible;
+      return (
+        dispEfectivo > 0 &&
         rec.estado !== 'EN_MANTENCION' &&
         rec.estado !== 'NO_DISPONIBLE' &&
         !yaSeleccionadosIds.has(rec.id) &&
         !(rec.esIndividual && recursosEnCuadrilla.has(rec.id))
-    );
+      );
+    });
   }, [recursosInventario, recursosAdicionales, cuadrillaSeleccionada]);
 
   // Al cambiar de cuadrilla (o actualizarse su dotación en vivo), retirar de recursosAdicionales
@@ -331,10 +337,13 @@ export const ModalAsignarCuadrilla: React.FC<ModalAsignarCuadrillaProps> = ({
 
   const handleAgregarRecurso = () => {
     if (!recursoCandidatoActual || recursosAdicionales.length >= 50) return;
+    const dispEfectivo = recursoCandidatoActual.asignacionTemporal
+      ? recursoCandidatoActual.asignacionTemporal.cantidadDisponiblePrestamo
+      : recursoCandidatoActual.cantidadDisponible;
     const cantidadEntera = Math.trunc(Number.isFinite(cantidadRecursoInput) ? cantidadRecursoInput : 1);
     const cantidadFinal = recursoCandidatoActual.esIndividual
       ? 1
-      : Math.max(1, Math.min(recursoCandidatoActual.cantidadDisponible, cantidadEntera || 1));
+      : Math.max(1, Math.min(dispEfectivo, cantidadEntera || 1));
     setRecursosAdicionales((prev) => {
       if (prev.length >= 50) return prev;
       return [
@@ -343,8 +352,11 @@ export const ModalAsignarCuadrilla: React.FC<ModalAsignarCuadrillaProps> = ({
           recursoId: recursoCandidatoActual.id,
           nombre: recursoCandidatoActual.nombre,
           cantidad: cantidadFinal,
-          cantidadDisponible: recursoCandidatoActual.cantidadDisponible,
+          cantidadDisponible: dispEfectivo,
           esIndividual: recursoCandidatoActual.esIndividual,
+          asignacionTemporalId: recursoCandidatoActual.asignacionTemporal?.id ?? null,
+          cuadranteOrigenNombre:
+            recursoCandidatoActual.asignacionTemporal?.cuadranteOrigenNombre ?? null,
         },
       ];
     });
@@ -404,10 +416,13 @@ export const ModalAsignarCuadrilla: React.FC<ModalAsignarCuadrillaProps> = ({
           prioridad,
           ...(recursosAdicionales.length > 0
             ? {
-                recursosAdicionales: recursosAdicionales.map(({ recursoId, cantidad }) => ({
-                  recursoId,
-                  cantidad: Math.trunc(cantidad),
-                })),
+                recursosAdicionales: recursosAdicionales.map(
+                  ({ recursoId, cantidad, asignacionTemporalId }) => ({
+                    recursoId,
+                    cantidad: Math.trunc(cantidad),
+                    ...(asignacionTemporalId ? { asignacionTemporalId } : {}),
+                  })
+                ),
               }
             : {}),
         },
@@ -682,12 +697,21 @@ export const ModalAsignarCuadrilla: React.FC<ModalAsignarCuadrillaProps> = ({
                               : '-- Seleccionar recurso adicional del inventario --',
                         },
                         ...recursosElegibles.map((rec): SelectOption => {
+                          const dispEfectivo = rec.asignacionTemporal
+                            ? rec.asignacionTemporal.cantidadDisponiblePrestamo
+                            : rec.cantidadDisponible;
                           const badges: NonNullable<SelectOption['badges']> = [
                             {
-                              label: `Disp: ${rec.cantidadDisponible}`,
+                              label: `Disp: ${dispEfectivo}`,
                               tone: rec.estado === 'BAJO_STOCK' ? 'warning' : 'neutral',
                             },
                           ];
+                          if (rec.asignacionTemporal) {
+                            badges.push({
+                              label: `Préstamo de ${rec.asignacionTemporal.cuadranteOrigenNombre}`,
+                              tone: 'warning',
+                            });
+                          }
                           if (rec.esIndividual) {
                             badges.push({ label: 'Individual', tone: 'info' });
                           }
@@ -697,7 +721,10 @@ export const ModalAsignarCuadrilla: React.FC<ModalAsignarCuadrillaProps> = ({
                           const idTecnico = obtenerIdentificadorTecnicoRecurso(rec);
                           const descPartes = [
                             idTecnico,
-                            `Disp: ${rec.cantidadDisponible}${rec.esIndividual ? ' · Individual' : ''}${rec.estado === 'BAJO_STOCK' ? ' · Bajo stock' : ''}`,
+                            rec.asignacionTemporal
+                              ? `Préstamo temporal desde ${rec.asignacionTemporal.cuadranteOrigenNombre}`
+                              : null,
+                            `Disp: ${dispEfectivo}${rec.esIndividual ? ' · Individual' : ''}${rec.estado === 'BAJO_STOCK' ? ' · Bajo stock' : ''}`,
                           ].filter(Boolean);
                           return {
                             value: rec.id,

@@ -14,6 +14,10 @@ vi.mock('../HeaderUserWidget', () => ({
   default: () => <div data-testid="header-user-widget" />,
 }));
 
+vi.mock('../NotificacionesBellWidget', () => ({
+  default: () => <div data-testid="notificaciones-bell-widget" />,
+}));
+
 describe('AppHeader (BUG-H45-WEB-04 y cobertura de rutas)', () => {
   it('muestra "Dashboard y Reportes" cuando la ruta es /gestion/dashboard', () => {
     currentPathname = '/gestion/dashboard';
