@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { formatearRutVisual } from '@/lib/validations/rut';
 import { formatearTelefonoVisual } from '@/lib/validations/telefono';
 import {
@@ -13,7 +14,8 @@ import {
   FileText,
   Copy,
   Check,
-  ExternalLink,
+  Map as MapIcon,
+  ChevronUp,
   Link as LinkIcon,
   Building2,
   Calendar,
@@ -26,15 +28,16 @@ import {
   descargarFichaFibePdf,
   AsistenciaSocialServiceError,
 } from '@/services/asistenciaSocialService';
-import Modal from '@/components/common/Modal';
+import Modal, { ModalAlertBox, ModalFooterActions, ModalKeyValueGrid, ModalSectionCard } from '@/components/common/modal';
 import Button from '@/components/ui/Button';
 import { formatearFechaHoraChile } from '@/lib/utils/timeUtils';
 import Chip from '@/components/ui/Chip';
-import Heading from '@/components/ui/Heading';
 import {
+  obtenerVarianteChipCompromisoVivienda,
   obtenerVarianteChipEstadoAsistenciaSocial,
   obtenerVarianteChipPrioridad,
 } from '@/lib/utils/chipVariants';
+import styles from './EventoAsistenciaSocialDetalleModal.module.css';
 import {
   TIPOS_AFECTACION_SOCIAL,
   NIVELES_COMPROMISO_VIVIENDA,
@@ -43,6 +46,8 @@ import {
 } from '@/types/asistenciaSocial';
 import { normalizarDetallesEvaluacionSocial } from '@/lib/utils/asistenciaSocialIncidenteUtils';
 import { EventoAtpVinculoSection } from '@/components/eventos-atp/EventoAtpVinculoSection';
+import PointPreviewMap from '@/components/maps/PointPreviewMap';
+import { useDestinoMapaInterno } from '@/hooks/useDestinoMapaInterno';
 import type {
   DetallesEvaluacionSocialDTO,
   PrioridadEventoSocial,
@@ -106,35 +111,24 @@ interface EventoAsistenciaSocialDetalleModalProps {
   onSolicitarFinalizar?: () => void;
 }
 
-const COMPROMISO_VIVIENDA_STYLES: Record<
-  string,
-  { bg: string; color: string; border: string; label: string }
-> = {
-  SIN_DANO: {
-    bg: 'var(--color-success-bg, #E8F5E9)',
-    color: 'var(--color-success, #2E7D32)',
-    border: '1px solid #A5D6A7',
-    label: 'Sin daño estructural',
-  },
-  LEVE: {
-    bg: 'var(--color-info-bg, #E0F2F1)',
-    color: 'var(--color-primary-teal, #2D5E6E)',
-    border: '1px solid #80CBC4',
-    label: 'Daño leve (habitable)',
-  },
-  MODERADO: {
-    bg: 'var(--color-warning-bg, #FFF3E0)',
-    color: 'var(--color-warning, #E65100)',
-    border: '1px solid #FFB74D',
-    label: 'Daño moderado (afectación parcial)',
-  },
-  GRAVE_INHABITABLE: {
-    bg: 'var(--color-danger-bg, #FFEBEE)',
-    color: 'var(--color-danger, #D32F2F)',
-    border: '1px solid var(--color-danger, #D32F2F)',
-    label: 'Daño grave / Inhabitable',
-  },
-};
+function getCompromisoViviendaLabel(compromiso?: string | null): string {
+  switch (compromiso) {
+    case 'SIN_DANO':
+      return 'Sin daño estructural';
+    case 'LEVE':
+      return 'Daño leve (habitable)';
+    case 'MODERADO':
+      return 'Daño moderado (afectación parcial)';
+    case 'GRAVE_INHABITABLE':
+      return 'Daño grave / Inhabitable';
+    default:
+      return (
+        NIVELES_COMPROMISO_VIVIENDA.find((n) => n.value === compromiso)?.label ||
+        compromiso ||
+        'No especificado'
+      );
+  }
+}
 
 function getPrioridadLabel(prioridad?: string | null): string {
   switch (prioridad) {
@@ -185,6 +179,11 @@ export default function EventoAsistenciaSocialDetalleModal({
   const [eventoAtpIdActual, setEventoAtpIdActual] = useState<string | null>(
     datos?.eventoAtpId ?? null
   );
+  const { etiquetaDestino, construirUrl } = useDestinoMapaInterno('operativo');
+  const [mapaLocalState, setMapaLocalState] = useState<{ clave: string; abierto: boolean }>({
+    clave: '',
+    abierto: false,
+  });
 
   useEffect(() => {
     queueMicrotask(() => {
@@ -193,6 +192,9 @@ export default function EventoAsistenciaSocialDetalleModal({
   }, [datos?.id, datos?.eventoAtpId]);
 
   if (!isOpen || !datos) return null;
+
+  const claveActualModal = `${isOpen ? '1' : '0'}:${datos?.id ?? datos?.codigo ?? 'borrador'}`;
+  const mostrarMapaLocal = mapaLocalState.clave === claveActualModal && mapaLocalState.abierto;
 
   const tipoInfo = TIPOS_AFECTACION_SOCIAL.find((t) => t.value === datos.tipoAfectacion);
   const tipoLabel = tipoInfo?.label || (datos.tipoAfectacion ? datos.tipoAfectacion.replace(/_/g, ' ') : 'Sin especificar');
@@ -251,39 +253,23 @@ export default function EventoAsistenciaSocialDetalleModal({
     (detallesNorm?.personasElectrodependientes ?? 0) > 0 ||
     (detallesNorm?.mascotasAfectadas ?? 0) > 0;
 
-  const compromisoInmuebleStyle = detallesNorm?.nivelCompromisoVivienda
-    ? COMPROMISO_VIVIENDA_STYLES[detallesNorm.nivelCompromisoVivienda] || {
-        bg: 'var(--color-bg-light, #ECEFF3)',
-        color: 'var(--color-charcoal, #3B3C43)',
-        border: '1px solid var(--border-color-neutral, #DFE3E8)',
-        label:
-          NIVELES_COMPROMISO_VIVIENDA.find(
-            (n) => n.value === detallesNorm.nivelCompromisoVivienda
-          )?.label || detallesNorm.nivelCompromisoVivienda,
-      }
-    : {
-        bg: '#FFFFFF',
-        color: 'var(--color-text-muted, #5F676E)',
-        border: '1px solid var(--border-color-neutral, #DFE3E8)',
-        label: 'No especificado',
-      };
+  const compromisoInmuebleLabel = getCompromisoViviendaLabel(detallesNorm?.nivelCompromisoVivienda);
+  const compromisoInmuebleVariant = obtenerVarianteChipCompromisoVivienda(detallesNorm?.nivelCompromisoVivienda);
 
   const urlMapa = tieneCoordenadas
-    ? `https://www.openstreetmap.org/?mlat=${datos.latitud}&mlon=${datos.longitud}#map=16/${datos.latitud}/${datos.longitud}`
+    ? construirUrl({
+        latitud: Number(datos.latitud),
+        longitud: Number(datos.longitud),
+        etiqueta: datos.codigo ? `${datos.codigo} — ${tipoLabel}` : tipoLabel,
+      })
     : null;
 
-  const actions = (
-    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', gap: '12px', flexWrap: 'wrap' }}>
-      <Button
-        type="button"
-        variant="outline"
-        size="md"
-        onClick={onClose}
-        disabled={guardando}
-      >
-        Cerrar Detalle
-      </Button>
+  const tieneAccionesFooter =
+    (esVistaPrevia && Boolean(onConfirmarGuardado)) ||
+    (!esVistaPrevia && puedeFinalizar && Boolean(onSolicitarFinalizar));
 
+  const footerActions = tieneAccionesFooter ? (
+    <ModalFooterActions>
       {esVistaPrevia && onConfirmarGuardado && (
         <Button
           type="button"
@@ -291,10 +277,6 @@ export default function EventoAsistenciaSocialDetalleModal({
           size="md"
           onClick={onConfirmarGuardado}
           disabled={guardando}
-          style={{
-            backgroundColor: 'var(--color-accent-mint, #2E7D6B)',
-            color: 'var(--color-white, #FFFFFF)',
-          }}
         >
           {guardando ? 'Guardando Evento...' : 'Confirmar y Guardar Evento'}
         </Button>
@@ -312,87 +294,44 @@ export default function EventoAsistenciaSocialDetalleModal({
           Finalizar Caso Social
         </Button>
       )}
-    </div>
-  );
+    </ModalFooterActions>
+  ) : undefined;
 
   return (
     <Modal
       isOpen={isOpen}
       icon={<HeartHandshake size={20} />}
+      eyebrow={datos.codigo || 'AS-BORRADOR'}
       title={esVistaPrevia ? 'Detalle de Evento de Asistencia Social (Vista Previa)' : 'Detalle de Evento de Asistencia Social'}
+      subtitle={tipoLabel}
+      headerBadges={
+        <>
+          {esVistaPrevia && (
+            <Chip variant="warning" size="sm">
+              Borrador en Pantalla
+            </Chip>
+          )}
+          <Chip
+            variant={obtenerVarianteChipPrioridad(datos.prioridad)}
+            size="sm"
+            icon={<ShieldAlert size={13} />}
+          >
+            {getPrioridadLabel(datos.prioridad)}
+          </Chip>
+          <Chip
+            variant={obtenerVarianteChipEstadoAsistenciaSocial(datos.estado)}
+            size="sm"
+          >
+            {getEstadoAsistenciaLabel(datos.estado)}
+          </Chip>
+        </>
+      }
       bodySurface="light"
       onClose={onClose}
-      actions={actions}
-      maxWidth="800px"
+      footerActions={footerActions}
+      size="lg"
     >
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-5, 20px)' }}>
-        {/* Encabezado del caso */}
-        <div
-          style={{
-            padding: 'var(--space-4, 16px)',
-            backgroundColor: 'var(--color-bg-light, #ECEFF3)',
-            border: '1px solid var(--border-color-neutral, #DFE3E8)',
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'flex-start',
-            flexWrap: 'wrap',
-            gap: '12px',
-          }}
-        >
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
-              <span
-                style={{
-                  fontSize: '11px',
-                  fontWeight: 800,
-                  textTransform: 'uppercase',
-                  color: 'var(--color-primary-teal, #2D5E6E)',
-                  letterSpacing: '0.5px',
-                }}
-              >
-                Código del Evento
-              </span>
-              {esVistaPrevia && (
-                <span
-                  style={{
-                    backgroundColor: '#FEF3C7',
-                    color: '#B45309',
-                    fontSize: '11px',
-                    fontWeight: 700,
-                    padding: '2px 6px',
-                    border: '1px solid #FDE68A',
-                  }}
-                >
-                  Borrador en Pantalla
-                </span>
-              )}
-            </div>
-            <Heading as="h4" variant="h3" color="charcoal" noMargin>
-              {datos.codigo || 'AS-BORRADOR'}
-            </Heading>
-            <div style={{ fontSize: '13px', color: 'var(--color-text-muted, #5F676E)', marginTop: '2px' }}>
-              {tipoLabel}
-            </div>
-          </div>
-
-          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
-            <Chip
-              variant={obtenerVarianteChipPrioridad(datos.prioridad)}
-              size="md"
-              icon={<ShieldAlert size={14} />}
-            >
-              {getPrioridadLabel(datos.prioridad)}
-            </Chip>
-
-            <Chip
-              variant={obtenerVarianteChipEstadoAsistenciaSocial(datos.estado)}
-              size="md"
-            >
-              {getEstadoAsistenciaLabel(datos.estado)}
-            </Chip>
-          </div>
-        </div>
-
+      <div className={styles.stack}>
         {!esVistaPrevia && datos.id && (
           <EventoAtpVinculoSection
             tipoEntidad="EVENTO_ASISTENCIA_SOCIAL"
@@ -407,36 +346,15 @@ export default function EventoAsistenciaSocialDetalleModal({
         )}
 
         {/* 1. Caracterización del Caso y Daño */}
-        <div
-          style={{
-            padding: 'var(--space-4, 16px)',
-            backgroundColor: 'var(--color-white, #FFFFFF)',
-            border: '1px solid var(--border-color-neutral, #DFE3E8)',
-          }}
+        <ModalSectionCard
+          title="1. Caracterización del Caso y Daño"
+          icon={<HeartHandshake size={16} />}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px' }}>
-            <HeartHandshake size={18} color="var(--color-primary-teal, #2D5E6E)" />
-            <Heading as="h4" variant="h4" color="teal" noMargin>
-              1. Caracterización del Caso y Daño
-            </Heading>
-          </div>
-
           <div style={{ marginBottom: '16px' }}>
-            <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--color-text-muted, #5F676E)', textTransform: 'uppercase' }}>
+            <span className={styles.fieldLabel}>
               Descripción de la Excepcionalidad Social
             </span>
-            <p
-              style={{
-                marginTop: '4px',
-                fontSize: '14px',
-                lineHeight: 1.5,
-                color: 'var(--color-text-dark, #2B2B2B)',
-                backgroundColor: 'var(--color-bg-light, #ECEFF3)',
-                padding: '12px',
-                borderLeft: '3px solid var(--color-primary-teal, #2D5E6E)',
-                whiteSpace: 'pre-wrap',
-              }}
-            >
+            <p className={styles.descriptionBox}>
               {datos.descripcion || 'Sin descripción ingresada.'}
             </p>
           </div>
@@ -594,19 +512,9 @@ export default function EventoAsistenciaSocialDetalleModal({
                 >
                   Compromiso Habitacional
                 </div>
-                <span
-                  style={{
-                    display: 'inline-block',
-                    padding: '2px 8px',
-                    fontSize: '11px',
-                    fontWeight: 700,
-                    backgroundColor: compromisoInmuebleStyle.bg,
-                    color: compromisoInmuebleStyle.color,
-                    border: compromisoInmuebleStyle.border,
-                  }}
-                >
-                  {compromisoInmuebleStyle.label}
-                </span>
+                <Chip variant={compromisoInmuebleVariant} size="sm">
+                  {compromisoInmuebleLabel}
+                </Chip>
               </div>
 
               <div>
@@ -690,16 +598,8 @@ export default function EventoAsistenciaSocialDetalleModal({
             {tieneDesgloseFamilias && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
                 {familiasLista.map((fam, idx) => {
-                  const famStyle = fam.nivelCompromisoVivienda
-                    ? COMPROMISO_VIVIENDA_STYLES[fam.nivelCompromisoVivienda] || {
-                        bg: 'var(--color-bg-light, #ECEFF3)',
-                        color: 'var(--color-primary-teal, #2D5E6E)',
-                        border: '1px solid var(--border-color-neutral, #DFE3E8)',
-                        label:
-                          NIVELES_COMPROMISO_VIVIENDA.find(
-                            (n) => n.value === fam.nivelCompromisoVivienda
-                          )?.label || fam.nivelCompromisoVivienda,
-                      }
+                  const famCompromisoLabel = fam.nivelCompromisoVivienda
+                    ? getCompromisoViviendaLabel(fam.nivelCompromisoVivienda)
                     : null;
                   return (
                     <div
@@ -724,19 +624,13 @@ export default function EventoAsistenciaSocialDetalleModal({
                             {fam.referencia?.trim() ? ` — ${fam.referencia.trim()}` : ''}
                           </span>
                         </span>
-                        {famStyle && (
-                          <span
-                            style={{
-                              fontSize: '11px',
-                              fontWeight: 700,
-                              padding: '1px 6px',
-                              backgroundColor: famStyle.bg,
-                              color: famStyle.color,
-                              border: famStyle.border,
-                            }}
+                        {famCompromisoLabel && (
+                          <Chip
+                            variant={obtenerVarianteChipCompromisoVivienda(fam.nivelCompromisoVivienda)}
+                            size="sm"
                           >
-                            {famStyle.label}
-                          </span>
+                            {famCompromisoLabel}
+                          </Chip>
                         )}
                       </div>
                       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 12px', color: 'var(--color-charcoal, #3B3C43)' }}>
@@ -801,22 +695,13 @@ export default function EventoAsistenciaSocialDetalleModal({
               </div>
             )}
           </div>
-        </div>
+        </ModalSectionCard>
 
         {/* 2. Ubicación Georreferenciada */}
-        <div
-          style={{
-            padding: 'var(--space-4, 16px)',
-            backgroundColor: 'var(--color-white, #FFFFFF)',
-            border: '1px solid var(--border-color-neutral, #DFE3E8)',
-          }}
+        <ModalSectionCard
+          title="2. Ubicación Georreferenciada"
+          icon={<MapPin size={16} />}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px' }}>
-            <MapPin size={18} color="var(--color-primary-teal, #2D5E6E)" />
-            <Heading as="h4" variant="h4" color="teal" noMargin>
-              2. Ubicación Georreferenciada
-            </Heading>
-          </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
             <div>
@@ -871,11 +756,9 @@ export default function EventoAsistenciaSocialDetalleModal({
                     <span style={{ marginLeft: '4px' }}>{copiado ? 'Copiado' : 'Copiar'}</span>
                   </Button>
 
-                  {urlMapa && (
-                    <a
+                  {urlMapa && etiquetaDestino ? (
+                    <Link
                       href={urlMapa}
-                      target="_blank"
-                      rel="noopener noreferrer"
                       style={{
                         display: 'inline-flex',
                         alignItems: 'center',
@@ -886,32 +769,58 @@ export default function EventoAsistenciaSocialDetalleModal({
                         fontWeight: 600,
                       }}
                     >
-                      <ExternalLink size={13} />
-                      <span>Ver mapa OSM</span>
-                    </a>
+                      <MapIcon size={13} aria-hidden="true" />
+                      <span>Ver en {etiquetaDestino}</span>
+                    </Link>
+                  ) : (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      data-testid="btn-toggle-mini-mapa-asistencia-social"
+                      aria-expanded={mostrarMapaLocal}
+                      onClick={() =>
+                        setMapaLocalState({
+                          clave: claveActualModal,
+                          abierto: !mostrarMapaLocal,
+                        })
+                      }
+                      icon={mostrarMapaLocal ? <ChevronUp size={13} /> : <MapIcon size={13} />}
+                    >
+                      {mostrarMapaLocal ? 'Ocultar mapa' : 'Ver mapa'}
+                    </Button>
                   )}
                 </div>
               )}
             </div>
+
+            {!urlMapa && tieneCoordenadas && mostrarMapaLocal && (
+              <div data-testid="contenedor-mini-mapa-asistencia-social">
+                <PointPreviewMap
+                  latitud={Number(datos.latitud)}
+                  longitud={Number(datos.longitud)}
+                  titulo={datos.codigo || tipoLabel}
+                  direccion={datos.direccionTexto || undefined}
+                  prioridad={datos.prioridad}
+                  height="220px"
+                  minHeight="220px"
+                  compactOverlay
+                  testId="asistencia-social-mini-mapa"
+                />
+              </div>
+            )}
           </div>
-        </div>
+        </ModalSectionCard>
 
         {/* 3. Datos Preliminares de Contacto */}
-        <div
-          style={{
-            padding: 'var(--space-4, 16px)',
-            backgroundColor: 'var(--color-white, #FFFFFF)',
-            border: '1px solid var(--border-color-neutral, #DFE3E8)',
-          }}
+        <ModalSectionCard
+          title={
+            tieneDesgloseFamilias
+              ? '3. Datos Preliminares de Contacto por Familia'
+              : '3. Datos Preliminares de Contacto'
+          }
+          icon={<User size={16} />}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
-            <User size={18} color="var(--color-primary-teal, #2D5E6E)" />
-            <Heading as="h4" variant="h4" color="teal" noMargin>
-              {tieneDesgloseFamilias
-                ? '3. Datos Preliminares de Contacto por Familia'
-                : '3. Datos Preliminares de Contacto'}
-            </Heading>
-          </div>
 
           <div
             style={{
@@ -1044,23 +953,14 @@ export default function EventoAsistenciaSocialDetalleModal({
               </div>
             </div>
           )}
-        </div>
+        </ModalSectionCard>
 
         {/* 4. Cierre del Caso Social (HU-72) */}
         {datos.estado === 'FINALIZADO' && (
-          <div
-            style={{
-              padding: 'var(--space-4, 16px)',
-              backgroundColor: 'var(--color-success-bg, #E8F5E9)',
-              border: '1px solid #A5D6A7',
-            }}
+          <ModalSectionCard
+            title="4. Cierre del Caso Social"
+            icon={<CheckCircle2 size={16} color="var(--color-success, #2E7D32)" />}
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '10px' }}>
-              <CheckCircle2 size={18} color="var(--color-success, #2E7D32)" />
-              <Heading as="h4" variant="h4" color="teal" noMargin>
-                4. Cierre del Caso Social
-              </Heading>
-            </div>
 
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px' }}>
               <div>
@@ -1092,42 +992,17 @@ export default function EventoAsistenciaSocialDetalleModal({
                 </p>
               </div>
             </div>
-          </div>
+          </ModalSectionCard>
         )}
 
         {/* Ficha Básica de Emergencia (FIBE) — DGRD (HU-71) */}
         {(datos.folioFibe || datos.nivelDanoVivienda || datos.observacionesFibe) && (
-          <div
-            data-testid="ficha-fibe-oficial-detalle"
-            style={{
-              padding: '14px 16px',
-              backgroundColor: 'var(--color-info-bg, #E0F2F1)',
-              border: '1px solid var(--color-primary-teal, #2D5E6E)',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '10px',
-            }}
-          >
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                flexWrap: 'wrap',
-                gap: '8px',
-              }}
-            >
-              <span
-                style={{
-                  fontSize: '12px',
-                  fontWeight: 800,
-                  textTransform: 'uppercase',
-                  color: 'var(--color-primary-teal-dark, #1F4552)',
-                  letterSpacing: '0.4px',
-                }}
-              >
-                Ficha Básica de Emergencia (FIBE) — DGRD
-              </span>
+          <ModalSectionCard
+            title="Ficha Básica de Emergencia (FIBE) — DGRD"
+            icon={<FileText size={16} aria-hidden="true" />}
+            accent="teal"
+            testId="ficha-fibe-oficial-detalle"
+            actions={
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
                 {datos.fibeRegistradaEn && (
                   <span style={{ fontSize: '11px', color: 'var(--color-primary-teal-dark, #1F4552)' }}>
@@ -1162,22 +1037,12 @@ export default function EventoAsistenciaSocialDetalleModal({
                   </Button>
                 )}
               </div>
-            </div>
-
+            }
+          >
             {errorPdf && (
-              <div
-                role="alert"
-                style={{
-                  padding: '8px 10px',
-                  backgroundColor: 'var(--color-danger-bg, #FFEBEE)',
-                  border: '1px solid var(--color-danger, #D32F2F)',
-                  color: 'var(--color-danger, #D32F2F)',
-                  fontSize: '12px',
-                  fontWeight: 600,
-                }}
-              >
+              <ModalAlertBox variant="danger" role="alert">
                 {errorPdf}
-              </div>
+              </ModalAlertBox>
             )}
 
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '12px' }}>
@@ -1302,45 +1167,38 @@ export default function EventoAsistenciaSocialDetalleModal({
                 </div>
               </div>
             )}
-          </div>
+          </ModalSectionCard>
         )}
 
         {/* 5. Trazabilidad Institucional */}
-        <div
-          style={{
-            padding: '12px 16px',
-            backgroundColor: 'var(--color-bg-light, #ECEFF3)',
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            flexWrap: 'wrap',
-            gap: '8px',
-            fontSize: '12px',
-            color: 'var(--color-text-muted, #5F676E)',
-          }}
+        <ModalSectionCard
+          title="5. Trazabilidad Institucional"
+          icon={<Calendar size={16} aria-hidden="true" />}
         >
-          <div>
-            <strong>Registrado por: </strong>
-            <span>{datos.creadoPorNombre || 'Usuario en sesión'}</span>
-          </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-              <Calendar size={13} />
-              <span>
-                <strong>Creado: </strong>
-                {datos.creadoEn
+          <ModalKeyValueGrid
+            columns="auto"
+            items={[
+              {
+                label: 'Registrado por',
+                value: datos.creadoPorNombre || 'Usuario en sesión',
+              },
+              {
+                label: 'Creado',
+                value: datos.creadoEn
                   ? formatearFechaHoraChile(datos.creadoEn)
-                  : formatearFechaHoraChile(new Date().toISOString())}
-              </span>
-            </div>
-            {datos.actualizadoEn && (
-              <div>
-                <strong>Última actualización: </strong>
-                <span>{formatearFechaHoraChile(datos.actualizadoEn)}</span>
-              </div>
-            )}
-          </div>
-        </div>
+                  : formatearFechaHoraChile(new Date().toISOString()),
+              },
+              ...(datos.actualizadoEn
+                ? [
+                    {
+                      label: 'Última actualización',
+                      value: formatearFechaHoraChile(datos.actualizadoEn),
+                    },
+                  ]
+                : []),
+            ]}
+          />
+        </ModalSectionCard>
       </div>
     </Modal>
   );

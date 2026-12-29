@@ -31,7 +31,6 @@ export default function DuplicadosModal({
       isOpen={isOpen}
       onClose={onOmitir}
       size="lg"
-      maxWidth="680px"
       tone="warning"
       icon={<AlertTriangle size={20} />}
       title="Posible Incidente Duplicado Detectado"

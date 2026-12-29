@@ -3,14 +3,14 @@
 import React, { useEffect, useState } from 'react';
 import {
   AlertCircle,
-  MapPin,
   RefreshCw,
   Search,
   UserCheck,
 } from 'lucide-react';
-import Modal from '@/components/common/Modal';
+import Modal, { ModalAlertBox, ModalFooterActions, ModalSectionCard } from '@/components/common/modal';
 import Button from '@/components/ui/Button';
 import Chip from '@/components/ui/Chip';
+import Input from '@/components/ui/Input';
 import { useAsistentesSociales } from '@/hooks/useAsistentesSociales';
 import { formatearPrioridad } from '@/lib/utils/estadoUtils';
 import { obtenerVarianteChipPrioridad } from '@/lib/utils/chipVariants';
@@ -110,11 +110,19 @@ export default function ModalAsignarAsistenteSocial({
   return (
     <Modal
       isOpen={isOpen}
-      title={`Asignar Asistente Social — ${evento.codigo}`}
+      eyebrow={evento.codigo}
+      title="Asignar Asistente Social"
+      subtitle={`${evento.direccionTexto}${evento.cuadranteNombre ? ` (${evento.cuadranteNombre})` : ''}`}
+      headerBadges={
+        <Chip variant={obtenerVarianteChipPrioridad(evento.prioridad)} size="sm">
+          Prioridad {formatearPrioridad(evento.prioridad)}
+        </Chip>
+      }
       onClose={guardando ? () => {} : onClose}
-      maxWidth="620px"
-      actions={
-        <div className={styles.actionsRow}>
+      size="lg"
+      bodySurface="light"
+      footerActions={
+        <ModalFooterActions>
           <Button
             type="button"
             variant="outline"
@@ -130,84 +138,68 @@ export default function ModalAsignarAsistenteSocial({
             size="md"
             onClick={handleConfirmar}
             disabled={guardando || !seleccionValida}
+            icon={<UserCheck size={16} />}
           >
-            <UserCheck size={16} />
-            <span>{guardando ? 'Asignando...' : 'Confirmar Asignación'}</span>
+            {guardando ? 'Asignando...' : 'Confirmar Asignación'}
           </Button>
-        </div>
+        </ModalFooterActions>
       }
     >
-      <div className={styles.resumenEvento}>
-        <div className={styles.resumenTop}>
-          <span className={styles.codigoEvento}>{evento.codigo}</span>
-          <Chip variant={obtenerVarianteChipPrioridad(evento.prioridad)} size="sm">
-            Prioridad {formatearPrioridad(evento.prioridad)}
-          </Chip>
-        </div>
-        <div className={styles.direccionTexto}>
-          <MapPin size={14} color="var(--color-primary-teal, #2D5E6E)" />
-          <span>
-            {evento.direccionTexto}
-            {evento.cuadranteNombre ? ` (${evento.cuadranteNombre})` : ''}
-          </span>
-        </div>
-      </div>
-
       {errorMensaje && (
-        <div className={styles.alertaError} role="alert">
-          <AlertCircle size={16} style={{ flexShrink: 0, marginTop: '2px' }} />
-          <span>{errorMensaje}</span>
-        </div>
+        <ModalAlertBox variant="danger" role="alert">
+          {errorMensaje}
+        </ModalAlertBox>
       )}
 
-      <div className={styles.toolbar}>
-        <div className={styles.searchWrapper}>
-          <Search size={15} className={styles.searchIcon} />
-          <input
-            type="text"
-            className={styles.searchInput}
-            placeholder="Buscar asistente social disponible por nombre o RUT..."
-            value={busqueda}
-            onChange={(e) => setBusqueda(e.target.value)}
-            aria-label="Buscar asistente social disponible"
-          />
+      <ModalSectionCard title="Profesionales Disponibles">
+        <div className={styles.toolbar}>
+          <div className={styles.searchWrapper}>
+            <Input
+              type="text"
+              leftIcon={<Search size={15} />}
+              placeholder="Buscar asistente social disponible por nombre o RUT..."
+              value={busqueda}
+              onChange={(e) => setBusqueda(e.target.value)}
+              aria-label="Buscar asistente social disponible"
+            />
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => recargar()}
+            disabled={cargando || guardando}
+            title="Actualizar nómina de disponibles"
+          >
+            <RefreshCw size={14} />
+            <span>Actualizar</span>
+          </Button>
         </div>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={() => recargar()}
-          disabled={cargando || guardando}
-          title="Actualizar nómina de disponibles"
-        >
-          <RefreshCw size={14} />
-          <span>Actualizar</span>
-        </Button>
-      </div>
 
-      <div className={styles.listaContainer} role="radiogroup" aria-label="Asistentes sociales disponibles">
-        {cargando ? (
-          <div className={styles.estadoMensaje}>
-            Cargando profesionales disponibles...
-          </div>
-        ) : error ? (
-          <div className={styles.alertaError} role="alert" style={{ flexDirection: 'column', gap: '8px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <AlertCircle size={16} style={{ flexShrink: 0 }} />
-              <span>{error.message || 'No se pudo cargar la nómina de asistentes sociales.'}</span>
+        <div className={styles.listaContainer} role="radiogroup" aria-label="Asistentes sociales disponibles">
+          {cargando ? (
+            <div className={styles.estadoMensaje}>
+              Cargando profesionales disponibles...
             </div>
-            <div>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => void recargar()}
-              >
-                Reintentar
-              </Button>
-            </div>
-          </div>
-        ) : disponibles.length === 0 ? (
+          ) : error ? (
+            <ModalAlertBox
+              variant="danger"
+              role="alert"
+              icon={<AlertCircle size={16} />}
+              action={
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => void recargar()}
+                >
+                  Reintentar
+                </Button>
+              }
+            >
+              {error.message || 'No se pudo cargar la nómina de asistentes sociales.'}
+            </ModalAlertBox>
+          ) : disponibles.length === 0 ? (
           <div className={styles.estadoMensaje}>
             No hay asistentes sociales con estado disponible en este momento.
           </div>
@@ -246,7 +238,8 @@ export default function ModalAsignarAsistenteSocial({
             );
           })
         )}
-      </div>
+        </div>
+      </ModalSectionCard>
     </Modal>
   );
 }

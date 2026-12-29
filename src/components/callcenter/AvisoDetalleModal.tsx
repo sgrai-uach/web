@@ -60,22 +60,17 @@ function AvisoDetalleModalContent({
       isOpen={true}
       onClose={onClose}
       size="xl"
-      maxWidth="920px"
       bodySurface="light"
       icon={<PhoneCall size={20} />}
-      title={`Detalle de Aviso ${aviso.codigoSeguimiento}`}
+      eyebrow={aviso.codigoSeguimiento}
+      title="Detalle de Aviso"
       titleId="modal-titulo"
       busy={busy}
       closeButtonLabel="Cerrar detalle del aviso"
       headerBadges={
-        <>
-          <Chip variant={obtenerVarianteChipEstadoIncidente(aviso.estado)} size="sm">
-            {formatearEstado(aviso.estado)}
-          </Chip>
-          <Chip variant="inverse" size="sm">
-            {aviso.codigoSeguimiento}
-          </Chip>
-        </>
+        <Chip variant={obtenerVarianteChipEstadoIncidente(aviso.estado)} size="sm">
+          {formatearEstado(aviso.estado)}
+        </Chip>
       }
     >
       {m.cargandoDetalle && !m.detalle && (

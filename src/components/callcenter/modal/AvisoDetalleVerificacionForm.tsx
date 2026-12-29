@@ -1,6 +1,9 @@
 import React from 'react';
-import { Check } from 'lucide-react';
+import { Check, CheckCircle2 } from 'lucide-react';
+import { ModalSectionCard } from '@/components/common/modal';
 import Button from '@/components/ui/Button';
+import Select from '@/components/ui/Select';
+import Textarea from '@/components/ui/Textarea';
 import type { TipoIncidenteOpcion } from '@/types/avisos';
 
 interface AvisoDetalleVerificacionFormProps {
@@ -17,16 +20,6 @@ interface AvisoDetalleVerificacionFormProps {
   onActivarDescarte: () => void;
 }
 
-const labelStyle: React.CSSProperties = {
-  display: 'block', fontSize: '0.8125rem', fontWeight: 700,
-  color: 'var(--color-charcoal, #3B3C43)', marginBottom: '0.35rem',
-};
-
-const inputStyle: React.CSSProperties = {
-  width: '100%', padding: '0.625rem', border: '1px solid #BAC7D5',
-  fontSize: '0.875rem', borderRadius: 0, fontFamily: 'inherit',
-};
-
 export default function AvisoDetalleVerificacionForm({
   tipoIncidenteId,
   onTipoIncidenteChange,
@@ -39,9 +32,11 @@ export default function AvisoDetalleVerificacionForm({
   onActivarDescarte,
 }: AvisoDetalleVerificacionFormProps) {
   return (
-    <div style={{ border: '2px solid var(--color-accent-mint, #2E7D6B)', padding: '1.25rem', backgroundColor: '#FFFFFF' }}>
-      <div style={{ fontSize: '0.9375rem', fontWeight: 700, color: 'var(--color-primary-teal, #2D5E6E)', marginBottom: '1rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <span>Acción: Verificar y Enviar a Operaciones (Encargado)</span>
+    <ModalSectionCard
+      title="Acción: Verificar y Enviar a Operaciones (Encargado)"
+      icon={<CheckCircle2 size={16} aria-hidden="true" />}
+      accent="teal"
+      actions={
         <Button
           type="button"
           variant="ghost"
@@ -51,39 +46,31 @@ export default function AvisoDetalleVerificacionForm({
         >
           &iquest;Desea descartar este aviso?
         </Button>
-      </div>
+      }
+    >
+      <Select
+        id="tipo-incidente-select"
+        label="Tipología Oficial del Incidente (Catálogo SENAPRED / Municipal):"
+        value={tipoIncidenteId}
+        onChange={(e) => onTipoIncidenteChange(e.target.value)}
+        disabled={cargandoTipos}
+      >
+        {cargandoTipos && <option value="">Cargando tipos de incidente...</option>}
+        {tiposDisponibles.map((cat, idx) => (
+          <option key={`${cat.id}-${idx}`} value={cat.id}>
+            {cat.nombre}
+          </option>
+        ))}
+      </Select>
 
-      <div style={{ marginBottom: '1rem' }}>
-        <label htmlFor="tipo-incidente-select" style={labelStyle}>
-          Tipología Oficial del Incidente (Catálogo SENAPRED / Municipal):
-        </label>
-        <select
-          id="tipo-incidente-select"
-          value={tipoIncidenteId}
-          onChange={(e) => onTipoIncidenteChange(e.target.value)}
-          disabled={cargandoTipos}
-          style={{ ...inputStyle, backgroundColor: cargandoTipos ? '#F1F3F5' : '#FFFFFF' }}
-        >
-          {cargandoTipos && <option value="">Cargando tipos de incidente...</option>}
-          {tiposDisponibles.map((cat, idx) => (
-            <option key={`${cat.id}-${idx}`} value={cat.id}>{cat.nombre}</option>
-          ))}
-        </select>
-      </div>
-
-      <div style={{ marginBottom: '1.25rem' }}>
-        <label htmlFor="descripcion-ajustada" style={labelStyle}>
-          Descripción Formal para Centro de Mando:
-        </label>
-        <textarea
-          id="descripcion-ajustada"
-          rows={3}
-          value={descripcionAjustada}
-          onChange={(e) => onDescripcionChange(e.target.value)}
-          placeholder="Ajuste o complemente la descripción para el personal de operaciones..."
-          style={inputStyle}
-        />
-      </div>
+      <Textarea
+        id="descripcion-ajustada"
+        label="Descripción Formal para Centro de Mando:"
+        rows={3}
+        value={descripcionAjustada}
+        onChange={(e) => onDescripcionChange(e.target.value)}
+        placeholder="Ajuste o complemente la descripción para el personal de operaciones..."
+      />
 
       <Button
         type="button"
@@ -102,6 +89,6 @@ export default function AvisoDetalleVerificacionForm({
           </span>
         )}
       </Button>
-    </div>
+    </ModalSectionCard>
   );
 }

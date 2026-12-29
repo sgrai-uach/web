@@ -228,7 +228,7 @@ describe('HU-72 AsistenciaSocialTabla — cierre oficial de caso social', () => 
     fireEvent.click(fila);
     expect(screen.getByRole('dialog')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Cerrar Detalle' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar ventana modal' }));
     expect(screen.queryByRole('dialog')).toBeNull();
 
     fireEvent.keyDown(fila, { key: 'Enter' });

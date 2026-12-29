@@ -1,4 +1,6 @@
 import React from 'react';
+import { MapPin } from 'lucide-react';
+import { ModalKeyValueGrid, ModalSectionCard } from '@/components/common/modal';
 import type { AvisoItem } from '@/types/avisos';
 import AvisoMap from '@/components/maps/AvisoMap';
 
@@ -16,33 +18,19 @@ export default function AvisoDetalleUbicacion({
   const direccion = direccionAproximada || datosInf?.direccionAproximada || undefined;
 
   return (
-    <div
-      style={{
-        border: '1px solid #DFE3E8',
-        padding: '1.25rem',
-        backgroundColor: '#FFFFFF',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '0.5rem',
-      }}
+    <ModalSectionCard
+      title="Ubicación Georreferenciada (Valdivia)"
+      icon={<MapPin size={16} aria-hidden="true" />}
     >
-      <div
-        style={{
-          fontSize: '0.875rem',
-          fontWeight: 700,
-          color: 'var(--color-primary-teal, #2D5E6E)',
-          textTransform: 'uppercase',
-          letterSpacing: '0.5px',
-          borderBottom: '2px solid var(--color-accent-mint, #2E7D6B)',
-          paddingBottom: '0.35rem',
-        }}
-      >
-        Ubicación Georreferenciada (Valdivia)
-      </div>
-
-      <div style={{ fontSize: '0.8125rem', color: '#666', marginBottom: '0.25rem' }}>
-        Coordenadas: {aviso.latitud.toFixed(5)}, {aviso.longitud.toFixed(5)}
-      </div>
+      <ModalKeyValueGrid
+        columns={1}
+        items={[
+          {
+            label: 'Coordenadas',
+            value: `${aviso.latitud.toFixed(5)}, ${aviso.longitud.toFixed(5)}`,
+          },
+        ]}
+      />
 
       <AvisoMap
         latitud={aviso.latitud}
@@ -51,6 +39,6 @@ export default function AvisoDetalleUbicacion({
         direccion={direccion}
         height="220px"
       />
-    </div>
+    </ModalSectionCard>
   );
 }

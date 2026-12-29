@@ -24,17 +24,21 @@ vi.mock('@/components/ui/Toast', () => ({
   }),
 }));
 
-vi.mock('@/context/SimulatedSessionContext', () => ({
-  useSimulatedSession: () => ({
-    usuarioActivo: {
-      id: '00000000-0000-4000-8000-000000000003',
-      nombre: 'Encargado de Operaciones',
-      rol: 'Encargado',
-      esAdmin: false,
-    },
-    hasPermission: () => true,
-  }),
-}));
+vi.mock('@/context/SimulatedSessionContext', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/context/SimulatedSessionContext')>();
+  return {
+    ...actual,
+    useSimulatedSession: () => ({
+      usuarioActivo: {
+        id: '00000000-0000-4000-8000-000000000003',
+        nombre: 'Encargado de Operaciones',
+        rol: 'Encargado',
+        esAdmin: false,
+      },
+      hasPermission: () => true,
+    }),
+  };
+});
 
 vi.mock('@/services/incidentesService', () => ({
   incidentesService: {
@@ -432,7 +436,7 @@ describe('EventoAsistenciaSocialForm', () => {
     expect(screen.getAllByText('Pasaje Los Coihues 450').length).toBeGreaterThanOrEqual(1);
 
     // Cerrar detalle
-    const cerrarBtn = screen.getByRole('button', { name: /Cerrar Detalle/i });
+    const cerrarBtn = screen.getByRole('button', { name: /Cerrar ventana modal/i });
     fireEvent.click(cerrarBtn);
 
     await waitFor(() => {

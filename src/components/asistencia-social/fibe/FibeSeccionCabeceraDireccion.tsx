@@ -410,7 +410,7 @@ export default function FibeSeccionCabeceraDireccion({
         <div className={styles.fieldRow3}>
           <div className={styles.fieldGroup}>
             <label htmlFor="fibe-utm-huso" className={styles.label}>
-              Localización UTM WGS84 — Huso
+              Localización UTM — Huso
             </label>
             <input
               id="fibe-utm-huso"
