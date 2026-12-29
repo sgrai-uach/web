@@ -7,6 +7,7 @@ import { formatearRutVisual } from '@/lib/validations/rut';
 import { obtenerNombreCuadrante } from '@/lib/utils/cuadranteUtils';
 import { formatearEstado } from '@/lib/utils/estadoUtils';
 import InlineNotice from '@/components/ui/InlineNotice';
+import { Select } from '@/components/ui/Select';
 import styles from './PatrullaForm.module.css';
 
 export interface PatrullaResumenAsignacion {
@@ -251,19 +252,19 @@ export const PatrullaDotacionSection: React.FC<PatrullaDotacionSectionProps> = (
             <label htmlFor="patrulla-lider" className={styles.fieldLabel}>
               Funcionario Líder Responsable
             </label>
-            <select
+            <Select
               id="patrulla-lider"
+              searchable
+              searchPlaceholder="Buscar integrante..."
               value={usuarioLiderId}
               onChange={(e) => onChangeLider(e.target.value)}
-              className={styles.selectField}
               aria-describedby="help-patrulla-lider"
-            >
-              {integrantesSeleccionados.map((m) => (
-                <option key={m.usuario_id} value={m.usuario_id}>
-                  {m.nombres} {m.apellidos} {m.rut ? `(${formatearRutVisual(m.rut)})` : ''}
-                </option>
-              ))}
-            </select>
+              options={integrantesSeleccionados.map((m) => ({
+                value: m.usuario_id,
+                label: `${m.nombres} ${m.apellidos}${m.rut ? ` (${formatearRutVisual(m.rut)})` : ''}`,
+                searchText: m.rut || undefined,
+              }))}
+            />
             <span id="help-patrulla-lider" className={styles.helperText}>
               Funcionario a cargo de la comunicación táctica con el Centro de Mando. Por defecto se
               asigna al primer integrante seleccionado.

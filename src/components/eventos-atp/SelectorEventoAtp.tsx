@@ -160,6 +160,9 @@ export const SelectorEventoAtp: React.FC<SelectorEventoAtpProps> = ({
     <Select
       id={id}
       label={label}
+      searchable
+      clearable={permitirVacio}
+      searchPlaceholder="Buscar Evento ATP por código o nombre..."
       value={value ?? ''}
       onChange={(event) => onChange(event.target.value || null)}
       disabled={disabled || cargando}

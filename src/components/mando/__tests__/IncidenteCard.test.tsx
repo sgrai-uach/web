@@ -37,6 +37,82 @@ describe('IncidenteCard', () => {
     expect(screen.getByText('Isla Teja')).toBeDefined();
   });
 
+  it('debe destacar con fondo rojo la prioridad crítica y amarillo la prioridad alta', () => {
+    const { container, unmount } = render(
+      <IncidenteCard incidente={mockIncidente} onClick={vi.fn()} />
+    );
+
+    const cardCritica = container.firstChild as HTMLElement;
+    expect(cardCritica.className).toContain('incidentePrioridadCritica');
+    expect(cardCritica.getAttribute('data-prioridad')).toBe('critica');
+    expect(cardCritica.getAttribute('aria-label')).toContain('prioridad Crítica');
+
+    unmount();
+
+    const { container: containerAlta } = render(
+      <IncidenteCard
+        incidente={{ ...mockIncidente, prioridad: 'ALTA' }}
+        onClick={vi.fn()}
+      />
+    );
+
+    const cardAlta = containerAlta.firstChild as HTMLElement;
+    expect(cardAlta.className).toContain('incidentePrioridadAlta');
+    expect(cardAlta.className).not.toContain('incidentePrioridadCritica');
+    expect(cardAlta.getAttribute('data-prioridad')).toBe('alta');
+  });
+
+  it('no debe aplicar fondo de nivel de amenaza a prioridades media o baja', () => {
+    const { container, rerender } = render(
+      <IncidenteCard
+        incidente={{ ...mockIncidente, prioridad: 'MEDIA' }}
+        onClick={vi.fn()}
+      />
+    );
+
+    expect((container.firstChild as HTMLElement).className).not.toContain(
+      'incidentePrioridadCritica'
+    );
+    expect((container.firstChild as HTMLElement).className).not.toContain(
+      'incidentePrioridadAlta'
+    );
+
+    rerender(
+      <IncidenteCard
+        incidente={{ ...mockIncidente, prioridad: 'BAJA' }}
+        onClick={vi.fn()}
+      />
+    );
+
+    expect((container.firstChild as HTMLElement).className).not.toContain(
+      'incidentePrioridadCritica'
+    );
+    expect((container.firstChild as HTMLElement).className).not.toContain(
+      'incidentePrioridadAlta'
+    );
+  });
+
+  it('conserva el fondo de prioridad junto a los indicadores de verificación y apoyo', () => {
+    const { container } = render(
+      <IncidenteCard
+        incidente={{
+          ...mockIncidente,
+          prioridad: 'ALTA',
+          estado: 'EN_ATENCION',
+          verificado: true,
+          apoyoSolicitado: true,
+          requiereCuadrillaAdicional: true,
+        }}
+        onClick={vi.fn()}
+      />
+    );
+
+    const card = container.firstChild as HTMLElement;
+    expect(card.className).toContain('incidentePrioridadAlta');
+    expect(card.className).toContain('incidenteVerificado');
+    expect(card.className).toContain('incidenteApoyoSolicitado');
+  });
+
   it('debe invocar onClick al hacer clic sobre la tarjeta', () => {
     const handleClick = vi.fn();
     render(<IncidenteCard incidente={mockIncidente} onClick={handleClick} />);
@@ -292,7 +368,8 @@ describe('IncidenteCard', () => {
     ).toBeDefined();
   });
 
-  it('debe mostrar indicador de prioridad ajustada manualmente y tooltip con justificación cuando prioridad difiere de prioridadSugerida (HU-38)', () => {
+  it('debe mostrar ícono compacto de prioridad ajustada (sin etiqueta "Ajustada") y tooltip con motivo al hacer hover/focus o cerrar con Escape (HU-38)', () => {
+    const handleClickCard = vi.fn();
     const incidenteConPrioridadAjustada: IncidenteResumen = {
       ...mockIncidente,
       prioridad: 'CRITICA',
@@ -302,21 +379,89 @@ describe('IncidenteCard', () => {
       verificado: true,
     };
 
-    render(<IncidenteCard incidente={incidenteConPrioridadAjustada} onClick={vi.fn()} />);
+    render(
+      <IncidenteCard
+        incidente={incidenteConPrioridadAjustada}
+        onClick={handleClickCard}
+      />
+    );
 
     const indicadorAjustada = screen.getByTestId('indicador-prioridad-ajustada');
     expect(indicadorAjustada).toBeDefined();
-    expect(indicadorAjustada.textContent).toContain('Ajustada');
-    expect(indicadorAjustada.getAttribute('title')).toContain(
-      'Prioridad ajustada manualmente en terreno: Crítica (Sugerida por sistema: Alta)'
-    );
-    expect(indicadorAjustada.getAttribute('title')).toContain(
+    expect(indicadorAjustada.textContent).toBe('');
+    expect(screen.queryByText('Ajustada')).toBeNull();
+    expect(
+      indicadorAjustada.querySelector('svg.lucide-sliders-horizontal')
+    ).not.toBeNull();
+
+    // Hover muestra el tooltip con la comparativa y el motivo
+    fireEvent.mouseEnter(indicadorAjustada);
+    const tooltip = screen.getByRole('tooltip');
+    expect(tooltip.textContent).toContain('Prioridad ajustada manualmente');
+    expect(tooltip.textContent).toContain('Sugerida: Alta → Asignada: Crítica');
+    expect(tooltip.textContent).toContain(
       'Avance rápido del agua hacia dormitorio de adulto mayor postrado.'
     );
+
+    // Clic sobre el ícono no debe abrir el drawer de la tarjeta
+    fireEvent.click(indicadorAjustada);
+    expect(handleClickCard).not.toHaveBeenCalled();
+
+    // Al volver a enfocar y presionar Escape, el tooltip se cierra
+    fireEvent.focus(indicadorAjustada);
+    expect(screen.getByRole('tooltip')).toBeInTheDocument();
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.queryByRole('tooltip')).toBeNull();
 
     const badgeReportes = screen.getByTestId('badge-total-reportes-terreno');
     expect(badgeReportes).toBeDefined();
     expect(badgeReportes.textContent).toContain('2 reportes · Rectificado');
+  });
+
+  it('muestra botón directo "Derivar a Cuadrante" solo en estado REPORTADO con permiso y sin propagar clic a la tarjeta', () => {
+    const handleClick = vi.fn();
+    const handleDerivar = vi.fn();
+    const { rerender } = render(
+      <IncidenteCard
+        incidente={{ ...mockIncidente, estado: 'REPORTADO' }}
+        onClick={handleClick}
+        onDerivarCuadrante={handleDerivar}
+        puedeDerivarCuadrante
+      />
+    );
+
+    const btnDerivar = screen.getByRole('button', {
+      name: /Derivar a cuadrante el incidente INC-58291045/i,
+    });
+    fireEvent.click(btnDerivar);
+    expect(handleDerivar).toHaveBeenCalledTimes(1);
+    expect(handleClick).not.toHaveBeenCalled();
+
+    // Sin permiso -> oculto
+    rerender(
+      <IncidenteCard
+        incidente={{ ...mockIncidente, estado: 'REPORTADO' }}
+        onClick={handleClick}
+        onDerivarCuadrante={handleDerivar}
+        puedeDerivarCuadrante={false}
+      />
+    );
+    expect(
+      screen.queryByRole('button', { name: /Derivar a cuadrante el incidente/i })
+    ).toBeNull();
+
+    // En otro estado -> oculto
+    rerender(
+      <IncidenteCard
+        incidente={{ ...mockIncidente, estado: 'VERIFICANDO' }}
+        onClick={handleClick}
+        onDerivarCuadrante={handleDerivar}
+        puedeDerivarCuadrante
+      />
+    );
+    expect(
+      screen.queryByRole('button', { name: /Derivar a cuadrante el incidente/i })
+    ).toBeNull();
   });
 
   it('debe mostrar chip "No Abordable" y motivo de descarte cuando el incidente está en estado NO_ABORDABLE (H39)', () => {
@@ -862,5 +1007,46 @@ describe('IncidenteCard', () => {
     expect(
       screen.getByRole('button', { name: /Asignar Asistente Social al incidente INC-2026-0008/i })
     ).toBeInTheDocument();
+  });
+
+  it('aplica data-prioridad y clase de fondo semántico para cada nivel sin perder clases tácticas', () => {
+    const casos: Array<{
+      prioridad: IncidenteResumen['prioridad'];
+      claseEsperada: string | null;
+    }> = [
+      { prioridad: 'CRITICA', claseEsperada: 'incidentePrioridadCritica' },
+      { prioridad: 'ALTA', claseEsperada: 'incidentePrioridadAlta' },
+      { prioridad: 'MEDIA', claseEsperada: null },
+      { prioridad: 'BAJA', claseEsperada: null },
+    ];
+
+    const { container, rerender } = render(
+      <IncidenteCard incidente={{ ...mockIncidente, prioridad: 'CRITICA' }} onClick={vi.fn()} />
+    );
+
+    for (const caso of casos) {
+      rerender(
+        <IncidenteCard
+          incidente={{
+            ...mockIncidente,
+            prioridad: caso.prioridad,
+            verificado: true,
+            apoyoSolicitado: caso.prioridad === 'ALTA',
+          }}
+          onClick={vi.fn()}
+        />
+      );
+      const card = container.firstChild as HTMLElement;
+      expect(card.getAttribute('data-prioridad')).toBe(caso.prioridad.toLowerCase());
+      if (caso.claseEsperada) {
+        expect(card.className).toContain(caso.claseEsperada);
+      } else {
+        expect(card.className).not.toContain('incidentePrioridad');
+      }
+      expect(card.className).toContain('incidenteVerificado');
+      if (caso.prioridad === 'ALTA') {
+        expect(card.className).toContain('incidenteApoyoAmbar');
+      }
+    }
   });
 });

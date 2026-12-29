@@ -290,4 +290,45 @@ describe('BuscadorRecursosSelect', () => {
     expect(screen.getByText('En Mantención')).toBeInTheDocument();
     expect(screen.getByText('No Disponible')).toBeInTheDocument();
   });
+
+  it('permite buscar por patente o número de serie almacenados en detalles y los muestra como metadato', () => {
+    const recursosConDetalles = [
+      {
+        id: 'rec-cam',
+        nombre: 'Camioneta Municipal Alfa',
+        esIndividual: true,
+        cantidadDisponible: 1,
+        estado: 'DISPONIBLE',
+        detalles: { patente: 'KJLW-44', marca: 'Toyota', modelo: 'Hilux' },
+      },
+      {
+        id: 'rec-mb',
+        nombre: 'Motobomba Portátil',
+        esIndividual: true,
+        cantidadDisponible: 1,
+        estado: 'DISPONIBLE',
+        detalles: { numeroSerie: 'SER-7781', marca: 'Honda' },
+      },
+    ];
+
+    render(
+      <BuscadorRecursosSelect
+        recursos={recursosConDetalles}
+        value=""
+        onChange={vi.fn()}
+      />
+    );
+
+    const input = screen.getByRole('combobox');
+    fireEvent.focus(input);
+    fireEvent.change(input, { target: { value: 'kjlw-44' } });
+
+    expect(screen.getByText('Camioneta Municipal Alfa')).toBeInTheDocument();
+    expect(screen.getByText('Patente: KJLW-44')).toBeInTheDocument();
+    expect(screen.queryByText('Motobomba Portátil')).not.toBeInTheDocument();
+
+    fireEvent.change(input, { target: { value: 'ser-7781' } });
+    expect(screen.getByText('Motobomba Portátil')).toBeInTheDocument();
+    expect(screen.getByText('Serie: SER-7781')).toBeInTheDocument();
+  });
 });

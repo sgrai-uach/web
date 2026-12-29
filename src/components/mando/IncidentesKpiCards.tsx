@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { Select } from '@/components/ui/Select';
 import {
   AlertCircle,
   Navigation,
@@ -168,20 +169,21 @@ export const IncidentesKpiCards: React.FC<IncidentesKpiCardsProps> = ({
         <div className={styles.kpiControlsGroup}>
           <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
             <MapPin size={15} color="var(--color-primary-teal, #1B6F7D)" />
-            <select
-              id="kpis-selector-cuadrante"
-              aria-label="Filtrar KPIs por cuadrante territorial"
-              value={cuadranteId}
-              onChange={(e) => onCuadranteChange(e.target.value)}
-              className={styles.cuadranteSelect}
-            >
-              <option value="">Toda la Comuna (Valdivia)</option>
-              {cuadrantes.map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.nombre}
-                </option>
-              ))}
-            </select>
+            <div style={{ minWidth: '220px' }}>
+              <Select
+                id="kpis-selector-cuadrante"
+                aria-label="Filtrar KPIs por cuadrante territorial"
+                searchable
+                clearable
+                searchPlaceholder="Buscar cuadrante..."
+                value={cuadranteId}
+                onChange={(e) => onCuadranteChange(e.target.value)}
+                options={[
+                  { value: '', label: 'Toda la Comuna (Valdivia)' },
+                  ...cuadrantes.map((d) => ({ value: d.id, label: d.nombre })),
+                ]}
+              />
+            </div>
           </div>
 
           <Button

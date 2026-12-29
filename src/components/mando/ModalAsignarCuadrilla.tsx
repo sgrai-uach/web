@@ -5,7 +5,11 @@ import Modal, { ModalAlertBox, ModalFooterActions, ModalKeyValueGrid, ModalSecti
 import Button from '@/components/ui/Button';
 import Chip from '@/components/ui/Chip';
 import Input from '@/components/ui/Input';
-import { Select } from '@/components/ui/Select';
+import { Select, type SelectOption } from '@/components/ui/Select';
+import {
+  construirTextoBusquedaRecurso,
+  obtenerIdentificadorTecnicoRecurso,
+} from '@/lib/utils/recursoSearch';
 import Textarea from '@/components/ui/Textarea';
 import { cuadrillasService } from '@/services/cuadrillasService';
 import { misionesService } from '@/services/misionesService';
@@ -596,22 +600,29 @@ export const ModalAsignarCuadrilla: React.FC<ModalAsignarCuadrillaProps> = ({
               <Select
                 id="selector-cuadrilla-despacho"
                 aria-label="Cuadrilla Operativa"
+                searchable
+                searchPlaceholder="Buscar cuadrilla por nombre, cuadrante o delegado..."
                 value={cuadrillaId}
                 onChange={(e) => setCuadrillaId(e.target.value)}
                 disabled={enviando}
                 required
-              >
-                <option value="">-- Seleccionar cuadrilla operativa disponible --</option>
-                {cuadrillasDisponibles.map((cuad) => {
-                  const totalIntegrantes = calcularTotalIntegrantesCuadrilla(cuad);
-                  return (
-                    <option key={cuad.id} value={cuad.id}>
-                      {cuad.nombre} ({cuad.cuadrante?.nombre || 'Valdivia'} -{' '}
-                      {totalIntegrantes} {totalIntegrantes === 1 ? 'integrante' : 'integrantes'})
-                    </option>
-                  );
-                })}
-              </Select>
+                options={[
+                  { value: '', label: '-- Seleccionar cuadrilla operativa disponible --' },
+                  ...cuadrillasDisponibles.map((cuad): SelectOption => {
+                    const totalIntegrantes = calcularTotalIntegrantesCuadrilla(cuad);
+                    const cuadranteNombre = cuad.cuadrante?.nombre || 'Valdivia';
+                    const textoIntegrantes = `${totalIntegrantes} ${totalIntegrantes === 1 ? 'integrante' : 'integrantes'}`;
+                    return {
+                      value: cuad.id,
+                      label: cuad.nombre,
+                      description: `${cuadranteNombre} - ${textoIntegrantes}`,
+                      searchText: [cuad.delegado?.nombre, cuadranteNombre]
+                        .filter(Boolean)
+                        .join(' '),
+                    };
+                  }),
+                ]}
+              />
             )}
             {cuadrillaSeleccionada && (() => {
               const totalIntegrantes = calcularTotalIntegrantesCuadrilla(cuadrillaSeleccionada);
@@ -682,30 +693,56 @@ export const ModalAsignarCuadrilla: React.FC<ModalAsignarCuadrillaProps> = ({
                 <span className={styles.helperText}>Consultando inventario de recursos...</span>
               ) : (
                 <div className={styles.recursosSelectorRow}>
-                  <div style={{ flex: '1 1 220px' }}>
+                  <div style={{ flex: '1 1 220px', minWidth: 0 }}>
                     <Select
                       id="selector-recurso-adicional"
                       aria-label="Recurso adicional para la cuadrilla"
+                      searchable
+                      clearable
+                      searchPlaceholder="Buscar recurso por nombre, patente, serie o marca..."
+                      emptySearchMessage="No se encontraron recursos coincidentes"
                       value={recursoSeleccionadoId}
                       onChange={(e) => {
                         setRecursoSeleccionadoId(e.target.value);
                         setCantidadRecursoInput(1);
                       }}
                       disabled={enviando || recursosElegibles.length === 0}
-                    >
-                      <option value="">
-                        {recursosElegibles.length === 0
-                          ? '-- Sin recursos elegibles disponibles en inventario --'
-                          : '-- Seleccionar recurso adicional del inventario --'}
-                      </option>
-                      {recursosElegibles.map((rec) => (
-                        <option key={rec.id} value={rec.id}>
-                          {rec.nombre} (Disp: {rec.cantidadDisponible}
-                          {rec.esIndividual ? ' · Individual' : ''}
-                          {rec.estado === 'BAJO_STOCK' ? ' · Bajo stock' : ''})
-                        </option>
-                      ))}
-                    </Select>
+                      options={[
+                        {
+                          value: '',
+                          label:
+                            recursosElegibles.length === 0
+                              ? '-- Sin recursos elegibles disponibles en inventario --'
+                              : '-- Seleccionar recurso adicional del inventario --',
+                        },
+                        ...recursosElegibles.map((rec): SelectOption => {
+                          const badges: NonNullable<SelectOption['badges']> = [
+                            {
+                              label: `Disp: ${rec.cantidadDisponible}`,
+                              tone: rec.estado === 'BAJO_STOCK' ? 'warning' : 'neutral',
+                            },
+                          ];
+                          if (rec.esIndividual) {
+                            badges.push({ label: 'Individual', tone: 'info' });
+                          }
+                          if (rec.estado === 'BAJO_STOCK') {
+                            badges.push({ label: 'Bajo stock', tone: 'warning' });
+                          }
+                          const idTecnico = obtenerIdentificadorTecnicoRecurso(rec);
+                          const descPartes = [
+                            idTecnico,
+                            `Disp: ${rec.cantidadDisponible}${rec.esIndividual ? ' · Individual' : ''}${rec.estado === 'BAJO_STOCK' ? ' · Bajo stock' : ''}`,
+                          ].filter(Boolean);
+                          return {
+                            value: rec.id,
+                            label: rec.nombre,
+                            description: descPartes.join(' · '),
+                            badges,
+                            searchText: construirTextoBusquedaRecurso(rec),
+                          };
+                        }),
+                      ]}
+                    />
                   </div>
                   <div style={{ width: '90px' }}>
                     <Input

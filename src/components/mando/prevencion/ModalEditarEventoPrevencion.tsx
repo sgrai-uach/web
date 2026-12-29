@@ -7,6 +7,10 @@ import { obtenerVarianteChipEstadoPrevencion } from '@/lib/utils/chipVariants';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
 import Select from '@/components/ui/Select';
+import {
+  construirTextoBusquedaRecurso,
+  obtenerIdentificadorTecnicoRecurso,
+} from '@/lib/utils/recursoSearch';
 import Textarea from '@/components/ui/Textarea';
 import { useOptionalToast } from '@/components/ui/Toast';
 import { getRecursos } from '@/services/recursosService';
@@ -137,7 +141,7 @@ export const ModalEditarEventoPrevencion: React.FC<ModalEditarEventoPrevencionPr
   const opcionesInventario = useMemo(() => {
     const mapa = new Map<
       string,
-      { id: string; nombre: string; stockInfo?: string; esIndividual: boolean }
+      { id: string; nombre: string; stockInfo?: string; esIndividual: boolean; recurso?: RecursoItem }
     >();
 
     for (const item of inventario) {
@@ -149,6 +153,7 @@ export const ModalEditarEventoPrevencion: React.FC<ModalEditarEventoPrevencionPr
         nombre: item.nombre,
         stockInfo: `Disp: ${item.cantidadDisponible ?? 0}`,
         esIndividual: Boolean(item.esIndividual),
+        recurso: item,
       });
     }
 
@@ -160,6 +165,7 @@ export const ModalEditarEventoPrevencion: React.FC<ModalEditarEventoPrevencionPr
             id: rec.recursoId,
             nombre: rec.nombre,
             esIndividual: Boolean(itemOriginal?.esIndividual),
+            recurso: itemOriginal,
           });
         }
       }
@@ -558,25 +564,37 @@ export const ModalEditarEventoPrevencion: React.FC<ModalEditarEventoPrevencionPr
                       <td>
                         <Select
                           aria-label="Recurso material"
+                          searchable
+                          searchPlaceholder="Buscar recurso por nombre, patente, serie o marca..."
                           value={fila.recursoId}
                           onChange={(e) =>
                             handleCambiarRecursoFila(idx, fila.idTemporal, e.target.value)
                           }
                           disabled={isSubmitting || cargandoInventario || bloqueadoPorEstado}
                           error={errRecurso}
-                        >
-                          <option value="">
-                            {cargandoInventario
-                              ? 'Cargando inventario...'
-                              : 'Seleccione un recurso...'}
-                          </option>
-                          {opcionesInventario.map((item) => (
-                            <option key={item.id} value={item.id}>
-                              {item.nombre}
-                              {item.stockInfo ? ` (${item.stockInfo})` : ''}
-                            </option>
-                          ))}
-                        </Select>
+                          options={[
+                            {
+                              value: '',
+                              label: cargandoInventario
+                                ? 'Cargando inventario...'
+                                : 'Seleccione un recurso...',
+                            },
+                            ...opcionesInventario.map((item) => {
+                              const idTecnico = item.recurso
+                                ? obtenerIdentificadorTecnicoRecurso(item.recurso)
+                                : null;
+                              const desc = [idTecnico, item.stockInfo].filter(Boolean).join(' · ');
+                              return {
+                                value: item.id,
+                                label: item.nombre,
+                                description: desc || undefined,
+                                searchText: item.recurso
+                                  ? construirTextoBusquedaRecurso(item.recurso)
+                                  : item.nombre,
+                              };
+                            }),
+                          ]}
+                        />
                       </td>
                       <td>
                         <Input

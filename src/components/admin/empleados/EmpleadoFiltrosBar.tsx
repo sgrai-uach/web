@@ -3,6 +3,7 @@
 import React from 'react';
 import { ArrowDownAZ, ArrowUpZA } from 'lucide-react';
 import Button from '@/components/ui/Button';
+import { Select } from '@/components/ui/Select';
 import type { CatalogoItem } from '@/types/empleados';
 import type { EstadoFiltro } from '@/hooks/useEmpleados';
 import { selectStyle, labelStyle } from './empleadoStyles';
@@ -234,38 +235,36 @@ export default function EmpleadoFiltrosBar({
           <label htmlFor="filtro-cuadrante" style={labelStyle}>
             Filtrar por Cuadrante
           </label>
-          <select
+          <Select
             id="filtro-cuadrante"
+            searchable
+            clearable
+            searchPlaceholder="Buscar cuadrante..."
             value={cuadranteFiltro}
             onChange={(e) => setCuadranteFiltro(e.target.value)}
-            style={selectStyle}
-          >
-            <option value="">Todos los cuadrantes</option>
-            {cuadrantes.map((d) => (
-              <option key={d.id} value={d.id}>
-                {d.nombre}
-              </option>
-            ))}
-          </select>
+            options={[
+              { value: '', label: 'Todos los cuadrantes' },
+              ...cuadrantes.map((d) => ({ value: d.id, label: d.nombre })),
+            ]}
+          />
         </div>
 
         <div>
           <label htmlFor="filtro-rol" style={labelStyle}>
             Filtrar por Rol
           </label>
-          <select
+          <Select
             id="filtro-rol"
+            searchable
+            clearable
+            searchPlaceholder="Buscar rol..."
             value={rolFiltro}
             onChange={(e) => setRolFiltro(e.target.value)}
-            style={selectStyle}
-          >
-            <option value="">Todos los roles</option>
-            {roles.map((r) => (
-              <option key={r.id} value={r.id}>
-                {r.nombre}
-              </option>
-            ))}
-          </select>
+            options={[
+              { value: '', label: 'Todos los roles' },
+              ...roles.map((r) => ({ value: r.id, label: r.nombre })),
+            ]}
+          />
         </div>
 
         {setEstadoOperativoFiltro && (
@@ -293,19 +292,18 @@ export default function EmpleadoFiltrosBar({
             <label htmlFor="filtro-especialidad" style={labelStyle}>
               Especialidad
             </label>
-            <select
+            <Select
               id="filtro-especialidad"
+              searchable
+              clearable
+              searchPlaceholder="Buscar especialidad..."
               value={especialidadFiltro}
               onChange={(e) => setEspecialidadFiltro(e.target.value)}
-              style={selectStyle}
-            >
-              <option value="">Todas las especialidades</option>
-              {especialidades.map((esp) => (
-                <option key={esp} value={esp}>
-                  {esp}
-                </option>
-              ))}
-            </select>
+              options={[
+                { value: '', label: 'Todas las especialidades' },
+                ...especialidades.map((esp) => ({ value: esp, label: esp })),
+              ]}
+            />
           </div>
         )}
 

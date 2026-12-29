@@ -61,6 +61,8 @@ Queda prohibido crear encabezados, botones o chips con estilos ad-hoc sueltos. U
 - `<Button variant="..." size="..." href="...">` — `variant`: `'primary' | 'secondary' | 'teal' | 'destructive' | 'outline' | 'ghost'`.
 - `<Chip variant="..." size="...">` — sincronizado 1:1 con `sgrai-pwa`, geometría `0px`, Sentence Case, tamaños `sm`/`md`, utilidades en `src/lib/utils/chipVariants.ts`.
 - `<Input />`, `<Select />`, `<Textarea />`, `<InlineNotice />`, `useToast()`.
+- **Selectores buscables (regla obligatoria):** `<Select />` es un combobox institucional Flat UI con desplegable en Portal, búsqueda insensible a tildes/orden (`src/lib/utils/textSearch.ts`), soporte de `description`/`badges` y activación automática del buscador sobre 6 opciones (`searchable="auto"`). Todo selector de **entidades o catálogos dinámicos** (recursos de inventario, cuadrillas, patrullas, personal/asistentes sociales, puntos críticos, eventos ATP, tipos de afectación, cuadrantes, vehículos, rubros) **debe usar `<Select searchable />`**; queda prohibido usar `<select>` nativo crudo para listados de entidades.
+- **Escala local de interfaz:** La escala visual proporcional se gestiona con `UiScaleContext` (`--ui-scale` y `data-ui-scale` en `html`, persistida localmente en `localStorage` bajo `sgrai_ui_scale` con presets `90%`–`140%`), accesible desde **Configuración del Sistema → Visualización y Escala** y desde el control rápido en `HeaderUserWidget`. Los portales de `<Select />` compensan `--ui-scale` y Leaflet calcula su escala dinámicamente (`getScale`).
 
 ---
 

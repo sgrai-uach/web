@@ -180,6 +180,64 @@ describe('KanbanFiltros', () => {
     );
   });
 
+  it('usa el orden por nivel de amenaza como predeterminado y permite cambiarlo', async () => {
+    const onFiltrosChange = vi.fn();
+
+    await renderFiltros(
+      <KanbanFiltros
+        filtros={{
+          busqueda: '',
+          cuadrante: 'TODAS',
+          estado: 'TODOS',
+          prioridad: '',
+          tipoAfectacion: '',
+          fuenteOrigen: '',
+        }}
+        onFiltrosChange={onFiltrosChange}
+        onRecargar={vi.fn()}
+        cargando={false}
+      />
+    );
+
+    const selectOrden = screen.getByLabelText(/Ordenar por/i) as HTMLSelectElement;
+    expect(selectOrden.value).toBe('prioridad');
+
+    fireEvent.change(selectOrden, { target: { value: 'operativo' } });
+
+    expect(onFiltrosChange).toHaveBeenCalledWith(
+      expect.objectContaining({
+        ordenNivelAmenaza: 'operativo',
+      })
+    );
+  });
+
+  it('muestra chip cuando se elige orden operativo y permite volver al orden por nivel de amenaza', async () => {
+    const onFiltrosChange = vi.fn();
+
+    await renderFiltros(
+      <KanbanFiltros
+        filtros={{
+          busqueda: '',
+          cuadrante: 'TODAS',
+          estado: 'TODOS',
+          prioridad: '',
+          tipoAfectacion: '',
+          fuenteOrigen: '',
+          ordenNivelAmenaza: 'operativo',
+        }}
+        onFiltrosChange={onFiltrosChange}
+      />
+    );
+
+    expect(screen.getByText(/Orden: Operativo/i)).toBeInTheDocument();
+    const btnQuitar = screen.getByTitle(/Quitar filtro de orden/i);
+    fireEvent.click(btnQuitar);
+
+    expect(onFiltrosChange).toHaveBeenCalledWith(
+      expect.objectContaining({ ordenNivelAmenaza: 'prioridad' })
+    );
+  });
+
   it('debe emitir estado al presionar un botón segmentado para aislar u ocultar columnas', async () => {
     const onFiltrosChange = vi.fn();
 
@@ -507,5 +565,112 @@ describe('KanbanFiltros', () => {
         (option) => option.value === '50000000-0000-4000-8000-000000000001'
       )
     ).toBe(false);
+  });
+
+  it('debe renderizar campos de rango de fechas (Desde / Hasta) y desactivar soloHoy al seleccionar una fecha', async () => {
+    const onFiltrosChange = vi.fn();
+
+    await renderFiltros(
+      <KanbanFiltros
+        filtros={{
+          busqueda: '',
+          cuadrante: 'TODAS',
+          estado: 'TODOS',
+          prioridad: '',
+          tipoAfectacion: '',
+          fuenteOrigen: '',
+          soloHoy: true,
+        }}
+        onFiltrosChange={onFiltrosChange}
+      />
+    );
+
+    const inputDesde = screen.getByLabelText(/Fecha desde/i);
+    const inputHasta = screen.getByLabelText(/Fecha hasta/i);
+
+    fireEvent.change(inputDesde, { target: { value: '2026-10-01' } });
+    expect(onFiltrosChange).toHaveBeenCalledWith(
+      expect.objectContaining({
+        fechaDesde: '2026-10-01',
+        soloHoy: false,
+      })
+    );
+
+    fireEvent.change(inputHasta, { target: { value: '2026-10-15' } });
+    expect(onFiltrosChange).toHaveBeenCalledWith(
+      expect.objectContaining({
+        fechaHasta: '2026-10-15',
+        soloHoy: false,
+      })
+    );
+  });
+
+  it('debe limpiar fechaDesde y fechaHasta al activar soloHoy', async () => {
+    const onFiltrosChange = vi.fn();
+
+    await renderFiltros(
+      <KanbanFiltros
+        filtros={{
+          busqueda: '',
+          cuadrante: 'TODAS',
+          estado: 'TODOS',
+          prioridad: '',
+          tipoAfectacion: '',
+          fuenteOrigen: '',
+          soloHoy: false,
+          fechaDesde: '2026-10-01',
+          fechaHasta: '2026-10-15',
+        }}
+        onFiltrosChange={onFiltrosChange}
+      />
+    );
+
+    const checkbox = screen.getByLabelText(/Filtrar incidentes solo de hoy/i);
+    fireEvent.click(checkbox);
+
+    expect(onFiltrosChange).toHaveBeenCalledWith(
+      expect.objectContaining({
+        soloHoy: true,
+        fechaDesde: undefined,
+        fechaHasta: undefined,
+      })
+    );
+  });
+
+  it('debe mostrar chips removibles para Desde y Hasta, prioridad legible y alerta accesible ante errorRangoFechas', async () => {
+    const onFiltrosChange = vi.fn();
+
+    await renderFiltros(
+      <KanbanFiltros
+        filtros={{
+          busqueda: '',
+          cuadrante: 'TODAS',
+          estado: 'TODOS',
+          prioridad: 'ALTA',
+          tipoAfectacion: '',
+          fuenteOrigen: '',
+          fechaDesde: '2026-10-20',
+          fechaHasta: '2026-10-10',
+        }}
+        onFiltrosChange={onFiltrosChange}
+        errorRangoFechas='La fecha "Desde" no puede ser posterior a la fecha "Hasta".'
+      />
+    );
+
+    expect(screen.getByText(/Desde: 2026-10-20/i)).toBeInTheDocument();
+    expect(screen.getByText(/Hasta: 2026-10-10/i)).toBeInTheDocument();
+    expect(screen.getByText(/Prioridad: Alta/i)).toBeInTheDocument();
+
+    const alerta = screen.getByRole('alert');
+    expect(alerta).toHaveTextContent(
+      'La fecha "Desde" no puede ser posterior a la fecha "Hasta".'
+    );
+    expect(screen.getByLabelText(/Fecha desde/i)).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByLabelText(/Fecha hasta/i)).toHaveAttribute('aria-invalid', 'true');
+
+    fireEvent.click(screen.getByTitle(/Quitar filtro de desde/i));
+    expect(onFiltrosChange).toHaveBeenCalledWith(
+      expect.objectContaining({ fechaDesde: undefined })
+    );
   });
 });

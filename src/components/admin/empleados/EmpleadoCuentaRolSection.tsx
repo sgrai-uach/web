@@ -67,22 +67,24 @@ export default function EmpleadoCuentaRolSection({
           id="form-rol"
           label="Rol y Privilegios"
           requiredIndicator
+          searchable
+          searchPlaceholder="Buscar rol..."
           value={rolId}
           onChange={(e) => setRolId(e.target.value)}
           required
           disabled={disabled}
-        >
-          {roles.map((r) => (
-            <option key={r.id} value={r.id}>
-              {r.nombre}
-            </option>
-          ))}
-        </Select>
+          options={roles.map((r) => ({
+            value: r.id,
+            label: r.nombre,
+          }))}
+        />
 
         <Select
           id="form-cuadrante"
           label="Cuadrante Asignado"
           requiredIndicator={!esRolGlobal}
+          searchable
+          searchPlaceholder="Buscar cuadrante..."
           value={esRolGlobal ? '' : cuadranteId}
           onChange={(e) => setCuadranteId(e.target.value)}
           disabled={disabled || esRolGlobal}
@@ -99,16 +101,19 @@ export default function EmpleadoCuentaRolSection({
                 : 'Este rol es global y no se asocia a un cuadrante específico.'
               : undefined
           }
-        >
-          <option value="">
-            {esRolGlobal ? 'No aplica (Rol Global)' : 'Seleccione un cuadrante municipal...'}
-          </option>
-          {cuadrantes.map((d) => (
-            <option key={d.id} value={d.id}>
-              {d.nombre}
-            </option>
-          ))}
-        </Select>
+          options={[
+            {
+              value: '',
+              label: esRolGlobal
+                ? 'No aplica (Rol Global)'
+                : 'Seleccione un cuadrante municipal...',
+            },
+            ...cuadrantes.map((d) => ({
+              value: d.id,
+              label: d.nombre,
+            })),
+          ]}
+        />
 
         <Input
           id="form-fecha-ingreso"

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Select } from '@/components/ui/Select';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -328,11 +329,12 @@ export const FormularioInformeAlfa: React.FC<FormularioInformeAlfaProps> = ({
                     *
                   </span>
                 </label>
-                <select
+                <Select
                   id="senapred-evento-atp"
                   name="eventoAtpId"
+                  searchable
+                  searchPlaceholder="Buscar Evento ATP por código o nombre..."
                   required
-                  className={styles.select}
                   value={eventoAtpId}
                   disabled={cargandoCatalogos || cargandoBorrador}
                   onChange={(e) => {
@@ -343,19 +345,23 @@ export const FormularioInformeAlfa: React.FC<FormularioInformeAlfaProps> = ({
                     setEventoAtpId(nextAtp);
                     setResultado(null);
                   }}
-                >
-                  <option value="">Seleccione un Evento ATP...</option>
-                  {eventoAtpFueraDeCatalogo && (
-                    <option value={eventoAtpId}>
-                      Evento ATP precargado ({eventoAtpId.slice(0, 8)}…)
-                    </option>
-                  )}
-                  {eventosAtp.map((atp) => (
-                    <option key={atp.id} value={atp.id}>
-                      {atp.codigo} · {atp.nombre} ({formatearNivelAlerta(atp.nivelAlerta)})
-                    </option>
-                  ))}
-                </select>
+                  options={[
+                    { value: '', label: 'Seleccione un Evento ATP...' },
+                    ...(eventoAtpFueraDeCatalogo
+                      ? [
+                          {
+                            value: eventoAtpId,
+                            label: `Evento ATP precargado (${eventoAtpId.slice(0, 8)}…)`,
+                          },
+                        ]
+                      : []),
+                    ...eventosAtp.map((atp) => ({
+                      value: atp.id,
+                      label: `${atp.codigo} · ${atp.nombre}`,
+                      description: formatearNivelAlerta(atp.nivelAlerta),
+                    })),
+                  ]}
+                />
                 <p className={styles.helperText}>
                   Obligatorio. Consolida los incidentes, fichas FIBE, familias y recursos del evento.
                 </p>
@@ -365,24 +371,23 @@ export const FormularioInformeAlfa: React.FC<FormularioInformeAlfaProps> = ({
                 <label htmlFor="senapred-cuadrante" className={styles.label}>
                   Cuadrante municipal (corte opcional)
                 </label>
-                <select
+                <Select
                   id="senapred-cuadrante"
                   name="cuadranteId"
-                  className={styles.select}
+                  searchable
+                  clearable
+                  searchPlaceholder="Buscar cuadrante..."
                   value={cuadranteId}
                   disabled={cargandoCatalogos || cargandoBorrador}
                   onChange={(e) => {
                     setCuadranteId(e.target.value);
                     setResultado(null);
                   }}
-                >
-                  <option value="">Todos los cuadrantes comunales</option>
-                  {cuadrantes.map((del) => (
-                    <option key={del.id} value={del.id}>
-                      {del.nombre}
-                    </option>
-                  ))}
-                </select>
+                  options={[
+                    { value: '', label: 'Todos los cuadrantes comunales' },
+                    ...cuadrantes.map((del) => ({ value: del.id, label: del.nombre })),
+                  ]}
+                />
               </div>
             </div>
 

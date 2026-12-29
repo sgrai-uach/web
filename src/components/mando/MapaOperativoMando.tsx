@@ -2,6 +2,7 @@
 
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import dynamic from 'next/dynamic';
+import { Select } from '@/components/ui/Select';
 import type { IncidenteResumen } from '@/services/incidentesService';
 import type {
   EventoPrevencionDTO,
@@ -615,20 +616,21 @@ export const MapaOperativoMando: React.FC<MapaOperativoMandoProps> = ({
                   <Filter size={13} aria-hidden="true" />
                   <span>Cuadrante:</span>
                 </label>
-                <select
-                  id="filtro-cuadrante-mapa"
-                  aria-label="Filtrar capas del mapa por Cuadrante"
-                  className={styles.cuadranteSelect}
-                  value={cuadranteIdFiltro}
-                  onChange={(e) => onCambiarCuadranteFiltro(e.target.value)}
-                >
-                  <option value="">Todos los cuadrantes</option>
-                  {cuadrantesCatalogo.map((del) => (
-                    <option key={del.id} value={del.id}>
-                      {del.nombre}
-                    </option>
-                  ))}
-                </select>
+                <div style={{ minWidth: '190px' }}>
+                  <Select
+                    id="filtro-cuadrante-mapa"
+                    aria-label="Filtrar capas del mapa por Cuadrante"
+                    searchable
+                    clearable
+                    searchPlaceholder="Buscar cuadrante..."
+                    value={cuadranteIdFiltro}
+                    onChange={(e) => onCambiarCuadranteFiltro(e.target.value)}
+                    options={[
+                      { value: '', label: 'Todos los cuadrantes' },
+                      ...cuadrantesCatalogo.map((del) => ({ value: del.id, label: del.nombre })),
+                    ]}
+                  />
+                </div>
               </div>
             )}
 
@@ -714,19 +716,20 @@ export const MapaOperativoMando: React.FC<MapaOperativoMandoProps> = ({
           <div className={styles.controlsLeft}>
             <label className={styles.filterField}>
               <span>Cuadrante:</span>
-              <select
-                aria-label="Filtrar mapa por cuadrante territorial"
-                className={styles.selectInput}
-                value={cuadranteActiva}
-                onChange={(e) => handleCambioCuadranteH19(e.target.value)}
-              >
-                <option value="">Todos los cuadrantes</option>
-                {cuadrantes.map((del) => (
-                  <option key={del.id} value={del.id}>
-                    {del.nombre}
-                  </option>
-                ))}
-              </select>
+              <div style={{ minWidth: '190px' }}>
+                <Select
+                  aria-label="Filtrar mapa por cuadrante territorial"
+                  searchable
+                  clearable
+                  searchPlaceholder="Buscar cuadrante..."
+                  value={cuadranteActiva}
+                  onChange={(e) => handleCambioCuadranteH19(e.target.value)}
+                  options={[
+                    { value: '', label: 'Todos los cuadrantes' },
+                    ...cuadrantes.map((del) => ({ value: del.id, label: del.nombre })),
+                  ]}
+                />
+              </div>
             </label>
 
             <Button
@@ -906,18 +909,20 @@ export const MapaOperativoMando: React.FC<MapaOperativoMandoProps> = ({
 
             {unidadesFiltradas.length > 0 && (
               <div className={telemetryStyles.centerControls}>
-                <select
-                  aria-label="Seleccionar unidad activa para centrar en el mapa"
-                  className={telemetryStyles.unitSelect}
-                  value={unidadObjetivoCentrar}
-                  onChange={(e) => setUnidadSelectManual(e.target.value)}
-                >
-                  {unidadesFiltradas.map((u) => (
-                    <option key={u.clave} value={u.clave}>
-                      {u.nombreUnidad} ({u.tipoUnidad === 'PATRULLA' ? 'Patrulla' : 'Cuadrilla'})
-                    </option>
-                  ))}
-                </select>
+                <div style={{ minWidth: '220px' }}>
+                  <Select
+                    aria-label="Seleccionar unidad activa para centrar en el mapa"
+                    searchable
+                    searchPlaceholder="Buscar patrulla o cuadrilla..."
+                    value={unidadObjetivoCentrar}
+                    onChange={(e) => setUnidadSelectManual(e.target.value)}
+                    options={unidadesFiltradas.map((u) => ({
+                      value: u.clave,
+                      label: u.nombreUnidad,
+                      description: u.tipoUnidad === 'PATRULLA' ? 'Patrulla' : 'Cuadrilla',
+                    }))}
+                  />
+                </div>
                 <Button
                   type="button"
                   variant="outline"

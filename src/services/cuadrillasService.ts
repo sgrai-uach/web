@@ -1133,6 +1133,16 @@ export const cuadrillasService = {
         id: string;
         nombre: string;
         tipo: string;
+        clase?: string | null;
+        tipoRecurso?: string | null;
+        descripcion?: string | null;
+        detalles?: {
+          patente?: string;
+          numeroSerie?: string;
+          marca?: string;
+          modelo?: string;
+          [key: string]: unknown;
+        } | null;
         esIndividual?: boolean;
         cantidadDisponible?: number;
         cantidadTotal?: number;
@@ -1158,6 +1168,10 @@ export const cuadrillasService = {
           id: r.id,
           nombre: r.nombre,
           tipo: r.tipo,
+          clase: r.clase ?? null,
+          tipoRecurso: r.tipoRecurso ?? null,
+          descripcion: r.descripcion ?? null,
+          detalles: r.detalles ?? null,
           esIndividual: Boolean(r.esIndividual),
           cantidadInventario: Number(r.cantidadDisponible ?? r.cantidadTotal ?? 1),
           cantidadDisponible: Number(r.cantidadDisponible ?? 1),

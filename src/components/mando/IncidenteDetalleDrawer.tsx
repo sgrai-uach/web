@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef, useState, useMemo, useCallback } from 'react';
+import dynamic from 'next/dynamic';
 import {
   incidentesService,
   obtenerDetalleIncidente,
@@ -39,6 +40,7 @@ import {
   usePuedeResolverIncidente,
 } from '@/hooks/usePermisosMando';
 import { usePuedeDerivarAsistenciaSocial } from '@/hooks/usePuedeDerivarAsistenciaSocial';
+import { useCatalogos } from '@/hooks/useCatalogos';
 import {
   esReporteCierreCuadrilla,
   esReporteVerificacionCierre,
@@ -55,6 +57,8 @@ import {
 } from '@/lib/utils/chipVariants';
 import { obtenerNombreCuadrante } from '@/lib/utils/cuadranteUtils';
 import Chip from '@/components/ui/Chip';
+import Button from '@/components/ui/Button';
+import Select, { type SelectOption } from '@/components/ui/Select';
 import { getSocket } from '@/lib/socket/client';
 import { suscribirSalasSocket } from '@/lib/socket/roomManager';
 import {
@@ -87,14 +91,40 @@ import {
 import type { EstadoIncidente } from '@/services/incidentesService';
 import {
   AlertTriangle,
+  ChevronUp,
   FileText,
   Hash,
   History,
   Layers,
+  Map as MapIcon,
   Route,
 } from 'lucide-react';
+import styles from '@/styles/mando.module.css';
 
 type TabIncidenteId = 'resumen' | 'operacion' | 'historial' | 'vinculaciones';
+
+const DynamicPointPreviewMapDrawer = dynamic(
+  () => import('@/components/maps/PointPreviewMapInner'),
+  {
+    ssr: false,
+    loading: () => (
+      <div
+        style={{
+          height: '220px',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          backgroundColor: '#F1F5F9',
+          color: 'var(--color-text-muted, #5F676E)',
+          fontSize: '0.82rem',
+          border: '1px solid #CBD5E1',
+        }}
+      >
+        Cargando mapa de cuadrantes...
+      </div>
+    ),
+  }
+);
 
 export interface IncidenteDetalleDrawerProps {
   incidenteId: string | null;
@@ -134,6 +164,12 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
   const [modalDerivarSocialAbierto, setModalDerivarSocialAbierto] = useState<boolean>(false);
   const [derivandoCuadrante, setDerivandoCuadrante] = useState<boolean>(false);
   const [tabActiva, setTabActiva] = useState<TabIncidenteId>('resumen');
+  const [mapaDerivarAbierto, setMapaDerivarAbierto] = useState<boolean>(false);
+  const [seleccionCuadrante, setSeleccionCuadrante] = useState<{
+    incidenteId: string;
+    cuadranteId: string;
+  } | null>(null);
+  const { cuadrantes: cuadrantesCatalogo = [] } = useCatalogos();
   const puedeAsignar = usePuedeAsignarMision();
   const puedeResolverPorPermiso = usePuedeResolverIncidente();
   const puedeDerivarCuadrante = usePuedeDerivarCuadrante();
@@ -146,6 +182,32 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
   useEffect(() => {
     detalleRef.current = detalle;
   }, [detalle]);
+
+  const cuadranteDerivacionId =
+    seleccionCuadrante && detalle && seleccionCuadrante.incidenteId === detalle.id
+      ? seleccionCuadrante.cuadranteId
+      : (detalle?.cuadrante?.id ?? '');
+
+  const tieneCoordsDerivar = Boolean(
+    detalle &&
+      typeof detalle.latitud === 'number' &&
+      typeof detalle.longitud === 'number' &&
+      Number.isFinite(detalle.latitud) &&
+      Number.isFinite(detalle.longitud)
+  );
+
+  const opcionesCuadranteDerivacion = useMemo<SelectOption[]>(() => {
+    return [
+      { value: '', label: 'Seleccionar cuadrante...' },
+      ...cuadrantesCatalogo.map((c) => ({
+        value: c.id,
+        label: c.nombre,
+        ...(c.id === detalle?.cuadrante?.id
+          ? { badges: [{ label: 'Actual', tone: 'info' as const }] }
+          : {}),
+      })),
+    ];
+  }, [cuadrantesCatalogo, detalle?.cuadrante?.id]);
 
   useEffect(() => {
     incidenteIdActualRef.current = incidenteId;
@@ -1228,11 +1290,12 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
   );
 
   const handleDerivarCuadrante = async () => {
-    if (!detalle) return;
+    const destinoId = cuadranteDerivacionId || detalle?.cuadrante?.id;
+    if (!detalle || !destinoId) return;
     setDerivandoCuadrante(true);
     const res = await incidentesService.derivarCuadrante(
       detalle.id,
-      detalle.cuadrante?.id
+      destinoId
     );
     setDerivandoCuadrante(false);
     if (res.exito) {
@@ -1244,18 +1307,23 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
     }
   };
 
+  const mostrarDerivarCuadrante = Boolean(
+    detalle && detalle.estado === 'REPORTADO' && puedeDerivarCuadrante
+  );
+
   const mostrarFooterNotice = Boolean(
     detalle &&
       !cargando &&
-      ((detalle.estado === 'RESUELTO' &&
-        (() => {
-          const e = evaluarElegibilidadDerivacionSocial(detalle);
-          return (
-            (e.yaDerivado && Boolean(e.eventoSocial)) ||
-            (e.tieneEventoPendiente && Boolean(e.eventoSocial) && puedeDerivarSocial) ||
-            (e.elegible && puedeDerivarSocial)
-          );
-        })()) ||
+      (mostrarDerivarCuadrante ||
+        (detalle.estado === 'RESUELTO' &&
+          (() => {
+            const e = evaluarElegibilidadDerivacionSocial(detalle);
+            return (
+              (e.yaDerivado && Boolean(e.eventoSocial)) ||
+              (e.tieneEventoPendiente && Boolean(e.eventoSocial) && puedeDerivarSocial) ||
+              (e.elegible && puedeDerivarSocial)
+            );
+          })()) ||
         (detalle.estado !== 'RESUELTO' &&
           detalle.estado !== 'NO_ABORDABLE' &&
           (Boolean(detalle.apoyoSolicitado) ||
@@ -1279,7 +1347,6 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
           detalle.estado !== 'RESUELTO' &&
           !tieneEventoSocialActivo &&
           puedeCrearEventoFibe) ||
-        (detalle.estado === 'REPORTADO' && puedeDerivarCuadrante) ||
         (detalle.estado === 'DERIVADO_CUADRANTE' &&
           !tieneMisionDespachada &&
           tienePermisoAsignar) ||
@@ -1289,14 +1356,103 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
 
   const footerNoticeNode =
     !cargando && detalle && mostrarFooterNotice ? (
-      <IncidenteFooterNotice
-        detalle={detalle}
-        puedeDerivarSocial={puedeDerivarSocial}
-        misionCuadrillaCompletada={misionCuadrillaCompletada}
-        ultimoReporteCuadrilla={ultimoReporteCuadrilla}
-        mostrarBannerFaenasCompletadas={mostrarBannerFaenasCompletadas}
-        sinMisionesTacticas={sinMisionesTacticas}
-      />
+      <>
+        {mostrarDerivarCuadrante && (
+          <div
+            data-testid="barra-derivar-cuadrante"
+            className={`${styles.drawerBanner} ${styles.drawerBannerNeutral} ${styles.derivarCuadrantePanel}`}
+          >
+            <div className={styles.drawerBannerTop}>
+              <span className={styles.drawerBannerText}>
+                Incidente pendiente de revisión territorial. Selecciona el cuadrante destino para derivarlo.
+              </span>
+              {tieneCoordsDerivar && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  data-testid="btn-toggle-mapa-derivar-drawer"
+                  aria-expanded={mapaDerivarAbierto}
+                  onClick={() => setMapaDerivarAbierto((prev) => !prev)}
+                  icon={
+                    mapaDerivarAbierto ? (
+                      <ChevronUp size={14} aria-hidden="true" />
+                    ) : (
+                      <MapIcon size={14} aria-hidden="true" />
+                    )
+                  }
+                >
+                  {mapaDerivarAbierto ? 'Ocultar mapa' : 'Ver mapa de cuadrantes'}
+                </Button>
+              )}
+            </div>
+            {mapaDerivarAbierto && tieneCoordsDerivar && (
+              <div
+                data-testid="mapa-derivar-cuadrante-drawer"
+                style={{ marginTop: '0.25rem' }}
+              >
+                <DynamicPointPreviewMapDrawer
+                  latitud={detalle.latitud}
+                  longitud={detalle.longitud}
+                  titulo={detalle.codigo}
+                  direccion={detalle.direccion}
+                  prioridad={detalle.prioridad}
+                  height="220px"
+                  minHeight="220px"
+                  zoom={14}
+                  compactOverlay
+                  openPopupOnMount={false}
+                  cuadranteResaltadoId={cuadranteDerivacionId || null}
+                  onCuadranteClick={(id) =>
+                    setSeleccionCuadrante({
+                      incidenteId: detalle.id,
+                      cuadranteId: id,
+                    })
+                  }
+                  testId="mapa-derivar-cuadrante-drawer-leaflet"
+                />
+              </div>
+            )}
+            <div className={styles.derivarCuadranteActions}>
+              <div className={styles.derivarCuadranteSelect}>
+                <Select
+                  id="drawer-derivar-cuadrante-select"
+                  label="Cuadrante destino"
+                  searchable
+                  searchPlaceholder="Buscar cuadrante..."
+                  options={opcionesCuadranteDerivacion}
+                  value={cuadranteDerivacionId}
+                  onChange={(e) => {
+                    if (detalle) {
+                      setSeleccionCuadrante({
+                        incidenteId: detalle.id,
+                        cuadranteId: e.target.value,
+                      });
+                    }
+                  }}
+                />
+              </div>
+              <Button
+                type="button"
+                variant="teal"
+                size="sm"
+                disabled={derivandoCuadrante || !cuadranteDerivacionId}
+                onClick={() => void handleDerivarCuadrante()}
+              >
+                {derivandoCuadrante ? 'Derivando...' : 'Derivar a Cuadrante'}
+              </Button>
+            </div>
+          </div>
+        )}
+        <IncidenteFooterNotice
+          detalle={detalle}
+          puedeDerivarSocial={puedeDerivarSocial}
+          misionCuadrillaCompletada={misionCuadrillaCompletada}
+          ultimoReporteCuadrilla={ultimoReporteCuadrilla}
+          mostrarBannerFaenasCompletadas={mostrarBannerFaenasCompletadas}
+          sinMisionesTacticas={sinMisionesTacticas}
+        />
+      </>
     ) : undefined;
 
   const footerNoteNode =
@@ -1308,7 +1464,7 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
     !cargando && detalle && mostrarFooterActions ? (
       <IncidenteFooterActions
         detalle={detalle}
-        puedeDerivarCuadrante={puedeDerivarCuadrante}
+        puedeDerivarCuadrante={false}
         derivandoCuadrante={derivandoCuadrante}
         onDerivarCuadrante={() => void handleDerivarCuadrante()}
         puedeAsignarPatrulla={tienePermisoAsignar}

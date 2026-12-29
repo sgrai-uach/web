@@ -186,17 +186,17 @@ export default function PuntoCriticoEditarModal({
           <Select
             id="edit-punto-cuadrante"
             label="Cuadrante Territorial"
+            searchable
+            clearable
+            searchPlaceholder="Buscar cuadrante..."
             value={formData.cuadranteId}
             onChange={(e) => handleFieldChange('cuadranteId', e.target.value)}
             disabled={isSubmitting}
-          >
-            <option value="">Central Comunal (Sin cuadrante asignado)</option>
-            {cuadrantes.map((del) => (
-              <option key={del.id} value={del.id}>
-                {del.nombre}
-              </option>
-            ))}
-          </Select>
+            options={[
+              { value: '', label: 'Central Comunal (Sin cuadrante asignado)' },
+              ...cuadrantes.map((del) => ({ value: del.id, label: del.nombre })),
+            ]}
+          />
 
           <Textarea
             id="edit-punto-descripcion"

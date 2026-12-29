@@ -259,6 +259,8 @@ export default function RegistrarEmpleadoModal({
               <Select
                 id="registro-rol"
                 label="Rol Institucional"
+                searchable
+                searchPlaceholder="Buscar rol..."
                 value={rolId}
                 onChange={(e) => setRolId(e.target.value)}
                 error={errores.rol_id}
@@ -280,6 +282,8 @@ export default function RegistrarEmpleadoModal({
               <Select
                 id="registro-cuadrante"
                 label="Cuadrante Territorial"
+                searchable
+                searchPlaceholder="Buscar cuadrante..."
                 value={esRolGlobal ? '' : cuadranteId}
                 onChange={(e) => setCuadranteId(e.target.value)}
                 error={errores.cuadrante_id}

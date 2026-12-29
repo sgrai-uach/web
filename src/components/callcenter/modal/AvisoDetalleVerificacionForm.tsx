@@ -51,17 +51,17 @@ export default function AvisoDetalleVerificacionForm({
       <Select
         id="tipo-incidente-select"
         label="Tipología Oficial del Incidente (Catálogo SENAPRED / Municipal):"
+        searchable
+        searchPlaceholder="Buscar tipología de incidente..."
         value={tipoIncidenteId}
         onChange={(e) => onTipoIncidenteChange(e.target.value)}
         disabled={cargandoTipos}
-      >
-        {cargandoTipos && <option value="">Cargando tipos de incidente...</option>}
-        {tiposDisponibles.map((cat, idx) => (
-          <option key={`${cat.id}-${idx}`} value={cat.id}>
-            {cat.nombre}
-          </option>
-        ))}
-      </Select>
+        options={
+          cargandoTipos
+            ? [{ value: '', label: 'Cargando tipos de incidente...' }]
+            : tiposDisponibles.map((cat) => ({ value: cat.id, label: cat.nombre }))
+        }
+      />
 
       <Textarea
         id="descripcion-ajustada"

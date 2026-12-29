@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { Search, X, Plus, RefreshCw } from 'lucide-react';
 import Button from '@/components/ui/Button';
+import { Select } from '@/components/ui/Select';
 import { FilterBar } from '@/components/common/filters';
 import { SelectorEventoAtp } from '@/components/eventos-atp/SelectorEventoAtp';
 import type { CatalogoItem } from '@/types/catalogos';
@@ -232,29 +233,24 @@ export const EventosPrevencionFiltros: React.FC<EventosPrevencionFiltrosProps> =
           </div>
 
           {/* Selector de Cuadrante Territorial */}
-          <select
-            id="filtro-cuadrante-prevencion"
-            value={cuadranteId || ''}
-            onChange={(e) => onCuadranteChange(e.target.value || undefined)}
-            className={styles.selectorFiltro}
-            aria-label="Filtrar por cuadrante municipal"
-            style={{
-              padding: '0 12px',
-              border: '1px solid var(--border-color-neutral-dark, #CCD2D9)',
-              backgroundColor: '#FFFFFF',
-              color: 'var(--color-text-dark, #2B2B2B)',
-              fontFamily: 'inherit',
-              fontSize: '14px',
-              borderRadius: 0,
-            }}
-          >
-            <option value="">Todos los cuadrantes</option>
-            {cuadrantes.map((d) => (
-              <option key={d.id} value={d.id}>
-                {d.nombre.startsWith('Cuadrante') ? d.nombre : `Cuadrante ${d.nombre}`}
-              </option>
-            ))}
-          </select>
+          <div style={{ minWidth: '200px' }}>
+            <Select
+              id="filtro-cuadrante-prevencion"
+              searchable
+              clearable
+              searchPlaceholder="Buscar cuadrante..."
+              value={cuadranteId || ''}
+              onChange={(e) => onCuadranteChange(e.target.value || undefined)}
+              aria-label="Filtrar por cuadrante municipal"
+              options={[
+                { value: '', label: 'Todos los cuadrantes' },
+                ...cuadrantes.map((d) => ({
+                  value: d.id,
+                  label: d.nombre.startsWith('Cuadrante') ? d.nombre : `Cuadrante ${d.nombre}`,
+                })),
+              ]}
+            />
+          </div>
 
           {/* Selector de Estado Operativo */}
           <select

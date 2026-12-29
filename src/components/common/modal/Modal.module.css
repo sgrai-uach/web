@@ -19,7 +19,7 @@
 .dialog {
   position: relative;
   width: 100%;
-  max-height: 90dvh;
+  max-height: calc(90dvh / var(--ui-scale, 1));
   background-color: var(--color-white, #FFFFFF);
   border: 1px solid var(--border-color-neutral-dark, #CCD2D9);
   border-radius: var(--radius-none, 0px);
@@ -664,7 +664,7 @@
   }
 
   .dialog {
-    max-height: 94dvh;
+    max-height: calc(94dvh / var(--ui-scale, 1));
   }
 
   .header,

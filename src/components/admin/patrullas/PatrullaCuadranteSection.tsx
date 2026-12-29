@@ -4,6 +4,7 @@ import React from 'react';
 import { MapPin } from 'lucide-react';
 import { obtenerNombreCuadrante } from '@/lib/utils/cuadranteUtils';
 import type { CatalogoItem } from '@/types/catalogos';
+import { Select } from '@/components/ui/Select';
 import styles from './PatrullaForm.module.css';
 
 interface PatrullaCuadranteSectionProps {
@@ -44,36 +45,29 @@ export const PatrullaCuadranteSection: React.FC<PatrullaCuadranteSectionProps> =
               *
             </span>
           </label>
-          <select
+          <Select
             id="patrulla-cuadrante"
+            searchable
+            searchPlaceholder="Buscar cuadrante..."
             required
             value={cuadranteId}
             disabled={cargando}
             onChange={(e) => onChangeCuadrante(e.target.value)}
             onBlur={onBlurCuadrante}
-            className={`${styles.selectField} ${errorCuadrante ? styles.inputError : ''}`}
-            aria-invalid={Boolean(errorCuadrante)}
+            error={errorCuadrante}
             aria-describedby={errorCuadrante ? 'error-patrulla-cuadrante' : 'help-patrulla-cuadrante'}
-          >
-            <option value="">
-              {cargando ? 'Cargando cuadrantes...' : '-- Seleccione Cuadrante --'}
-            </option>
-            {cuadrantes.map((d) => {
-              const nombreLimpio = d.nombre.startsWith('DEL_')
-                ? obtenerNombreCuadrante(d.nombre)
-                : d.nombre;
-              return (
-                <option key={d.id} value={d.id}>
-                  {nombreLimpio}
-                </option>
-              );
-            })}
-          </select>
-          {errorCuadrante ? (
-            <span id="error-patrulla-cuadrante" className={styles.errorText} role="alert">
-              {errorCuadrante}
-            </span>
-          ) : (
+            options={[
+              {
+                value: '',
+                label: cargando ? 'Cargando cuadrantes...' : '-- Seleccione Cuadrante --',
+              },
+              ...cuadrantes.map((d) => ({
+                value: d.id,
+                label: d.nombre.startsWith('DEL_') ? obtenerNombreCuadrante(d.nombre) : d.nombre,
+              })),
+            ]}
+          />
+          {!errorCuadrante && (
             <span id="help-patrulla-cuadrante" className={styles.helperText}>
               Sector territorial para despacho rápido de triage e incidentes en terreno.
             </span>

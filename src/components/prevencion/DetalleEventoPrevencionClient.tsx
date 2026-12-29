@@ -736,6 +736,8 @@ export const DetalleEventoPrevencionClient: React.FC<DetalleEventoPrevencionClie
                 </label>
                 <Select
                   id="selector-patrulla"
+                  searchable
+                  searchPlaceholder="Buscar patrulla por nombre o cuadrante..."
                   value={patrullaId}
                   onChange={(e) => {
                     setPatrullaId(e.target.value);

@@ -328,7 +328,7 @@ describe('VinculoEventoAtpPanel (H60)', () => {
 
     await waitFor(() =>
       expect(
-        screen.getByText(/ATP-2026-0001 · Sistema Frontal Mayo 2026/)
+        screen.getByRole('option', { name: /ATP-2026-0001 · Sistema Frontal Mayo 2026/ })
       ).toBeInTheDocument()
     );
 
@@ -382,9 +382,9 @@ describe('VinculoEventoAtpPanel (H60)', () => {
     )) as HTMLSelectElement;
 
     expect(
-      await screen.findByText(
-        /ATP-2026-0001 · Sistema Frontal Mayo 2026 \(Finalizado\)/
-      )
+      await screen.findByRole('option', {
+        name: /ATP-2026-0001 · Sistema Frontal Mayo 2026 \(Finalizado\)/,
+      })
     ).toBeInTheDocument();
     expect(select.value).toBe(eventoAtpId);
     expect(screen.queryByText(eventoAtpId)).not.toBeInTheDocument();

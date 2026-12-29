@@ -431,7 +431,7 @@
 }
 
 .lightboxImgContainer {
-  max-width: 90vw;
+  max-width: calc(90vw / var(--ui-scale, 1));
   max-height: 80vh;
   display: flex;
   align-items: center;
@@ -454,7 +454,7 @@
 }
 
 .lightboxPdf {
-  width: min(85vw, 900px);
+  width: min(calc(85vw / var(--ui-scale, 1)), 900px);
   height: 75vh;
   border: 1px solid rgba(255, 255, 255, 0.2);
   background-color: #FFFFFF;

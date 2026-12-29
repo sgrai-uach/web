@@ -1,11 +1,12 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import { CentroMandoClient } from '../CentroMandoClient';
 import { ToastProvider } from '@/components/ui/Toast';
 
 const layoutMocks = vi.hoisted(() => ({
   search: '',
+  estadosVisibles: [] as string[],
 }));
 
 vi.mock('next/navigation', () => ({
@@ -63,7 +64,7 @@ vi.mock('@/hooks/useIncidentesKanban', () => ({
       soloHoy: false,
     },
     setFiltros: vi.fn(),
-    estadosVisibles: [],
+    estadosVisibles: layoutMocks.estadosVisibles,
     limpiarFiltros: vi.fn(),
     cargarMas: vi.fn(),
     recargar: vi.fn(),
@@ -154,6 +155,7 @@ function renderCentroMando() {
 describe('CentroMandoClient — Jerarquía de pestañas y visibilidad de Panorama/Filtros', () => {
   beforeEach(() => {
     layoutMocks.search = '';
+    layoutMocks.estadosVisibles = [];
   });
 
   it('renderiza CentroMandoTabs antes que Panorama del Día y Filtros del Tablero en Tablero Incidentes', () => {
@@ -186,4 +188,47 @@ describe('CentroMandoClient — Jerarquía de pestañas y visibilidad de Panoram
       expect(screen.queryByTestId('filtros-tablero')).not.toBeInTheDocument();
     }
   );
+
+  it('muestra NO_ABORDABLE al final y colapsada por defecto, y permite colapsar y expandir cualquier columna', () => {
+    layoutMocks.search = '';
+    layoutMocks.estadosVisibles = [
+      'REPORTADO',
+      'DERIVADO_CUADRANTE',
+      'VERIFICANDO',
+      'EN_ATENCION',
+      'RESUELTO',
+      'NO_ABORDABLE',
+    ];
+
+    renderCentroMando();
+
+    const idsOrdenados = Array.from(
+      document.querySelectorAll('[id^="kanban-col-"]')
+    ).map((el) => el.id);
+    expect(idsOrdenados).toEqual([
+      'kanban-col-REPORTADO',
+      'kanban-col-DERIVADO_CUADRANTE',
+      'kanban-col-VERIFICANDO',
+      'kanban-col-EN_ATENCION',
+      'kanban-col-RESUELTO',
+      'kanban-col-NO_ABORDABLE',
+    ]);
+
+    // NO_ABORDABLE inicia colapsada; las demás expandidas
+    expect(screen.getByTestId('toggle-columna-rail-NO_ABORDABLE')).toBeInTheDocument();
+    expect(screen.getByTestId('collapse-columna-REPORTADO')).toBeInTheDocument();
+    expect(screen.getByTestId('collapse-columna-EN_ATENCION')).toBeInTheDocument();
+
+    // Colapsar REPORTADO y volver a expandirla
+    fireEvent.click(screen.getByTestId('collapse-columna-REPORTADO'));
+    expect(screen.getByTestId('toggle-columna-rail-REPORTADO')).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('toggle-columna-rail-REPORTADO'));
+    expect(screen.getByTestId('collapse-columna-REPORTADO')).toBeInTheDocument();
+
+    // Expandir NO_ABORDABLE y volverla a colapsar
+    fireEvent.click(screen.getByTestId('toggle-columna-rail-NO_ABORDABLE'));
+    expect(screen.getByTestId('collapse-columna-NO_ABORDABLE')).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('collapse-columna-NO_ABORDABLE'));
+    expect(screen.getByTestId('toggle-columna-rail-NO_ABORDABLE')).toBeInTheDocument();
+  });
 });

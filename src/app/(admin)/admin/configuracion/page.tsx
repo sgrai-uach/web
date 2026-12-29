@@ -1,12 +1,13 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { ClipboardList, Map, Server, Tags } from 'lucide-react';
+import { ClipboardList, Map, Monitor, Server, Tags } from 'lucide-react';
 import AccesoDenegadoState from '@/components/admin/roles-permisos/AccesoDenegadoState';
 import AuditoriaSistemaPanel from '@/components/admin/configuracion/AuditoriaSistemaPanel';
 import CuadrantesPanel from '@/components/admin/configuracion/CuadrantesPanel';
 import SistemaInfoPanel from '@/components/admin/configuracion/SistemaInfoPanel';
 import TiposAfectacionPanel from '@/components/admin/configuracion/TiposAfectacionPanel';
+import VisualizacionEscalaPanel from '@/components/admin/configuracion/VisualizacionEscalaPanel';
 import { Breadcrumbs } from '@/components/common/Breadcrumbs';
 import PageTabs, { type PageTabItem } from '@/components/common/PageTabs';
 import PageTitleCard from '@/components/common/PageTitleCard';
@@ -34,7 +35,7 @@ import type {
   TipoAfectacionConfigItem,
 } from '@/types/sistema';
 
-type TabConfiguracion = 'INFO' | 'TIPOS_AFECTACION' | 'CUADRANTES' | 'AUDITORIA';
+type TabConfiguracion = 'INFO' | 'TIPOS_AFECTACION' | 'CUADRANTES' | 'AUDITORIA' | 'VISUALIZACION';
 
 export default function ConfiguracionSistemaPage() {
   const { usuario, tienePermiso } = useAuth();
@@ -53,7 +54,11 @@ export default function ConfiguracionSistemaPage() {
 
   const [tabActiva, setTabActiva] = useState<TabConfiguracion>('INFO');
   const tabEfectiva: TabConfiguracion =
-    !puedeLeerConfig && puedeLeerAuditoria ? 'AUDITORIA' : tabActiva;
+    tabActiva === 'VISUALIZACION'
+      ? 'VISUALIZACION'
+      : !puedeLeerConfig && puedeLeerAuditoria
+        ? 'AUDITORIA'
+        : tabActiva;
   const [infoSistema, setInfoSistema] = useState<SistemaInfo | null>(null);
   const [tiposAfectacion, setTiposAfectacion] = useState<TipoAfectacionConfigItem[]>([]);
   const [cuadrantes, setCuadrantes] = useState<CuadranteConfigItem[]>([]);
@@ -245,10 +250,17 @@ export default function ConfiguracionSistemaPage() {
                     },
                   ] satisfies PageTabItem<TabConfiguracion>[])
                 : []),
+              {
+                id: 'VISUALIZACION',
+                label: 'Visualización y Escala',
+                icon: <Monitor size={15} />,
+              },
             ]}
           />
 
-          {tabEfectiva === 'INFO' && puedeLeerConfig ? (
+          {tabEfectiva === 'VISUALIZACION' ? (
+            <VisualizacionEscalaPanel />
+          ) : tabEfectiva === 'INFO' && puedeLeerConfig ? (
             <SistemaInfoPanel
               info={infoSistema}
               cargando={cargando}

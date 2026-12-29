@@ -344,18 +344,22 @@ export const AsignarPatrullaModal: React.FC<AsignarPatrullaModalProps> = ({
         ) : (
           <Select
             id="selector-patrulla-verificadora"
+            searchable
+            searchPlaceholder="Buscar patrulla por nombre, cuadrante o líder..."
             value={patrullaSeleccionadaId}
             onChange={(e) => setPatrullaSeleccionadaId(e.target.value)}
             disabled={despachando}
             required
-          >
-            {patrullas.map((patrulla) => (
-              <option key={patrulla.id} value={patrulla.id}>
-                {patrulla.nombre} — {patrulla.cuadrante?.nombre || 'Sin cuadrante'}
-                {patrulla.lider ? ` (Líder: ${patrulla.lider.nombre})` : ''}
-              </option>
-            ))}
-          </Select>
+            options={patrullas.map((patrulla) => {
+              const cuadranteNombre = patrulla.cuadrante?.nombre || 'Sin cuadrante';
+              return {
+                value: patrulla.id,
+                label: patrulla.nombre,
+                description: `${cuadranteNombre}${patrulla.lider ? ` (Líder: ${patrulla.lider.nombre})` : ''}`,
+                searchText: [cuadranteNombre, patrulla.lider?.nombre].filter(Boolean).join(' '),
+              };
+            })}
+          />
         )}
       </div>
 
