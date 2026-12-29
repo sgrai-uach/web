@@ -6,6 +6,7 @@ import { ToastProvider } from '@/components/ui/Toast';
 
 const mocks = vi.hoisted(() => ({
   search: '',
+  puedeVerMapa: false,
   incidenteDrawerProps: null as {
     incidenteId: string | null;
     onCerrar: () => void;
@@ -30,7 +31,7 @@ vi.mock('@/hooks/usePermisosMando', async (importOriginal) => {
   return {
     ...actual,
     usePuedeVerKanban: () => true,
-    usePuedeVerMapaEncargado: () => false,
+    usePuedeVerMapaEncargado: () => mocks.puedeVerMapa,
     usePuedeLeerRecuperacion: () => false,
     usePuedeLeerPrevencion: () => false,
     usePuedeLeerMisiones: () => true,
@@ -47,6 +48,16 @@ vi.mock('@/hooks/usePuedeCrearEventoAtp', () => ({ usePuedeCrearEventoAtp: () =>
 vi.mock('@/hooks/usePuedeLeerEventoAtp', () => ({ usePuedeLeerEventoAtp: () => false }));
 vi.mock('@/hooks/usePrevencionSocket', () => ({ usePrevencionSocket: vi.fn() }));
 vi.mock('@/hooks/useRecuperacionSocket', () => ({ useRecuperacionSocket: vi.fn() }));
+vi.mock('../MapaOperativoMando', () => ({
+  MapaOperativoMando: (props: {
+    puntoEnfocado?: { latitud: number; longitud: number; etiqueta?: string } | null;
+  }) => (
+    <div
+      data-testid="mock-mapa-operativo-mando"
+      data-punto-enfocado={props.puntoEnfocado ? JSON.stringify(props.puntoEnfocado) : ''}
+    />
+  ),
+}));
 
 vi.mock('@/hooks/useIncidentesKanban', () => ({
   useIncidentesKanban: () => {
@@ -185,6 +196,7 @@ function renderKanban() {
 describe('CentroMandoClient — Deep-links de incidente/misión y PanelPatrullasModal', () => {
   beforeEach(() => {
     mocks.search = '';
+    mocks.puedeVerMapa = false;
     mocks.incidenteDrawerProps = null;
     mocks.misionModalProps = null;
     mocks.panelPatrullasProps = null;
@@ -299,6 +311,24 @@ describe('CentroMandoClient — Deep-links de incidente/misión y PanelPatrullas
     await waitFor(() => {
       expect(mocks.panelPatrullasProps?.isOpen).toBe(false);
       expect(mocks.incidenteDrawerProps?.incidenteId).toBe(incId);
+    });
+  });
+
+  it('enfoca coordenadas recibidas por query params cuando se abre con ?vista=mapa&lat=...&lng=...', async () => {
+    mocks.puedeVerMapa = true;
+    mocks.search = 'vista=mapa&lat=-39.8142&lng=-73.2459&etiqueta=AS-2026-0001';
+
+    const { getByTestId } = renderKanban();
+
+    await waitFor(() => {
+      expect(getByTestId('mock-mapa-operativo-mando')).toHaveAttribute(
+        'data-punto-enfocado',
+        JSON.stringify({
+          latitud: -39.8142,
+          longitud: -73.2459,
+          etiqueta: 'AS-2026-0001',
+        })
+      );
     });
   });
 });

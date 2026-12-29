@@ -1,12 +1,12 @@
 'use client';
 
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import Modal from '@/components/common/Modal';
+import Modal, { ModalAlertBox, ModalFooterActions, ModalKeyValueGrid, ModalSectionCard, ModalSummaryBox } from '@/components/common/modal';
 import Button from '@/components/ui/Button';
+import Chip from '@/components/ui/Chip';
 import Input from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
 import Textarea from '@/components/ui/Textarea';
-import InlineNotice from '@/components/ui/InlineNotice';
 import { cuadrillasService } from '@/services/cuadrillasService';
 import { misionesService } from '@/services/misionesService';
 import { getRecursos } from '@/services/recursosService';
@@ -17,6 +17,10 @@ import type { CuadrillaItem } from '@/types/cuadrilla';
 import type { RecursoItem } from '@/types/recurso';
 import type { PrioridadMision, DespacharCuadrillaResponse } from '@/types/misiones';
 import { formatearEstado, formatearPrioridad, formatearTipologia } from '@/lib/utils/estadoUtils';
+import {
+  obtenerVarianteChipEstadoIncidente,
+  obtenerVarianteChipPrioridad,
+} from '@/lib/utils/chipVariants';
 import {
   AlertTriangle,
   HardHat,
@@ -431,13 +435,26 @@ export const ModalAsignarCuadrilla: React.FC<ModalAsignarCuadrillaProps> = ({
     <Modal
       isOpen={isOpen}
       icon={<HardHat size={20} />}
+      eyebrow={incidente.codigo}
       title="Despachar Cuadrilla Operativa"
+      subtitle={incidente.direccion}
+      bodySurface="light"
+      headerBadges={
+        <>
+          <Chip variant={obtenerVarianteChipEstadoIncidente(incidente.estado)} size="sm">
+            {formatearEstado(incidente.estado)}
+          </Chip>
+          <Chip variant={obtenerVarianteChipPrioridad(incidente.prioridad)} size="sm">
+            {formatearPrioridad(incidente.prioridad)}
+          </Chip>
+        </>
+      }
       onClose={onClose}
       onSubmit={handleSubmit}
       busy={enviando}
-      maxWidth="620px"
+      size="lg"
       footerActions={
-        <>
+        <ModalFooterActions>
           <Button
             type="button"
             variant="outline"
@@ -459,118 +476,108 @@ export const ModalAsignarCuadrilla: React.FC<ModalAsignarCuadrillaProps> = ({
           >
             {enviando ? 'Despachando...' : 'Confirmar y Despachar'}
           </Button>
-        </>
+        </ModalFooterActions>
       }
     >
       <div className={styles.container}>
         {/* Resumen del incidente */}
-        <div className={styles.incidenteInfoBox}>
-          <div className={styles.incidenteInfoTitulo}>
-            <Truck size={16} aria-hidden="true" />
-            <span>Incidente: {incidente.codigo} - {formatearTipologia(incidente.tipoAfectacion)}</span>
-          </div>
-          <div className={styles.incidenteInfoDetalle}>
-            <strong>Ubicación:</strong> {incidente.direccion}
-          </div>
-          <div className={styles.incidenteInfoDetalle}>
-            <strong>Estado actual:</strong> {formatearEstado(incidente.estado)} |{' '}
-            <strong>Prioridad:</strong> {formatearPrioridad(incidente.prioridad)}
-          </div>
-        </div>
+        <ModalSummaryBox
+          title={`Incidente: ${incidente.codigo} - ${formatearTipologia(incidente.tipoAfectacion)}`}
+          icon={<Truck size={16} aria-hidden="true" />}
+        >
+          <ModalKeyValueGrid
+            columns="auto"
+            items={[
+              { label: 'Ubicación', value: incidente.direccion },
+              { label: 'Estado actual', value: formatearEstado(incidente.estado) },
+              { label: 'Prioridad', value: formatearPrioridad(incidente.prioridad) },
+            ]}
+          />
+        </ModalSummaryBox>
 
         {/* Contexto de apoyo en terreno y cuadrillas activas en EN_ATENCION (HU-44) */}
         {incidente.estado === 'EN_ATENCION' && misionesCuadrillaActivas.length > 0 && (
-          <div className={styles.cuadrillasActivasCard} data-testid="modal-cuadrillas-activas">
-            <strong>Cuadrillas actualmente desplegadas en este incidente:</strong>
-            {misionesCuadrillaActivas.map((m) => (
-              <span key={m.id}>
-                • {m.cuadrilla?.nombre || 'Cuadrilla asignada'} ({m.codigo} · {formatearEstado(m.estado)})
-              </span>
-            ))}
-          </div>
+          <ModalAlertBox
+            variant="info"
+            testId="modal-cuadrillas-activas"
+            title="Cuadrillas actualmente desplegadas en este incidente:"
+          >
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+              {misionesCuadrillaActivas.map((m) => (
+                <span key={m.id}>
+                  • {m.cuadrilla?.nombre || 'Cuadrilla asignada'} ({m.codigo} · {formatearEstado(m.estado)})
+                </span>
+              ))}
+            </div>
+          </ModalAlertBox>
         )}
 
         {incidente.apoyoSolicitado && (
-          <div
-            className={
-              incidente.requiereCuadrillaAdicional
-                ? styles.contextoApoyoRojoCard
-                : styles.contextoApoyoAmbarCard
-            }
-            data-testid="modal-contexto-apoyo"
+          <ModalAlertBox
+            variant={incidente.requiereCuadrillaAdicional ? 'danger' : 'warning'}
+            testId="modal-contexto-apoyo"
             role="status"
+            icon={<AlertTriangle size={18} aria-hidden="true" />}
+            title={
+              incidente.requiereCuadrillaAdicional
+                ? 'Cuadrilla adicional solicitada desde terreno'
+                : 'Apoyo adicional solicitado desde terreno'
+            }
           >
-            <AlertTriangle
-              size={18}
-              aria-hidden="true"
-              color={
-                incidente.requiereCuadrillaAdicional
-                  ? 'var(--color-danger, #D32F2F)'
-                  : 'var(--color-warning, #E65100)'
-              }
-              style={{ flexShrink: 0 }}
-            />
-            <div>
-              <strong>
-                {incidente.requiereCuadrillaAdicional
-                  ? 'Cuadrilla adicional solicitada desde terreno'
-                  : 'Apoyo adicional solicitado desde terreno'}
-              </strong>
-              <div>
-                {incidente.detalleApoyoRequerido?.trim() ||
-                  'Se solicitaron refuerzos para continuar la atención en terreno.'}
-              </div>
-            </div>
-          </div>
+            {incidente.detalleApoyoRequerido?.trim() ||
+              'Se solicitaron refuerzos para continuar la atención en terreno.'}
+          </ModalAlertBox>
         )}
 
         {/* Tarjeta Regla de Negocio ICS §3.2: Relevo táctico cuando la patrulla continúa activa */}
         {patrullaAsignada && misionVerificacion?.estado !== 'COMPLETADA' && (
-          <div className={styles.patrullaRelevoCard} role="status">
-            <ShieldCheck size={18} aria-hidden="true" style={{ flexShrink: 0 }} />
-            <div>
-              <strong>Relevo de Patrulla en Terreno</strong>
-              <div>
-                Al confirmar el despacho de la cuadrilla, la patrulla verificadora{' '}
-                <strong>{patrullaAsignada.nombre}</strong> será automáticamente relevada a estado{' '}
-                <strong>Disponible</strong> y su misión previa se marcará como <strong>Completada</strong>.
-              </div>
-            </div>
-          </div>
+          <ModalAlertBox
+            variant="info"
+            role="status"
+            icon={<ShieldCheck size={18} aria-hidden="true" />}
+            title="Relevo de Patrulla en Terreno"
+          >
+            Al confirmar el despacho de la cuadrilla, la patrulla verificadora{' '}
+            <strong>{patrullaAsignada.nombre}</strong> será automáticamente relevada a estado{' '}
+            <strong>Disponible</strong> y su misión previa se marcará como <strong>Completada</strong>.
+          </ModalAlertBox>
         )}
 
         {/* Tarjeta de antecedentes técnicos: cuando la patrulla ya concluyó la evaluación */}
         {patrullaAsignada && misionVerificacion?.estado === 'COMPLETADA' && (
-          <div className={styles.patrullaConcluidaCard} role="status">
-            <CheckCircle2 size={18} aria-hidden="true" style={{ flexShrink: 0 }} />
-            <div>
-              <strong>Diagnóstico Técnico en Terreno Completado</strong>
-              <div>
-                Evaluación técnica en terreno finalizada por la patrulla{' '}
-                <strong>{patrullaAsignada.nombre}</strong>. La unidad ya se encuentra liberada y en estado{' '}
-                <strong>Disponible</strong>.
-              </div>
-            </div>
-          </div>
+          <ModalAlertBox
+            variant="success"
+            role="status"
+            icon={<CheckCircle2 size={18} aria-hidden="true" />}
+            title="Diagnóstico Técnico en Terreno Completado"
+          >
+            Evaluación técnica en terreno finalizada por la patrulla{' '}
+            <strong>{patrullaAsignada.nombre}</strong>. La unidad ya se encuentra liberada y en estado{' '}
+            <strong>Disponible</strong>.
+          </ModalAlertBox>
         )}
 
         {/* Alerta de error API (incluyendo 409 Conflict VERIFICACION_EN_CURSO) */}
         {errorApi && (
-          <InlineNotice variant="error">
+          <ModalAlertBox variant="danger" role="alert">
             {errorApi}
-          </InlineNotice>
+          </ModalAlertBox>
         )}
 
         {errorCargaCuadrillas && (
-          <InlineNotice variant="warning">
+          <ModalAlertBox variant="warning">
             {errorCargaCuadrillas}
-          </InlineNotice>
+          </ModalAlertBox>
         )}
 
         {/* Formulario */}
         <div className={styles.formGrid}>
-          {/* Selector de cuadrilla */}
-          <div className={styles.formGroup}>
+          <ModalSectionCard
+            title="1. Cuadrilla Operativa y Dotación"
+            icon={<HardHat size={16} aria-hidden="true" />}
+          >
+            {/* Selector de cuadrilla */}
+            <div className={styles.formGroup}>
             <label htmlFor="selector-cuadrilla-despacho" className={styles.formLabel}>
               <HardHat size={14} aria-hidden="true" />
               <span>Cuadrilla Operativa</span>
@@ -582,9 +589,9 @@ export const ModalAsignarCuadrilla: React.FC<ModalAsignarCuadrillaProps> = ({
                 Consultando cuadrillas disponibles...
               </div>
             ) : cuadrillasDisponibles.length === 0 ? (
-              <InlineNotice variant="warning">
+              <ModalAlertBox variant="warning">
                 No hay cuadrillas operativas disponibles en este momento.
-              </InlineNotice>
+              </ModalAlertBox>
             ) : (
               <Select
                 id="selector-cuadrilla-despacho"
@@ -640,7 +647,12 @@ export const ModalAsignarCuadrilla: React.FC<ModalAsignarCuadrillaProps> = ({
               );
             })()}
           </div>
+          </ModalSectionCard>
 
+          <ModalSectionCard
+            title="2. Recursos Adicionales (Opcional)"
+            icon={<Package size={16} aria-hidden="true" />}
+          >
           {/* Selector opcional de recursos adicionales para incorporar permanentemente a la cuadrilla (HU-44) */}
           <div className={styles.formGroup}>
             <label htmlFor="selector-recurso-adicional" className={styles.formLabel}>
@@ -649,17 +661,9 @@ export const ModalAsignarCuadrilla: React.FC<ModalAsignarCuadrillaProps> = ({
             </label>
             <div className={styles.recursosAdicionalesBox}>
               {errorCargaRecursos && (
-                <InlineNotice variant="warning">
-                  <div
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      gap: '8px',
-                      flexWrap: 'wrap',
-                    }}
-                  >
-                    <span>{errorCargaRecursos}</span>
+                <ModalAlertBox
+                  variant="warning"
+                  action={
                     <Button
                       type="button"
                       variant="secondary"
@@ -668,8 +672,10 @@ export const ModalAsignarCuadrilla: React.FC<ModalAsignarCuadrillaProps> = ({
                     >
                       Reintentar
                     </Button>
-                  </div>
-                </InlineNotice>
+                  }
+                >
+                  {errorCargaRecursos}
+                </ModalAlertBox>
               )}
 
               {cargandoRecursos ? (
@@ -778,7 +784,9 @@ export const ModalAsignarCuadrilla: React.FC<ModalAsignarCuadrillaProps> = ({
               </span>
             </div>
           </div>
+          </ModalSectionCard>
 
+          <ModalSectionCard title="3. Instrucciones y Prioridad">
           {/* Selector de Prioridad */}
           <div className={styles.formGroup}>
             <label htmlFor="selector-prioridad-mision" className={styles.formLabel}>
@@ -824,6 +832,7 @@ export const ModalAsignarCuadrilla: React.FC<ModalAsignarCuadrillaProps> = ({
               disabled={enviando}
             />
           </div>
+          </ModalSectionCard>
         </div>
       </div>
     </Modal>

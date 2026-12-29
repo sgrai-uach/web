@@ -212,10 +212,9 @@ export const EventoPrevencionDrawer: React.FC<EventoPrevencionDrawerProps> = ({
       bg: '#ECEFF3',
     };
 
-  // Coordenadas PostGIS: prioridad al punto crítico si existe, con fallback a las del evento
+  // Coordenadas: prioridad al punto crítico si existe, con fallback a las del evento
   const latitudFinal = evento.puntoCritico?.latitud ?? evento.latitud;
   const longitudFinal = evento.puntoCritico?.longitud ?? evento.longitud;
-  const ubicacionGeoJsonFinal = evento.puntoCritico?.ubicacionGeoJson ?? evento.ubicacionGeoJson;
   const origenCoordenadas = evento.puntoCritico ? 'Punto Crítico' : 'Evento';
 
   const eventoAtpDesdeProp = evento.eventoAtpId ?? null;
@@ -374,9 +373,9 @@ export const EventoPrevencionDrawer: React.FC<EventoPrevencionDrawerProps> = ({
           )}
         </DetailSectionCard>
 
-        {/* Sección 2: Georreferenciación y Cartografía PostGIS */}
+        {/* Sección 2: Georreferenciación y Cartografía */}
         <DetailSectionCard
-          title="Georreferenciación PostGIS (EPSG:4326)"
+          title="Georreferenciación"
           icon={<MapPin size={16} aria-hidden="true" />}
           accent="teal"
           actions={
@@ -392,8 +391,8 @@ export const EventoPrevencionDrawer: React.FC<EventoPrevencionDrawerProps> = ({
                 value: evento.cuadrante?.nombre || 'Sin cuadrante',
               },
               {
-                label: 'Geometría PostGIS',
-                value: `${ubicacionGeoJsonFinal?.type || 'Point'} WGS84 (${origenCoordenadas})`,
+                label: 'Origen de Coordenadas',
+                value: origenCoordenadas,
               },
             ]}
           />

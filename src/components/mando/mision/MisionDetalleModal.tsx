@@ -1,20 +1,7 @@
 'use client';
 
 import React, { useEffect, useState, useRef, useMemo, useCallback } from 'react';
-import {
-  AlertTriangle,
-  ShieldAlert,
-  FileQuestion,
-  Paperclip,
-  HeartHandshake,
-} from 'lucide-react';
-import {
-  Modal,
-  ModalAlertBox,
-  ModalSectionCard,
-} from '@/components/common/modal';
-import Button from '@/components/ui/Button';
-import Heading from '@/components/ui/Heading';
+import { Modal } from '@/components/common/modal';
 import { getSocket } from '@/lib/socket/client';
 import { suscribirSalasSocket } from '@/lib/socket/roomManager';
 import {
@@ -53,12 +40,8 @@ import {
   MisionDetalleHeaderMeta,
   obtenerTituloMisionSincronizado,
 } from './MisionDetalleHeader';
-import { MisionContextoSection } from './MisionContextoSection';
-import { MisionEquipoSection } from './MisionEquipoSection';
-import { MisionTimeline } from './MisionTimeline';
-import { MisionReportesSection } from './MisionReportesSection';
-import { MisionEvidenciasGallery } from './MisionEvidenciasGallery';
-import styles from '@/styles/mision-detalle.module.css';
+import { MisionDetalleErrorState } from './MisionDetalleErrorState';
+import { MisionDetalleContenido } from './MisionDetalleContenido';
 
 interface MisionDetalleModalProps {
   misionId: string | null;
@@ -829,76 +812,6 @@ export const MisionDetalleModal: React.FC<MisionDetalleModalProps> = ({
 
   // La tecla Escape es manejada por <Modal />
 
-  const adjuntosDirectos = useMemo<AdjuntoEvidencia[]>(() => {
-    if (!mision) return [];
-    const idsEnReportes = new Set(
-      (mision.reportesTerreno ?? []).flatMap((rep) =>
-        (rep.adjuntos ?? []).map((adj) => adj.id)
-      )
-    );
-    return (mision.adjuntos ?? []).filter((adj) => !idsEnReportes.has(adj.id));
-  }, [mision]);
-
-  const informeFinal = useMemo<ReporteTerrenoDetalle | null>(() => {
-    if (!misionConTiempoReal || misionConTiempoReal.reportesTerreno.length === 0) return null;
-
-    const reportesFinales = misionConTiempoReal.reportesTerreno.filter(
-      (reporte) =>
-        esReporteVerificacionCierre(reporte) || esReporteCierreCuadrilla(reporte)
-    );
-    const candidatos =
-      reportesFinales.length > 0 ? reportesFinales : misionConTiempoReal.reportesTerreno;
-
-    return [...candidatos].sort((a, b) => {
-      const fechaA = new Date(a.creadoEn).getTime();
-      const fechaB = new Date(b.creadoEn).getTime();
-      if (fechaA !== fechaB) return fechaB - fechaA;
-      return Number(b.versionReporte ?? 0) - Number(a.versionReporte ?? 0);
-    })[0] ?? null;
-  }, [misionConTiempoReal]);
-
-  const alertaSocialH24 = useMemo(() => {
-    if (
-      !misionConTiempoReal ||
-      misionConTiempoReal.estado !== 'COMPLETADA' ||
-      !informeFinal
-    ) {
-      return null;
-    }
-
-    const personasAfectadas = Number(informeFinal.personasAfectadas ?? 0);
-    const requiereApoyoAdicional = Boolean(informeFinal.requiereApoyoAdicional);
-    const requiereAsistenciaSocial = Boolean(informeFinal.requiereAsistenciaSocial);
-
-    if (
-      !requiereApoyoAdicional &&
-      !requiereAsistenciaSocial &&
-      personasAfectadas <= 0
-    ) {
-      return null;
-    }
-
-    const motivos: string[] = [];
-    if (personasAfectadas > 0) {
-      motivos.push(`${personasAfectadas} persona(s) damnificada(s)`);
-    }
-    if (requiereApoyoAdicional) {
-      motivos.push('requiere apoyo adicional');
-    }
-    if (requiereAsistenciaSocial) {
-      motivos.push('requiere levantamiento de Ficha FIBE');
-    }
-
-    return {
-      personasAfectadas,
-      requiereApoyoAdicional,
-      requiereAsistenciaSocial,
-      motivos,
-    };
-  }, [misionConTiempoReal, informeFinal]);
-
-  const incidenteIdAlerta = misionConTiempoReal?.incidente?.id ?? null;
-
   if (!misionId) return null;
 
   const tituloModal = cargando
@@ -913,6 +826,7 @@ export const MisionDetalleModal: React.FC<MisionDetalleModalProps> = ({
       onClose={onCerrar}
       size="xl"
       bodySurface="light"
+      eyebrow={!cargando && !error && misionConTiempoReal ? misionConTiempoReal.codigo : undefined}
       title={tituloModal}
       titleId="mision-detalle-titulo"
       closeButtonLabel="Cerrar detalle de misión"
@@ -927,140 +841,26 @@ export const MisionDetalleModal: React.FC<MisionDetalleModalProps> = ({
         ) : undefined
       }
       loading={cargando}
-      loadingContent={
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4, 16px)' }}>
-          <Heading as="h3" variant="h3" color="teal" noMargin>
-            Cargando información detallada de la misión...
-          </Heading>
-          <MisionSkeletonLoader />
-        </div>
-      }
-      footerActions={
-        !cargando && !error && misionConTiempoReal ? (
-          <Button variant="secondary" size="md" onClick={onCerrar}>
-            Cerrar Detalle
-          </Button>
-        ) : undefined
-      }
+      loadingContent={<MisionSkeletonLoader />}
     >
       {error ? (
-        <ModalSectionCard>
-          <div className={styles.emptyStateContainer}>
-            {codigoError === 403 ? (
-              <ShieldAlert size={48} color="var(--color-danger, #D32F2F)" />
-            ) : codigoError === 404 ? (
-              <FileQuestion size={48} color="var(--color-warning, #E65100)" />
-            ) : (
-              <AlertTriangle size={48} color="var(--color-danger, #D32F2F)" />
-            )}
-
-            <Heading as="h3" variant="h3" color="charcoal">
-              {codigoError === 403
-                ? 'Acceso Restringido'
-                : codigoError === 404
-                  ? 'Misión No Encontrada'
-                  : 'Error al consultar la misión'}
-            </Heading>
-
-            <p className={styles.emptyStateSubtitle}>{error}</p>
-
-            <div style={{ marginTop: 'var(--space-2, 8px)' }}>
-              <Button variant="secondary" size="md" onClick={onCerrar}>
-                Volver al listado
-              </Button>
-            </div>
-          </div>
-        </ModalSectionCard>
+        <MisionDetalleErrorState
+          error={error}
+          codigoError={codigoError}
+          onCerrar={onCerrar}
+        />
       ) : misionConTiempoReal ? (
-        <>
-          {/* Banner de Rechazo si aplica */}
-          {misionConTiempoReal.estado === 'RECHAZADA' && misionConTiempoReal.justificacionRechazo && (
-            <ModalAlertBox
-              variant="danger"
-              role="alert"
-              icon={<AlertTriangle size={20} aria-hidden="true" />}
-              title="Misión Rechazada por la Unidad en Terreno"
-            >
-              <strong>Motivo indicado:</strong>{' '}
-              <span>{misionConTiempoReal.justificacionRechazo}</span>
-            </ModalAlertBox>
-          )}
-
-          {/* Alerta de seguimiento social H24 / derivación H25 */}
-          {alertaSocialH24 && (
-            <ModalAlertBox
-              variant="warning"
-              role="alert"
-              testId="alerta-seguimiento-social-h24"
-              icon={<HeartHandshake size={22} aria-hidden="true" />}
-              title="Seguimiento social requerido — posible derivación"
-              action={
-                onVerIncidente && incidenteIdAlerta ? (
-                  <Button
-                    type="button"
-                    variant="primary"
-                    size="sm"
-                    icon={<HeartHandshake size={14} />}
-                    onClick={() => onVerIncidente(incidenteIdAlerta)}
-                  >
-                    Ver incidente y derivar
-                  </Button>
-                ) : undefined
-              }
-            >
-              <p style={{ margin: '0 0 4px 0' }}>
-                El informe técnico final constata {alertaSocialH24.motivos.join(', ')}.
-              </p>
-              <p style={{ margin: 0 }}>
-                Evalúe derivar el incidente a Asistencia Social (DGRD) para el
-                levantamiento de Ficha FIBE.
-              </p>
-            </ModalAlertBox>
-          )}
-
-          {/* Contexto: Incidente o Prevención */}
-          <MisionContextoSection
-            incidente={misionConTiempoReal.incidente}
-            prevencion={misionConTiempoReal.prevencion}
-            descripcionMision={misionConTiempoReal.descripcion}
-          />
-
-          {/* Unidad y Recursos Asignados */}
-          <MisionEquipoSection
-            cuadrilla={misionConTiempoReal.cuadrilla}
-            patrulla={misionConTiempoReal.patrulla}
-          />
-
-          {/* Línea de Tiempo Cronológica de Hitos (HU-23) */}
-          <MisionTimeline
-            misionId={misionConTiempoReal.id}
-            userId={userId}
-            onVerEnMapa={onVerEnMapa}
-            onUbicarEnMapa={onUbicarEnMapa}
-          />
-
-          {/* Reportes de Terreno y Evidencia */}
-          <MisionReportesSection
-            key={`${misionConTiempoReal.id}-${reporteDestacadoId || 'default'}`}
-            reportes={misionConTiempoReal.reportesTerreno || []}
-            bitacora={misionConTiempoReal.bitacoraTiempos || []}
-            patrulla={misionConTiempoReal.patrulla}
-            cuadrilla={misionConTiempoReal.cuadrilla}
-            incidente={misionConTiempoReal.incidente}
-            reporteDestacadoId={reporteDestacadoId}
-            seccionRef={seccionReportesRef}
-          />
-
-          {adjuntosDirectos.length > 0 && (
-            <ModalSectionCard
-              title={`Evidencias de la Misión / Incidente (${adjuntosDirectos.length})`}
-              icon={<Paperclip size={18} />}
-              ariaLabel="Evidencias directas de la misión"
-            >
-              <MisionEvidenciasGallery adjuntos={adjuntosDirectos} />
-            </ModalSectionCard>
-          )}
-        </>
+        <MisionDetalleContenido
+          mision={misionConTiempoReal}
+          userId={userId}
+          soloLectura={false}
+          tiempoRealHitos
+          reporteDestacadoId={reporteDestacadoId}
+          seccionReportesRef={seccionReportesRef}
+          onVerEnMapa={onVerEnMapa}
+          onUbicarEnMapa={onUbicarEnMapa}
+          onVerIncidente={onVerIncidente}
+        />
       ) : null}
     </Modal>
   );

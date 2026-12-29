@@ -21,7 +21,6 @@ import {
 import Button from '@/components/ui/Button';
 import Chip from '@/components/ui/Chip';
 import Select from '@/components/ui/Select';
-import InlineNotice from '@/components/ui/InlineNotice';
 import { useToast, type ToastOptions } from '@/components/ui/Toast';
 import { listarPatrullasDisponibles } from '@/services/patrullasService';
 import { despacharPatrullaVerificadora } from '@/services/misionesService';
@@ -231,6 +230,7 @@ export const AsignarPatrullaModal: React.FC<AsignarPatrullaModalProps> = ({
       title="Asignar Patrulla Verificadora"
       icon={<Car size={20} />}
       size="md"
+      bodySurface="light"
       busy={despachando}
       closeButtonLabel="Cerrar ventana de asignación"
       titleId="asignar-patrulla-title"
@@ -338,9 +338,9 @@ export const AsignarPatrullaModal: React.FC<AsignarPatrullaModalProps> = ({
             Consultando patrullas en servicio disponible...
           </div>
         ) : patrullas.length === 0 ? (
-          <InlineNotice variant="info">
+          <ModalAlertBox variant="info">
             Actualmente no existen patrullas verificadoras en estado <strong>Disponible</strong>. Todas las unidades se encuentran asignadas o fuera de servicio.
-          </InlineNotice>
+          </ModalAlertBox>
         ) : (
           <Select
             id="selector-patrulla-verificadora"

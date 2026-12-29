@@ -1,6 +1,15 @@
 import type { ChipVariant } from '@/components/ui/Chip';
-import { formatearHitoBitacora } from '@/lib/utils/estadoUtils';
-import type { MisionHitoTimelineItem, RegistradoPorHito } from '@/types/misiones';
+import {
+  esHitoTipologiaSinCambios,
+  formatearHitoBitacora,
+  limpiarDescripcionBitacora,
+} from '@/lib/utils/estadoUtils';
+import { obtenerConfigHito } from '@/lib/utils/misionHitos';
+import type {
+  MisionBitacoraHito,
+  MisionHitoTimelineItem,
+  RegistradoPorHito,
+} from '@/types/misiones';
 
 function obtenerTimestampOrden(creadoEn: string): number {
   const ms = Date.parse(creadoEn);
@@ -344,5 +353,99 @@ export function formatearResponsableHito(
         : null,
     esAutomatico: false,
   };
+}
+
+/**
+ * Adapta los ítems de `bitacoraTiempos` del detalle de misión al formato estándar
+ * de `MisionHitoTimelineItem` para renderizar `MisionTimeline` en modo estático.
+ */
+export function adaptarBitacoraATimelineItems(
+  bitacora: MisionBitacoraHito[],
+  misionId: string,
+  tipoMision?: string | null
+): MisionHitoTimelineItem[] {
+  if (!Array.isArray(bitacora) || bitacora.length === 0) return [];
+
+  const items: MisionHitoTimelineItem[] = bitacora.map((hito, index) => {
+    const sinCambiosTipologia = esHitoTipologiaSinCambios(hito);
+    const claveHito = (hito.codigoHito || hito.hito || '').trim();
+    const config = obtenerConfigHito(claveHito, tipoMision);
+    const tieneEtiquetaPersonalizada =
+      Boolean(config.etiqueta) &&
+      config.codigo !== 'EVENTO' &&
+      config.etiqueta !== claveHito;
+
+    const etiqueta = sinCambiosTipologia
+      ? 'Tipología constatada en terreno (sin cambios)'
+      : tieneEtiquetaPersonalizada
+        ? config.etiqueta
+        : formatearHitoBitacora(hito.hito);
+
+    const descripcionLimpia = limpiarDescripcionBitacora(hito.descripcion || '');
+    const descripcion = sinCambiosTipologia
+      ? descripcionLimpia.replace(
+          /^Tipolog[íi]a reclasificada en terreno a:/i,
+          'Tipología confirmada en terreno sin modificaciones:'
+        )
+      : descripcionLimpia;
+
+    const latitud =
+      typeof hito.latitud === 'number' && Number.isFinite(hito.latitud)
+        ? hito.latitud
+        : null;
+    const longitud =
+      typeof hito.longitud === 'number' && Number.isFinite(hito.longitud)
+        ? hito.longitud
+        : null;
+    const tieneCoordenadas = latitud !== null && longitud !== null;
+
+    const nombreResponsable =
+      hito.registradoPor?.nombre?.trim() || hito.registradoPorNombre?.trim() || '';
+    const registradoPor: RegistradoPorHito | null = nombreResponsable
+      ? {
+          id: hito.registradoPor?.id || hito.registradoPorId || '',
+          nombre: nombreResponsable,
+          email: hito.registradoPor?.email ?? null,
+          rolNombre: null,
+        }
+      : null;
+
+    const creadoEn =
+      hito.timestamp ||
+      (hito.fecha && hito.hora ? `${hito.fecha}T${hito.hora}` : '') ||
+      '';
+
+    const fechaLocal = hito.fecha || '';
+    const horaLocal = hito.hora || '';
+    const fechaHoraChile = hito.timestamp
+      ? formatearFechaHoraChileHito({
+          creadoEn: hito.timestamp,
+          fechaLocal: '',
+          horaLocal: '',
+          fechaHoraChile: '',
+        }).completa
+      : [fechaLocal, horaLocal].filter(Boolean).join(' ');
+
+    return {
+      id: hito.id || `bitacora-${index}-${creadoEn}`,
+      misionId,
+      hito: claveHito || 'EVENTO',
+      etiqueta,
+      descripcion,
+      registradoPorId: hito.registradoPorId ?? hito.registradoPor?.id ?? null,
+      registradoPor,
+      latitud,
+      longitud,
+      tieneCoordenadas,
+      metadatos: hito.metadatos ?? null,
+      creadoEn,
+      fechaLocal,
+      horaLocal,
+      fechaHoraChile,
+      zonaHoraria: 'America/Santiago',
+    };
+  });
+
+  return ordenarYDeduplicarHitos(items);
 }
 

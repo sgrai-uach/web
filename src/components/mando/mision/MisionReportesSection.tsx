@@ -16,7 +16,11 @@ import {
   HardHat,
   Package,
 } from 'lucide-react';
-import Heading from '@/components/ui/Heading';
+import {
+  ModalAlertBox,
+  ModalKeyValueGrid,
+  ModalSectionCard,
+} from '@/components/common/modal';
 import Chip from '@/components/ui/Chip';
 import tableStyles from '@/components/common/StandardTable.module.css';
 import type {
@@ -67,61 +71,24 @@ const DetalleApoyoReportBlock: React.FC<{ reporte: ReporteTerrenoDetalle }> = ({
   if (!esSolicitudApoyoCuadrilla(reporte)) return null;
   const requiereCuadrilla = Boolean(reporte.requiereCuadrillaAdicional);
   return (
-    <div
-      data-testid={`detalle-apoyo-reporte-${reporte.id}`}
-      style={{
-        padding: '10px 12px',
-        backgroundColor: requiereCuadrilla
-          ? 'var(--color-danger-bg, #FFEBEE)'
-          : 'var(--color-warning-bg, #FFF3E0)',
-        border: `1px solid ${requiereCuadrilla ? '#FFCDD2' : '#FFE0B2'}`,
-        borderLeft: `4px solid ${
-          requiereCuadrilla ? 'var(--color-danger, #D32F2F)' : 'var(--color-warning, #E65100)'
-        }`,
-      }}
+    <ModalAlertBox
+      variant={requiereCuadrilla ? 'danger' : 'warning'}
+      testId={`detalle-apoyo-reporte-${reporte.id}`}
+      icon={<AlertTriangle size={16} aria-hidden="true" />}
+      title={
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+          <span>Detalle de Apoyo Requerido</span>
+          {requiereCuadrilla && (
+            <Chip variant="danger" size="sm">
+              Cuadrilla adicional solicitada
+            </Chip>
+          )}
+        </span>
+      }
     >
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: '6px',
-          marginBottom: '4px',
-          flexWrap: 'wrap',
-        }}
-      >
-        <AlertTriangle
-          size={14}
-          color={requiereCuadrilla ? 'var(--color-danger, #D32F2F)' : 'var(--color-warning, #E65100)'}
-          aria-hidden="true"
-        />
-        <strong
-          style={{
-            fontSize: '13px',
-            color: requiereCuadrilla
-              ? 'var(--color-danger, #D32F2F)'
-              : 'var(--color-warning, #E65100)',
-          }}
-        >
-          Detalle de Apoyo Requerido
-        </strong>
-        {requiereCuadrilla && (
-          <Chip variant="danger" size="sm">
-            Cuadrilla adicional solicitada
-          </Chip>
-        )}
-      </div>
-      <p
-        style={{
-          margin: 0,
-          fontSize: '13px',
-          color: 'var(--color-text-dark, #2B2B2B)',
-          lineHeight: 1.4,
-        }}
-      >
-        {reporte.detalleApoyoRequerido?.trim() ||
-          'La unidad en terreno solicitó apoyo adicional sin especificar detalles.'}
-      </p>
-    </div>
+      {reporte.detalleApoyoRequerido?.trim() ||
+        'La unidad en terreno solicitó apoyo adicional sin especificar detalles.'}
+    </ModalAlertBox>
   );
 };
 
@@ -514,26 +481,19 @@ export const MisionReportesSection: React.FC<MisionReportesSectionProps> = ({
   }, [reportesOrdenados, hitoReclasificacion]);
 
   return (
-    <div
-      ref={seccionRef}
-      className={styles.seccionBloque}
-      data-testid="mision-reportes-section"
-    >
-      <div className={styles.seccionHeader}>
-        <div className={styles.seccionTituloGroup}>
-          <ClipboardList size={18} color="var(--color-primary-teal, #1B6F7D)" />
-          <Heading as="h3" variant="h4" color="teal" noMargin>
-            Informes Técnicos y Reportes de Terreno ({totalInformes})
-          </Heading>
-        </div>
-        {totalInformes > 1 && (
-          <Chip variant="teal" size="sm">
-            {totalInformes} versiones registradas
-          </Chip>
-        )}
-      </div>
-
-      <div className={styles.seccionBody}>
+    <div ref={seccionRef} data-testid="mision-reportes-section">
+      <ModalSectionCard
+        title="Informes Técnicos y Reportes de Terreno"
+        icon={<ClipboardList size={16} aria-hidden="true" />}
+        badge={totalInformes}
+        actions={
+          totalInformes > 1 ? (
+            <Chip variant="teal" size="sm">
+              {totalInformes} versiones registradas
+            </Chip>
+          ) : undefined
+        }
+      >
         {totalInformes === 0 ? (
           <div className={styles.emptyStateContainer} data-testid="empty-reportes-container">
             <ClipboardList size={38} color="var(--color-text-muted, #5F676E)" />
@@ -842,7 +802,7 @@ export const MisionReportesSection: React.FC<MisionReportesSectionProps> = ({
                         </Chip>
                       )}
 
-                      {!esCierreCuadrilla && reporte.estadoTerreno && (
+                      {!esCierreCuadrilla && !esCierre && reporte.estadoTerreno && (
                         <Chip variant="neutral" size="sm" title="Estado reportado en terreno">
                           {formatearEstado(reporte.estadoTerreno)}
                         </Chip>
@@ -887,165 +847,100 @@ export const MisionReportesSection: React.FC<MisionReportesSectionProps> = ({
                   {esCierreCuadrilla ? (
                     <>
                       {(esTerrenoCritico || esTerrenoSeguimiento) && (
-                        <div
-                          data-testid={`alerta-terreno-cuadrilla-${reporte.id}`}
-                          style={{
-                            padding: '10px 12px',
-                            backgroundColor: esTerrenoCritico
-                              ? 'var(--color-danger-bg, #FFEBEE)'
-                              : 'var(--color-warning-bg, #FFF3E0)',
-                            border: `1px solid ${esTerrenoCritico ? '#FFCDD2' : '#FFCC80'}`,
-                            borderLeft: `4px solid ${
-                              esTerrenoCritico
-                                ? 'var(--color-danger, #D32F2F)'
-                                : 'var(--color-warning, #E65100)'
-                            }`,
-                          }}
+                        <ModalAlertBox
+                          variant={esTerrenoCritico ? 'danger' : 'warning'}
+                          testId={`alerta-terreno-cuadrilla-${reporte.id}`}
+                          icon={<AlertTriangle size={16} aria-hidden="true" />}
+                          title={`Condición Final del Terreno: ${formatearEstadoTerreno(reporte.estadoTerreno)}`}
                         >
-                          <div
-                            style={{
-                              display: 'flex',
-                              alignItems: 'center',
-                              gap: '6px',
-                              marginBottom: '2px',
-                            }}
-                          >
-                            <AlertTriangle
-                              size={14}
-                              color={
-                                esTerrenoCritico
-                                  ? 'var(--color-danger, #D32F2F)'
-                                  : 'var(--color-warning, #E65100)'
-                              }
-                              aria-hidden="true"
-                            />
-                            <strong
-                              style={{
-                                fontSize: '13px',
-                                color: esTerrenoCritico
-                                  ? 'var(--color-danger, #D32F2F)'
-                                  : 'var(--color-warning, #E65100)',
-                              }}
-                            >
-                              Condición Final del Terreno: {formatearEstadoTerreno(reporte.estadoTerreno)}
-                            </strong>
-                          </div>
-                          <p
-                            style={{
-                              margin: 0,
-                              fontSize: '13px',
-                              color: 'var(--color-text-dark, #2B2B2B)',
-                              lineHeight: 1.4,
-                            }}
-                          >
-                            El estado constatado al concluir las faenas requiere evaluación o seguimiento adicional del Encargado antes de decretar el cierre del incidente.
-                          </p>
-                        </div>
+                          El estado constatado al concluir las faenas requiere evaluación o seguimiento adicional del Encargado antes de decretar el cierre del incidente.
+                        </ModalAlertBox>
                       )}
 
                       <div>
                         <span className={styles.dataLabel}>Resumen de Faenas Ejecutadas:</span>
-                        <p
-                          style={{
-                            margin: '4px 0 0 0',
-                            fontSize: '14px',
-                            color: 'var(--color-text-dark, #2B2B2B)',
-                            lineHeight: 1.45,
-                          }}
-                        >
+                        <p className={styles.reporteParrafo}>
                           {reporte.resumenTecnico ||
                             reporte.resumenFaenas ||
                             'Sin resumen técnico registrado.'}
                         </p>
                       </div>
 
-                      <div>
-                        <span className={styles.dataLabel}>
-                          Acciones Realizadas en Terreno:
-                        </span>
-                        <p
-                          data-testid={`acciones-realizadas-cuadrilla-${reporte.id}`}
-                          style={{
-                            margin: '4px 0 0 0',
-                            fontSize: '14px',
-                            color: 'var(--color-text-dark, #2B2B2B)',
-                            lineHeight: 1.45,
-                          }}
-                        >
-                          {reporte.accionesRealizadas || 'Sin acciones registradas.'}
-                        </p>
-                      </div>
+                      {reporte.accionesRealizadas && (
+                        <div>
+                          <span className={styles.dataLabel}>
+                            Acciones Realizadas en Terreno:
+                          </span>
+                          <p
+                            data-testid={`acciones-realizadas-cuadrilla-${reporte.id}`}
+                            className={styles.reporteParrafo}
+                          >
+                            {reporte.accionesRealizadas}
+                          </p>
+                        </div>
+                      )}
 
                       <div
                         data-testid={`datos-cierre-cuadrilla-${reporte.id}`}
-                        style={{
-                          padding: '10px 12px',
-                          backgroundColor: 'var(--color-bg-light, #ECEFF3)',
-                          border: '1px solid var(--border-color-neutral, #DFE3E8)',
-                        }}
+                        className={styles.bloqueMetricas}
                       >
-                        <div className={styles.dataGrid}>
-                          <div className={styles.dataItem}>
-                            <span className={styles.dataLabel}>Estado Final del Terreno</span>
-                            <span className={styles.dataValue} style={{ fontWeight: 700 }}>
-                              {formatearEstadoTerreno(reporte.estadoTerreno)}
-                            </span>
-                          </div>
-
-                          <div className={styles.dataItem}>
-                            <span className={styles.dataLabel}>Personas afectadas</span>
-                            <span
-                              className={styles.dataValue}
-                              style={{ fontWeight: 700 }}
-                              data-testid={`personas-afectadas-cuadrilla-${reporte.id}`}
-                            >
-                              {reporte.personasAfectadas ?? 0}
-                            </span>
-                          </div>
-
-                          <div className={styles.dataItem}>
-                            <span className={styles.dataLabel}>Horas Hombre Invertidas</span>
-                            <span className={styles.dataValue} style={{ fontWeight: 700 }}>
-                              {formatearHorasHombre(reporte.horasHombre)}
-                            </span>
-                          </div>
-
-                          <div className={styles.dataItem}>
-                            <span className={styles.dataLabel}>Daños Materiales Estimados</span>
-                            <span className={styles.dataValue}>
-                              {reporte.danosEstimados || 'Sin daños materiales adicionales especificados'}
-                            </span>
-                          </div>
-
-                          {typeof reporte.requiereAsistenciaSocial === 'boolean' && (
-                            <div className={styles.dataItem}>
-                              <span className={styles.dataLabel}>Asistencia Social (Ficha FIBE)</span>
-                              <div style={{ marginTop: '2px' }}>
-                                <Chip
-                                  variant={requiereFibeCierre ? 'warning' : 'neutral'}
-                                  size="sm"
-                                  icon={<HeartHandshake size={12} />}
-                                  data-testid={`chip-fibe-cuadrilla-${reporte.id}`}
+                        <ModalKeyValueGrid
+                          columns="auto"
+                          items={[
+                            {
+                              label: 'Personas afectadas',
+                              value: (
+                                <span
+                                  className={styles.cellBold}
+                                  data-testid={`personas-afectadas-cuadrilla-${reporte.id}`}
                                 >
-                                  {requiereFibeCierre ? 'Requiere Ficha FIBE' : 'No requiere Ficha FIBE'}
-                                </Chip>
-                              </div>
-                            </div>
-                          )}
-                        </div>
+                                  {reporte.personasAfectadas ?? 0}
+                                </span>
+                              ),
+                            },
+                            {
+                              label: 'Horas Hombre Invertidas',
+                              value: (
+                                <span className={styles.cellBold}>
+                                  {formatearHorasHombre(reporte.horasHombre)}
+                                </span>
+                              ),
+                            },
+                            ...(reporte.danosEstimados
+                              ? [
+                                  {
+                                    label: 'Daños Materiales Estimados',
+                                    value: reporte.danosEstimados,
+                                  },
+                                ]
+                              : []),
+                            ...(typeof reporte.requiereAsistenciaSocial === 'boolean'
+                              ? [
+                                  {
+                                    label: 'Asistencia Social (Ficha FIBE)',
+                                    value: (
+                                      <Chip
+                                        variant={requiereFibeCierre ? 'warning' : 'neutral'}
+                                        size="sm"
+                                        icon={<HeartHandshake size={12} />}
+                                        data-testid={`chip-fibe-cuadrilla-${reporte.id}`}
+                                      >
+                                        {requiereFibeCierre
+                                          ? 'Requiere Ficha FIBE'
+                                          : 'No requiere Ficha FIBE'}
+                                      </Chip>
+                                    ),
+                                  },
+                                ]
+                              : []),
+                          ]}
+                        />
                       </div>
 
                       {/* Tabla de Materiales e Insumos Consumidos (HU-68) */}
                       <div data-testid={`tabla-materiales-consumidos-${reporte.id}`}>
                         <span
-                          className={styles.dataLabel}
-                          style={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: '5px',
-                            marginBottom: '6px',
-                            color: 'var(--color-primary-teal-dark, #14505A)',
-                          }}
+                          className={`${styles.dataLabel} ${styles.inlineIconText} ${styles.subtituloTeal}`}
                         >
                           <Package size={14} aria-hidden="true" />
                           <span>
@@ -1069,7 +964,7 @@ export const MisionReportesSection: React.FC<MisionReportesSectionProps> = ({
                                     <td className={tableStyles.cellPrimaryDark}>
                                       {mat.nombre || `Recurso (${mat.recursoId.slice(0, 8)})`}
                                     </td>
-                                    <td className={tableStyles.thRight} style={{ fontWeight: 700 }}>
+                                    <td className={`${tableStyles.thRight} ${styles.cellBold}`}>
                                       {formatearCantidadMaterial(mat.cantidad, mat.unidad)}
                                     </td>
                                     <td>{mat.observacion || 'Sin observaciones'}</td>
@@ -1079,32 +974,20 @@ export const MisionReportesSection: React.FC<MisionReportesSectionProps> = ({
                             </table>
                           </div>
                         ) : (
-                          <p
-                            style={{
-                              margin: '4px 0 0 0',
-                              fontSize: '13px',
-                              color: 'var(--color-text-muted, #5F676E)',
-                              fontStyle: 'italic',
-                            }}
-                          >
+                          <p className={styles.textoVacioItalico}>
                             No se registró consumo de insumos materiales durante esta faena.
                           </p>
                         )}
                       </div>
 
-                      <div>
-                        <span className={styles.dataLabel}>Observaciones Generales:</span>
-                        <p
-                          style={{
-                            margin: '4px 0 0 0',
-                            fontSize: '13px',
-                            color: 'var(--color-text-muted, #5F676E)',
-                            lineHeight: 1.4,
-                          }}
-                        >
-                          {reporte.observaciones || 'Sin observaciones registradas.'}
-                        </p>
-                      </div>
+                      {reporte.observaciones?.trim() && (
+                        <div>
+                          <span className={styles.dataLabel}>Observaciones Generales:</span>
+                          <p className={styles.reporteParrafoSecundario}>
+                            {reporte.observaciones}
+                          </p>
+                        </div>
+                      )}
 
                       <DetalleApoyoReportBlock reporte={reporte} />
 
@@ -1114,45 +997,15 @@ export const MisionReportesSection: React.FC<MisionReportesSectionProps> = ({
                   ) : esCierre ? (
                     <>
                       {(reporte.dictamen === 'NO_ABORDABLE' || Boolean(reporte.motivoNoAbordable)) && (
-                        <div
-                          data-testid={`motivo-no-abordable-${reporte.id}`}
-                          style={{
-                            padding: '10px 12px',
-                            backgroundColor: 'var(--color-danger-bg, #FFEBEE)',
-                            border: '1px solid #FFCDD2',
-                            borderLeft: '4px solid var(--color-danger, #D32F2F)',
-                          }}
+                        <ModalAlertBox
+                          variant="danger"
+                          testId={`motivo-no-abordable-${reporte.id}`}
+                          icon={<Ban size={15} aria-hidden="true" />}
+                          title="Declaración Fundada de No Abordabilidad"
                         >
-                          <div
-                            style={{
-                              display: 'flex',
-                              alignItems: 'center',
-                              gap: '6px',
-                              marginBottom: '4px',
-                            }}
-                          >
-                            <Ban size={14} color="var(--color-danger, #D32F2F)" aria-hidden="true" />
-                            <strong
-                              style={{
-                                fontSize: '13px',
-                                color: 'var(--color-danger, #D32F2F)',
-                              }}
-                            >
-                              Declaración Fundada de No Abordabilidad
-                            </strong>
-                          </div>
-                          <p
-                            style={{
-                              margin: 0,
-                              fontSize: '13px',
-                              color: 'var(--color-text-dark, #2B2B2B)',
-                              lineHeight: 1.4,
-                            }}
-                          >
-                            {reporte.motivoNoAbordable ||
-                              'Motivo de no abordabilidad registrado en terreno.'}
-                          </p>
-                        </div>
+                          {reporte.motivoNoAbordable ||
+                            'Motivo de no abordabilidad registrado en terreno.'}
+                        </ModalAlertBox>
                       )}
 
                       {reporte.resumenTecnico && (
@@ -1160,127 +1013,102 @@ export const MisionReportesSection: React.FC<MisionReportesSectionProps> = ({
                           <span className={styles.dataLabel}>
                             Diagnóstico y Resumen Técnico del Siniestro:
                           </span>
-                          <p
-                            style={{
-                              margin: '4px 0 0 0',
-                              fontSize: '14px',
-                              color: 'var(--color-text-dark, #2B2B2B)',
-                              lineHeight: 1.45,
-                            }}
-                          >
+                          <p className={styles.reporteParrafo}>
                             {reporte.resumenTecnico}
                           </p>
                         </div>
                       )}
 
-                      <div>
-                        <span className={styles.dataLabel}>Acciones Realizadas en Terreno:</span>
-                        <p
-                          style={{
-                            margin: '4px 0 0 0',
-                            fontSize: '14px',
-                            color: 'var(--color-text-dark, #2B2B2B)',
-                            lineHeight: 1.45,
-                          }}
-                        >
-                          {reporte.accionesRealizadas || 'Sin acciones registradas.'}
-                        </p>
-                      </div>
+                      {reporte.accionesRealizadas?.trim() && (
+                        <div>
+                          <span className={styles.dataLabel}>Acciones Realizadas en Terreno:</span>
+                          <p className={styles.reporteParrafo}>
+                            {reporte.accionesRealizadas}
+                          </p>
+                        </div>
+                      )}
 
                       <div
                         data-testid={`datos-verificacion-cierre-${reporte.id}`}
-                        style={{
-                          padding: '10px 12px',
-                          backgroundColor: 'var(--color-bg-light, #ECEFF3)',
-                          border: '1px solid var(--border-color-neutral, #DFE3E8)',
-                        }}
+                        className={styles.bloqueMetricas}
                       >
-                        <div className={styles.dataGrid}>
-                          {reporte.estadoTerreno && (
-                            <div className={styles.dataItem}>
-                              <span className={styles.dataLabel}>Estado del Terreno</span>
-                              <span className={styles.dataValue} style={{ fontWeight: 700 }}>
-                                {formatearEstado(reporte.estadoTerreno)}
-                              </span>
-                            </div>
-                          )}
-
-                          <div className={styles.dataItem}>
-                            <span className={styles.dataLabel}>Personas Damnificadas</span>
-                            <div
-                              style={{
-                                display: 'flex',
-                                alignItems: 'center',
-                                gap: '6px',
-                                flexWrap: 'wrap',
-                                marginTop: '2px',
-                              }}
-                            >
-                              <span className={styles.dataValue} style={{ fontWeight: 700 }}>
-                                {reporte.personasAfectadas}
-                              </span>
-                              {comparativaPersonas?.fueModificado ? (
+                        <ModalKeyValueGrid
+                          columns="auto"
+                          items={[
+                            ...(reporte.estadoTerreno
+                              ? [
+                                  {
+                                    label: 'Estado del Terreno',
+                                    value: (
+                                      <span className={styles.cellBold}>
+                                        {formatearEstado(reporte.estadoTerreno)}
+                                      </span>
+                                    ),
+                                  },
+                                ]
+                              : []),
+                            {
+                              label: 'Personas Damnificadas',
+                              value: (
+                                <div className={styles.personasComparativaRow}>
+                                  <span className={styles.cellBold}>
+                                    {reporte.personasAfectadas}
+                                  </span>
+                                  {comparativaPersonas?.fueModificado ? (
+                                    <Chip
+                                      variant="warning"
+                                      size="sm"
+                                      data-testid="badge-personas-modificadas"
+                                      title="La cantidad de personas afectadas fue actualizada al cerrar la verificación respecto a la evaluación de prioridad"
+                                    >
+                                      {comparativaPersonas.personasPrevias !== null
+                                        ? `Modificado respecto a prioridad (Antes: ${comparativaPersonas.personasPrevias})`
+                                        : 'Modificado al cierre'}
+                                    </Chip>
+                                  ) : comparativaPersonas &&
+                                    comparativaPersonas.personasPrevias !== null ? (
+                                    <span className={styles.textoSecundario}>
+                                      (Rescatado del reporte de prioridad sin cambios)
+                                    </span>
+                                  ) : null}
+                                </div>
+                              ),
+                            },
+                            ...(reporte.danosEstimados
+                              ? [
+                                  {
+                                    label: 'Daños Materiales Estimados',
+                                    value: reporte.danosEstimados,
+                                  },
+                                ]
+                              : []),
+                            {
+                              label: 'Asistencia Social (Ficha FIBE)',
+                              value: (
                                 <Chip
-                                  variant="warning"
+                                  variant={requiereFibeCierre ? 'warning' : 'neutral'}
                                   size="sm"
-                                  data-testid="badge-personas-modificadas"
-                                  title="La cantidad de personas afectadas fue actualizada al cerrar la verificación respecto a la evaluación de prioridad"
+                                  icon={<HeartHandshake size={12} />}
+                                  data-testid="chip-fibe-verificacion-cierre"
                                 >
-                                  {comparativaPersonas.personasPrevias !== null
-                                    ? `Modificado respecto a prioridad (Antes: ${comparativaPersonas.personasPrevias})`
-                                    : 'Modificado al cierre'}
+                                  {requiereFibeCierre
+                                    ? 'Requiere Ficha FIBE'
+                                    : 'No requiere Ficha FIBE'}
                                 </Chip>
-                              ) : comparativaPersonas && comparativaPersonas.personasPrevias !== null ? (
-                                <span
-                                  style={{
-                                    fontSize: '12px',
-                                    color: 'var(--color-text-muted, #5F676E)',
-                                  }}
-                                >
-                                  (Rescatado del reporte de prioridad sin cambios)
-                                </span>
-                              ) : null}
-                            </div>
-                          </div>
+                              ),
+                            },
+                          ]}
+                        />
+                      </div>
 
-                          <div className={styles.dataItem}>
-                            <span className={styles.dataLabel}>Daños Materiales Estimados</span>
-                            <span className={styles.dataValue}>
-                              {reporte.danosEstimados || 'Sin daños materiales adicionales especificados'}
-                            </span>
-                          </div>
-
-                          <div className={styles.dataItem}>
-                            <span className={styles.dataLabel}>Asistencia Social (Ficha FIBE)</span>
-                            <div style={{ marginTop: '2px' }}>
-                              <Chip
-                                variant={requiereFibeCierre ? 'warning' : 'neutral'}
-                                size="sm"
-                                icon={<HeartHandshake size={12} />}
-                                data-testid="chip-fibe-verificacion-cierre"
-                              >
-                                {requiereFibeCierre ? 'Requiere Ficha FIBE' : 'No requiere Ficha FIBE'}
-                              </Chip>
-                            </div>
-                          </div>
+                      {(reporte.observaciones?.trim() || evalNorm?.detallesAdicionales?.trim()) && (
+                        <div>
+                          <span className={styles.dataLabel}>Observaciones Generales:</span>
+                          <p className={styles.reporteParrafoSecundario}>
+                            {reporte.observaciones || evalNorm?.detallesAdicionales}
+                          </p>
                         </div>
-                      </div>
-
-                      <div>
-                        <span className={styles.dataLabel}>Observaciones Generales:</span>
-                        <p
-                          style={{
-                            margin: '4px 0 0 0',
-                            fontSize: '13px',
-                            color: 'var(--color-text-muted, #5F676E)',
-                            lineHeight: 1.4,
-                          }}
-                        >
-                          {reporte.observaciones ||
-                            evalNorm?.detallesAdicionales ||
-                            'Sin observaciones registradas.'}
-                        </p>
-                      </div>
+                      )}
 
                       <DetalleApoyoReportBlock reporte={reporte} />
 
@@ -1599,7 +1427,7 @@ export const MisionReportesSection: React.FC<MisionReportesSectionProps> = ({
                               </span>
                             </div>
 
-                            {evalNorm.cantidadNinos !== undefined && (
+                            {evalNorm.cantidadNinos !== undefined && evalNorm.cantidadNinos > 0 && (
                               <div className={styles.dataItem}>
                                 <span className={styles.dataLabel}>Niños, Niñas y Adolescentes</span>
                                 <span className={styles.dataValue} style={{ fontWeight: 700 }}>
@@ -1608,7 +1436,7 @@ export const MisionReportesSection: React.FC<MisionReportesSectionProps> = ({
                               </div>
                             )}
 
-                            {evalNorm.cantidadAdultosMayores !== undefined && (
+                            {evalNorm.cantidadAdultosMayores !== undefined && evalNorm.cantidadAdultosMayores > 0 && (
                               <div className={styles.dataItem}>
                                 <span className={styles.dataLabel}>Adultos Mayores</span>
                                 <span className={styles.dataValue} style={{ fontWeight: 700 }}>
@@ -1617,7 +1445,7 @@ export const MisionReportesSection: React.FC<MisionReportesSectionProps> = ({
                               </div>
                             )}
 
-                            {evalNorm.personasDiscapacitadas !== undefined && (
+                            {evalNorm.personasDiscapacitadas !== undefined && evalNorm.personasDiscapacitadas > 0 && (
                               <div className={styles.dataItem}>
                                 <span className={styles.dataLabel}>Personas con Discapacidad</span>
                                 <span className={styles.dataValue} style={{ fontWeight: 700 }}>
@@ -1626,7 +1454,7 @@ export const MisionReportesSection: React.FC<MisionReportesSectionProps> = ({
                               </div>
                             )}
 
-                            {evalNorm.personasElectrodependientes !== undefined && (
+                            {evalNorm.personasElectrodependientes !== undefined && evalNorm.personasElectrodependientes > 0 && (
                               <div className={styles.dataItem}>
                                 <span className={styles.dataLabel}>Electrodependientes</span>
                                 <span className={styles.dataValue} style={{ fontWeight: 700 }}>
@@ -1635,7 +1463,7 @@ export const MisionReportesSection: React.FC<MisionReportesSectionProps> = ({
                               </div>
                             )}
 
-                            {evalNorm.mascotasAfectadas !== undefined && (
+                            {evalNorm.mascotasAfectadas !== undefined && evalNorm.mascotasAfectadas > 0 && (
                               <div className={styles.dataItem}>
                                 <span className={styles.dataLabel}>Mascotas Afectadas</span>
                                 <span className={styles.dataValue} style={{ fontWeight: 700 }}>
@@ -1746,7 +1574,10 @@ export const MisionReportesSection: React.FC<MisionReportesSectionProps> = ({
                       <DetalleApoyoReportBlock reporte={reporte} />
 
                       {/* Galería de Evidencias */}
-                      <MisionEvidenciasGallery adjuntos={reporte.adjuntos} />
+                      <MisionEvidenciasGallery
+                        adjuntos={reporte.adjuntos}
+                        ocultarSiVacio={esTipoSolicitudApoyo}
+                      />
                     </>
                   )}
                 </ReporteCardShell>
@@ -1754,7 +1585,7 @@ export const MisionReportesSection: React.FC<MisionReportesSectionProps> = ({
             })}
           </div>
         )}
-      </div>
+      </ModalSectionCard>
     </div>
   );
 };

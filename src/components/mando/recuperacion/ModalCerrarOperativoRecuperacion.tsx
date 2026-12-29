@@ -2,11 +2,10 @@
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { CheckCircle2, ClipboardCheck, PackageCheck } from 'lucide-react';
-import Modal from '@/components/common/Modal';
+import Modal, { ModalAlertBox, ModalFooterActions, ModalKeyValueGrid, ModalSectionCard, ModalSummaryBox } from '@/components/common/modal';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
 import Textarea from '@/components/ui/Textarea';
-import InlineNotice from '@/components/ui/InlineNotice';
 import { useOptionalToast } from '@/components/ui/Toast';
 import {
   cerrarOperativoRecuperacion,
@@ -254,14 +253,18 @@ export const ModalCerrarOperativoRecuperacion: React.FC<
   return (
     <Modal
       isOpen={isOpen}
+      eyebrow={operativo.codigo}
       title="Declarar Conclusión de Operativo"
+      subtitle={operativo.nombre}
+      tone="warning"
+      bodySurface="light"
       onClose={onClose}
       onSubmit={handleSubmit}
       formNoValidate
       busy={isSubmitting}
-      maxWidth="660px"
-      actions={
-        <div className={styles.actionsRow}>
+      size="lg"
+      footerActions={
+        <ModalFooterActions>
           <Button
             type="button"
             variant="outline"
@@ -276,51 +279,56 @@ export const ModalCerrarOperativoRecuperacion: React.FC<
             variant="primary"
             size="md"
             disabled={isSubmitting || esConflictoEstado || esNotFound}
+            icon={<CheckCircle2 size={15} />}
           >
-            <CheckCircle2 size={15} style={{ marginRight: '6px' }} />
-            <span>
-              {isSubmitting ? 'Concluyendo...' : 'Confirmar y Declarar Concluido'}
-            </span>
+            {isSubmitting ? 'Concluyendo...' : 'Confirmar y Declarar Concluido'}
           </Button>
-        </div>
+        </ModalFooterActions>
       }
     >
       <div className={styles.form}>
-        <div className={styles.metaBanner}>
-          <div className={styles.metaHeaderRow}>
-            <span className={styles.metaCodigo}>{operativo.codigo}</span>
-            <span className={styles.metaSector}>{operativo.sector}</span>
-          </div>
-          <span className={styles.metaNombre}>{operativo.nombre}</span>
-          {operativo.patrulla && (
-            <span className={styles.metaPatrulla}>
-              Patrulla asignada: <strong>{operativo.patrulla.nombre}</strong> (se liberará a Disponible)
-            </span>
-          )}
-        </div>
+        <ModalSummaryBox title={`${operativo.codigo} · ${operativo.nombre}`}>
+          <ModalKeyValueGrid
+            columns="auto"
+            items={[
+              { label: 'Sector', value: operativo.sector },
+              ...(operativo.patrulla
+                ? [
+                    {
+                      label: 'Patrulla asignada',
+                      value: (
+                        <span>
+                          <strong>{operativo.patrulla.nombre}</strong> (se liberará a Disponible)
+                        </span>
+                      ),
+                    },
+                  ]
+                : []),
+            ]}
+          />
+        </ModalSummaryBox>
 
         {operativo.reportePatrulla ? (
-          <InlineNotice variant="success">
+          <ModalAlertBox variant="success">
             Datos precargados desde el reporte enviado por la patrulla en terreno. Confirma para concluir formalmente el operativo, reintegrar remanentes al inventario y liberar la patrulla.
-          </InlineNotice>
+          </ModalAlertBox>
         ) : (
-          <InlineNotice variant="info">
+          <ModalAlertBox variant="info">
             Al confirmar, el operativo pasará a estado <strong>Completada</strong>, la misión táctica quedará cerrada, la patrulla pasará a <strong>Disponible</strong> y los insumos no consumidos se reintegrarán automáticamente al inventario de bodega.
-          </InlineNotice>
+          </ModalAlertBox>
         )}
 
-        {errorGeneral && <InlineNotice variant="error">{errorGeneral}</InlineNotice>}
+        {errorGeneral && <ModalAlertBox variant="danger" role="alert">{errorGeneral}</ModalAlertBox>}
 
-        <div className={styles.section}>
-          <div className={styles.sectionHeader}>
-            <div className={styles.sectionLabel}>
-              <ClipboardCheck size={15} />
-              <span>Resumen formal de cierre</span>
-            </div>
+        <ModalSectionCard
+          title="Resumen formal de cierre"
+          icon={<ClipboardCheck size={16} aria-hidden="true" />}
+          actions={
             <span className={styles.charCounter}>
               {resumenCierre.trim().length} / 2000 caracteres
             </span>
-          </div>
+          }
+        >
           <Textarea
             id="resumen-cierre-operativo"
             aria-label="Resumen formal de cierre"
@@ -333,17 +341,13 @@ export const ModalCerrarOperativoRecuperacion: React.FC<
             error={erroresCampos.resumenCierre}
             disabled={isSubmitting}
           />
-        </div>
+        </ModalSectionCard>
 
-        <div className={styles.section}>
-          <div className={styles.sectionHeader}>
-            <div className={styles.sectionLabel}>
-              <PackageCheck size={15} />
-              <span>
-                Balance de consumo y devolución de insumos ({(operativo.recursos ?? []).length})
-              </span>
-            </div>
-          </div>
+        <ModalSectionCard
+          title="Balance de consumo y devolución de insumos"
+          icon={<PackageCheck size={16} aria-hidden="true" />}
+          badge={(operativo.recursos ?? []).length}
+        >
           <p className={styles.helperNote}>
             Indica cuántas unidades se consumieron en terreno. La diferencia respecto a lo asignado se devolverá automáticamente al inventario disponible.
           </p>
@@ -431,7 +435,7 @@ export const ModalCerrarOperativoRecuperacion: React.FC<
               </div>
             </>
           )}
-        </div>
+        </ModalSectionCard>
       </div>
     </Modal>
   );

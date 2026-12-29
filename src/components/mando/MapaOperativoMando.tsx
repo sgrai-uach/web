@@ -110,6 +110,7 @@ export interface MapaOperativoMandoProps {
   telemetriaHabilitada?: boolean;
   coordenadaCentrarSolicitud?: SolicitudCentrarCoordenada | null;
   onLimpiarCoordenadaCentrada?: () => void;
+  onLimpiarPuntoEnfocado?: () => void;
   /** Datos de unidades provistos externamente por un orquestador (ej. useMapaIntegralSupervisor) */
   unidadesTerrenoExternas?: PosicionUnidadActivaDTO[];
   estadoConexionExterna?: EstadoConexionTelemetria;
@@ -162,6 +163,7 @@ export const MapaOperativoMando: React.FC<MapaOperativoMandoProps> = ({
   telemetriaHabilitada,
   coordenadaCentrarSolicitud = null,
   onLimpiarCoordenadaCentrada,
+  onLimpiarPuntoEnfocado,
   unidadesTerrenoExternas,
   estadoConexionExterna,
   cargandoCapas = false,
@@ -590,6 +592,7 @@ export const MapaOperativoMando: React.FC<MapaOperativoMandoProps> = ({
 
               {capasIntegrales.cuadrantes && (
                 <label
+                  title="Activar texturas y etiquetas de alto contraste"
                   className={`${styles.layerToggle} ${
                     modoDaltonismo ? styles.layerToggleActive : ''
                   }`}
@@ -599,7 +602,7 @@ export const MapaOperativoMando: React.FC<MapaOperativoMandoProps> = ({
                     checked={modoDaltonismo}
                     onChange={(e) => setModoDaltonismo(e.target.checked)}
                   />
-                  <span>Texturas (daltonismo)</span>
+                  <span>Texturas</span>
                 </label>
               )}
             </div>
@@ -1030,13 +1033,16 @@ export const MapaOperativoMando: React.FC<MapaOperativoMandoProps> = ({
             </label>
 
             {mostrarCuadrantesH19 && (
-              <label className={styles.layerToggle}>
+              <label
+                className={styles.layerToggle}
+                title="Activar texturas y etiquetas de alto contraste"
+              >
                 <input
                   type="checkbox"
                   checked={modoDaltonismo}
                   onChange={(e) => setModoDaltonismo(e.target.checked)}
                 />
-                <span>Texturas (daltonismo)</span>
+                <span>Texturas</span>
               </label>
             )}
           </div>
@@ -1076,6 +1082,46 @@ export const MapaOperativoMando: React.FC<MapaOperativoMandoProps> = ({
               onClick={onLimpiarCoordenadaCentrada}
               icon={<X size={13} />}
               aria-label="Ocultar marcador de hito en el mapa"
+            >
+              Ocultar marcador
+            </Button>
+          )}
+        </div>
+      )}
+
+      {/* Barra de Ubicación Enfocada por Deep-Link / Bitácora */}
+      {!coordenadaCentrarSolicitud && puntoEnfocado && (
+        <div
+          data-testid="banner-punto-enfocado-mapa"
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: '8px',
+            padding: '8px 16px',
+            backgroundColor: 'var(--color-info-bg, #E0F2F1)',
+            borderBottom: '1px solid var(--color-info-border, #B2DFDB)',
+            fontSize: '12px',
+            color: 'var(--color-primary-teal-dark, #14505A)',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+            <MapPin size={14} aria-hidden="true" />
+            <span>
+              <strong>Ubicación enfocada:</strong>{' '}
+              {puntoEnfocado.etiqueta ? `${puntoEnfocado.etiqueta} ` : ''}(
+              {puntoEnfocado.latitud.toFixed(5)}, {puntoEnfocado.longitud.toFixed(5)})
+            </span>
+          </div>
+          {onLimpiarPuntoEnfocado && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={onLimpiarPuntoEnfocado}
+              icon={<X size={13} />}
+              aria-label="Ocultar marcador de ubicación enfocada en el mapa"
             >
               Ocultar marcador
             </Button>

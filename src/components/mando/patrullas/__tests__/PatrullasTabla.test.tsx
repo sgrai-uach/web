@@ -111,4 +111,23 @@ describe('PatrullasTabla', () => {
     expect(onSelectIncidente).toHaveBeenCalledWith('inc-55');
     expect(onVerDetalle).not.toHaveBeenCalled();
   });
+
+  it('no muestra el título intermedio de la misión entre el chip de estado y los chips de misión/incidente', () => {
+    const onVerDetalle = vi.fn();
+
+    render(
+      <PatrullasTabla
+        patrullas={mockPatrullas}
+        onVerDetalle={onVerDetalle}
+      />
+    );
+
+    expect(screen.getByTestId('badge-estado-en_verificacion')).toHaveTextContent('En Verificación');
+    expect(screen.getByTestId('link-mision-MIS-2026-0099')).toBeInTheDocument();
+    expect(screen.getByTestId('link-incidente-INC-2026-0055')).toBeInTheDocument();
+    expect(screen.queryByText('Verificar anegamiento')).not.toBeInTheDocument();
+
+    fireEvent.keyDown(screen.getByTestId('patrulla-row-pat-1'), { key: 'Enter' });
+    expect(onVerDetalle).toHaveBeenCalledWith(mockPatrullas[0]);
+  });
 });

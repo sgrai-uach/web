@@ -1,10 +1,9 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import Modal from '@/components/common/Modal';
+import Modal, { ModalAlertBox, ModalFooterActions } from '@/components/common/modal';
 import Button from '@/components/ui/Button';
 import Chip from '@/components/ui/Chip';
-import InlineNotice from '@/components/ui/InlineNotice';
 import { useOptionalToast } from '@/components/ui/Toast';
 import { CheckCircle2, XCircle } from 'lucide-react';
 import { formatearEstado } from '@/lib/utils/estadoUtils';
@@ -145,10 +144,13 @@ export const ModalResolverIncidente: React.FC<ModalResolverIncidenteProps> = ({
   return (
     <Modal
       isOpen={isOpen}
+      eyebrow={incidente?.codigo}
       title="Declarar incidente como Resuelto"
+      subtitle={incidente?.direccion || undefined}
       onClose={handleClose}
-      actions={
-        <>
+      size="md"
+      footerActions={
+        <ModalFooterActions>
           <Button variant="outline" onClick={handleClose} disabled={enviando}>
             Cancelar
           </Button>
@@ -161,31 +163,24 @@ export const ModalResolverIncidente: React.FC<ModalResolverIncidenteProps> = ({
           >
             Confirmar y Resolver
           </Button>
-        </>
+        </ModalFooterActions>
       }
     >
       {incidente && (
         <div className={styles.contenedor}>
-          <div className={styles.encabezado}>
-            <strong className={styles.codigoIncidente}>{incidente.codigo}</strong>
-            {incidente.direccion && (
-              <p className={styles.direccion}>{incidente.direccion}</p>
-            )}
-          </div>
-
           <p className={styles.descripcion}>
             Esta acción cerrará el ciclo operativo del incidente, registrará la fecha de
             cierre y lo archivará en las estadísticas comunales. No podrá revertirse desde
             el tablero.
           </p>
 
-          <InlineNotice variant="info" title="Validación previa">
+          <ModalAlertBox variant="info" title="Validación previa">
             El sistema verificará que todas las misiones tácticas estén en estado{' '}
             <strong>Completada</strong> o <strong>Cancelada</strong>. Las misiones
             históricas en estado <strong>Rechazada</strong> no bloquean la resolución. Si
             existe una misión abierta, la resolución será rechazada con{' '}
             <strong>409 Conflict</strong>.
-          </InlineNotice>
+          </ModalAlertBox>
 
           {misionesCerradas.length > 0 && (
             <div className={styles.seccionMisiones}>
@@ -214,7 +209,7 @@ export const ModalResolverIncidente: React.FC<ModalResolverIncidenteProps> = ({
           )}
 
           {misionesAbiertasMostradas.length > 0 && (
-            <InlineNotice variant="warning" title="Misiones abiertas">
+            <ModalAlertBox variant="warning" title="Misiones abiertas">
               <ul className={styles.listaMisiones}>
                 {misionesAbiertasMostradas.map((mision) => (
                   <li key={mision.id}>
@@ -222,13 +217,13 @@ export const ModalResolverIncidente: React.FC<ModalResolverIncidenteProps> = ({
                   </li>
                 ))}
               </ul>
-            </InlineNotice>
+            </ModalAlertBox>
           )}
 
           {error && (
-            <InlineNotice variant="error" title="No se pudo resolver el incidente">
+            <ModalAlertBox variant="danger" role="alert" title="No se pudo resolver el incidente">
               {error}
-            </InlineNotice>
+            </ModalAlertBox>
           )}
         </div>
       )}

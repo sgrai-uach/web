@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import dynamic from 'next/dynamic';
 import {
   History,
@@ -13,18 +13,23 @@ import {
   AlertTriangle,
   RefreshCw,
 } from 'lucide-react';
-import Heading from '@/components/ui/Heading';
+import { ModalSectionCard } from '@/components/common/modal';
 import Chip from '@/components/ui/Chip';
 import Button from '@/components/ui/Button';
 import { useMisionHitosTimeline } from '@/hooks/useMisionHitosTimeline';
 import {
+  adaptarBitacoraATimelineItems,
   formatearFechaHoraChileHito,
   formatearResponsableHito,
   obtenerEtiquetaHitoLegible,
   obtenerVarianteChipHito,
   tieneCoordenadasValidasHito,
 } from '@/lib/utils/misionHitosUtils';
-import type { CoordenadaHitoMapa, MisionHitoTimelineItem } from '@/types/misiones';
+import type {
+  CoordenadaHitoMapa,
+  MisionBitacoraHito,
+  MisionHitoTimelineItem,
+} from '@/types/misiones';
 import styles from './MisionTimeline.module.css';
 
 const DynamicHitoMiniMapa = dynamic(() => import('../drawer/IncidenteMiniMapa'), {
@@ -50,6 +55,9 @@ const DynamicHitoMiniMapa = dynamic(() => import('../drawer/IncidenteMiniMapa'),
 export interface MisionTimelineProps {
   misionId: string;
   userId?: string;
+  modo?: 'vivo' | 'estatico';
+  hitosEstaticos?: MisionBitacoraHito[];
+  tipoMision?: string | null;
   onVerEnMapa?: (coordenada: CoordenadaHitoMapa) => void;
   /** Compatibilidad H42: centra el mapa operativo sin marcador dedicado de timeline. */
   onUbicarEnMapa?: (latitud: number, longitud: number, etiqueta?: string) => void;
@@ -73,35 +81,47 @@ function obtenerClaseNodo(variante: ReturnType<typeof obtenerVarianteChipHito>):
 export const MisionTimeline: React.FC<MisionTimelineProps> = ({
   misionId,
   userId,
+  modo = 'vivo',
+  hitosEstaticos,
+  tipoMision,
   onVerEnMapa,
   onUbicarEnMapa,
   onHitoRegistrado,
   enabled = true,
 }) => {
-  const { hitos, cargando, error, conectado, recargar } = useMisionHitosTimeline({
-    misionId,
-    userId,
-    enabled,
-    onHitoRegistrado,
-  });
+  const esEstatico = modo === 'estatico';
+  const { hitos: hitosVivo, cargando: cargandoVivo, error: errorVivo, conectado: conectadoVivo, recargar } =
+    useMisionHitosTimeline({
+      misionId,
+      userId,
+      enabled: enabled && !esEstatico,
+      onHitoRegistrado,
+    });
+
+  const hitosAdaptados = useMemo(
+    () =>
+      esEstatico
+        ? adaptarBitacoraATimelineItems(hitosEstaticos ?? [], misionId, tipoMision)
+        : [],
+    [esEstatico, hitosEstaticos, misionId, tipoMision]
+  );
+
+  const hitos = esEstatico ? hitosAdaptados : hitosVivo;
+  const cargando = esEstatico ? false : cargandoVivo;
+  const error = esEstatico ? null : errorVivo;
+  const conectado = esEstatico ? false : conectadoVivo;
 
   // Respaldo inline cuando MisionTimeline se renderiza sin mapa principal externo
   const [hitoMapaAbiertoId, setHitoMapaAbiertoId] = useState<string | null>(null);
 
   return (
-    <section
-      className={styles.timelineSection}
-      data-testid="mision-timeline-section"
-      aria-label="Línea de tiempo cronológica de hitos de la misión"
-    >
-      <div className={styles.sectionHeader}>
-        <div className={styles.sectionTitleGroup}>
-          <History size={18} color="var(--color-primary-teal, #1B6F7D)" aria-hidden="true" />
-          <Heading as="h3" variant="h4" color="teal" noMargin>
-            Línea de Tiempo Operativa ({hitos.length})
-          </Heading>
-        </div>
-
+    <ModalSectionCard
+      title="Línea de Tiempo Operativa"
+      icon={<History size={16} aria-hidden="true" />}
+      badge={hitos.length}
+      testId="mision-timeline-section"
+      ariaLabel="Línea de tiempo cronológica de hitos de la misión"
+      actions={
         <div className={styles.sectionHeaderMeta}>
           <span className={styles.timezoneNote} title="Zona horaria oficial aplicada: America/Santiago">
             Hora local Chile (America/Santiago)
@@ -118,9 +138,8 @@ export const MisionTimeline: React.FC<MisionTimelineProps> = ({
             </Chip>
           )}
         </div>
-      </div>
-
-      <div className={styles.sectionBody}>
+      }
+    >
         {cargando && (
           <div
             className={styles.loadingList}
@@ -304,8 +323,7 @@ export const MisionTimeline: React.FC<MisionTimelineProps> = ({
             })}
           </ol>
         )}
-      </div>
-    </section>
+    </ModalSectionCard>
   );
 };
 

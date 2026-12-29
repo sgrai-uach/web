@@ -129,7 +129,8 @@ describe('Flujo E2E Frontend: Derivación a Asistencia Social post-incidente RES
     fireEvent.click(botonDerivar);
 
     // 2. Se abre el modal con el selector de disponibles
-    expect(screen.getByText(/Derivar a Asistencia Social — INC-2026-0777/i)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Derivar a Asistencia Social/i })).toBeInTheDocument();
+    expect(screen.getAllByText('INC-2026-0777').length).toBeGreaterThanOrEqual(1);
     fireEvent.click(screen.getByRole('radio', { name: /Camila Soto Méndez/i }));
     fireEvent.click(screen.getByRole('button', { name: /Confirmar Derivación/i }));
 

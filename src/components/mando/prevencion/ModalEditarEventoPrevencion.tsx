@@ -1,12 +1,13 @@
 'use client';
 
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import Modal from '@/components/common/Modal';
+import Modal, { ModalAlertBox, ModalFooterActions, ModalSectionCard } from '@/components/common/modal';
+import Chip from '@/components/ui/Chip';
+import { obtenerVarianteChipEstadoPrevencion } from '@/lib/utils/chipVariants';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
 import Select from '@/components/ui/Select';
 import Textarea from '@/components/ui/Textarea';
-import InlineNotice from '@/components/ui/InlineNotice';
 import { useOptionalToast } from '@/components/ui/Toast';
 import { getRecursos } from '@/services/recursosService';
 import {
@@ -379,15 +380,23 @@ export const ModalEditarEventoPrevencion: React.FC<ModalEditarEventoPrevencionPr
   return (
     <Modal
       isOpen={isOpen}
-      title={`Editar Preventivo — ${evento.codigo}`}
+      eyebrow={evento.codigo}
+      title="Editar Preventivo"
+      subtitle={evento.nombre}
+      headerBadges={
+        <Chip variant={obtenerVarianteChipEstadoPrevencion(evento.estado)} size="sm">
+          {formatearEstado(evento.estado)}
+        </Chip>
+      }
       onClose={onClose}
       onSubmit={handleSubmit}
       formId="form-editar-evento-prevencion"
       formNoValidate
       busy={isSubmitting}
-      maxWidth="720px"
-      actions={
-        <div className={styles.actionsFooter}>
+      bodySurface="light"
+      size="lg"
+      footerActions={
+        <ModalFooterActions>
           <Button
             type="button"
             variant="outline"
@@ -403,101 +412,74 @@ export const ModalEditarEventoPrevencion: React.FC<ModalEditarEventoPrevencionPr
           >
             {isSubmitting ? 'Guardando cambios...' : 'Guardar Cambios'}
           </Button>
-        </div>
+        </ModalFooterActions>
       }
     >
       <div className={styles.formContainer}>
-        <div className={styles.bannerResumen}>
-          <span className={styles.bannerCodigo}>
-            Código: {evento.codigo}
-          </span>
-          <span className={styles.bannerEstado}>
-            Estado actual: {formatearEstado(evento.estado)}
-          </span>
-        </div>
-
         {errorServidor && (
-          <InlineNotice variant="error">
+          <ModalAlertBox variant="danger" role="alert">
             {errorServidor}
-          </InlineNotice>
+          </ModalAlertBox>
         )}
 
-        <div className={styles.sectionTitle}>
-          <Pencil size={16} />
-          <span>Planificación y Prioridad Territorial</span>
-        </div>
+        <ModalSectionCard
+          title="Planificación y Prioridad Territorial"
+          icon={<Pencil size={16} aria-hidden="true" />}
+        >
+          <div className={styles.gridTwoCols}>
+            <Input
+              id="edit-prevencion-nombre"
+              label="Nombre del Evento Preventivo"
+              value={nombre}
+              onChange={(e) => {
+                setNombre(e.target.value);
+                setFieldErrors((prev) => ({ ...prev, nombre: '' }));
+                setErrorServidor(null);
+              }}
+              error={fieldErrors.nombre}
+              disabled={isSubmitting || bloqueadoPorEstado}
+              required
+            />
 
-        <div className={styles.gridTwoCols}>
-          <Input
-            id="edit-prevencion-nombre"
-            label="Nombre del Evento Preventivo"
-            value={nombre}
+            <Select
+              id="edit-prevencion-prioridad"
+              label="Prioridad Operativa"
+              value={prioridad}
+              onChange={(e) => {
+                setPrioridad(e.target.value as PrioridadEventoPrevencion);
+                setFieldErrors((prev) => ({ ...prev, prioridad: '' }));
+                setErrorServidor(null);
+              }}
+              options={PRIORIDADES_PREVENCION.map((p) => ({
+                value: p.valor,
+                label: p.label,
+              }))}
+              error={fieldErrors.prioridad}
+              disabled={isSubmitting || bloqueadoPorEstado}
+            />
+          </div>
+
+          <Textarea
+            id="edit-prevencion-descripcion"
+            label="Descripción de Tareas Planificadas"
+            value={descripcion}
             onChange={(e) => {
-              setNombre(e.target.value);
-              setFieldErrors((prev) => ({ ...prev, nombre: '' }));
+              setDescripcion(e.target.value);
+              setFieldErrors((prev) => ({ ...prev, descripcion: '' }));
               setErrorServidor(null);
             }}
-            error={fieldErrors.nombre}
+            rows={4}
+            error={fieldErrors.descripcion}
             disabled={isSubmitting || bloqueadoPorEstado}
             required
           />
+        </ModalSectionCard>
 
-          <Select
-            id="edit-prevencion-prioridad"
-            label="Prioridad Operativa"
-            value={prioridad}
-            onChange={(e) => {
-              setPrioridad(e.target.value as PrioridadEventoPrevencion);
-              setFieldErrors((prev) => ({ ...prev, prioridad: '' }));
-              setErrorServidor(null);
-            }}
-            options={PRIORIDADES_PREVENCION.map((p) => ({
-              value: p.valor,
-              label: p.label,
-            }))}
-            error={fieldErrors.prioridad}
-            disabled={isSubmitting || bloqueadoPorEstado}
-          />
-        </div>
-
-        <Textarea
-          id="edit-prevencion-descripcion"
-          label="Descripción de Tareas Planificadas"
-          value={descripcion}
-          onChange={(e) => {
-            setDescripcion(e.target.value);
-            setFieldErrors((prev) => ({ ...prev, descripcion: '' }));
-            setErrorServidor(null);
-          }}
-          rows={4}
-          error={fieldErrors.descripcion}
-          disabled={isSubmitting || bloqueadoPorEstado}
-          required
-        />
-
-        <div className={styles.sectionTitle}>
-          <Calendar size={16} />
-          <span>Fecha Estimada de Finalización</span>
-        </div>
-
-        <div className={styles.fieldGroup}>
-          <label htmlFor="edit-prevencion-fecha-fin" className={styles.fieldLabel}>
-            Fecha y hora estimada de término (opcional)
-          </label>
-          <div className={styles.dateInputRow}>
-            <input
-              id="edit-prevencion-fecha-fin"
-              type="datetime-local"
-              className={styles.dateInput}
-              value={fechaEstimadaFinLocal}
-              onChange={(e) => {
-                setFechaEstimadaFinLocal(e.target.value);
-                setFieldErrors((prev) => ({ ...prev, fechaEstimadaFin: '' }));
-                setErrorServidor(null);
-              }}
-              disabled={isSubmitting || bloqueadoPorEstado}
-            />
-            {fechaEstimadaFinLocal && (
+        <ModalSectionCard
+          title="Fecha Estimada de Finalización"
+          icon={<Calendar size={16} aria-hidden="true" />}
+          actions={
+            fechaEstimadaFinLocal ? (
               <Button
                 type="button"
                 variant="outline"
@@ -512,115 +494,122 @@ export const ModalEditarEventoPrevencion: React.FC<ModalEditarEventoPrevencionPr
                 <X size={14} style={{ marginRight: '4px' }} />
                 Limpiar
               </Button>
-            )}
-          </div>
-          {fieldErrors.fechaEstimadaFin ? (
-            <span className={styles.fieldError}>{fieldErrors.fechaEstimadaFin}</span>
-          ) : (
-            <span className={styles.fieldHint}>
-              Se enviará en formato estándar UTC (ISO 8601) o vacío para despejar la fecha.
-            </span>
-          )}
-        </div>
-
-        <div className={styles.recursosHeader}>
-          <div className={styles.sectionTitle} style={{ flex: 1, marginBottom: 0 }}>
-            <Boxes size={16} />
-            <span>Recursos Materiales Vinculados</span>
-          </div>
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            onClick={handleAgregarFilaRecurso}
+            ) : undefined
+          }
+        >
+          <Input
+            id="edit-prevencion-fecha-fin"
+            type="datetime-local"
+            label="Fecha y hora estimada de término (opcional)"
+            value={fechaEstimadaFinLocal}
+            onChange={(e) => {
+              setFechaEstimadaFinLocal(e.target.value);
+              setFieldErrors((prev) => ({ ...prev, fechaEstimadaFin: '' }));
+              setErrorServidor(null);
+            }}
             disabled={isSubmitting || bloqueadoPorEstado}
-          >
-            <Plus size={14} style={{ marginRight: '4px' }} />
-            Agregar Recurso
-          </Button>
-        </div>
+            error={fieldErrors.fechaEstimadaFin}
+            helperText="Se enviará en formato estándar UTC (ISO 8601) o vacío para despejar la fecha."
+          />
+        </ModalSectionCard>
 
-        {fieldErrors.recursos && (
-          <span className={styles.fieldError}>{fieldErrors.recursos}</span>
-        )}
+        <ModalSectionCard
+          title="Recursos Materiales Vinculados"
+          icon={<Boxes size={16} aria-hidden="true" />}
+          badge={filasRecursos.length}
+          actions={
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={handleAgregarFilaRecurso}
+              disabled={isSubmitting || bloqueadoPorEstado}
+            >
+              <Plus size={14} style={{ marginRight: '4px' }} />
+              Agregar Recurso
+            </Button>
+          }
+        >
+          {fieldErrors.recursos && (
+            <span className={styles.fieldError}>{fieldErrors.recursos}</span>
+          )}
 
-        {filasRecursos.length === 0 ? (
-          <div className={styles.emptyRecursos}>
-            Sin recursos materiales asignados. Presione &quot;Agregar Recurso&quot; si requiere despachar insumos desde bodega.
-          </div>
-        ) : (
-          <table className={styles.recursosTable}>
-            <thead>
-              <tr>
-                <th>Recurso Material</th>
-                <th style={{ width: '130px' }}>Cantidad</th>
-                <th style={{ width: '64px', textAlign: 'center' }}>Quitar</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filasRecursos.map((fila, idx) => {
-                const esIndividual = Boolean(mapaOpcionesPorId.get(fila.recursoId)?.esIndividual);
-                const errRecurso = fieldErrors[`recursos.${idx}.recursoId`];
-                const errCantidad = fieldErrors[`recursos.${idx}.cantidad`];
+          {filasRecursos.length === 0 ? (
+            <div className={styles.emptyRecursos}>
+              Sin recursos materiales asignados. Presione &quot;Agregar Recurso&quot; si requiere despachar insumos desde bodega.
+            </div>
+          ) : (
+            <table className={styles.recursosTable}>
+              <thead>
+                <tr>
+                  <th>Recurso Material</th>
+                  <th style={{ width: '130px' }}>Cantidad</th>
+                  <th style={{ width: '64px', textAlign: 'center' }}>Quitar</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filasRecursos.map((fila, idx) => {
+                  const esIndividual = Boolean(mapaOpcionesPorId.get(fila.recursoId)?.esIndividual);
+                  const errRecurso = fieldErrors[`recursos.${idx}.recursoId`];
+                  const errCantidad = fieldErrors[`recursos.${idx}.cantidad`];
 
-                return (
-                  <tr key={fila.idTemporal}>
-                    <td>
-                      <select
-                        aria-label="Recurso material"
-                        className={styles.recursoSelect}
-                        value={fila.recursoId}
-                        onChange={(e) =>
-                          handleCambiarRecursoFila(idx, fila.idTemporal, e.target.value)
-                        }
-                        disabled={isSubmitting || cargandoInventario || bloqueadoPorEstado}
-                      >
-                        <option value="">
-                          {cargandoInventario
-                            ? 'Cargando inventario...'
-                            : 'Seleccione un recurso...'}
-                        </option>
-                        {opcionesInventario.map((item) => (
-                          <option key={item.id} value={item.id}>
-                            {item.nombre}
-                            {item.stockInfo ? ` (${item.stockInfo})` : ''}
+                  return (
+                    <tr key={fila.idTemporal}>
+                      <td>
+                        <Select
+                          aria-label="Recurso material"
+                          value={fila.recursoId}
+                          onChange={(e) =>
+                            handleCambiarRecursoFila(idx, fila.idTemporal, e.target.value)
+                          }
+                          disabled={isSubmitting || cargandoInventario || bloqueadoPorEstado}
+                          error={errRecurso}
+                        >
+                          <option value="">
+                            {cargandoInventario
+                              ? 'Cargando inventario...'
+                              : 'Seleccione un recurso...'}
                           </option>
-                        ))}
-                      </select>
-                      {errRecurso && <span className={styles.rowError}>{errRecurso}</span>}
-                    </td>
-                    <td>
-                      <input
-                        aria-label="Cantidad de recurso"
-                        type="text"
-                        inputMode="numeric"
-                        className={styles.cantidadInput}
-                        value={esIndividual ? '1' : fila.cantidad}
-                        onChange={(e) =>
-                          handleCambiarCantidadFila(idx, fila.idTemporal, e.target.value)
-                        }
-                        disabled={isSubmitting || bloqueadoPorEstado || esIndividual}
-                      />
-                      {errCantidad && <span className={styles.rowError}>{errCantidad}</span>}
-                    </td>
-                    <td style={{ textAlign: 'center' }}>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => handleEliminarFilaRecurso(fila.idTemporal)}
-                        disabled={isSubmitting || bloqueadoPorEstado}
-                        aria-label="Quitar recurso"
-                      >
-                        <Trash2 size={15} color="var(--color-danger, #D32F2F)" />
-                      </Button>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        )}
+                          {opcionesInventario.map((item) => (
+                            <option key={item.id} value={item.id}>
+                              {item.nombre}
+                              {item.stockInfo ? ` (${item.stockInfo})` : ''}
+                            </option>
+                          ))}
+                        </Select>
+                      </td>
+                      <td>
+                        <Input
+                          aria-label="Cantidad de recurso"
+                          type="text"
+                          inputMode="numeric"
+                          value={esIndividual ? '1' : fila.cantidad}
+                          onChange={(e) =>
+                            handleCambiarCantidadFila(idx, fila.idTemporal, e.target.value)
+                          }
+                          disabled={isSubmitting || bloqueadoPorEstado || esIndividual}
+                          error={errCantidad}
+                        />
+                      </td>
+                      <td style={{ textAlign: 'center' }}>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleEliminarFilaRecurso(fila.idTemporal)}
+                          disabled={isSubmitting || bloqueadoPorEstado}
+                          aria-label="Quitar recurso"
+                        >
+                          <Trash2 size={15} color="var(--color-danger, #D32F2F)" />
+                        </Button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          )}
+        </ModalSectionCard>
       </div>
     </Modal>
   );

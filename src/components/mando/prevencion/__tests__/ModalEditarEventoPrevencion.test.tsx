@@ -123,7 +123,7 @@ describe('ModalEditarEventoPrevencion (H77)', () => {
       screen.getByDisplayValue('Inspección y limpieza de sumideros previos al frente de lluvia.')
     ).toBeInTheDocument();
     expect(screen.getByDisplayValue('10')).toBeInTheDocument();
-    expect(screen.getByText(/Estado actual: En ejecución/i)).toBeInTheDocument();
+    expect(screen.getByText('En ejecución')).toBeInTheDocument();
 
     await waitFor(() => {
       expect(recursosService.getRecursos).toHaveBeenCalled();

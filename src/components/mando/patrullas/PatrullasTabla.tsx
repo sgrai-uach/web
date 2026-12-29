@@ -191,7 +191,19 @@ export const PatrullasTabla: React.FC<PatrullasTablaProps> = ({
             return (
               <tr
                 key={patrulla.id}
+                tabIndex={onVerDetalle ? 0 : undefined}
+                aria-label={onVerDetalle ? `Ver ficha técnica de ${patrulla.nombre}` : undefined}
                 onClick={onVerDetalle ? () => onVerDetalle(patrulla) : undefined}
+                onKeyDown={
+                  onVerDetalle
+                    ? (e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          onVerDetalle(patrulla);
+                        }
+                      }
+                    : undefined
+                }
                 className={onVerDetalle ? tableStyles.rowInteractive : undefined}
                 data-testid={`patrulla-row-${patrulla.id}`}
               >
@@ -309,17 +321,14 @@ export const PatrullasTabla: React.FC<PatrullasTablaProps> = ({
                       {configEstado.etiqueta}
                     </Chip>
 
-                    {tieneMision && misionActiva && (
+                    {tieneMision &&
+                      misionActiva &&
+                      Boolean(misionActiva.id || misionActiva.incidenteId) && (
                       <div
                         className={styles.misionResumen}
                         onClick={(e) => e.stopPropagation()}
+                        onKeyDown={(e) => e.stopPropagation()}
                       >
-                        <span
-                          className={styles.misionTituloCompacto}
-                          title={misionActiva.titulo || `Misión ${misionActiva.codigo}`}
-                        >
-                          {misionActiva.titulo || `Misión ${misionActiva.codigo}`}
-                        </span>
                         <div className={styles.misionLinksRow}>
                           {misionActiva.id && (
                             <button

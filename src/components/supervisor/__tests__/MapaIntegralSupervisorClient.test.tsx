@@ -48,11 +48,16 @@ vi.mock('@/hooks/useMapaIntegralSupervisor', () => ({
 
 vi.mock('@/components/mando/MapaOperativoMando', () => ({
   __esModule: true,
-  default: (props: { readOnly?: boolean; modoIntegral?: boolean }) => (
+  default: (props: {
+    readOnly?: boolean;
+    modoIntegral?: boolean;
+    puntoEnfocado?: { latitud: number; longitud: number; etiqueta?: string } | null;
+  }) => (
     <div
       data-testid="mapa-integral-supervisor-render"
       data-readonly={String(Boolean(props.readOnly))}
       data-modo-integral={String(Boolean(props.modoIntegral))}
+      data-punto-enfocado={props.puntoEnfocado ? JSON.stringify(props.puntoEnfocado) : ''}
     />
   ),
 }));
@@ -336,6 +341,42 @@ describe('MapaIntegralSupervisorClient — Control de Acceso RBAC (HU-49 CA-7)',
     });
     expect(screen.queryByText('Sin elementos cartográficos coincidentes')).not.toBeInTheDocument();
     expect(screen.getByTestId('mapa-integral-supervisor-render')).toBeInTheDocument();
+  });
+
+  it('reenvía puntoEnfocado al MapaOperativoMando cuando llegan lat, lng y etiqueta por query params', () => {
+    mockUseSearchParams.mockReturnValue(
+      new URLSearchParams('lat=-39.8456&lng=-73.2389&etiqueta=PC-ANG-01')
+    );
+
+    const auth = crearAuthContext({
+      usuario: {
+        id: 'u-sup',
+        rut: '44.444.444-4',
+        nombre: 'Supervisor Estratégico',
+        email: 'supervisor@valdivia.cl',
+        rolId: 'rol-sup',
+        rolNombre: 'Supervisor Estratégico',
+        rolCodigo: 'SUPERVISOR',
+        cuadranteId: null,
+        permisos: ['geolocalizacion:mapa:leer'],
+      },
+    });
+
+    render(
+      <AuthContext.Provider value={auth}>
+        <MapaIntegralSupervisorClient />
+      </AuthContext.Provider>
+    );
+
+    const mapa = screen.getByTestId('mapa-integral-supervisor-render');
+    expect(mapa).toHaveAttribute(
+      'data-punto-enfocado',
+      JSON.stringify({
+        latitud: -39.8456,
+        longitud: -73.2389,
+        etiqueta: 'PC-ANG-01',
+      })
+    );
   });
 });
 

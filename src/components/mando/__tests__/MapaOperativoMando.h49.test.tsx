@@ -269,6 +269,10 @@ describe('MapaOperativoMando — Vista Integral Solo Lectura (HU-49)', () => {
     fireEvent.click(screen.getByRole('button', { name: /Patrullas \(1\)/i }));
     expect(innerPropsCapture.current?.unidadesTelemetria).toHaveLength(1);
 
+    // La etiqueta de texturas no debe incluir "(daltonismo)" mientras la capa de cuadrantes está activa
+    expect(screen.getByText('Texturas')).toBeInTheDocument();
+    expect(screen.queryByText(/daltonismo/i)).not.toBeInTheDocument();
+
     // Al ocultar límites de cuadrantes, desaparece el aviso de cuadrantes nulos
     fireEvent.click(screen.getByLabelText(/Límites cuadrantes \(0\/1\)/i));
     expect(screen.getByTestId('avisos-mapa-integral')).not.toHaveTextContent(

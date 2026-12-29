@@ -214,7 +214,7 @@ export const UnidadTerrenoDrawer: React.FC<UnidadTerrenoDrawerProps> = ({
               ),
             },
             {
-              label: 'Coordenadas (WGS84)',
+              label: 'Coordenadas',
               value: (
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
                   <MapPin size={13} aria-hidden="true" />

@@ -2,13 +2,12 @@
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Car } from 'lucide-react';
-import { Modal } from '@/components/common/modal';
+import { Modal, ModalAlertBox, ModalKeyValueGrid, ModalSectionCard, ModalSummaryBox } from '@/components/common/modal';
 import ConnectionStatusBadge from '@/components/common/ConnectionStatusBadge';
 import Button from '@/components/ui/Button';
 import Chip from '@/components/ui/Chip';
 import Pagination from '@/components/common/Pagination';
 import EmptyState from '@/components/common/EmptyState';
-import InlineNotice from '@/components/ui/InlineNotice';
 import CommonAccesoDenegadoState from '@/components/common/AccesoDenegadoState';
 import { useOptionalToast } from '@/components/ui/Toast';
 import { usePatrullas } from '@/hooks/usePatrullas';
@@ -105,6 +104,7 @@ export const PanelPatrullasModal: React.FC<PanelPatrullasModalProps> = ({
         isOpen={isOpen}
         onClose={onClose}
         size="2xl"
+        bodySurface="light"
         icon={<Car size={20} />}
         title="Patrullas Verificadoras en Terreno"
         titleId="patrullas-modal-title"
@@ -129,37 +129,49 @@ export const PanelPatrullasModal: React.FC<PanelPatrullasModalProps> = ({
         ) : (
           <>
             {/* Barra de Resumen de Dotación */}
-            <div className={styles.dotacionBanner} aria-label="Resumen de dotación de patrullas">
-              <div className={styles.dotacionItems}>
-                <div className={styles.dotacionStat}>
-                  <span>Total registradas:</span>
-                  <span className={styles.dotacionValor}>{dotacionResumen.total}</span>
-                </div>
-                <div className={styles.dotacionStat}>
-                  <span>Disponibles:</span>
-                  <span className={`${styles.dotacionValor} ${styles.dotacionValorDisponible}`}>
-                    {dotacionResumen.disponibles}
-                  </span>
-                </div>
-                <div className={styles.dotacionStat}>
-                  <span>En Misión / Verificación:</span>
-                  <span className={`${styles.dotacionValor} ${styles.dotacionValorMision}`}>
-                    {dotacionResumen.enMision}
-                  </span>
-                </div>
-                {dotacionResumen.noDisponibles > 0 && (
-                  <div className={styles.dotacionStat}>
-                    <span>No disponibles:</span>
-                    <span className={`${styles.dotacionValor} ${styles.dotacionValorNoDisponible}`}>
-                      {dotacionResumen.noDisponibles}
-                    </span>
-                  </div>
-                )}
-              </div>
-            </div>
+            <ModalSummaryBox
+              title="Resumen de Dotación"
+              ariaLabel="Resumen de dotación de patrullas"
+            >
+              <ModalKeyValueGrid
+                columns="auto"
+                items={[
+                  { label: 'Total registradas', value: <strong>{dotacionResumen.total}</strong> },
+                  {
+                    label: 'Disponibles',
+                    value: (
+                      <strong style={{ color: 'var(--color-success, #2E7D32)' }}>
+                        {dotacionResumen.disponibles}
+                      </strong>
+                    ),
+                  },
+                  {
+                    label: 'En Misión / Verificación',
+                    value: (
+                      <strong style={{ color: 'var(--color-warning, #E65100)' }}>
+                        {dotacionResumen.enMision}
+                      </strong>
+                    ),
+                  },
+                  ...(dotacionResumen.noDisponibles > 0
+                    ? [
+                        {
+                          label: 'No disponibles',
+                          value: (
+                            <strong style={{ color: 'var(--color-danger, #D32F2F)' }}>
+                              {dotacionResumen.noDisponibles}
+                            </strong>
+                          ),
+                        },
+                      ]
+                    : []),
+                ]}
+              />
+            </ModalSummaryBox>
 
-            {/* Filtros */}
-            <PatrullasFiltros
+            <ModalSectionCard title="Listado de Patrullas Verificadoras">
+              {/* Filtros */}
+              <PatrullasFiltros
               filtros={filtros}
               onFiltrosChange={setFiltros}
               onLimpiarFiltros={limpiarFiltros}
@@ -169,7 +181,7 @@ export const PanelPatrullasModal: React.FC<PanelPatrullasModalProps> = ({
 
             {/* Error si ocurre y no es forbidden */}
             {error && !esForbidden && (
-              <InlineNotice variant="error">{error}</InlineNotice>
+              <ModalAlertBox variant="danger" role="alert">{error}</ModalAlertBox>
             )}
 
             {/* Estados de Lista: Carga, Vacío o Tabla */}
@@ -216,6 +228,7 @@ export const PanelPatrullasModal: React.FC<PanelPatrullasModalProps> = ({
               opcionesLimite={[10, 20, 50]}
               nombreEntidad="patrullas"
             />
+            </ModalSectionCard>
           </>
         )}
       </Modal>

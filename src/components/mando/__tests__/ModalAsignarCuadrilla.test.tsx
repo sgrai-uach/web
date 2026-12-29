@@ -151,9 +151,10 @@ describe('ModalAsignarCuadrilla (HU-21 / Regla ICS §3.2)', () => {
     expect(screen.getByText(/Relevo de Patrulla en Terreno/i)).toBeDefined();
     expect(screen.getByText(/Patrulla Rápida Costa 1/i)).toBeDefined();
     expect(screen.getByText(/será automáticamente relevada a estado/i)).toBeDefined();
-    expect(screen.getByText(/Estado actual:/i).parentElement?.textContent).toContain(
-      'Estado actual: En verificación | Prioridad: Alta'
-    );
+    expect(screen.getByText('Estado actual')).toBeDefined();
+    expect(screen.getAllByText('En verificación').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText('Prioridad')).toBeDefined();
+    expect(screen.getAllByText('Alta').length).toBeGreaterThanOrEqual(1);
     expect(screen.queryByText(/DISPONIBLE/)).toBeNull();
 
     // Esperar a que se listen las cuadrillas disponibles en el selector
