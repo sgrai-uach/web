@@ -243,7 +243,7 @@ export default function Home() {
         </div>
       </div>
 
-      <AppFooter />
+      <AppFooter variant="public" />
     </main>
   );
 }

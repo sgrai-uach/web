@@ -12,7 +12,7 @@ export default function AuthLayout({
     <div className={styles.authShell}>
       <AuthHeader />
       <div className={styles.authMain}>{children}</div>
-      <AppFooter />
+      <AppFooter variant="public" />
     </div>
   );
 }

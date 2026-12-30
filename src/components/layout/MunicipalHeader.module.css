@@ -32,6 +32,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-3);
+  flex-shrink: 0;
 }
 
 .topSageSocialLink {
@@ -63,13 +64,18 @@
   justify-content: space-between;
   align-items: center;
   gap: var(--space-4);
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
 }
 
 .headerBrandGroup {
   display: flex;
   align-items: center;
   gap: var(--space-3);
+  min-width: 0;
+}
+
+.headerLogo {
+  flex-shrink: 0;
 }
 
 .headerTitleBlock {
@@ -77,6 +83,7 @@
   flex-direction: column;
   padding-left: var(--space-3);
   border-left: 2px solid var(--color-brand-green, #A0D0AD);
+  min-width: 0;
 }
 
 .headerAgency {
@@ -116,9 +123,138 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
+  flex-shrink: 0;
+  white-space: nowrap;
   transition: background-color 0.15s ease;
 }
 
 .emergencyCallBtn:hover {
-  background-color: var(--color-danger-hover, #B71C1C);
+  background-color: var(--color-danger-dark, #B71C1C);
+  text-decoration: none;
+}
+
+.emergencyIcon {
+  flex-shrink: 0;
+}
+
+.emergencyText {
+  display: inline;
+}
+
+.emergencyLabel,
+.emergencyNumber {
+  display: inline;
+}
+
+@media (max-width: 768px) {
+  .topSageBar {
+    padding: 6px 16px;
+  }
+
+  .topSageNewsLink {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+  }
+
+  .headerMain {
+    padding: 8px 16px;
+  }
+
+  .headerMainContainer {
+    flex-wrap: nowrap;
+    gap: 12px;
+  }
+
+  .headerTitle {
+    font-size: 1rem;
+  }
+
+  .emergencyCallBtn {
+    padding: 8px 12px;
+  }
+}
+
+@media (max-width: 640px) {
+  .topSageBar {
+    display: none;
+  }
+
+  .headerMain {
+    padding: 8px 12px;
+    border-bottom-width: 2px;
+  }
+
+  .headerMainContainer {
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+
+  .headerBrandGroup {
+    flex: 1;
+    min-width: 0;
+    gap: 8px;
+  }
+
+  .headerBrandGroup .headerLogo {
+    --brand-logo-height: 30px;
+    padding: 0;
+  }
+
+  .headerTitleBlock {
+    min-width: 0;
+    padding-left: 8px;
+    border-left-width: 2px;
+  }
+
+  .headerAgency {
+    font-size: 0.625rem;
+    line-height: 1.15;
+    letter-spacing: 0.3px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .headerTitle {
+    font-size: 0.9375rem;
+    line-height: 1.15;
+    margin-top: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .emergencyCallBtn {
+    flex-shrink: 0;
+    padding: 8px 10px;
+    min-height: 40px;
+    font-size: 0.8125rem;
+    gap: 6px;
+  }
+
+  .emergencyNumber {
+    display: none;
+  }
+}
+
+@media (max-width: 360px) {
+  .headerBrandGroup .headerLogo {
+    --brand-logo-height: 26px;
+  }
+
+  .headerTitle {
+    font-size: 0.875rem;
+  }
+
+  .emergencyCallBtn {
+    padding: 8px;
+    min-width: 40px;
+    justify-content: center;
+  }
+
+  .emergencyText {
+    display: none;
+  }
 }
