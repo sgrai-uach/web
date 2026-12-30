@@ -125,6 +125,10 @@ export const ModalSolicitarApoyoRecurso: React.FC<ModalSolicitarApoyoRecursoProp
       return;
     }
     const horas = duracionEstimadaHoras.trim() ? Number(duracionEstimadaHoras) : null;
+    if (!esConsumible && horas === null) {
+      setError('Debe indicar la duración estimada en horas para equipos retornables.');
+      return;
+    }
     if (horas !== null && (!Number.isFinite(horas) || horas <= 0)) {
       setError('La duración estimada debe ser mayor a 0 horas.');
       return;

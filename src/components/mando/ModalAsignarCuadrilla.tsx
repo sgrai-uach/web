@@ -15,7 +15,8 @@ import { cuadrillasService } from '@/services/cuadrillasService';
 import { misionesService } from '@/services/misionesService';
 import { getRecursos } from '@/services/recursosService';
 import { getSocket } from '@/lib/socket/client';
-import { suscribirSalasSocket } from '@/lib/socket/roomManager';
+import { suscribirSalasSocket, type SalaSuscripcionConfig } from '@/lib/socket/roomManager';
+import { useCuadranteInicialUsuario } from '@/hooks/useCuadranteInicialUsuario';
 import type { IncidenteDetalle } from '@/services/incidentesService';
 import type { CuadrillaItem } from '@/types/cuadrilla';
 import type { RecursoItem } from '@/types/recurso';
@@ -76,6 +77,7 @@ export const ModalAsignarCuadrilla: React.FC<ModalAsignarCuadrillaProps> = ({
   userId,
   onSuccess,
 }) => {
+  const { esRestringidoACuadrante, cuadranteIdUsuario } = useCuadranteInicialUsuario();
   const [cuadrillasDisponibles, setCuadrillasDisponibles] = useState<CuadrillaItem[]>([]);
   const [cargandoCuadrillas, setCargandoCuadrillas] = useState<boolean>(false);
   const [errorCargaCuadrillas, setErrorCargaCuadrillas] = useState<string | null>(null);
@@ -222,10 +224,11 @@ export const ModalAsignarCuadrilla: React.FC<ModalAsignarCuadrillaProps> = ({
       if (!socket.connected && typeof socket.connect === 'function') {
         socket.connect();
       }
-      const desuscribirSalas = suscribirSalasSocket(socket, [
-        { sala: 'encargado' },
-        { sala: 'sala:encargados' },
-      ]);
+      const salasModal: SalaSuscripcionConfig[] =
+        esRestringidoACuadrante && cuadranteIdUsuario
+          ? [{ sala: `cuadrante:${cuadranteIdUsuario}` }]
+          : [{ sala: 'encargado' }, { sala: 'sala:encargados' }];
+      const desuscribirSalas = suscribirSalasSocket(socket, salasModal);
 
       const handleCuadrillaActualizada = (rawPayload: unknown) => {
         const p = rawPayload as Record<string, unknown> | null | undefined;
@@ -263,7 +266,7 @@ export const ModalAsignarCuadrilla: React.FC<ModalAsignarCuadrillaProps> = ({
         isMounted = false;
       };
     }
-  }, [isOpen, incidenteIdActual]);
+  }, [isOpen, incidenteIdActual, esRestringidoACuadrante, cuadranteIdUsuario]);
 
   const recursosElegibles = useMemo(() => {
     const yaSeleccionadosIds = new Set(recursosAdicionales.map((r) => r.recursoId));

@@ -159,4 +159,36 @@ describe('ModalSolicitarApoyoRecurso', () => {
     expect(onSuccess).toHaveBeenCalledTimes(1);
     expect(onClose).toHaveBeenCalledTimes(1);
   });
+
+  it('exige duración estimada en horas para equipos retornables cuando el campo queda vacío', async () => {
+    render(
+      <ModalSolicitarApoyoRecurso
+        isOpen
+        onClose={vi.fn()}
+        incidentePreseleccionadoId="inc-norte-1"
+        incidentesActivos={[incidenteMock]}
+      />
+    );
+
+    await waitFor(() =>
+      expect(solicitudesService.obtenerCatalogoRecursosApoyo).toHaveBeenCalled()
+    );
+
+    fireEvent.change(screen.getByLabelText(/Clase de Recurso/i), {
+      target: { value: 'Maquinaria' },
+    });
+    fireEvent.change(screen.getByLabelText(/Tipo de Recurso/i), {
+      target: { value: 'Motobomba' },
+    });
+    fireEvent.change(screen.getByLabelText(/Duración est\./i), {
+      target: { value: '' },
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /Enviar Solicitud/i }));
+
+    expect(
+      await screen.findByText(/Debe indicar la duración estimada en horas para equipos retornables/i)
+    ).toBeInTheDocument();
+    expect(solicitudesService.crearSolicitudApoyo).not.toHaveBeenCalled();
+  });
 });

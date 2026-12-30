@@ -144,6 +144,41 @@ export interface paths {
                                     codigo: string;
                                     nombre: string;
                                 } | null;
+                                asignacionTemporal?: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** Format: uuid */
+                                    solicitudApoyoId: string;
+                                    solicitudCodigo: string;
+                                    /** Format: uuid */
+                                    incidenteId: string;
+                                    incidenteCodigo: string | null;
+                                    /** Format: uuid */
+                                    cuadranteOrigenId: string | null;
+                                    cuadranteOrigenNombre: string;
+                                    /** Format: uuid */
+                                    cuadranteDestinoId: string;
+                                    cuadranteDestinoNombre: string;
+                                    esConsumible: boolean;
+                                    cantidadAsignada: number;
+                                    cantidadEnCuadrilla: number;
+                                    cantidadConsumida: number;
+                                    cantidadDisponiblePrestamo: number;
+                                    estado: string;
+                                    fechaEstimadaRetorno: string | null;
+                                } | null;
+                                prestamosSalientes?: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** Format: uuid */
+                                    solicitudApoyoId: string;
+                                    solicitudCodigo: string;
+                                    /** Format: uuid */
+                                    cuadranteDestinoId: string;
+                                    cuadranteDestinoNombre: string;
+                                    cantidadAsignada: number;
+                                    estado: string;
+                                }[];
                                 /** Format: uuid */
                                 creadoPorId: string;
                                 creadoEn: string;
@@ -2658,7 +2693,7 @@ export interface paths {
                     page?: number;
                     /** @description Cantidad de elementos por página (máximo 100) */
                     limit?: number;
-                    /** @description Modo de vista del listado. 'kanban' (por defecto) conserva el orden operativo del tablero del Encargado; 'supervision' (H47) prioriza activos (EN_ATENCION → VERIFICANDO → REPORTADO) antes que cerrados, ordena por fecha descendente y aplica ventana por defecto de 30 días para incidentes cerrados. */
+                    /** @description Modo de vista del listado. 'kanban' (por defecto) conserva el orden operativo del tablero del Encargado salvo que se envíe ordenarPor explícito (por ejemplo, prioridad); 'supervision' (H47) prioriza activos (EN_ATENCION → VERIFICANDO → REPORTADO) antes que cerrados, ordena por fecha descendente y aplica ventana por defecto de 30 días para incidentes cerrados. */
                     vista?: "kanban" | "supervision";
                     /** @description Filtrar por columna/estado específico del Kanban */
                     estado?: "REPORTADO" | "DERIVADO_CUADRANTE" | "VERIFICANDO" | "EN_ATENCION" | "NO_ABORDABLE" | "RESUELTO";
@@ -2682,9 +2717,9 @@ export interface paths {
                     fechaDesde?: string;
                     /** @description Fin inclusivo del rango de fechas de creación en zona America/Santiago (YYYY-MM-DD). Máximo 366 días respecto a fechaDesde. */
                     fechaHasta?: string;
-                    /** @description Campo de ordenamiento explícito del listado de incidentes */
+                    /** @description Campo de ordenamiento explícito del listado de incidentes. En vista kanban, ordenarPor=prioridad aplica el rango CRITICA > ALTA > MEDIA > BAJA antes de los desempates operativos. */
                     ordenarPor?: "codigo" | "prioridad" | "estado" | "creadoEn";
-                    /** @description Dirección de ordenamiento ('asc' | 'desc') */
+                    /** @description Dirección de ordenamiento ('asc' | 'desc'). Para prioridad, 'desc' ordena de crítica a baja. */
                     orden?: "asc" | "desc";
                 };
                 header?: never;
@@ -18222,6 +18257,449 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/solicitudes-apoyo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Listar solicitudes de apoyo de recursos inter-cuadrante
+         * @description Permite listar solicitudes de apoyo. Roles globales ven todas; roles por cuadrante ven las propias como solicitante o cedente.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Listado paginado de solicitudes de apoyo. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No autenticado. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Sin permiso solicitudes_apoyo:leer. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        /** Crear solicitud de apoyo de recursos (sin elegir cuadrante origen) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Solicitud creada y notificada a gestores. */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Datos inválidos. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Sin permiso solicitudes_apoyo:crear. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Incidente fuera de cuadrante o en estado no válido. */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/solicitudes-apoyo/catalogo-recursos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Catálogo de combinaciones clase/tipo de recursos sin exponer stock ajeno */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Catálogo clase/tipo obtenido. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/solicitudes-apoyo/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Detalle de solicitud de apoyo y asignaciones temporales */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Detalle obtenido. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Sin autorización territorial. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No encontrada. */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/solicitudes-apoyo/{id}/candidatos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Evaluar cuadrantes candidatos (disponibilidad, carga activa y proximidad PostGIS) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Candidatos por cuadrante obtenidos. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/solicitudes-apoyo/{id}/aprobar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Aprobar solicitud y crear asignación(es) temporal(es) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Solicitud aprobada y ambos líderes notificados. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Stock insuficiente o solicitud no pendiente. */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/solicitudes-apoyo/{id}/rechazar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rechazar solicitud registrando motivo obligatorio */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Solicitud rechazada y solicitante notificado. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Motivo de rechazo inválido (< 10 caracteres). */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/solicitudes-apoyo/{id}/cerrar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cerrar solicitud/apoyo y retornar recursos no utilizados al cuadrante base */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Solicitud cerrada y recursos liquidados/retornados. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Equipo retornable en misión activa de cuadrilla. */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/notificaciones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Listar notificaciones operativas del usuario autenticado */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Lista de notificaciones y contador de no leídas. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/notificaciones/{id}/leer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Marcar una notificación operativa como leída */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Notificación marcada como leída. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/notificaciones/leer-todas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Marcar todas las notificaciones del usuario como leídas */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Notificaciones marcadas como leídas. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -18458,6 +18936,41 @@ export interface components {
                     codigo: string;
                     nombre: string;
                 } | null;
+                asignacionTemporal?: {
+                    /** Format: uuid */
+                    id: string;
+                    /** Format: uuid */
+                    solicitudApoyoId: string;
+                    solicitudCodigo: string;
+                    /** Format: uuid */
+                    incidenteId: string;
+                    incidenteCodigo: string | null;
+                    /** Format: uuid */
+                    cuadranteOrigenId: string | null;
+                    cuadranteOrigenNombre: string;
+                    /** Format: uuid */
+                    cuadranteDestinoId: string;
+                    cuadranteDestinoNombre: string;
+                    esConsumible: boolean;
+                    cantidadAsignada: number;
+                    cantidadEnCuadrilla: number;
+                    cantidadConsumida: number;
+                    cantidadDisponiblePrestamo: number;
+                    estado: string;
+                    fechaEstimadaRetorno: string | null;
+                } | null;
+                prestamosSalientes?: {
+                    /** Format: uuid */
+                    id: string;
+                    /** Format: uuid */
+                    solicitudApoyoId: string;
+                    solicitudCodigo: string;
+                    /** Format: uuid */
+                    cuadranteDestinoId: string;
+                    cuadranteDestinoNombre: string;
+                    cantidadAsignada: number;
+                    estado: string;
+                }[];
                 /** Format: uuid */
                 creadoPorId: string;
                 creadoEn: string;
@@ -24937,6 +25450,11 @@ export interface components {
              * @example 1
              */
             cantidad: number;
+            /**
+             * Format: uuid
+             * @description UUID de la asignación temporal activa si el recurso proviene de un préstamo inter-cuadrante (evita doble reserva de stock)
+             */
+            asignacionTemporalId?: string | null;
         };
         AsignarCuadrillaMisionResponse: {
             /** @example Cuadrilla asignada y despachada exitosamente al incidente. Patrulla verificadora liberada. */
@@ -25857,6 +26375,16 @@ export interface components {
              * @enum {string}
              */
             estado: "RESUELTO";
+            /**
+             * @description Cantidades no utilizadas que retornarán al cuadrante base para insumos consumibles prestados.
+             * @default []
+             */
+            devolucionesRecursos: {
+                /** Format: uuid */
+                asignacionTemporalId: string;
+                cantidadNoUtilizada: number;
+                observacion?: string | null;
+            }[];
         };
         ResolverIncidenteResponse: {
             /** @example Incidente declarado RESUELTO exitosamente. */

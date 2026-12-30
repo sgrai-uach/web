@@ -18,6 +18,8 @@ import type {
   SolicitudApoyoDTO,
 } from '@/types/solicitudApoyo';
 import { useOptionalToast } from '@/components/ui/Toast';
+import { formatearPrioridad } from '@/lib/utils/estadoUtils';
+import { obtenerVarianteChipPrioridad } from '@/lib/utils/chipVariants';
 
 export interface ModalResolverSolicitudApoyoProps {
   isOpen: boolean;
@@ -220,8 +222,11 @@ export const ModalResolverSolicitudApoyo: React.FC<ModalResolverSolicitudApoyoPr
             <div>
               <strong>Requerimiento:</strong> {solicitud.cantidadSolicitada} × {solicitud.tipoRecurso} ({solicitud.claseRecurso})
             </div>
-            <div>
-              <strong>Urgencia:</strong> {solicitud.urgencia}
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+              <strong>Urgencia:</strong>
+              <Chip variant={obtenerVarianteChipPrioridad(solicitud.urgencia)} size="sm">
+                {formatearPrioridad(solicitud.urgencia)}
+              </Chip>
             </div>
           </div>
 
