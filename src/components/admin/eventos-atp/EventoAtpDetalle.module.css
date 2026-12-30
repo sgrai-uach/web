@@ -1,0 +1,95 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5, 20px);
+}
+
+.loadingText {
+  color: var(--color-text-muted, #5f676e);
+  font-size: var(--font-size-base, 14px);
+}
+
+.headerBadgesRow {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2, 8px);
+  flex-wrap: wrap;
+}
+
+.managerContainer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4, 16px);
+}
+
+.panelFooterRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2, 8px);
+  flex-wrap: wrap;
+  width: 100%;
+}
+
+.batchButtons {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2, 8px);
+  flex-wrap: wrap;
+}
+
+.batchHint {
+  font-size: var(--font-size-xs, 12px);
+  color: var(--color-text-muted, #5f676e);
+}
+
+.splitPanels {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-4, 16px);
+  align-items: start;
+}
+
+.singlePanel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.panelToolbar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3, 12px);
+}
+
+.checkboxCol {
+  width: 36px;
+  text-align: center !important;
+}
+
+.checkboxInput {
+  width: 15px;
+  height: 15px;
+  cursor: pointer;
+  accent-color: var(--color-primary-teal, #2d5e6e);
+}
+
+.checkboxInput:disabled {
+  cursor: not-allowed;
+}
+
+.entityNameCell {
+  font-size: var(--font-size-sm, 13px);
+  color: var(--color-text-dark, #2b2b2b);
+  line-height: 1.35;
+}
+
+.tableScrollBody {
+  max-height: 460px;
+  overflow-y: auto;
+}
+
+@media (max-width: 1100px) {
+  .splitPanels {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

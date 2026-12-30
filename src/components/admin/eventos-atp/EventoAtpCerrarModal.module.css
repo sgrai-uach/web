@@ -1,0 +1,44 @@
+.modalActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  width: 100%;
+}
+
+.modalBody {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.modalWarning {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  color: var(--color-text-muted, #5f676e);
+  font-size: 13px;
+}
+
+.modalServerErrorText {
+  font-weight: 600;
+}
+
+.modalServerErrorDetails {
+  margin-top: 8px;
+}
+
+.modalServerErrorTitle {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-danger, #d32f2f);
+}
+
+.modalServerErrorList {
+  margin: 6px 0 0 0;
+  padding-left: 20px;
+  font-size: 13px;
+}
+
+.modalServerErrorItem {
+  margin-top: 4px;
+}

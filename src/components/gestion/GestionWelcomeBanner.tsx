@@ -1,0 +1,67 @@
+'use client';
+
+import React from 'react';
+import { useAuth } from '@/context/AuthContext';
+import Heading from '@/components/ui/Heading';
+import Chip from '@/components/ui/Chip';
+import { UserCheck } from 'lucide-react';
+import { obtenerNombreCuadrante } from '@/lib/utils/cuadranteUtils';
+
+export default function GestionWelcomeBanner() {
+  const { usuario } = useAuth();
+
+  const nombreCuadrante =
+    usuario?.cuadranteNombre || obtenerNombreCuadrante(usuario?.cuadranteId);
+
+  return (
+    <div
+      style={{
+        backgroundColor: 'var(--color-primary-teal-dark, #14505A)',
+        color: 'var(--color-text-light, #FFFFFF)',
+        padding: '28px',
+        borderLeft: '6px solid var(--color-accent-mint, #4FAE9B)',
+        boxShadow: 'var(--shadow-sm, 0 1px 3px rgba(0,0,0,0.08))',
+      }}
+    >
+      <div
+        style={{
+          display: 'flex',
+          flexWrap: 'wrap',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          gap: '16px',
+        }}
+      >
+        <div>
+          <Heading as="h1" variant="h1" color="white" noMargin>
+            Bienvenido/a, {usuario?.nombre || 'Funcionario Municipal'}
+          </Heading>
+        </div>
+
+        <div
+          style={{
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'flex-end',
+            gap: '8px',
+          }}
+        >
+          <Chip
+            variant="sage"
+            size="md"
+            multiline
+            icon={<UserCheck size={15} aria-hidden="true" />}
+          >
+            Rol: {usuario?.rolNombre || 'Operador'}
+          </Chip>
+
+          {nombreCuadrante && (
+            <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--color-sage, #A9CBA4)' }}>
+              {nombreCuadrante}
+            </span>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

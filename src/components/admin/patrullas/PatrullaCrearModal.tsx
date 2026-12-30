@@ -1,0 +1,238 @@
+'use client';
+
+import React, { useEffect } from 'react';
+import { Car, Plus } from 'lucide-react';
+import { Modal, ModalAlertBox, ModalFooterActions, ModalSectionCard } from '@/components/common/modal';
+import Button from '@/components/ui/Button';
+import { traducirNombreCampo } from '@/lib/utils/errorUtils';
+import { useNuevaPatrullaForm } from '@/hooks/useNuevaPatrullaForm';
+import PatrullaIdentificacionSection from './PatrullaIdentificacionSection';
+import PatrullaCuadranteSection from './PatrullaCuadranteSection';
+import PatrullaVehiculoSection from './PatrullaVehiculoSection';
+import PatrullaDotacionSection from './PatrullaDotacionSection';
+import PatrullaConfirmModal from './PatrullaConfirmModal';
+import type { PatrullaVerificadoraDTO } from '@/types/patrullas';
+
+export interface PatrullaCrearModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onPatrullaCreada?: (patrulla: PatrullaVerificadoraDTO) => void;
+}
+
+export const PatrullaCrearModal: React.FC<PatrullaCrearModalProps> = ({
+  isOpen,
+  onClose,
+  onPatrullaCreada,
+}) => {
+  const {
+    formData,
+    touched,
+    cuadrantes,
+    vehiculosDisponibles,
+    personalElegible,
+    mapaPatrullasPorPersonal,
+    mapaPatrullasPorVehiculo,
+    cargandoCatalogos,
+    errorCatalogos,
+    serverError,
+    clientFormError,
+    serverFieldErrors,
+    createdPatrulla,
+    isSubmitting,
+    showConfirmModal,
+    clientErrors,
+    recargarDatos,
+    handleCodigoChange,
+    handleNombreChange,
+    handleCuadranteChange,
+    handleVehiculoChange,
+    handleTogglePersonal,
+    handleLiderChange,
+    handleBlur,
+    handleOpenConfirmModal,
+    handleCloseConfirmModal,
+    handleConfirmSave,
+    handleReset,
+  } = useNuevaPatrullaForm();
+
+  // Si se abre el modal, recargar datos frescos para asegurar dotación y vehículos al día
+  useEffect(() => {
+    if (isOpen) {
+      recargarDatos();
+    }
+  }, [isOpen, recargarDatos]);
+
+  // Si la patrulla fue creada con éxito, notificar al callback y cerrar el modal
+  useEffect(() => {
+    if (createdPatrulla) {
+      onPatrullaCreada?.(createdPatrulla);
+      handleReset();
+      onClose();
+    }
+  }, [createdPatrulla, onPatrullaCreada, handleReset, onClose]);
+
+  if (!isOpen) return null;
+
+  const handleCerrar = () => {
+    handleReset();
+    onClose();
+  };
+
+  return (
+    <>
+      <Modal
+        isOpen={isOpen}
+        onClose={handleCerrar}
+        size="lg"
+        bodySurface="light"
+        icon={<Car size={20} />}
+        title="Registrar Nueva Patrulla Verificadora"
+        titleId="patrulla-crear-modal-title"
+        disableEscapeClose={showConfirmModal}
+        closeButtonLabel="Cerrar modal de alta de patrulla"
+        onSubmit={handleOpenConfirmModal}
+        formNoValidate
+        footerActions={
+          <ModalFooterActions>
+            <Button
+              type="button"
+              variant="outline"
+              size="md"
+              onClick={handleCerrar}
+            >
+              Cancelar
+            </Button>
+
+            <Button
+              type="submit"
+              variant="primary"
+              size="md"
+              icon={<Plus size={16} />}
+            >
+              Guardar Patrulla
+            </Button>
+          </ModalFooterActions>
+        }
+      >
+            {/* Aviso de Advertencia en Carga de Catálogos */}
+            {errorCatalogos && (
+              <ModalAlertBox variant="warning" title="Advertencia de Catálogos">
+                {errorCatalogos}
+              </ModalAlertBox>
+            )}
+
+            {/* Aviso de Error General de Formulario */}
+            {clientFormError && (
+              <ModalAlertBox variant="danger" role="alert" title="Formulario incompleto">
+                {clientFormError}
+              </ModalAlertBox>
+            )}
+
+            {/* Alerta de Error de Servidor o Conflicto (409) */}
+            {serverError && (
+              <ModalAlertBox
+                variant="danger"
+                role="alert"
+                title="No fue posible dar de alta la patrulla verificadora"
+              >
+                <div>
+                  {serverFieldErrors && serverFieldErrors.length > 0 ? (
+                    <span>
+                      Se detectaron inconsistencias en la sección:{' '}
+                      <strong>
+                        {Array.from(
+                          new Set(
+                            serverFieldErrors
+                              .map((err) => traducirNombreCampo(err.campo))
+                              .filter(Boolean)
+                          )
+                        ).join(', ')}
+                      </strong>
+                      . Por favor revise el campo señalado a continuación.
+                    </span>
+                  ) : (
+                    <span>{serverError}</span>
+                  )}
+                </div>
+              </ModalAlertBox>
+            )}
+
+            {/* SECCIÓN 1: Identificación (Código identificador y nombre) */}
+            <ModalSectionCard>
+              <PatrullaIdentificacionSection
+                codigo={formData.codigo}
+                nombre={formData.nombre}
+                errorCodigo={
+                  (touched.codigo ? clientErrors.codigo : undefined) ||
+                  serverFieldErrors.find((e) => e.campo === 'codigo')?.mensaje
+                }
+                errorNombre={touched.nombre ? clientErrors.nombre : undefined}
+                onChangeCodigo={handleCodigoChange}
+                onChangeNombre={handleNombreChange}
+                onBlurCodigo={() => handleBlur('codigo')}
+              />
+            </ModalSectionCard>
+
+            {/* SECCIÓN 2: Cuadrante Base */}
+            <ModalSectionCard>
+              <PatrullaCuadranteSection
+                cuadranteId={formData.cuadranteId}
+                cuadrantes={cuadrantes}
+                cargando={cargandoCatalogos}
+                errorCuadrante={
+                  (touched.cuadranteId ? clientErrors.cuadranteId : undefined) ||
+                  serverFieldErrors.find((e) => e.campo === 'cuadranteId')?.mensaje
+                }
+                onChangeCuadrante={handleCuadranteChange}
+                onBlurCuadrante={() => handleBlur('cuadranteId')}
+              />
+            </ModalSectionCard>
+
+            {/* SECCIÓN 3: Vehículo Institucional Asignado */}
+            <ModalSectionCard>
+              <PatrullaVehiculoSection
+                vehiculoId={formData.vehiculoId}
+                vehiculos={vehiculosDisponibles}
+                cargando={cargandoCatalogos}
+                mapaPatrullasPorVehiculo={mapaPatrullasPorVehiculo}
+                errorVehiculo={serverFieldErrors.find((e) => e.campo === 'vehiculoId')?.mensaje}
+                onChangeVehiculo={handleVehiculoChange}
+              />
+            </ModalSectionCard>
+
+            {/* SECCIÓN 4: Dotación y Personal Asignado */}
+            <ModalSectionCard>
+              <PatrullaDotacionSection
+                personalElegible={personalElegible}
+                personalSeleccionadoIds={formData.personalIds}
+                usuarioLiderId={formData.usuarioLiderId}
+                cargando={cargandoCatalogos}
+                mapaPatrullasPorPersonal={mapaPatrullasPorPersonal}
+                errorPersonal={
+                  (touched.personalIds ? clientErrors.personalIds : undefined) ||
+                  serverFieldErrors.find((e) => e.campo === 'personalIds')?.mensaje
+                }
+                onTogglePersonal={handleTogglePersonal}
+                onChangeLider={handleLiderChange}
+              />
+            </ModalSectionCard>
+      </Modal>
+
+      {/* Modal de Confirmación Previa */}
+      <PatrullaConfirmModal
+        isOpen={showConfirmModal}
+        isSubmitting={isSubmitting}
+        formData={formData}
+        cuadrantes={cuadrantes}
+        vehiculos={vehiculosDisponibles}
+        personal={personalElegible}
+        mapaPatrullasPorVehiculo={mapaPatrullasPorVehiculo}
+        mapaPatrullasPorPersonal={mapaPatrullasPorPersonal}
+        onClose={handleCloseConfirmModal}
+        onConfirm={handleConfirmSave}
+      />
+    </>
+  );
+};
+
+export default PatrullaCrearModal;

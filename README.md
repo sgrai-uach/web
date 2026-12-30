@@ -72,10 +72,10 @@ sgrai-web/
    npm install
    ```
 
-3. Copiar el archivo de variables de entorno y completar los valores:
+3. Copiar el archivo de variables de entorno y completar `JWT_SECRET` (obligatorio, debe coincidir exactamente con `api/.env` y `web-app/.env`):
 
    ```bash
-   cp .env.example .env.local
+   cp .env.example .env
    ```
 
 4. Iniciar el servidor de desarrollo:
@@ -108,10 +108,12 @@ Si sgrai-api cambia un endpoint, la proxima regeneracion de tipos hara que el co
 
 ## Docker
 
+Asegúrate de haber levantado previamente `sgrai-api` (`cd ../api && docker compose up -d --build`) para que exista la red compartida `red_taller_software`, y de tener configurado el mismo `JWT_SECRET` en `.env`.
+
 Para construir y levantar el contenedor:
 
 ```bash
-docker compose up --build
+docker compose up -d --build
 ```
 
 ## Flujo de trabajo de desarrollo

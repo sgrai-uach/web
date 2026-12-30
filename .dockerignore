@@ -5,4 +5,8 @@ node_modules
 *.md
 .env*
 !.env.example
+.dockerignore
 docker-compose*.yml
+*.pem
+*.key
+coverage

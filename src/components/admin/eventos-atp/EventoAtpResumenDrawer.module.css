@@ -1,0 +1,95 @@
+/* ==========================================================================
+   EventoAtpResumenDrawer.module.css
+   Estilos específicos de contadores del resumen de Eventos ATP (H62)
+   sobre DetailDrawer común
+   ========================================================================== */
+
+.countersGrid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--space-3, 12px);
+}
+
+.counterCard {
+  border: 1px solid var(--border-color-neutral, #DFE3E8);
+  background-color: var(--color-white, #FFFFFF);
+  padding: var(--space-3, 12px);
+  display: flex;
+  align-items: center;
+  gap: var(--space-3, 12px);
+}
+
+.counterIcon {
+  width: 36px;
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--color-info-bg, #E0F2F1);
+  color: var(--color-primary-teal, #2D5E6E);
+  flex-shrink: 0;
+}
+
+.counterContent {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.counterValue {
+  font-size: var(--font-size-xl, 20px);
+  font-weight: 800;
+  color: var(--color-primary-teal-dark, #1F4552);
+  line-height: 1;
+}
+
+.counterLabel {
+  font-size: var(--font-size-xs, 12px);
+  color: var(--color-text-muted, #5F676E);
+  font-weight: 600;
+}
+
+.totalCard {
+  border: 2px solid var(--color-primary-teal, #2D5E6E);
+  background-color: var(--color-info-bg, #E0F2F1);
+  padding: var(--space-4, 16px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3, 12px);
+}
+
+.totalLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--font-size-base, 14px);
+  font-weight: 700;
+  color: var(--color-primary-teal-dark, #1F4552);
+}
+
+.totalValue {
+  font-size: var(--font-size-2xl, 24px);
+  font-weight: 800;
+  color: var(--color-primary-teal-dark, #1F4552);
+}
+
+.errorAction {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.loading {
+  color: var(--color-text-muted, #5F676E);
+  font-size: var(--font-size-base, 14px);
+  margin: 0;
+}
+
+@media (max-width: 640px) {
+  .countersGrid {
+    grid-template-columns: 1fr;
+  }
+}

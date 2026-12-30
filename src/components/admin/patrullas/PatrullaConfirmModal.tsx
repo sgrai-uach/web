@@ -1,0 +1,205 @@
+'use client';
+
+import React, { useMemo } from 'react';
+import { Car, AlertTriangle } from 'lucide-react';
+import { Modal, ModalAlertBox, ModalFooterActions } from '@/components/common/modal';
+import Button from '@/components/ui/Button';
+import { obtenerNombreCuadrante } from '@/lib/utils/cuadranteUtils';
+import type { CatalogoItem } from '@/types/catalogos';
+import type { RecursoItem } from '@/types/recurso';
+import type { EmpleadoUsuario } from '@/types/empleados';
+import type { NuevaPatrullaFormState } from '@/hooks/useNuevaPatrullaForm';
+import type { PatrullaResumenAsignacion } from './PatrullaVehiculoSection';
+import styles from './PatrullaForm.module.css';
+
+interface PatrullaConfirmModalProps {
+  isOpen: boolean;
+  isSubmitting: boolean;
+  formData: NuevaPatrullaFormState;
+  cuadrantes: CatalogoItem[];
+  vehiculos: RecursoItem[];
+  personal: EmpleadoUsuario[];
+  mapaPatrullasPorVehiculo?: Record<string, PatrullaResumenAsignacion[]>;
+  mapaPatrullasPorPersonal?: Record<string, PatrullaResumenAsignacion[]>;
+  onClose: () => void;
+  onConfirm: () => void;
+}
+
+export const PatrullaConfirmModal: React.FC<PatrullaConfirmModalProps> = ({
+  isOpen,
+  isSubmitting,
+  formData,
+  cuadrantes,
+  vehiculos,
+  personal,
+  mapaPatrullasPorVehiculo = {},
+  mapaPatrullasPorPersonal = {},
+  onClose,
+  onConfirm,
+}) => {
+  const cuadranteSeleccionada = cuadrantes.find((d) => d.id === formData.cuadranteId);
+  const vehiculoSeleccionado = vehiculos.find((v) => v.id === formData.vehiculoId);
+  const liderSeleccionado = personal.find((p) => p.usuario_id === formData.usuarioLiderId);
+  const nombreDisplay = formData.nombre.trim() || formData.codigo.trim().toUpperCase();
+
+  // Advertencias de recursos y personal compartido (deduplicadas por ID)
+  const otrasPatrullasVehiculo = useMemo(() => {
+    if (!formData.vehiculoId) return [];
+    const list = mapaPatrullasPorVehiculo[formData.vehiculoId] || [];
+    const seen = new Set<string>();
+    return list.filter((p) => {
+      if (seen.has(p.id)) return false;
+      seen.add(p.id);
+      return true;
+    });
+  }, [formData.vehiculoId, mapaPatrullasPorVehiculo]);
+
+  const integrantesConOtrasPatrullas = useMemo(() => {
+    return formData.personalIds
+      .map((pId) => {
+        const funcionario = personal.find((p) => p.personal_id === pId);
+        const list = mapaPatrullasPorPersonal[pId] || [];
+        const seen = new Set<string>();
+        const otrasPat = list.filter((p) => {
+          if (seen.has(p.id)) return false;
+          seen.add(p.id);
+          return true;
+        });
+        return { funcionario, otrasPat };
+      })
+      .filter((item) => item.otrasPat.length > 0);
+  }, [formData.personalIds, personal, mapaPatrullasPorPersonal]);
+
+  if (!isOpen) return null;
+
+  return (
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      size="md"
+      icon={<Car size={20} />}
+      title="Confirmar Alta de Patrulla Verificadora"
+      titleId="confirm-modal-title"
+      busy={isSubmitting}
+      closeButtonLabel="Cerrar modal de confirmación"
+      footerActions={
+        <ModalFooterActions>
+          <Button
+            type="button"
+            variant="outline"
+            size="md"
+            onClick={onClose}
+            disabled={isSubmitting}
+          >
+            Cancelar
+          </Button>
+          <Button
+            type="button"
+            variant="primary"
+            size="md"
+            onClick={onConfirm}
+            loading={isSubmitting}
+          >
+            Confirmar y Dar de Alta
+          </Button>
+        </ModalFooterActions>
+      }
+    >
+      <p style={{ margin: 0, fontSize: '14px', color: 'var(--color-text-dark, #2B2B2B)' }}>
+        Revise los datos de la unidad antes de formalizar su registro en el sistema:
+      </p>
+
+      <div
+        style={{
+          backgroundColor: 'var(--color-bg-light, #ECEFF3)',
+          padding: '16px',
+          border: '1px solid var(--border-color-neutral, #DFE3E8)',
+        }}
+      >
+        <div className={styles.resumenItem}>
+          <span className={styles.resumenLabel}>Código Identificador:</span>
+              <span className={styles.resumenValue}>{formData.codigo.toUpperCase()}</span>
+            </div>
+
+            <div className={styles.resumenItem}>
+              <span className={styles.resumenLabel}>Nombre de Unidad:</span>
+              <span className={styles.resumenValue}>{nombreDisplay}</span>
+            </div>
+
+            <div className={styles.resumenItem}>
+              <span className={styles.resumenLabel}>Cuadrante Territorial:</span>
+              <span className={styles.resumenValue}>
+                {cuadranteSeleccionada
+                  ? obtenerNombreCuadrante(
+                      cuadranteSeleccionada.nombre || cuadranteSeleccionada.id,
+                      cuadranteSeleccionada.nombre
+                    )
+                  : 'No especificada'}
+              </span>
+            </div>
+
+            <div className={styles.resumenItem}>
+              <span className={styles.resumenLabel}>Vehículo Asignado:</span>
+              <span className={styles.resumenValue}>
+                {vehiculoSeleccionado
+                  ? `${vehiculoSeleccionado.nombre} ${
+                      vehiculoSeleccionado.detalles?.patente
+                        ? `(${vehiculoSeleccionado.detalles.patente})`
+                        : ''
+                    }`
+                  : 'Despliegue a pie / Sin vehículo'}
+              </span>
+            </div>
+
+            <div className={styles.resumenItem}>
+              <span className={styles.resumenLabel}>Dotación Total:</span>
+              <span className={styles.resumenValue}>
+                {formData.personalIds.length}{' '}
+                {formData.personalIds.length === 1 ? 'funcionario' : 'funcionarios'}
+              </span>
+            </div>
+
+            <div className={styles.resumenItem}>
+              <span className={styles.resumenLabel}>Líder Responsable:</span>
+              <span className={styles.resumenValue}>
+                {liderSeleccionado
+                  ? `${liderSeleccionado.nombres} ${liderSeleccionado.apellidos}`
+                  : 'Primer integrante'}
+              </span>
+            </div>
+
+            <div className={styles.resumenItem} style={{ borderBottom: 'none' }}>
+              <span className={styles.resumenLabel}>Estado Operativo Inicial:</span>
+              <span
+                className={styles.resumenValue}
+                style={{ color: 'var(--color-success, #2E7D32)' }}
+              >
+                Disponible
+              </span>
+            </div>
+          </div>
+
+      {/* Avisos si hay vehículo o personal compartido */}
+      {(otrasPatrullasVehiculo.length > 0 || integrantesConOtrasPatrullas.length > 0) && (
+        <ModalAlertBox
+          variant="warning"
+          icon={<AlertTriangle size={16} aria-hidden="true" />}
+          title="Asignaciones compartidas detectadas"
+        >
+          {otrasPatrullasVehiculo.length > 0 && (
+            <div>
+              • <strong>Vehículo:</strong> asignado también en {otrasPatrullasVehiculo.map((p) => p.nombre).join(', ')}.
+            </div>
+          )}
+          {integrantesConOtrasPatrullas.length > 0 && (
+            <div>
+              • <strong>Dotación:</strong> {integrantesConOtrasPatrullas.map((item) => `${item.funcionario?.nombres || 'Funcionario'} (en ${item.otrasPat.map((p) => p.nombre).join(', ')})`).join('; ')}.
+            </div>
+          )}
+        </ModalAlertBox>
+      )}
+    </Modal>
+  );
+};
+
+export default PatrullaConfirmModal;

@@ -1,0 +1,243 @@
+'use client';
+
+import React, { useState } from 'react';
+import {
+  HeartHandshake,
+  Info,
+  Phone,
+  User,
+  UserCheck,
+} from 'lucide-react';
+import Modal, { ModalAlertBox, ModalFooterActions } from '@/components/common/modal';
+import Button from '@/components/ui/Button';
+import Chip from '@/components/ui/Chip';
+import Textarea from '@/components/ui/Textarea';
+import SelectorAsistenteSocialDisponible from '@/components/asistencia-social/SelectorAsistenteSocialDisponible';
+import {
+  AsistenciaSocialServiceError,
+  derivarIncidenteAAsistenciaSocial,
+} from '@/services/asistenciaSocialService';
+import type { IncidenteDetalle, IncidenteResumen } from '@/services/incidentesService';
+import { evaluarElegibilidadDerivacionSocial } from '@/lib/utils/asistenciaSocialIncidenteUtils';
+import {
+  derivarAsistenciaSocialSchema,
+  type DerivarAsistenciaSocialResponse,
+} from '@/types/asistenciaSocial';
+import styles from './ModalDerivarAsistenciaSocial.module.css';
+
+export interface ModalDerivarAsistenciaSocialProps {
+  isOpen: boolean;
+  onClose: () => void;
+  incidente: IncidenteResumen | IncidenteDetalle | null;
+  usuarioId?: string;
+  onDerivado: (respuesta: DerivarAsistenciaSocialResponse) => void;
+}
+
+export function ModalDerivarAsistenciaSocial({
+  isOpen,
+  onClose,
+  incidente,
+  usuarioId,
+  onDerivado,
+}: ModalDerivarAsistenciaSocialProps) {
+  const [asistenteSeleccionadoId, setAsistenteSeleccionadoId] = useState('');
+  const [observaciones, setObservaciones] = useState('');
+  const [guardando, setGuardando] = useState(false);
+  const [errorMensaje, setErrorMensaje] = useState<string | null>(null);
+  const [refreshTrigger, setRefreshTrigger] = useState(0);
+
+  if (!isOpen || !incidente) return null;
+
+  const handleClose = () => {
+    setAsistenteSeleccionadoId('');
+    setObservaciones('');
+    setErrorMensaje(null);
+    onClose();
+  };
+
+  const elegibilidad = evaluarElegibilidadDerivacionSocial(incidente);
+  const cuadranteNombre =
+    'cuadranteNombre' in incidente && typeof incidente.cuadranteNombre === 'string'
+      ? incidente.cuadranteNombre
+      : 'cuadrante' in incidente
+        ? incidente.cuadrante?.nombre ?? null
+        : null;
+  const cuadranteId =
+    'cuadranteId' in incidente && typeof incidente.cuadranteId === 'string'
+      ? incidente.cuadranteId
+      : 'cuadrante' in incidente
+        ? incidente.cuadrante?.id ?? null
+        : null;
+  const contactoNombre =
+    'informante' in incidente ? incidente.informante?.nombre ?? null : null;
+  const contactoTelefono =
+    'informante' in incidente ? incidente.informante?.telefono ?? null : null;
+
+  const handleConfirmar = async () => {
+    setErrorMensaje(null);
+
+    const validacion = derivarAsistenciaSocialSchema.safeParse({
+      incidenteId: incidente.id,
+      asistenteSocialId: asistenteSeleccionadoId,
+      observaciones: observaciones.trim() ? observaciones.trim() : undefined,
+    });
+
+    if (!validacion.success) {
+      setErrorMensaje(
+        validacion.error.issues[0]?.message ||
+          'Debe seleccionar un asistente social disponible para derivar el incidente.'
+      );
+      return;
+    }
+
+    setGuardando(true);
+    try {
+      const respuesta = await derivarIncidenteAAsistenciaSocial(
+        validacion.data,
+        usuarioId,
+        {
+          codigo: incidente.codigo,
+          cuadranteId,
+          cuadranteNombre,
+          direccion: incidente.direccion,
+          prioridad: incidente.prioridad,
+          contactoNombre,
+          contactoTelefono,
+        }
+      );
+      onDerivado(respuesta);
+      handleClose();
+    } catch (err: unknown) {
+      if (err instanceof AsistenciaSocialServiceError) {
+        setErrorMensaje(err.message);
+        if (err.statusCode === 409) {
+          setAsistenteSeleccionadoId('');
+          setRefreshTrigger((prev) => prev + 1);
+        }
+      } else {
+        setErrorMensaje(
+          'Ocurrió un error inesperado al derivar el incidente a Asistencia Social.'
+        );
+      }
+    } finally {
+      setGuardando(false);
+    }
+  };
+
+  return (
+    <Modal
+      isOpen={isOpen}
+      eyebrow={incidente.codigo}
+      title="Derivar a Asistencia Social"
+      subtitle={`${incidente.direccion || 'Dirección registrada en incidente'}${cuadranteNombre ? ` (${cuadranteNombre})` : ''}`}
+      headerBadges={
+        <>
+          <Chip variant="success" size="sm">
+            Resuelto
+          </Chip>
+          {elegibilidad.personasAfectadas > 0 && (
+            <Chip variant="warning" size="sm">
+              {elegibilidad.personasAfectadas} persona(s) damnificada(s)
+            </Chip>
+          )}
+          <Chip variant="teal" size="sm">
+            FIBE / DGRD
+          </Chip>
+        </>
+      }
+      onClose={guardando ? () => {} : handleClose}
+      size="lg"
+      footerActions={
+        <ModalFooterActions>
+          <Button
+            type="button"
+            variant="outline"
+            size="md"
+            onClick={handleClose}
+            disabled={guardando}
+          >
+            Cancelar
+          </Button>
+          <Button
+            type="button"
+            variant="primary"
+            size="md"
+            onClick={handleConfirmar}
+            disabled={guardando || !asistenteSeleccionadoId}
+            icon={<UserCheck size={16} />}
+          >
+            {guardando ? 'Derivando...' : 'Confirmar Derivación'}
+          </Button>
+        </ModalFooterActions>
+      }
+    >
+      {(contactoNombre || contactoTelefono) && (
+        <div className={styles.resumenIncidente}>
+          <div className={styles.metaLista}>
+            <div className={styles.metaItem}>
+              <User size={14} color="var(--color-primary-teal, #2D5E6E)" />
+              <span>Contacto: {contactoNombre || 'Registrado en incidente'}</span>
+              {contactoTelefono && (
+                <>
+                  <Phone size={13} color="var(--color-text-muted, #5F676E)" />
+                  <span>{contactoTelefono}</span>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      <ModalAlertBox
+        variant="info"
+        icon={<HeartHandshake size={16} aria-hidden="true" />}
+      >
+        Derivación exclusiva para levantamiento de Ficha Básica de Emergencia (FIBE) y gestión
+        de vulnerabilidad con la DGRD. Los datos de contacto y dirección del incidente se
+        copiarán automáticamente al evento de asistencia social.
+      </ModalAlertBox>
+
+      {elegibilidad.tieneEventoPendiente && elegibilidad.eventoSocial && (
+        <ModalAlertBox variant="warning" icon={<Info size={16} aria-hidden="true" />}>
+          Este incidente ya registra un evento social pendiente (
+          <strong>{elegibilidad.eventoSocial.codigo ?? elegibilidad.eventoSocial.id}</strong>
+          ). Al confirmar, se actualizará su estado a <strong>Asignado</strong>.
+        </ModalAlertBox>
+      )}
+
+      {errorMensaje && (
+        <ModalAlertBox variant="danger" role="alert">
+          {errorMensaje}
+        </ModalAlertBox>
+      )}
+
+      <div className={styles.selectorSeccion}>
+        <span className={styles.fieldLabel}>
+          Seleccionar profesional con rol Asistente Social disponible
+        </span>
+        <SelectorAsistenteSocialDisponible
+          value={asistenteSeleccionadoId}
+          onChange={(id) => {
+            setAsistenteSeleccionadoId(id);
+            setErrorMensaje(null);
+          }}
+          disabled={guardando}
+          refreshTrigger={refreshTrigger}
+        />
+      </div>
+
+      <Textarea
+        id="derivacion-social-observaciones"
+        label="Observaciones para el profesional (opcional)"
+        maxLength={1000}
+        disabled={guardando}
+        value={observaciones}
+        onChange={(e) => setObservaciones(e.target.value)}
+        placeholder="Indicaciones de acceso, grupo familiar afectado o prioridad de evaluación FIBE..."
+        helperText={`${observaciones.length}/1000 caracteres`}
+      />
+    </Modal>
+  );
+}
+
+export default ModalDerivarAsistenciaSocial;

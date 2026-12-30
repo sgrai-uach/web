@@ -1,0 +1,51 @@
+.footer {
+  min-height: var(--shell-footer-height, 42px);
+  background-color: var(--color-charcoal-dark, #24252A);
+  color: #D7DCE2;
+  border-top: 2px solid var(--color-brand-green, #A0D0AD);
+  padding: 6px 24px;
+  display: flex;
+  align-items: center;
+  margin-top: auto;
+  box-sizing: border-box;
+}
+
+.footerInner {
+  width: 100%;
+  max-width: var(--container-max-width, 1400px);
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.footerText {
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.footerBrand {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+@media (max-width: 768px) {
+  .footer {
+    height: auto;
+    min-height: 42px;
+    padding: 10px 16px;
+  }
+
+  .footerInner {
+    flex-direction: column;
+    justify-content: center;
+    text-align: center;
+    gap: 6px;
+  }
+
+  .footerBrand {
+    display: none;
+  }
+}

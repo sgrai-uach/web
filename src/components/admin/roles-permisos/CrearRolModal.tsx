@@ -1,0 +1,386 @@
+'use client';
+
+import React, { useEffect, useMemo, useState } from 'react';
+import { CheckSquare, Lock, Plus, ShieldCheck, Square } from 'lucide-react';
+import { Modal, ModalAlertBox, ModalFooterActions, ModalSectionCard } from '@/components/common/modal';
+import Button from '@/components/ui/Button';
+import Chip from '@/components/ui/Chip';
+import Input from '@/components/ui/Input';
+import Textarea from '@/components/ui/Textarea';
+import {
+  agruparCatalogoPorModulo,
+  obtenerCatalogoPermisos,
+} from '@/services/seguridadService';
+import {
+  aplicarToggleConImplicaciones,
+  calcularImplicacionesPermisos,
+  tieneAccesoAppTerreno,
+} from '@/lib/utils/permisosImplicacion';
+import type { CrearRolPayload, PermisoCatalogoItem } from '@/types/seguridad';
+
+interface CrearRolModalProps {
+  abierto: boolean;
+  guardando: boolean;
+  usuarioId: string;
+  onCerrar: () => void;
+  onConfirmar: (payload: CrearRolPayload) => Promise<boolean>;
+}
+
+export default function CrearRolModal({
+  abierto,
+  guardando,
+  usuarioId,
+  onCerrar,
+  onConfirmar,
+}: CrearRolModalProps) {
+  const [nombre, setNombre] = useState('');
+  const [codigo, setCodigo] = useState('');
+  const [descripcion, setDescripcion] = useState('');
+  const [esGlobal, setEsGlobal] = useState(false);
+  const [permisoIds, setPermisoIds] = useState<string[]>([]);
+  const [catalogo, setCatalogo] = useState<PermisoCatalogoItem[]>([]);
+  const [cargandoCatalogo, setCargandoCatalogo] = useState(false);
+  const [errorLocal, setErrorLocal] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!abierto) return;
+    let activo = true;
+    obtenerCatalogoPermisos(usuarioId)
+      .then((items) => {
+        if (activo) setCatalogo(items);
+      })
+      .catch(() => {
+        if (activo) setCatalogo([]);
+      })
+      .finally(() => {
+        if (activo) setCargandoCatalogo(false);
+      });
+
+    return () => {
+      activo = false;
+    };
+  }, [abierto, usuarioId]);
+
+  const modulos = useMemo(() => agruparCatalogoPorModulo(catalogo), [catalogo]);
+  const seleccionadosSet = useMemo(() => new Set(permisoIds), [permisoIds]);
+  const { implicadoPor } = useMemo(
+    () => calcularImplicacionesPermisos(permisoIds, catalogo),
+    [permisoIds, catalogo]
+  );
+  const accesoAppTerreno = useMemo(
+    () => tieneAccesoAppTerreno(permisoIds, catalogo),
+    [permisoIds, catalogo]
+  );
+
+  if (!abierto) return null;
+
+  const togglePermiso = (id: string) => {
+    setPermisoIds((prev) =>
+      Array.from(aplicarToggleConImplicaciones(new Set(prev), id, catalogo))
+    );
+  };
+
+  const toggleModulo = (items: PermisoCatalogoItem[]) => {
+    const idsModulo = items.map((i) => i.id);
+    const todosMarcados = idsModulo.every((id) => seleccionadosSet.has(id));
+    if (todosMarcados) {
+      setPermisoIds((prev) => {
+        let next = new Set(prev);
+        for (const id of idsModulo) {
+          next = aplicarToggleConImplicaciones(next, id, catalogo);
+        }
+        return Array.from(next);
+      });
+    } else {
+      setPermisoIds((prev) =>
+        Array.from(
+          calcularImplicacionesPermisos([...prev, ...idsModulo], catalogo).todosActivos
+        )
+      );
+    }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (nombre.trim().length < 2) {
+      setErrorLocal('El nombre del rol debe tener al menos 2 caracteres.');
+      return;
+    }
+    setErrorLocal(null);
+
+    const exito = await onConfirmar({
+      nombre: nombre.trim(),
+      ...(codigo.trim() ? { codigo: codigo.trim().toUpperCase() } : {}),
+      descripcion: descripcion.trim() || null,
+      esGlobal,
+      permisoIds,
+    });
+
+    if (exito) {
+      setNombre('');
+      setCodigo('');
+      setDescripcion('');
+      setEsGlobal(false);
+      setPermisoIds([]);
+      onCerrar();
+    }
+  };
+
+  return (
+    <Modal
+      isOpen={abierto}
+      onClose={onCerrar}
+      size="lg"
+      bodySurface="light"
+      icon={<ShieldCheck size={20} />}
+      title="Crear Nuevo Rol"
+      titleId="crear-rol-title"
+      busy={guardando}
+      closeButtonLabel="Cerrar modal"
+      onSubmit={handleSubmit}
+      footerActions={
+        <ModalFooterActions>
+          <Button type="button" variant="outline" onClick={onCerrar} disabled={guardando}>
+            Cancelar
+          </Button>
+          <Button type="submit" variant="primary" loading={guardando} disabled={guardando} icon={<Plus size={16} aria-hidden="true" />}>
+            {guardando ? 'Creando Rol...' : 'Crear Rol'}
+          </Button>
+        </ModalFooterActions>
+      }
+    >
+            {errorLocal && (
+              <ModalAlertBox variant="danger" role="alert">
+                {errorLocal}
+              </ModalAlertBox>
+            )}
+
+            <ModalSectionCard title="Identificación del Rol">
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+                  gap: '1rem',
+                }}
+              >
+                <Input
+                  id="rol-nombre"
+                  label="Nombre del Rol"
+                  requiredIndicator
+                  type="text"
+                  required
+                  value={nombre}
+                  onChange={(e) => setNombre(e.target.value)}
+                  placeholder="Ej: Coordinador Logístico"
+                />
+
+                <Input
+                  id="rol-codigo"
+                  label="Código (Opcional)"
+                  type="text"
+                  value={codigo}
+                  onChange={(e) => setCodigo(e.target.value)}
+                  placeholder="Se genera automáticamente si se omite"
+                />
+
+                <div style={{ gridColumn: '1 / -1' }}>
+                  <label
+                    style={{
+                      display: 'flex',
+                      alignItems: 'flex-start',
+                      gap: '0.6rem',
+                      cursor: 'pointer',
+                      padding: '0.65rem 0.75rem',
+                      backgroundColor: '#F8F9FA',
+                      border: '1px solid #DFE3E8',
+                    }}
+                  >
+                    <input
+                      id="rol-es-global"
+                      type="checkbox"
+                      checked={esGlobal}
+                      onChange={(e) => setEsGlobal(e.target.checked)}
+                      style={{ marginTop: '0.2rem', accentColor: 'var(--color-primary-teal, #2D5E6E)' }}
+                    />
+                    <div>
+                      <span
+                        style={{
+                          display: 'block',
+                          fontSize: '0.8125rem',
+                          fontWeight: 700,
+                          color: 'var(--color-text-dark, #2B2B2B)',
+                        }}
+                      >
+                        Rol global (acceso comunal a todos los cuadrantes)
+                      </span>
+                      <span style={{ fontSize: '0.75rem', color: '#5F676E' }}>
+                        Los funcionarios con este rol no tendrán un cuadrante específico asignado y verán todos los cuadrantes por defecto.
+                      </span>
+                    </div>
+                  </label>
+                </div>
+
+                <div style={{ gridColumn: '1 / -1' }}>
+                  <Textarea
+                    id="rol-descripcion"
+                    label="Descripción"
+                    rows={2}
+                    value={descripcion}
+                    onChange={(e) => setDescripcion(e.target.value)}
+                    placeholder="Responsabilidades principales de este perfil..."
+                  />
+                </div>
+              </div>
+            </ModalSectionCard>
+
+            <ModalSectionCard
+              title="Permisos Iniciales"
+              badge={permisoIds.length}
+              actions={
+                <Chip variant={accesoAppTerreno ? 'info' : 'neutral'} size="sm">
+                  {accesoAppTerreno ? 'Acceso App Terreno' : 'Solo Plataforma Web'}
+                </Chip>
+              }
+            >
+
+              {cargandoCatalogo ? (
+                <p style={{ fontSize: '0.875rem', color: '#5F676E' }}>
+                  Cargando catálogo de permisos...
+                </p>
+              ) : (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+                  {Object.entries(modulos).map(([modulo, items]) => {
+                    const todosMarcados = items.every((i) => seleccionadosSet.has(i.id));
+                    return (
+                      <div
+                        key={modulo}
+                        style={{
+                          border: '1px solid #DFE3E8',
+                          padding: '0.75rem',
+                        }}
+                      >
+                        <div
+                          style={{
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            alignItems: 'center',
+                            marginBottom: '0.5rem',
+                          }}
+                        >
+                          <strong
+                            style={{
+                              fontSize: '0.8125rem',
+                              color: 'var(--color-primary-teal-dark, #1F4552)',
+                              textTransform: 'uppercase',
+                            }}
+                          >
+                            {modulo}
+                          </strong>
+                          <button
+                            type="button"
+                            onClick={() => toggleModulo(items)}
+                            style={{
+                              background: 'none',
+                              border: 'none',
+                              color: 'var(--color-primary-teal, #2D5E6E)',
+                              fontSize: '0.75rem',
+                              fontWeight: 700,
+                              cursor: 'pointer',
+                            }}
+                          >
+                            {todosMarcados ? 'Desmarcar módulo' : 'Marcar todo'}
+                          </button>
+                        </div>
+
+                        <div
+                          style={{
+                            display: 'grid',
+                            gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))',
+                            gap: '0.4rem',
+                          }}
+                        >
+                          {items.map((perm) => {
+                            const marcado = seleccionadosSet.has(perm.id);
+                            const padresImplicantes = implicadoPor.get(perm.id) ?? [];
+                            const esImplicado = padresImplicantes.length > 0;
+                            return (
+                              <label
+                                key={perm.id}
+                                style={{
+                                  display: 'flex',
+                                  alignItems: 'flex-start',
+                                  gap: '0.45rem',
+                                  padding: '0.35rem',
+                                  backgroundColor: marcado ? '#E0F2F1' : '#F8FAFC',
+                                  border: `1px solid ${marcado ? '#2D5E6E' : '#E2E8F0'}`,
+                                  cursor: esImplicado ? 'not-allowed' : 'pointer',
+                                  fontSize: '0.8125rem',
+                                }}
+                              >
+                                <input
+                                  type="checkbox"
+                                  checked={marcado}
+                                  disabled={esImplicado}
+                                  onChange={() => togglePermiso(perm.id)}
+                                  style={{ position: 'absolute', opacity: 0, width: 0, height: 0 }}
+                                />
+                                {marcado ? (
+                                  <CheckSquare
+                                    size={16}
+                                    color="#2D5E6E"
+                                    style={{ flexShrink: 0, marginTop: '2px' }}
+                                  />
+                                ) : (
+                                  <Square
+                                    size={16}
+                                    color="#64748B"
+                                    style={{ flexShrink: 0, marginTop: '2px' }}
+                                  />
+                                )}
+                                <span>
+                                  <span style={{ display: 'block', fontWeight: 600 }}>
+                                    {perm.nombre}
+                                  </span>
+                                  <span
+                                    style={{
+                                      display: 'block',
+                                      fontSize: '0.7rem',
+                                      color: '#5F676E',
+                                    }}
+                                  >
+                                    {perm.codigo}
+                                  </span>
+                                  {esImplicado && (
+                                    <span
+                                      style={{
+                                        display: 'inline-flex',
+                                        alignItems: 'flex-start',
+                                        gap: '4px',
+                                        fontSize: '0.6875rem',
+                                        color: '#1F4552',
+                                        fontWeight: 600,
+                                        marginTop: '2px',
+                                      }}
+                                    >
+                                      <Lock
+                                        size={12}
+                                        aria-hidden="true"
+                                        style={{ flexShrink: 0, marginTop: '2px' }}
+                                      />
+                                      <span>Incluido por: {padresImplicantes.join(', ')}</span>
+                                    </span>
+                                  )}
+                                </span>
+                              </label>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </ModalSectionCard>
+    </Modal>
+  );
+}

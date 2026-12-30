@@ -1,0 +1,145 @@
+/* ==========================================================================
+   EventosPrevencion.module.css
+   Estilos institucionales para el Listado y Supervisión de Prevención (HU-76)
+   Conforme a GEMINI.md: Noto Sans, paleta Valdivia, esquinas 0px, sin sombras pesadas
+   ========================================================================== */
+
+.container {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4, 16px);
+  width: 100%;
+  font-family: var(--font-noto-sans, sans-serif);
+}
+
+.spinIcon {
+  animation: prevencionSpin 1s linear infinite;
+}
+
+@keyframes prevencionSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Panel superior de filtros (Estándar H34) */
+.filtrosCard,
+.filtrosBar {
+  background-color: var(--color-white, #FFFFFF);
+  border: 1px solid var(--border-color-neutral, #DFE3E8);
+  padding: var(--space-4, 16px) var(--space-5, 20px);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3, 12px);
+  border-radius: 0;
+}
+
+.filtrosRow,
+.filtrosHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3, 12px);
+}
+
+.filtrosInputs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3, 12px);
+  flex: 1;
+}
+
+.busquedaWrapper {
+  position: relative;
+  min-width: 280px;
+  max-width: 380px;
+  flex: 1;
+}
+
+.busquedaIcon {
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--color-text-muted, #5F676E);
+  pointer-events: none;
+}
+
+.busquedaInput {
+  width: 100%;
+  height: 38px;
+  padding: 0 var(--space-8, 32px) 0 34px;
+  border: 1px solid var(--border-color-neutral-dark, #CCD2D9);
+  background-color: #FFFFFF;
+  color: var(--color-text-dark, #2B2B2B);
+  font-size: var(--font-size-base, 14px);
+  font-family: inherit;
+  border-radius: 0;
+  outline: none;
+  transition: border-color 0.15s ease;
+}
+
+.busquedaInput:focus {
+  border-color: var(--color-primary-teal, #2D5E6E);
+}
+
+.btnLimpiarBusqueda {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: none;
+  border: none;
+  color: var(--color-text-muted, #5F676E);
+  cursor: pointer;
+  padding: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.btnLimpiarBusqueda:hover {
+  color: var(--color-text-dark, #2B2B2B);
+}
+
+.selectorFiltro {
+  min-width: 180px;
+  height: 38px;
+}
+
+.chipsContainer {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2, 8px);
+  padding-top: var(--space-2, 8px);
+  border-top: 1px dashed var(--border-color-neutral, #DFE3E8);
+}
+
+.chipFiltro {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background-color: var(--color-bg-light, #ECEFF3);
+  color: var(--color-charcoal, #3B3C43);
+  font-size: var(--font-size-xs, 12px);
+  font-weight: 600;
+  padding: 3px 8px;
+  border: 1px solid var(--border-color-neutral-dark, #CCD2D9);
+  border-radius: 0;
+}
+
+/* Estado de Carga */
+.loadingSkeleton {
+  padding: 40px;
+  text-align: center;
+  color: var(--color-text-muted, #5F676E);
+  font-size: var(--font-size-sm, 13px);
+  background-color: var(--color-white, #FFFFFF);
+  border: 1px solid var(--border-color-neutral, #DFE3E8);
+}

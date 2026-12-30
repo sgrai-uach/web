@@ -1,0 +1,18 @@
+/* Estructura responsiva de la vista de empleados (Layout Full-Width) */
+
+.pageContainer {
+  max-width: 1600px;
+  width: 100%;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5, 20px);
+}
+
+.tableContainer {
+  width: 100%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}

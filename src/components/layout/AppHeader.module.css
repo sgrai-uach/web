@@ -1,0 +1,71 @@
+.headerWrapper {
+  width: 100%;
+  position: sticky;
+  top: 0;
+  z-index: var(--z-sticky, 100);
+}
+
+.topBar {
+  height: var(--shell-header-height, 48px);
+  background-color: var(--color-primary-teal-dark, #1F4552);
+  color: var(--color-text-light, #FFFFFF);
+  padding: 0 24px;
+  border-bottom: 2px solid var(--color-brand-green, #A0D0AD);
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  width: 100%;
+}
+
+.topBarInner {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.sectionInfo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.sectionTitle {
+  font-family: var(--font-family-heading);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--color-white, #FFFFFF);
+  letter-spacing: 0.2px;
+  text-transform: uppercase;
+}
+
+.headerRight {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-left: auto;
+}
+
+.orgBadge {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-brand-green, #A0D0AD);
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+@media (max-width: 768px) {
+  .topBar {
+    padding: 0 16px;
+  }
+
+  .sectionTitle {
+    font-size: 13px;
+  }
+
+  .orgBadge {
+    display: none;
+  }
+}

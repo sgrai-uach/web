@@ -1,0 +1,104 @@
+.wrapper {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+.label {
+  display: block;
+  font-weight: 700;
+  font-size: var(--font-size-sm, 13px);
+  color: var(--color-primary-teal-dark, #1F4552);
+  margin-bottom: var(--space-1, 4px);
+}
+
+.required {
+  color: var(--color-danger, #D32F2F);
+  margin-left: 2px;
+}
+
+.inputControl {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+.leftIcon {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-text-muted, #5F676E);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.inputWithLeftIcon {
+  padding-left: 38px !important;
+}
+
+.input {
+  width: 100%;
+  height: 38px;
+  padding: 8px 12px;
+  background-color: var(--color-white, #FFFFFF);
+  color: var(--color-text-dark, #2B2B2B);
+  border: 1px solid var(--color-charcoal, #3B3C43);
+  border-radius: var(--radius-none, 0);
+  font-family: inherit;
+  font-size: var(--font-size-base, 14px);
+  box-sizing: border-box;
+  transition: border-color 0.15s ease, outline 0.15s ease;
+}
+
+.inputWithRightAddon {
+  padding-right: 48px !important;
+}
+
+.rightAddon {
+  position: absolute;
+  right: 2px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: calc(100% - 4px);
+}
+
+.input:focus {
+  outline: 2px solid var(--color-primary-teal, #2D5E6E);
+  outline-offset: 1px;
+}
+
+.inputError {
+  border: 2px solid var(--color-danger, #D32F2F) !important;
+}
+
+.input:disabled {
+  background-color: var(--color-bg-light, #ECEFF3);
+  color: var(--color-text-muted, #5F676E);
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+.errorText {
+  color: var(--color-danger, #D32F2F);
+  font-size: var(--font-size-xs, 12px);
+  margin-top: 4px;
+  display: block;
+  line-height: 1.4;
+}
+
+.helperText {
+  color: var(--color-text-muted, #5F676E);
+  font-size: var(--font-size-xs, 12px);
+  margin-top: 4px;
+  display: block;
+  line-height: 1.4;
+}
