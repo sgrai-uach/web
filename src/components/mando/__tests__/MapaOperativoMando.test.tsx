@@ -405,4 +405,11 @@ describe('MapaOperativoMando y marcadores H19', () => {
     );
     expect(container.firstChild).toBeTruthy();
   });
+
+  it('muestra la etiqueta "Texturas" sin "(daltonismo)" en el Mapa Operativo', () => {
+    render(<MapaOperativoMando mapaEncargadoHabilitado={true} />);
+
+    expect(screen.getByText('Texturas')).toBeInTheDocument();
+    expect(screen.queryByText(/daltonismo/i)).not.toBeInTheDocument();
+  });
 });

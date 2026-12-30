@@ -61,8 +61,8 @@ describe('PuntoCriticoEliminarModal (HU-56)', () => {
 
     expect(screen.getByRole('heading', { name: 'Eliminar Punto Crítico' })).toBeDefined();
     expect(screen.getByText(/¿Está seguro de eliminar este punto crítico\?/i)).toBeDefined();
-    expect(screen.getByText('PC-ANG-01')).toBeDefined();
-    expect(screen.getByText('Sector Humedal Angachilla - Pasaje Los Robles')).toBeDefined();
+    expect(screen.getAllByText('PC-ANG-01').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText('Sector Humedal Angachilla - Pasaje Los Robles').length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText('Inundación y anegamiento')).toBeDefined();
     expect(screen.getByText('Cuadrante Sur')).toBeDefined();
 

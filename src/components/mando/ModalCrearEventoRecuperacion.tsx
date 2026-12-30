@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import Modal from '@/components/common/Modal';
+import Modal, { ModalAlertBox, ModalFooterActions, ModalSectionCard } from '@/components/common/modal';
 import BuscadorRecursosSelect from '@/components/common/BuscadorRecursosSelect';
 import LocationPickerMap from '@/components/maps/LocationPickerMap';
 import Button from '@/components/ui/Button';
@@ -14,7 +14,6 @@ import { getCatalogos } from '@/services/catalogosService';
 import { getRecursos } from '@/services/recursosService';
 import { patrullasService } from '@/services/patrullasService';
 import { formatearEstado } from '@/lib/utils/estadoUtils';
-import InlineNotice from '@/components/ui/InlineNotice';
 import {
   crearEventoRecuperacion,
   RecuperacionServiceError,
@@ -479,59 +478,64 @@ export const ModalCrearEventoRecuperacion: React.FC<ModalCrearEventoRecuperacion
     <Modal
       isOpen={isOpen}
       onClose={onClose}
+      onSubmit={handleSubmit}
+      formNoValidate
+      busy={isSubmitting}
       title="Nuevo Evento de Recuperación"
-      maxWidth="780px"
-      actions={
-        <>
+      bodySurface="light"
+      size="lg"
+      footerActions={
+        <ModalFooterActions>
           <Button type="button" variant="outline" size="md" onClick={onClose} disabled={isSubmitting}>
             Cancelar
           </Button>
           <Button
             type="submit"
-            form="form-crear-recuperacion"
             variant="primary"
             size="md"
             disabled={isSubmitting}
           >
             {isSubmitting ? 'Despachando Operación...' : 'Crear y Despachar Patrulla'}
           </Button>
-        </>
+        </ModalFooterActions>
       }
     >
-      <form id="form-crear-recuperacion" onSubmit={handleSubmit} className={styles.formContainer} noValidate>
+      <div className={styles.formContainer}>
         {/* Banner de conflicto 409 (patrulla ocupada o stock insuficiente) */}
         {bannerConflicto && (
-          <div className={styles.bannerConflicto} role="alert">
-            <AlertTriangle size={18} style={{ flexShrink: 0, marginTop: '2px' }} />
-            <div>
-              <strong>
-                {bannerConflicto.tipo === 'PATRULLA_OCUPADA'
-                  ? 'Conflicto Operativo: Patrulla Ocupada'
-                  : bannerConflicto.tipo === 'ACTIVO_NO_DISPONIBLE'
-                  ? 'Conflicto de Inventario: Activo No Disponible'
-                  : 'Conflicto de Inventario: Stock Insuficiente'}
-              </strong>
-              <p style={{ margin: '4px 0 0 0' }}>{bannerConflicto.mensaje}</p>
-            </div>
-          </div>
+          <ModalAlertBox
+            variant="warning"
+            role="alert"
+            icon={<AlertTriangle size={18} aria-hidden="true" />}
+            title={
+              bannerConflicto.tipo === 'PATRULLA_OCUPADA'
+                ? 'Conflicto Operativo: Patrulla Ocupada'
+                : bannerConflicto.tipo === 'ACTIVO_NO_DISPONIBLE'
+                ? 'Conflicto de Inventario: Activo No Disponible'
+                : 'Conflicto de Inventario: Stock Insuficiente'
+            }
+          >
+            {bannerConflicto.mensaje}
+          </ModalAlertBox>
         )}
 
         {/* Error general */}
         {errorGeneral && (
-          <div className={styles.bannerError} role="alert">
-            <AlertTriangle size={18} style={{ flexShrink: 0, marginTop: '2px' }} />
-            <div>
-              <strong>Error al despachar evento de recuperación</strong>
-              <p style={{ margin: '4px 0 0 0' }}>{errorGeneral}</p>
-            </div>
-          </div>
+          <ModalAlertBox
+            variant="danger"
+            role="alert"
+            icon={<AlertTriangle size={18} aria-hidden="true" />}
+            title="Error al despachar evento de recuperación"
+          >
+            {errorGeneral}
+          </ModalAlertBox>
         )}
 
         {/* Sección 1: Información General */}
-        <div className={styles.sectionTitle}>
-          <PackagePlus size={16} />
-          <span>Información General del Evento</span>
-        </div>
+        <ModalSectionCard
+          title="Información General del Evento"
+          icon={<PackagePlus size={16} aria-hidden="true" />}
+        >
 
         <div>
           <Input
@@ -667,10 +671,12 @@ export const ModalCrearEventoRecuperacion: React.FC<ModalCrearEventoRecuperacion
         </div>
 
         {/* Sección 2: Selección Geográfica en Mapa Leaflet */}
-        <div className={styles.sectionTitle}>
-          <MapPin size={16} />
-          <span>Ubicación Geográfica en Terreno (Valdivia)</span>
-        </div>
+        </ModalSectionCard>
+
+        <ModalSectionCard
+          title="Ubicación Geográfica en Terreno (Valdivia)"
+          icon={<MapPin size={16} aria-hidden="true" />}
+        >
 
         <div>
           <LocationPickerMap
@@ -686,10 +692,12 @@ export const ModalCrearEventoRecuperacion: React.FC<ModalCrearEventoRecuperacion
         </div>
 
         {/* Sección 3: Patrulla Verificadora a Despachar */}
-        <div className={styles.sectionTitle}>
-          <Truck size={16} />
-          <span>Patrulla Verificadora a Cargo</span>
-        </div>
+        </ModalSectionCard>
+
+        <ModalSectionCard
+          title="Patrulla Verificadora a Cargo"
+          icon={<Truck size={16} aria-hidden="true" />}
+        >
 
         <div className={styles.patrullaCard}>
           <div className={styles.patrullaCardHeader}>
@@ -707,7 +715,7 @@ export const ModalCrearEventoRecuperacion: React.FC<ModalCrearEventoRecuperacion
             </label>
           </div>
 
-          {errorPatrullas && <InlineNotice variant="warning">{errorPatrullas}</InlineNotice>}
+          {errorPatrullas && <ModalAlertBox variant="warning">{errorPatrullas}</ModalAlertBox>}
 
           <Select
             id="recuperacion-patrulla"
@@ -739,16 +747,18 @@ export const ModalCrearEventoRecuperacion: React.FC<ModalCrearEventoRecuperacion
 
           {!cargandoCatalogos && patrullasFiltradas.length === 0 && (
             <div style={{ fontSize: '12px', color: 'var(--color-warning, #E65100)' }}>
-              No hay patrullas verificadoras en estado DISPONIBLE. Desmarque el filtro para ver todas las patrullas.
+              No hay patrullas verificadoras en estado Disponible. Desmarque el filtro para ver todas las patrullas.
             </div>
           )}
         </div>
 
         {/* Sección 4: Selección Dinámica de Recursos e Insumos */}
-        <div className={styles.sectionTitle}>
-          <Boxes size={16} />
-          <span>Insumos y Recursos Logísticos a Entregar</span>
-        </div>
+        </ModalSectionCard>
+
+        <ModalSectionCard
+          title="Insumos y Recursos Logísticos a Entregar"
+          icon={<Boxes size={16} aria-hidden="true" />}
+        >
 
         {erroresCampos.recursos && (
           <span className={styles.fieldError}>{erroresCampos.recursos}</span>
@@ -804,20 +814,19 @@ export const ModalCrearEventoRecuperacion: React.FC<ModalCrearEventoRecuperacion
                     )}
                   </td>
                   <td>
-                    <input
+                    <Input
                       type="number"
                       min={1}
                       max={esIndividual ? 1 : (disponible ?? undefined)}
-                      className={styles.input}
-                      style={{ width: '100%', padding: '6px 8px', fontSize: '13px' }}
+                      style={{ width: '100%' }}
                       value={esIndividual ? 1 : fila.cantidad}
                       onChange={(e) =>
                         handleCantidadChange(fila.idTemporal, parseInt(e.target.value, 10) || 0)
                       }
                       disabled={isSubmitting || !fila.recursoId || esIndividual}
                       aria-label={`Cantidad a entregar para fila ${index + 1}`}
+                      error={errorCantidad}
                     />
-                    {errorCantidad && <span className={styles.fieldError}>{errorCantidad}</span>}
                   </td>
                   <td className={styles.recursoRowActions}>
                     <button
@@ -849,7 +858,8 @@ export const ModalCrearEventoRecuperacion: React.FC<ModalCrearEventoRecuperacion
             <span>Agregar otro insumo</span>
           </Button>
         </div>
-      </form>
+        </ModalSectionCard>
+      </div>
     </Modal>
   );
 };

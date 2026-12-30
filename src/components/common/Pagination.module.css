@@ -69,7 +69,7 @@
   background-color: var(--color-primary-teal);
   color: var(--color-text-light, #FFFFFF);
   cursor: pointer;
-  transition: background-color 0.15s ease;
+  transition: background-color var(--transition-fast, 150ms ease);
 }
 
 .navButton:hover:not(:disabled) {

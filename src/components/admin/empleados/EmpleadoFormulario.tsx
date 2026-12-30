@@ -9,6 +9,7 @@ import EmpleadoCuentaRolSection from './EmpleadoCuentaRolSection';
 import EmpleadoDisponibilidadSection from './EmpleadoDisponibilidadSection';
 import EmpleadoTerrenoSection from './EmpleadoTerrenoSection';
 import EmpleadoFormActions from './EmpleadoFormActions';
+import { ModalAlertBox } from '@/components/common/modal';
 import InlineNotice from '@/components/ui/InlineNotice';
 
 interface EmpleadoFormularioProps {
@@ -84,15 +85,13 @@ export default function EmpleadoFormulario({
       />
 
       {!isModal && mensajeExito && (
-        <div style={{ marginBottom: '1rem' }}>
-          <InlineNotice variant="success">{mensajeExito}</InlineNotice>
-        </div>
+        <InlineNotice variant="success">{mensajeExito}</InlineNotice>
       )}
 
       {errorMsg && (
-        <div style={{ marginBottom: '1rem' }}>
-          <InlineNotice variant="error">{errorMsg}</InlineNotice>
-        </div>
+        <ModalAlertBox variant="danger" role="alert">
+          {errorMsg}
+        </ModalAlertBox>
       )}
 
       <EmpleadoDatosBasicosSection
@@ -106,6 +105,7 @@ export default function EmpleadoFormulario({
         setEmail={setEmail}
         telefono={telefono}
         setTelefono={setTelefono}
+        disabled={guardando}
       />
 
       <EmpleadoCuentaRolSection
@@ -123,6 +123,7 @@ export default function EmpleadoFormulario({
         setFechaSalida={setFechaSalida}
         roles={catalogos.roles}
         cuadrantes={catalogos.cuadrantes}
+        disabled={guardando}
       />
 
       <EmpleadoDisponibilidadSection
@@ -131,6 +132,7 @@ export default function EmpleadoFormulario({
         esRolTerreno={esRolTerreno}
         disponibleTerreno={disponibleTerreno}
         setDisponibleTerreno={setDisponibleTerreno}
+        disabled={guardando}
       />
 
       {esRolTerreno && (
@@ -141,6 +143,7 @@ export default function EmpleadoFormulario({
           setCargo={setCargo}
           especialidades={catalogos.especialidades}
           cargos={catalogos.cargos}
+          disabled={guardando}
         />
       )}
 

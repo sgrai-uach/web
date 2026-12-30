@@ -67,8 +67,8 @@ describe('PuntoCriticoForm (HU-58: Creación de Puntos Críticos)', () => {
     expect(screen.getByLabelText(/Tipo de Amenaza \/ Riesgo/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/Prioridad Operativa/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/Cuadrante Territorial Asociada/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/Latitud \(WGS84\)/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/Longitud \(WGS84\)/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/^Latitud/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/^Longitud/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/Radio Afectación \(Metros\)/i)).toBeInTheDocument();
     expect(await screen.findByTestId('mock-location-picker-map')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Guardar Punto Crítico/i })).toBeInTheDocument();
@@ -89,8 +89,8 @@ describe('PuntoCriticoForm (HU-58: Creación de Puntos Críticos)', () => {
   it('debe actualizar coordenadas al recibir interacción del mapa interactivo', () => {
     render(<PuntoCriticoForm />);
 
-    const latInput = screen.getByLabelText(/Latitud \(WGS84\)/i) as HTMLInputElement;
-    const lngInput = screen.getByLabelText(/Longitud \(WGS84\)/i) as HTMLInputElement;
+    const latInput = screen.getByLabelText(/^Latitud/i) as HTMLInputElement;
+    const lngInput = screen.getByLabelText(/^Longitud/i) as HTMLInputElement;
 
     const btnMapa = screen.getByTestId('btn-simular-click-mapa');
     fireEvent.click(btnMapa);

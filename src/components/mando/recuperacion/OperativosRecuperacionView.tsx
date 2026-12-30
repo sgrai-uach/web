@@ -76,7 +76,7 @@ export const OperativosRecuperacionView: React.FC<OperativosRecuperacionViewProp
       if (requestSeq !== edicionRequestSeqRef.current) return;
       if (detalle.estado === 'COMPLETADA' || detalle.estado === 'CANCELADA') {
         toast?.showError(
-          'No se permite editar un operativo en estado COMPLETADA o CANCELADA.'
+          'No se permite editar un operativo en estado Completada o Cancelada.'
         );
         recargar();
         return;

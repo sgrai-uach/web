@@ -1,10 +1,17 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { AuthContext, type AuthContextValue } from '@/context/AuthContext';
 import EventoAsistenciaSocialDetalleModal from '../EventoAsistenciaSocialDetalleModal';
 import type { DatosFichaAsistenciaSocial } from '../EventoAsistenciaSocialDetalleModal';
 import * as eventosAtpService from '@/services/eventosAtpService';
 import * as permisoHook from '@/hooks/usePuedeVincularEventoAtp';
 import type { ResultadoVinculacion } from '@/types/eventoAtp';
+
+vi.mock('@/components/maps/PointPreviewMap', () => ({
+  default: (props: { testId?: string; titulo?: string }) => (
+    <div data-testid={props.testId || 'mock-mini-mapa'}>{props.titulo}</div>
+  ),
+}));
 
 describe('EventoAsistenciaSocialDetalleModal', () => {
   const datosMock: DatosFichaAsistenciaSocial = {
@@ -82,7 +89,7 @@ describe('EventoAsistenciaSocialDetalleModal', () => {
     expect(handleConfirmar).toHaveBeenCalledTimes(1);
   });
 
-  it('debe invocar onClose al hacer clic en Cerrar Detalle', () => {
+  it('debe invocar onClose al hacer clic en el botón de cerrar del header', () => {
     const handleClose = vi.fn();
     render(
       <EventoAsistenciaSocialDetalleModal
@@ -92,7 +99,7 @@ describe('EventoAsistenciaSocialDetalleModal', () => {
       />
     );
 
-    const cerrarBtn = screen.getByRole('button', { name: /Cerrar Detalle/i });
+    const cerrarBtn = screen.getByRole('button', { name: /Cerrar ventana modal/i });
     fireEvent.click(cerrarBtn);
     expect(handleClose).toHaveBeenCalledTimes(1);
   });
@@ -169,7 +176,7 @@ describe('EventoAsistenciaSocialDetalleModal', () => {
     expect(screen.getByTestId('detalle-contacto-familia-0').textContent).toContain('Ana Soto');
     expect(screen.getByTestId('detalle-contacto-familia-1').textContent).toContain('Pedro Ríos');
     expect(screen.queryByText('99')).toBeNull();
-    expect(screen.getByText(/Última actualización:/i)).toBeDefined();
+    expect(screen.getByText(/Última actualización/i)).toBeDefined();
   });
 
   it('muestra personasAfectadas oficial de la Ficha FIBE en el indicador superior y en la sección FIBE aunque exista desglose familiar preliminar (BUG-H71-WEB-03)', () => {
@@ -501,5 +508,76 @@ describe('EventoAsistenciaSocialDetalleModal', () => {
     expect(
       screen.getByRole('button', { name: /Descargar Ficha FIBE \(PDF\)/i })
     ).toBeInTheDocument();
+  });
+
+  it('enlaza al Mapa Operativo o Integral según permisos y despliega mini-mapa local si no tiene permisos de mapa', () => {
+    const crearAuth = (permisos: string[], rolCodigo: string): AuthContextValue => ({
+      usuario: {
+        id: 'u-test',
+        rut: '12.345.678-5',
+        nombre: 'Usuario Test',
+        email: 'test@valdivia.cl',
+        rolId: 'rol-test',
+        rolNombre: rolCodigo,
+        rolCodigo,
+        cuadranteId: null,
+        permisos,
+      },
+      token: 'jwt-test',
+      estaAutenticado: true,
+      cargando: false,
+      login: vi.fn(),
+      logout: vi.fn(),
+      tienePermiso: (p) => permisos.includes(p),
+      tieneAlgunPermiso: (ps) => ps.some((p) => permisos.includes(p)),
+      refrescarPerfil: vi.fn(),
+    });
+
+    const { rerender } = render(
+      <EventoAsistenciaSocialDetalleModal
+        isOpen={true}
+        onClose={vi.fn()}
+        datos={datosMock}
+      />
+    );
+
+    expect(screen.queryByText(/Ver mapa OSM/i)).not.toBeInTheDocument();
+    const linkOperativo = screen.getByRole('link', { name: /Ver en Mapa Operativo/i });
+    expect(linkOperativo).toHaveAttribute(
+      'href',
+      expect.stringContaining('/gestion/centro-incidentes?vista=mapa&lat=-39.8142&lng=-73.2459')
+    );
+
+    rerender(
+      <AuthContext.Provider value={crearAuth(['geolocalizacion:mapa:leer'], 'SUPERVISOR')}>
+        <EventoAsistenciaSocialDetalleModal
+          isOpen={true}
+          onClose={vi.fn()}
+          datos={datosMock}
+        />
+      </AuthContext.Provider>
+    );
+    const linkIntegral = screen.getByRole('link', { name: /Ver en Mapa Integral/i });
+    expect(linkIntegral).toHaveAttribute(
+      'href',
+      expect.stringContaining('/gestion/supervisor/mapa?lat=-39.8142&lng=-73.2459')
+    );
+
+    rerender(
+      <AuthContext.Provider value={crearAuth(['asistencia_social:leer'], 'ASISTENTE_SOCIAL')}>
+        <EventoAsistenciaSocialDetalleModal
+          isOpen={true}
+          onClose={vi.fn()}
+          datos={datosMock}
+        />
+      </AuthContext.Provider>
+    );
+    expect(screen.queryByRole('link', { name: /Ver en Mapa/i })).not.toBeInTheDocument();
+    expect(screen.queryByTestId('contenedor-mini-mapa-asistencia-social')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId('btn-toggle-mini-mapa-asistencia-social'));
+    expect(screen.getByTestId('contenedor-mini-mapa-asistencia-social')).toBeInTheDocument();
+    expect(screen.getByTestId('asistencia-social-mini-mapa')).toBeInTheDocument();
+    expect(screen.getByTestId('btn-toggle-mini-mapa-asistencia-social')).toHaveTextContent('Ocultar mapa');
   });
 });

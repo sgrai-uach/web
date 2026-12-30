@@ -672,15 +672,9 @@ export const DetalleEventoPrevencionClient: React.FC<DetalleEventoPrevencionClie
               <span className={styles.infoValue}>{formatearFecha(evento.fechaEstimadaFin)}</span>
             </div>
             <div className={styles.infoItem}>
-              <span className={styles.infoLabel}>Coordenadas (EPSG:4326)</span>
+              <span className={styles.infoLabel}>Coordenadas</span>
               <span className={styles.infoValue}>
                 {evento.latitud.toFixed(4)}, {evento.longitud.toFixed(4)}
-              </span>
-            </div>
-            <div className={styles.infoItem}>
-              <span className={styles.infoLabel}>Geometría PostGIS</span>
-              <span className={styles.infoValue}>
-                {evento.ubicacionGeoJson?.type || 'Point'} WGS84
               </span>
             </div>
           </div>

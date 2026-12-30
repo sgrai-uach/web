@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { Pencil, Plus, Power, RotateCcw, Tags, Trash2, X } from 'lucide-react';
+import { Pencil, Plus, Power, RotateCcw, Tags, Trash2 } from 'lucide-react';
 import {
   ActiveFilterChips,
   FilterBar,
@@ -10,7 +10,7 @@ import {
   type ActiveChipItem,
 } from '@/components/common/filters';
 import EmptyState from '@/components/common/EmptyState';
-import Modal from '@/components/common/Modal';
+import Modal, { ModalFooterActions } from '@/components/common/modal';
 import SortableTableHeader, {
   type SortDirection,
 } from '@/components/common/SortableTableHeader';
@@ -18,7 +18,8 @@ import tableStyles from '@/components/common/StandardTable.module.css';
 import TableRowActions from '@/components/common/TableRowActions';
 import Button from '@/components/ui/Button';
 import Chip from '@/components/ui/Chip';
-import Heading from '@/components/ui/Heading';
+import Input from '@/components/ui/Input';
+import Textarea from '@/components/ui/Textarea';
 import {
   compararBooleano,
   compararTextoEsCl,
@@ -350,93 +351,64 @@ export default function TiposAfectacionPanel({
         </div>
       )}
 
-      {modalAbierto && (
-        <div
-          className={styles.modalOverlay}
-          onClick={(e) => {
-            if (e.target === e.currentTarget && !guardando) setModalAbierto(false);
-          }}
-          role="dialog"
-          aria-modal="true"
-        >
-          <div className={styles.modalBox}>
-            <div className={styles.modalHeader}>
-              <Heading as="h3" variant="h4" color="white" noMargin>
-                {editando ? 'Editar Tipo de Afectación' : 'Nuevo Tipo de Afectación'}
-              </Heading>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={() => setModalAbierto(false)}
-                disabled={guardando}
-                aria-label="Cerrar"
-                style={{ color: '#FFFFFF' }}
-              >
-                <X size={18} aria-hidden="true" />
-              </Button>
-            </div>
-
-            <form onSubmit={handleSubmit}>
-              <div className={styles.modalBody}>
-                <div>
-                  <label htmlFor="tipo-afectacion-nombre" className={styles.fieldLabel}>
-                    Nombre *
-                  </label>
-                  <input
-                    id="tipo-afectacion-nombre"
-                    type="text"
-                    required
-                    minLength={2}
-                    maxLength={100}
-                    value={nombre}
-                    onChange={(e) => setNombre(e.target.value)}
-                    placeholder="Ej: Marejada"
-                    className={styles.textInput}
-                  />
-                </div>
-                <div>
-                  <label htmlFor="tipo-afectacion-desc" className={styles.fieldLabel}>
-                    Descripción
-                  </label>
-                  <textarea
-                    id="tipo-afectacion-desc"
-                    rows={3}
-                    maxLength={500}
-                    value={descripcion}
-                    onChange={(e) => setDescripcion(e.target.value)}
-                    placeholder="Descripción del tipo de afectación..."
-                    className={styles.textareaInput}
-                  />
-                </div>
-              </div>
-
-              <div className={styles.modalFooter}>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => setModalAbierto(false)}
-                  disabled={guardando}
-                >
-                  Cancelar
-                </Button>
-                <Button type="submit" variant="primary" disabled={guardando}>
-                  {guardando ? 'Guardando...' : editando ? 'Guardar Cambios' : 'Crear Tipo'}
-                </Button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+      <Modal
+        isOpen={modalAbierto}
+        onClose={() => setModalAbierto(false)}
+        size="md"
+        icon={<Tags size={18} />}
+        title={editando ? 'Editar Tipo de Afectación' : 'Nuevo Tipo de Afectación'}
+        busy={guardando}
+        closeButtonLabel="Cerrar"
+        onSubmit={handleSubmit}
+        footerActions={
+          <ModalFooterActions>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setModalAbierto(false)}
+              disabled={guardando}
+            >
+              Cancelar
+            </Button>
+            <Button type="submit" variant="primary" loading={guardando} disabled={guardando}>
+              {guardando ? 'Guardando...' : editando ? 'Guardar Cambios' : 'Crear Tipo'}
+            </Button>
+          </ModalFooterActions>
+        }
+      >
+        <Input
+          id="tipo-afectacion-nombre"
+          label="Nombre"
+          requiredIndicator
+          type="text"
+          required
+          minLength={2}
+          maxLength={100}
+          value={nombre}
+          onChange={(e) => setNombre(e.target.value)}
+          placeholder="Ej: Marejada"
+        />
+        <Textarea
+          id="tipo-afectacion-desc"
+          label="Descripción"
+          rows={3}
+          maxLength={500}
+          value={descripcion}
+          onChange={(e) => setDescripcion(e.target.value)}
+          placeholder="Descripción del tipo de afectación..."
+        />
+      </Modal>
 
       <Modal
         isOpen={Boolean(confirmarToggle)}
+        size="sm"
+        tone={confirmarToggle?.activo ? 'warning' : 'institutional'}
         title={confirmarToggle?.activo ? 'Confirmar desactivación' : 'Confirmar activación'}
         onClose={() => {
           if (!procesandoAccion) setConfirmarToggle(null);
         }}
-        actions={
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', width: '100%' }}>
+        footerActions={
+          <ModalFooterActions>
             <Button
               type="button"
               variant="outline"
@@ -457,7 +429,7 @@ export default function TiposAfectacionPanel({
                   ? 'Confirmar Desactivación'
                   : 'Confirmar Activación'}
             </Button>
-          </div>
+          </ModalFooterActions>
         }
       >
         <p style={{ margin: 0, fontSize: '0.875rem', color: '#3B3F45' }}>
@@ -468,12 +440,14 @@ export default function TiposAfectacionPanel({
 
       <Modal
         isOpen={Boolean(confirmarEliminar)}
+        size="sm"
+        tone="danger"
         title="Confirmar eliminación"
         onClose={() => {
           if (!procesandoAccion) setConfirmarEliminar(null);
         }}
-        actions={
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', width: '100%' }}>
+        footerActions={
+          <ModalFooterActions>
             <Button
               type="button"
               variant="outline"
@@ -490,7 +464,7 @@ export default function TiposAfectacionPanel({
             >
               {procesandoAccion ? 'Eliminando...' : 'Eliminar Tipo'}
             </Button>
-          </div>
+          </ModalFooterActions>
         }
       >
         <p style={{ margin: 0, fontSize: '0.875rem', color: '#3B3F45' }}>

@@ -1,4 +1,6 @@
 import React, { useState } from 'react';
+import { Image as ImageIcon } from 'lucide-react';
+import { ModalSectionCard } from '@/components/common/modal';
 import { resolverUrlEvidencia } from '@/lib/utils/mediaUrl';
 import type { AvisoDetalleResponse } from '@/types/avisos';
 
@@ -13,25 +15,11 @@ export default function AvisoDetalleEvidencia({ adjuntos }: AvisoDetalleEvidenci
 
   return (
     <>
-      <div
-        style={{
-          border: '1px solid #DFE3E8',
-          padding: '1.25rem',
-          backgroundColor: 'var(--color-bg-light, #ECEFF3)',
-        }}
+      <ModalSectionCard
+        title="Evidencia Multimedia Adjunta"
+        icon={<ImageIcon size={16} aria-hidden="true" />}
+        badge={adjuntos.length}
       >
-        <div
-          style={{
-            fontSize: '0.875rem',
-            fontWeight: 700,
-            color: 'var(--color-primary-teal, #1B6F7D)',
-            textTransform: 'uppercase',
-            marginBottom: '0.75rem',
-          }}
-        >
-          Evidencia Multimedia Adjunta ({adjuntos.length})
-        </div>
-
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))', gap: '0.75rem' }}>
           {adjuntos.map((foto) => {
             const urlSegura = resolverUrlEvidencia(foto.url);
@@ -58,7 +46,7 @@ export default function AvisoDetalleEvidencia({ adjuntos }: AvisoDetalleEvidenci
             );
           })}
         </div>
-      </div>
+      </ModalSectionCard>
 
       {fotoAmpliadaUrl && (
         <div

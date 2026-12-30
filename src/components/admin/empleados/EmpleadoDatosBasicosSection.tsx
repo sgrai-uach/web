@@ -1,7 +1,8 @@
 'use client';
 
 import React from 'react';
-import Heading from '@/components/ui/Heading';
+import { User } from 'lucide-react';
+import { ModalSectionCard } from '@/components/common/modal';
 import Input from '@/components/ui/Input';
 import { formatearRutEnVivo } from '@/lib/validations/rut';
 
@@ -16,6 +17,7 @@ interface EmpleadoDatosBasicosSectionProps {
   setEmail: (val: string) => void;
   telefono: string;
   setTelefono: (val: string) => void;
+  disabled?: boolean;
 }
 
 export default function EmpleadoDatosBasicosSection({
@@ -29,17 +31,18 @@ export default function EmpleadoDatosBasicosSection({
   setEmail,
   telefono,
   setTelefono,
+  disabled = false,
 }: EmpleadoDatosBasicosSectionProps) {
   return (
-    <div style={{ marginBottom: '1.5rem' }}>
-      <Heading as="h3" variant="h4" color="teal" style={{ marginBottom: '0.875rem' }}>
-        1. Información Personal y Contacto
-      </Heading>
+    <ModalSectionCard
+      title="1. Información Personal y Contacto"
+      icon={<User size={16} aria-hidden="true" />}
+    >
       <div
         style={{
           display: 'grid',
           gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
-          gap: '1rem',
+          gap: 'var(--space-4, 16px)',
         }}
       >
         <Input
@@ -51,6 +54,7 @@ export default function EmpleadoDatosBasicosSection({
           value={rut}
           onChange={(e) => setRut(formatearRutEnVivo(e.target.value))}
           placeholder="Ej. 12.345.678-5"
+          disabled={disabled}
         />
 
         <Input
@@ -61,6 +65,7 @@ export default function EmpleadoDatosBasicosSection({
           required
           value={nombres}
           onChange={(e) => setNombres(e.target.value)}
+          disabled={disabled}
         />
 
         <Input
@@ -71,6 +76,7 @@ export default function EmpleadoDatosBasicosSection({
           required
           value={apellidos}
           onChange={(e) => setApellidos(e.target.value)}
+          disabled={disabled}
         />
 
         <Input
@@ -81,6 +87,7 @@ export default function EmpleadoDatosBasicosSection({
           required
           value={email}
           onChange={(e) => setEmail(e.target.value)}
+          disabled={disabled}
         />
 
         <Input
@@ -91,9 +98,10 @@ export default function EmpleadoDatosBasicosSection({
           required
           value={telefono}
           onChange={(e) => setTelefono(e.target.value)}
-          placeholder="+56 9 1234 5678"
+          placeholder="Ej. +56 9 1234 5678"
+          disabled={disabled}
         />
       </div>
-    </div>
+    </ModalSectionCard>
   );
 }

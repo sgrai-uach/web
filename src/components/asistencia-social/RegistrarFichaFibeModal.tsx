@@ -1,8 +1,8 @@
 'use client';
 
 import React, { useContext, useState } from 'react';
-import { AlertCircle, ChevronLeft, ChevronRight, FileCheck2, FileDown, MapPin } from 'lucide-react';
-import Modal from '@/components/common/Modal';
+import { ChevronLeft, ChevronRight, FileCheck2, FileDown } from 'lucide-react';
+import Modal, { ModalAlertBox, ModalFooterActions } from '@/components/common/modal';
 import PageTabs from '@/components/common/PageTabs';
 import Button from '@/components/ui/Button';
 import { Chip } from '@/components/ui/Chip';
@@ -240,15 +240,22 @@ export default function RegistrarFichaFibeModal({
   return (
     <Modal
       isOpen={isOpen}
-      title={
-        esEdicion
-          ? `Editar Ficha FIBE — ${evento.codigo}`
-          : `Registrar Ficha FIBE — ${evento.codigo}`
+      eyebrow={evento.codigo}
+      title={esEdicion ? 'Editar Ficha FIBE' : 'Registrar Ficha FIBE'}
+      subtitle={evento.direccionTexto}
+      headerBadges={
+        <Chip variant={obtenerVarianteChipEstadoSocial(evento.estado)} size="sm">
+          {formatearEstado(evento.estado)}
+        </Chip>
       }
-      onClose={guardando ? () => {} : onClose}
-      maxWidth="1080px"
-      actions={
-        <div className={styles.actionsRow}>
+      bodySurface="light"
+      onClose={onClose}
+      onSubmit={handleSubmit}
+      formNoValidate
+      busy={guardando}
+      size="2xl"
+      footerActions={
+        <ModalFooterActions>
           <Button
             type="button"
             variant="outline"
@@ -258,82 +265,64 @@ export default function RegistrarFichaFibeModal({
           >
             Cancelar
           </Button>
-
-          <div className={styles.actionsRight}>
-            {esEdicion && (
-              <Button
-                type="button"
-                variant="outline"
-                size="md"
-                onClick={handleDescargarPdf}
-                disabled={guardando || descargandoPdf}
-                icon={<FileDown size={16} />}
-              >
-                {descargandoPdf ? 'Generando PDF...' : 'Descargar PDF'}
-              </Button>
-            )}
-            {pestanaActiva > 0 && (
-              <Button
-                type="button"
-                variant="outline"
-                size="md"
-                onClick={() => setPestanaActiva((p) => Math.max(0, p - 1))}
-                disabled={guardando}
-                icon={<ChevronLeft size={16} />}
-              >
-                Anterior
-              </Button>
-            )}
-            {pestanaActiva < PESTANAS_FIBE.length - 1 && (
-              <Button
-                type="button"
-                variant="secondary"
-                size="md"
-                onClick={() =>
-                  setPestanaActiva((p) => Math.min(PESTANAS_FIBE.length - 1, p + 1))
-                }
-                disabled={guardando}
-                icon={<ChevronRight size={16} />}
-              >
-                Siguiente
-              </Button>
-            )}
+          {esEdicion && (
             <Button
-              type="submit"
-              form="form-registrar-ficha-fibe"
-              variant="primary"
+              type="button"
+              variant="outline"
               size="md"
-              disabled={guardando}
-              icon={<FileCheck2 size={16} />}
+              onClick={handleDescargarPdf}
+              disabled={guardando || descargandoPdf}
+              icon={<FileDown size={16} />}
             >
-              {guardando
-                ? 'Guardando Ficha FIBE...'
-                : esEdicion
-                  ? 'Actualizar Ficha FIBE'
-                  : 'Guardar Ficha FIBE'}
+              {descargandoPdf ? 'Generando PDF...' : 'Descargar PDF'}
             </Button>
-          </div>
-        </div>
+          )}
+          {pestanaActiva > 0 && (
+            <Button
+              type="button"
+              variant="outline"
+              size="md"
+              onClick={() => setPestanaActiva((p) => Math.max(0, p - 1))}
+              disabled={guardando}
+              icon={<ChevronLeft size={16} />}
+            >
+              Anterior
+            </Button>
+          )}
+          {pestanaActiva < PESTANAS_FIBE.length - 1 && (
+            <Button
+              type="button"
+              variant="secondary"
+              size="md"
+              onClick={() =>
+                setPestanaActiva((p) => Math.min(PESTANAS_FIBE.length - 1, p + 1))
+              }
+              disabled={guardando}
+              icon={<ChevronRight size={16} />}
+            >
+              Siguiente
+            </Button>
+          )}
+          <Button
+            type="submit"
+            variant="primary"
+            size="md"
+            disabled={guardando}
+            icon={<FileCheck2 size={16} />}
+          >
+            {guardando
+              ? 'Guardando Ficha FIBE...'
+              : esEdicion
+                ? 'Actualizar Ficha FIBE'
+                : 'Guardar Ficha FIBE'}
+          </Button>
+        </ModalFooterActions>
       }
     >
-      <div className={styles.resumenEvento}>
-        <div className={styles.resumenTop}>
-          <span className={styles.codigoEvento}>{evento.codigo}</span>
-          <Chip variant={obtenerVarianteChipEstadoSocial(evento.estado)} size="sm">
-            {formatearEstado(evento.estado)}
-          </Chip>
-        </div>
-        <div className={styles.direccionTexto}>
-          <MapPin size={14} color="var(--color-primary-teal, #1B6F7D)" />
-          <span>{evento.direccionTexto}</span>
-        </div>
-      </div>
-
       {errorGeneral && (
-        <div role="alert" className={styles.alertaError}>
-          <AlertCircle size={16} style={{ flexShrink: 0, marginTop: '2px' }} />
-          <span>{errorGeneral}</span>
-        </div>
+        <ModalAlertBox variant="danger" role="alert">
+          {errorGeneral}
+        </ModalAlertBox>
       )}
 
       <PageTabs<number>
@@ -351,12 +340,7 @@ export default function RegistrarFichaFibeModal({
         }))}
       />
 
-      <form
-        id="form-registrar-ficha-fibe"
-        onSubmit={handleSubmit}
-        className={styles.formGrid}
-        noValidate
-      >
+      <div className={styles.formGrid}>
         {pestanaActiva === 0 && (
           <FibeSeccionCabeceraDireccion
             folioFibe={folioFibe}
@@ -410,7 +394,7 @@ export default function RegistrarFichaFibeModal({
             guardando={guardando}
           />
         )}
-      </form>
+      </div>
     </Modal>
   );
 }

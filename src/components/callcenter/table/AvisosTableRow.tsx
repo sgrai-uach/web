@@ -205,6 +205,17 @@ export default function AvisosTableRow({
 
   return (
     <tr
+      tabIndex={0}
+      aria-label={`Revisar aviso ${aviso.tipoPreliminarNombre || 'sin tipificar'}`}
+      data-testid={`aviso-row-${aviso.id}`}
+      className={tableStyles.rowInteractive}
+      onClick={() => onSeleccionarAviso(aviso)}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          onSeleccionarAviso(aviso);
+        }
+      }}
       style={
         filaUrgente
           ? { backgroundColor: 'rgba(211, 47, 47, 0.04)' }

@@ -5,7 +5,12 @@ import { AlertTriangle, MapPin } from 'lucide-react';
 import styles from '@/styles/chatbot.module.css';
 import Button from '@/components/ui/Button';
 import { formatearRutEnVivo } from '@/lib/validations/rut';
+import {
+  geocodificacionInversaEnValdivia,
+  geocodificarDireccionEnValdivia,
+} from '@/lib/maps/geocoding';
 import type { PasoChat } from '@/hooks/useChatbot';
+import { ChatLocationMapModal } from './ChatLocationMapModal';
 
 interface ChatInputProps {
   pasoActual: PasoChat;
@@ -13,6 +18,8 @@ interface ChatInputProps {
   errorMensaje: string | null;
   onEnviar: (texto: string) => void;
   onUbicacionObtenida?: (lat: number, lng: number) => void;
+  coordenadasActuales?: { latitud: number; longitud: number } | null;
+  direccionInicial?: string;
 }
 
 export const ChatInput: React.FC<ChatInputProps> = ({
@@ -21,17 +28,39 @@ export const ChatInput: React.FC<ChatInputProps> = ({
   errorMensaje,
   onEnviar,
   onUbicacionObtenida,
+  coordenadasActuales = null,
+  direccionInicial = '',
 }) => {
-  const [valor, setValor] = useState('');
+  const esPasoDireccion =
+    pasoActual === 'DIRECCION' || pasoActual === 'MODIFICAR_DIRECCION';
+
+  const [valor, setValor] = useState(direccionInicial);
+  const [modalMapaAbierto, setModalMapaAbierto] = useState(false);
+  const [coordenadasModal, setCoordenadasModal] = useState<{
+    latitud: number;
+    longitud: number;
+  } | null>(coordenadasActuales);
+  const [buscandoUbicacion, setBuscandoUbicacion] = useState(false);
+  const [pinAjustadoManualmente, setPinAjustadoManualmente] = useState(false);
   const [obteniendoGps, setObteniendoGps] = useState(false);
   const [gpsErrorState, setGpsErrorState] = useState<{
     paso: PasoChat;
     mensaje: string;
   } | null>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
 
-  const esPasoDireccion =
-    pasoActual === 'DIRECCION' || pasoActual === 'MODIFICAR_DIRECCION';
+  const inputRef = useRef<HTMLInputElement>(null);
+  const textoAutogeneradoRef = useRef(false);
+  const valorRef = useRef(valor);
+  const usandoGpsRef = useRef(false);
+  const coordenadasGpsRef = useRef<{ latitud: number; longitud: number } | null>(
+    coordenadasActuales
+  );
+  const direccionInicialRef = useRef(direccionInicial.trim());
+  const geocodeReqIdRef = useRef(0);
+
+  useEffect(() => {
+    valorRef.current = valor;
+  }, [valor]);
 
   const gpsError =
     esPasoDireccion && gpsErrorState?.paso === pasoActual
@@ -55,17 +84,51 @@ export const ChatInput: React.FC<ChatInputProps> = ({
 
   // Foco automático cuando cambia de paso y acepta texto
   useEffect(() => {
-    if (aceptaTexto && !isBotTyping) {
+    if (aceptaTexto && !isBotTyping && !modalMapaAbierto) {
       inputRef.current?.focus();
     }
-  }, [aceptaTexto, isBotTyping, pasoActual]);
+  }, [aceptaTexto, isBotTyping, pasoActual, modalMapaAbierto]);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!valor.trim() && !permiteVacio) return;
     setGpsErrorState(null);
-    onEnviar(valor);
-    setValor('');
+
+    if (!esPasoDireccion || valor.trim().length < 5) {
+      textoAutogeneradoRef.current = false;
+      onEnviar(valor);
+      setValor('');
+      return;
+    }
+
+    setModalMapaAbierto(true);
+    setPinAjustadoManualmente(false);
+
+    const mantieneDireccionPreviaConPin =
+      pasoActual === 'MODIFICAR_DIRECCION' &&
+      valor.trim() === direccionInicialRef.current &&
+      coordenadasGpsRef.current != null;
+
+    if ((usandoGpsRef.current && coordenadasGpsRef.current) || mantieneDireccionPreviaConPin) {
+      setCoordenadasModal(coordenadasGpsRef.current);
+      setBuscandoUbicacion(false);
+      return;
+    }
+
+    const reqId = ++geocodeReqIdRef.current;
+    setBuscandoUbicacion(true);
+    setCoordenadasModal(null);
+    try {
+      const coords = await geocodificarDireccionEnValdivia(valor.trim());
+      if (reqId === geocodeReqIdRef.current) {
+        setCoordenadasModal(coords);
+        setBuscandoUbicacion(false);
+      }
+    } catch {
+      if (reqId === geocodeReqIdRef.current) {
+        setBuscandoUbicacion(false);
+      }
+    }
   };
 
   const handleObtenerUbicacion = () => {
@@ -79,12 +142,29 @@ export const ChatInput: React.FC<ChatInputProps> = ({
     setObteniendoGps(true);
     setGpsErrorState(null);
     navigator.geolocation.getCurrentPosition(
-      (pos) => {
+      async (pos) => {
         const lat = Number(pos.coords.latitude.toFixed(6));
         const lng = Number(pos.coords.longitude.toFixed(6));
+        const coords = { latitud: lat, longitud: lng };
+        coordenadasGpsRef.current = coords;
+        usandoGpsRef.current = true;
         onUbicacionObtenida?.(lat, lng);
-        if (!valor.trim()) {
+
+        if (!valorRef.current.trim() || textoAutogeneradoRef.current) {
+          textoAutogeneradoRef.current = true;
           setValor(`Ubicación GPS actual (${lat}, ${lng})`);
+          try {
+            const direccionResuelta = await geocodificacionInversaEnValdivia(lat, lng);
+            if (
+              direccionResuelta &&
+              (!valorRef.current.trim() || textoAutogeneradoRef.current)
+            ) {
+              setValor(direccionResuelta);
+              textoAutogeneradoRef.current = true;
+            }
+          } catch {
+            // Se mantiene el texto GPS base si falla la geocodificación inversa
+          }
         }
         setObteniendoGps(false);
       },
@@ -97,6 +177,36 @@ export const ChatInput: React.FC<ChatInputProps> = ({
       },
       { enableHighAccuracy: true, timeout: 10000 }
     );
+  };
+
+  const handleSeleccionarPinEnMapa = (coords: {
+    latitud: number;
+    longitud: number;
+  }) => {
+    geocodeReqIdRef.current += 1;
+    setCoordenadasModal(coords);
+    setBuscandoUbicacion(false);
+    setPinAjustadoManualmente(true);
+  };
+
+  const handleConfirmarUbicacion = () => {
+    if (coordenadasModal) {
+      onUbicacionObtenida?.(coordenadasModal.latitud, coordenadasModal.longitud);
+    }
+    setModalMapaAbierto(false);
+    setCoordenadasModal(null);
+    setPinAjustadoManualmente(false);
+    usandoGpsRef.current = false;
+    textoAutogeneradoRef.current = false;
+    onEnviar(valor);
+    setValor('');
+  };
+
+  const handleEditarDireccion = () => {
+    geocodeReqIdRef.current += 1;
+    setModalMapaAbierto(false);
+    setBuscandoUbicacion(false);
+    inputRef.current?.focus();
   };
 
   if (!aceptaTexto) {
@@ -122,7 +232,7 @@ export const ChatInput: React.FC<ChatInputProps> = ({
   return (
     <div className={styles.inputArea}>
       {esPasoDireccion && (
-        <div style={{ marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+        <div className={styles.gpsActionBar}>
           <Button
             type="button"
             variant="secondary"
@@ -135,6 +245,7 @@ export const ChatInput: React.FC<ChatInputProps> = ({
           </Button>
         </div>
       )}
+
       <form className={styles.inputForm} onSubmit={handleSubmit}>
         <input
           ref={inputRef}
@@ -146,6 +257,8 @@ export const ChatInput: React.FC<ChatInputProps> = ({
             if (gpsErrorState) {
               setGpsErrorState(null);
             }
+            textoAutogeneradoRef.current = false;
+            usandoGpsRef.current = false;
             const raw = e.target.value;
             if (pasoActual === 'RUT' || pasoActual === 'MODIFICAR_RUT') {
               setValor(formatearRutEnVivo(raw));
@@ -169,6 +282,19 @@ export const ChatInput: React.FC<ChatInputProps> = ({
           <AlertTriangle size={14} aria-hidden="true" />
           <span>{errorMensaje || gpsError}</span>
         </div>
+      )}
+
+      {esPasoDireccion && (
+        <ChatLocationMapModal
+          isOpen={modalMapaAbierto}
+          direccion={valor.trim()}
+          coordenadas={coordenadasModal}
+          buscandoUbicacion={buscandoUbicacion}
+          pinAjustadoManualmente={pinAjustadoManualmente}
+          onSelectLocation={handleSeleccionarPinEnMapa}
+          onConfirmar={handleConfirmarUbicacion}
+          onEditarDireccion={handleEditarDireccion}
+        />
       )}
     </div>
   );

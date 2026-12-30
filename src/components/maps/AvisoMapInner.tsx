@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { useDestinoMapaInterno } from '@/hooks/useDestinoMapaInterno';
 import PointPreviewMapInner from './PointPreviewMapInner';
 
 interface AvisoMapInnerProps {
@@ -16,6 +17,13 @@ export default function AvisoMapInner({
   titulo,
   direccion,
 }: AvisoMapInnerProps) {
+  const { etiquetaDestino, construirUrl } = useDestinoMapaInterno('operativo');
+  const urlMapa = construirUrl({
+    latitud,
+    longitud,
+    etiqueta: titulo || direccion || 'Ubicación del Aviso',
+  });
+
   return (
     <PointPreviewMapInner
       latitud={latitud}
@@ -25,7 +33,11 @@ export default function AvisoMapInner({
       height="100%"
       minHeight="260px"
       compactOverlay
-      showOpenStreetMapLink
+      internalMapLink={
+        urlMapa && etiquetaDestino
+          ? { href: urlMapa, label: `Ver en ${etiquetaDestino}` }
+          : null
+      }
       openPopupOnMount={false}
     />
   );

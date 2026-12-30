@@ -10,7 +10,9 @@ export type ChipVariant =
   | 'warning'
   | 'danger'
   | 'teal'
-  | 'solid-teal';
+  | 'solid-teal'
+  | 'sage'
+  | 'inverse';
 
 export type ChipSize = 'sm' | 'md';
 
@@ -19,6 +21,9 @@ export interface ChipProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onCl
   size?: ChipSize;
   icon?: React.ReactNode;
   dot?: boolean;
+  dotPulse?: boolean;
+  multiline?: boolean;
+  touchTarget?: boolean;
   onClick?: (e: React.MouseEvent<HTMLButtonElement>) => void;
   children: React.ReactNode;
 }
@@ -31,6 +36,8 @@ const VARIANT_CLASS_MAP: Record<ChipVariant, string> = {
   danger: styles.danger,
   teal: styles.teal,
   'solid-teal': styles.solidTeal,
+  sage: styles.sage,
+  inverse: styles.inverse,
 };
 
 export const Chip: React.FC<ChipProps> = ({
@@ -38,6 +45,9 @@ export const Chip: React.FC<ChipProps> = ({
   size = 'sm',
   icon,
   dot = false,
+  dotPulse = false,
+  multiline = false,
+  touchTarget = false,
   onClick,
   className = '',
   children,
@@ -46,7 +56,22 @@ export const Chip: React.FC<ChipProps> = ({
   const sizeClass = size === 'md' ? styles.md : styles.sm;
   const variantClass = VARIANT_CLASS_MAP[variant] || styles.neutral;
   const interactiveClass = onClick ? styles.interactive : '';
-  const combinedClassName = `${styles.chip} ${sizeClass} ${variantClass} ${interactiveClass} ${className}`.trim();
+  const multilineClass = multiline ? styles.multiline : '';
+  const touchTargetClass = onClick && touchTarget ? styles.touchTarget : '';
+  const combinedClassName = `${styles.chip} ${sizeClass} ${variantClass} ${interactiveClass} ${multilineClass} ${touchTargetClass} ${className}`.trim();
+
+  const dotElement = dot ? (
+    <span
+      className={`${styles.dot} ${dotPulse ? styles.dotPulse : ''}`.trim()}
+      aria-hidden="true"
+    />
+  ) : null;
+
+  const iconElement = icon ? (
+    <span className={styles.icon} aria-hidden="true">
+      {icon}
+    </span>
+  ) : null;
 
   if (onClick) {
     return (
@@ -56,12 +81,8 @@ export const Chip: React.FC<ChipProps> = ({
         onClick={onClick}
         {...(rest as React.ButtonHTMLAttributes<HTMLButtonElement>)}
       >
-        {dot && <span className={styles.dot} aria-hidden="true" />}
-        {icon && (
-          <span className={styles.icon} aria-hidden="true">
-            {icon}
-          </span>
-        )}
+        {dotElement}
+        {iconElement}
         <span>{children}</span>
       </button>
     );
@@ -72,16 +93,11 @@ export const Chip: React.FC<ChipProps> = ({
       className={combinedClassName}
       {...(rest as React.HTMLAttributes<HTMLSpanElement>)}
     >
-      {dot && <span className={styles.dot} aria-hidden="true" />}
-      {icon && (
-        <span className={styles.icon} aria-hidden="true">
-          {icon}
-        </span>
-      )}
+      {dotElement}
+      {iconElement}
       <span>{children}</span>
     </span>
   );
 };
 
 export default Chip;
-

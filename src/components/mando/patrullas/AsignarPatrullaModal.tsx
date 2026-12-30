@@ -1,9 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { Select } from '@/components/ui/Select';
 import {
-  X,
   Car,
   Send,
   RefreshCw,
@@ -12,13 +10,22 @@ import {
   User,
   Users,
 } from 'lucide-react';
-import Heading from '@/components/ui/Heading';
+import {
+  Modal,
+  ModalSummaryBox,
+  ModalSectionCard,
+  ModalAlertBox,
+  ModalKeyValueGrid,
+  ModalFooterActions,
+} from '@/components/common/modal';
 import Button from '@/components/ui/Button';
-import InlineNotice from '@/components/ui/InlineNotice';
+import Chip from '@/components/ui/Chip';
+import Select from '@/components/ui/Select';
 import { useToast, type ToastOptions } from '@/components/ui/Toast';
 import { listarPatrullasDisponibles } from '@/services/patrullasService';
 import { despacharPatrullaVerificadora } from '@/services/misionesService';
 import { formatearPrioridad, formatearTipologia } from '@/lib/utils/estadoUtils';
+import { obtenerVarianteChipPrioridad } from '@/lib/utils/chipVariants';
 import type { PatrullaVerificadoraDTO } from '@/types/patrullas';
 import type { DespacharPatrullaResponseData } from '@/types/misiones';
 import styles from './AsignarPatrullaModal.module.css';
@@ -217,200 +224,169 @@ export const AsignarPatrullaModal: React.FC<AsignarPatrullaModalProps> = ({
   if (!isOpen || !incidente) return null;
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="asignar-patrulla-title"
-      className={styles.backdrop}
-      onClick={() => {
-        if (!despachando) onClose();
-      }}
-    >
-      <div className={styles.modalBox} onClick={(e) => e.stopPropagation()}>
-        <div className={styles.modalHeader}>
-          <div className={styles.headerTitleWrapper}>
-            <Car size={22} aria-hidden="true" />
-            <Heading as="h3" variant="h3" color="white" noMargin id="asignar-patrulla-title">
-              Asignar Patrulla Verificadora
-            </Heading>
-          </div>
-          <button
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title="Asignar Patrulla Verificadora"
+      icon={<Car size={20} />}
+      size="md"
+      bodySurface="light"
+      busy={despachando}
+      closeButtonLabel="Cerrar ventana de asignación"
+      titleId="asignar-patrulla-title"
+      onSubmit={handleDespachar}
+      footerActions={
+        <ModalFooterActions>
+          <Button
             type="button"
-            className={styles.closeButton}
+            variant="outline"
+            size="md"
             onClick={onClose}
             disabled={despachando}
-            aria-label="Cerrar ventana de asignación"
           >
-            <X size={20} />
-          </button>
+            Cancelar
+          </Button>
+
+          <Button
+            type="submit"
+            variant="primary"
+            size="md"
+            loading={despachando}
+            icon={<Send size={15} aria-hidden="true" />}
+            disabled={
+              despachando ||
+              cargandoPatrullas ||
+              patrullas.length === 0 ||
+              !patrullaSeleccionadaId ||
+              esForbidden
+            }
+          >
+            {despachando ? 'Despachando...' : 'Confirmar y Despachar'}
+          </Button>
+        </ModalFooterActions>
+      }
+    >
+      {/* Ficha resumen del incidente */}
+      <ModalSummaryBox
+        title={`Incidente: ${incidente.codigo}`}
+        badges={
+          <Chip
+            variant={obtenerVarianteChipPrioridad(incidente.prioridad)}
+            size="sm"
+          >
+            Prioridad: {formatearPrioridad(incidente.prioridad)}
+          </Chip>
+        }
+      >
+        <ModalKeyValueGrid
+          items={[
+            {
+              label: 'Tipo de Afectación',
+              value: formatearTipologia(incidente.tipoAfectacion),
+            },
+            {
+              label: 'Ubicación',
+              value: incidente.direccion || 'Sin dirección especificada',
+              title: incidente.direccion,
+            },
+          ]}
+        />
+      </ModalSummaryBox>
+
+      {/* Mensajes de error / conflicto / permisos */}
+      {esConflicto && (
+        <ModalAlertBox
+          variant="danger"
+          icon={<AlertTriangle size={18} aria-hidden="true" />}
+        >
+          La patrulla seleccionada ya no se encuentra disponible. Por favor selecciona otra patrulla.
+        </ModalAlertBox>
+      )}
+
+      {esForbidden && (
+        <ModalAlertBox variant="danger">
+          No cuenta con el permiso requerido (<code>misiones:asignar</code>) para despachar personal verificador.
+        </ModalAlertBox>
+      )}
+
+      {!esConflicto && !esForbidden && errorMensaje && (
+        <ModalAlertBox variant="danger">{errorMensaje}</ModalAlertBox>
+      )}
+
+      {/* Selector de patrulla disponible */}
+      <div className={styles.formGroup}>
+        <div className={styles.selectorHeader}>
+          <label htmlFor="selector-patrulla-verificadora" className={styles.formLabel}>
+            <Users size={16} aria-hidden="true" />
+            <span>Patrulla Verificadora Disponible:</span>
+          </label>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => cargarPatrullasDisponibles()}
+            disabled={cargandoPatrullas || despachando}
+            icon={<RefreshCw size={13} className={cargandoPatrullas ? 'animate-spin' : ''} />}
+            title="Refrescar listado de patrullas disponibles"
+          >
+            Actualizar
+          </Button>
         </div>
 
-        <form onSubmit={handleDespachar}>
-          <div className={styles.modalBody}>
-            {/* Ficha resumen del incidente */}
-            <div className={styles.incidenteResumenCard}>
-              <div className={styles.incidenteHeaderRow}>
-                <span className={styles.incidenteCodigo}>Incidente: {incidente.codigo}</span>
-                <span className={styles.badgePrioridad}>Prioridad: {formatearPrioridad(incidente.prioridad)}</span>
-              </div>
-              <div className={styles.incidenteInfoGrid}>
-                <div>
-                  <span className={styles.incidenteLabel}>Tipo de Afectación</span>
-                  <span>{formatearTipologia(incidente.tipoAfectacion)}</span>
-                </div>
-                <div>
-                  <span className={styles.incidenteLabel}>Ubicación</span>
-                  <span title={incidente.direccion}>
-                    {incidente.direccion || 'Sin dirección especificada'}
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            {/* Mensajes de error / conflicto / permisos */}
-            {esConflicto && (
-              <InlineNotice variant="error">
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <AlertTriangle size={18} aria-hidden="true" />
-                  <span>
-                    La patrulla seleccionada ya no se encuentra disponible. Por favor selecciona otra patrulla.
-                  </span>
-                </div>
-              </InlineNotice>
-            )}
-
-            {esForbidden && (
-              <InlineNotice variant="error">
-                No cuenta con el permiso requerido (<code>misiones:asignar</code>) para despachar personal verificador.
-              </InlineNotice>
-            )}
-
-            {!esConflicto && !esForbidden && errorMensaje && (
-              <InlineNotice variant="error">{errorMensaje}</InlineNotice>
-            )}
-
-            {/* Selector de patrulla disponible */}
-            <div className={styles.formGroup}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                <label htmlFor="selector-patrulla-verificadora" className={styles.formLabel}>
-                  <Users size={16} aria-hidden="true" />
-                  <span>Patrulla Verificadora Disponible:</span>
-                </label>
-                <button
-                  type="button"
-                  onClick={() => cargarPatrullasDisponibles()}
-                  disabled={cargandoPatrullas || despachando}
-                  style={{
-                    background: 'none',
-                    border: 'none',
-                    color: 'var(--color-primary-teal, #1B6F7D)',
-                    cursor: 'pointer',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '4px',
-                    fontSize: '0.75rem',
-                    fontWeight: 600,
-                  }}
-                  title="Refrescar listado de patrullas disponibles"
-                >
-                  <RefreshCw size={13} className={cargandoPatrullas ? 'animate-spin' : ''} />
-                  <span>Actualizar</span>
-                </button>
-              </div>
-
-              {cargandoPatrullas ? (
-                <div
-                  style={{
-                    padding: '14px',
-                    textAlign: 'center',
-                    color: 'var(--color-text-muted, #5F676E)',
-                    fontSize: '0.875rem',
-                    backgroundColor: 'var(--color-bg-light, #ECEFF3)',
-                  }}
-                >
-                  Consultando patrullas en servicio disponible...
-                </div>
-              ) : patrullas.length === 0 ? (
-                <InlineNotice variant="info">
-                  Actualmente no existen patrullas verificadoras en estado <strong>Disponible</strong>. Todas las unidades se encuentran asignadas o fuera de servicio.
-                </InlineNotice>
-              ) : (
-                <Select
-                  id="selector-patrulla-verificadora"
-                  searchable
-                  searchPlaceholder="Buscar patrulla por nombre, cuadrante o líder..."
-                  value={patrullaSeleccionadaId}
-                  onChange={(e) => setPatrullaSeleccionadaId(e.target.value)}
-                  disabled={despachando}
-                  required
-                  options={patrullas.map((patrulla) => {
-                    const cuadranteNombre = patrulla.cuadrante?.nombre || 'Sin cuadrante';
-                    return {
-                      value: patrulla.id,
-                      label: patrulla.nombre,
-                      description: `${cuadranteNombre}${patrulla.lider ? ` (Líder: ${patrulla.lider.nombre})` : ''}`,
-                      searchText: [cuadranteNombre, patrulla.lider?.nombre].filter(Boolean).join(' '),
-                    };
-                  })}
-                />
-              )}
-            </div>
-
-            {/* Vista previa de datos de la patrulla seleccionada */}
-            {patrullaSeleccionada && (
-              <div className={styles.patrullaPreviewBox}>
-                <div className={styles.patrullaPreviewTitle}>
-                  <Car size={15} />
-                  <span>Detalles de la Dotación a Despachar:</span>
-                </div>
-                <div className={styles.patrullaPreviewRow}>
-                  <MapPin size={14} color="var(--color-primary-teal)" />
-                  <span>
-                    <strong>Cuadrante:</strong>{' '}
-                    {patrullaSeleccionada.cuadrante?.nombre || 'No informada'}
-                  </span>
-                </div>
-                <div className={styles.patrullaPreviewRow}>
-                  <User size={14} color="var(--color-primary-teal)" />
-                  <span>
-                    <strong>Líder a cargo:</strong>{' '}
-                    {patrullaSeleccionada.lider?.nombre || 'No asignado'}
-                    {patrullaSeleccionada.lider?.telefono ? ` (${patrullaSeleccionada.lider.telefono})` : ''}
-                  </span>
-                </div>
-              </div>
-            )}
+        {cargandoPatrullas ? (
+          <div className={styles.loadingBanner}>
+            Consultando patrullas en servicio disponible...
           </div>
-
-          <div className={styles.modalFooter}>
-            <Button
-              type="button"
-              variant="outline"
-              size="md"
-              onClick={onClose}
-              disabled={despachando}
-            >
-              Cancelar
-            </Button>
-
-            <Button
-              type="submit"
-              variant="primary"
-              size="md"
-              disabled={
-                despachando ||
-                cargandoPatrullas ||
-                patrullas.length === 0 ||
-                !patrullaSeleccionadaId ||
-                esForbidden
-              }
-            >
-              <Send size={15} aria-hidden="true" style={{ marginRight: '6px' }} />
-              <span>{despachando ? 'Despachando...' : 'Confirmar y Despachar'}</span>
-            </Button>
-          </div>
-        </form>
+        ) : patrullas.length === 0 ? (
+          <ModalAlertBox variant="info">
+            Actualmente no existen patrullas verificadoras en estado <strong>Disponible</strong>. Todas las unidades se encuentran asignadas o fuera de servicio.
+          </ModalAlertBox>
+        ) : (
+          <Select
+            id="selector-patrulla-verificadora"
+            searchable
+            searchPlaceholder="Buscar patrulla por nombre, cuadrante o líder..."
+            value={patrullaSeleccionadaId}
+            onChange={(e) => setPatrullaSeleccionadaId(e.target.value)}
+            disabled={despachando}
+            required
+            options={patrullas.map((patrulla) => {
+              const cuadranteNombre = patrulla.cuadrante?.nombre || 'Sin cuadrante';
+              return {
+                value: patrulla.id,
+                label: patrulla.nombre,
+                description: `${cuadranteNombre}${patrulla.lider ? ` (Líder: ${patrulla.lider.nombre})` : ''}`,
+                searchText: [cuadranteNombre, patrulla.lider?.nombre].filter(Boolean).join(' '),
+              };
+            })}
+          />
+        )}
       </div>
-    </div>
+
+      {/* Vista previa de datos de la patrulla seleccionada */}
+      {patrullaSeleccionada && (
+        <ModalSectionCard
+          title="Detalles de la Dotación a Despachar"
+          icon={<Car size={15} />}
+          accent="teal"
+        >
+          <div className={styles.patrullaPreviewRow}>
+            <MapPin size={14} color="var(--color-primary-teal)" aria-hidden="true" />
+            <span>
+              <strong>Cuadrante:</strong>{' '}
+              {patrullaSeleccionada.cuadrante?.nombre || 'No informada'}
+            </span>
+          </div>
+          <div className={styles.patrullaPreviewRow}>
+            <User size={14} color="var(--color-primary-teal)" aria-hidden="true" />
+            <span>
+              <strong>Líder a cargo:</strong>{' '}
+              {patrullaSeleccionada.lider?.nombre || 'No asignado'}
+              {patrullaSeleccionada.lider?.telefono ? ` (${patrullaSeleccionada.lider.telefono})` : ''}
+            </span>
+          </div>
+        </ModalSectionCard>
+      )}
+    </Modal>
   );
 };

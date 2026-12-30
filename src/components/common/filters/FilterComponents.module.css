@@ -182,6 +182,55 @@
   background-color: var(--color-bg-light, #ECEFF3);
 }
 
+.filterDateLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1, 4px);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-charcoal, #3B3C43);
+  letter-spacing: 0.1px;
+  min-height: 18px;
+}
+
+.filterDateInput {
+  padding: 0 10px;
+  font-family: inherit;
+  font-size: 13px;
+  border: 1px solid var(--border-color-neutral-dark, #CCD2D9);
+  border-radius: var(--radius-none, 0px);
+  background-color: var(--color-white, #FFFFFF);
+  color: var(--color-text-dark, #2B2B2B);
+  width: 100%;
+  height: 38px;
+  box-sizing: border-box;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.filterDateInput:focus-visible {
+  outline: 2px solid var(--color-primary-teal, #2D5E6E);
+  outline-offset: 1px;
+  border-color: var(--color-primary-teal, #2D5E6E);
+}
+
+.filterDateInputError {
+  border-color: var(--color-danger, #D32F2F);
+  background-color: var(--color-danger-bg, #FFEBEE);
+}
+
+.filterDateError {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2, 8px);
+  padding: var(--space-2, 8px) var(--space-3, 12px);
+  border: 1px solid var(--color-danger, #D32F2F);
+  border-radius: var(--radius-none, 0px);
+  background-color: var(--color-danger-bg, #FFEBEE);
+  color: var(--color-danger, #D32F2F);
+  font-size: var(--font-size-sm, 13px);
+  font-weight: 600;
+}
+
 .filterLabel {
   font-size: 13px;
   font-weight: 600;
@@ -296,14 +345,23 @@
   margin-left: 6px;
   font-size: 11px;
   font-weight: 700;
-  background-color: var(--color-bg-light, #ECEFF3);
-  color: var(--color-charcoal, #3B3C43);
+  background-color: var(--border-color-neutral, #DFE3E8);
+  color: var(--color-charcoal-dark, #24252A);
+  border: 1px solid var(--border-color-neutral-dark, #CCD2D9);
   border-radius: 0;
   box-sizing: border-box;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.segmentedBtn:hover:not(.segmentedBtnActive) .segmentedCounter {
+  background-color: var(--color-white, #FFFFFF);
+  border-color: var(--border-color-neutral-dark, #CCD2D9);
+  color: var(--color-primary-teal-dark, #1F4552);
 }
 
 .segmentedCounterActive {
-  background-color: rgba(255, 255, 255, 0.25);
+  background-color: rgba(255, 255, 255, 0.22);
+  border-color: rgba(255, 255, 255, 0.35);
   color: #FFFFFF;
 }
 

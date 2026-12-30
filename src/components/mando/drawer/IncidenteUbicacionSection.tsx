@@ -6,8 +6,7 @@ import { MapPin, Map as MapIcon, ChevronUp } from 'lucide-react';
 import Button from '@/components/ui/Button';
 import type { IncidenteDetalle } from '@/services/incidentesService';
 import { obtenerNombreCuadrante } from '@/lib/utils/cuadranteUtils';
-import { DrawerSectionHeader } from './DrawerSectionHeader';
-import styles from '@/styles/mando.module.css';
+import { DetailSectionCard, DetailKeyValueGrid } from '@/components/common/drawer';
 
 const DynamicIncidenteMiniMapa = dynamic(() => import('./IncidenteMiniMapa'), {
   ssr: false,
@@ -18,10 +17,10 @@ const DynamicIncidenteMiniMapa = dynamic(() => import('./IncidenteMiniMapa'), {
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        backgroundColor: '#F1F5F9',
+        backgroundColor: 'var(--color-bg-light, #ECEFF3)',
         color: 'var(--color-text-muted, #5F676E)',
         fontSize: '0.82rem',
-        border: '1px solid #CBD5E1',
+        border: '1px solid var(--border-color-neutral-dark, #CCD2D9)',
         borderRadius: 'var(--radius-none, 0px)',
       }}
     >
@@ -32,10 +31,20 @@ const DynamicIncidenteMiniMapa = dynamic(() => import('./IncidenteMiniMapa'), {
 
 interface IncidenteUbicacionSectionProps {
   detalle: IncidenteDetalle;
+  mapaAbiertoPorDefecto?: boolean;
+  titulo?: string;
+  testId?: string;
+  mapContainerTestId?: string;
 }
 
-export const IncidenteUbicacionSection: React.FC<IncidenteUbicacionSectionProps> = ({ detalle }) => {
-  const [mapaDesplegado, setMapaDesplegado] = useState<boolean>(false);
+export const IncidenteUbicacionSection: React.FC<IncidenteUbicacionSectionProps> = ({
+  detalle,
+  mapaAbiertoPorDefecto = true,
+  titulo = 'Ubicación Territorial',
+  testId,
+  mapContainerTestId = 'contenedor-mini-mapa-incidente',
+}) => {
+  const [mapaDesplegado, setMapaDesplegado] = useState<boolean>(mapaAbiertoPorDefecto);
 
   const nombreCuadrante = detalle.cuadrante
     ? obtenerNombreCuadrante(detalle.cuadrante.nombre || detalle.cuadrante.id, 'No asignado')
@@ -48,65 +57,64 @@ export const IncidenteUbicacionSection: React.FC<IncidenteUbicacionSectionProps>
     Number.isFinite(detalle.longitud);
 
   return (
-    <div className={styles.drawerSection}>
-      <DrawerSectionHeader
-        icono={<MapPin size={18} />}
-        titulo="Ubicación Territorial"
-        acciones={
-          tieneCoordenadasValidas ? (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              data-testid="btn-toggle-mapa-ubicacion"
-              onClick={() => setMapaDesplegado((prev) => !prev)}
-              aria-expanded={mapaDesplegado}
-              aria-label={
-                mapaDesplegado
-                  ? 'Ocultar mapa de ubicación territorial'
-                  : 'Desplegar mapa de ubicación territorial'
-              }
-            >
-              {mapaDesplegado ? (
-                <>
-                  <ChevronUp size={14} style={{ marginRight: '4px' }} aria-hidden="true" />
-                  <span>Ocultar mapa</span>
-                </>
-              ) : (
-                <>
-                  <MapIcon size={14} style={{ marginRight: '4px' }} aria-hidden="true" />
-                  <span>Ver en mapa</span>
-                </>
-              )}
-            </Button>
-          ) : undefined
-        }
+    <DetailSectionCard
+      title={titulo}
+      icon={<MapPin size={16} />}
+      testId={testId}
+      actions={
+        tieneCoordenadasValidas ? (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            data-testid="btn-toggle-mapa-ubicacion"
+            onClick={() => setMapaDesplegado((prev) => !prev)}
+            aria-expanded={mapaDesplegado}
+            aria-label={
+              mapaDesplegado
+                ? 'Ocultar mapa de ubicación territorial'
+                : 'Desplegar mapa de ubicación territorial'
+            }
+          >
+            {mapaDesplegado ? (
+              <>
+                <ChevronUp size={14} style={{ marginRight: '4px' }} aria-hidden="true" />
+                <span>Ocultar mapa</span>
+              </>
+            ) : (
+              <>
+                <MapIcon size={14} style={{ marginRight: '4px' }} aria-hidden="true" />
+                <span>Ver en mapa</span>
+              </>
+            )}
+          </Button>
+        ) : undefined
+      }
+    >
+      <DetailKeyValueGrid
+        items={[
+          {
+            label: 'Dirección / Referencia',
+            fullWidth: true,
+            value: detalle.direccion || 'No especificada',
+          },
+          {
+            label: 'Cuadrante Asignado',
+            value: detalle.cuadrante?.descripcion
+              ? `${nombreCuadrante} — ${detalle.cuadrante.descripcion}`
+              : nombreCuadrante,
+          },
+          {
+            label: 'Coordenadas GPS',
+            value: tieneCoordenadasValidas
+              ? `${detalle.latitud.toFixed(4)}, ${detalle.longitud.toFixed(4)}`
+              : 'Sin coordenadas registradas',
+          },
+        ]}
       />
 
-      <div className={styles.drawerDataGrid}>
-        <div>
-          <span className={styles.drawerDataLabel}>Dirección / Referencia</span>
-          <span className={styles.drawerDataValue}>{detalle.direccion}</span>
-        </div>
-        <div>
-          <span className={styles.drawerDataLabel}>Cuadrante Asignado</span>
-          <span className={styles.drawerDataValue}>
-            {nombreCuadrante}
-          </span>
-        </div>
-        <div>
-          <span className={styles.drawerDataLabel}>Coordenadas GPS</span>
-          <span className={styles.drawerDataValue}>
-            {detalle.latitud.toFixed(4)}, {detalle.longitud.toFixed(4)}
-          </span>
-        </div>
-      </div>
-
       {mapaDesplegado && tieneCoordenadasValidas && (
-        <div
-          data-testid="contenedor-mini-mapa-incidente"
-          style={{ marginTop: '0.65rem' }}
-        >
+        <div data-testid={mapContainerTestId}>
           <DynamicIncidenteMiniMapa
             latitud={detalle.latitud}
             longitud={detalle.longitud}
@@ -116,6 +124,6 @@ export const IncidenteUbicacionSection: React.FC<IncidenteUbicacionSectionProps>
           />
         </div>
       )}
-    </div>
+    </DetailSectionCard>
   );
 };

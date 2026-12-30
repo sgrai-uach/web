@@ -471,4 +471,67 @@ describe('useChatbot', () => {
     expect(result.current.mensajes.length).toBe(2);
     expect(result.current.isHydrated).toBe(true);
   });
+
+  it('debe asignar, limpiar y enviar coordenadas fijadas en el mapa durante el reporte y su modificación', async () => {
+    vi.mocked(avisosApi.enviarAvisoIncidente).mockResolvedValueOnce({
+      exito: true,
+      esDuplicado: false,
+      codigoSeguimiento: '12345678',
+      mensaje: 'OK',
+    });
+
+    const { result } = renderHook(() => useChatbot());
+
+    act(() => {
+      result.current.seleccionarTipoAfectacion('Anegamiento');
+      result.current.asignarCoordenadasActuales(-39.8195, -73.2411);
+      result.current.enviarTexto('Pasaje Nuevo 123, Valdivia');
+      result.current.procesarDescripcion('OMITIR');
+      result.current.enviarTexto('Juan Pérez');
+      result.current.enviarTexto('11.111.111-1');
+      result.current.enviarTexto('+56912345678');
+    });
+
+    expect(result.current.datos.latitud).toBe(-39.8195);
+    expect(result.current.datos.longitud).toBe(-73.2411);
+
+    // Modificar dirección y corregir pin
+    act(() => {
+      result.current.solicitarModificacion();
+    });
+    act(() => {
+      result.current.seleccionarCampoModificar('MOD_DIRECCION');
+    });
+    act(() => {
+      result.current.asignarCoordenadasActuales(-39.821, -73.239);
+      result.current.enviarTexto('Av. Picarte 1500, Valdivia');
+    });
+
+    expect(result.current.paso).toBe('CONFIRMACION');
+    expect(result.current.datos.latitud).toBe(-39.821);
+    expect(result.current.datos.longitud).toBe(-73.239);
+
+    // Limpiar y volver a fijar antes de enviar
+    act(() => {
+      result.current.limpiarCoordenadasActuales();
+    });
+    expect(result.current.datos.latitud).toBeUndefined();
+    expect(result.current.datos.longitud).toBeUndefined();
+
+    act(() => {
+      result.current.asignarCoordenadasActuales(-39.8225, -73.238);
+    });
+
+    await act(async () => {
+      await result.current.confirmarYEnviarReporte();
+    });
+
+    expect(avisosApi.enviarAvisoIncidente).toHaveBeenCalledWith(
+      expect.objectContaining({
+        direccion: 'Av. Picarte 1500, Valdivia',
+        latitud: -39.8225,
+        longitud: -73.238,
+      })
+    );
+  });
 });

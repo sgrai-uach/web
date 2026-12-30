@@ -2,8 +2,15 @@ import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import '@testing-library/jest-dom/vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
+import { AuthContext, type AuthContextValue } from '@/context/AuthContext';
 import PuntoCriticoDetalleModal from '../PuntoCriticoDetalleModal';
 import type { PuntoCriticoItem } from '@/types/puntoCritico';
+
+vi.mock('@/components/maps/PointPreviewMap', () => ({
+  default: (props: { testId?: string; titulo?: string }) => (
+    <div data-testid={props.testId || 'mock-mini-mapa'}>{props.titulo}</div>
+  ),
+}));
 
 const mockPunto: PuntoCriticoItem = {
   id: '40000000-0000-4000-8000-000000000001',
@@ -51,13 +58,13 @@ describe('PuntoCriticoDetalleModal', () => {
     expect(screen.getByText('-73.2389')).toBeInTheDocument();
   });
 
-  it('debe invocar onCerrar al hacer clic en Cerrar Ficha', () => {
+  it('debe invocar onCerrar al hacer clic en el botón de cerrar del header', () => {
     const handleCerrar = vi.fn();
     render(
       <PuntoCriticoDetalleModal punto={mockPunto} onCerrar={handleCerrar} />
     );
 
-    const btnCerrar = screen.getByRole('button', { name: /Cerrar Ficha/i });
+    const btnCerrar = screen.getByRole('button', { name: /Cerrar ventana modal/i });
     fireEvent.click(btnCerrar);
 
     expect(handleCerrar).toHaveBeenCalledTimes(1);
@@ -80,5 +87,56 @@ describe('PuntoCriticoDetalleModal', () => {
 
     expect(writeTextMock).toHaveBeenCalledWith('-39.8456, -73.2389');
     expect(await screen.findByText('Coordenadas Copiadas')).toBeInTheDocument();
+  });
+
+  it('enlaza al Mapa Integral interno (sin target=_blank ni openstreetmap.org) cuando tiene permiso', () => {
+    render(<PuntoCriticoDetalleModal punto={mockPunto} onCerrar={vi.fn()} />);
+
+    const linkMapa = screen.getByRole('link', { name: /Ver en Mapa Integral/i });
+    expect(linkMapa).toHaveAttribute(
+      'href',
+      expect.stringContaining('/gestion/supervisor/mapa?lat=-39.8456&lng=-73.2389')
+    );
+    expect(linkMapa.getAttribute('href')).not.toContain('openstreetmap.org');
+    expect(linkMapa).not.toHaveAttribute('target', '_blank');
+  });
+
+  it('despliega el mapa pequeño embebido dentro del modal cuando el usuario no tiene permisos para ningún mapa', () => {
+    const authSinMapas: AuthContextValue = {
+      usuario: {
+        id: 'u-sin-mapa',
+        rut: '12.345.678-5',
+        nombre: 'Operador Puntos',
+        email: 'puntos@valdivia.cl',
+        rolId: 'rol-op',
+        rolNombre: 'Operador',
+        rolCodigo: 'OPERADOR',
+        cuadranteId: null,
+        permisos: ['puntos_criticos:leer'],
+      },
+      token: 'jwt-test',
+      estaAutenticado: true,
+      cargando: false,
+      login: vi.fn(),
+      logout: vi.fn(),
+      tienePermiso: (p) => p === 'puntos_criticos:leer',
+      tieneAlgunPermiso: (ps) => ps.includes('puntos_criticos:leer'),
+      refrescarPerfil: vi.fn(),
+    };
+
+    render(
+      <AuthContext.Provider value={authSinMapas}>
+        <PuntoCriticoDetalleModal punto={mockPunto} onCerrar={vi.fn()} />
+      </AuthContext.Provider>
+    );
+
+    expect(screen.queryByRole('link', { name: /Ver en Mapa/i })).not.toBeInTheDocument();
+    expect(screen.queryByTestId('contenedor-mini-mapa-punto-critico')).not.toBeInTheDocument();
+
+    const btnVerMapa = screen.getByTestId('btn-toggle-mini-mapa-punto-critico');
+    fireEvent.click(btnVerMapa);
+
+    expect(screen.getByTestId('contenedor-mini-mapa-punto-critico')).toBeInTheDocument();
+    expect(screen.getByTestId('punto-critico-mini-mapa')).toBeInTheDocument();
   });
 });

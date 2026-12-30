@@ -1301,7 +1301,7 @@ export const cuadrillasService = {
         const errObj = error as unknown as { message?: string } | null;
         const msg =
           errObj?.message ||
-          'No es posible desactivar la cuadrilla porque posee misiones activas en curso (PLANIFICADA, DESPACHADA o EN_CURSO).';
+          'No es posible desactivar la cuadrilla porque posee misiones activas en curso (Planificada, Despachada o En curso).';
         throw new CuadrillaServiceError(msg, 409, 'general', 'CUADRILLA_EN_MISION');
       }
 

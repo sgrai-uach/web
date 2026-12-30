@@ -9,6 +9,7 @@ import {
 import { patrullasService, DEFAULT_ENCARGADO_ID } from '@/services/patrullasService';
 import { getSocket } from '@/lib/socket/client';
 import { suscribirSalasSocket } from '@/lib/socket/roomManager';
+import { formatearEstado } from '@/lib/utils/estadoUtils';
 import type {
   FiltrosPatrullas,
   PatrullaVerificadoraDTO,
@@ -172,7 +173,7 @@ export function usePatrullas({
 
       const nombre = payload.nombre || 'Patrulla';
       const nuevoEstado: EstadoPatrullaEnum = payload.estado;
-      setUltimoEvento(`Patrulla ${nombre}: estado actualizado a ${nuevoEstado}`);
+      setUltimoEvento(`Patrulla ${nombre}: estado actualizado a ${formatearEstado(nuevoEstado)}`);
 
       setPatrullas((prev) => {
         const index = prev.findIndex((p) => p.id === payload.patrullaId);
@@ -263,7 +264,7 @@ export function usePatrullas({
         return;
       }
       const nombre = payload.nombre || payload.codigo || 'Nueva Patrulla';
-      setUltimoEvento(`Nueva patrulla incorporada: ${nombre} (${payload.estado || 'DISPONIBLE'})`);
+      setUltimoEvento(`Nueva patrulla incorporada: ${nombre} (${formatearEstado(payload.estado, 'Disponible')})`);
       consultarRef.current(filtrosRef.current);
     };
 

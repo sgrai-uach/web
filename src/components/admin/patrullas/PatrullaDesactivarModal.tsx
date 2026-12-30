@@ -1,15 +1,21 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useCallback } from 'react';
 import {
   Trash2,
   AlertTriangle,
-  X,
   Truck,
 } from 'lucide-react';
+import {
+  Modal,
+  ModalAlertBox,
+  ModalSummaryBox,
+  ModalSectionCard,
+  ModalKeyValueGrid,
+  ModalFooterActions,
+} from '@/components/common/modal';
 import Button from '@/components/ui/Button';
-import Heading from '@/components/ui/Heading';
-import InlineNotice from '@/components/ui/InlineNotice';
+import Chip from '@/components/ui/Chip';
 import { patrullasService } from '@/services/patrullasService';
 import { formatearEstado } from '@/lib/utils/estadoUtils';
 import type { PatrullaVerificadoraDTO } from '@/types/patrullas';
@@ -53,26 +59,6 @@ export const PatrullaDesactivarModal: React.FC<PatrullaDesactivarModalProps> = (
     setEsNotFound(false);
     onClose();
   }, [desactivando, onClose]);
-
-  // Manejo de teclado (tecla Escape)
-  useEffect(() => {
-    if (!isOpen) return;
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !desactivando) {
-        handleCerrar();
-      }
-    };
-
-    document.addEventListener('keydown', handleKeyDown);
-    const originalOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-
-    return () => {
-      document.removeEventListener('keydown', handleKeyDown);
-      document.body.style.overflow = originalOverflow;
-    };
-  }, [isOpen, desactivando, handleCerrar]);
 
   if (!isOpen || !patrulla) {
     return null;
@@ -133,138 +119,20 @@ export const PatrullaDesactivarModal: React.FC<PatrullaDesactivarModalProps> = (
   };
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="modal-desactivar-patrulla-titulo"
-      className={styles.backdrop}
-      onClick={(e) => {
-        if (e.target === e.currentTarget) {
-          handleCerrar();
-        }
-      }}
-      data-testid="patrulla-desactivar-modal"
-    >
-      <div className={styles.modalBox} onClick={(e) => e.stopPropagation()}>
-        {/* Cabecera institucional */}
-        <div className={styles.modalHeader}>
-          <div className={styles.headerTitleWrapper}>
-            <Trash2 size={20} aria-hidden="true" />
-            <Heading
-              as="h3"
-              variant="h3"
-              color="white"
-              noMargin
-              id="modal-desactivar-patrulla-titulo"
-            >
-              Desactivar Patrulla Verificadora
-            </Heading>
-          </div>
-          <button
-            type="button"
-            className={styles.closeButton}
-            onClick={handleCerrar}
-            disabled={desactivando}
-            aria-label="Cerrar modal de desactivación"
-          >
-            <X size={18} aria-hidden="true" />
-          </button>
-        </div>
-
-        {/* Cuerpo del modal */}
-        <div className={styles.modalBody}>
-          {/* Advertencia principal de baja lógica */}
-          <div className={styles.warningBanner}>
-            <AlertTriangle size={18} color="var(--color-danger, #D32F2F)" aria-hidden="true" />
-            <div>
-              <strong>Baja Lógica de Unidad Operativa:</strong> Al desactivar esta patrulla
-              verificadora, se marcará como no disponible y se impedirá su selección para nuevos
-              despachos o asignaciones en terreno.
-            </div>
-          </div>
-
-          {/* Bloqueo preventivo en interfaz si se encuentra en operación */}
-          {estaBloqueadaPorOperacion && (
-            <div className={styles.warningBannerBlock} data-testid="bloqueo-operativo-alerta">
-              <AlertTriangle size={18} color="var(--color-warning, #E65100)" aria-hidden="true" />
-              <div>
-                <strong>Acción Bloqueada por Estado Operativo:</strong> La patrulla se encuentra
-                actualmente en estado <em>{formatearEstado(patrulla.estado)}</em>
-                {patrulla.misionActiva?.codigo
-                  ? ` atendiendo la misión ${patrulla.misionActiva.codigo}`
-                  : ''}
-                . Debe finalizar o liberar la misión activa en el Centro de Mando antes de darla de baja.
-              </div>
-            </div>
-          )}
-
-          {/* Mensaje de error / conflicto retornado por el backend */}
-          {errorMensaje && (
-            <InlineNotice
-              variant={esConflicto ? 'warning' : 'error'}
-              title={esConflicto ? 'Conflicto Operativo (HTTP 409)' : 'Error de Solicitud'}
-              onClose={() => setErrorMensaje(null)}
-            >
-              {errorMensaje}
-            </InlineNotice>
-          )}
-
-          {/* Ficha Resumen de la Patrulla */}
-          <div className={styles.resumenCard} aria-label="Resumen de la patrulla a dar de baja">
-            <div className={styles.resumenRow}>
-              <span className={styles.resumenLabel}>Patrulla:</span>
-              <span className={styles.resumenValue}>
-                <strong>{patrulla.nombre}</strong> {patrulla.codigo ? `(${patrulla.codigo})` : ''}
-              </span>
-            </div>
-
-            <div className={styles.resumenRow}>
-              <span className={styles.resumenLabel}>Cuadrante:</span>
-              <span className={styles.resumenValue}>
-                {patrulla.cuadrante?.nombre || 'Sin cuadrante asignado'}
-              </span>
-            </div>
-
-            <div className={styles.resumenRow}>
-              <span className={styles.resumenLabel}>Funcionario Líder:</span>
-              <span className={styles.resumenValue}>
-                {patrulla.lider?.nombre || 'Sin funcionario líder asignado'}
-              </span>
-            </div>
-          </div>
-
-          {/* Liberación Inmediata de Recursos */}
-          <div className={styles.liberacionBox} aria-label="Liberación inmediata de recursos">
-            <div className={styles.liberacionHeader}>
-              <Truck size={16} aria-hidden="true" />
-              <span>Liberación Inmediata al Inventario Comunal:</span>
-            </div>
-            <ul className={styles.liberacionList}>
-              <li>
-                <strong>Vehículo institucional:</strong>{' '}
-                {tieneVehiculo
-                  ? `${patrulla.vehiculo?.nombre} quedará liberado a disponibilidad inmediata.`
-                  : 'Sin vehículo asignado (no aplica liberación).'}
-              </li>
-              <li>
-                <strong>Dotación de personal:</strong>{' '}
-                {cantIntegrantes > 0
-                  ? `${cantIntegrantes} ${
-                      cantIntegrantes === 1 ? 'funcionario quedará liberado' : 'funcionarios quedarán liberados'
-                    } a disponibilidad en el inventario municipal.`
-                  : 'Sin integrantes adicionales asignados.'}
-              </li>
-            </ul>
-          </div>
-
-          {/* Nota de Auditoría Resumida SENAPRED (§3.7) */}
-          <div className={styles.auditoriaNote}>
-            <strong>Auditoría:</strong> Se preserva el historial de reportes técnicos y misiones para fines de auditoría SENAPRED.
-          </div>
-        </div>
-
-        {/* Footer de acciones */}
-        <div className={styles.modalFooter}>
+    <Modal
+      isOpen={isOpen}
+      onClose={handleCerrar}
+      size="md"
+      bodySurface="light"
+      tone="danger"
+      icon={<Trash2 size={20} />}
+      title="Desactivar Patrulla Verificadora"
+      titleId="modal-desactivar-patrulla-titulo"
+      testId="patrulla-desactivar-modal"
+      busy={desactivando}
+      closeButtonLabel="Cerrar modal de desactivación"
+      footerActions={
+        <ModalFooterActions>
           <Button
             type="button"
             variant="outline"
@@ -288,9 +156,106 @@ export const PatrullaDesactivarModal: React.FC<PatrullaDesactivarModalProps> = (
           >
             {desactivando ? 'Desactivando...' : 'Sí, Desactivar Patrulla'}
           </Button>
-        </div>
-      </div>
-    </div>
+        </ModalFooterActions>
+      }
+    >
+      {/* Advertencia principal de baja lógica */}
+      <ModalAlertBox
+        variant="danger"
+        icon={<AlertTriangle size={18} aria-hidden="true" />}
+        title="Baja Lógica de Unidad Operativa:"
+      >
+        Al desactivar esta patrulla verificadora, se marcará como no disponible y se impedirá su selección para nuevos despachos o asignaciones en terreno.
+      </ModalAlertBox>
+
+      {/* Bloqueo preventivo en interfaz si se encuentra en operación */}
+      {estaBloqueadaPorOperacion && (
+        <ModalAlertBox
+          variant="warning"
+          testId="bloqueo-operativo-alerta"
+          icon={<AlertTriangle size={18} aria-hidden="true" />}
+          title="Acción Bloqueada por Estado Operativo:"
+        >
+          La patrulla se encuentra actualmente en estado <em>{formatearEstado(patrulla.estado)}</em>
+          {patrulla.misionActiva?.codigo
+            ? ` atendiendo la misión ${patrulla.misionActiva.codigo}`
+            : ''}
+          . Debe finalizar o liberar la misión activa en el Centro de Mando antes de darla de baja.
+        </ModalAlertBox>
+      )}
+
+      {/* Mensaje de error / conflicto retornado por el backend */}
+      {errorMensaje && (
+        <ModalAlertBox
+          variant={esConflicto ? 'warning' : 'danger'}
+          role="alert"
+          title={esConflicto ? 'Conflicto Operativo (HTTP 409)' : 'Error de Solicitud'}
+          action={
+            <Button type="button" variant="ghost" size="sm" onClick={() => setErrorMensaje(null)}>
+              Ocultar
+            </Button>
+          }
+        >
+          {errorMensaje}
+        </ModalAlertBox>
+      )}
+
+      {/* Ficha Resumen de la Patrulla */}
+      <ModalSummaryBox
+        title={patrulla.nombre}
+        badges={
+          patrulla.codigo ? (
+            <Chip variant="neutral" size="sm">
+              {patrulla.codigo}
+            </Chip>
+          ) : undefined
+        }
+        ariaLabel="Resumen de la patrulla a dar de baja"
+      >
+        <ModalKeyValueGrid
+          items={[
+            {
+              label: 'Cuadrante',
+              value: patrulla.cuadrante?.nombre || 'Sin cuadrante asignado',
+            },
+            {
+              label: 'Funcionario Líder',
+              value: patrulla.lider?.nombre || 'Sin funcionario líder asignado',
+            },
+          ]}
+        />
+      </ModalSummaryBox>
+
+      {/* Liberación Inmediata de Recursos */}
+      <ModalSectionCard
+        title="Liberación Inmediata al Inventario Comunal"
+        icon={<Truck size={16} />}
+        accent="teal"
+        ariaLabel="Liberación inmediata de recursos"
+      >
+        <ul className={styles.liberacionList}>
+          <li>
+            <strong>Vehículo institucional:</strong>{' '}
+            {tieneVehiculo
+              ? `${patrulla.vehiculo?.nombre} quedará liberado a disponibilidad inmediata.`
+              : 'Sin vehículo asignado (no aplica liberación).'}
+          </li>
+          <li>
+            <strong>Dotación de personal:</strong>{' '}
+            {cantIntegrantes > 0
+              ? `${cantIntegrantes} ${
+                  cantIntegrantes === 1 ? 'funcionario quedará liberado' : 'funcionarios quedarán liberados'
+                } a disponibilidad en el inventario municipal.`
+              : 'Sin integrantes adicionales asignados.'}
+          </li>
+        </ul>
+      </ModalSectionCard>
+
+      {/* Nota de Auditoría Resumida SENAPRED (§3.7) */}
+      <ModalAlertBox variant="neutral">
+        <strong>Auditoría:</strong> Se preserva el historial de reportes técnicos y misiones para fines de auditoría SENAPRED.
+      </ModalAlertBox>
+    </Modal>
   );
 };
 

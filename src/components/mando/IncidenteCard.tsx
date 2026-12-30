@@ -5,7 +5,6 @@ import {
   Car,
   CheckCircle2,
   Hourglass,
-  SlidersHorizontal,
   ClipboardCheck,
   Ban,
   HardHat,
@@ -13,6 +12,7 @@ import {
   HeartHandshake,
   Users,
 } from 'lucide-react';
+import { PrioridadAjustadaTooltip } from './PrioridadAjustadaTooltip';
 import type {
   EstadoTrazabilidadNotificacion,
   IncidenteResumen,
@@ -46,10 +46,10 @@ import Chip from '@/components/ui/Chip';
 interface IncidenteCardProps {
   incidente: IncidenteResumen;
   onClick: (incidente: IncidenteResumen) => void;
-  onAsignarPatrulla?: (incidente: IncidenteResumen) => void;
-  puedeAsignarPatrulla?: boolean;
   onDerivarCuadrante?: (incidente: IncidenteResumen) => void;
   puedeDerivarCuadrante?: boolean;
+  onAsignarPatrulla?: (incidente: IncidenteResumen) => void;
+  puedeAsignarPatrulla?: boolean;
   onResolver?: (incidente: IncidenteResumen) => void;
   puedeResolver?: boolean;
   onDerivarAsistenciaSocial?: (incidente: IncidenteResumen) => void;
@@ -57,13 +57,29 @@ interface IncidenteCardProps {
   trazabilidadNotificacion?: EstadoTrazabilidadNotificacion;
 }
 
+function obtenerClaseFondoPrioridad(prioridad?: string | null): string {
+  switch ((prioridad || '').trim().toUpperCase()) {
+    case 'CRITICA':
+    case 'CRÍTICA':
+      return styles.incidentePrioridadCritica;
+    case 'ALTA':
+      return styles.incidentePrioridadAlta;
+    case 'MEDIA':
+      return styles.incidentePrioridadMedia;
+    case 'BAJA':
+      return styles.incidentePrioridadBaja;
+    default:
+      return '';
+  }
+}
+
 export const IncidenteCard: React.FC<IncidenteCardProps> = ({
   incidente,
   onClick,
-  onAsignarPatrulla,
-  puedeAsignarPatrulla = true,
   onDerivarCuadrante,
   puedeDerivarCuadrante = false,
+  onAsignarPatrulla,
+  puedeAsignarPatrulla = true,
   onResolver,
   puedeResolver = false,
   onDerivarAsistenciaSocial,
@@ -163,7 +179,7 @@ export const IncidenteCard: React.FC<IncidenteCardProps> = ({
       aria-label={`Ver detalles del incidente ${incidente.codigo} tipo ${formatearTipologia(incidente.tipoAfectacion)} prioridad ${formatearPrioridad(incidente.prioridad)}`}
     >
       <div className={styles.cardTopRow}>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+        <div className={styles.cardCodigoGroup}>
           <span className={styles.cardCodigo}>{incidente.codigo}</span>
           {incidente.codigoSeguimiento && (
             <span className={styles.cardCodigoSeguimiento}>
@@ -171,17 +187,13 @@ export const IncidenteCard: React.FC<IncidenteCardProps> = ({
             </span>
           )}
         </div>
-        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', flexWrap: 'wrap' }}>
+        <div className={styles.cardPrioridadGroup}>
           {prioridadFueModificadaManual && (
-            <Chip
-              data-testid="indicador-prioridad-ajustada"
-              variant="warning"
-              size="sm"
-              icon={<SlidersHorizontal size={11} />}
-              title={tooltipPrioridad}
-            >
-              Ajustada
-            </Chip>
+            <PrioridadAjustadaTooltip
+              prioridadActual={incidente.prioridad}
+              prioridadSugerida={incidente.prioridadSugerida}
+              motivo={justificacionPrioridadTexto || incidente.cambioPrioridadMotivo}
+            />
           )}
           <Chip
             variant={obtenerVarianteChipPrioridad(incidente.prioridad)}
@@ -490,25 +502,22 @@ export const IncidenteCard: React.FC<IncidenteCardProps> = ({
         />
       )}
 
-      {incidente.estado === 'REPORTADO' && onDerivarCuadrante && puedeDerivarCuadrante && (
-        <div
-          style={{
-            marginTop: '0.625rem',
-            paddingTop: '0.5rem',
-            borderTop: '1px solid var(--border-color-neutral, #DFE3E8)',
-          }}
-        >
+      {incidente.estado === 'REPORTADO' &&
+        onDerivarCuadrante &&
+        puedeDerivarCuadrante && (
+        <div style={{ marginTop: '0.625rem', paddingTop: '0.5rem', borderTop: '1px solid rgba(36, 37, 42, 0.14)' }}>
           <Button
             type="button"
-            variant="outline"
+            variant="primary"
             size="sm"
+            icon={<MapPin size={14} style={{ flexShrink: 0 }} aria-hidden="true" />}
             onClick={(e) => {
               e.stopPropagation();
               onDerivarCuadrante(incidente);
             }}
             style={{ width: '100%', justifyContent: 'center' }}
-            title={`Derivar incidente ${incidente.codigo} a un cuadrante territorial`}
-            aria-label={`Derivar incidente ${incidente.codigo} a cuadrante`}
+            title={`Seleccionar cuadrante y derivar el incidente ${incidente.codigo}`}
+            aria-label={`Derivar a cuadrante el incidente ${incidente.codigo}`}
           >
             <span>Derivar a Cuadrante</span>
           </Button>

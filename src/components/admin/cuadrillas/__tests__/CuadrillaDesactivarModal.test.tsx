@@ -73,7 +73,7 @@ describe('CuadrillaDesactivarModal (HU-82)', () => {
     );
 
     expect(screen.getByText(/Confirmar Desactivación de Cuadrilla/i)).toBeInTheDocument();
-    expect(screen.getByText(/Cuadrilla Vías y Despeje Urbano/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/Cuadrilla Vías y Despeje Urbano/i).length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText(/Consecuencias de la baja lógica:/i)).toBeInTheDocument();
     expect(screen.getByText(/1 recurso/i)).toBeInTheDocument();
     expect(screen.getByText(/1 trabajador/i)).toBeInTheDocument();
@@ -94,7 +94,7 @@ describe('CuadrillaDesactivarModal (HU-82)', () => {
     expect(
       screen.queryByRole('button', { name: /Sí, desactivar cuadrilla/i })
     ).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Cerrar' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Cerrar ventana modal/i })).toBeInTheDocument();
   });
 
   it('debe llamar a onConfirmar al presionar el botón de confirmación', () => {

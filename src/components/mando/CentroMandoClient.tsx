@@ -104,6 +104,7 @@ import {
 } from '@/hooks/usePermisosMando';
 import { extraerEstadoInicialNotificacion } from '@/lib/socket/trazabilidadConfig';
 import { setTrazabilidadEstado } from '@/lib/socket/trazabilidadStore';
+import { parsearPuntoEnfocadoDesdeSearchParams } from '@/lib/maps/mapaLinks';
 import InlineNotice from '@/components/ui/InlineNotice';
 import styles from '@/styles/mando.module.css';
 import { formatearFechaHoraChile } from '@/lib/utils/timeUtils';
@@ -121,10 +122,26 @@ export const CentroMandoClient: React.FC = () => {
   const { showInfo, showWarning, showSuccess, showError } = useToast();
   const setIncidenteSeleccionadoIdRef = React.useRef<(id: string | null) => void>(() => {});
   const refrescarKpisRef = React.useRef<(silent?: boolean) => void>(() => {});
-  const [puntoEnfocadoMapa, setPuntoEnfocadoMapa] = useState<PuntoEnfocadoMapa | null>(null);
-  const [alertasApoyoActivas, setAlertasApoyoActivas] = useState<MisionApoyoSolicitadoPayload[]>([]);
   const searchParams = useSearchParams();
   const pathname = usePathname();
+  const puntoEnfocadoDesdeUrl = useMemo(
+    () => parsearPuntoEnfocadoDesdeSearchParams(searchParams),
+    [searchParams]
+  );
+  const claveUrlFoco = searchParams
+    ? `${searchParams.get('lat') ?? ''}|${searchParams.get('lng') ?? ''}|${searchParams.get('etiqueta') ?? ''}`
+    : '';
+  const [focoUrlPrevio, setFocoUrlPrevio] = useState<string>(claveUrlFoco);
+  const [puntoEnfocadoMapa, setPuntoEnfocadoMapa] = useState<PuntoEnfocadoMapa | null>(
+    () => puntoEnfocadoDesdeUrl
+  );
+  if (claveUrlFoco !== focoUrlPrevio) {
+    setFocoUrlPrevio(claveUrlFoco);
+    if (puntoEnfocadoDesdeUrl) {
+      setPuntoEnfocadoMapa(puntoEnfocadoDesdeUrl);
+    }
+  }
+  const [alertasApoyoActivas, setAlertasApoyoActivas] = useState<MisionApoyoSolicitadoPayload[]>([]);
   const vistaParam = searchParams?.get('vista');
   const tabParam = searchParams?.get('tab');
   const tabInicial: VistaCentroMando =
@@ -178,6 +195,12 @@ export const CentroMandoClient: React.FC = () => {
         ].forEach((k) => params.delete(k));
       }
 
+      if (nuevaVista !== 'mapa') {
+        params.delete('lat');
+        params.delete('lng');
+        params.delete('etiqueta');
+      }
+
       const qs = params.toString();
       const nuevaUrl = qs ? `${pathname}?${qs}` : pathname;
       window.history.replaceState(null, '', nuevaUrl);
@@ -201,22 +224,31 @@ export const CentroMandoClient: React.FC = () => {
   const [cuadrillasOperativas, setCuadrillasOperativas] = useState<CuadrillaItem[]>([]);
   const [patrullasOperativas, setPatrullasOperativas] = useState<PatrullaVerificadoraDTO[]>([]);
   const [incidenteParaAsignar, setIncidenteParaAsignar] = useState<IncidenteResumen | null>(null);
+  const [incidenteParaDerivarCuadrante, setIncidenteParaDerivarCuadrante] =
+    useState<IncidenteResumen | null>(null);
   const [incidenteParaResolver, setIncidenteParaResolver] = useState<IncidenteResumen | null>(null);
   const [incidenteParaDerivarSocial, setIncidenteParaDerivarSocial] =
     useState<IncidenteResumen | null>(null);
-  const [incidenteParaDerivarCuadrante, setIncidenteParaDerivarCuadrante] =
-    useState<IncidenteResumen | null>(null);
   const [modalSolicitarApoyoAbierto, setModalSolicitarApoyoAbierto] = useState(false);
   const [solicitudesApoyoRefreshSignal, setSolicitudesApoyoRefreshSignal] = useState(0);
-  const [noAbordableExpandido, setNoAbordableExpandido] = useState(false);
   const {
     esRestringidoACuadrante,
     cuadranteIdUsuario,
     cuadranteNombreUsuario,
   } = useCuadranteInicialUsuario();
+  const [columnasColapsadas, setColumnasColapsadas] = useState<
+    Record<EstadoIncidente, boolean>
+  >({
+    REPORTADO: false,
+    DERIVADO_CUADRANTE: false,
+    VERIFICANDO: false,
+    EN_ATENCION: false,
+    RESUELTO: false,
+    NO_ABORDABLE: true,
+  });
   const puedeAsignar = usePuedeAsignarMision();
-  const puedeResolverIncidente = usePuedeResolverIncidente();
   const puedeDerivarCuadrante = usePuedeDerivarCuadrante();
+  const puedeResolverIncidente = usePuedeResolverIncidente();
   const puedeLeerSolicitudesApoyo = usePuedeLeerSolicitudesApoyo();
   const puedeCrearSolicitudApoyo = usePuedeCrearSolicitudApoyo();
   const puedeGestionarSolicitudesApoyo = usePuedeGestionarSolicitudesApoyo();
@@ -1179,6 +1211,7 @@ export const CentroMandoClient: React.FC = () => {
     esForbidden,
     filtros,
     setFiltros,
+    errorRangoFechas,
     estadosVisibles,
     limpiarFiltros,
     cargarMas,
@@ -1667,17 +1700,21 @@ export const CentroMandoClient: React.FC = () => {
           ...filtros,
           estado,
           soloHoy: true,
+          fechaDesde: undefined,
+          fechaHasta: undefined,
         });
       } else if (!filtros.soloHoy) {
         setFiltros({
           ...filtros,
           soloHoy: true,
+          fechaDesde: undefined,
+          fechaHasta: undefined,
         });
       }
 
-      if (estado === 'NO_ABORDABLE') {
-        setNoAbordableExpandido(true);
-      }
+      setColumnasColapsadas((prev) =>
+        prev[estado] ? { ...prev, [estado]: false } : prev
+      );
 
       setTimeout(() => {
         const colEl = document.getElementById(`kanban-col-${estado}`);
@@ -1697,6 +1734,17 @@ export const CentroMandoClient: React.FC = () => {
     cargarEventosRecuperacion();
     setRefreshKeyPrevencion((k) => k + 1);
   };
+
+  const handleLimpiarPuntoEnfocado = useCallback(() => {
+    setPuntoEnfocadoMapa(null);
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    params.delete('lat');
+    params.delete('lng');
+    params.delete('etiqueta');
+    const qs = params.toString();
+    window.history.replaceState(null, '', qs ? `${pathname}?${qs}` : pathname);
+  }, [pathname]);
 
   const handleVerEnMapaHito = useCallback(
     (coordenada: CoordenadaHitoMapa) => {
@@ -1809,6 +1857,7 @@ export const CentroMandoClient: React.FC = () => {
                 cargando={cargando}
                 esRestringidoACuadrante={esRestringidoACuadrante}
                 ocultarReportados={ocultarReportados}
+                errorRangoFechas={errorRangoFechas}
               />
             </>
           )}
@@ -1982,6 +2031,7 @@ export const CentroMandoClient: React.FC = () => {
                   eventosRecuperacion={eventosRecuperacion}
                   cuadrillas={cuadrillasOperativas}
                   puntoEnfocado={puntoEnfocadoMapa}
+                  onLimpiarPuntoEnfocado={handleLimpiarPuntoEnfocado}
                   patrullas={patrullasOperativas}
                   cuadrantes={cuadrantes}
                   cuadranteId={
@@ -2067,19 +2117,73 @@ export const CentroMandoClient: React.FC = () => {
           ) : (
             <main className={styles.kanbanArea}>
               <div className={styles.kanbanBoard}>
-                {estadosVisibles.includes('NO_ABORDABLE') && (
-                  noAbordableExpandido || filtros.estado === 'NO_ABORDABLE' ? (
+                {estadosVisibles.map((estado) => {
+                  const tituloColumna = TITULOS_COLUMNAS[estado];
+                  const itemsColumna = columnas[estado];
+                  const paginacion = paginacionColumna[estado];
+                  const totalColumna = paginacion
+                    ? Math.max(paginacion.total, itemsColumna.length)
+                    : itemsColumna.length;
+                  const esUnicaColumnaAislada =
+                    filtros.estado === estado || estadosVisibles.length === 1;
+                  const estaColapsada =
+                    !esUnicaColumnaAislada && Boolean(columnasColapsadas[estado]);
+                  const claseBordeEstado =
+                    estado === 'REPORTADO'
+                      ? styles.columnHeaderReportado
+                      : estado === 'DERIVADO_CUADRANTE'
+                        ? styles.columnHeaderDerivadoCuadrante
+                        : estado === 'VERIFICANDO'
+                          ? styles.columnHeaderVerificando
+                          : estado === 'EN_ATENCION'
+                            ? styles.columnHeaderEnAtencion
+                            : estado === 'RESUELTO'
+                              ? styles.columnHeaderResuelto
+                              : styles.columnHeaderNoAbordable;
+
+                  if (estaColapsada) {
+                    return (
+                      <button
+                        key={estado}
+                        type="button"
+                        id={`kanban-col-${estado}`}
+                        className={`${styles.kanbanColumnRail} ${claseBordeEstado}`}
+                        onClick={() =>
+                          setColumnasColapsadas((prev) => ({
+                            ...prev,
+                            [estado]: false,
+                          }))
+                        }
+                        aria-expanded={false}
+                        aria-label={`Expandir columna ${tituloColumna} (${totalColumna} incidentes)`}
+                        title={`Expandir columna ${tituloColumna}`}
+                        data-testid={`toggle-columna-rail-${estado}`}
+                      >
+                        <ChevronRight size={16} aria-hidden="true" />
+                        <span className={styles.kanbanColumnRailLabel}>
+                          {tituloColumna}
+                        </span>
+                        <span className={styles.kanbanColumnRailCount}>
+                          {totalColumna}
+                        </span>
+                      </button>
+                    );
+                  }
+
+                  return (
                     <KanbanColumn
-                      key="NO_ABORDABLE"
-                      id="kanban-col-NO_ABORDABLE"
-                      estado="NO_ABORDABLE"
-                      titulo={TITULOS_COLUMNAS.NO_ABORDABLE}
-                      incidentes={columnas.NO_ABORDABLE}
-                      paginacion={paginacionColumna.NO_ABORDABLE}
-                      cargandoMas={cargandoColumna.NO_ABORDABLE}
-                      resaltada={estadoEnfocado === 'NO_ABORDABLE'}
+                      key={estado}
+                      id={`kanban-col-${estado}`}
+                      estado={estado}
+                      titulo={tituloColumna}
+                      incidentes={itemsColumna}
+                      paginacion={paginacion}
+                      cargandoMas={cargandoColumna[estado]}
+                      resaltada={estadoEnfocado === estado}
                       onCargarMas={cargarMas}
                       onSeleccionarIncidente={(inc) => setIncidenteSeleccionadoId(inc.id)}
+                      onDerivarCuadrante={(inc) => setIncidenteParaDerivarCuadrante(inc)}
+                      puedeDerivarCuadrante={puedeDerivarCuadrante}
                       onAsignarPatrulla={(inc) => setIncidenteParaAsignar(inc)}
                       puedeAsignarPatrulla={puedeAsignar}
                       onResolver={(inc) => setIncidenteParaResolver(inc)}
@@ -2088,63 +2192,28 @@ export const CentroMandoClient: React.FC = () => {
                       puedeDerivarAsistenciaSocial={puedeDerivarSocial}
                       trazabilidadPorIncidente={trazabilidadPorIncidente}
                       headerAction={
-                        filtros.estado !== 'NO_ABORDABLE' ? (
+                        !esUnicaColumnaAislada ? (
                           <button
                             type="button"
-                            className={styles.noAbordableCollapseBtn}
-                            onClick={() => setNoAbordableExpandido(false)}
-                            aria-label="Contraer columna No Abordable"
-                            title="Contraer columna No Abordable"
-                            data-testid="collapse-no-abordable-rail"
+                            className={styles.columnCollapseBtn}
+                            onClick={() =>
+                              setColumnasColapsadas((prev) => ({
+                                ...prev,
+                                [estado]: true,
+                              }))
+                            }
+                            aria-expanded={true}
+                            aria-label={`Contraer columna ${tituloColumna}`}
+                            title={`Contraer columna ${tituloColumna}`}
+                            data-testid={`collapse-columna-${estado}`}
                           >
                             <ChevronLeft size={14} aria-hidden="true" />
                           </button>
                         ) : null
                       }
                     />
-                  ) : (
-                    <button
-                      type="button"
-                      className={styles.noAbordableRail}
-                      onClick={() => setNoAbordableExpandido(true)}
-                      aria-expanded={false}
-                      aria-label={`Expandir columna No Abordable (${columnas.NO_ABORDABLE.length} incidentes)`}
-                      title="Expandir columna No Abordable"
-                      data-testid="toggle-no-abordable-rail"
-                    >
-                      <ChevronRight size={16} aria-hidden="true" />
-                      <span className={styles.noAbordableRailLabel}>No Abordable</span>
-                      <span className={styles.noAbordableRailCount}>
-                        {columnas.NO_ABORDABLE.length}
-                      </span>
-                    </button>
-                  )
-                )}
-                {estadosVisibles
-                  .filter((estado) => estado !== 'NO_ABORDABLE')
-                  .map((estado) => (
-                    <KanbanColumn
-                      key={estado}
-                      id={`kanban-col-${estado}`}
-                      estado={estado}
-                      titulo={TITULOS_COLUMNAS[estado]}
-                      incidentes={columnas[estado]}
-                      paginacion={paginacionColumna[estado]}
-                      cargandoMas={cargandoColumna[estado]}
-                      resaltada={estadoEnfocado === estado}
-                      onCargarMas={cargarMas}
-                      onSeleccionarIncidente={(inc) => setIncidenteSeleccionadoId(inc.id)}
-                      onAsignarPatrulla={(inc) => setIncidenteParaAsignar(inc)}
-                      puedeAsignarPatrulla={puedeAsignar}
-                      onDerivarCuadrante={(inc) => setIncidenteParaDerivarCuadrante(inc)}
-                      puedeDerivarCuadrante={puedeDerivarCuadrante}
-                      onResolver={(inc) => setIncidenteParaResolver(inc)}
-                      puedeResolver={puedeResolverIncidente}
-                      onDerivarAsistenciaSocial={(inc) => setIncidenteParaDerivarSocial(inc)}
-                      puedeDerivarAsistenciaSocial={puedeDerivarSocial}
-                      trazabilidadPorIncidente={trazabilidadPorIncidente}
-                    />
-                  ))}
+                  );
+                })}
               </div>
             </main>
           )}
@@ -2191,6 +2260,41 @@ export const CentroMandoClient: React.FC = () => {
               recargar();
               refrescarKpis();
               cargarCuadrillas();
+            }}
+          />
+
+          {/* Modal de Derivación a Cuadrante desde tarjeta Kanban */}
+          <ModalDerivarCuadrante
+            key={
+              incidenteParaDerivarCuadrante
+                ? `derivar-cuadrante-${incidenteParaDerivarCuadrante.id}`
+                : 'derivar-cuadrante-cerrado'
+            }
+            isOpen={!!incidenteParaDerivarCuadrante}
+            onClose={() => setIncidenteParaDerivarCuadrante(null)}
+            incidente={
+              incidenteParaDerivarCuadrante
+                ? {
+                    id: incidenteParaDerivarCuadrante.id,
+                    codigo: incidenteParaDerivarCuadrante.codigo,
+                    direccion: incidenteParaDerivarCuadrante.direccion,
+                    cuadranteNombre: incidenteParaDerivarCuadrante.cuadranteNombre,
+                    latitud: incidenteParaDerivarCuadrante.latitud,
+                    longitud: incidenteParaDerivarCuadrante.longitud,
+                    prioridad: incidenteParaDerivarCuadrante.prioridad,
+                  }
+                : null
+            }
+            onSuccess={({ incidenteId, cuadranteNombre }) => {
+              moverIncidenteAEstado(
+                incidenteId,
+                'DERIVADO_CUADRANTE',
+                undefined,
+                cuadranteNombre ? { cuadranteNombre } : undefined
+              );
+              setIncidenteParaDerivarCuadrante(null);
+              recargar();
+              refrescarKpis();
             }}
           />
 
@@ -2349,19 +2453,6 @@ export const CentroMandoClient: React.FC = () => {
                 cambiarVistaActiva('mapa');
               }
               handleRefrescoCompleto();
-            }}
-          />
-
-          <ModalDerivarCuadrante
-            isOpen={Boolean(incidenteParaDerivarCuadrante)}
-            onClose={() => setIncidenteParaDerivarCuadrante(null)}
-            incidente={incidenteParaDerivarCuadrante}
-            cuadrantes={cuadrantes}
-            onSuccess={(incidenteId) => {
-              moverIncidenteAEstado(incidenteId, 'DERIVADO_CUADRANTE');
-              recargar();
-              refrescarKpis();
-              setIncidenteParaDerivarCuadrante(null);
             }}
           />
 

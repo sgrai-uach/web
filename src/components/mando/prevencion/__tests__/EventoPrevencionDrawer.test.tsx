@@ -22,6 +22,7 @@ vi.mock('@/components/eventos-atp/SelectorEventoAtp', () => ({
     label,
     value,
     onChange,
+    eventoActual,
     disabled,
     helperText,
   }: {
@@ -29,6 +30,7 @@ vi.mock('@/components/eventos-atp/SelectorEventoAtp', () => ({
     label?: string;
     value?: string | null;
     onChange: (eventoAtpId: string | null) => void;
+    eventoActual?: { id: string; label: string } | null;
     disabled?: boolean;
     helperText?: string;
   }) => (
@@ -42,6 +44,9 @@ vi.mock('@/components/eventos-atp/SelectorEventoAtp', () => ({
         onChange={(e) => onChange(e.target.value || null)}
       >
         <option value="">Sin Evento ATP vinculado</option>
+        {eventoActual && (
+          <option value={eventoActual.id}>{eventoActual.label}</option>
+        )}
       </select>
       {helperText && <span>{helperText}</span>}
     </div>
@@ -373,9 +378,13 @@ describe('EventoPrevencionDrawer (HU-76)', () => {
       />
     );
 
+    const select = (await screen.findByLabelText(
+      /Evento ATP vinculado/i
+    )) as HTMLSelectElement;
+    expect(select.value).toBe(eventoAtpId);
     expect(
-      await screen.findByText(/Actualmente vinculado a ATP-2026-0001/i)
-    ).toBeInTheDocument();
+      screen.queryByText(/Actualmente vinculado a ATP-2026-0001/i)
+    ).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /Desvincular/i }));
 
@@ -386,11 +395,6 @@ describe('EventoPrevencionDrawer (HU-76)', () => {
     });
 
     expect(onEventoAtpCambiado).toHaveBeenCalledWith(null);
-    await waitFor(() => {
-      expect(
-        screen.queryByText(/Actualmente vinculado a/i)
-      ).not.toBeInTheDocument();
-    });
   });
 });
 

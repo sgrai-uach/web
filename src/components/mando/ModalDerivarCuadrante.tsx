@@ -1,137 +1,239 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useMemo, useState } from 'react';
+import dynamic from 'next/dynamic';
+import { MapPin } from 'lucide-react';
 import Modal from '@/components/common/Modal';
 import Button from '@/components/ui/Button';
-import { Select } from '@/components/ui/Select';
+import Select, { type SelectOption } from '@/components/ui/Select';
 import InlineNotice from '@/components/ui/InlineNotice';
-import { Navigation } from 'lucide-react';
-import { incidentesService, type IncidenteResumen } from '@/services/incidentesService';
-import type { CuadranteOpcion } from '@/types/incidentesKpis';
 import { useOptionalToast } from '@/components/ui/Toast';
+import { useCatalogos } from '@/hooks/useCatalogos';
+import { incidentesService } from '@/services/incidentesService';
+import styles from './ModalDerivarCuadrante.module.css';
+
+const DynamicPointPreviewMap = dynamic(
+  () => import('@/components/maps/PointPreviewMapInner'),
+  {
+    ssr: false,
+    loading: () => (
+      <div className={styles.mapaPlaceholder}>
+        Cargando mapa de cuadrantes...
+      </div>
+    ),
+  }
+);
+
+export interface IncidenteDerivableResumen {
+  id: string;
+  codigo: string;
+  direccion?: string | null;
+  cuadranteId?: string | null;
+  cuadranteNombre?: string | null;
+  latitud?: number | null;
+  longitud?: number | null;
+  prioridad?: string | null;
+}
 
 export interface ModalDerivarCuadranteProps {
   isOpen: boolean;
   onClose: () => void;
-  incidente: IncidenteResumen | null;
-  cuadrantes: CuadranteOpcion[];
-  onSuccess: (incidenteId: string, cuadranteId: string, cuadranteNombre: string) => void;
+  incidente: IncidenteDerivableResumen | null;
+  onSuccess: (data: {
+    incidenteId: string;
+    cuadranteId?: string;
+    cuadranteNombre?: string;
+  }) => void;
 }
 
 export const ModalDerivarCuadrante: React.FC<ModalDerivarCuadranteProps> = ({
   isOpen,
   onClose,
   incidente,
-  cuadrantes,
   onSuccess,
 }) => {
   const toast = useOptionalToast();
-  const [cuadranteId, setCuadranteId] = useState<string>('');
+  const { cuadrantes = [], resolverId } = useCatalogos();
+  const [cuadranteOverrideId, setCuadranteOverrideId] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (!isOpen || !incidente) return;
-    const match = cuadrantes.find(
-      (c) =>
-        incidente.cuadranteNombre &&
-        c.nombre.toLowerCase() === incidente.cuadranteNombre.toLowerCase()
-    );
-    queueMicrotask(() => {
-      setCuadranteId(match?.id ?? '');
-      setError(null);
-    });
-  }, [isOpen, incidente, cuadrantes]);
+  const cuadranteActualId = useMemo(() => {
+    if (!incidente) return '';
+    if (incidente.cuadranteId) return incidente.cuadranteId;
+    if (incidente.cuadranteNombre && typeof resolverId === 'function') {
+      return resolverId(incidente.cuadranteNombre) ?? '';
+    }
+    if (incidente.cuadranteNombre) {
+      const match = cuadrantes.find(
+        (c) => c.nombre.toLowerCase() === incidente.cuadranteNombre?.toLowerCase()
+      );
+      return match?.id ?? '';
+    }
+    return '';
+  }, [incidente, resolverId, cuadrantes]);
+
+  const cuadranteSeleccionadoId = cuadranteOverrideId ?? cuadranteActualId;
+
+  const tieneCoordenadasValidas =
+    typeof incidente?.latitud === 'number' &&
+    typeof incidente?.longitud === 'number' &&
+    Number.isFinite(incidente.latitud) &&
+    Number.isFinite(incidente.longitud);
+
+  const opcionesCuadrante = useMemo<SelectOption[]>(() => {
+    return [
+      { value: '', label: 'Seleccionar cuadrante...' },
+      ...cuadrantes.map((c) => ({
+        value: c.id,
+        label: c.nombre,
+        ...(c.id === cuadranteActualId
+          ? { badges: [{ label: 'Actual', tone: 'info' as const }] }
+          : {}),
+      })),
+    ];
+  }, [cuadrantes, cuadranteActualId]);
+
+  const handleClose = () => {
+    if (enviando) return;
+    setError(null);
+    onClose();
+  };
 
   const handleConfirmar = async () => {
-    if (!incidente || enviando) return;
-    if (!cuadranteId) {
-      setError('Seleccione el cuadrante territorial de destino.');
-      return;
-    }
+    if (!incidente || !cuadranteSeleccionadoId || enviando) return;
 
     setEnviando(true);
     setError(null);
-    const res = await incidentesService.derivarCuadrante(incidente.id, cuadranteId);
+
+    const resultado = await incidentesService.derivarCuadrante(
+      incidente.id,
+      cuadranteSeleccionadoId
+    );
     setEnviando(false);
 
-    if (res.exito) {
-      const cuad = cuadrantes.find((c) => c.id === cuadranteId);
-      toast?.showSuccess(res.mensaje, 'Incidente derivado a cuadrante');
-      onSuccess(incidente.id, cuadranteId, cuad?.nombre ?? 'Cuadrante');
+    if (resultado.exito) {
+      const nombreSeleccionado =
+        resultado.cuadranteNombre ||
+        cuadrantes.find((c) => c.id === cuadranteSeleccionadoId)?.nombre;
+      toast?.showSuccess(resultado.mensaje, 'Derivación a Cuadrante');
+      onSuccess({
+        incidenteId: incidente.id,
+        cuadranteId: resultado.cuadranteId || cuadranteSeleccionadoId,
+        cuadranteNombre: nombreSeleccionado,
+      });
       onClose();
       return;
     }
 
-    setError(res.mensaje || 'No fue posible derivar el incidente.');
+    setError(
+      resultado.mensaje ||
+        'No fue posible derivar el incidente al cuadrante seleccionado.'
+    );
   };
 
   return (
     <Modal
       isOpen={isOpen}
-      title="Derivar Incidente a Cuadrante"
-      onClose={() => !enviando && onClose()}
-      actions={
-        <>
-          <Button variant="outline" onClick={onClose} disabled={enviando}>
+      onClose={handleClose}
+      title="Derivar incidente a cuadrante"
+      maxWidth="640px"
+    >
+      <div className={styles.contenedor}>
+        {incidente && (
+          <div className={styles.encabezado}>
+            <span className={styles.codigoIncidente}>{incidente.codigo}</span>
+            {incidente.direccion && (
+              <p className={styles.direccion}>{incidente.direccion}</p>
+            )}
+          </div>
+        )}
+
+        <p className={styles.descripcion}>
+          Selecciona el cuadrante territorial que asumirá la verificación y gestión
+          inicial de este incidente.
+        </p>
+
+        {tieneCoordenadasValidas ? (
+          <div
+            className={styles.mapaWrapper}
+            data-testid="mapa-derivar-cuadrante"
+          >
+            <DynamicPointPreviewMap
+              latitud={incidente!.latitud!}
+              longitud={incidente!.longitud!}
+              titulo={incidente!.codigo}
+              direccion={incidente!.direccion ?? undefined}
+              prioridad={incidente!.prioridad ?? undefined}
+              height="260px"
+              minHeight="260px"
+              zoom={14}
+              compactOverlay
+              openPopupOnMount={false}
+              cuadranteResaltadoId={cuadranteSeleccionadoId || null}
+              onCuadranteClick={(id) => {
+                setCuadranteOverrideId(id);
+                if (error) setError(null);
+              }}
+              testId="mapa-derivar-cuadrante-leaflet"
+            />
+            <p className={styles.mapaAyuda}>
+              Haz clic sobre un cuadrante en el mapa o elígelo en el selector inferior.
+            </p>
+          </div>
+        ) : (
+          <div
+            className={styles.mapaSinCoords}
+            data-testid="mapa-derivar-cuadrante-sin-coords"
+          >
+            Sin coordenadas GPS disponibles para previsualizar el mapa.
+          </div>
+        )}
+
+        <div className={styles.campoCuadrante}>
+          <Select
+            id="modal-derivar-cuadrante-select"
+            label="Cuadrante destino"
+            requiredIndicator
+            searchable
+            searchPlaceholder="Buscar cuadrante..."
+            options={opcionesCuadrante}
+            value={cuadranteSeleccionadoId}
+            onChange={(e) => {
+              setCuadranteOverrideId(e.target.value);
+              if (error) setError(null);
+            }}
+          />
+        </div>
+
+        {error && (
+          <InlineNotice variant="error">
+            {error}
+          </InlineNotice>
+        )}
+
+        <div className={styles.acciones}>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={handleClose}
+            disabled={enviando}
+          >
             Cancelar
           </Button>
           <Button
+            type="button"
             variant="primary"
-            onClick={() => void handleConfirmar()}
-            loading={enviando}
-            disabled={!cuadranteId || enviando}
-            icon={<Navigation size={15} />}
+            size="sm"
+            icon={<MapPin size={14} style={{ flexShrink: 0 }} aria-hidden="true" />}
+            onClick={handleConfirmar}
+            disabled={enviando || !cuadranteSeleccionadoId}
           >
-            Confirmar Derivación
+            {enviando ? 'Derivando...' : 'Derivar a Cuadrante'}
           </Button>
-        </>
-      }
-    >
-      {incidente && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-          <div
-            style={{
-              padding: '10px 12px',
-              backgroundColor: 'var(--color-bg-light, #ECEFF3)',
-              border: '1px solid #CFD8DC',
-              fontSize: '0.85rem',
-            }}
-          >
-            <strong>{incidente.codigo}</strong> — {incidente.tipoAfectacion}
-            <div style={{ fontSize: '0.8rem', color: 'var(--color-text-muted, #5F676E)', marginTop: '2px' }}>
-              {incidente.direccion}
-            </div>
-          </div>
-
-          <p style={{ fontSize: '0.85rem', margin: 0, color: 'var(--color-text-dark, #2B2B2B)' }}>
-            El incidente pasará a estado <strong>Derivado a Cuadrante</strong> y se notificará
-            de inmediato a los responsables asignados al sector seleccionado.
-          </p>
-
-          <div>
-            <label
-              htmlFor="derivar-cuadrante-select"
-              style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, marginBottom: '6px' }}
-            >
-              Cuadrante Territorial de Destino
-            </label>
-            <Select
-              id="derivar-cuadrante-select"
-              searchable
-              searchPlaceholder="Buscar y seleccionar cuadrante..."
-              value={cuadranteId}
-              onChange={(e) => setCuadranteId(e.target.value)}
-              options={cuadrantes.map((c) => ({
-                value: c.id,
-                label: c.nombre,
-              }))}
-            />
-          </div>
-
-          {error && <InlineNotice variant="error">{error}</InlineNotice>}
         </div>
-      )}
+      </div>
     </Modal>
   );
 };

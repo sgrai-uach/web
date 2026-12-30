@@ -197,9 +197,9 @@ describe('SelectorEventoAtp (H60)', () => {
 
     render(<SelectorEventoAtp onChange={() => {}} />);
 
-    expect(
-      await screen.findByText(/Solo se muestran Eventos ATP en estado ACTIVO/i)
-    ).toBeInTheDocument();
+    const ayuda = await screen.findByText(/Solo se muestran Eventos ATP en estado Activo/i);
+    expect(ayuda).toBeInTheDocument();
+    expect(ayuda.textContent).not.toContain('ACTIVO');
   });
 
   it('recarga el catálogo cuando otro usuario crea o elimina un Evento ATP', async () => {

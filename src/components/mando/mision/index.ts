@@ -1,8 +1,15 @@
 export { MisionDetalleModal } from './MisionDetalleModal';
-export { MisionDetalleHeader } from './MisionDetalleHeader';
+export { MisionDetalleContenido } from './MisionDetalleContenido';
+export {
+  MisionDetalleHeaderBadges,
+  MisionDetalleHeaderMeta,
+  obtenerTituloMisionSincronizado,
+  formatearFechaMision,
+} from './MisionDetalleHeader';
+export { MisionDetalleErrorState } from './MisionDetalleErrorState';
 export { MisionContextoSection } from './MisionContextoSection';
+export { MisionContextosAsociadosSection } from './MisionContextosAsociadosSection';
 export { MisionEquipoSection } from './MisionEquipoSection';
-export { MisionBitacoraSection } from './MisionBitacoraSection';
 export { MisionTimeline } from './MisionTimeline';
 export { MisionReportesSection } from './MisionReportesSection';
 export { MisionEvidenciasGallery } from './MisionEvidenciasGallery';

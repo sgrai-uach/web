@@ -28,3 +28,6 @@ export const RUTA_SUPERVISOR_INCIDENTES = '/gestion/supervisor/incidentes';
 
 /** Vista cartográfica integral de solo lectura para Supervisor (H49). */
 export const RUTA_MAPA_SUPERVISOR = '/gestion/supervisor/mapa';
+
+/** Vista cartográfica táctica del Centro de Mando (H19). */
+export const RUTA_MAPA_OPERATIVO = '/gestion/centro-incidentes?vista=mapa';

@@ -1,10 +1,12 @@
 'use client';
 
 import React, { useMemo } from 'react';
+import { AlertCircle, Calendar } from 'lucide-react';
 import type { FiltrosKanban } from '@/hooks/useIncidentesKanban';
 import type { PrioridadIncidente } from '@/services/incidentesService';
 import { obtenerTiposAfectacion } from '@/services/avisosService';
 import { useCatalogos } from '@/hooks/useCatalogos';
+import { formatearPrioridad } from '@/lib/utils/estadoUtils';
 import {
   FilterBar,
   FilterSearchInput,
@@ -26,6 +28,7 @@ interface KanbanFiltrosProps {
   contadoresPorEstado?: Record<string, number>;
   esRestringidoACuadrante?: boolean;
   ocultarReportados?: boolean;
+  errorRangoFechas?: string | null;
 }
 
 const OPCIONES_ESTADO = [
@@ -70,6 +73,7 @@ export const KanbanFiltros: React.FC<KanbanFiltrosProps> = ({
   contadoresPorEstado,
   esRestringidoACuadrante = false,
   ocultarReportados = false,
+  errorRangoFechas = null,
 }) => {
   const { nombresCuadrantes } = useCatalogos();
   // Catálogo de Eventos ATP vigentes sincronizado en vivo (H63 + H64).
@@ -178,6 +182,24 @@ export const KanbanFiltros: React.FC<KanbanFiltrosProps> = ({
     });
   };
 
+  const handleFechaDesdeChange = (valor: string) => {
+    const limpio = valor.trim() || undefined;
+    onFiltrosChange({
+      ...filtros,
+      fechaDesde: limpio,
+      ...(limpio ? { soloHoy: false } : {}),
+    });
+  };
+
+  const handleFechaHastaChange = (valor: string) => {
+    const limpio = valor.trim() || undefined;
+    onFiltrosChange({
+      ...filtros,
+      fechaHasta: limpio,
+      ...(limpio ? { soloHoy: false } : {}),
+    });
+  };
+
   const handleLimpiar = () => {
     if (onLimpiarFiltros) {
       onLimpiarFiltros();
@@ -191,6 +213,8 @@ export const KanbanFiltros: React.FC<KanbanFiltrosProps> = ({
         fuenteOrigen: '',
         cuadranteId: undefined,
         soloHoy: false,
+        fechaDesde: undefined,
+        fechaHasta: undefined,
         eventoAtpId: undefined,
       });
     }
@@ -216,7 +240,7 @@ export const KanbanFiltros: React.FC<KanbanFiltrosProps> = ({
     });
   }
 
-  if (filtros.cuadrante && filtros.cuadrante !== 'TODAS') {
+  if (!esRestringidoACuadrante && filtros.cuadrante && filtros.cuadrante !== 'TODAS') {
     chipsActivos.push({
       id: 'cuadrante',
       etiqueta: 'Cuadrante',
@@ -240,7 +264,7 @@ export const KanbanFiltros: React.FC<KanbanFiltrosProps> = ({
     chipsActivos.push({
       id: 'prioridad',
       etiqueta: 'Prioridad',
-      valorVisible: filtros.prioridad,
+      valorVisible: formatearPrioridad(filtros.prioridad),
       onRemove: () => handlePrioridadChange(''),
     });
   }
@@ -275,6 +299,24 @@ export const KanbanFiltros: React.FC<KanbanFiltrosProps> = ({
     });
   }
 
+  if (filtros.fechaDesde) {
+    chipsActivos.push({
+      id: 'fechaDesde',
+      etiqueta: 'Desde',
+      valorVisible: filtros.fechaDesde,
+      onRemove: () => handleFechaDesdeChange(''),
+    });
+  }
+
+  if (filtros.fechaHasta) {
+    chipsActivos.push({
+      id: 'fechaHasta',
+      etiqueta: 'Hasta',
+      valorVisible: filtros.fechaHasta,
+      onRemove: () => handleFechaHastaChange(''),
+    });
+  }
+
   if (filtros.soloHoy) {
     chipsActivos.push({
       id: 'soloHoy',
@@ -292,6 +334,8 @@ export const KanbanFiltros: React.FC<KanbanFiltrosProps> = ({
       onRemove: () => handleOrdenNivelAmenazaChange('prioridad'),
     });
   }
+
+  const errorFechaId = 'filtro-incidente-error-rango-fechas';
 
   return (
     <FilterBar
@@ -382,6 +426,48 @@ export const KanbanFiltros: React.FC<KanbanFiltrosProps> = ({
           }
         />
 
+        <div className={filterStyles.filterField}>
+          <label
+            htmlFor="filtro-incidente-fecha-desde"
+            className={filterStyles.filterDateLabel}
+          >
+            <Calendar size={12} aria-hidden="true" />
+            <span>Fecha desde:</span>
+          </label>
+          <input
+            id="filtro-incidente-fecha-desde"
+            type="date"
+            value={filtros.fechaDesde || ''}
+            max={filtros.fechaHasta || undefined}
+            onChange={(e) => handleFechaDesdeChange(e.target.value)}
+            className={`${filterStyles.filterDateInput}${errorRangoFechas ? ` ${filterStyles.filterDateInputError}` : ''}`}
+            aria-label="Fecha desde"
+            aria-invalid={Boolean(errorRangoFechas)}
+            aria-describedby={errorRangoFechas ? errorFechaId : undefined}
+          />
+        </div>
+
+        <div className={filterStyles.filterField}>
+          <label
+            htmlFor="filtro-incidente-fecha-hasta"
+            className={filterStyles.filterDateLabel}
+          >
+            <Calendar size={12} aria-hidden="true" />
+            <span>Fecha hasta:</span>
+          </label>
+          <input
+            id="filtro-incidente-fecha-hasta"
+            type="date"
+            value={filtros.fechaHasta || ''}
+            min={filtros.fechaDesde || undefined}
+            onChange={(e) => handleFechaHastaChange(e.target.value)}
+            className={`${filterStyles.filterDateInput}${errorRangoFechas ? ` ${filterStyles.filterDateInputError}` : ''}`}
+            aria-label="Fecha hasta"
+            aria-invalid={Boolean(errorRangoFechas)}
+            aria-describedby={errorRangoFechas ? errorFechaId : undefined}
+          />
+        </div>
+
         <div className={`${filterStyles.filterField} ${filterStyles.filterFieldEnd}`}>
           <label
             htmlFor="filtro-incidente-solo-hoy"
@@ -396,6 +482,9 @@ export const KanbanFiltros: React.FC<KanbanFiltrosProps> = ({
                 onFiltrosChange({
                   ...filtros,
                   soloHoy: e.target.checked,
+                  ...(e.target.checked
+                    ? { fechaDesde: undefined, fechaHasta: undefined }
+                    : {}),
                 })
               }
               aria-label="Filtrar incidentes solo de hoy"
@@ -404,6 +493,17 @@ export const KanbanFiltros: React.FC<KanbanFiltrosProps> = ({
           </label>
         </div>
       </div>
+
+      {errorRangoFechas && (
+        <div
+          id={errorFechaId}
+          className={filterStyles.filterDateError}
+          role="alert"
+        >
+          <AlertCircle size={15} aria-hidden="true" />
+          <span>{errorRangoFechas}</span>
+        </div>
+      )}
     </FilterBar>
   );
 };

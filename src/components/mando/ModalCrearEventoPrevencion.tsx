@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import Modal from '@/components/common/Modal';
+import Modal, { ModalAlertBox, ModalFooterActions, ModalSectionCard, ModalSummaryBox } from '@/components/common/modal';
 import LocationPickerMap from '@/components/maps/LocationPickerMap';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
@@ -280,57 +280,62 @@ export const ModalCrearEventoPrevencion: React.FC<ModalCrearEventoPrevencionProp
     <Modal
       isOpen={isOpen}
       onClose={onClose}
+      onSubmit={handleSubmit}
+      formNoValidate
+      busy={isSubmitting}
       title="Nuevo Evento de Prevención"
-      maxWidth="820px"
-      actions={
-        <>
+      bodySurface="light"
+      size="lg"
+      footerActions={
+        <ModalFooterActions>
           <Button type="button" variant="outline" size="md" onClick={onClose} disabled={isSubmitting}>
             Cancelar
           </Button>
           <Button
             type="submit"
-            form="form-crear-prevencion"
             variant="primary"
             size="md"
             disabled={isSubmitting}
           >
             {isSubmitting ? 'Despachando Operación...' : 'Crear y Despachar Patrulla'}
           </Button>
-        </>
+        </ModalFooterActions>
       }
     >
-      <form id="form-crear-prevencion" onSubmit={handleSubmit} className={styles.formContainer} noValidate>
+      <div className={styles.formContainer}>
         {/* Banner de conflicto 409 (patrulla ocupada o stock insuficiente) */}
         {bannerConflicto && (
-          <div className={styles.bannerConflicto} role="alert">
-            <AlertTriangle size={18} style={{ flexShrink: 0, marginTop: '2px' }} />
-            <div>
-              <strong>
-                {bannerConflicto.tipo === 'PATRULLA_OCUPADA'
-                  ? 'Conflicto Operativo: Patrulla Ocupada'
-                  : 'Conflicto de Inventario: Stock Insuficiente'}
-              </strong>
-              <p style={{ margin: '4px 0 0 0' }}>{bannerConflicto.mensaje}</p>
-            </div>
-          </div>
+          <ModalAlertBox
+            variant="warning"
+            role="alert"
+            icon={<AlertTriangle size={18} aria-hidden="true" />}
+            title={
+              bannerConflicto.tipo === 'PATRULLA_OCUPADA'
+                ? 'Conflicto Operativo: Patrulla Ocupada'
+                : 'Conflicto de Inventario: Stock Insuficiente'
+            }
+          >
+            {bannerConflicto.mensaje}
+          </ModalAlertBox>
         )}
 
         {/* Error general */}
         {errorGeneral && (
-          <div className={styles.bannerError} role="alert">
-            <AlertTriangle size={18} style={{ flexShrink: 0, marginTop: '2px' }} />
-            <div>
-              <strong>Error al despachar evento de prevención</strong>
-              <p style={{ margin: '4px 0 0 0' }}>{errorGeneral}</p>
-            </div>
-          </div>
+          <ModalAlertBox
+            variant="danger"
+            role="alert"
+            icon={<AlertTriangle size={18} aria-hidden="true" />}
+            title="Error al despachar evento de prevención"
+          >
+            {errorGeneral}
+          </ModalAlertBox>
         )}
 
         {/* Sección 1: Información General de la Labor Preventiva */}
-        <div className={styles.sectionTitle}>
-          <ShieldAlert size={16} />
-          <span>Información General de la Operación Preventiva</span>
-        </div>
+        <ModalSectionCard
+          title="Información General de la Operación Preventiva"
+          icon={<ShieldAlert size={16} aria-hidden="true" />}
+        >
 
         <div>
           <Input
@@ -395,7 +400,7 @@ export const ModalCrearEventoPrevencion: React.FC<ModalCrearEventoPrevencionProp
         </div>
 
         <div style={{ padding: '10px 12px', backgroundColor: '#F8FAFC', border: '1px solid #DFE3E8' }}>
-          <label style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', cursor: 'pointer', fontSize: '13px', fontWeight: 600, color: '#14505A' }}>
+          <label style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', cursor: 'pointer', fontSize: '13px', fontWeight: 600, color: '#1F4552' }}>
             <input
               type="checkbox"
               checked={esCompromisoCogrid}
@@ -424,10 +429,12 @@ export const ModalCrearEventoPrevencion: React.FC<ModalCrearEventoPrevencionProp
         </div>
 
         {/* Sección 2: Ubicación y Georreferenciación (Puntos Críticos) */}
-        <div className={styles.sectionTitle}>
-          <MapPin size={16} />
-          <span>Georreferenciación y Punto Crítico Territorial</span>
-        </div>
+        </ModalSectionCard>
+
+        <ModalSectionCard
+          title="Georreferenciación y Punto Crítico Territorial"
+          icon={<MapPin size={16} aria-hidden="true" />}
+        >
 
         <div>
           <Select
@@ -450,11 +457,10 @@ export const ModalCrearEventoPrevencion: React.FC<ModalCrearEventoPrevencionProp
         </div>
 
         {puntoCriticoSeleccionado && (
-          <div className={styles.puntoCriticoCard}>
-            <div className={styles.puntoCriticoBadge}>
-              <Compass size={14} />
-              <span>Punto Crítico Vinculado: {puntoCriticoSeleccionado.codigo}</span>
-            </div>
+          <ModalSummaryBox
+            title={`Punto Crítico Vinculado: ${puntoCriticoSeleccionado.codigo}`}
+            icon={<Compass size={14} aria-hidden="true" />}
+          >
             <div>
               <strong>{puntoCriticoSeleccionado.nombre}</strong>
             </div>
@@ -463,10 +469,10 @@ export const ModalCrearEventoPrevencion: React.FC<ModalCrearEventoPrevencionProp
                 {puntoCriticoSeleccionado.descripcion}
               </p>
             )}
-            <div style={{ fontSize: '12px', color: 'var(--color-primary-teal, #1B6F7D)' }}>
+            <div style={{ fontSize: '12px', color: 'var(--color-primary-teal, #2D5E6E)' }}>
               Riesgo: <strong>{puntoCriticoSeleccionado.tipoRiesgo}</strong> | Coordenadas fijadas automáticamente.
             </div>
-          </div>
+          </ModalSummaryBox>
         )}
 
         <div className={styles.gridTwoCols}>
@@ -515,7 +521,8 @@ export const ModalCrearEventoPrevencion: React.FC<ModalCrearEventoPrevencionProp
             </span>
           )}
         </div>
-      </form>
+        </ModalSectionCard>
+      </div>
     </Modal>
   );
 };

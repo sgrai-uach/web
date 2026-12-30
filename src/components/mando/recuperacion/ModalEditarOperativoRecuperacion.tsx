@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Boxes, CalendarClock, Plus, Trash2, Truck } from 'lucide-react';
-import Modal from '@/components/common/Modal';
+import Modal, { ModalAlertBox, ModalFooterActions, ModalSectionCard } from '@/components/common/modal';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
 import Select, { type SelectOption } from '@/components/ui/Select';
@@ -11,7 +11,6 @@ import {
   obtenerIdentificadorTecnicoRecurso,
 } from '@/lib/utils/recursoSearch';
 import Textarea from '@/components/ui/Textarea';
-import InlineNotice from '@/components/ui/InlineNotice';
 import { useOptionalToast } from '@/components/ui/Toast';
 import { getRecursos } from '@/services/recursosService';
 import { patrullasService } from '@/services/patrullasService';
@@ -482,11 +481,17 @@ export const ModalEditarOperativoRecuperacion: React.FC<
   return (
     <Modal
       isOpen={isOpen}
+      eyebrow={operativo.codigo}
       title="Editar Planificación del Operativo"
-      onClose={isSubmitting ? () => {} : onClose}
-      maxWidth="660px"
-      actions={
-        <div className={styles.actionsRow}>
+      subtitle={operativo.nombre}
+      onClose={onClose}
+      onSubmit={handleSubmit}
+      formNoValidate
+      busy={isSubmitting}
+      bodySurface="light"
+      size="lg"
+      footerActions={
+        <ModalFooterActions>
           <Button
             type="button"
             variant="outline"
@@ -498,61 +503,50 @@ export const ModalEditarOperativoRecuperacion: React.FC<
           </Button>
           <Button
             type="submit"
-            form="form-editar-operativo-recuperacion"
             variant="primary"
             size="md"
             disabled={isSubmitting || cargandoCatalogos || esEstadoCerrado}
           >
             {isSubmitting ? 'Guardando cambios...' : 'Guardar Planificación'}
           </Button>
-        </div>
+        </ModalFooterActions>
       }
     >
-      <form
-        id="form-editar-operativo-recuperacion"
-        className={styles.form}
-        onSubmit={handleSubmit}
-        noValidate
-      >
-        <div className={styles.metaBanner}>
-          <span className={styles.metaCodigo}>{operativo.codigo}</span>
-          <span className={styles.metaNombre}>{operativo.nombre}</span>
-        </div>
-
+      <div className={styles.form}>
         {esEstadoCerrado && (
-          <InlineNotice variant="warning">
+          <ModalAlertBox variant="warning">
             Este operativo se encuentra en estado cerrado ({formatearEstado(operativo.estado)}). La edición de planificación está bloqueada.
-          </InlineNotice>
+          </ModalAlertBox>
         )}
 
         {avisoActualizacionRemota && !esEstadoCerrado && (
-          <InlineNotice variant="info">
+          <ModalAlertBox variant="info">
             Este operativo recibió una actualización externa mientras lo editabas. Tus cambios actuales en el formulario se conservan.
-          </InlineNotice>
+          </ModalAlertBox>
         )}
 
         {errorGeneral && (
-          <InlineNotice variant="error">{errorGeneral}</InlineNotice>
+          <ModalAlertBox variant="danger" role="alert">{errorGeneral}</ModalAlertBox>
         )}
 
-        <Textarea
-          label="Descripción de tareas e indicaciones"
-          value={descripcion}
-          onChange={(e) => setDescripcion(e.target.value)}
-          placeholder="Detalle las tareas operativas y sectores a cubrir..."
-          rows={3}
-          error={erroresCampos.descripcion}
-          helperText="Mínimo 3 caracteres y máximo 1000. También actualiza la misión asociada."
-          disabled={isSubmitting || esEstadoCerrado}
-        />
+        <ModalSectionCard
+          title="1. Planificación y Patrulla Asignada"
+          icon={<CalendarClock size={16} aria-hidden="true" />}
+        >
+          <Textarea
+            label="Descripción de tareas e indicaciones"
+            value={descripcion}
+            onChange={(e) => setDescripcion(e.target.value)}
+            placeholder="Detalle las tareas operativas y sectores a cubrir..."
+            rows={3}
+            error={erroresCampos.descripcion}
+            helperText="Mínimo 3 caracteres y máximo 1000. También actualiza la misión asociada."
+            disabled={isSubmitting || esEstadoCerrado}
+          />
 
-        <div className={styles.section}>
-          <div className={styles.sectionLabel}>
-            <CalendarClock size={15} />
-            <span>Fecha estimada de término</span>
-          </div>
           <Input
             type="datetime-local"
+            label="Fecha estimada de término"
             aria-label="Fecha estimada de término"
             value={fechaEstimadaFin}
             onChange={(e) => setFechaEstimadaFin(e.target.value)}
@@ -560,14 +554,9 @@ export const ModalEditarOperativoRecuperacion: React.FC<
             helperText="Opcional. No puede ser anterior a la fecha de creación del operativo."
             disabled={isSubmitting || esEstadoCerrado}
           />
-        </div>
 
-        <div className={styles.section}>
-          <div className={styles.sectionLabel}>
-            <Truck size={15} />
-            <span>Patrulla verificadora asignada</span>
-          </div>
           <Select
+            label="Patrulla verificadora asignada"
             aria-label="Patrulla verificadora asignada"
             searchable
             searchPlaceholder="Buscar patrulla..."
@@ -582,19 +571,18 @@ export const ModalEditarOperativoRecuperacion: React.FC<
                   patrullas.filter(
                     (p) => p.id !== operativo.patrulla?.id && p.estado === 'DISPONIBLE'
                   ).length === 0
-                ? 'No hay otras patrullas en estado DISPONIBLE para reasignar en este momento.'
+                ? 'No hay otras patrullas en estado Disponible para reasignar en este momento.'
                 : 'Si selecciona otra patrulla disponible, la patrulla actual quedará liberada automáticamente.'
             }
             disabled={isSubmitting || cargandoCatalogos || esEstadoCerrado}
           />
-        </div>
+        </ModalSectionCard>
 
-        <div className={styles.section}>
-          <div className={styles.sectionHeader}>
-            <div className={styles.sectionLabel}>
-              <Boxes size={15} />
-              <span>Dotación de insumos y recursos ({filasRecursos.length})</span>
-            </div>
+        <ModalSectionCard
+          title="2. Dotación de insumos y recursos"
+          icon={<Boxes size={16} aria-hidden="true" />}
+          badge={filasRecursos.length}
+          actions={
             <Button
               type="button"
               variant="outline"
@@ -605,7 +593,8 @@ export const ModalEditarOperativoRecuperacion: React.FC<
               <Plus size={14} style={{ marginRight: '4px' }} />
               <span>Agregar recurso</span>
             </Button>
-          </div>
+          }
+        >
           <p className={styles.helperNote}>
             Al modificar esta lista se reemplaza la dotación completa del operativo y se ajusta el stock en bodega automáticamente.
           </p>
@@ -668,8 +657,8 @@ export const ModalEditarOperativoRecuperacion: React.FC<
               {erroresCampos.recursos}
             </span>
           )}
-        </div>
-      </form>
+        </ModalSectionCard>
+      </div>
     </Modal>
   );
 };

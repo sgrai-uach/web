@@ -3,7 +3,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import Button from '@/components/ui/Button';
 import Heading from '@/components/ui/Heading';
-import InlineNotice from '@/components/ui/InlineNotice';
 import { useOptionalToast } from '@/components/ui/Toast';
 import { formatearEstado } from '@/lib/utils/estadoUtils';
 import SelectorEventoAtp from './SelectorEventoAtp';
@@ -26,6 +25,7 @@ export interface VinculoEventoAtpPanelProps {
   eventoAtpId: string | null;
   eventoAtpCodigo?: string | null;
   readOnly?: boolean;
+  ocultarTitulo?: boolean;
   onCambio?: (nuevoEventoAtpId: string | null) => void;
 }
 
@@ -48,13 +48,13 @@ export const VinculoEventoAtpPanel: React.FC<VinculoEventoAtpPanelProps> = ({
   eventoAtpId,
   eventoAtpCodigo,
   readOnly = false,
+  ocultarTitulo = false,
   onCambio,
 }) => {
   const puedeVincular = usePuedeVincularEventoAtp();
   const [seleccionado, setSeleccionado] = useState<string | null>(null);
   const [procesando, setProcesando] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [mensaje, setMensaje] = useState<string | null>(null);
   const [codigoResuelto, setCodigoResuelto] = useState<{
     id: string;
     codigo: string;
@@ -70,7 +70,6 @@ export const VinculoEventoAtpPanel: React.FC<VinculoEventoAtpPanelProps> = ({
     queueMicrotask(() => {
       setSeleccionado(null);
       setError(null);
-      setMensaje(null);
     });
   }, [entidadId]);
 
@@ -119,23 +118,22 @@ export const VinculoEventoAtpPanel: React.FC<VinculoEventoAtpPanelProps> = ({
 
     setProcesando(true);
     setError(null);
-    setMensaje(null);
 
     try {
       await vincularEntidadesEventoAtp(
         seleccionado,
         construirInput(entidadId)
       );
-      setMensaje('Entidad vinculada al Evento ATP exitosamente.');
       toast?.showSuccess?.('Entidad vinculada al Evento ATP exitosamente.');
       onCambio?.(seleccionado);
       setSeleccionado(null);
     } catch (err: unknown) {
-      setError(
+      const msg =
         err instanceof EventoAtpServiceError
           ? err.message
-          : 'No fue posible vincular la entidad al Evento ATP.'
-      );
+          : 'No fue posible vincular la entidad al Evento ATP.';
+      setError(msg);
+      toast?.showError?.(msg);
     } finally {
       setProcesando(false);
     }
@@ -146,23 +144,22 @@ export const VinculoEventoAtpPanel: React.FC<VinculoEventoAtpPanelProps> = ({
 
     setProcesando(true);
     setError(null);
-    setMensaje(null);
 
     try {
       await desvincularEntidadesEventoAtp(
         eventoAtpId,
         construirInput(entidadId)
       );
-      setMensaje('Entidad desvinculada del Evento ATP exitosamente.');
       toast?.showSuccess?.('Entidad desvinculada del Evento ATP exitosamente.');
       setSeleccionado(null);
       onCambio?.(null);
     } catch (err: unknown) {
-      setError(
+      const msg =
         err instanceof EventoAtpServiceError
           ? err.message
-          : 'No fue posible desvincular la entidad del Evento ATP.'
-      );
+          : 'No fue posible desvincular la entidad del Evento ATP.';
+      setError(msg);
+      toast?.showError?.(msg);
     } finally {
       setProcesando(false);
     }
@@ -174,7 +171,7 @@ export const VinculoEventoAtpPanel: React.FC<VinculoEventoAtpPanelProps> = ({
         aria-label="Evento ATP vinculado"
         data-readonly={readOnly ? 'true' : undefined}
       >
-        {readOnly && (
+        {readOnly && !ocultarTitulo && (
           <Heading as="h3" variant="h4" color="teal" noMargin>
             Evento ATP
           </Heading>
@@ -193,27 +190,33 @@ export const VinculoEventoAtpPanel: React.FC<VinculoEventoAtpPanelProps> = ({
 
   return (
     <section aria-label="Vinculación a Evento ATP">
-      <Heading as="h3" variant="h4" color="teal" noMargin>
-        Evento ATP
-      </Heading>
+      {!ocultarTitulo && (
+        <Heading as="h3" variant="h4" color="teal" noMargin>
+          Evento ATP
+        </Heading>
+      )}
 
       <div style={{ display: 'grid', gap: '12px' }}>
         <SelectorEventoAtp
           id={`selector-atp-${tipoEntidad.toLowerCase()}-${entidadId}`}
           label={
             eventoAtpId
-              ? 'Reasignar a Evento ATP activo'
+              ? 'Evento ATP vinculado'
               : 'Vincular a Evento ATP activo'
           }
           value={seleccionado ?? eventoAtpId}
-          onChange={setSeleccionado}
+          onChange={(valor) => {
+            setSeleccionado(valor);
+            setError(null);
+          }}
           eventoActual={eventoActual}
           permitirVacio={!eventoAtpId}
           disabled={procesando}
+          error={error ?? undefined}
           helperText={
             eventoAtpId
-              ? 'Selecciona otro Evento ATP ACTIVO para reasignar.'
-              : 'Solo se muestran Eventos ATP en estado ACTIVO.'
+              ? 'La opción seleccionada corresponde al Evento ATP actualmente vinculado. Selecciona otro Evento ATP activo para reasignar.'
+              : 'Solo se muestran Eventos ATP en estado Activo.'
           }
         />
 
@@ -242,17 +245,6 @@ export const VinculoEventoAtpPanel: React.FC<VinculoEventoAtpPanelProps> = ({
             </Button>
           )}
         </div>
-
-        <p style={{ margin: 0, fontSize: '13px', color: '#5F676E' }}>
-          {eventoAtpId
-            ? codigoMostrar
-              ? `Actualmente vinculado a ${codigoMostrar}.`
-              : 'Actualmente vinculado a un Evento ATP.'
-            : 'Sin Evento ATP vinculado.'}
-        </p>
-
-        {mensaje && <InlineNotice variant="success">{mensaje}</InlineNotice>}
-        {error && <InlineNotice variant="error">{error}</InlineNotice>}
       </div>
     </section>
   );

@@ -1658,11 +1658,12 @@ describe('Componente MisionDetalleModal (HU-17)', () => {
 
     await waitFor(() => {
       expect(screen.getByText('En Trabajos de Terreno')).toBeDefined();
+      expect(screen.getByText('Asignación Aceptada por Cuadrilla')).toBeDefined();
     });
     expect(screen.getByText('En misión')).toBeDefined();
     expect(screen.getByText('En atención')).toBeDefined();
-    expect(screen.getByText('Asignación Aceptada por Cuadrilla')).toBeDefined();
-    expect(screen.getByText(/Línea de Tiempo Operativa \(2\)/i)).toBeDefined();
+    expect(screen.getByText(/Línea de Tiempo Operativa/i)).toBeDefined();
+    expect(screen.getByTestId('mision-timeline-section')).toHaveTextContent('2');
   });
 
   it('HU-44: renderiza detalleApoyoRequerido en MisionReportesSection, humaniza hito APOYO_SOLICITADO y recarga vía mision:apoyo_solicitado', async () => {
@@ -2816,7 +2817,8 @@ describe('Componente MisionDetalleModal (HU-17)', () => {
     expect(screen.getByText('Asignación Aceptada por Cuadrilla')).toBeDefined();
     expect(screen.getAllByText(/22\/11\/2026|2026-11-22|22-11-2026/).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/11:00:00|14:00:00/).length).toBeGreaterThan(0);
-    expect(screen.getByText(/Línea de Tiempo Operativa \(2\)/i)).toBeDefined();
+    expect(screen.getByText(/Línea de Tiempo Operativa/i)).toBeDefined();
+    expect(screen.getByTestId('mision-timeline-section')).toHaveTextContent('2');
   });
 
   it('BUG-INT-39: recarga el detalle tras cierre de cuadrilla sin depender de updater síncrono y re-suscribe mision:{id} vía roomManager al reconectar', async () => {
@@ -3009,6 +3011,98 @@ describe('Componente MisionDetalleModal (HU-17)', () => {
     expect(screen.getByTestId('personas-afectadas-cuadrilla-rep001').textContent).toContain('4');
     expect(screen.getByText('Acciones Realizadas en Terreno:')).toBeDefined();
     expect(screen.getAllByText(resumen).length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('formatea enum crudo en título sincronizado de VERIFICACION, muestra contextos ATP/Recuperación y omite ceros y subtítulos duplicados', async () => {
+    const misionUnificada: MisionDetalleCompleto = {
+      ...mockMision,
+      id: 'm-modal-unificada',
+      codigo: 'MIS-2026-9902',
+      tipoMision: 'VERIFICACION',
+      incidente: {
+        ...mockMision.incidente!,
+        codigo: 'INC-2026-777',
+        tipoAfectacion: 'CAIDA_ARBOL',
+      },
+      eventoAtp: {
+        id: 'atp-99',
+        codigo: 'ATP-2026-099',
+        nombre: 'Temporal de Viento',
+        nivelAlerta: 'ROJA',
+        estado: 'ACTIVO',
+      },
+      recuperacion: {
+        id: 'rec-99',
+        codigo: 'REC-2026-099',
+        nombre: 'Despeje Arbolado Costanera',
+        estado: 'EN_EJECUCION',
+        sector: 'Costanera',
+        recursos: [],
+        reportePatrulla: null,
+      },
+      adjuntos: [
+        {
+          id: 'adj-modal-dir',
+          nombreArchivo: 'foto_directa.jpg',
+          url: '/uploads/foto_directa.jpg',
+          tipoMime: 'image/jpeg',
+          tamanoBytes: 24000,
+          creadoEn: '2026-11-02T12:00:00.000Z',
+        },
+      ],
+      reportesTerreno: [
+        {
+          ...mockMision.reportesTerreno[0],
+          id: 'rep-eval-ceros',
+          tipoReporte: 'EVALUACION_PRIORIDAD',
+          versionReporte: 1,
+          esRectificacion: false,
+          personasAfectadas: 4,
+          detallesEvaluacion: {
+            nucleoFamiliarTotal: 4,
+            familiasAfectadas: 1,
+            cantidadNinos: 2,
+            cantidadAdultosMayores: 0,
+            personasDiscapacitadas: 0,
+            personasElectrodependientes: 0,
+            mascotasAfectadas: 0,
+            nivelCompromisoVivienda: 'LEVE',
+            viviendasAfectadas: 1,
+          },
+          adjuntos: [],
+        },
+      ],
+    };
+
+    vi.spyOn(misionesService, 'obtenerDetalleMision').mockResolvedValueOnce({
+      exito: true,
+      datos: misionUnificada,
+      mensaje: 'OK',
+    });
+
+    render(<MisionDetalleModal misionId="m-modal-unificada" onCerrar={vi.fn()} />);
+
+    await waitFor(() => {
+      expect(screen.getByText('Verificación: Caída de Árbol - INC-2026-777')).toBeDefined();
+    });
+    expect(screen.queryByText(/CAIDA_ARBOL/)).toBeNull();
+
+    // Contextos asociados visibles también en el Modal
+    expect(screen.getByTestId('drawer-evento-atp-section')).toHaveTextContent('ATP-2026-099');
+    expect(screen.getByTestId('drawer-recuperacion-section')).toHaveTextContent(
+      'Despeje Arbolado Costanera'
+    );
+
+    // Consolidado demográfico omite contadores en 0 y conserva > 0
+    const desglose = screen.getByTestId('desglose-evaluacion-terreno-rep-eval-ceros');
+    expect(desglose.textContent).toContain('Niños, Niñas y Adolescentes');
+    expect(desglose.textContent).not.toContain('Adultos Mayores');
+    expect(desglose.textContent).not.toContain('Electrodependientes');
+    expect(desglose.textContent).not.toContain('Mascotas Afectadas');
+
+    // Evidencias directas sin subtítulo duplicado
+    expect(screen.getByText('Evidencias de la Misión (1)')).toBeDefined();
+    expect(screen.queryByText(/Evidencias y Documentación en Terreno/i)).toBeNull();
   });
 });
 });

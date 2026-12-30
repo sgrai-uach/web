@@ -13,6 +13,7 @@ export interface LocationPickerMapProps {
   onChange?: ((coords: { latitud: number; longitud: number }) => void) | ((coords: { latitud: number; longitud: number } | null) => void);
   onUserSelectLocation?: (coords: { latitud: number; longitud: number }) => void;
   readOnly?: boolean;
+  soloMapa?: boolean;
   height?: string;
   ariaLabel?: string;
 }
@@ -23,6 +24,7 @@ export default function LocationPickerMap({
   onChange,
   onUserSelectLocation,
   readOnly = false,
+  soloMapa = false,
   height = '260px',
   ariaLabel = 'Mapa interactivo para selección de ubicación en Valdivia',
 }: LocationPickerMapProps) {
@@ -32,7 +34,7 @@ export default function LocationPickerMap({
     setMostrarCuadrantes,
     modoDaltonismo,
     setModoDaltonismo,
-  } = useCuadrantesMapa({ incluirConteoIncidentes: false });
+  } = useCuadrantesMapa({ enabled: !soloMapa, incluirConteoIncidentes: false });
 
   const {
     mapContainerRef,
@@ -47,9 +49,10 @@ export default function LocationPickerMap({
     onChange,
     onUserSelectLocation,
     readOnly,
-    cuadrantes,
-    mostrarCuadrantes,
-    modoDaltonismo,
+    cuadrantes: soloMapa ? [] : cuadrantes,
+    mostrarCuadrantes: soloMapa ? false : mostrarCuadrantes,
+    modoDaltonismo: soloMapa ? false : modoDaltonismo,
+    zoomInicial: soloMapa ? 16 : 14,
   });
 
   return (
@@ -60,13 +63,15 @@ export default function LocationPickerMap({
           style={{
             width: '100%',
             height,
-            border: '1px solid #3B3F45',
+            border: soloMapa
+              ? '1px solid var(--border-color-neutral-dark, #CCD2D9)'
+              : '1px solid #3B3F45',
             backgroundColor: '#ECEFF3',
             zIndex: 1,
           }}
           aria-label={ariaLabel}
         />
-        {readOnly && (
+        {readOnly && !soloMapa && (
           <CuadrantesMapOverlayControl
             compact
             mostrarCuadrantes={mostrarCuadrantes}
@@ -77,7 +82,7 @@ export default function LocationPickerMap({
         )}
       </div>
 
-      {!readOnly && (
+      {!readOnly && !soloMapa && (
         <div
           style={{
             fontSize: '12px',

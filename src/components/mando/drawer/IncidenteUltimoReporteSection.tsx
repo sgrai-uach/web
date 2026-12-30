@@ -28,8 +28,7 @@ import {
   obtenerPesoOrdenReporte,
 } from '@/lib/utils/estadoUtils';
 import type { IncidenteDetalle } from '@/services/incidentesService';
-import { DrawerSectionHeader } from './DrawerSectionHeader';
-import styles from '@/styles/mando.module.css';
+import { DetailSectionCard } from '@/components/common/drawer';
 
 interface IncidenteUltimoReporteSectionProps {
   detalle: IncidenteDetalle;
@@ -506,12 +505,11 @@ export const IncidenteUltimoReporteSection: React.FC<IncidenteUltimoReporteSecti
   ]);
 
   return (
-    <div className={styles.drawerSection} data-testid="incidente-ultimo-reporte-section">
-      <DrawerSectionHeader
-        icono={<ClipboardList size={18} />}
-        titulo="Último Reporte de Terreno"
-      />
-
+    <DetailSectionCard
+      title="Último Reporte de Terreno"
+      icon={<ClipboardList size={16} />}
+      testId="incidente-ultimo-reporte-section"
+    >
       {!ultimoReporte ? (
         <p
           style={{
@@ -526,9 +524,9 @@ export const IncidenteUltimoReporteSection: React.FC<IncidenteUltimoReporteSecti
         <div
           style={{
             padding: '0.75rem 0.9rem',
-            backgroundColor: 'var(--color-bg-light, #F8FAFC)',
-            border: '1px solid #DFE3E8',
-            borderLeft: '4px solid var(--color-primary-teal, #1B6F7D)',
+            backgroundColor: 'var(--color-bg-light, #ECEFF3)',
+            border: '1px solid var(--border-color-neutral, #DFE3E8)',
+            borderLeft: '4px solid var(--color-primary-teal, #2D5E6E)',
             display: 'flex',
             flexDirection: 'column',
             gap: '0.55rem',
@@ -739,7 +737,7 @@ export const IncidenteUltimoReporteSection: React.FC<IncidenteUltimoReporteSecti
                     style={{
                       fontSize: '0.8125rem',
                       fontWeight: 700,
-                      color: 'var(--color-charcoal-dark, #24272B)',
+                      color: 'var(--color-charcoal-dark, #24252A)',
                     }}
                   >
                     {item.valor}
@@ -765,7 +763,7 @@ export const IncidenteUltimoReporteSection: React.FC<IncidenteUltimoReporteSecti
                   fontSize: '0.68rem',
                   fontWeight: 700,
                   textTransform: 'uppercase',
-                  color: 'var(--color-primary-teal-dark, #14505A)',
+                  color: 'var(--color-primary-teal-dark, #1F4552)',
                   letterSpacing: '0.02em',
                 }}
               >
@@ -780,8 +778,8 @@ export const IncidenteUltimoReporteSection: React.FC<IncidenteUltimoReporteSecti
                     style={{
                       padding: '4px 8px',
                       backgroundColor: 'var(--color-white, #FFFFFF)',
-                      border: '1px solid #DFE3E8',
-                      borderLeft: '3px solid var(--color-primary-teal, #1B6F7D)',
+                      border: '1px solid var(--border-color-neutral, #DFE3E8)',
+                      borderLeft: '3px solid var(--color-primary-teal, #2D5E6E)',
                       fontSize: '0.75rem',
                       display: 'flex',
                       alignItems: 'center',
@@ -827,7 +825,7 @@ export const IncidenteUltimoReporteSection: React.FC<IncidenteUltimoReporteSecti
                   fontSize: '0.68rem',
                   fontWeight: 700,
                   textTransform: 'uppercase',
-                  color: 'var(--color-primary-teal-dark, #14505A)',
+                  color: 'var(--color-primary-teal-dark, #1F4552)',
                   letterSpacing: '0.02em',
                 }}
               >
@@ -851,7 +849,7 @@ export const IncidenteUltimoReporteSection: React.FC<IncidenteUltimoReporteSecti
 
           {/* 3. Acciones realizadas / Observaciones puntuales */}
           {datosBasicosYAcciones?.accionesTexto && (
-            <div style={{ fontSize: '0.8125rem', color: 'var(--color-charcoal, #3B3F45)' }}>
+            <div style={{ fontSize: '0.8125rem', color: 'var(--color-charcoal, #3B3C43)' }}>
               <span
                 style={{
                   display: 'inline-flex',
@@ -860,7 +858,7 @@ export const IncidenteUltimoReporteSection: React.FC<IncidenteUltimoReporteSecti
                   fontSize: '0.72rem',
                   fontWeight: 700,
                   textTransform: 'uppercase',
-                  color: 'var(--color-primary-teal-dark, #14505A)',
+                  color: 'var(--color-primary-teal-dark, #1F4552)',
                   marginBottom: '2px',
                 }}
               >
@@ -871,7 +869,7 @@ export const IncidenteUltimoReporteSection: React.FC<IncidenteUltimoReporteSecti
                 style={{
                   margin: '2px 0 0 0',
                   fontSize: '0.82rem',
-                  color: 'var(--color-charcoal, #3B3F45)',
+                  color: 'var(--color-charcoal, #3B3C43)',
                   lineHeight: 1.35,
                   display: '-webkit-box',
                   WebkitLineClamp: 2,
@@ -923,6 +921,6 @@ export const IncidenteUltimoReporteSection: React.FC<IncidenteUltimoReporteSecti
           </div>
         </div>
       )}
-    </div>
+    </DetailSectionCard>
   );
 };

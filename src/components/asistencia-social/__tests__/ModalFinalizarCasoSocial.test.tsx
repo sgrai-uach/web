@@ -77,7 +77,7 @@ describe('ModalFinalizarCasoSocial (HU-72)', () => {
       />
     );
 
-    expect(screen.getByText('AS-2026-0001')).toBeDefined();
+    expect(screen.getAllByText('AS-2026-0001').length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText(/Confirmación irreversible/i)).toBeDefined();
     expect(
       screen.getByLabelText(/Resumen de dictamen final \(opcional\)/i)

@@ -23,29 +23,22 @@ import Chip from './Chip';
 import type { ToastMessage } from './Toast';
 import { obtenerVarianteChipPrioridad } from '@/lib/utils/chipVariants';
 import { formatearPrioridad } from '@/lib/utils/estadoUtils';
+import styles from './ToastItem.module.css';
 
 interface ToastItemProps {
   toast: ToastMessage;
   onRemove: (id: string) => void;
 }
 
-const TYPE_BORDER_MAP: Record<string, string> = {
-  success: 'var(--color-accent-mint, #4FAE9B)',
-  error: 'var(--color-danger, #D32F2F)',
-  warning: 'var(--color-warning, #E65100)',
-  info: 'var(--color-primary-teal, #1B6F7D)',
-};
-
-const TYPE_ICON_BG_MAP: Record<string, { bg: string; color: string }> = {
-  success: { bg: 'rgba(79, 174, 155, 0.12)', color: 'var(--color-accent-mint, #4FAE9B)' },
-  error: { bg: 'rgba(211, 47, 47, 0.12)', color: 'var(--color-danger, #D32F2F)' },
-  warning: { bg: 'rgba(230, 81, 0, 0.12)', color: 'var(--color-warning, #E65100)' },
-  info: { bg: 'rgba(27, 111, 125, 0.12)', color: 'var(--color-primary-teal, #1B6F7D)' },
+const TONE_CLASS_MAP: Record<string, string> = {
+  success: styles.toneSuccess,
+  error: styles.toneError,
+  warning: styles.toneWarning,
+  info: styles.toneInfo,
 };
 
 export default function ToastItem({ toast, onRemove }: ToastItemProps) {
-  const borderColor = TYPE_BORDER_MAP[toast.type] || 'var(--color-primary-teal, #1B6F7D)';
-  const iconColors = TYPE_ICON_BG_MAP[toast.type] || TYPE_ICON_BG_MAP.info;
+  const toneClass = TONE_CLASS_MAP[toast.type] || styles.toneInfo;
 
   const timerRef = useRef<NodeJS.Timeout | null>(null);
   const remainingTimeRef = useRef<number>(toast.durationMs ?? 6000);
@@ -87,23 +80,23 @@ export default function ToastItem({ toast, onRemove }: ToastItemProps) {
       if (typeof toast.icon === 'string') {
         switch (toast.icon) {
           case 'reporte':
-            return <ClipboardCheck size={18} color={iconColors.color} />;
+            return <ClipboardCheck size={18} />;
           case 'reclasificacion':
-            return <GitCompareArrows size={18} color={iconColors.color} />;
+            return <GitCompareArrows size={18} />;
           case 'incidente':
-            return <BellRing size={18} color={iconColors.color} />;
+            return <BellRing size={18} />;
           case 'patrulla':
-            return <Car size={18} color={iconColors.color} />;
+            return <Car size={18} />;
           case 'cuadrilla':
-            return <HardHat size={18} color={iconColors.color} />;
+            return <HardHat size={18} />;
           case 'inventario':
-            return <Package size={18} color={iconColors.color} />;
+            return <Package size={18} />;
           case 'rechazo':
-            return <UserX size={18} color={iconColors.color} />;
+            return <UserX size={18} />;
           case 'operativo':
-            return <Shield size={18} color={iconColors.color} />;
+            return <Shield size={18} />;
           case 'asistencia_social':
-            return <HeartHandshake size={18} color={iconColors.color} />;
+            return <HeartHandshake size={18} />;
           default:
             break;
         }
@@ -114,14 +107,14 @@ export default function ToastItem({ toast, onRemove }: ToastItemProps) {
 
     switch (toast.type) {
       case 'success':
-        return <CheckCircle2 size={18} color={iconColors.color} />;
+        return <CheckCircle2 size={18} />;
       case 'error':
-        return <AlertCircle size={18} color={iconColors.color} />;
+        return <AlertCircle size={18} />;
       case 'warning':
-        return <AlertTriangle size={18} color={iconColors.color} />;
+        return <AlertTriangle size={18} />;
       case 'info':
       default:
-        return <Info size={18} color={iconColors.color} />;
+        return <Info size={18} />;
     }
   };
 
@@ -130,64 +123,23 @@ export default function ToastItem({ toast, onRemove }: ToastItemProps) {
       role="alert"
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
-      style={{
-        pointerEvents: 'auto',
-        backgroundColor: 'var(--color-white, #FFFFFF)',
-        color: 'var(--color-text-dark, #2B2B2B)',
-        borderLeft: `5px solid ${borderColor}`,
-        borderTop: '1px solid #DFE3E8',
-        borderRight: '1px solid #DFE3E8',
-        borderBottom: '1px solid #DFE3E8',
-        borderRadius: 0,
-        padding: '0.875rem 1rem',
-        display: 'flex',
-        alignItems: 'flex-start',
-        gap: '0.75rem',
-        boxShadow: 'var(--shadow-md, 0 4px 12px rgba(0,0,0,0.12))',
-      }}
+      className={`${styles.toast} ${toneClass}`}
     >
       {/* Caja de ícono semántico */}
-      <div
-        style={{
-          flexShrink: 0,
-          width: '32px',
-          height: '32px',
-          backgroundColor: iconColors.bg,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          borderRadius: 0,
-        }}
-      >
+      <div className={styles.iconBox}>
         {renderIcon()}
       </div>
 
-      <div style={{ flex: 1, minWidth: 0 }}>
+      <div className={styles.content}>
         {/* Cabecera: Título y Badges */}
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: '0.5rem',
-            marginBottom: '0.25rem',
-            flexWrap: 'wrap',
-          }}
-        >
+        <div className={styles.headerRow}>
           {toast.title && (
-            <div
-              style={{
-                fontWeight: 700,
-                fontSize: '0.875rem',
-                color: borderColor,
-                lineHeight: 1.25,
-              }}
-            >
+            <div className={styles.title}>
               {toast.title}
             </div>
           )}
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
+          <div className={styles.badges}>
             {toast.codeBadge && (
               <Chip variant="neutral" size="sm">
                 {toast.codeBadge}
@@ -202,37 +154,19 @@ export default function ToastItem({ toast, onRemove }: ToastItemProps) {
         </div>
 
         {/* Mensaje descriptivo */}
-        <div
-          style={{
-            fontSize: '0.8125rem',
-            lineHeight: 1.45,
-            color: 'var(--color-text-dark, #2B2B2B)',
-            wordBreak: 'break-word',
-          }}
-        >
+        <div className={styles.message}>
           {toast.message}
         </div>
 
         {/* Bloque estructurado de detalles */}
         {toast.details && toast.details.length > 0 && (
-          <div
-            style={{
-              marginTop: '0.5rem',
-              padding: '0.4rem 0.6rem',
-              backgroundColor: '#F8FAFB',
-              borderLeft: '2px solid var(--border-color-neutral, #DFE3E8)',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '0.2rem',
-              fontSize: '0.75rem',
-            }}
-          >
+          <div className={styles.detailsBox}>
             {toast.details.map((item, idx) => (
-              <div key={idx} style={{ display: 'flex', alignItems: 'baseline', gap: '0.35rem' }}>
-                <span style={{ fontWeight: 600, color: 'var(--color-charcoal, #3B3F45)' }}>
+              <div key={idx} className={styles.detailRow}>
+                <span className={styles.detailLabel}>
                   {item.label}:
                 </span>
-                <span style={{ color: 'var(--color-text-dark, #2B2B2B)' }}>{item.value}</span>
+                <span className={styles.detailValue}>{item.value}</span>
               </div>
             ))}
           </div>
@@ -240,22 +174,15 @@ export default function ToastItem({ toast, onRemove }: ToastItemProps) {
 
         {/* Botón de acción contextual */}
         {toast.action && (
-          <div style={{ marginTop: '0.5rem' }}>
+          <div className={styles.actionRow}>
             <Button
               type="button"
               variant="secondary"
               size="sm"
+              className={styles.actionBtn}
               onClick={() => {
                 toast.action?.onClick();
                 onRemove(toast.id);
-              }}
-              style={{
-                fontSize: '0.75rem',
-                padding: '0.25rem 0.5rem',
-                minHeight: '26px',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '0.35rem',
               }}
             >
               <span>{toast.action.label}</span>
@@ -269,14 +196,9 @@ export default function ToastItem({ toast, onRemove }: ToastItemProps) {
         type="button"
         variant="ghost"
         size="sm"
+        className={styles.closeBtn}
         onClick={() => onRemove(toast.id)}
         aria-label="Cerrar notificación"
-        style={{
-          color: 'var(--color-charcoal, #3B3F45)',
-          minHeight: 'auto',
-          padding: '2px',
-          alignSelf: 'flex-start',
-        }}
       >
         <X size={16} />
       </Button>

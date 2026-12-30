@@ -1,5 +1,8 @@
 import React from 'react';
+import { Trash2 } from 'lucide-react';
+import { ModalAlertBox, ModalFooterActions, ModalSectionCard } from '@/components/common/modal';
 import Button from '@/components/ui/Button';
+import Textarea from '@/components/ui/Textarea';
 
 interface AvisoDetalleDescarteFormProps {
   motivoDescarte: string;
@@ -19,25 +22,11 @@ export default function AvisoDetalleDescarteForm({
   const esValido = motivoDescarte.trim().length >= 5;
 
   return (
-    <div
-      style={{
-        border: '2px solid #D32F2F',
-        padding: '1.25rem',
-        backgroundColor: '#FFF8F8',
-      }}
-    >
-      <div
-        style={{
-          fontSize: '0.9375rem',
-          fontWeight: 700,
-          color: '#D32F2F',
-          marginBottom: '0.75rem',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-        }}
-      >
-        <span>Descartar Aviso Preliminar</span>
+    <ModalSectionCard
+      title="Descartar Aviso Preliminar"
+      icon={<Trash2 size={16} aria-hidden="true" />}
+      accent="danger"
+      actions={
         <Button
           type="button"
           variant="ghost"
@@ -47,50 +36,21 @@ export default function AvisoDetalleDescarteForm({
         >
           Volver al flujo de verificación
         </Button>
-      </div>
-
-      <p style={{ fontSize: '0.8125rem', color: '#555', marginBottom: '0.75rem' }}>
+      }
+    >
+      <ModalAlertBox variant="warning">
         Indique la razón fundada por la cual se descarta el aviso (ej. reporte falso comprobado, duplicado de aviso anterior o llamada de broma). Mínimo 5 caracteres.
-      </p>
+      </ModalAlertBox>
 
-      <div style={{ marginBottom: '1rem' }}>
-        <textarea
-          rows={3}
-          value={motivoDescarte}
-          onChange={(e) => onMotivoChange(e.target.value)}
-          placeholder="Escriba el motivo justificado del descarte (mínimo 5 caracteres)..."
-          style={{
-            width: '100%',
-            padding: '0.625rem',
-            border: '1px solid #BAC7D5',
-            fontSize: '0.875rem',
-            borderRadius: 0,
-            fontFamily: 'inherit',
-          }}
-        />
-        <div
-          style={{
-            fontSize: '0.75rem',
-            color: esValido ? '#2E7D32' : '#D32F2F',
-            marginTop: '0.25rem',
-            textAlign: 'right',
-          }}
-        >
-          {motivoDescarte.trim().length} / 5 caracteres mínimos requeridos
-        </div>
-      </div>
+      <Textarea
+        rows={3}
+        value={motivoDescarte}
+        onChange={(e) => onMotivoChange(e.target.value)}
+        placeholder="Escriba el motivo justificado del descarte (mínimo 5 caracteres)..."
+        helperText={`${motivoDescarte.trim().length} / 5 caracteres mínimos requeridos`}
+      />
 
-      <div style={{ display: 'flex', gap: '0.75rem' }}>
-        <Button
-          type="button"
-          variant="destructive"
-          onClick={onDescartar}
-          disabled={procesandoDescarte || !esValido}
-          style={{ flex: 1, justifyContent: 'center' }}
-        >
-          {procesandoDescarte ? 'Descartando...' : 'Confirmar Descarte de Aviso'}
-        </Button>
-
+      <ModalFooterActions>
         <Button
           type="button"
           variant="secondary"
@@ -98,7 +58,16 @@ export default function AvisoDetalleDescarteForm({
         >
           Cancelar
         </Button>
-      </div>
-    </div>
+
+        <Button
+          type="button"
+          variant="destructive"
+          onClick={onDescartar}
+          disabled={procesandoDescarte || !esValido}
+        >
+          {procesandoDescarte ? 'Descartando...' : 'Confirmar Descarte de Aviso'}
+        </Button>
+      </ModalFooterActions>
+    </ModalSectionCard>
   );
 }

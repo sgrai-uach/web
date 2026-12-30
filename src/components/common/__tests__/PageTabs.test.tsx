@@ -1,4 +1,6 @@
 import React from 'react';
+import fs from 'node:fs';
+import path from 'node:path';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import PageTabs, { type PageTabItem } from '../PageTabs';
@@ -99,5 +101,20 @@ describe('PageTabs', () => {
     fireEvent.keyDown(tabA, { key: 'End' });
     expect(onChange).toHaveBeenLastCalledWith('d');
     expect(tabD).toHaveFocus();
+  });
+
+  it('mantiene contraste explícito entre recuadro de contador y fondo del botón en variante compacta y hover', () => {
+    const css = fs.readFileSync(
+      path.resolve(__dirname, '../PageTabs.module.css'),
+      'utf8'
+    );
+
+    expect(css).toMatch(/\.badge\s*\{[^}]*border:\s*1px\s+solid/s);
+    expect(css).toMatch(
+      /\.compact\s+\.tab:not\(\.tabActive\)\s+\.badge\s*\{[^}]*background-color:\s*var\(--color-white,\s*#FFFFFF\)/s
+    );
+    expect(css).toMatch(
+      /\.tab:hover:not\(:disabled\):not\(\.tabActive\)\s+\.badge\s*\{[^}]*background-color:\s*var\(--color-white,\s*#FFFFFF\)/s
+    );
   });
 });

@@ -1,14 +1,18 @@
 'use client';
 
 import React, { useMemo } from 'react';
+import { Check, Edit3, Shield } from 'lucide-react';
+import {
+  DetailDrawer,
+  DetailSectionCard,
+} from '@/components/common/drawer';
+import Button from '@/components/ui/Button';
+import Chip from '@/components/ui/Chip';
 import { agruparPermisosPorModulo } from '@/services/seguridadService';
 import type { RolItem } from '@/types/seguridad';
 import PermisosAgrupados from './PermisosAgrupados';
 import SinPermisosState from './SinPermisosState';
-import RolDetalleHeader from './drawer/RolDetalleHeader';
 import RolDetalleInfo from './drawer/RolDetalleInfo';
-import RolDetalleFooter from './drawer/RolDetalleFooter';
-import Heading from '@/components/ui/Heading';
 import InlineNotice from '@/components/ui/InlineNotice';
 import { useGestionPermisos } from '@/hooks/useGestionPermisos';
 
@@ -53,60 +57,102 @@ export default function RolDetalleDrawer({
     return agruparPermisosPorModulo(rol.permisos);
   }, [rol]);
 
-  if (!rol) return null;
+  const tienePermisosLectura = Boolean(
+    rol && rol.cantidadPermisos > 0 && rol.permisos.length > 0
+  );
 
-  const tienePermisosLectura = rol.cantidadPermisos > 0 && rol.permisos.length > 0;
   const handleCerrar = () => {
+    if (guardando) return;
     if (modoEdicion) cancelarEdicion();
     onClose();
   };
 
-  return (
-    <div
-      style={{
-        position: 'fixed',
-        inset: 0,
-        zIndex: 9999,
-        backgroundColor: 'rgba(20, 80, 90, 0.45)',
-        display: 'flex',
-        justifyContent: 'flex-end',
-        alignItems: 'stretch',
-      }}
-      onClick={(e) => {
-        if (e.target === e.currentTarget && !guardando) handleCerrar();
-      }}
-      aria-modal="true"
-      role="dialog"
-      aria-labelledby="drawer-title"
-    >
-      <aside
-        style={{
-          width: '100%',
-          maxWidth: '680px',
-          backgroundColor: '#FFFFFF',
-          boxShadow: 'var(--shadow-md)',
-          display: 'flex',
-          flexDirection: 'column',
-          height: '100%',
-          overflow: 'hidden',
-        }}
-      >
-        <RolDetalleHeader
-          nombre={rol.nombre}
-          onClose={handleCerrar}
-        />
+  const totalPermisosActuales = modoEdicion
+    ? seleccionados.size
+    : rol?.cantidadPermisos ?? 0;
 
-        <div
-          style={{
-            flex: 1,
-            overflowY: 'auto',
-            padding: '1.5rem',
-            backgroundColor: 'var(--color-bg-light, #ECEFF3)',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '1.25rem',
-          }}
-        >
+  const footerNote = modoEdicion ? (
+    <span>
+      <strong>Total activos: {seleccionados.size}</strong>
+      {tieneCambios && (
+        <span>
+          {' '}
+          ({agregadosCount > 0 ? `+${agregadosCount}` : ''}
+          {agregadosCount > 0 && revocadosCount > 0 ? ', ' : ''}
+          {revocadosCount > 0 ? `-${revocadosCount}` : ''})
+        </span>
+      )}
+    </span>
+  ) : undefined;
+
+  const footerActions = modoEdicion ? (
+    <>
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        disabled={guardando}
+        onClick={cancelarEdicion}
+      >
+        Cancelar
+      </Button>
+      <Button
+        type="button"
+        variant="primary"
+        size="sm"
+        loading={guardando}
+        disabled={!tieneCambios || guardando}
+        onClick={guardarCambios}
+        icon={<Check size={14} />}
+      >
+        Guardar Cambios
+      </Button>
+    </>
+  ) : (
+    <Button
+      type="button"
+      variant="primary"
+      size="sm"
+      onClick={activarModoEdicion}
+      title="Asignar o revocar permisos a este perfil"
+      icon={<Edit3 size={14} />}
+    >
+      Modificar Permisos
+    </Button>
+  );
+
+  return (
+    <DetailDrawer
+      isOpen={Boolean(rol)}
+      onClose={handleCerrar}
+      size="lg"
+      entityLabel="Auditoría y Gestión de Perfil"
+      entityIcon={<Shield size={12} aria-hidden="true" />}
+      title={rol?.nombre || ''}
+      titleId="drawer-title"
+      busy={guardando}
+      closeButtonLabel="Cerrar panel de detalle"
+      headerBadges={
+        rol ? (
+          <>
+            <Chip
+              variant={modoEdicion ? 'info' : 'inverse'}
+              size="sm"
+            >
+              {modoEdicion ? 'Modo Edición' : 'Modo Lectura'}
+            </Chip>
+            <Chip variant="inverse" size="sm">
+              {totalPermisosActuales}{' '}
+              {totalPermisosActuales === 1 ? 'permiso' : 'permisos'}
+            </Chip>
+          </>
+        ) : undefined
+      }
+      footerNote={footerNote}
+      footerActions={footerActions}
+    >
+      {rol && (
+        <>
           <RolDetalleInfo rol={rol} onRolActualizado={onRolActualizado} />
 
           {!rol.esGlobal &&
@@ -125,39 +171,20 @@ export default function RolDetalleDrawer({
               </InlineNotice>
             )}
 
-          <div>
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                marginBottom: '0.75rem',
-                flexWrap: 'wrap',
-                gap: '8px',
-              }}
-            >
-              <Heading as="h3" variant="h4" color="charcoal" noMargin>
-                Matriz de Permisos ({modoEdicion ? seleccionados.size : rol.cantidadPermisos})
-              </Heading>
-              <span
-                style={{
-                  fontSize: '0.75rem',
-                  fontWeight: 700,
-                  textTransform: 'uppercase',
-                  letterSpacing: '0.5px',
-                  padding: '0.2rem 0.55rem',
-                  backgroundColor: modoEdicion ? '#E0F2F1' : '#ECEFF3',
-                  color: modoEdicion ? 'var(--color-primary-teal, #1B6F7D)' : 'var(--color-charcoal, #3B3F45)',
-                  border: `1px solid ${modoEdicion ? '#80CBC4' : '#CFD8DC'}`,
-                }}
-              >
-                {modoEdicion ? 'Modo Edición' : 'Modo Lectura'}
-              </span>
-            </div>
-
+          <DetailSectionCard
+            title={`Matriz de Permisos (${totalPermisosActuales})`}
+            icon={<Shield size={16} aria-hidden="true" />}
+            accent="teal"
+          >
             {modoEdicion ? (
               cargandoCatalogo ? (
-                <div style={{ padding: '2rem', textAlign: 'center', color: '#5F676E' }}>
+                <div
+                  style={{
+                    padding: '2rem',
+                    textAlign: 'center',
+                    color: 'var(--color-text-muted, #5F676E)',
+                  }}
+                >
                   Cargando catálogo completo de permisos...
                 </div>
               ) : (
@@ -180,22 +207,9 @@ export default function RolDetalleDrawer({
                 onAsignarPermisos={activarModoEdicion}
               />
             )}
-          </div>
-        </div>
-
-        <RolDetalleFooter
-          onClose={handleCerrar}
-          modoEdicion={modoEdicion}
-          guardando={guardando}
-          tieneCambios={tieneCambios}
-          totalSeleccionados={seleccionados.size}
-          agregadosCount={agregadosCount}
-          revocadosCount={revocadosCount}
-          onIniciarEdicion={activarModoEdicion}
-          onCancelarEdicion={cancelarEdicion}
-          onGuardarCambios={guardarCambios}
-        />
-      </aside>
-    </div>
+          </DetailSectionCard>
+        </>
+      )}
+    </DetailDrawer>
   );
 }

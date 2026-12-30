@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef, useState, useMemo, useCallback } from 'react';
+import dynamic from 'next/dynamic';
 import {
   incidentesService,
   obtenerDetalleIncidente,
@@ -8,7 +9,6 @@ import {
   type ReporteEvaluacionTerreno,
   type ResolucionIncidenteData,
 } from '@/services/incidentesService';
-import { IncidenteDetalleHeader } from './drawer/IncidenteDetalleHeader';
 import { IncidenteResumenSection } from './drawer/IncidenteResumenSection';
 import { IncidenteUltimoReporteSection } from './drawer/IncidenteUltimoReporteSection';
 import { IncidenteUbicacionSection } from './drawer/IncidenteUbicacionSection';
@@ -16,8 +16,17 @@ import { IncidenteInformanteSection } from './drawer/IncidenteInformanteSection'
 import { IncidenteMisionesSection } from './drawer/IncidenteMisionesSection';
 import { IncidenteRecursosSection } from './drawer/IncidenteRecursosSection';
 import { IncidenteBitacoraSection } from './drawer/IncidenteBitacoraSection';
-import { VinculoEventoAtpPanel } from '@/components/eventos-atp/VinculoEventoAtpPanel';
 import { IncidenteEvidenciasSection } from './drawer/IncidenteEvidenciasSection';
+import { IncidenteContextBanner } from './drawer/IncidenteContextBanner';
+import {
+  IncidenteFooterNotice,
+  IncidenteFooterActions,
+  formatearNotaMisionesAbiertas,
+} from './drawer/IncidenteActionFooter';
+import { evaluarElegibilidadDerivacionSocial } from '@/lib/utils/asistenciaSocialIncidenteUtils';
+import { IncidenteVinculacionesSection } from './drawer/IncidenteVinculacionesSection';
+import { DetailDrawer } from '@/components/common/drawer';
+import { PageTabs, type PageTabItem } from '@/components/common/PageTabs';
 import { MisionDetalleModal } from './mision/MisionDetalleModal';
 import { ModalAsignarCuadrilla } from './ModalAsignarCuadrilla';
 import { ModalResolverIncidente } from './ModalResolverIncidente';
@@ -38,21 +47,25 @@ import {
   usePuedeGestionarSolicitudesApoyo,
 } from '@/hooks/usePermisosMando';
 import { usePuedeDerivarAsistenciaSocial } from '@/hooks/usePuedeDerivarAsistenciaSocial';
-import { evaluarElegibilidadDerivacionSocial } from '@/lib/utils/asistenciaSocialIncidenteUtils';
+import { useCatalogos } from '@/hooks/useCatalogos';
 import {
   esReporteCierreCuadrilla,
   esReporteVerificacionCierre,
   esSolicitudApoyoCuadrilla,
   formatearEstado,
-  formatearEstadoTerreno,
   formatearFechaHoraDrawer,
-  formatearHorasHombre,
+  formatearPrioridad,
+  formatearTipologia,
   fueTipologiaModificada,
 } from '@/lib/utils/estadoUtils';
-import { obtenerVarianteChipEstadoTerreno } from '@/lib/utils/chipVariants';
+import {
+  obtenerVarianteChipEstadoIncidente,
+  obtenerVarianteChipPrioridad,
+} from '@/lib/utils/chipVariants';
+import { obtenerNombreCuadrante } from '@/lib/utils/cuadranteUtils';
 import Chip from '@/components/ui/Chip';
 import Button from '@/components/ui/Button';
-import Link from 'next/link';
+import Select, { type SelectOption } from '@/components/ui/Select';
 import { getSocket } from '@/lib/socket/client';
 import { suscribirSalasSocket } from '@/lib/socket/roomManager';
 import {
@@ -74,8 +87,6 @@ import {
   normalizarPayloadMisionActualizada,
   obtenerConfigHito,
 } from '@/lib/utils/misionHitos';
-import { TrazabilidadLecturaBox } from './TrazabilidadLecturaBox';
-import InlineNotice from '@/components/ui/InlineNotice';
 import {
   esPayloadAdjuntoCreadoValido,
   type AdjuntoEvidencia,
@@ -85,8 +96,44 @@ import {
   type DictamenAtencionTerreno,
 } from '@/types/misiones';
 import type { EstadoIncidente } from '@/services/incidentesService';
-import { HardHat, CheckCircle2, Ban, AlertTriangle, HeartHandshake, ArrowRight, LifeBuoy, RotateCcw } from 'lucide-react';
+import {
+  AlertTriangle,
+  ChevronUp,
+  FileText,
+  Hash,
+  History,
+  Layers,
+  LifeBuoy,
+  Map as MapIcon,
+  RotateCcw,
+  Route,
+} from 'lucide-react';
 import styles from '@/styles/mando.module.css';
+
+type TabIncidenteId = 'resumen' | 'operacion' | 'historial' | 'vinculaciones';
+
+const DynamicPointPreviewMapDrawer = dynamic(
+  () => import('@/components/maps/PointPreviewMapInner'),
+  {
+    ssr: false,
+    loading: () => (
+      <div
+        style={{
+          height: '220px',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          backgroundColor: '#F1F5F9',
+          color: 'var(--color-text-muted, #5F676E)',
+          fontSize: '0.82rem',
+          border: '1px solid #CBD5E1',
+        }}
+      >
+        Cargando mapa de cuadrantes...
+      </div>
+    ),
+  }
+);
 
 export interface IncidenteDetalleDrawerProps {
   incidenteId: string | null;
@@ -129,6 +176,13 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
   const [solicitudesApoyo, setSolicitudesApoyo] = useState<SolicitudApoyoDTO[]>([]);
   const [cargandoApoyos, setCargandoApoyos] = useState<boolean>(false);
   const [derivandoCuadrante, setDerivandoCuadrante] = useState<boolean>(false);
+  const [tabActiva, setTabActiva] = useState<TabIncidenteId>('resumen');
+  const [mapaDerivarAbierto, setMapaDerivarAbierto] = useState<boolean>(false);
+  const [seleccionCuadrante, setSeleccionCuadrante] = useState<{
+    incidenteId: string;
+    cuadranteId: string;
+  } | null>(null);
+  const { cuadrantes: cuadrantesCatalogo = [] } = useCatalogos();
   const puedeAsignar = usePuedeAsignarMision();
   const puedeResolverPorPermiso = usePuedeResolverIncidente();
   const puedeDerivarCuadrante = usePuedeDerivarCuadrante();
@@ -145,8 +199,37 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
     detalleRef.current = detalle;
   }, [detalle]);
 
+  const cuadranteDerivacionId =
+    seleccionCuadrante && detalle && seleccionCuadrante.incidenteId === detalle.id
+      ? seleccionCuadrante.cuadranteId
+      : (detalle?.cuadrante?.id ?? '');
+
+  const tieneCoordsDerivar = Boolean(
+    detalle &&
+      typeof detalle.latitud === 'number' &&
+      typeof detalle.longitud === 'number' &&
+      Number.isFinite(detalle.latitud) &&
+      Number.isFinite(detalle.longitud)
+  );
+
+  const opcionesCuadranteDerivacion = useMemo<SelectOption[]>(() => {
+    return [
+      { value: '', label: 'Seleccionar cuadrante...' },
+      ...cuadrantesCatalogo.map((c) => ({
+        value: c.id,
+        label: c.nombre,
+        ...(c.id === detalle?.cuadrante?.id
+          ? { badges: [{ label: 'Actual', tone: 'info' as const }] }
+          : {}),
+      })),
+    ];
+  }, [cuadrantesCatalogo, detalle?.cuadrante?.id]);
+
   useEffect(() => {
     incidenteIdActualRef.current = incidenteId;
+    queueMicrotask(() => {
+      setTabActiva('resumen');
+    });
     return () => {
       solicitudDetalleSeqRef.current += 1;
     };
@@ -1173,508 +1256,363 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
     : misionUnidadActiva?.patrulla
       ? 'PATRULLA'
       : null;
-  const estaVerificadoConcluido = misionVerificacion?.estado === 'COMPLETADA';
+  const tieneMisionDespachada = Boolean(
+    detalle?.misiones?.some((m) => m.estado === 'DESPACHADA' || m.estado === 'PLANIFICADA')
+  );
+  const tieneEventoSocialActivo = Boolean(
+    detalle?.eventoAsistenciaSocial &&
+      detalle.eventoAsistenciaSocial.estado !== 'DESCARTADO'
+  );
+  const identificadorMostrado =
+    detalle?.codigo ||
+    incidenteCodigo ||
+    (incidenteId ? `ID: ${incidenteId.slice(0, 8)}` : 'Cargando caso...');
 
-  return (
-    <>
-      <div
-        className={styles.drawerOverlay}
-        onClick={onCerrar}
-        role="dialog"
-        aria-modal="true"
-        aria-label={`Detalle del incidente ${detalle?.codigo || ''}`}
-      >
-        <div className={styles.drawerContent} onClick={(e) => e.stopPropagation()}>
-          <IncidenteDetalleHeader
-            detalle={detalle}
-            codigoInicial={incidenteCodigo}
-            incidenteId={incidenteId}
-            onCerrar={onCerrar}
-            onAsignarPatrulla={() => setModalAsignarPatrullaAbierto(true)}
-            puedeAsignar={tienePermisoAsignar}
-            puedeCrearEventoFibe={puedeCrearEventoFibe}
-          />
+  const cuadranteSubtitulo = detalle?.cuadrante
+    ? obtenerNombreCuadrante(detalle.cuadrante.nombre || detalle.cuadrante.id, 'Sin cuadrante')
+    : 'Sin cuadrante';
 
-          {/* Banner de Derivación a Asistencia Social post-resolución (HU-25) */}
-          {detalle &&
-            detalle.estado === 'RESUELTO' &&
-            (() => {
-              const elegibilidadSocial = evaluarElegibilidadDerivacionSocial(detalle);
-              if (elegibilidadSocial.yaDerivado && elegibilidadSocial.eventoSocial) {
-                return (
-                  <div
-                    data-testid="banner-derivacion-social-confirmada"
-                    className={`${styles.drawerBannerRow} ${styles.drawerBannerInfo}`}
-                  >
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                        <HeartHandshake size={16} color="var(--color-primary-teal, #1B6F7D)" />
-                        <strong className={styles.drawerBannerTitle}>
-                          Derivado a Asistencia Social (FIBE / DGRD)
-                        </strong>
-                        <Chip variant="solid-teal" size="sm">
-                          {elegibilidadSocial.eventoSocial.codigo ?? 'ASIGNADO'}
-                        </Chip>
-                      </div>
-                      <span className={styles.drawerBannerText}>
-                        Profesional asignado:{' '}
-                        <strong>
-                          {elegibilidadSocial.eventoSocial.asistenteSocialNombre ||
-                            elegibilidadSocial.eventoSocial.asistenteSocialId ||
-                            'Asignado'}
-                        </strong>
-                      </span>
-                    </div>
-                    <Link
-                      href={`/gestion/asistente-social?estado=${encodeURIComponent(
-                        elegibilidadSocial.eventoSocial.estado || 'ASIGNADO'
-                      )}`}
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '4px',
-                        fontSize: '0.8125rem',
-                        fontWeight: 700,
-                        color: 'var(--color-primary-teal-dark, #14505A)',
-                        textDecoration: 'none',
-                      }}
-                    >
-                      <span>Ver en Panel Asistencia Social</span>
-                      <ArrowRight size={14} />
-                    </Link>
-                  </div>
-                );
-              }
-              if (
-                elegibilidadSocial.tieneEventoPendiente &&
-                elegibilidadSocial.eventoSocial &&
-                puedeDerivarSocial
-              ) {
-                return (
-                  <div
-                    data-testid="banner-evento-social-pendiente"
-                    className={`${styles.drawerBannerRow} ${styles.drawerBannerWarning}`}
-                  >
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', flex: 1 }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                        <HeartHandshake size={16} color="var(--color-warning, #E65100)" />
-                        <strong className={`${styles.drawerBannerTitle} ${styles.drawerBannerTitleDark}`}>
-                          Evento de Asistencia Social Pendiente
-                        </strong>
-                        <Chip variant="warning" size="sm">
-                          {elegibilidadSocial.eventoSocial.codigo ?? 'PENDIENTE'}
-                        </Chip>
-                      </div>
-                      <span className={styles.drawerBannerText}>
-                        Este incidente ya cuenta con el evento social{' '}
-                        <strong>{elegibilidadSocial.eventoSocial.codigo}</strong> en estado Pendiente.
-                        Asigna un profesional de la DGRD para iniciar el levantamiento de Ficha FIBE.
-                      </span>
-                    </div>
-                    <Button
-                      type="button"
-                      variant="primary"
-                      size="sm"
-                      icon={<HeartHandshake size={14} />}
-                      onClick={() => setModalDerivarSocialAbierto(true)}
-                    >
-                      <span>Asignar Asistente Social</span>
-                    </Button>
-                  </div>
-                );
-              }
-              if (elegibilidadSocial.elegible && puedeDerivarSocial) {
-                return (
-                  <div
-                    data-testid="banner-derivar-asistencia-social"
-                    className={`${styles.drawerBannerRow} ${styles.drawerBannerWarning}`}
-                  >
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', flex: 1 }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                        <HeartHandshake size={16} color="var(--color-warning, #E65100)" />
-                        <strong className={`${styles.drawerBannerTitle} ${styles.drawerBannerTitleDark}`}>
-                          Afectación social constatada — Pendiente derivación FIBE
-                        </strong>
-                      </div>
-                      <span className={styles.drawerBannerText}>
-                        {elegibilidadSocial.personasAfectadas > 0
-                          ? `Se registraron ${elegibilidadSocial.personasAfectadas} persona(s) damnificada(s). `
-                          : ''}
-                        Deriva el caso a un profesional de la DGRD para levantamiento de Ficha FIBE.
-                      </span>
-                    </div>
-                    <Button
-                      type="button"
-                      variant="primary"
-                      size="sm"
-                      icon={<HeartHandshake size={14} />}
-                      onClick={() => setModalDerivarSocialAbierto(true)}
-                    >
-                      <span>Derivar a Asistencia Social</span>
-                    </Button>
-                  </div>
-                );
-              }
-              return null;
-            })()}
+  const subtituloHeader = detalle
+    ? `${formatearTipologia(detalle.tipoAfectacion)} · ${cuadranteSubtitulo} · Ingreso: ${formatearFechaHoraDrawer(detalle.creadoEn)}`
+    : undefined;
 
-          {/* Banner de resolución formal del incidente */}
-          {detalle && detalle.estado === 'RESUELTO' && detalle.fechaCierre && (
-            <div
-              data-testid="banner-incidente-resuelto"
-              role="status"
-              className={`${styles.drawerBannerRow} ${styles.drawerBannerSuccess}`}
-            >
-              <strong className={styles.drawerBannerTitle}>
-                <CheckCircle2 size={15} aria-hidden="true" />
-                <span>Incidente resuelto formalmente</span>
-              </strong>
-              <span className={styles.drawerBannerMeta}>
-                Cierre: {formatearFechaHoraDrawer(detalle.fechaCierre)}
-              </span>
-            </div>
-          )}
+  const tieneRechazoPendiente = Boolean(
+    detalle &&
+      (detalle.estado === 'VERIFICANDO' || detalle.estado === 'REPORTADO') &&
+      !tieneCuadrillaActiva &&
+      detalle.misiones.some(
+        (m) =>
+          m.estado === 'RECHAZADA' &&
+          (m.tipoMision === 'ATENCION_CUADRILLA' || Boolean(m.cuadrilla))
+      )
+  );
 
-          {/* Acción rápida de derivación a cuadrante territorial para incidentes REPORTADO */}
-          {detalle && detalle.estado === 'REPORTADO' && puedeDerivarCuadrante && (
-            <div
-              data-testid="barra-derivar-cuadrante"
-              className={`${styles.drawerBannerRow} ${styles.drawerBannerNeutral}`}
-            >
+  const totalVinculos =
+    (detalle?.eventoAtpId ? 1 : 0) + (tieneEventoSocialActivo ? 1 : 0);
+  const fIBEpendiente = Boolean(
+    detalle?.requiereAsistenciaSocial && !tieneEventoSocialActivo
+  );
+
+  const tabsIncidente: ReadonlyArray<PageTabItem<TabIncidenteId>> = [
+    {
+      id: 'resumen',
+      label: 'Resumen',
+      icon: <FileText size={14} />,
+    },
+    {
+      id: 'operacion',
+      label: 'Operación',
+      icon: <Route size={14} />,
+      badge: detalle?.misiones.length ?? 0,
+      hasError: Boolean(detalle?.apoyoSolicitado) || tieneRechazoPendiente,
+      errorAriaLabel: 'Requiere atención operativa',
+    },
+    {
+      id: 'historial',
+      label: 'Historial',
+      icon: <History size={14} />,
+      badge: adjuntosConsolidados.length + (detalle?.bitacoraHitos?.length ?? 0),
+    },
+    {
+      id: 'vinculaciones',
+      label: 'Vinculaciones',
+      icon: <Layers size={14} />,
+      badge: totalVinculos,
+      hasError: fIBEpendiente,
+      errorAriaLabel: 'Derivación FIBE pendiente',
+    },
+  ];
+
+  const hayModalAbierto = Boolean(
+    misionSeleccionadaId ||
+      modalCuadrillaAbierto ||
+      modalAsignarPatrullaAbierto ||
+      modalResolverAbierto ||
+      modalDerivarSocialAbierto
+  );
+
+  const handleDerivarCuadrante = async () => {
+    const destinoId = cuadranteDerivacionId || detalle?.cuadrante?.id;
+    if (!detalle || !destinoId) return;
+    setDerivandoCuadrante(true);
+    const res = await incidentesService.derivarCuadrante(
+      detalle.id,
+      destinoId
+    );
+    setDerivandoCuadrante(false);
+    if (res.exito) {
+      toast?.showSuccess(res.mensaje, 'Derivación a Cuadrante');
+      cargarDetalle(true);
+      onIncidenteActualizado?.(detalle.id, 'DERIVADO_CUADRANTE');
+    } else {
+      toast?.showError(res.mensaje, 'Error al derivar');
+    }
+  };
+
+  const mostrarDerivarCuadrante = Boolean(
+    detalle && detalle.estado === 'REPORTADO' && puedeDerivarCuadrante
+  );
+
+  const mostrarFooterNotice = Boolean(
+    detalle &&
+      !cargando &&
+      (mostrarDerivarCuadrante ||
+        (detalle.estado === 'RESUELTO' &&
+          (() => {
+            const e = evaluarElegibilidadDerivacionSocial(detalle);
+            return (
+              (e.yaDerivado && Boolean(e.eventoSocial)) ||
+              (e.tieneEventoPendiente && Boolean(e.eventoSocial) && puedeDerivarSocial) ||
+              (e.elegible && puedeDerivarSocial)
+            );
+          })()) ||
+        (detalle.estado !== 'RESUELTO' &&
+          detalle.estado !== 'NO_ABORDABLE' &&
+          (Boolean(detalle.apoyoSolicitado) ||
+            mostrarBannerFaenasCompletadas ||
+            sinMisionesTacticas)))
+  );
+
+  const mostrarFooterActions = Boolean(
+    detalle &&
+      !cargando &&
+      ((detalle.estado === 'RESUELTO' &&
+        (() => {
+          const e = evaluarElegibilidadDerivacionSocial(detalle);
+          return (
+            (e.yaDerivado && Boolean(e.eventoSocial)) ||
+            (e.tieneEventoPendiente && Boolean(e.eventoSocial) && puedeDerivarSocial) ||
+            (e.elegible && puedeDerivarSocial)
+          );
+        })()) ||
+        (detalle.requiereAsistenciaSocial &&
+          detalle.estado !== 'RESUELTO' &&
+          !tieneEventoSocialActivo &&
+          puedeCrearEventoFibe) ||
+        (detalle.estado === 'DERIVADO_CUADRANTE' &&
+          !tieneMisionDespachada &&
+          tienePermisoAsignar) ||
+        puedeDespacharCuadrilla ||
+        mostrarAccionResolver)
+  );
+
+  const footerNoticeNode =
+    !cargando && detalle && mostrarFooterNotice ? (
+      <>
+        {mostrarDerivarCuadrante && (
+          <div
+            data-testid="barra-derivar-cuadrante"
+            className={`${styles.drawerBanner} ${styles.drawerBannerNeutral} ${styles.derivarCuadrantePanel}`}
+          >
+            <div className={styles.drawerBannerTop}>
               <span className={styles.drawerBannerText}>
-                Incidente pendiente de revisión territorial. Puedes derivarlo al cuadrante asignado.
+                Incidente pendiente de revisión territorial. Selecciona el cuadrante destino para derivarlo.
               </span>
+              {tieneCoordsDerivar && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  data-testid="btn-toggle-mapa-derivar-drawer"
+                  aria-expanded={mapaDerivarAbierto}
+                  onClick={() => setMapaDerivarAbierto((prev) => !prev)}
+                  icon={
+                    mapaDerivarAbierto ? (
+                      <ChevronUp size={14} aria-hidden="true" />
+                    ) : (
+                      <MapIcon size={14} aria-hidden="true" />
+                    )
+                  }
+                >
+                  {mapaDerivarAbierto ? 'Ocultar mapa' : 'Ver mapa de cuadrantes'}
+                </Button>
+              )}
+            </div>
+            {mapaDerivarAbierto && tieneCoordsDerivar && (
+              <div
+                data-testid="mapa-derivar-cuadrante-drawer"
+                style={{ marginTop: '0.25rem' }}
+              >
+                <DynamicPointPreviewMapDrawer
+                  latitud={detalle.latitud}
+                  longitud={detalle.longitud}
+                  titulo={detalle.codigo}
+                  direccion={detalle.direccion}
+                  prioridad={detalle.prioridad}
+                  height="220px"
+                  minHeight="220px"
+                  zoom={14}
+                  compactOverlay
+                  openPopupOnMount={false}
+                  cuadranteResaltadoId={cuadranteDerivacionId || null}
+                  onCuadranteClick={(id) =>
+                    setSeleccionCuadrante({
+                      incidenteId: detalle.id,
+                      cuadranteId: id,
+                    })
+                  }
+                  testId="mapa-derivar-cuadrante-drawer-leaflet"
+                />
+              </div>
+            )}
+            <div className={styles.derivarCuadranteActions}>
+              <div className={styles.derivarCuadranteSelect}>
+                <Select
+                  id="drawer-derivar-cuadrante-select"
+                  label="Cuadrante destino"
+                  searchable
+                  searchPlaceholder="Buscar cuadrante..."
+                  options={opcionesCuadranteDerivacion}
+                  value={cuadranteDerivacionId}
+                  onChange={(e) => {
+                    if (detalle) {
+                      setSeleccionCuadrante({
+                        incidenteId: detalle.id,
+                        cuadranteId: e.target.value,
+                      });
+                    }
+                  }}
+                />
+              </div>
               <Button
                 type="button"
-                variant="outline"
+                variant="teal"
                 size="sm"
-                disabled={derivandoCuadrante}
-                onClick={async () => {
-                  if (!detalle) return;
-                  setDerivandoCuadrante(true);
-                  const res = await incidentesService.derivarCuadrante(
-                    detalle.id,
-                    detalle.cuadrante?.id
-                  );
-                  setDerivandoCuadrante(false);
-                  if (res.exito) {
-                    toast?.showSuccess(res.mensaje, 'Derivación a Cuadrante');
-                    cargarDetalle(true);
-                    onIncidenteActualizado?.(detalle.id, 'DERIVADO_CUADRANTE');
-                  } else {
-                    toast?.showError(res.mensaje, 'Error al derivar');
-                  }
-                }}
+                disabled={derivandoCuadrante || !cuadranteDerivacionId}
+                onClick={() => void handleDerivarCuadrante()}
               >
                 {derivandoCuadrante ? 'Derivando...' : 'Derivar a Cuadrante'}
               </Button>
             </div>
-          )}
+          </div>
+        )}
+        <IncidenteFooterNotice
+          detalle={detalle}
+          puedeDerivarSocial={puedeDerivarSocial}
+          misionCuadrillaCompletada={misionCuadrillaCompletada}
+          ultimoReporteCuadrilla={ultimoReporteCuadrilla}
+          mostrarBannerFaenasCompletadas={mostrarBannerFaenasCompletadas}
+          sinMisionesTacticas={sinMisionesTacticas}
+        />
+      </>
+    ) : undefined;
 
-          {/* Banner informativo de cierre por No Abordabilidad en terreno */}
-          {detalle && detalle.estado === 'NO_ABORDABLE' && (
-            <div
-              data-testid="banner-incidente-no-abordable"
-              role="alert"
-              className={`${styles.drawerBanner} ${styles.drawerBannerDanger}`}
-            >
-              <div className={styles.drawerBannerTop}>
-                <strong className={`${styles.drawerBannerTitle} ${styles.drawerBannerTitleDanger}`}>
-                  <Ban size={15} aria-hidden="true" />
-                  <span>Caso cerrado en terreno como No Abordable</span>
-                </strong>
-                {detalle.fechaCierre && (
-                  <span className={styles.drawerBannerMeta}>
-                    Cierre: {formatearFechaHoraDrawer(detalle.fechaCierre)}
-                  </span>
-                )}
-              </div>
-              {detalle.motivoNoAbordable && (
-                <p className={styles.drawerBannerText}>
-                  <strong>Motivo de no abordabilidad:</strong> {detalle.motivoNoAbordable}
-                </p>
-              )}
-            </div>
-          )}
+  const footerNoteNode =
+    !cargando && detalle && mostrarAccionResolver && misionesAbiertasDetalle.length > 0
+      ? formatearNotaMisionesAbiertas(misionesAbiertasDetalle)
+      : undefined;
 
-          {/* Banner informativo de cierre de faenas por Cuadrilla */}
-          {mostrarBannerFaenasCompletadas && (
-            <div
-              data-testid="banner-faenas-cuadrilla-completadas"
-              role="status"
-              className={`${styles.drawerBanner} ${styles.drawerBannerInfo}`}
-            >
-              <div className={styles.drawerBannerTop}>
-                <strong className={styles.drawerBannerTitle}>
-                  <HardHat size={15} aria-hidden="true" />
-                  <span>Faenas de cuadrilla finalizadas — Cuadrilla liberada</span>
-                </strong>
-                {misionCuadrillaCompletada?.fechaCierre && (
-                  <span className={styles.drawerBannerMeta}>
-                    Cierre faena: {formatearFechaHoraDrawer(misionCuadrillaCompletada.fechaCierre)}
-                  </span>
-                )}
-              </div>
-              <p className={styles.drawerBannerText}>
-                La cuadrilla completó los trabajos en terreno y volvió a estado{' '}
-                <strong>Disponible</strong>. El incidente permanece{' '}
-                <strong>En Atención</strong> para evaluación y decreto de resolución final del Encargado.
-              </p>
-              {ultimoReporteCuadrilla && (
-                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-                  <Chip
-                    variant={obtenerVarianteChipEstadoTerreno(ultimoReporteCuadrilla.estadoTerreno)}
-                    size="sm"
-                  >
-                    Terreno: {formatearEstadoTerreno(ultimoReporteCuadrilla.estadoTerreno)}
-                  </Chip>
-                  {typeof ultimoReporteCuadrilla.horasHombre === 'number' && (
-                    <Chip variant="neutral" size="sm">
-                      {formatearHorasHombre(ultimoReporteCuadrilla.horasHombre)}
-                    </Chip>
-                  )}
-                </div>
-              )}
-            </div>
-          )}
+  const footerActionsNode =
+    !cargando && detalle && mostrarFooterActions ? (
+      <IncidenteFooterActions
+        detalle={detalle}
+        puedeDerivarCuadrante={false}
+        derivandoCuadrante={derivandoCuadrante}
+        onDerivarCuadrante={() => void handleDerivarCuadrante()}
+        puedeAsignarPatrulla={tienePermisoAsignar}
+        tieneMisionDespachada={tieneMisionDespachada}
+        onAsignarPatrulla={() => setModalAsignarPatrullaAbierto(true)}
+        puedeDespacharCuadrilla={puedeDespacharCuadrilla}
+        onDespacharCuadrilla={() => setModalCuadrillaAbierto(true)}
+        mostrarAccionResolver={mostrarAccionResolver}
+        puedeResolverIncidente={puedeResolverIncidente}
+        onAbrirResolver={() => setModalResolverAbierto(true)}
+        puedeCrearEventoFibe={puedeCrearEventoFibe}
+        tieneEventoSocialActivo={tieneEventoSocialActivo}
+        puedeDerivarSocial={puedeDerivarSocial}
+        onAbrirDerivarSocial={() => setModalDerivarSocialAbierto(true)}
+      />
+    ) : undefined;
 
-          {/* Barra de resolución formal del incidente */}
-          {mostrarAccionResolver && detalle && (
-            <div
-              data-testid="barra-resolver-incidente"
-              className={`${styles.drawerBannerRow} ${styles.drawerBannerNeutral}`}
-            >
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-                <strong className={styles.drawerBannerTitle}>
-                  Resolución formal del incidente
-                </strong>
-                <span className={styles.drawerBannerMeta}>
-                  {misionesAbiertasDetalle.length > 0
-                    ? `Existen ${misionesAbiertasDetalle.length} misión(es) abierta(s). Ciérralas o cancélalas antes de resolver.`
-                    : 'Todas las misiones tácticas están cerradas. Puedes declarar el incidente como Resuelto.'}
-                </span>
-                {misionesAbiertasDetalle.length > 0 && (
-                  <span
-                    style={{
-                      fontSize: '0.72rem',
-                      color: 'var(--color-warning, #E65100)',
-                      fontWeight: 600,
-                    }}
-                  >
-                    {misionesAbiertasDetalle
-                      .map((mision) => `${mision.codigo} (${formatearEstado(mision.estado)})`)
-                      .join(' · ')}
-                  </span>
-                )}
-              </div>
-              <Button
-                type="button"
-                variant="primary"
-                size="sm"
-                icon={<CheckCircle2 size={15} />}
-                onClick={() => setModalResolverAbierto(true)}
-                disabled={!puedeResolverIncidente}
-                title={
-                  puedeResolverIncidente
-                    ? 'Declarar formalmente el incidente como Resuelto'
-                    : 'Todas las misiones tácticas deben estar Completadas o Canceladas'
-                }
-                aria-label="Resolver incidente"
-              >
-                <span>Resolver incidente</span>
-              </Button>
-            </div>
-          )}
-
-          {/* Aviso informativo: incidente sin misiones tácticas */}
-          {sinMisionesTacticas && detalle && (
-            <div
-              data-testid="aviso-sin-misiones-resolver"
-              className={styles.drawerBannerInlineNotice}
-            >
-              <InlineNotice
-                variant="warning"
-                title="Sin misiones tácticas registradas"
-              >
-                Este incidente no tiene misiones asignadas. No es posible declararlo
-                Resuelto hasta que se despache y cierre al menos una misión.
-              </InlineNotice>
-            </div>
-          )}
-
-          {/* Banner prioritario de solicitud de apoyo adicional en terreno */}
-          {detalle &&
-            detalle.apoyoSolicitado &&
-            detalle.estado !== 'RESUELTO' &&
-            detalle.estado !== 'NO_ABORDABLE' && (
-            <div
-              data-testid="banner-apoyo-solicitado"
-              className={styles.drawerBannerInlineNotice}
-            >
-              <InlineNotice
-                variant={detalle.requiereCuadrillaAdicional ? 'error' : 'warning'}
-                title={
-                  detalle.requiereCuadrillaAdicional
-                    ? 'Cuadrilla Adicional Solicitada en Terreno'
-                    : 'Apoyo Adicional Solicitado en Terreno'
-                }
-                icon={<AlertTriangle size={18} aria-hidden="true" />}
-              >
-                <p style={{ margin: 0, fontSize: '0.8125rem' }}>
-                  {detalle.detalleApoyoRequerido?.trim() ||
-                    'La cuadrilla en terreno solicitó refuerzos adicionales para continuar la atención.'}
-                </p>
-              </InlineNotice>
-            </div>
-          )}
-
-          {/* Barra táctica de despacho de cuadrilla operativa */}
-          {puedeDespacharCuadrilla && detalle && (() => {
-            const apoyoActivo = Boolean(detalle.apoyoSolicitado);
-            const apoyoCuadrillaRojo = Boolean(apoyoActivo && detalle.requiereCuadrillaAdicional);
-            const apoyoAmbar = Boolean(apoyoActivo && !detalle.requiereCuadrillaAdicional);
-            const bannerToneClass = apoyoCuadrillaRojo
-              ? styles.drawerBannerDanger
-              : apoyoAmbar
-                ? styles.drawerBannerWarning
-                : styles.drawerBannerNeutral;
-
-            return (
-              <div
-                data-testid="barra-tactica-despacho-cuadrilla"
-                className={`${styles.drawerBannerRow} ${bannerToneClass}`}
-              >
-                <div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                    <strong
-                      className={`${styles.drawerBannerTitle} ${
-                        apoyoCuadrillaRojo
-                          ? styles.drawerBannerTitleDanger
-                          : apoyoAmbar
-                            ? styles.drawerBannerTitleWarning
-                            : ''
-                      }`}
-                    >
-                      Intervención Táctica Operativa
-                    </strong>
-                    {apoyoCuadrillaRojo && (
-                      <Chip
-                        data-testid="badge-cuadrilla-adicional-despacho"
-                        variant="danger"
-                        size="sm"
-                        icon={<AlertTriangle size={11} strokeWidth={2.2} />}
-                      >
-                        Cuadrilla adicional solicitada
-                      </Chip>
-                    )}
-                    {apoyoAmbar && (
-                      <Chip
-                        data-testid="badge-apoyo-adicional-despacho"
-                        variant="warning"
-                        size="sm"
-                        icon={<AlertTriangle size={11} strokeWidth={2.2} />}
-                      >
-                        Apoyo adicional solicitado
-                      </Chip>
-                    )}
-                    {detalle.estado === 'VERIFICANDO' && estaVerificadoConcluido && (
-                      <Chip variant="success" size="sm" icon={<CheckCircle2 size={12} />}>
-                        Verificación Completada
-                      </Chip>
-                    )}
-                  </div>
-                  <div className={styles.drawerBannerMeta} style={{ marginTop: '2px' }}>
-                    {detalle.estado === 'EN_ATENCION' ? (
-                      apoyoCuadrillaRojo ? (
-                        <span className={styles.drawerBannerText}>
-                          Una cuadrilla en terreno solicitó{' '}
-                          <strong>cuadrilla adicional</strong>. Despacha una nueva cuadrilla con misión de apoyo distinta.
-                        </span>
-                      ) : apoyoAmbar ? (
-                        <span className={styles.drawerBannerText}>
-                          Cuadrilla en terreno reportó requerimiento de apoyo adicional. Puedes despachar refuerzo operativo si es necesario.
-                        </span>
-                      ) : tieneCuadrillaActiva ? (
-                        <span>
-                          Cuadrilla actualmente en atención. Puedes despachar una cuadrilla adicional con una misión distinta.
-                        </span>
-                      ) : (
-                        <span>
-                          Faenas previas cerradas. Puedes despachar una nueva cuadrilla operativa antes de resolver el incidente.
-                        </span>
-                      )
-                    ) : detalle.estado === 'REPORTADO' ? (
-                      <span>
-                        Sin patrulla previa asignada (despacho táctico directo).
-                      </span>
-                    ) : misionVerificacion?.patrulla ? (
-                      estaVerificadoConcluido ? (
-                        <span className={styles.drawerBannerText}>
-                          Diagnóstico técnico en terreno finalizado por{' '}
-                          <strong>{misionVerificacion.patrulla.nombre}</strong>. Listo para despacho de cuadrilla.
-                        </span>
-                      ) : (
-                        <span>
-                          Patrulla asignada: {misionVerificacion.patrulla.nombre} ({formatearEstado(misionVerificacion.estado)}).
-                        </span>
-                      )
-                    ) : (
-                      <span>
-                        Verificación técnica registrada.
-                      </span>
-                    )}
-                  </div>
-                </div>
-
-                <Button
-                  type="button"
-                  variant={apoyoCuadrillaRojo ? 'destructive' : 'primary'}
+  return (
+    <>
+      <DetailDrawer
+        isOpen
+        onClose={onCerrar}
+        size="lg"
+        disableEscapeClose={hayModalAbierto}
+        entityLabel="Incidente"
+        entityIcon={<Hash size={12} aria-hidden="true" />}
+        title={identificadorMostrado}
+        subtitle={subtituloHeader}
+        ariaLabel={`Detalle del incidente ${detalle?.codigo || ''}`}
+        headerTestId="incidente-detalle-header"
+        titleTestId="incidente-header-codigo"
+        closeButtonLabel="Cerrar panel de detalle"
+        loading={cargando}
+        loadingText="Cargando información detallada del incidente..."
+        error={error}
+        onRetry={() => cargarDetalle(false)}
+        headerBadges={
+          detalle ? (
+            <>
+              <Chip variant={obtenerVarianteChipEstadoIncidente(detalle.estado)} size="sm">
+                Estado: {formatearEstado(detalle.estado)}
+              </Chip>
+              <Chip variant={obtenerVarianteChipPrioridad(detalle.prioridad)} size="sm">
+                Prioridad: {formatearPrioridad(detalle.prioridad)}
+              </Chip>
+              {detalle.prioridadSugerida && detalle.prioridadSugerida !== detalle.prioridad && (
+                <Chip
+                  variant="warning"
                   size="sm"
-                  onClick={() => setModalCuadrillaAbierto(true)}
-                  className={apoyoAmbar ? styles.btnWarningSolid : undefined}
                   title={
-                    detalle.estado === 'EN_ATENCION'
-                      ? 'Despachar cuadrilla adicional con misión de apoyo táctico'
-                      : 'Despachar cuadrilla operativa a este incidente'
+                    detalle.justificacionPrioridad
+                      ? `Ajustada manualmente en terreno. Justificación: ${detalle.justificacionPrioridad}`
+                      : 'Prioridad modificada respecto a la sugerencia automática del sistema'
                   }
-                  aria-label="Despachar Cuadrilla Operativa"
                 >
-                  <HardHat size={15} style={{ marginRight: '6px' }} />
-                  <span>Despachar Cuadrilla</span>
-                </Button>
-              </div>
-            );
-          })()}
-
-          <div className={styles.drawerBody}>
-            {cargando && (
-              <div style={{ textAlign: 'center', padding: '3rem 0', color: 'var(--color-text-muted, #5F676E)' }}>
-                Cargando información detallada del incidente...
-              </div>
-            )}
-
-            {error && (
-              <div style={{ marginBottom: 'var(--space-3)' }}>
-                <InlineNotice variant="error">
-                  {error}
-                </InlineNotice>
-              </div>
-            )}
-
-            {!cargando && detalle && (
-              <>
-                {misionUnidadActiva && (
-                  <TrazabilidadLecturaBox
-                    variante="drawer"
-                    estado={misionUnidadActiva.trazabilidadNotificacion}
-                    tipoUnidad={tipoUnidadActivaResumen}
-                    testId="drawer-trazabilidad-resumen"
-                    metaDerecha={`${misionUnidadActiva.codigo} · ${
-                      misionUnidadActiva.cuadrilla?.nombre ??
-                      misionUnidadActiva.patrulla?.nombre
-                    }`}
-                  />
+                  Sugerida: {formatearPrioridad(detalle.prioridadSugerida)}
+                </Chip>
+              )}
+              {detalle.requiereAsistenciaSocial &&
+                !tieneEventoSocialActivo &&
+                detalle.estado !== 'RESUELTO' && (
+                  <Chip variant="warning" size="sm">
+                    FIBE Requerida
+                  </Chip>
                 )}
+              {detalle.apoyoSolicitado &&
+                detalle.estado !== 'RESUELTO' &&
+                detalle.estado !== 'NO_ABORDABLE' && (
+                  <Chip
+                    variant={detalle.requiereCuadrillaAdicional ? 'danger' : 'warning'}
+                    size="sm"
+                    icon={<AlertTriangle size={11} />}
+                  >
+                    {detalle.requiereCuadrillaAdicional
+                      ? 'Cuadrilla adicional'
+                      : 'Apoyo solicitado'}
+                  </Chip>
+                )}
+            </>
+          ) : undefined
+        }
+        tabs={
+          !cargando && detalle ? (
+            <PageTabs
+              variant="compact"
+              ariaLabel="Secciones del detalle del incidente"
+              tabs={tabsIncidente}
+              activeTab={tabActiva}
+              onChange={setTabActiva}
+              testId="incidente-drawer-tabs"
+            />
+          ) : undefined
+        }
+        footerNotice={footerNoticeNode}
+        footerNote={footerNoteNode}
+        footerActions={footerActionsNode}
+      >
+        {!cargando && detalle && (
+          <div role="tabpanel" aria-label={`Pestaña ${tabActiva}`} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4, 16px)' }}>
+            {tabActiva === 'resumen' && (
+              <>
+                <IncidenteContextBanner
+                  detalle={detalle}
+                  misionUnidadActiva={misionUnidadActiva}
+                  tipoUnidadActivaResumen={tipoUnidadActivaResumen}
+                />
                 <IncidenteResumenSection
                   detalle={detalle}
                   onVerReporteCambioAfectacion={(misionId, reporteId) => {
@@ -1683,6 +1621,7 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
                     setMisionSeleccionadaId(misionId);
                   }}
                 />
+                <IncidenteUbicacionSection detalle={detalle} />
                 <IncidenteUltimoReporteSection
                   detalle={detalle}
                   onVerDetalleReporte={(misionId, reporteId) => {
@@ -1691,24 +1630,22 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
                     setMisionSeleccionadaId(misionId);
                   }}
                 />
-                <IncidenteUbicacionSection detalle={detalle} />
-                <IncidenteInformanteSection detalle={detalle} />
-                <VinculoEventoAtpPanel
-                  tipoEntidad="INCIDENTE"
-                  entidadId={detalle.id}
-                  eventoAtpId={detalle.eventoAtpId}
-                  onCambio={(nuevoEventoAtpId) => {
-                    setDetalle((prev) =>
-                      prev ? { ...prev, eventoAtpId: nuevoEventoAtpId } : prev
-                    );
-                    onEventoAtpCambiado?.();
-                  }}
+                <IncidenteInformanteSection
+                  detalle={detalle}
+                  collapsible
+                  defaultOpen
                 />
+              </>
+            )}
+
+            {tabActiva === 'operacion' && (
+              <>
                 <IncidenteMisionesSection
                   key={detalle.id}
                   misiones={detalle.misiones}
                   reportesEvaluacionTerreno={detalle.reportesEvaluacionTerreno}
                   incidenteEstado={detalle.estado}
+                  ocultarBotonDespachoInterno
                   onVerDetalleMision={(misionId) => {
                     setEnfocarReportesMision(false);
                     setReporteDestacadoId(null);
@@ -1723,8 +1660,6 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
                   onAsignarPatrulla={() => setModalAsignarPatrullaAbierto(true)}
                   puedeAsignar={tienePermisoAsignar}
                 />
-                <IncidenteEvidenciasSection adjuntos={adjuntosConsolidados} />
-                <IncidenteBitacoraSection bitacoraHitos={detalle.bitacoraHitos} />
                 <IncidenteRecursosSection recursos={detalle.recursosAsociados} />
 
                 {/* Sección de Apoyos y recursos temporales inter-cuadrante */}
@@ -1879,9 +1814,37 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
                 )}
               </>
             )}
+
+            {tabActiva === 'historial' && (
+              <>
+                <IncidenteEvidenciasSection
+                  adjuntos={adjuntosConsolidados}
+                  mostrarSiVacio
+                />
+                <IncidenteBitacoraSection
+                  bitacoraHitos={detalle.bitacoraHitos}
+                  mostrarSiVacio
+                />
+              </>
+            )}
+
+            {tabActiva === 'vinculaciones' && (
+              <IncidenteVinculacionesSection
+                detalle={detalle}
+                puedeCrearEventoFibe={puedeCrearEventoFibe}
+                puedeDerivarSocial={puedeDerivarSocial}
+                onAbrirDerivarSocial={() => setModalDerivarSocialAbierto(true)}
+                onEventoAtpCambio={(nuevoEventoAtpId) => {
+                  setDetalle((prev) =>
+                    prev ? { ...prev, eventoAtpId: nuevoEventoAtpId } : prev
+                  );
+                  onEventoAtpCambiado?.();
+                }}
+              />
+            )}
           </div>
-        </div>
-      </div>
+        )}
+      </DetailDrawer>
 
       {/* Modal de Detalle de Misión (HU-17 / HU-23 / HU-38) con preservación del contexto del incidente y tablero */}
       <MisionDetalleModal

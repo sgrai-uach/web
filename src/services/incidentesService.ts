@@ -603,7 +603,7 @@ export const incidentesService = {
           exito: true,
           datos: data.data,
           mensaje:
-            data.message || 'Incidente declarado RESUELTO exitosamente.',
+            data.message || 'Incidente declarado Resuelto exitosamente.',
         };
       }
 
@@ -663,7 +663,13 @@ export const incidentesService = {
   async derivarCuadrante(
     incidenteId: string,
     cuadranteId?: string
-  ): Promise<{ exito: boolean; mensaje: string; estado?: EstadoIncidente }> {
+  ): Promise<{
+    exito: boolean;
+    mensaje: string;
+    estado?: EstadoIncidente;
+    cuadranteId?: string;
+    cuadranteNombre?: string;
+  }> {
     try {
       const baseUrl =
         typeof window !== 'undefined' && process.env.NODE_ENV !== 'test'
@@ -688,8 +694,16 @@ export const incidentesService = {
         error?: string;
         message?: string;
         mensaje?: string;
-        incidente?: { estado?: EstadoIncidente };
-        data?: { estado?: EstadoIncidente };
+        incidente?: {
+          estado?: EstadoIncidente;
+          cuadranteId?: string;
+          cuadranteNombre?: string;
+        };
+        data?: {
+          estado?: EstadoIncidente;
+          cuadranteId?: string;
+          cuadranteNombre?: string;
+        };
       } | null;
       if (!response.ok) {
         return {
@@ -709,6 +723,9 @@ export const incidentesService = {
           'Incidente derivado a cuadrante exitosamente.',
         estado:
           body?.incidente?.estado ?? body?.data?.estado ?? 'DERIVADO_CUADRANTE',
+        cuadranteId: body?.incidente?.cuadranteId ?? body?.data?.cuadranteId,
+        cuadranteNombre:
+          body?.incidente?.cuadranteNombre ?? body?.data?.cuadranteNombre,
       };
     } catch {
       return {

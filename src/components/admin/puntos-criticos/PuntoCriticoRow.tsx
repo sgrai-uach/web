@@ -1,18 +1,21 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Copy, Check, ExternalLink, MapPin, AlertCircle, Pencil, Trash2 } from 'lucide-react';
+import Link from 'next/link';
+import { Copy, Check, Map as MapIcon, MapPin, AlertCircle, Pencil, Trash2 } from 'lucide-react';
 import type { PuntoCriticoItem, PrioridadPuntoCritico } from '@/types/puntoCritico';
 import Chip from '@/components/ui/Chip';
 import TableCuadranteTag from '@/components/common/TableCuadranteTag';
 import tableStyles from '@/components/common/StandardTable.module.css';
 import TableRowActions from '@/components/common/TableRowActions';
 import { obtenerVarianteChipPrioridad } from '@/lib/utils/chipVariants';
+import { useDestinoMapaInterno } from '@/hooks/useDestinoMapaInterno';
 
 interface PuntoCriticoRowProps {
   punto: PuntoCriticoItem;
   indice: number;
   onSeleccionar?: (punto: PuntoCriticoItem) => void;
+  onVerMapaLocal?: (punto: PuntoCriticoItem) => void;
   onEditar?: (punto: PuntoCriticoItem) => void;
   onEliminar?: (punto: PuntoCriticoItem) => void;
   puedeEliminar?: boolean;
@@ -29,12 +32,14 @@ export default function PuntoCriticoRow({
   punto,
   indice,
   onSeleccionar,
+  onVerMapaLocal,
   onEditar,
   onEliminar,
   puedeEliminar = true,
 }: PuntoCriticoRowProps) {
   void indice;
   const [copiado, setCopiado] = useState(false);
+  const { etiquetaDestino, construirUrl } = useDestinoMapaInterno('integral');
 
   const prioridadLabel = PRIORIDAD_LABELS[punto.prioridad] || 'Media';
 
@@ -50,12 +55,28 @@ export default function PuntoCriticoRow({
     }
   };
 
-  const urlMapa = `https://www.openstreetmap.org/?mlat=${punto.latitud}&mlon=${punto.longitud}#map=16/${punto.latitud}/${punto.longitud}`;
+  const urlMapa = construirUrl({
+    latitud: punto.latitud,
+    longitud: punto.longitud,
+    etiqueta: `${punto.codigo} — ${punto.nombre}`,
+  });
 
   return (
     <tr
-      onClick={() => onSeleccionar?.(punto)}
-      className={tableStyles.rowInteractive}
+      tabIndex={onSeleccionar ? 0 : undefined}
+      aria-label={onSeleccionar ? `Ver detalle del punto crítico ${punto.codigo}` : undefined}
+      onClick={onSeleccionar ? () => onSeleccionar(punto) : undefined}
+      onKeyDown={
+        onSeleccionar
+          ? (e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                onSeleccionar(punto);
+              }
+            }
+          : undefined
+      }
+      className={onSeleccionar ? tableStyles.rowInteractive : undefined}
     >
       {/* Identificador / Nombre / Sector */}
       <td>
@@ -121,7 +142,10 @@ export default function PuntoCriticoRow({
             </span>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', whiteSpace: 'nowrap' }}>
+          <div
+            style={{ display: 'flex', alignItems: 'center', gap: '8px', whiteSpace: 'nowrap' }}
+            onKeyDown={(e) => e.stopPropagation()}
+          >
             <button
               type="button"
               onClick={handleCopiarCoordenadas}
@@ -145,25 +169,53 @@ export default function PuntoCriticoRow({
 
             <span style={{ color: '#D5DCE4', fontSize: '12px' }}>|</span>
 
-            <a
-              href={urlMapa}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={(e) => e.stopPropagation()}
-              title="Ver en OpenStreetMap"
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '4px',
-                fontSize: '11px',
-                color: 'var(--color-primary-teal, #2D5E6E)',
-                textDecoration: 'none',
-                fontWeight: 600,
-              }}
-            >
-              <span>Mapa</span>
-              <ExternalLink size={11} aria-hidden="true" />
-            </a>
+            {urlMapa && etiquetaDestino ? (
+              <Link
+                href={urlMapa}
+                onClick={(e) => e.stopPropagation()}
+                title={`Ver en ${etiquetaDestino}`}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '4px',
+                  fontSize: '11px',
+                  color: 'var(--color-primary-teal, #2D5E6E)',
+                  textDecoration: 'none',
+                  fontWeight: 600,
+                }}
+              >
+                <MapIcon size={11} aria-hidden="true" />
+                <span>Mapa</span>
+              </Link>
+            ) : (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (onVerMapaLocal) {
+                    onVerMapaLocal(punto);
+                  } else {
+                    onSeleccionar?.(punto);
+                  }
+                }}
+                title="Ver ubicación en mapa"
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  padding: '2px 4px',
+                  cursor: 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '4px',
+                  fontSize: '11px',
+                  color: 'var(--color-primary-teal, #2D5E6E)',
+                  fontWeight: 600,
+                }}
+              >
+                <MapIcon size={11} aria-hidden="true" />
+                <span>Mapa</span>
+              </button>
+            )}
           </div>
         </div>
       </td>

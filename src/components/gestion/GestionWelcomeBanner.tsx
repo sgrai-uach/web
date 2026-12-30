@@ -3,6 +3,7 @@
 import React from 'react';
 import { useAuth } from '@/context/AuthContext';
 import Heading from '@/components/ui/Heading';
+import Chip from '@/components/ui/Chip';
 import { UserCheck } from 'lucide-react';
 import { obtenerNombreCuadrante } from '@/lib/utils/cuadranteUtils';
 
@@ -45,23 +46,14 @@ export default function GestionWelcomeBanner() {
             gap: '8px',
           }}
         >
-          <div
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '6px',
-              backgroundColor: 'var(--color-sage, #A0D0AD)',
-              color: 'var(--color-charcoal-dark, #24252A)',
-              padding: '6px 12px',
-              fontSize: '12px',
-              fontWeight: 700,
-              textTransform: 'uppercase',
-              letterSpacing: '0.4px',
-            }}
+          <Chip
+            variant="sage"
+            size="md"
+            multiline
+            icon={<UserCheck size={15} aria-hidden="true" />}
           >
-            <UserCheck size={15} />
-            <span>Rol: {usuario?.rolNombre || 'Operador'}</span>
-          </div>
+            Rol: {usuario?.rolNombre || 'Operador'}
+          </Chip>
 
           {nombreCuadrante && (
             <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--color-sage, #A9CBA4)' }}>

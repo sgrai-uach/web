@@ -615,7 +615,13 @@ describe('H47 — IncidentesSupervisorView (Listado Comunal de Incidentes Solo L
     expect(within(drawer).getAllByText(/4,5 horas hombre/i).length).toBeGreaterThanOrEqual(1);
     expect(within(drawer).getByText(/Combustible mezcla 2T/i)).toBeInTheDocument();
 
-    // Bitácora cronológica (hito-1 10:10 antes de hito-2 11:45)
+    // Informante respetando enmascaramiento PII del backend (en pestaña Resumen)
+    const informanteSection = within(drawer).getByTestId('drawer-informante-section');
+    expect(informanteSection).toHaveTextContent('12.***.***-K');
+    expect(informanteSection).toHaveTextContent('+56 9 **** 3344');
+
+    // Bitácora cronológica en la pestaña Historial (hito-1 10:10 antes de hito-2 11:45)
+    fireEvent.click(within(drawer).getByRole('tab', { name: /Historial/i }));
     const bitacoraItems = within(drawer).getAllByTestId(/^incidente-bitacora-item-/);
     expect(bitacoraItems).toHaveLength(2);
     expect(bitacoraItems[0]).toHaveAttribute(
@@ -626,11 +632,6 @@ describe('H47 — IncidentesSupervisorView (Listado Comunal de Incidentes Solo L
       'data-testid',
       'incidente-bitacora-item-MISION_COMPLETADA'
     );
-
-    // Informante respetando enmascaramiento PII del backend
-    const informanteSection = within(drawer).getByTestId('drawer-informante-section');
-    expect(informanteSection).toHaveTextContent('12.***.***-K');
-    expect(informanteSection).toHaveTextContent('+56 9 **** 3344');
 
     // Cierre accesible por tecla Escape
     fireEvent.keyDown(window, { key: 'Escape' });

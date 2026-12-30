@@ -1,9 +1,13 @@
 'use client';
 
 import React from 'react';
-import { X, Calendar, Clock } from 'lucide-react';
+import { Calendar, Clock } from 'lucide-react';
 import type { MisionDetalleCompleto } from '@/types/misiones';
-import { formatearPrioridad, formatearTipoMision } from '@/lib/utils/estadoUtils';
+import {
+  formatearPrioridad,
+  formatearTipoMision,
+  formatearTipologia,
+} from '@/lib/utils/estadoUtils';
 import { obtenerBadgeEstadoMision } from '@/lib/utils/misionHitos';
 import {
   obtenerVarianteChipEstadoMision,
@@ -12,99 +16,96 @@ import {
 import Chip from '@/components/ui/Chip';
 import styles from '@/styles/mision-detalle.module.css';
 
-interface MisionDetalleHeaderProps {
-  mision: MisionDetalleCompleto;
-  onCerrar: () => void;
+export function formatearFechaMision(isoString?: string | null): string {
+  if (!isoString) return 'No registrado';
+  const fecha = new Date(isoString);
+  if (Number.isNaN(fecha.getTime())) return isoString;
+  return fecha.toLocaleDateString('es-CL', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+    hourCycle: 'h23',
+  });
 }
 
-export const MisionDetalleHeader: React.FC<MisionDetalleHeaderProps> = ({
+export function obtenerTituloMisionSincronizado(mision: MisionDetalleCompleto): string {
+  return mision.tipoMision === 'VERIFICACION' &&
+    mision.incidente?.tipoAfectacion &&
+    mision.incidente?.codigo
+    ? `Verificación: ${formatearTipologia(mision.incidente.tipoAfectacion)} - ${mision.incidente.codigo}`
+    : mision.titulo;
+}
+
+export interface MisionDetalleHeaderBadgesProps {
+  mision: MisionDetalleCompleto;
+  mostrarCodigo?: boolean;
+  extraBadges?: React.ReactNode;
+}
+
+export const MisionDetalleHeaderBadges: React.FC<MisionDetalleHeaderBadgesProps> = ({
   mision,
-  onCerrar,
-}) => {
-  const formatFecha = (isoString?: string | null) => {
-    if (!isoString) return 'No registrado';
-    try {
-      const d = new Date(isoString);
-      return d.toLocaleDateString('es-CL', {
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-        hour12: false,
-        hourCycle: 'h23',
-      });
-    } catch {
-      return isoString;
-    }
-  };
+  mostrarCodigo = false,
+  extraBadges,
+}) => (
+  <>
+    {mostrarCodigo && (
+      <Chip variant="inverse" size="sm" title="Código de la misión táctica">
+        {mision.codigo}
+      </Chip>
+    )}
+    <Chip variant="neutral" size="sm" title="Tipo de Misión Táctica">
+      {formatearTipoMision(mision.tipoMision)}
+    </Chip>
+    <Chip
+      variant={obtenerVarianteChipEstadoMision(mision.estado)}
+      size="sm"
+      title={`Estado operativo: ${obtenerBadgeEstadoMision(mision.estado).label}`}
+    >
+      {obtenerBadgeEstadoMision(mision.estado).label}
+    </Chip>
+    <Chip
+      variant={obtenerVarianteChipPrioridad(mision.prioridad)}
+      size="sm"
+      title={`Prioridad: ${formatearPrioridad(mision.prioridad)}`}
+    >
+      {formatearPrioridad(mision.prioridad)}
+    </Chip>
+    {extraBadges}
+  </>
+);
 
-  const tituloMisionSincronizado =
-    mision.tipoMision === 'VERIFICACION' && mision.incidente?.tipoAfectacion && mision.incidente?.codigo
-      ? `Verificación: ${mision.incidente.tipoAfectacion} - ${mision.incidente.codigo}`
-      : mision.titulo;
+export interface MisionDetalleHeaderMetaProps {
+  mision: MisionDetalleCompleto;
+  mostrarInicioSinIniciar?: boolean;
+}
 
-  return (
-    <header className={styles.modalHeader}>
-      <div className={styles.headerInfo}>
-        <div className={styles.headerTopRow}>
-          <span className={styles.codigoBadge} title="Código Oficial de la Misión">
-            {mision.codigo}
-          </span>
-          <Chip variant="neutral" size="md" title="Tipo de Misión Táctica">
-            {formatearTipoMision(mision.tipoMision)}
-          </Chip>
-          <Chip
-            variant={obtenerVarianteChipEstadoMision(mision.estado)}
-            size="md"
-            title={`Estado operativo: ${obtenerBadgeEstadoMision(mision.estado).label}`}
-          >
-            {obtenerBadgeEstadoMision(mision.estado).label}
-          </Chip>
-          <Chip
-            variant={obtenerVarianteChipPrioridad(mision.prioridad)}
-            size="md"
-            title={`Prioridad: ${formatearPrioridad(mision.prioridad)}`}
-          >
-            {formatearPrioridad(mision.prioridad)}
-          </Chip>
-        </div>
+export const MisionDetalleHeaderMeta: React.FC<MisionDetalleHeaderMetaProps> = ({
+  mision,
+  mostrarInicioSinIniciar = false,
+}) => (
+  <>
+    <span title="Fecha de Despacho / Creación" className={styles.headerMetaItem}>
+      <Calendar size={14} aria-hidden="true" />
+      <span>Creada: {formatearFechaMision(mision.creadoEn)}</span>
+    </span>
 
-        <h2 className={styles.headerTitle} id="mision-detalle-titulo">
-          {tituloMisionSincronizado}
-        </h2>
+    {(mision.fechaInicio || mostrarInicioSinIniciar) && (
+      <span title="Inicio de Operaciones en Terreno" className={styles.headerMetaItem}>
+        <Clock size={14} aria-hidden="true" />
+        <span>
+          Inicio: {mision.fechaInicio ? formatearFechaMision(mision.fechaInicio) : 'Sin iniciar'}
+        </span>
+      </span>
+    )}
 
-        <div className={styles.headerMetaRow}>
-          <span title="Fecha de Despacho / Creación" style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-            <Calendar size={14} aria-hidden="true" />
-            <span>Creada: {formatFecha(mision.creadoEn)}</span>
-          </span>
-
-          {mision.fechaInicio && (
-            <span title="Inicio de Operaciones en Terreno" style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-              <Clock size={14} aria-hidden="true" />
-              <span>Inicio: {formatFecha(mision.fechaInicio)}</span>
-            </span>
-          )}
-
-          {mision.fechaCierre && (
-            <span title="Cierre de Misión" style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-              <Clock size={14} aria-hidden="true" />
-              <span>Cierre: {formatFecha(mision.fechaCierre)}</span>
-            </span>
-          )}
-        </div>
-      </div>
-
-      <button
-        type="button"
-        className={styles.headerCloseBtn}
-        onClick={onCerrar}
-        aria-label="Cerrar detalle de misión"
-        title="Cerrar (Esc)"
-      >
-        <X size={24} aria-hidden="true" />
-      </button>
-    </header>
-  );
-};
+    {mision.fechaCierre && (
+      <span title="Cierre de Misión" className={styles.headerMetaItem}>
+        <Clock size={14} aria-hidden="true" />
+        <span>Cierre: {formatearFechaMision(mision.fechaCierre)}</span>
+      </span>
+    )}
+  </>
+);

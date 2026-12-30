@@ -67,13 +67,13 @@ export function TrazabilidadLecturaBox({
       <div
         data-testid={testId ?? 'drawer-trazabilidad-resumen'}
         style={{
-          marginBottom: 'var(--space-3, 12px)',
-          padding: '8px 12px',
+          padding: '12px 16px',
           borderRadius: 0,
-          border: cfg ? '1px solid currentColor' : '1px dashed #94A3B8',
-          borderLeft: cfg ? '4px solid currentColor' : '4px solid #94A3B8',
-          backgroundColor: cfg ? cfg.bg : '#F8FAFC',
-          color: cfg ? cfg.color : '#5F676E',
+          flexShrink: 0,
+          border: cfg ? '1px solid currentColor' : '1px solid var(--border-color-neutral-dark, #CCD2D9)',
+          borderLeft: cfg ? '4px solid currentColor' : '4px solid var(--color-charcoal, #3B3C43)',
+          backgroundColor: cfg ? cfg.bg : 'var(--color-white, #FFFFFF)',
+          color: cfg ? cfg.color : 'var(--color-text-muted, #5F676E)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
