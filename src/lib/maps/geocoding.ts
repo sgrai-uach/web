@@ -3,9 +3,18 @@ export interface Coordenadas {
   longitud: number;
 }
 
-// Coordenadas base de sectores y avenidas representativas de Valdivia para resolución instantánea
+export type FuenteGeocodificacion = 'nominatim' | 'sector' | 'sin_coincidencia';
+
+export interface ResultadoGeocodificacion {
+  coordenadas: Coordenadas | null;
+  fuente: FuenteGeocodificacion;
+  esAproximada: boolean;
+  direccionResuelta: string | null;
+}
+
+// Coordenadas de respaldo por sectores y avenidas representativas de Valdivia
+// (solo se usan ante fallo de red o indisponibilidad del backend).
 const REFERENCIAS_VALDIVIA: Record<string, Coordenadas> = {
-  centro: { latitud: -39.81422, longitud: -73.24589 },
   picarte: { latitud: -39.8256, longitud: -73.2321 },
   alemania: { latitud: -39.8175, longitud: -73.2412 },
   teja: { latitud: -39.8089, longitud: -73.2534 },
@@ -19,6 +28,7 @@ const REFERENCIAS_VALDIVIA: Record<string, Coordenadas> = {
   arauco: { latitud: -39.8164, longitud: -73.2443 },
   bueras: { latitud: -39.8198, longitud: -73.2435 },
   francia: { latitud: -39.8335, longitud: -73.2302 },
+  centro: { latitud: -39.81422, longitud: -73.24589 },
 };
 
 const NOMBRES_SECTORES_VALDIVIA: Record<string, string> = {
@@ -46,62 +56,120 @@ function normalizarTexto(texto: string): string {
     .trim();
 }
 
-/**
- * Resuelve una dirección escrita a coordenadas geográficas en Valdivia.
- * 1. Primero busca coincidencias con avenidas/sectores clave (resolución instantánea y offline).
- * 2. Si no coincide, consulta OpenStreetMap Nominatim con timeout de 2.5s acotado a Valdivia, Chile.
- */
-export async function geocodificarDireccionEnValdivia(
-  direccion: string
-): Promise<Coordenadas | null> {
-  const direccionLimpia = normalizarTexto(direccion);
-  if (direccionLimpia.length < 3) return null;
-
-  // 1. Detección rápida por sectores de Valdivia
-  for (const [clave, coord] of Object.entries(REFERENCIAS_VALDIVIA)) {
-    if (direccionLimpia.includes(clave)) {
-      return coord;
+function resolverSectorLocalFallback(direccionLimpia: string): ResultadoGeocodificacion {
+  const entradas = Object.entries(REFERENCIAS_VALDIVIA);
+  for (const [clave, coord] of entradas) {
+    const regex = new RegExp(`\\b${clave}\\b`, 'i');
+    if (regex.test(direccionLimpia)) {
+      return {
+        coordenadas: coord,
+        fuente: 'sector',
+        esAproximada: true,
+        direccionResuelta: `${NOMBRES_SECTORES_VALDIVIA[clave] ?? 'Valdivia'}, Valdivia`,
+      };
     }
   }
+  for (const [clave, coord] of entradas) {
+    if (direccionLimpia.includes(clave)) {
+      return {
+        coordenadas: coord,
+        fuente: 'sector',
+        esAproximada: true,
+        direccionResuelta: `${NOMBRES_SECTORES_VALDIVIA[clave] ?? 'Valdivia'}, Valdivia`,
+      };
+    }
+  }
+  return {
+    coordenadas: null,
+    fuente: 'sin_coincidencia',
+    esAproximada: true,
+    direccionResuelta: null,
+  };
+}
 
-  // 2. Consulta a OpenStreetMap Nominatim
+/**
+ * Resuelve una dirección escrita a coordenadas geográficas en Valdivia
+ * a través del endpoint same-origin `/api/geolocalizacion/geocodificar` (sgrai-api).
+ * Solo usa referencias de sectores locales como respaldo ante errores de red.
+ */
+export async function geocodificarDireccionDetalladaEnValdivia(
+  direccion: string
+): Promise<ResultadoGeocodificacion> {
+  const direccionLimpia = normalizarTexto(direccion);
+  if (direccionLimpia.length < 3) {
+    return {
+      coordenadas: null,
+      fuente: 'sin_coincidencia',
+      esAproximada: true,
+      direccionResuelta: null,
+    };
+  }
+
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 6000);
+
   try {
-    const query = `${direccion}, Valdivia, Region de Los Rios, Chile`;
-    const url = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(
-      query
-    )}&limit=1&countrycodes=cl`;
-
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 2500);
-
+    const url = `/api/geolocalizacion/geocodificar?direccion=${encodeURIComponent(
+      direccion.trim()
+    )}`;
     const res = await fetch(url, {
       signal: controller.signal,
       headers: {
-        'Accept-Language': 'es',
+        Accept: 'application/json',
       },
     });
     clearTimeout(timeoutId);
 
     if (res.ok) {
-      const data = (await res.json()) as Array<{ lat: string; lon: string }>;
-      if (data && data.length > 0 && data[0].lat && data[0].lon) {
+      const json = (await res.json()) as {
+        data?: {
+          latitud?: number | null;
+          longitud?: number | null;
+          fuente?: FuenteGeocodificacion;
+          esAproximada?: boolean;
+          direccionResuelta?: string | null;
+        };
+      };
+      const data = json?.data;
+      if (data) {
+        const tieneCoords =
+          typeof data.latitud === 'number' &&
+          Number.isFinite(data.latitud) &&
+          typeof data.longitud === 'number' &&
+          Number.isFinite(data.longitud);
         return {
-          latitud: parseFloat(parseFloat(data[0].lat).toFixed(5)),
-          longitud: parseFloat(parseFloat(data[0].lon).toFixed(5)),
+          coordenadas: tieneCoords
+            ? {
+                latitud: data.latitud as number,
+                longitud: data.longitud as number,
+              }
+            : null,
+          fuente: data.fuente ?? (tieneCoords ? 'nominatim' : 'sin_coincidencia'),
+          esAproximada: Boolean(data.esAproximada),
+          direccionResuelta: data.direccionResuelta ?? null,
         };
       }
     }
   } catch {
-    // Si falla la red o timeout, retorna centro de Valdivia como fallback
+    clearTimeout(timeoutId);
   }
 
-  return REFERENCIAS_VALDIVIA.centro;
+  return resolverSectorLocalFallback(direccionLimpia);
 }
 
 /**
- * Resuelve una posición en el mapa (latitud, longitud) a una dirección legible en Valdivia.
- * 1. Intenta consultar OpenStreetMap Nominatim reverse con timeout de 2.5s.
- * 2. Si no hay conexión o falla, deduce el sector más cercano a partir de las referencias comunales.
+ * Resuelve una dirección escrita a coordenadas geográficas en Valdivia.
+ */
+export async function geocodificarDireccionEnValdivia(
+  direccion: string
+): Promise<Coordenadas | null> {
+  const resultado = await geocodificarDireccionDetalladaEnValdivia(direccion);
+  return resultado.coordenadas;
+}
+
+/**
+ * Resuelve una posición en el mapa (latitud, longitud) a una dirección legible en Valdivia
+ * mediante el endpoint same-origin `/api/geolocalizacion/geocodificar-inversa` (sgrai-api).
  */
 export async function geocodificacionInversaEnValdivia(
   latitud: number,
@@ -109,63 +177,37 @@ export async function geocodificacionInversaEnValdivia(
 ): Promise<string | null> {
   if (!Number.isFinite(latitud) || !Number.isFinite(longitud)) return null;
 
-  // 1. Consulta a OpenStreetMap Nominatim reverse geocoding
-  try {
-    const url = `https://nominatim.openstreetmap.org/reverse?format=json&lat=${encodeURIComponent(
-      latitud
-    )}&lon=${encodeURIComponent(longitud)}&zoom=18&addressdetails=1`;
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 5000);
 
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 2500);
+  try {
+    const url = `/api/geolocalizacion/geocodificar-inversa?latitud=${encodeURIComponent(
+      latitud
+    )}&longitud=${encodeURIComponent(longitud)}`;
 
     const res = await fetch(url, {
       signal: controller.signal,
       headers: {
-        'Accept-Language': 'es',
+        Accept: 'application/json',
       },
     });
     clearTimeout(timeoutId);
 
     if (res.ok) {
-      const data = (await res.json()) as {
-        address?: {
-          road?: string;
-          house_number?: string;
-          pedestrian?: string;
-          suburb?: string;
-          neighbourhood?: string;
+      const json = (await res.json()) as {
+        data?: {
+          direccion?: string | null;
         };
-        display_name?: string;
       };
-
-      if (data.address) {
-        const calle = data.address.road || data.address.pedestrian || '';
-        const numero = data.address.house_number || '';
-        const sector = data.address.suburb || data.address.neighbourhood || '';
-
-        if (calle) {
-          const partes: string[] = [];
-          partes.push(numero ? `${calle} ${numero}` : calle);
-          if (sector && !calle.toLowerCase().includes(sector.toLowerCase())) {
-            partes.push(sector);
-          }
-          return partes.join(', ');
-        }
-      }
-
-      if (data.display_name) {
-        const partes = data.display_name.split(',').map((p) => p.trim());
-        if (partes.length >= 2) {
-          return `${partes[0]}, ${partes[1]}`;
-        }
-        return partes[0];
+      if (json?.data?.direccion) {
+        return json.data.direccion;
       }
     }
   } catch {
-    // Si falla la red o timeout, se usa el fallback por sectores
+    clearTimeout(timeoutId);
   }
 
-  // 2. Fallback de sector más cercano en Valdivia
+  // Fallback local de sector más cercano ante error de red
   let menorDistancia = Infinity;
   let sectorCercano = 'centro';
 
@@ -180,4 +222,3 @@ export async function geocodificacionInversaEnValdivia(
   const nombreSector = NOMBRES_SECTORES_VALDIVIA[sectorCercano] || 'Valdivia';
   return `${nombreSector}, Valdivia`;
 }
-

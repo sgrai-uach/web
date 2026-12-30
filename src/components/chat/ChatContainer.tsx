@@ -19,6 +19,7 @@ export const ChatContainer: React.FC = () => {
     seleccionarTipoAfectacion,
     enviarTexto,
     asignarCoordenadasActuales,
+    limpiarCoordenadasActuales,
     confirmarYEnviarReporte,
     solicitarModificacion,
     seleccionarCampoModificar,
@@ -47,7 +48,7 @@ export const ChatContainer: React.FC = () => {
 
       {/* Cuerpo Principal del Chatbot */}
       <main className={styles.chatMain}>
-        <div style={{ marginBottom: '10px', display: 'flex', alignItems: 'center' }}>
+        <div className={styles.backBar}>
           <Button
             variant="outline"
             size="sm"
@@ -115,6 +116,7 @@ export const ChatContainer: React.FC = () => {
             errorMensaje={errorInput}
             onEnviar={enviarTexto}
             onUbicacionObtenida={asignarCoordenadasActuales}
+            onLimpiarUbicacion={limpiarCoordenadasActuales}
             coordenadasActuales={coordenadasActuales}
             direccionInicial={direccionInicial}
           />

@@ -21,6 +21,7 @@ export interface ChatLocationMapModalProps {
   coordenadas: { latitud: number; longitud: number } | null;
   buscandoUbicacion: boolean;
   pinAjustadoManualmente: boolean;
+  fuenteUbicacion?: 'nominatim' | 'sector' | 'sin_coincidencia' | 'gps' | null;
   onSelectLocation: (coords: { latitud: number; longitud: number }) => void;
   onConfirmar: () => void;
   onEditarDireccion: () => void;
@@ -32,6 +33,7 @@ export const ChatLocationMapModal: React.FC<ChatLocationMapModalProps> = ({
   coordenadas,
   buscandoUbicacion,
   pinAjustadoManualmente,
+  fuenteUbicacion = null,
   onSelectLocation,
   onConfirmar,
   onEditarDireccion,
@@ -98,7 +100,13 @@ export const ChatLocationMapModal: React.FC<ChatLocationMapModalProps> = ({
         ) : pinAjustadoManualmente ? (
           <span role="status">Ubicación ajustada manualmente en el mapa</span>
         ) : !tienePin ? (
-          <span>Toca el mapa para marcar la ubicación exacta.</span>
+          <span role="status">
+            No encontramos esa dirección exacta en el mapa. Toca el mapa para marcar el punto exacto.
+          </span>
+        ) : fuenteUbicacion === 'sector' ? (
+          <span role="status">
+            Ubicación aproximada al sector. Toca el mapa o arrastra el pin para mayor precisión.
+          </span>
         ) : null}
       </div>
     </Modal>
