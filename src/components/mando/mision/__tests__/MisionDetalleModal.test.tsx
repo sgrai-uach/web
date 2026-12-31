@@ -2119,9 +2119,20 @@ describe('Componente MisionDetalleModal (HU-17)', () => {
     expect(resolverUrlEvidencia('/uploads/evidencia/cierre.jpg')).toBe(
       '/uploads/evidencia/cierre.jpg'
     );
-    expect(resolverUrlEvidencia('https://sgrai.valdivia.cl/uploads/foto.jpg')).toBe(
-      'https://sgrai.valdivia.cl/uploads/foto.jpg'
-    );
+    const prevApiUrl = process.env.NEXT_PUBLIC_API_URL;
+    process.env.NEXT_PUBLIC_API_URL = 'https://sgrai.valdivia.cl';
+    try {
+      expect(resolverUrlEvidencia('https://sgrai.valdivia.cl/uploads/foto.jpg')).toBe(
+        'https://sgrai.valdivia.cl/uploads/foto.jpg'
+      );
+      expect(resolverUrlEvidencia('https://evil.example/uploads/foto.jpg')).toBe('');
+    } finally {
+      if (prevApiUrl === undefined) {
+        delete process.env.NEXT_PUBLIC_API_URL;
+      } else {
+        process.env.NEXT_PUBLIC_API_URL = prevApiUrl;
+      }
+    }
     expect(resolverUrlEvidencia('javascript:alert(1)')).toBe('');
     expect(resolverUrlEvidencia('data:text/html,<script>alert(1)</script>')).toBe('');
   });

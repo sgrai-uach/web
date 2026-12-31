@@ -77,6 +77,11 @@ export const empleadosService = {
         headers,
         credentials: 'include',
       });
+      if (res.status === 401) {
+        import('@/lib/api/client')
+          .then(({ handleUnauthorizedSession }) => handleUnauthorizedSession())
+          .catch(() => {});
+      }
       if (!res.ok) {
         throw new EmpleadosServiceError(
           'Error al cargar catálogos del sistema.',
@@ -246,12 +251,18 @@ export const empleadosService = {
         headers['Authorization'] = authHeader;
       }
 
-      const res = await fetch(`/api/personal/${targetId}`, {
+      const res = await fetch(`/api/personal/${encodeURIComponent(targetId)}`, {
         method: 'PATCH',
         headers,
         credentials: 'include',
         body: JSON.stringify(payload),
       });
+
+      if (res.status === 401) {
+        import('@/lib/api/client')
+          .then(({ handleUnauthorizedSession }) => handleUnauthorizedSession())
+          .catch(() => {});
+      }
 
       const data = await res.json();
 
@@ -298,11 +309,17 @@ export const empleadosService = {
         headers['Authorization'] = authHeader;
       }
 
-      const res = await fetch(`/api/personal/${targetId}`, {
+      const res = await fetch(`/api/personal/${encodeURIComponent(targetId)}`, {
         method: 'DELETE',
         headers,
         credentials: 'include',
       });
+
+      if (res.status === 401) {
+        import('@/lib/api/client')
+          .then(({ handleUnauthorizedSession }) => handleUnauthorizedSession())
+          .catch(() => {});
+      }
 
       if (!res.ok) {
         const data = await res.json();
@@ -349,6 +366,9 @@ export const empleadosService = {
 
       if (!res.ok) {
         if (res.status === 401) {
+          import('@/lib/api/client')
+            .then(({ handleUnauthorizedSession }) => handleUnauthorizedSession())
+            .catch(() => {});
           throw new EmpleadosServiceError(
             data.error ||
               data.message ||

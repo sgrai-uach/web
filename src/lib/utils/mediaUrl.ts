@@ -14,15 +14,36 @@ export function resolverUrlEvidencia(url?: string | null): string {
   if (!limpia) return '';
 
   if (/^https?:\/\//i.test(limpia)) {
-    return limpia;
+    try {
+      const parsed = new URL(limpia);
+      const apiRaw = process.env.NEXT_PUBLIC_API_URL?.trim();
+      const apiOrigin = apiRaw ? new URL(apiRaw).origin : null;
+      const windowOrigin =
+        typeof window !== 'undefined' && window.location?.origin
+          ? window.location.origin
+          : null;
+      if (
+        (windowOrigin && parsed.origin === windowOrigin) ||
+        (apiOrigin && parsed.origin === apiOrigin)
+      ) {
+        return limpia;
+      }
+    } catch {
+      return '';
+    }
+    return '';
   }
 
   if (/^blob:/i.test(limpia)) {
     return limpia;
   }
 
-  // Cualquier otro esquema (javascript:, data:, vbscript:, file:, etc.) se rechaza.
-  if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/i.test(limpia)) {
+  // Cualquier otro esquema o ruta protocol-relative se rechaza.
+  if (
+    /^[a-zA-Z][a-zA-Z0-9+.-]*:/i.test(limpia) ||
+    limpia.startsWith('//') ||
+    limpia.includes('\\')
+  ) {
     return '';
   }
 

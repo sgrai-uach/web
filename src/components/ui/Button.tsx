@@ -70,10 +70,24 @@ export default function Button({
   );
 
   if (href && !isActuallyDisabled) {
+    const hrefLimpio = href.trim();
+    const hrefLower = hrefLimpio.toLowerCase();
+    const esquemaPeligroso =
+      hrefLower.startsWith('javascript:') ||
+      hrefLower.startsWith('vbscript:') ||
+      hrefLower.startsWith('data:');
+    if (esquemaPeligroso) {
+      return (
+        <button type="button" disabled className={classList}>
+          {content}
+        </button>
+      );
+    }
+
     const isMultiZoneOrExternal =
-      href.startsWith('/terreno') ||
-      href.startsWith('/uploads') ||
-      href.startsWith('http') ||
+      hrefLimpio.startsWith('/terreno') ||
+      hrefLimpio.startsWith('/uploads') ||
+      hrefLimpio.startsWith('http') ||
       Boolean(download);
 
     if (isMultiZoneOrExternal) {

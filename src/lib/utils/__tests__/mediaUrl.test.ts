@@ -24,11 +24,12 @@ describe('mediaUrl y validación de payload adjunto:creado (BUG-H43-WEB-02/05)',
     );
   });
 
-  it('preserva URLs absolutas http/https, blob y data sin prefijarlas', () => {
-    vi.stubEnv('NEXT_PUBLIC_API_URL', 'https://api.sgrai.local');
+  it('preserva URLs absolutas http/https de origen permitido, blob y bloquea orígenes externos', () => {
+    vi.stubEnv('NEXT_PUBLIC_API_URL', 'https://cdn.sgrai.local');
     expect(resolverUrlEvidencia('https://cdn.sgrai.local/foto.jpg')).toBe(
       'https://cdn.sgrai.local/foto.jpg'
     );
+    expect(resolverUrlEvidencia('https://evil.example/foto.jpg')).toBe('');
     expect(resolverUrlEvidencia('blob:http://localhost:3002/123')).toBe(
       'blob:http://localhost:3002/123'
     );

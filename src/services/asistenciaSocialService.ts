@@ -1119,6 +1119,11 @@ export async function descargarFichaFibePdf(
   }
 
   if (!response.ok) {
+    if (response.status === 401) {
+      import('@/lib/api/client')
+        .then(({ handleUnauthorizedSession }) => handleUnauthorizedSession())
+        .catch(() => {});
+    }
     let mensaje = `Error HTTP ${response.status}: No fue posible descargar el PDF de la Ficha FIBE.`;
     try {
       const errJson = (await response.json()) as { message?: string };

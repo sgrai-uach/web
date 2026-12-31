@@ -307,6 +307,11 @@ export async function exportarAuditoriaCsv(
   });
 
   if (!response.ok) {
+    if (response.status === 401) {
+      import('@/lib/api/client')
+        .then(({ handleUnauthorizedSession }) => handleUnauthorizedSession())
+        .catch(() => {});
+    }
     let errorData: unknown = null;
     try {
       errorData = await response.json();

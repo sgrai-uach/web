@@ -44,12 +44,34 @@ export const MisionEvidenciaLightbox: React.FC<MisionEvidenciaLightboxProps> = (
     let objectUrl: string | null = null;
     const controller = new AbortController();
 
+    const esUrlSeguraMismoOrigen = (() => {
+      if (mediaUrl.startsWith('/') && !mediaUrl.startsWith('//')) return true;
+      try {
+        const parsed = new URL(mediaUrl, window.location.origin);
+        return parsed.origin === window.location.origin;
+      } catch {
+        return false;
+      }
+    })();
+
+    if (!esUrlSeguraMismoOrigen) {
+      return;
+    }
+
     fetch(mediaUrl, {
       credentials: 'include',
       headers: { 'X-Auth-Client': 'web' },
       signal: controller.signal,
     })
-      .then((res) => (res.ok ? res.blob() : null))
+      .then(async (res) => {
+        if (!res.ok) return null;
+        const ct = (res.headers.get('content-type') || '').toLowerCase();
+        if (ct && !ct.includes('application/pdf')) {
+          return null;
+        }
+        const buf = await res.arrayBuffer();
+        return new Blob([buf], { type: 'application/pdf' });
+      })
       .then((blob) => {
         if (!activo || !blob || typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') {
           return;

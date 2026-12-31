@@ -41,7 +41,7 @@ export async function listarNotificacionesOperativas(
 export async function marcarNotificacionOperativaLeida(
   id: string
 ): Promise<NotificacionOperativaDTO> {
-  const res = await fetchWebJson(`/api/notificaciones/${id}/leer`, {
+  const res = await fetchWebJson(`/api/notificaciones/${encodeURIComponent(id)}/leer`, {
     method: 'PATCH',
   });
   const json = await res.json().catch(() => ({}));
@@ -55,13 +55,11 @@ export async function crearNotificacionOperativa(
   payload: CrearNotificacionOperativaPayload
 ): Promise<NotificacionOperativaDTO | null> {
   try {
-    const res = await fetch('/api/notificaciones', {
+    const res = await fetchWebJson('/api/notificaciones', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'X-Auth-Client': 'web',
       },
-      credentials: 'include',
       body: JSON.stringify(payload),
     });
     if (!res.ok) return null;
