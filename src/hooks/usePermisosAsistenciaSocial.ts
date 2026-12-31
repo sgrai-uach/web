@@ -40,14 +40,7 @@ export function usePermisosAsistenciaSocial() {
     ? (auth.usuario?.id ?? null)
     : (simulated.usuarioActivo?.id ?? null);
 
-  const esAdmin = sesionLista
-    ? usandoAuth
-      ? auth.usuario?.rolCodigo === 'ADMIN' ||
-        auth.usuario?.rolCodigo === 'ADMINISTRADOR' ||
-        auth.usuario?.rolNombre === 'Administrador'
-      : Boolean(simulated.usuarioActivo?.esAdmin) ||
-        simulated.usuarioActivo?.rol === 'Administrador'
-    : false;
+  const esAdmin = false;
 
   return {
     cargando,

@@ -151,7 +151,7 @@ describe('usePuedeEditarEventoAtp (H64)', () => {
     expect(conPermisosCargando.result.current).toBe(false);
   });
 
-  it('debe permitir con sesión real ADMIN o con el permiso eventos_atp:editar', () => {
+  it('debe permitir con sesión real ADMIN solo cuando posee eventos_atp:editar', () => {
     const conRolAdmin = renderizarHook(
       crearSesion(),
       crearAuth({
@@ -166,8 +166,9 @@ describe('usePuedeEditarEventoAtp (H64)', () => {
           rolCodigo: 'ADMIN',
           cuadranteId: null,
           cuadranteNombre: null,
-          permisos: [],
+          permisos: ['eventos_atp:editar'],
         },
+        tienePermiso: (codigo: string) => codigo === 'eventos_atp:editar',
       })
     );
     expect(conRolAdmin.result.current).toBe(true);

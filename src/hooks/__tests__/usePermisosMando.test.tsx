@@ -79,7 +79,7 @@ describe('usePuedeLeerTelemetria (HU-70)', () => {
     expect(result.current).toBe(true);
   });
 
-  it('autoriza al perfil ADMIN independientemente de la lista explícita de permisos', () => {
+  it('autoriza al perfil ADMIN cuando posee misiones:leer en permisos[]', () => {
     const wrapper = crearWrapperAuth({
       estaAutenticado: true,
       token: 'jwt',
@@ -93,9 +93,9 @@ describe('usePuedeLeerTelemetria (HU-70)', () => {
         rolCodigo: 'ADMIN',
         cuadranteId: null,
         cuadranteNombre: null,
-        permisos: [],
+        permisos: ['misiones:leer'],
       },
-      tienePermiso: () => false,
+      tienePermiso: (p) => p === 'misiones:leer',
     });
 
     const { result } = renderHook(() => usePuedeLeerTelemetria(), { wrapper });
@@ -184,7 +184,7 @@ function crearWrapperCompleto(
 }
 
 describe('usePuedeResolverIncidente (HU-86) RBAC Fail-Closed', () => {
-  it('autoriza a ADMIN autenticado sin permiso explícito', () => {
+  it('autoriza a ADMIN autenticado cuando posee incidentes:kanban', () => {
     const wrapper = crearWrapperCompleto(
       {
         estaAutenticado: true,
@@ -199,9 +199,9 @@ describe('usePuedeResolverIncidente (HU-86) RBAC Fail-Closed', () => {
           rolCodigo: 'ADMIN',
           cuadranteId: null,
           cuadranteNombre: null,
-          permisos: [],
+          permisos: ['incidentes:kanban'],
         },
-        tienePermiso: () => false,
+        tienePermiso: (p) => p === 'incidentes:kanban',
       },
       null
     );
@@ -210,7 +210,7 @@ describe('usePuedeResolverIncidente (HU-86) RBAC Fail-Closed', () => {
     expect(result.current).toBe(true);
   });
 
-  it('autoriza a ADMINISTRADOR autenticado sin permiso explícito', () => {
+  it('deniega a ADMIN autenticado si no posee incidentes:kanban', () => {
     const wrapper = crearWrapperCompleto(
       {
         estaAutenticado: true,
@@ -222,7 +222,7 @@ describe('usePuedeResolverIncidente (HU-86) RBAC Fail-Closed', () => {
           email: 'admin2@valdivia.cl',
           rolId: 'r-admin',
           rolNombre: 'Administrador',
-          rolCodigo: 'ADMINISTRADOR',
+          rolCodigo: 'ADMIN',
           cuadranteId: null,
           cuadranteNombre: null,
           permisos: [],
@@ -233,7 +233,7 @@ describe('usePuedeResolverIncidente (HU-86) RBAC Fail-Closed', () => {
     );
 
     const { result } = renderHook(() => usePuedeResolverIncidente(), { wrapper });
-    expect(result.current).toBe(true);
+    expect(result.current).toBe(false);
   });
 
   it('autoriza a ENCARGADO con permiso incidentes:kanban', () => {
@@ -342,7 +342,7 @@ describe('usePuedeLeerMisiones (H24)', () => {
       },
       tienePermiso: () => false,
     });
-    expect(renderHook(() => usePuedeLeerMisiones(), { wrapper: wrapperAdmin }).result.current).toBe(true);
+    expect(renderHook(() => usePuedeLeerMisiones(), { wrapper: wrapperAdmin }).result.current).toBe(false);
   });
 
   it('deniega a un perfil sin misiones:leer', () => {

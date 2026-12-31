@@ -175,7 +175,7 @@ describe('cuadrillasService (H79)', () => {
               telefono: null,
               usuario_activo: true,
               rol_id: 'r-4',
-              rol_codigo: 'DELEGADO_CUADRILLA', // delegado ya constituido: admitido
+              rol_codigo: 'CAPATAZ_CUADRILLA', // delegado ya constituido: admitido
               rol_nombre: 'Delegado de Cuadrilla',
               cuadrante_id: 'd-1',
               cuadrante_codigo: 'CUA_NORTE',

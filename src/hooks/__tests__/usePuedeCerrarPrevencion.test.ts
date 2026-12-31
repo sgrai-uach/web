@@ -65,7 +65,7 @@ describe('usePuedeCerrarPrevencion (H78 - Fail-Closed)', () => {
     expect(result.current).toBe(true);
   });
 
-  it('retorna true si el rol es ADMIN aunque no liste el permiso', () => {
+  it('retorna true si el rol ADMIN posee prevencion:eventos:cerrar en permisos[]', () => {
     const mockAuth: AuthContextValue = {
       usuario: {
         id: 'u-admin',
@@ -77,15 +77,15 @@ describe('usePuedeCerrarPrevencion (H78 - Fail-Closed)', () => {
         rolCodigo: 'ADMIN',
         cuadranteId: null,
         cuadranteNombre: null,
-        permisos: [],
+        permisos: ['prevencion:eventos:cerrar'],
       },
       token: 'jwt-token',
       estaAutenticado: true,
       cargando: false,
       login: vi.fn(),
       logout: vi.fn(),
-      tienePermiso: () => false,
-      tieneAlgunPermiso: () => false,
+      tienePermiso: (p) => p === 'prevencion:eventos:cerrar',
+      tieneAlgunPermiso: (ps) => ps.includes('prevencion:eventos:cerrar'),
       refrescarPerfil: vi.fn(),
     };
 

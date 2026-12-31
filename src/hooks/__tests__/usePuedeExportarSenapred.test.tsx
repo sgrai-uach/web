@@ -71,8 +71,8 @@ describe('usePuedeExportarSenapred (BUG-H46-WEB-02)', () => {
     expect(screen.getByTestId('resultado').textContent).toBe('false');
   });
 
-  it('habilita acceso al perfil ADMIN aunque permisos[] no contenga reportes:senapred:exportar', () => {
-    renderConAuth({ rolCodigo: 'ADMIN', permisos: [] });
+  it('habilita acceso al perfil ADMIN cuando posee reportes:senapred:exportar en permisos[]', () => {
+    renderConAuth({ rolCodigo: 'ADMIN', permisos: ['reportes:senapred:exportar'] });
     expect(screen.getByTestId('resultado').textContent).toBe('true');
   });
 

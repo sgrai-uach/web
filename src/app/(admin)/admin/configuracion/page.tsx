@@ -41,15 +41,11 @@ export default function ConfiguracionSistemaPage() {
   const { usuario, tienePermiso } = useAuth();
   const { showError, showSuccess } = useToast();
 
-  const esAdmin =
-    usuario?.rolNombre?.trim().toLowerCase() === 'administrador' ||
-    usuario?.rolCodigo?.trim().toUpperCase() === 'ADMIN';
   const puedeLeerConfig =
-    esAdmin ||
     tienePermiso('sistema:configuracion:leer') ||
     tienePermiso('sistema:configuracion:editar');
-  const puedeEditar = esAdmin || tienePermiso('sistema:configuracion:editar');
-  const puedeLeerAuditoria = esAdmin || tienePermiso('sistema:auditoria:leer');
+  const puedeEditar = tienePermiso('sistema:configuracion:editar');
+  const puedeLeerAuditoria = tienePermiso('sistema:auditoria:leer');
   const tieneAlgunAcceso = puedeLeerConfig || puedeLeerAuditoria;
 
   const [tabActiva, setTabActiva] = useState<TabConfiguracion>('INFO');

@@ -36,17 +36,17 @@ export default function AdminEmpleadosPage() {
   // Control de acceso granular RBAC: acción de registro depende de personal:crear o personal:gestionar
   const puedeRegistrar =
     auth?.usuario
-      ? auth.tieneAlgunPermiso(['personal:crear', 'personal:gestionar']) || auth.usuario.rolCodigo === 'ADMIN'
+      ? auth.tieneAlgunPermiso(['personal:crear', 'personal:gestionar'])
       : session?.usuarioActivo
-      ? session.hasAnyPermission(['personal:crear', 'personal:gestionar']) || session.usuarioActivo.esAdmin
+      ? session.hasAnyPermission(['personal:crear', 'personal:gestionar'])
       : true;
 
   // Consulta del módulo depende de personal:leer, personal:gestionar o personal:crear
   const puedeVerDirectorio =
     auth?.usuario
-      ? auth.tieneAlgunPermiso(['personal:leer', 'personal:gestionar', 'personal:crear']) || auth.usuario.rolCodigo === 'ADMIN'
+      ? auth.tieneAlgunPermiso(['personal:leer', 'personal:gestionar', 'personal:crear'])
       : session?.usuarioActivo
-      ? session.hasAnyPermission(['personal:leer', 'personal:gestionar', 'personal:crear']) || session.usuarioActivo.esAdmin
+      ? session.hasAnyPermission(['personal:leer', 'personal:gestionar', 'personal:crear'])
       : true;
 
   const {

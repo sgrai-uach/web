@@ -167,8 +167,8 @@ describe('/gestion/reportes — Informe ALFA oficial SENAPRED (H46)', () => {
     expect(screen.getByText(/Acceso Restringido/i)).toBeInTheDocument();
   });
 
-  it('permite acceso a ADMIN aunque permisos[] esté vacío', async () => {
-    renderConAuth([], 'ADMIN');
+  it('permite acceso a ADMIN con el permiso explícito reportes:senapred:exportar', async () => {
+    renderConAuth(['reportes:senapred:exportar'], 'ADMIN');
     await waitFor(() => {
       expect(mockListarEventosAtp).toHaveBeenCalled();
     });

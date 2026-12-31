@@ -12,12 +12,12 @@ export default function NuevoPatrullaClient() {
   const auth = useContext(AuthContext);
   const session = useContext(SimulatedSessionContext);
 
-  // Control de acceso RBAC: requiere recursos:crear o perfil ADMIN
+  // Control de acceso RBAC: requiere recursos:crear
   const puedeCrear =
     auth?.usuario
-      ? auth.tieneAlgunPermiso(['recursos:crear']) || auth.usuario.rolCodigo === 'ADMIN'
+      ? auth.tieneAlgunPermiso(['recursos:crear'])
       : session?.usuarioActivo
-      ? Boolean(session.hasAnyPermission ? session.hasAnyPermission(['recursos:crear']) : session.hasPermission?.('recursos:crear')) || session.usuarioActivo.esAdmin
+      ? Boolean(session.hasAnyPermission ? session.hasAnyPermission(['recursos:crear']) : session.hasPermission?.('recursos:crear'))
       : true;
 
   const rolDisplay = auth?.usuario?.rolNombre || session?.usuarioActivo?.rol || 'Usuario';

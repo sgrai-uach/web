@@ -64,7 +64,7 @@ export function SimulatedSessionProvider({
         email: auth.usuario.email,
         rut: auth.usuario.rut,
         rol: auth.usuario.rolNombre,
-        esAdmin: auth.usuario.rolCodigo === 'ADMIN',
+        esAdmin: auth.tienePermiso('seguridad:roles:gestionar'),
       };
     }
     return UNAUTHENTICATED_GUEST;

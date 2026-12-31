@@ -14,10 +14,7 @@ export function usePuedeCerrarRecuperacion(): boolean {
   if (auth) {
     if (auth.cargando) return false;
     if (auth.estaAutenticado && auth.usuario) {
-      return (
-        auth.tienePermiso('recuperacion:cerrar') ||
-        auth.usuario.rolCodigo === 'ADMIN'
-      );
+      return auth.tienePermiso('recuperacion:cerrar');
     }
   }
 

@@ -73,7 +73,7 @@ describe('empleadosService', () => {
         email: 'cmunoz@valdivia.cl',
         usuario_activo: true,
         rol_id: 'rol-uuid-1',
-        rol_codigo: 'DELEGADO_CUADRILLA',
+        rol_codigo: 'CAPATAZ_CUADRILLA',
         rol_nombre: 'Delegado de Cuadrilla',
         cuadrante_id: 'del-uuid-1',
         cuadrante_nombre: 'Cuadrante Costa',

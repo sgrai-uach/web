@@ -47,11 +47,8 @@ const ESTADOS_INCIDENTE_PERMITIDOS = OPCIONES_ESTADO_INCIDENTES_SUPERVISOR.map(
 
 function DashboardEstadisticoContenido() {
   const { usuario, cargando: cargandoAuth, tienePermiso } = useAuth();
-  const esAdmin =
-    usuario?.rolNombre?.trim().toLowerCase() === 'administrador' ||
-    usuario?.rolCodigo?.trim().toUpperCase() === 'ADMIN';
   const puedeLeerDashboard =
-    !cargandoAuth && (esAdmin || tienePermiso('dashboard:estadisticas:leer'));
+    !cargandoAuth && tienePermiso('dashboard:estadisticas:leer');
   const puedeExportarSenapred = usePuedeExportarSenapred();
 
   const {
@@ -163,7 +160,7 @@ function DashboardEstadisticoContenido() {
     );
   }
 
-  if ((!esAdmin && !tienePermiso('dashboard:estadisticas:leer')) || codigoError === 403) {
+  if (!tienePermiso('dashboard:estadisticas:leer') || codigoError === 403) {
     return (
       <div className={styles.pageContainer}>
         <AccesoDenegadoState

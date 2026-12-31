@@ -58,7 +58,7 @@ function getAuthorizationHeader(explicitToken?: string): string {
 
 /**
  * Normaliza el código o nombre del rol a una etiqueta amigable y legible para el usuario.
- * Evita términos técnicos en mayúsculas sostenidas o con guiones bajos (ej. DELEGADO_CUADRILLA).
+ * Evita términos técnicos en mayúsculas sostenidas o con guiones bajos (ej. CAPATAZ_CUADRILLA).
  */
 export function formatearNombreRol(codigo?: string | null, nombre?: string | null): string {
   if (nombre && !nombre.includes('_') && nombre !== nombre.toUpperCase()) {
@@ -66,8 +66,9 @@ export function formatearNombreRol(codigo?: string | null, nombre?: string | nul
   }
   const c = (codigo || nombre || '').toUpperCase();
   switch (c) {
+    case 'CAPATAZ_CUADRILLA':
     case 'DELEGADO_CUADRILLA':
-      return 'Delegado de Cuadrilla';
+      return 'Capataz de Cuadrilla';
     case 'OPERARIO':
       return 'Operario';
     case 'BRIGADISTA':
@@ -546,8 +547,8 @@ export const cuadrillasService = {
    * Obtiene la nómina de funcionarios aptos para ser asignados como Delegado de Cuadrilla.
    *
    * Candidatos admisibles:
-   * - BRIGADISTA: al guardar la cuadrilla se promueve automáticamente a DELEGADO_CUADRILLA.
-   * - DELEGADO_CUADRILLA: conserva su rol y asume el liderazgo de la nueva unidad.
+   * - BRIGADISTA: al guardar la cuadrilla se promueve automáticamente a CAPATAZ_CUADRILLA.
+   * - CAPATAZ_CUADRILLA: conserva su rol y asume el liderazgo de la nueva unidad.
    *
    * Se consultan vía GET /api/personal aplicando `sinAsignacionCuadrilla`, de modo que el
    * backend ya excluye a quienes lideran o integran otra cuadrilla operativa activa (regla ICS).

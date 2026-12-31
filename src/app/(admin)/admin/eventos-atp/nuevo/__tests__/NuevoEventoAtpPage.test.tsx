@@ -102,8 +102,12 @@ describe('NuevoEventoAtpPage - RBAC y Renderizado (H61)', () => {
     vi.clearAllMocks();
   });
 
-  it('debe renderizar la página de creación si el usuario tiene rol Administrador', () => {
-    renderPagina(crearSesion());
+  it('debe renderizar la página de creación si el usuario tiene permiso eventos_atp:crear', () => {
+    renderPagina(
+      crearSesion({
+        hasPermission: (p) => p === 'eventos_atp:crear',
+      })
+    );
 
     expect(
       screen.getByText('Crear Evento de Alerta Temprana Preventiva')
