@@ -130,6 +130,7 @@ describe('GestionModulosGrid — RBAC', () => {
     // Módulos que debe ver
     expect(screen.getByText('Bandeja de Call Center')).toBeInTheDocument();
     expect(screen.getByText('Ingreso Manual de Reportes')).toBeInTheDocument();
+    expect(screen.queryByText(/1451/)).not.toBeInTheDocument();
 
     // Módulos que no debe ver
     expect(screen.queryByText('Centro de Mando Táctico')).not.toBeInTheDocument();

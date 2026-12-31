@@ -55,9 +55,17 @@ export default function Button({
   const content = (
     <>
       {loading && <span className={styles.spinner} aria-hidden="true" />}
-      {!loading && icon && iconPosition === 'left' && <span aria-hidden="true">{icon}</span>}
+      {!loading && icon && iconPosition === 'left' && (
+        <span className={styles.icon} aria-hidden="true">
+          {icon}
+        </span>
+      )}
       {children}
-      {!loading && icon && iconPosition === 'right' && <span aria-hidden="true">{icon}</span>}
+      {!loading && icon && iconPosition === 'right' && (
+        <span className={styles.icon} aria-hidden="true">
+          {icon}
+        </span>
+      )}
     </>
   );
 

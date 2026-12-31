@@ -1,9 +1,12 @@
 'use client';
 
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useRouter } from 'next/navigation';
-import { Bell, CheckCheck } from 'lucide-react';
+import { AlertCircle, AlertTriangle, Bell, CheckCheck, CheckCircle2, Info } from 'lucide-react';
+import { useOptionalToast } from '@/components/ui/Toast';
 import { useAuth } from '@/context/AuthContext';
+import { suscribirNotificacionOperativaLocal } from '@/lib/notifications/notificacionesBus';
 import { getSocket } from '@/lib/socket/client';
 import { suscribirSalasSocket } from '@/lib/socket/roomManager';
 import {
@@ -11,23 +14,112 @@ import {
   marcarNotificacionOperativaLeida,
   marcarTodasNotificacionesOperativasLeidas,
 } from '@/services/notificacionesOperativasService';
-import type { NotificacionOperativaDTO } from '@/types/notificacionOperativa';
+import type {
+  NotificacionOperativaDTO,
+  SeveridadNotificacionOperativa,
+} from '@/types/notificacionOperativa';
 import { formatearFechaHoraChile } from '@/lib/utils/timeUtils';
+import styles from './HeaderUtilityControls.module.css';
+
+const LIMITE_NOTIFICACIONES_CENTRO = 50;
+
+interface PopoverPosition {
+  top: number;
+  left: number;
+  width: number;
+  maxHeight: number;
+}
+
+function getActiveUiScale(): number {
+  if (typeof document === 'undefined') return 1;
+  const raw = Number(document.documentElement.dataset.uiScale);
+  return Number.isFinite(raw) && raw > 0 ? raw : 1;
+}
+
+function resolverSeveridadNotificacion(
+  notif: NotificacionOperativaDTO
+): SeveridadNotificacionOperativa {
+  const sev = notif.metadatos?.severidad;
+  if (sev === 'success' || sev === 'error' || sev === 'warning' || sev === 'info') {
+    return sev;
+  }
+  switch (notif.tipo) {
+    case 'SOLICITUD_APOYO_APROBADA':
+    case 'RECURSO_RETORNADO_AUTOMATICAMENTE':
+    case 'TOAST_SUCCESS':
+      return 'success';
+    case 'TOAST_ERROR':
+      return 'error';
+    case 'SOLICITUD_APOYO_RECHAZADA':
+    case 'SOLICITUD_APOYO_CANCELADA':
+    case 'TOAST_WARNING':
+      return 'warning';
+    default:
+      return 'info';
+  }
+}
+
+const TONE_CLASS_MAP: Record<SeveridadNotificacionOperativa, string> = {
+  success: styles.notifToneSuccess,
+  error: styles.notifToneError,
+  warning: styles.notifToneWarning,
+  info: styles.notifToneInfo,
+};
+
+function renderNotifIcon(severidad: SeveridadNotificacionOperativa) {
+  switch (severidad) {
+    case 'success':
+      return <CheckCircle2 size={14} className={styles.notifToneIcon} aria-hidden="true" />;
+    case 'error':
+      return <AlertCircle size={14} className={styles.notifToneIcon} aria-hidden="true" />;
+    case 'warning':
+      return <AlertTriangle size={14} className={styles.notifToneIcon} aria-hidden="true" />;
+    case 'info':
+    default:
+      return <Info size={14} className={styles.notifToneIcon} aria-hidden="true" />;
+  }
+}
 
 export default function NotificacionesBellWidget() {
   const { usuario, estaAutenticado } = useAuth();
   const router = useRouter();
+  const toast = useOptionalToast();
+  const toastRef = useRef(toast);
   const [abierto, setAbierto] = useState(false);
   const [notificaciones, setNotificaciones] = useState<NotificacionOperativaDTO[]>([]);
   const [totalNoLeidas, setTotalNoLeidas] = useState(0);
   const [cargando, setCargando] = useState(false);
+  const [popoverPos, setPopoverPos] = useState<PopoverPosition | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const bellBtnRef = useRef<HTMLButtonElement>(null);
+  const popoverRef = useRef<HTMLDivElement>(null);
+  const idsRegistradosRef = useRef<Set<string>>(new Set());
+
+  const calcularPosicionPopover = useCallback(() => {
+    if (!bellBtnRef.current || typeof window === 'undefined') return;
+    const rect = bellBtnRef.current.getBoundingClientRect();
+    const scale = getActiveUiScale();
+    const viewportWidth = window.innerWidth || 1024;
+    const viewportHeight = window.innerHeight || 768;
+    const scaledVw = viewportWidth / scale;
+    const scaledVh = viewportHeight / scale;
+    const width = Math.min(360, Math.max(240, scaledVw - 16));
+    const top = Math.max(8, rect.bottom / scale + 8);
+    const left = Math.max(8, Math.min(rect.right / scale - width, scaledVw - width - 8));
+    const maxHeight = Math.min(440, Math.max(200, scaledVh - top - 12));
+    setPopoverPos({ top, left, width, maxHeight });
+  }, []);
+
+  useEffect(() => {
+    toastRef.current = toast;
+  }, [toast]);
 
   const cargar = useCallback(async () => {
     if (!estaAutenticado || !usuario?.id) return;
     setCargando(true);
     try {
-      const res = await listarNotificacionesOperativas({ limit: 20 });
+      const res = await listarNotificacionesOperativas({ limit: LIMITE_NOTIFICACIONES_CENTRO });
+      idsRegistradosRef.current = new Set(res.data.map((n) => n.id));
       setNotificaciones(res.data);
       setTotalNoLeidas(res.totalNoLeidas);
     } catch {
@@ -44,44 +136,99 @@ export default function NotificacionesBellWidget() {
     void id;
   }, [cargar]);
 
+  const registrarNotificacionEntrante = useCallback(
+    (notif: NotificacionOperativaDTO | null | undefined, desdeSocket: boolean) => {
+      if (!notif || !notif.id) {
+        if (desdeSocket) {
+          void cargar();
+        }
+        return;
+      }
+
+      if (idsRegistradosRef.current.has(notif.id)) {
+        return;
+      }
+      idsRegistradosRef.current.add(notif.id);
+
+      setNotificaciones((prev) =>
+        [notif, ...prev.filter((n) => n.id !== notif.id)].slice(0, LIMITE_NOTIFICACIONES_CENTRO)
+      );
+      if (!notif.leida) {
+        setTotalNoLeidas((prev) => prev + 1);
+      }
+
+      if (desdeSocket && notif.metadatos?.origen !== 'TOAST_WEB' && toastRef.current) {
+        const severidad = resolverSeveridadNotificacion(notif);
+        const codeBadge =
+          typeof notif.metadatos?.codeBadge === 'string' ? notif.metadatos.codeBadge : undefined;
+        toastRef.current.showToast({
+          type: severidad,
+          title: notif.titulo,
+          message: notif.mensaje,
+          persistirEnCentro: false,
+          dedupKey: `notif-op:${notif.id}`,
+          ...(codeBadge ? { codeBadge } : {}),
+        });
+      }
+    },
+    [cargar]
+  );
+
   useEffect(() => {
     if (!estaAutenticado || !usuario?.id) return;
-    let desuscribir: (() => void) | undefined;
+    const desuscribirLocal = suscribirNotificacionOperativaLocal((notif) => {
+      registrarNotificacionEntrante(notif, false);
+    });
+
+    let desuscribirSala: (() => void) | undefined;
+    let socketCleanup: (() => void) | undefined;
     try {
       const socket = getSocket();
-      if (!socket || typeof socket.on !== 'function') return;
-      if (!socket.connected && typeof socket.connect === 'function') {
-        socket.connect();
-      }
-      desuscribir = suscribirSalasSocket(socket, [{ sala: `usuario:${usuario.id}` }]);
-
-      const onNueva = (raw: unknown) => {
-        const notif = raw as NotificacionOperativaDTO | null | undefined;
-        if (!notif || !notif.id) {
-          void cargar();
-          return;
+      if (socket && typeof socket.on === 'function') {
+        if (!socket.connected && typeof socket.connect === 'function') {
+          socket.connect();
         }
-        setNotificaciones((prev) => {
-          if (prev.some((n) => n.id === notif.id)) return prev;
-          return [notif, ...prev].slice(0, 20);
-        });
-        setTotalNoLeidas((prev) => prev + 1);
-      };
+        desuscribirSala = suscribirSalasSocket(socket, [{ sala: `usuario:${usuario.id}` }]);
 
-      socket.on('notificacion:nueva', onNueva);
-      return () => {
-        socket.off('notificacion:nueva', onNueva);
-        desuscribir?.();
-      };
+        const onNueva = (raw: unknown) => {
+          registrarNotificacionEntrante(raw as NotificacionOperativaDTO | null | undefined, true);
+        };
+
+        socket.on('notificacion:nueva', onNueva);
+        socketCleanup = () => {
+          socket.off('notificacion:nueva', onNueva);
+          desuscribirSala?.();
+        };
+      }
     } catch {
-      return undefined;
+      socketCleanup = undefined;
     }
-  }, [estaAutenticado, usuario?.id, cargar]);
+
+    return () => {
+      desuscribirLocal();
+      socketCleanup?.();
+    };
+  }, [estaAutenticado, usuario?.id, registrarNotificacionEntrante]);
+
+  useLayoutEffect(() => {
+    if (!abierto) return;
+    calcularPosicionPopover();
+    const handleReposition = () => calcularPosicionPopover();
+    window.addEventListener('resize', handleReposition);
+    window.addEventListener('scroll', handleReposition, true);
+    return () => {
+      window.removeEventListener('resize', handleReposition);
+      window.removeEventListener('scroll', handleReposition, true);
+    };
+  }, [abierto, calcularPosicionPopover]);
 
   useEffect(() => {
     if (!abierto) return;
     const handleOutside = (e: MouseEvent) => {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+      const target = e.target as Node;
+      const dentroContenedor = containerRef.current?.contains(target);
+      const dentroPopover = popoverRef.current?.contains(target);
+      if (!dentroContenedor && !dentroPopover) {
         setAbierto(false);
       }
     };
@@ -121,166 +268,135 @@ export default function NotificacionesBellWidget() {
       }
     }
     setAbierto(false);
+    const rutaDestino = notif.metadatos?.rutaDestino;
     if (notif.entidadTipo === 'solicitud_apoyo') {
       router.push('/gestion/centro-incidentes?vista=apoyo');
     } else if (notif.entidadTipo === 'incidente' && notif.entidadId) {
       router.push(`/gestion/centro-incidentes?incidenteId=${notif.entidadId}`);
+    } else if (
+      typeof rutaDestino === 'string' &&
+      rutaDestino.startsWith('/') &&
+      !rutaDestino.startsWith('//')
+    ) {
+      router.push(rutaDestino);
     }
   };
 
+  const popoverNode =
+    abierto && (
+      <div
+        ref={popoverRef}
+        role="dialog"
+        aria-label="Centro de notificaciones operativas"
+        data-testid="notificaciones-dropdown"
+        className={`${styles.popover} ${styles.popoverNotif} ${styles.popoverPortal}`}
+        style={
+          popoverPos
+            ? {
+                top: `${popoverPos.top}px`,
+                left: `${popoverPos.left}px`,
+                width: `${popoverPos.width}px`,
+                maxHeight: `${popoverPos.maxHeight}px`,
+              }
+            : undefined
+        }
+      >
+        <div className={styles.popoverHeader}>
+          <span className={styles.popoverTitle}>
+            Notificaciones ({totalNoLeidas})
+          </span>
+          {totalNoLeidas > 0 && (
+            <button
+              type="button"
+              onClick={handleMarcarTodas}
+              className={styles.popoverHeaderAction}
+            >
+              <CheckCheck size={13} aria-hidden="true" />
+              <span>Marcar todas</span>
+            </button>
+          )}
+        </div>
+
+        <div className={styles.popoverBody}>
+          {cargando && notificaciones.length === 0 ? (
+            <div className={styles.emptyState}>
+              Cargando notificaciones...
+            </div>
+          ) : notificaciones.length === 0 ? (
+            <div className={styles.emptyState}>
+              No tiene notificaciones recientes.
+            </div>
+          ) : (
+            notificaciones.map((n) => {
+              const severidad = resolverSeveridadNotificacion(n);
+              const toneClass = TONE_CLASS_MAP[severidad];
+              const codeBadge =
+                typeof n.metadatos?.codeBadge === 'string' ? n.metadatos.codeBadge : null;
+
+              return (
+                <button
+                  key={n.id}
+                  type="button"
+                  onClick={() => void handleClickItem(n)}
+                  className={`${styles.notifItem} ${toneClass} ${!n.leida ? styles.notifItemUnread : ''}`.trim()}
+                >
+                  <span className={styles.notifTopRow}>
+                    <span
+                      className={`${styles.notifTitle} ${!n.leida ? styles.notifTitleUnread : ''}`.trim()}
+                    >
+                      {renderNotifIcon(severidad)}
+                      <span>{n.titulo}</span>
+                    </span>
+                    {codeBadge && (
+                      <span className={styles.notifCodeBadge}>{codeBadge}</span>
+                    )}
+                  </span>
+                  <span className={styles.notifMessage}>{n.mensaje}</span>
+                  <span className={styles.notifTime}>
+                    {formatearFechaHoraChile(n.creadoEn)}
+                  </span>
+                </button>
+              );
+            })
+          )}
+        </div>
+      </div>
+    );
+
   return (
-    <div ref={containerRef} style={{ position: 'relative' }}>
+    <div className={styles.controlWrapper} ref={containerRef}>
       <button
+        ref={bellBtnRef}
         type="button"
+        className={`${styles.utilityBtn} ${styles.utilityBtnIcon}`}
         onClick={() => {
-          setAbierto((prev) => !prev);
-          if (!abierto) void cargar();
+          const proximoEstado = !abierto;
+          if (proximoEstado) {
+            calcularPosicionPopover();
+            void cargar();
+          }
+          setAbierto(proximoEstado);
         }}
         aria-label={`Notificaciones operativas (${totalNoLeidas} sin leer)`}
         aria-expanded={abierto}
+        aria-haspopup="dialog"
+        title="Notificaciones operativas"
         data-testid="notificaciones-bell-btn"
-        style={{
-          position: 'relative',
-          display: 'inline-flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          width: '36px',
-          height: '36px',
-          backgroundColor: abierto ? 'var(--color-bg-light, #ECEFF3)' : 'transparent',
-          border: '1px solid var(--border-color-neutral, #CFD8DC)',
-          borderRadius: 0,
-          color: 'var(--color-charcoal-dark, #24252A)',
-          cursor: 'pointer',
-        }}
       >
-        <Bell size={18} aria-hidden="true" />
+        <Bell size={15} aria-hidden="true" />
         {totalNoLeidas > 0 && (
           <span
+            className={styles.badgeCount}
             data-testid="notificaciones-badge-count"
-            style={{
-              position: 'absolute',
-              top: '-4px',
-              right: '-4px',
-              minWidth: '18px',
-              height: '18px',
-              padding: '0 4px',
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              backgroundColor: 'var(--color-danger, #D32F2F)',
-              color: '#FFFFFF',
-              fontSize: '0.68rem',
-              fontWeight: 700,
-              borderRadius: 0,
-              lineHeight: 1,
-            }}
           >
             {totalNoLeidas > 99 ? '99+' : totalNoLeidas}
           </span>
         )}
       </button>
 
-      {abierto && (
-        <div
-          role="dialog"
-          aria-label="Centro de notificaciones operativas"
-          data-testid="notificaciones-dropdown"
-          style={{
-            position: 'absolute',
-            top: 'calc(100% + 6px)',
-            right: 0,
-            width: '360px',
-            maxWidth: '92vw',
-            maxHeight: '440px',
-            backgroundColor: '#FFFFFF',
-            border: '1px solid var(--color-charcoal, #3B3C43)',
-            borderRadius: 0,
-            zIndex: 1200,
-            display: 'flex',
-            flexDirection: 'column',
-          }}
-        >
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              padding: '10px 14px',
-              backgroundColor: 'var(--color-primary-teal-dark, #1F4552)',
-              color: '#FFFFFF',
-            }}
-          >
-            <span style={{ fontSize: '0.85rem', fontWeight: 700 }}>
-              Notificaciones ({totalNoLeidas})
-            </span>
-            {totalNoLeidas > 0 && (
-              <button
-                type="button"
-                onClick={handleMarcarTodas}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '4px',
-                  background: 'transparent',
-                  border: 'none',
-                  color: '#FFFFFF',
-                  fontSize: '0.75rem',
-                  cursor: 'pointer',
-                  textDecoration: 'underline',
-                }}
-              >
-                <CheckCheck size={14} aria-hidden="true" />
-                Marcar todas
-              </button>
-            )}
-          </div>
-
-          <div style={{ overflowY: 'auto', flex: 1 }}>
-            {cargando && notificaciones.length === 0 ? (
-              <div style={{ padding: '16px', fontSize: '0.82rem', color: 'var(--color-text-muted, #5F676E)' }}>
-                Cargando notificaciones...
-              </div>
-            ) : notificaciones.length === 0 ? (
-              <div style={{ padding: '20px 16px', fontSize: '0.82rem', color: 'var(--color-text-muted, #5F676E)', textAlign: 'center' }}>
-                No tiene notificaciones operativas recientes.
-              </div>
-            ) : (
-              notificaciones.map((n) => (
-                <button
-                  key={n.id}
-                  type="button"
-                  onClick={() => void handleClickItem(n)}
-                  style={{
-                    width: '100%',
-                    textAlign: 'left',
-                    padding: '10px 14px',
-                    border: 'none',
-                    borderBottom: '1px solid #ECEFF3',
-                    borderLeft: n.leida
-                      ? '3px solid transparent'
-                      : '3px solid var(--color-primary-teal, #2D5E6E)',
-                    backgroundColor: n.leida ? '#FFFFFF' : '#F4F9F9',
-                    cursor: 'pointer',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: '4px',
-                  }}
-                >
-                  <span style={{ fontSize: '0.82rem', fontWeight: n.leida ? 500 : 700, color: 'var(--color-text-dark, #2B2B2B)' }}>
-                    {n.titulo}
-                  </span>
-                  <span style={{ fontSize: '0.78rem', color: 'var(--color-text-muted, #5F676E)', lineHeight: 1.35 }}>
-                    {n.mensaje}
-                  </span>
-                  <span style={{ fontSize: '0.7rem', color: '#78909C' }}>
-                    {formatearFechaHoraChile(n.creadoEn)}
-                  </span>
-                </button>
-              ))
-            )}
-          </div>
-        </div>
-      )}
+      {popoverNode && typeof document !== 'undefined'
+        ? createPortal(popoverNode, document.body)
+        : popoverNode}
     </div>
   );
 }

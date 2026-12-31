@@ -29,6 +29,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
+  min-width: 0;
 }
 
 .sectionTitle {
@@ -38,13 +39,24 @@
   color: var(--color-white, #FFFFFF);
   letter-spacing: 0.2px;
   text-transform: uppercase;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .headerRight {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
   margin-left: auto;
+  flex-shrink: 0;
+}
+
+.headerUtilities {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
 }
 
 .orgBadge {

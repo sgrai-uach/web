@@ -61,7 +61,7 @@ const MODULOS_SISTEMA: ModuloConfig[] = [
     id: 'callcenter',
     titulo: 'Bandeja de Call Center',
     descripcion:
-      'Recepción, triaje y verificación de avisos telefónicos (1451) o ciudadanos. Verificación de duplicados y despacho a terreno.',
+      'Recepción, triaje y verificación de avisos telefónicos o ciudadanos. Verificación de duplicados y despacho a terreno.',
     href: '/gestion/callcenter',
     icon: PhoneCall,
     requiredPermissions: ['incidentes:avisos:leer'],
