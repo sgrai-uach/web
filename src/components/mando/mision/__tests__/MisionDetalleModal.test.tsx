@@ -2822,14 +2822,14 @@ describe('Componente MisionDetalleModal (HU-17)', () => {
 
     await waitFor(() => {
       expect(screen.getByText('En Trabajos de Terreno')).toBeDefined();
+      expect(screen.getByText('Asignación Aceptada por Cuadrilla')).toBeDefined();
+      expect(screen.getByTestId('mision-timeline-section')).toHaveTextContent('2');
     });
     expect(screen.getAllByText(/En misión/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/En atención/i).length).toBeGreaterThan(0);
-    expect(screen.getByText('Asignación Aceptada por Cuadrilla')).toBeDefined();
     expect(screen.getAllByText(/22\/11\/2026|2026-11-22|22-11-2026/).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/11:00:00|14:00:00/).length).toBeGreaterThan(0);
     expect(screen.getByText(/Línea de Tiempo Operativa/i)).toBeDefined();
-    expect(screen.getByTestId('mision-timeline-section')).toHaveTextContent('2');
   });
 
   it('BUG-INT-39: recarga el detalle tras cierre de cuadrilla sin depender de updater síncrono y re-suscribe mision:{id} vía roomManager al reconectar', async () => {

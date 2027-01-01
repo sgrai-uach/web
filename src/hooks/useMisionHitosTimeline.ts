@@ -65,6 +65,7 @@ export function useMisionHitosTimeline({
 
   useEffect(() => {
     misionIdActualRef.current = misionId;
+    hitosEnVueloRef.current = [];
     return () => {
       solicitudSeqRef.current += 1;
     };
@@ -74,7 +75,9 @@ export function useMisionHitosTimeline({
     async (targetId: string, silencioso: boolean) => {
       const seq = ++solicitudSeqRef.current;
       fetchEnVueloRef.current = true;
-      hitosEnVueloRef.current = [];
+      hitosEnVueloRef.current = hitosEnVueloRef.current.filter(
+        (h) => h.misionId === targetId
+      );
 
       if (!silencioso) {
         setCargando(true);
@@ -103,7 +106,7 @@ export function useMisionHitosTimeline({
       if (res.exito) {
         const combinados = ordenarYDeduplicarHitos([
           ...res.data,
-          ...hitosEnVueloRef.current,
+          ...hitosEnVueloRef.current.filter((h) => h.misionId === targetId),
         ]);
         hitosEnVueloRef.current = [];
         setHitos(combinados);
@@ -122,6 +125,8 @@ export function useMisionHitosTimeline({
 
   useEffect(() => {
     if (!misionId || !enabled) {
+      fetchEnVueloRef.current = false;
+      hitosEnVueloRef.current = [];
       queueMicrotask(() => {
         setHitos([]);
         setCargando(false);
@@ -133,6 +138,7 @@ export function useMisionHitosTimeline({
 
     let activo = true;
     const targetId = misionId;
+    fetchEnVueloRef.current = true;
 
     queueMicrotask(() => {
       if (!activo || misionIdActualRef.current !== targetId) return;

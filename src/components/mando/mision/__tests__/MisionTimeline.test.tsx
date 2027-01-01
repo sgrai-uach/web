@@ -478,4 +478,67 @@ describe('Componente MisionTimeline (HU-23)', () => {
     expect(obtenerVarianteChipHito('DESPLIEGUE_INICIO')).toBe('warning');
     expect(obtenerVarianteChipHito('CIERRE_MISION')).toBe('success');
   });
+
+  it('preserva un evento mision:hito_registrado recibido antes de completar la carga inicial REST', async () => {
+    let resolverHitos!: (value: {
+      exito: boolean;
+      data: ReturnType<typeof crearHitoMock>[];
+      mensaje: string;
+    }) => void;
+
+    vi.spyOn(misionesService, 'obtenerHitosMision').mockReturnValueOnce(
+      new Promise((resolve) => {
+        resolverHitos = resolve;
+      }) as ReturnType<typeof misionesService.obtenerHitosMision>
+    );
+
+    render(<MisionTimeline misionId="mision-race-1" />);
+
+    const hitoSocket = crearHitoMock({
+      id: 'h-race-2',
+      misionId: 'mision-race-1',
+      hito: 'MISION_ACEPTADA',
+      etiqueta: 'Asignación Aceptada por Cuadrilla',
+      descripcion: 'Llegó por Socket antes de resolver REST.',
+      creadoEn: '2026-11-30T23:45:00.000Z',
+      fechaLocal: '30-11-2026',
+      horaLocal: '20:45:00',
+      fechaHoraChile: '30-11-2026 20:45:00',
+    });
+
+    act(() => {
+      socketListeners['mision:hito_registrado']?.forEach((cb) => {
+        cb(hitoSocket);
+      });
+    });
+
+    const hitoRest = crearHitoMock({
+      id: 'h-race-1',
+      misionId: 'mision-race-1',
+      hito: 'MISION_DESPACHADA',
+      etiqueta: 'Despacho',
+      descripcion: 'Hito inicial desde REST.',
+      creadoEn: '2026-11-30T23:40:00.000Z',
+      fechaLocal: '30-11-2026',
+      horaLocal: '20:40:00',
+      fechaHoraChile: '30-11-2026 20:40:00',
+    });
+
+    await act(async () => {
+      resolverHitos({
+        exito: true,
+        data: [hitoRest],
+        mensaje: 'OK',
+      });
+    });
+
+    await waitFor(() => {
+      expect(screen.getAllByRole('listitem')).toHaveLength(2);
+    });
+
+    const itemsOrdenados = screen.getAllByRole('listitem');
+    expect(itemsOrdenados[0].getAttribute('data-testid')).toBe('timeline-hito-h-race-1');
+    expect(itemsOrdenados[1].getAttribute('data-testid')).toBe('timeline-hito-h-race-2');
+    expect(screen.getByText('Asignación Aceptada por Cuadrilla')).toBeInTheDocument();
+  });
 });
