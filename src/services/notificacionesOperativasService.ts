@@ -14,6 +14,7 @@ async function fetchWebJson(url: string, init: RequestInit = {}): Promise<Respon
   return res;
 }
 import type {
+  CrearNotificacionOperativaPayload,
   ListarNotificacionesOperativasResponse,
   NotificacionOperativaDTO,
 } from '@/types/notificacionOperativa';
@@ -40,7 +41,7 @@ export async function listarNotificacionesOperativas(
 export async function marcarNotificacionOperativaLeida(
   id: string
 ): Promise<NotificacionOperativaDTO> {
-  const res = await fetchWebJson(`/api/notificaciones/${id}/leer`, {
+  const res = await fetchWebJson(`/api/notificaciones/${encodeURIComponent(id)}/leer`, {
     method: 'PATCH',
   });
   const json = await res.json().catch(() => ({}));
@@ -48,6 +49,25 @@ export async function marcarNotificacionOperativaLeida(
     throw new Error(json?.message || 'No se pudo marcar la notificación como leída.');
   }
   return json.data as NotificacionOperativaDTO;
+}
+
+export async function crearNotificacionOperativa(
+  payload: CrearNotificacionOperativaPayload
+): Promise<NotificacionOperativaDTO | null> {
+  try {
+    const res = await fetchWebJson('/api/notificaciones', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) return null;
+    const json = await res.json().catch(() => null);
+    return (json?.data as NotificacionOperativaDTO | undefined) ?? null;
+  } catch {
+    return null;
+  }
 }
 
 export async function marcarTodasNotificacionesOperativasLeidas(): Promise<number> {

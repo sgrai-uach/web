@@ -2,7 +2,7 @@ import { useContext } from 'react';
 import { SimulatedSessionContext } from '@/context/SimulatedSessionContext';
 import { AuthContext } from '@/context/AuthContext';
 
-function useTieneAlgunPermiso(permisos: string[], permitirAdmin = false): boolean {
+function useTieneAlgunPermiso(permisos: string[], _permitirAdmin = false): boolean {
   const simulated = useContext(SimulatedSessionContext);
   const auth = useContext(AuthContext);
 
@@ -17,10 +17,6 @@ function useTieneAlgunPermiso(permisos: string[], permitirAdmin = false): boolea
     if (!auth.usuario || !auth.estaAutenticado) {
       return false;
     }
-    const rolCodigo = auth.usuario.rolCodigo;
-    if (permitirAdmin && (rolCodigo === 'ADMIN' || rolCodigo === 'ADMINISTRADOR')) {
-      return true;
-    }
     return permisos.some((p) => auth.tienePermiso(p));
   }
 
@@ -31,15 +27,6 @@ function useTieneAlgunPermiso(permisos: string[], permitirAdmin = false): boolea
   }
   if (!simulated.usuarioActivo) {
     return false;
-  }
-
-  const esAdminSimulado =
-    Boolean(simulated.usuarioActivo.esAdmin) ||
-    simulated.usuarioActivo.rol === 'Administrador' ||
-    simulated.usuarioActivo.rol === 'ADMIN' ||
-    simulated.usuarioActivo.rol === 'ADMINISTRADOR';
-  if (permitirAdmin && esAdminSimulado) {
-    return true;
   }
 
   return permisos.some((p) => simulated.hasPermission(p));

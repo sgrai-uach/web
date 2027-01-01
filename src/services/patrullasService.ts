@@ -68,6 +68,12 @@ export const patrullasService = {
         headers: { 'X-Auth-Client': 'web' },
       });
 
+      if (res.status === 401) {
+        import('@/lib/api/client')
+          .then(({ handleUnauthorizedSession }) => handleUnauthorizedSession())
+          .catch(() => {});
+      }
+
       if (res.status === 403) {
         return {
           exito: false,
@@ -143,6 +149,12 @@ export const patrullasService = {
         headers: { 'X-Auth-Client': 'web' },
       });
 
+      if (res.status === 401) {
+        import('@/lib/api/client')
+          .then(({ handleUnauthorizedSession }) => handleUnauthorizedSession())
+          .catch(() => {});
+      }
+
       if (!res.ok) {
         return {
           exito: false,
@@ -184,6 +196,12 @@ export const patrullasService = {
         },
         body: JSON.stringify(payload),
       });
+
+      if (res.status === 401) {
+        import('@/lib/api/client')
+          .then(({ handleUnauthorizedSession }) => handleUnauthorizedSession())
+          .catch(() => {});
+      }
 
       if (res.status === 201) {
         const json = await res.json();
@@ -289,6 +307,12 @@ export const patrullasService = {
         },
         body: JSON.stringify(payload),
       });
+
+      if (res.status === 401) {
+        import('@/lib/api/client')
+          .then(({ handleUnauthorizedSession }) => handleUnauthorizedSession())
+          .catch(() => {});
+      }
 
       if (res.status === 200) {
         const json = await res.json();
@@ -416,6 +440,9 @@ export const patrullasService = {
       }
 
       if (res.status === 401) {
+        import('@/lib/api/client')
+          .then(({ handleUnauthorizedSession }) => handleUnauthorizedSession())
+          .catch(() => {});
         let mensaje = 'Sesión no autorizada o expirada. Inicie sesión nuevamente.';
         try {
           const json = await res.json();

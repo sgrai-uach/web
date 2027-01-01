@@ -27,12 +27,9 @@ export default function NuevoEventoAtpPage() {
   }
 
   const tienePermiso = auth?.usuario
-    ? auth.usuario.rolCodigo === 'ADMIN' ||
-      auth.tienePermiso('eventos_atp:crear')
+    ? auth.tienePermiso('eventos_atp:crear')
     : session?.usuarioActivo
-      ? session.usuarioActivo.rol === 'Administrador' ||
-        Boolean(session.usuarioActivo.esAdmin) ||
-        session.hasPermission('eventos_atp:crear')
+      ? Boolean(session.hasPermission && session.hasPermission('eventos_atp:crear'))
       : false;
 
   if (!tienePermiso) {

@@ -268,11 +268,9 @@ export const IncidenteDetalleDrawer: React.FC<IncidenteDetalleDrawerProps> = ({
       auth.tienePermiso('asistencia_social:crear')
   );
 
-  // HU-86: el cierre formal exige 'incidentes:kanban' o rol ADMIN/ADMINISTRADOR
+  // HU-86: el cierre formal exige permiso 'incidentes:kanban'
   const tienePermisoResolver = auth?.usuario
-    ? auth.tienePermiso('incidentes:kanban') ||
-      auth.usuario.rolCodigo === 'ADMIN' ||
-      auth.usuario.rolCodigo === 'ADMINISTRADOR'
+    ? auth.tienePermiso('incidentes:kanban')
     : puedeResolverPorPermiso;
 
   // Verificación estricta de permisos RBAC ('misiones:asignar')

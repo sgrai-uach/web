@@ -7,6 +7,7 @@ import { ToastProvider } from '@/components/ui/Toast';
 const layoutMocks = vi.hoisted(() => ({
   search: '',
   estadosVisibles: [] as string[],
+  puedeLeerRecuperacion: true,
 }));
 
 vi.mock('next/navigation', () => ({
@@ -20,7 +21,7 @@ vi.mock('@/hooks/usePermisosMando', async (importOriginal) => {
     ...actual,
     usePuedeVerKanban: () => true,
     usePuedeVerMapaEncargado: () => true,
-    usePuedeLeerRecuperacion: () => true,
+    usePuedeLeerRecuperacion: () => layoutMocks.puedeLeerRecuperacion,
     usePuedeLeerPrevencion: () => true,
     usePuedeLeerMisiones: () => true,
     usePuedeLeerIncidentesSupervisor: () => true,
@@ -156,6 +157,7 @@ describe('CentroMandoClient — Jerarquía de pestañas y visibilidad de Panoram
   beforeEach(() => {
     layoutMocks.search = '';
     layoutMocks.estadosVisibles = [];
+    layoutMocks.puedeLeerRecuperacion = true;
   });
 
   it('renderiza CentroMandoTabs antes que Panorama del Día y Filtros del Tablero en Tablero Incidentes', () => {
@@ -230,5 +232,13 @@ describe('CentroMandoClient — Jerarquía de pestañas y visibilidad de Panoram
     expect(screen.getByTestId('collapse-columna-NO_ABORDABLE')).toBeInTheDocument();
     fireEvent.click(screen.getByTestId('collapse-columna-NO_ABORDABLE'));
     expect(screen.getByTestId('toggle-columna-rail-NO_ABORDABLE')).toBeInTheDocument();
+  });
+
+  it('oculta la pestaña Recuperación cuando el usuario no tiene recuperacion:leer aunque tenga kanban', () => {
+    layoutMocks.puedeLeerRecuperacion = false;
+    renderCentroMando();
+
+    expect(screen.getByRole('tab', { name: /Tablero Incidentes/i })).toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: /Recuperación/i })).not.toBeInTheDocument();
   });
 });

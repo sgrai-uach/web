@@ -10,13 +10,8 @@ import CuadrillaForm from './CuadrillaForm';
 export default function NuevaCuadrillaClient() {
   const { usuario, tienePermiso, cargando } = useAuth();
 
-  // Verificación de acceso RBAC: requiere permiso 'recursos:crear' o rol de Administrador
-  const esAdmin =
-    usuario?.rolCodigo === 'ADMIN' ||
-    usuario?.rolCodigo === 'ADMINISTRADOR' ||
-    usuario?.rolNombre?.toLowerCase().includes('admin');
-
-  const tienePermisoCrear = tienePermiso('recursos:crear') || esAdmin;
+  // Verificación de acceso RBAC: requiere permiso 'recursos:crear'
+  const tienePermisoCrear = tienePermiso('recursos:crear');
 
   if (cargando) {
     return (

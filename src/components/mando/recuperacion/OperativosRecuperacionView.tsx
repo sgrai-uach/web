@@ -110,7 +110,7 @@ export const OperativosRecuperacionView: React.FC<OperativosRecuperacionViewProp
     return (
       <AccesoDenegadoState
         modulo="los Operativos de Recuperación"
-        mensajePersonalizado="No posee el permiso requerido (recuperacion:leer) para consultar los operativos de recuperación. Esta vista está habilitada para los roles Administrador, Encargado y Supervisor."
+        mensajePersonalizado="No posee el permiso requerido (recuperacion:leer) para consultar los operativos de recuperación. Esta vista está habilitada para los roles Administrador, Encargado, Líder de Cuadrante y Supervisor."
         botonVolverHref="/gestion"
         botonVolverTexto="Volver al Inicio"
       />

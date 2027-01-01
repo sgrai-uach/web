@@ -1,9 +1,9 @@
 import React from 'react';
+import '@testing-library/jest-dom/vitest';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import HeaderUserWidget from '../HeaderUserWidget';
 import { AuthContext, type AuthContextValue } from '@/context/AuthContext';
-import { UI_SCALE_STORAGE_KEY, UiScaleProvider } from '@/context/UiScaleContext';
 
 let mockPathname = '/';
 
@@ -26,11 +26,9 @@ function renderWithAuth(authOverrides: Partial<AuthContextValue>) {
   };
 
   return render(
-    <UiScaleProvider>
-      <AuthContext.Provider value={defaultAuth}>
-        <HeaderUserWidget />
-      </AuthContext.Provider>
-    </UiScaleProvider>
+    <AuthContext.Provider value={defaultAuth}>
+      <HeaderUserWidget />
+    </AuthContext.Provider>
   );
 }
 
@@ -101,10 +99,7 @@ describe('HeaderUserWidget', () => {
     expect(mockLogout).toHaveBeenCalledTimes(1);
   });
 
-  it('permite abrir el control rápido de escala, elegir 110% y guardar en localStorage', () => {
-    window.localStorage.clear();
-    document.documentElement.style.removeProperty('--ui-scale');
-
+  it('no incrusta el botón de escala dentro de HeaderUserWidget', () => {
     renderWithAuth({
       estaAutenticado: true,
       usuario: {
@@ -120,15 +115,32 @@ describe('HeaderUserWidget', () => {
       },
     });
 
-    const scaleTrigger = screen.getByRole('button', { name: /Ajustar escala de pantalla/i });
-    expect(scaleTrigger).toHaveTextContent('100%');
+    expect(
+      screen.queryByRole('button', { name: /Ajustar escala de pantalla/i })
+    ).not.toBeInTheDocument();
+  });
 
-    fireEvent.click(scaleTrigger);
-    expect(screen.getByRole('menu', { name: /Opciones de escala/i })).toBeInTheDocument();
+  it('muestra el cuadrante en una sola línea con atributo title completo junto al botón Salir', () => {
+    renderWithAuth({
+      estaAutenticado: true,
+      usuario: {
+        id: 'usr-2',
+        rut: '12345678-5',
+        nombre: 'Lorena Vidal',
+        email: 'lorena@valdivia.cl',
+        rolId: 'rol-3',
+        rolNombre: 'Líder de Cuadrante',
+        rolCodigo: 'LIDER_CUADRANTE',
+        cuadranteId: 'cuad-sur',
+        cuadranteNombre: 'Cuadrante Sur',
+        permisos: [],
+      },
+    });
 
-    fireEvent.click(screen.getByRole('menuitemradio', { name: /110%/i }));
-    expect(window.localStorage.getItem(UI_SCALE_STORAGE_KEY)).toBe('1.1');
-    expect(document.documentElement.style.getPropertyValue('--ui-scale')).toBe('1.1');
-    expect(scaleTrigger).toHaveTextContent('110%');
+    const cuadranteEl = screen.getByTitle('Cuadrante Sur');
+    expect(cuadranteEl).toHaveTextContent('Cuadrante Sur');
+
+    const logoutBtn = screen.getByRole('button', { name: /Cerrar sesión/i });
+    expect(logoutBtn).toHaveTextContent('Salir');
   });
 });

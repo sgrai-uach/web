@@ -22,11 +22,7 @@ export function usePuedeExportarSenapred(): boolean {
   }
 
   if (auth?.usuario) {
-    return (
-      auth.usuario.rolCodigo === 'ADMIN' ||
-      auth.usuario.rolCodigo === 'ADMINISTRADOR' ||
-      auth.tienePermiso('reportes:senapred:exportar')
-    );
+    return auth.tienePermiso('reportes:senapred:exportar');
   }
 
   if (!session?.isMounted || !session.usuarioActivo) {

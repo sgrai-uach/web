@@ -61,7 +61,7 @@ const MODULOS_SISTEMA: ModuloConfig[] = [
     id: 'callcenter',
     titulo: 'Bandeja de Call Center',
     descripcion:
-      'Recepción, triaje y verificación de avisos telefónicos (1451) o ciudadanos. Verificación de duplicados y despacho a terreno.',
+      'Recepción, triaje y verificación de avisos telefónicos o ciudadanos. Verificación de duplicados y despacho a terreno.',
     href: '/gestion/callcenter',
     icon: PhoneCall,
     requiredPermissions: ['incidentes:avisos:leer'],
@@ -254,13 +254,11 @@ const MODULOS_SISTEMA: ModuloConfig[] = [
 ];
 
 export default function GestionModulosGrid() {
-  const { usuario, tieneAlgunPermiso, tienePermiso } = useAuth();
-  const esAdmin =
-    usuario?.rolCodigo === 'ADMIN' || usuario?.rolCodigo === 'ADMINISTRADOR';
+  const { tieneAlgunPermiso, tienePermiso } = useAuth();
 
-  // Filtrar módulos según los permisos del usuario activo (Administrador tiene acceso total)
+  // Filtrar módulos según los permisos del usuario activo
   const modulosAutorizados = MODULOS_SISTEMA.filter(
-    (mod) => esAdmin || tieneAlgunPermiso(mod.requiredPermissions)
+    (mod) => tieneAlgunPermiso(mod.requiredPermissions)
   );
 
   return (
@@ -313,8 +311,7 @@ export default function GestionModulosGrid() {
             const Icon = modulo.icon;
             const tienePermisoAccionSecundaria =
               modulo.accionSecundaria &&
-              (esAdmin ||
-                !modulo.accionSecundaria.permiso ||
+              (!modulo.accionSecundaria.permiso ||
                 tienePermiso(modulo.accionSecundaria.permiso));
 
             return (

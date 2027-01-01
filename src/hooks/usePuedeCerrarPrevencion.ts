@@ -14,11 +14,7 @@ export function usePuedeCerrarPrevencion(): boolean {
   if (auth) {
     if (auth.cargando) return false;
     if (auth.estaAutenticado && auth.usuario) {
-      return (
-        auth.tienePermiso('prevencion:eventos:cerrar') ||
-        auth.usuario.rolCodigo === 'ADMIN' ||
-        auth.usuario.rolCodigo === 'ADMINISTRADOR'
-      );
+      return auth.tienePermiso('prevencion:eventos:cerrar');
     }
   }
 

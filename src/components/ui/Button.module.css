@@ -150,6 +150,19 @@
   display: inline-block;
 }
 
+.icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  line-height: 0;
+}
+
+.icon > svg {
+  flex-shrink: 0;
+  display: block;
+}
+
 @keyframes spin {
   to {
     transform: rotate(360deg);

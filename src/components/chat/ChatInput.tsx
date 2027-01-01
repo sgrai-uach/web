@@ -7,7 +7,8 @@ import Button from '@/components/ui/Button';
 import { formatearRutEnVivo } from '@/lib/validations/rut';
 import {
   geocodificacionInversaEnValdivia,
-  geocodificarDireccionEnValdivia,
+  geocodificarDireccionDetalladaEnValdivia,
+  type FuenteGeocodificacion,
 } from '@/lib/maps/geocoding';
 import type { PasoChat } from '@/hooks/useChatbot';
 import { ChatLocationMapModal } from './ChatLocationMapModal';
@@ -18,6 +19,7 @@ interface ChatInputProps {
   errorMensaje: string | null;
   onEnviar: (texto: string) => void;
   onUbicacionObtenida?: (lat: number, lng: number) => void;
+  onLimpiarUbicacion?: () => void;
   coordenadasActuales?: { latitud: number; longitud: number } | null;
   direccionInicial?: string;
 }
@@ -28,6 +30,7 @@ export const ChatInput: React.FC<ChatInputProps> = ({
   errorMensaje,
   onEnviar,
   onUbicacionObtenida,
+  onLimpiarUbicacion,
   coordenadasActuales = null,
   direccionInicial = '',
 }) => {
@@ -42,6 +45,9 @@ export const ChatInput: React.FC<ChatInputProps> = ({
   } | null>(coordenadasActuales);
   const [buscandoUbicacion, setBuscandoUbicacion] = useState(false);
   const [pinAjustadoManualmente, setPinAjustadoManualmente] = useState(false);
+  const [fuenteUbicacionModal, setFuenteUbicacionModal] = useState<
+    FuenteGeocodificacion | 'gps' | null
+  >(null);
   const [obteniendoGps, setObteniendoGps] = useState(false);
   const [gpsErrorState, setGpsErrorState] = useState<{
     paso: PasoChat;
@@ -111,6 +117,7 @@ export const ChatInput: React.FC<ChatInputProps> = ({
 
     if ((usandoGpsRef.current && coordenadasGpsRef.current) || mantieneDireccionPreviaConPin) {
       setCoordenadasModal(coordenadasGpsRef.current);
+      setFuenteUbicacionModal(usandoGpsRef.current ? 'gps' : 'nominatim');
       setBuscandoUbicacion(false);
       return;
     }
@@ -118,14 +125,17 @@ export const ChatInput: React.FC<ChatInputProps> = ({
     const reqId = ++geocodeReqIdRef.current;
     setBuscandoUbicacion(true);
     setCoordenadasModal(null);
+    setFuenteUbicacionModal(null);
     try {
-      const coords = await geocodificarDireccionEnValdivia(valor.trim());
+      const resultado = await geocodificarDireccionDetalladaEnValdivia(valor.trim());
       if (reqId === geocodeReqIdRef.current) {
-        setCoordenadasModal(coords);
+        setCoordenadasModal(resultado.coordenadas);
+        setFuenteUbicacionModal(resultado.fuente);
         setBuscandoUbicacion(false);
       }
     } catch {
       if (reqId === geocodeReqIdRef.current) {
+        setFuenteUbicacionModal('sin_coincidencia');
         setBuscandoUbicacion(false);
       }
     }
@@ -192,9 +202,12 @@ export const ChatInput: React.FC<ChatInputProps> = ({
   const handleConfirmarUbicacion = () => {
     if (coordenadasModal) {
       onUbicacionObtenida?.(coordenadasModal.latitud, coordenadasModal.longitud);
+    } else {
+      onLimpiarUbicacion?.();
     }
     setModalMapaAbierto(false);
     setCoordenadasModal(null);
+    setFuenteUbicacionModal(null);
     setPinAjustadoManualmente(false);
     usandoGpsRef.current = false;
     textoAutogeneradoRef.current = false;
@@ -291,6 +304,7 @@ export const ChatInput: React.FC<ChatInputProps> = ({
           coordenadas={coordenadasModal}
           buscandoUbicacion={buscandoUbicacion}
           pinAjustadoManualmente={pinAjustadoManualmente}
+          fuenteUbicacion={fuenteUbicacionModal}
           onSelectLocation={handleSeleccionarPinEnMapa}
           onConfirmar={handleConfirmarUbicacion}
           onEditarDireccion={handleEditarDireccion}

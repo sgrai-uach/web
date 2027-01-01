@@ -43,7 +43,7 @@ describe('MunicipalHeader', () => {
     expect(instagramLink.getAttribute('href')).toContain('instagram.com');
   });
 
-  it('debe renderizar el botón de llamada de emergencias con el número +56 63 228 8600', () => {
+  it('debe renderizar el botón de llamada de emergencias con estructura responsiva y número +56 63 228 8600', () => {
     render(<MunicipalHeader />);
 
     const emergencyLink = screen.getByRole('link', {
@@ -51,6 +51,8 @@ describe('MunicipalHeader', () => {
     });
     expect(emergencyLink).toBeDefined();
     expect(emergencyLink.getAttribute('href')).toBe('tel:+56632288600');
+    expect(emergencyLink.textContent).toContain('Emergencias');
+    expect(emergencyLink.textContent).toContain('+56 63 228 8600');
   });
 
   it('debe renderizar el logotipo oficial de la Municipalidad de Valdivia', () => {

@@ -130,6 +130,7 @@ describe('GestionModulosGrid — RBAC', () => {
     // Módulos que debe ver
     expect(screen.getByText('Bandeja de Call Center')).toBeInTheDocument();
     expect(screen.getByText('Ingreso Manual de Reportes')).toBeInTheDocument();
+    expect(screen.queryByText(/1451/)).not.toBeInTheDocument();
 
     // Módulos que no debe ver
     expect(screen.queryByText('Centro de Mando Táctico')).not.toBeInTheDocument();
@@ -185,7 +186,7 @@ describe('GestionModulosGrid — RBAC', () => {
     expect(screen.getByText(/Sin Módulos Operativos Asignados/i)).toBeInTheDocument();
   });
 
-  it('un administrador con rol ADMIN ve todos los módulos', () => {
+  it('un administrador con sus permisos explícitos ve todos los módulos', () => {
     const authVal = createAuthContextValue({
       id: 'usr-admin',
       rut: '99.999.999-9',
@@ -195,7 +196,20 @@ describe('GestionModulosGrid — RBAC', () => {
       rolNombre: 'Administrador General',
       rolCodigo: 'ADMIN',
       cuadranteId: null,
-      permisos: [],
+      permisos: [
+        'incidentes:kanban',
+        'incidentes:avisos:leer',
+        'recursos:leer',
+        'personal:leer',
+        'seguridad:roles:leer',
+        'dashboard:estadisticas:leer',
+        'reportes:senapred:exportar',
+        'asistencia_social:leer',
+        'eventos_atp:leer',
+        'prevencion:eventos:leer',
+        'recuperacion:leer',
+        'geolocalizacion:mapa:leer',
+      ],
     });
 
     render(

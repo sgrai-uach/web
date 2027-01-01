@@ -16,7 +16,7 @@ const mockCatalogos: CatalogosResponse = {
     },
     {
       id: 'rol-delegado',
-      codigo: 'DELEGADO_CUADRILLA',
+      codigo: 'CAPATAZ_CUADRILLA',
       nombre: 'Delegado de Cuadrilla',
       esTerreno: true,
     },

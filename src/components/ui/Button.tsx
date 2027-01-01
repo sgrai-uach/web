@@ -55,17 +55,39 @@ export default function Button({
   const content = (
     <>
       {loading && <span className={styles.spinner} aria-hidden="true" />}
-      {!loading && icon && iconPosition === 'left' && <span aria-hidden="true">{icon}</span>}
+      {!loading && icon && iconPosition === 'left' && (
+        <span className={styles.icon} aria-hidden="true">
+          {icon}
+        </span>
+      )}
       {children}
-      {!loading && icon && iconPosition === 'right' && <span aria-hidden="true">{icon}</span>}
+      {!loading && icon && iconPosition === 'right' && (
+        <span className={styles.icon} aria-hidden="true">
+          {icon}
+        </span>
+      )}
     </>
   );
 
   if (href && !isActuallyDisabled) {
+    const hrefLimpio = href.trim();
+    const hrefLower = hrefLimpio.toLowerCase();
+    const esquemaPeligroso =
+      hrefLower.startsWith('javascript:') ||
+      hrefLower.startsWith('vbscript:') ||
+      hrefLower.startsWith('data:');
+    if (esquemaPeligroso) {
+      return (
+        <button type="button" disabled className={classList}>
+          {content}
+        </button>
+      );
+    }
+
     const isMultiZoneOrExternal =
-      href.startsWith('/terreno') ||
-      href.startsWith('/uploads') ||
-      href.startsWith('http') ||
+      hrefLimpio.startsWith('/terreno') ||
+      hrefLimpio.startsWith('/uploads') ||
+      hrefLimpio.startsWith('http') ||
       Boolean(download);
 
     if (isMultiZoneOrExternal) {

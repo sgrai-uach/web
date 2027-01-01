@@ -18,6 +18,10 @@ vi.mock('../NotificacionesBellWidget', () => ({
   default: () => <div data-testid="notificaciones-bell-widget" />,
 }));
 
+vi.mock('../UiScaleWidget', () => ({
+  default: () => <div data-testid="ui-scale-widget" />,
+}));
+
 describe('AppHeader (BUG-H45-WEB-04 y cobertura de rutas)', () => {
   it('muestra "Dashboard y Reportes" cuando la ruta es /gestion/dashboard', () => {
     currentPathname = '/gestion/dashboard';
@@ -45,5 +49,19 @@ describe('AppHeader (BUG-H45-WEB-04 y cobertura de rutas)', () => {
     currentPathname = ruta;
     render(<AppHeader />);
     expect(screen.getByText(esperado)).toBeInTheDocument();
+  });
+
+  it('renderiza NotificacionesBellWidget y UiScaleWidget juntos en los controles de cabecera', () => {
+    currentPathname = '/gestion/dashboard';
+    render(<AppHeader />);
+
+    const utilities = screen.getByRole('group', { name: /Controles de cabecera/i });
+    const bell = screen.getByTestId('notificaciones-bell-widget');
+    const scale = screen.getByTestId('ui-scale-widget');
+
+    expect(utilities).toContainElement(bell);
+    expect(utilities).toContainElement(scale);
+    expect(bell.nextElementSibling).toBe(scale);
+    expect(screen.getByTestId('header-user-widget')).toBeInTheDocument();
   });
 });

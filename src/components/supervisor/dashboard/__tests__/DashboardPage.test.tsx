@@ -481,7 +481,7 @@ describe('SupervisorDashboardPage (/gestion/dashboard — H45)', () => {
     );
   });
 
-  it('muestra botón Exportar Informe ALFA preservando filtros para SUPERVISOR con permiso y ADMIN sin permiso en array (BUG-H46-WEB-02, BUG-H46-WEB-05, BUG-H46-WEB-08)', async () => {
+  it('muestra botón Exportar Informe ALFA preservando filtros cuando posee reportes:senapred:exportar (BUG-H46-WEB-02, BUG-H46-WEB-05, BUG-H46-WEB-08)', async () => {
     currentSearchParams = new URLSearchParams(
       'fechaDesde=2026-10-01&fechaHasta=2026-10-31&cuadranteId=30000000-0000-4000-8000-000000000001'
     );
@@ -528,16 +528,19 @@ describe('SupervisorDashboardPage (/gestion/dashboard — H45)', () => {
             rolNombre: 'Administrador',
             rolCodigo: 'ADMIN',
             cuadranteId: null,
-            permisos: ['dashboard:estadisticas:leer'],
+            permisos: ['dashboard:estadisticas:leer', 'reportes:senapred:exportar'],
           },
           token: 'jwt-admin',
           estaAutenticado: true,
           cargando: false,
           login: vi.fn(),
           logout: vi.fn(),
-          tienePermiso: (p) => ['dashboard:estadisticas:leer'].includes(p),
+          tienePermiso: (p) =>
+            ['dashboard:estadisticas:leer', 'reportes:senapred:exportar'].includes(p),
           tieneAlgunPermiso: (ps) =>
-            ps.some((p) => ['dashboard:estadisticas:leer'].includes(p)),
+            ps.some((p) =>
+              ['dashboard:estadisticas:leer', 'reportes:senapred:exportar'].includes(p)
+            ),
           refrescarPerfil: vi.fn(),
         }}
       >
@@ -550,28 +553,28 @@ describe('SupervisorDashboardPage (/gestion/dashboard — H45)', () => {
     });
   });
 
-  it('permite acceder al Dashboard Estadístico al rol Administrador aunque permisos en cliente no liste dashboard:estadisticas:leer', async () => {
+  it('permite acceder al Dashboard Estadístico cuando posee dashboard:estadisticas:leer explícito', async () => {
     render(
       <AuthContext.Provider
         value={{
           usuario: {
             id: 'usr-admin-2',
             rut: '11.111.111-1',
-            nombre: 'Admin Sin Lista Explícita',
+            nombre: 'Admin Con Permiso Explícito',
             email: 'admin@valdivia.cl',
             rolId: '20000000-0000-4000-8000-000000000001',
             rolNombre: 'Administrador',
             rolCodigo: 'ADMIN',
             cuadranteId: null,
-            permisos: [],
+            permisos: ['dashboard:estadisticas:leer'],
           },
           token: 'jwt-admin',
           estaAutenticado: true,
           cargando: false,
           login: vi.fn(),
           logout: vi.fn(),
-          tienePermiso: () => false,
-          tieneAlgunPermiso: () => false,
+          tienePermiso: (p) => p === 'dashboard:estadisticas:leer',
+          tieneAlgunPermiso: (ps) => ps.includes('dashboard:estadisticas:leer'),
           refrescarPerfil: vi.fn(),
         }}
       >

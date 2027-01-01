@@ -262,80 +262,36 @@ export const reportesService = {
   async exportarInformeAlfa37g(
     filtros: FiltrosExportacionSenapred
   ): Promise<ResultadoExportacionSenapred> {
-    const formato = filtros.formato || 'pdf';
-    const query: Alfa37gQuery = {
-      eventoAtpId: filtros.eventoAtpId.trim(),
-      formato,
-    };
-
-    if (filtros.fechaDesde?.trim()) query.fechaDesde = filtros.fechaDesde.trim();
-    if (filtros.fechaHasta?.trim()) query.fechaHasta = filtros.fechaHasta.trim();
-    if (filtros.cuadranteId?.trim()) query.cuadranteId = filtros.cuadranteId.trim();
-
-    try {
-      const token = obtenerTokenLocal();
-      const { data, error, response } = await apiClient.GET(
-        '/api/reportes/senapred/alfa37g',
-        {
-          params: { query },
-          parseAs: 'blob',
-          headers: {
-            ...(token ? { Authorization: `Bearer ${token}` } : {}),
-          },
-        }
-      );
-
-      if (error || !response?.ok) {
-        const status = response?.status || 500;
-        const detalle = await extraerDetalleErrorApi(error);
-        return {
-          exito: false,
-          mensaje: detalle.message || `Error ${status} al generar el Informe ALFA.`,
-          codigoError: status,
-          erroresCampo: detalle.errors,
-        };
-      }
-
-      const blob =
-        data instanceof Blob
-          ? data
-          : typeof response.blob === 'function'
-            ? await response.blob()
-            : null;
-
-      if (!blob) {
-        return {
-          exito: false,
-          mensaje: 'No se recibió contenido binario válido del Informe ALFA.',
-          codigoError: 500,
-        };
-      }
-
-      const nombreArchivo = extraerNombreArchivoContentDisposition(
-        response.headers.get('content-disposition'),
-        `informe-alfa.${formato}`
-      );
-      const auditoriaId = response.headers.get('x-reporte-auditoria-id');
-      const numeroInforme = response.headers.get('x-reporte-numero-informe');
-
-      descargarBlobEnNavegador(blob, nombreArchivo);
-
-      return {
-        exito: true,
-        nombreArchivo,
-        auditoriaId,
-        numeroInforme,
-        formato,
-        generadoEn: new Date().toISOString(),
-        mensaje: `Informe ALFA (${formato.toUpperCase()}) descargado exitosamente.`,
-      };
-    } catch {
+    const borrador = await this.obtenerBorradorInformeAlfa(filtros);
+    if (!borrador.exito || !borrador.data) {
       return {
         exito: false,
-        mensaje: 'Error de conexión con el servidor municipal al exportar el Informe ALFA.',
-        codigoError: 500,
+        mensaje: borrador.mensaje || 'No fue posible preparar el borrador del Informe ALFA.',
+        codigoError: borrador.codigoError ?? 500,
       };
     }
+
+    const d = borrador.data;
+    return this.emitirInformeAlfaSenapred({
+      eventoAtpId: filtros.eventoAtpId.trim(),
+      cuadranteId: filtros.cuadranteId?.trim() || d.filtros?.cuadranteId || undefined,
+      fechaDesde: filtros.fechaDesde?.trim() || undefined,
+      fechaHasta: filtros.fechaHasta?.trim() || undefined,
+      formato: filtros.formato || 'pdf',
+      numeroInforme: d.numeroInformeSugerido || '1/2026',
+      contacto: d.identificacion?.contacto || '',
+      fechaOcurrencia: d.ocurrencia?.fecha || '',
+      horaOcurrencia: d.ocurrencia?.hora || '',
+      tipoEvento: d.tipoEvento || 'METEOROLOGICO',
+      tipoEventoOtro: d.tipoEventoOtro || undefined,
+      afectacionPersonas: d.afectacionPersonas,
+      danoViviendas: d.danoViviendas,
+      decisiones: d.decisiones || '',
+      recursosInvolucrados: d.recursosInvolucrados || '',
+      evaluacionNecesidades: d.evaluacionNecesidades || '',
+      observaciones: d.observaciones || '',
+      responsableNombre: d.responsable?.identificacion || '',
+    });
   },
 };
 

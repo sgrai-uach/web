@@ -645,6 +645,8 @@ export const CentroMandoClient: React.FC = () => {
           codeBadge: datos.codigo,
           priorityBadge: datos.prioridad,
           dedupKey: `incidente-creado:${datos.id}`,
+          entidadTipo: 'incidente',
+          entidadId: datos.id,
           details: [
             { label: 'Tipología', value: datos.tipoAfectacion || 'No clasificada' },
             ...(datos.direccion ? [{ label: 'Ubicación', value: datos.direccion }] : []),
@@ -715,6 +717,8 @@ export const CentroMandoClient: React.FC = () => {
             codeBadge: datos.codigo,
             priorityBadge: datos.prioridad,
             dedupKey: claveDedup,
+            entidadTipo: 'incidente',
+            entidadId: datos.id,
             details: [
               { label: 'Dictamen', value: 'No Abordable' },
               ...(datos.motivoNoAbordable
@@ -764,6 +768,8 @@ export const CentroMandoClient: React.FC = () => {
             codeBadge: datos.codigo,
             priorityBadge: datos.prioridad,
             dedupKey: `resolucion-incidente:${datos.id}`,
+            entidadTipo: 'incidente',
+            entidadId: datos.id,
             details: datos.fechaCierre
               ? [
                   {
@@ -787,6 +793,9 @@ export const CentroMandoClient: React.FC = () => {
             codeBadge: datos.codigo,
             priorityBadge: datos.prioridad,
             dedupKey: claveDedup,
+            entidadTipo: 'incidente',
+            entidadId: datos.id,
+            persistirEnCentro: datos.nuevoEstado !== 'DERIVADO_CUADRANTE',
             action: {
               label: 'Ver incidente',
               onClick: () => setIncidenteSeleccionadoIdRef.current?.(datos.id),
@@ -1823,7 +1832,7 @@ export const CentroMandoClient: React.FC = () => {
             mostrarMapa={puedeVerMapa}
             mostrarApoyo={puedeLeerSolicitudesApoyo}
             mostrarPrevencion={puedeLeerPrevencion}
-            mostrarRecuperacion={puedeVerKanban || puedeLeerRecuperacion}
+            mostrarRecuperacion={puedeLeerRecuperacion}
             mostrarHistorial={puedeLeerMisiones}
           />
 

@@ -61,11 +61,7 @@ export function useAlgunPermisoEventoAtp(permisos: string[]): boolean {
   }
 
   if (auth?.usuario) {
-    return (
-      auth.usuario.rolCodigo === 'ADMIN' ||
-      auth.usuario.rolCodigo === 'ADMINISTRADOR' ||
-      permisos.some((permiso) => auth.tienePermiso(permiso))
-    );
+    return permisos.some((permiso) => auth.tienePermiso(permiso));
   }
 
   if (!session?.isMounted || !session.usuarioActivo) {

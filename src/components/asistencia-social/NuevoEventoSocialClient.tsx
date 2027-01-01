@@ -18,15 +18,11 @@ export default function NuevoEventoSocialClient({
   const { usuarioActivo, hasPermission } = useSimulatedSession();
   const auth = useContext(AuthContext);
 
-  const esAdmin =
-    Boolean(usuarioActivo.esAdmin) ||
-    auth?.usuario?.rolCodigo === 'ADMIN';
-
   const tienePermisoCrear =
     hasPermission('asistencia_social:crear') ||
     Boolean(auth?.tienePermiso && auth.tienePermiso('asistencia_social:crear'));
 
-  const puedeCrear = esAdmin || tienePermisoCrear;
+  const puedeCrear = tienePermisoCrear;
 
   if (!puedeCrear) {
     return (

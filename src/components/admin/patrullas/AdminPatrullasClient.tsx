@@ -49,30 +49,30 @@ export default function AdminPatrullasClient() {
   // Control de acceso RBAC con política Fail-Closed (BUG-H85-WEB-02)
   const puedeCrear =
     auth?.usuario
-      ? auth.tieneAlgunPermiso(['recursos:crear']) || auth.usuario.rolCodigo === 'ADMIN'
+      ? auth.tieneAlgunPermiso(['recursos:crear'])
       : session?.usuarioActivo
-      ? session.hasAnyPermission(['recursos:crear']) || session.usuarioActivo.esAdmin
+      ? session.hasAnyPermission(['recursos:crear'])
       : false;
 
   const puedeEditar =
     auth?.usuario
-      ? auth.tieneAlgunPermiso(['recursos:editar']) || auth.usuario.rolCodigo === 'ADMIN'
+      ? auth.tieneAlgunPermiso(['recursos:editar'])
       : session?.usuarioActivo
-      ? session.hasAnyPermission(['recursos:editar']) || session.usuarioActivo.esAdmin
+      ? session.hasAnyPermission(['recursos:editar'])
       : false;
 
   const puedeDesactivar =
     auth?.usuario
-      ? auth.tieneAlgunPermiso(['recursos:eliminar']) || auth.usuario.rolCodigo === 'ADMIN'
+      ? auth.tieneAlgunPermiso(['recursos:eliminar'])
       : session?.usuarioActivo
-      ? session.hasAnyPermission(['recursos:eliminar']) || session.usuarioActivo.esAdmin
+      ? session.hasAnyPermission(['recursos:eliminar'])
       : false;
 
   const puedeVer =
     auth?.usuario
-      ? auth.tieneAlgunPermiso(['recursos:leer', 'recursos:crear', 'misiones:leer']) || auth.usuario.rolCodigo === 'ADMIN'
+      ? auth.tieneAlgunPermiso(['recursos:leer', 'recursos:crear', 'misiones:leer'])
       : session?.usuarioActivo
-      ? session.hasAnyPermission(['recursos:leer', 'recursos:crear', 'misiones:leer']) || session.usuarioActivo.esAdmin
+      ? session.hasAnyPermission(['recursos:leer', 'recursos:crear', 'misiones:leer'])
       : false;
 
   // Apertura automática si query param ?nuevo=1

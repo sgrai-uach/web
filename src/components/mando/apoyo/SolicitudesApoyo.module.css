@@ -1,0 +1,124 @@
+.container {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4, 16px);
+  width: 100%;
+}
+
+.headerActions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2, 8px);
+  flex-wrap: wrap;
+}
+
+.filterBodyStack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3, 12px);
+  width: 100%;
+}
+
+.filtersGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--space-3, 12px);
+  width: 100%;
+  align-items: end;
+}
+
+.incidenteLink {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  font-size: var(--font-size-sm, 13px);
+  font-weight: var(--font-weight-bold, 700);
+  color: var(--color-primary-teal, #2D5E6E);
+  text-decoration: underline;
+  text-align: left;
+  cursor: pointer;
+  width: fit-content;
+}
+
+.incidenteLink:hover {
+  color: var(--color-primary-teal-dark, #1F4552);
+}
+
+.incidenteLink:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.motivoRechazo {
+  font-size: var(--font-size-xs, 0.75rem);
+  color: var(--color-danger-dark, #B71C1C);
+  margin-top: 2px;
+  max-width: 220px;
+  line-height: 1.35;
+}
+
+.asignacionesList {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 210px;
+}
+
+.asignacionItem {
+  font-size: var(--font-size-xs, 0.75rem);
+  line-height: 1.35;
+  color: var(--color-text-dark, #2B2B2B);
+}
+
+.asignacionMeta {
+  color: var(--color-text-muted, #5F676E);
+}
+
+.loadingState {
+  padding: var(--space-8, 32px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3, 12px);
+  color: var(--color-text-muted, #5F676E);
+  background-color: var(--color-white, #FFFFFF);
+  border: 1px solid var(--border-color-neutral, #DFE3E8);
+}
+
+.errorState {
+  padding: var(--space-6, 24px);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3, 12px);
+  background-color: var(--color-white, #FFFFFF);
+  border: 1px solid var(--border-color-neutral, #DFE3E8);
+}
+
+.errorActions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2, 8px);
+}
+
+.emptyActions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2, 8px);
+  flex-wrap: wrap;
+}
+
+.spinIcon {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}

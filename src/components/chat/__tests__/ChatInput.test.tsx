@@ -140,9 +140,14 @@ describe('ChatInput', () => {
     const onEnviar = vi.fn();
     const onUbicacionObtenida = vi.fn();
 
-    vi.spyOn(geocoding, 'geocodificarDireccionEnValdivia').mockResolvedValueOnce({
-      latitud: -39.8175,
-      longitud: -73.2412,
+    vi.spyOn(geocoding, 'geocodificarDireccionDetalladaEnValdivia').mockResolvedValueOnce({
+      coordenadas: {
+        latitud: -39.8175,
+        longitud: -73.2412,
+      },
+      fuente: 'nominatim',
+      esAproximada: false,
+      direccionResuelta: 'Mi Pasaje Real 123, Valdivia',
     });
 
     render(
@@ -190,9 +195,14 @@ describe('ChatInput', () => {
 
   it('cierra el modal sin enviar y conserva el texto si el usuario presiona Editar dirección', async () => {
     const onEnviar = vi.fn();
-    vi.spyOn(geocoding, 'geocodificarDireccionEnValdivia').mockResolvedValueOnce({
-      latitud: -39.8175,
-      longitud: -73.2412,
+    vi.spyOn(geocoding, 'geocodificarDireccionDetalladaEnValdivia').mockResolvedValueOnce({
+      coordenadas: {
+        latitud: -39.8175,
+        longitud: -73.2412,
+      },
+      fuente: 'nominatim',
+      esAproximada: false,
+      direccionResuelta: 'Av. Picarte 2000, Valdivia',
     });
 
     render(
@@ -223,7 +233,7 @@ describe('ChatInput', () => {
   it('usa las coordenadas GPS obtenidas previamente al abrir el modal sin sobrescribirlas', async () => {
     const onEnviar = vi.fn();
     const onUbicacionObtenida = vi.fn();
-    const geocodeSpy = vi.spyOn(geocoding, 'geocodificarDireccionEnValdivia');
+    const geocodeSpy = vi.spyOn(geocoding, 'geocodificarDireccionDetalladaEnValdivia');
     vi.spyOn(geocoding, 'geocodificacionInversaEnValdivia').mockResolvedValueOnce(
       'Calle Arauco 123, Centro'
     );
@@ -260,5 +270,119 @@ describe('ChatInput', () => {
     await screen.findByRole('dialog');
     expect(geocodeSpy).not.toHaveBeenCalled();
     expect(screen.getByTestId('mock-map-coords').textContent).toBe('-39.8164,-73.2443');
+  });
+
+  it('posiciona pines distintos al ingresar dos direcciones diferentes', async () => {
+    const onEnviar = vi.fn();
+    vi.spyOn(geocoding, 'geocodificarDireccionDetalladaEnValdivia')
+      .mockResolvedValueOnce({
+        coordenadas: { latitud: -39.8125, longitud: -73.2443 },
+        fuente: 'nominatim',
+        esAproximada: false,
+        direccionResuelta: 'Av. Alemania 100, Valdivia',
+      })
+      .mockResolvedValueOnce({
+        coordenadas: { latitud: -39.8256, longitud: -73.2321 },
+        fuente: 'nominatim',
+        esAproximada: false,
+        direccionResuelta: 'Av. Picarte 2000, Valdivia',
+      });
+
+    render(
+      <ChatInput
+        pasoActual="DIRECCION"
+        isBotTyping={false}
+        errorMensaje={null}
+        onEnviar={onEnviar}
+      />
+    );
+
+    const input = screen.getByLabelText('Campo de respuesta');
+    fireEvent.change(input, { target: { value: 'Av. Alemania 100' } });
+    fireEvent.click(screen.getByRole('button', { name: /enviar/i }));
+
+    await waitFor(() => {
+      expect(screen.getByTestId('mock-map-coords').textContent).toBe('-39.8125,-73.2443');
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /editar dirección/i }));
+    fireEvent.change(input, { target: { value: 'Av. Picarte 2000' } });
+    fireEvent.click(screen.getByRole('button', { name: /enviar/i }));
+
+    await waitFor(() => {
+      expect(screen.getByTestId('mock-map-coords').textContent).toBe('-39.8256,-73.2321');
+    });
+  });
+
+  it('muestra aviso de ubicación aproximada cuando fuente es sector', async () => {
+    vi.spyOn(geocoding, 'geocodificarDireccionDetalladaEnValdivia').mockResolvedValueOnce({
+      coordenadas: { latitud: -39.8667, longitud: -73.3986 },
+      fuente: 'sector',
+      esAproximada: true,
+      direccionResuelta: 'Sector Niebla, Valdivia',
+    });
+
+    render(
+      <ChatInput
+        pasoActual="DIRECCION"
+        isBotTyping={false}
+        errorMensaje={null}
+        onEnviar={vi.fn()}
+      />
+    );
+
+    fireEvent.change(screen.getByLabelText('Campo de respuesta'), {
+      target: { value: 'Pasaje Sin Nombre, Niebla' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /enviar/i }));
+
+    await waitFor(() => {
+      expect(
+        screen.getByText(
+          'Ubicación aproximada al sector. Toca el mapa o arrastra el pin para mayor precisión.'
+        )
+      ).toBeDefined();
+    });
+  });
+
+  it('muestra el mapa sin pin falso y limpia coordenadas previas en MODIFICAR_DIRECCION si no hay coincidencia', async () => {
+    const onEnviar = vi.fn();
+    const onLimpiarUbicacion = vi.fn();
+    vi.spyOn(geocoding, 'geocodificarDireccionDetalladaEnValdivia').mockResolvedValueOnce({
+      coordenadas: null,
+      fuente: 'sin_coincidencia',
+      esAproximada: true,
+      direccionResuelta: null,
+    });
+
+    render(
+      <ChatInput
+        pasoActual="MODIFICAR_DIRECCION"
+        isBotTyping={false}
+        errorMensaje={null}
+        onEnviar={onEnviar}
+        onLimpiarUbicacion={onLimpiarUbicacion}
+        coordenadasActuales={{ latitud: -39.81422, longitud: -73.24589 }}
+        direccionInicial="Dirección Antigua 100"
+      />
+    );
+
+    fireEvent.change(screen.getByLabelText('Campo de respuesta'), {
+      target: { value: 'Calle Inexistente 99999' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /enviar/i }));
+
+    await waitFor(() => {
+      expect(screen.getByTestId('mock-map-coords').textContent).toBe('sin-coords');
+      expect(
+        screen.getByText(
+          'No encontramos esa dirección exacta en el mapa. Toca el mapa para marcar el punto exacto.'
+        )
+      ).toBeDefined();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /confirmar ubicación/i }));
+    expect(onLimpiarUbicacion).toHaveBeenCalledTimes(1);
+    expect(onEnviar).toHaveBeenCalledWith('Calle Inexistente 99999');
   });
 });

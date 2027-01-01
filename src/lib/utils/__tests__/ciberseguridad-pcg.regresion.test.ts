@@ -141,12 +141,13 @@ describe('Regresión de Ciberseguridad PCG-CIB-001 (web)', () => {
     });
 
     it('resolverUrlEvidencia bloquea esquemas peligrosos y mantiene /uploads/ en mismo origen', () => {
-      process.env.NEXT_PUBLIC_API_URL = 'http://api-interna:3001';
+      process.env.NEXT_PUBLIC_API_URL = 'https://cdn.sgrai.cl';
       expect(resolverUrlEvidencia('javascript:alert(1)')).toBe('');
       expect(resolverUrlEvidencia('data:text/html,<script>alert(1)</script>')).toBe('');
       expect(resolverUrlEvidencia('vbscript:msgbox(1)')).toBe('');
       expect(resolverUrlEvidencia('/uploads/evidencia/foto.jpg')).toBe('/uploads/evidencia/foto.jpg');
       expect(resolverUrlEvidencia('https://cdn.sgrai.cl/foto.jpg')).toBe('https://cdn.sgrai.cl/foto.jpg');
+      expect(resolverUrlEvidencia('https://atacante.example/foto.jpg')).toBe('');
     });
   });
 });

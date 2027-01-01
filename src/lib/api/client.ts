@@ -13,7 +13,7 @@ const RUTAS_PROTEGIDAS = [
   '/eventos-atp',
 ];
 
-const CLAVES_STORAGE_PRESERVADAS = new Set(['sgrai_chat_draft']);
+const CLAVES_STORAGE_PRESERVADAS = new Set<string>(['sgrai_chat_draft']);
 
 function esClaveSesion(clave: string): boolean {
   if (CLAVES_STORAGE_PRESERVADAS.has(clave)) {

@@ -57,8 +57,12 @@ export function useLocationPickerMap({
     callbacksRef.current.onUserSelectLocation?.(coords);
   };
 
-  const initialCoordsRef = useRef({ latitud, longitud });
+  const latestCoordsRef = useRef({ latitud, longitud });
   const zoomInicialRef = useRef(zoomInicial);
+
+  useEffect(() => {
+    latestCoordsRef.current = { latitud, longitud };
+  }, [latitud, longitud]);
 
   useEffect(() => {
     zoomInicialRef.current = zoomInicial;
@@ -75,8 +79,8 @@ export function useLocationPickerMap({
       const pinIcon = createValdiviaPinIcon(L);
       pinIconRef.current = pinIcon;
 
-      const numLat = parseCoord(initialCoordsRef.current.latitud);
-      const numLng = parseCoord(initialCoordsRef.current.longitud);
+      const numLat = parseCoord(latestCoordsRef.current.latitud);
+      const numLng = parseCoord(latestCoordsRef.current.longitud);
       const hasCoords = numLat !== null && numLng !== null;
 
       if (!mapInstanceRef.current) {
@@ -114,7 +118,11 @@ export function useLocationPickerMap({
         }
         mapInstanceRef.current = map;
         invalidateTimer = setTimeout(() => {
-          if (isMounted) map.invalidateSize();
+          if (!isMounted) return;
+          map.invalidateSize();
+          if (markerRef.current) {
+            map.setView(markerRef.current.getLatLng(), map.getZoom(), { animate: false });
+          }
         }, 220);
       }
     });

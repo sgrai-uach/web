@@ -117,7 +117,7 @@ describe('proxy middleware (sgrai-web)', () => {
 
     const tokenCuadrilla = crearJwtMock({
       sub: 'u-cuad',
-      rolCodigo: 'DELEGADO_CUADRILLA',
+      rolCodigo: 'CAPATAZ_CUADRILLA',
       puedeAccederTerreno: true,
       soloTerreno: true,
     });
@@ -133,7 +133,7 @@ describe('proxy middleware (sgrai-web)', () => {
   it('HU-68: debe redirigir a /terreno si un perfil soloTerreno intenta acceder a /gestion/admin/recursos o /gestion/admin/cuadrillas', async () => {
     const token = crearJwtMock({
       sub: 'u-cuad',
-      rolCodigo: 'DELEGADO_CUADRILLA',
+      rolCodigo: 'CAPATAZ_CUADRILLA',
       puedeAccederTerreno: true,
       soloTerreno: true,
     });

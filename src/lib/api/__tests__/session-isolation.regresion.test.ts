@@ -119,6 +119,7 @@ describe('Regresión Sesiones Aisladas, Proxy y Derivación en sgrai-web', () =>
   });
 
   it('proxy excluye uploads del matcher y valida /terreno exclusivamente con TERRENO_AUTH_COOKIE_NAME', async () => {
+    process.env.ALLOWED_HOSTS = 'sgrai.inf.uach.cl';
     expect(proxyConfig.matcher[0]).toContain('uploads|');
 
     const tokenWeb = firmarTokenPrueba('ENCARGADO');
